@@ -1,0 +1,230 @@
+{
+  "why": "G-033 part 2: the framed thumbnail (yaw sweep, ignore/subjects/settle, never stored without the head, the GI lift restored in a finally), frame on overwrite_look's two-call path, the capture abort on cancel, and the published angle cap.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_save_look_frame.py",
+    "tests/test_save_look_frame_head.py",
+    "tests/test_save_look_lighting.py",
+    "tests/test_overwrite_look_frame.py",
+    "tests/test_camera_followups.py",
+    "tests/test_camera_vr_gate.py",
+    "tests/test_camera_review_fixes.py"
+  ],
+  "mutations": [
+    {
+      "name": "the thumbnail never searches",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    \"autoSearch\": True,\n}",
+      "replace": "}",
+      "within": "LOOK_THUMBNAIL_FRAMING"
+    },
+    {
+      "name": "companions without frame pass",
+      "file": "src/vam_mcp/router.py",
+      "find": "            if companions:\n",
+      "replace": "            if False:\n",
+      "within": "_dispatch"
+    },
+    {
+      "name": "a headless framing is saved",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            if not unseen:\n",
+      "replace": "            if True:\n",
+      "within": "_framed_look"
+    },
+    {
+      "name": "the headroom need not be seen",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "_LOOK_MUST_SEE = (\"head\", \"headroom\")",
+      "replace": "_LOOK_MUST_SEE = (\"head\",)",
+      "within": "_LOOK_MUST_SEE"
+    },
+    {
+      "name": "any settle passes",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "or not 0 <= settle <= LOOK_SETTLE_MAX_SEC",
+      "replace": "or not 0 <= settle",
+      "within": "framed_look_refusal"
+    },
+    {
+      "name": "settle never waits",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "await asyncio.sleep(float(settle))",
+      "replace": "await asyncio.sleep(0)",
+      "within": "_framed_look"
+    },
+    {
+      "name": "companions reach save_look",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "return {k: v for k, v in arguments.items() if k != \"frame\" and k not in LOOK_FRAMING_ARGS}",
+      "replace": "return {k: v for k, v in arguments.items() if k != \"frame\"}",
+      "within": "look_write_args"
+    },
+    {
+      "name": "ignore never reaches the camera",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            **{k: arguments[k] for k in (\"ignore\", \"subjects\") if k in arguments},\n",
+      "replace": "",
+      "within": "_framed_look"
+    },
+    {
+      "name": "from behind is never warned",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "abs((off + 180.0) % 360.0 - 180.0) > 90.0",
+      "replace": "abs((off + 180.0) % 360.0 - 180.0) > 180.0",
+      "within": "_searched_behind"
+    },
+    {
+      "name": "diffuse is lifted to 1.5",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "LOOK_LIGHTING_LIFT = ((\"masterIntensity\", 1.5), (\"diffuseIntensity\", 1.1))",
+      "replace": "LOOK_LIGHTING_LIFT = ((\"masterIntensity\", 1.5), (\"diffuseIntensity\", 1.5))",
+      "within": "LOOK_LIGHTING_LIFT"
+    },
+    {
+      "name": "a bright scene is lifted",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            if old < floor:\n",
+      "replace": "            if True:\n",
+      "within": "_lift_lighting"
+    },
+    {
+      "name": "the lighting stays lifted",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "                if lifted:\n",
+      "replace": "                if False:\n",
+      "within": "_framed_look"
+    },
+    {
+      "name": "an explicit lift goes ahead unread",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "                if lift_asked is True:\n",
+      "replace": "                if False:\n",
+      "within": "_framed_look"
+    },
+    {
+      "name": "liftLighting false still lifts",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if lift_asked is not False:\n",
+      "replace": "        if True:\n",
+      "within": "_framed_look"
+    },
+    {
+      "name": "a cancelled capture keeps running",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            if restore or abandoned:\n",
+      "replace": "            if restore:\n",
+      "within": "camera"
+    },
+    {
+      "name": "a failed capture keeps running",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "                or (not result.ok and result.category not in _CAMERA_REFUSED_BEFORE_MOVING)\n",
+      "replace": "                or False\n",
+      "within": "camera"
+    },
+    {
+      "name": "a bad framed overwrite gets a token",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if framing is not None:\n            return framing\n",
+      "replace": "        if False:\n            return framing\n",
+      "within": "preview_irreversible"
+    },
+    {
+      "name": "a framed overwrite is not framed",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if spec.wire_tool == \"overwrite_look\" and arguments.get(\"frame\") is True:\n",
+      "replace": "        if False:\n",
+      "within": "_commit_irreversible"
+    },
+    {
+      "name": "a framed commit never spends its token",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            try:\n                tokens.redeem(\n",
+      "replace": "            try:\n                (lambda *a: None)(\n",
+      "within": "write"
+    },
+    {
+      "name": "overwrite companions without frame pass",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    companions = sorted(k for k in LOOK_FRAMING_ARGS if k in arguments)\n    if companions:\n        return _deny(",
+      "replace": "    companions = sorted(k for k in LOOK_FRAMING_ARGS if k in arguments)\n    if False:\n        return _deny(",
+      "within": "_framed_overwrite_refusal"
+    },
+    {
+      "name": "the overwrite gets the framing keys",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        look_args = look_write_args(arguments)\n        tokens = self.commit_tokens",
+      "replace": "        look_args = dict(arguments)\n        tokens = self.commit_tokens",
+      "within": "_commit_framed_look"
+    },
+    {
+      "name": "any number of angles is offered",
+      "file": "src/vam_mcp/tools/capture.py",
+      "find": "            \"maxItems\": 24,\n",
+      "replace": "",
+      "within": "_CAMERA_SCHEMA"
+    },
+    {
+      "name": "dof passes in VR",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if wants_dof and vr_active and moves:\n",
+      "replace": "        if False:\n",
+      "within": "camera"
+    },
+    {
+      "name": "dofRestored is never said",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            if \"dof\" in arguments and isinstance(restored, dict) and \"dofRestored\" in restored:\n",
+      "replace": "            if False:\n",
+      "within": "camera"
+    },
+    {
+      "name": "the head refusal names any blocker",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            blocker = _framing_blocker(frame_report, unseen)\n",
+      "replace": "            blocker = _framing_blocker(frame_report)\n",
+      "within": "_framed_look"
+    },
+    {
+      "name": "a failed lift reads applied",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "                    report[\"applied\"] = False  # review minor 3: said by the outcome\n",
+      "replace": "                    pass\n",
+      "within": "_lift_lighting"
+    },
+    {
+      "name": "a lift is recorded only once it replied",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "                lifted[param] = old\n                reply = await self.dispatch(",
+      "replace": "                reply = await self.dispatch(",
+      "within": "_lift_lighting"
+    },
+    {
+      "name": "the user's own level is overwritten",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            if current is not None and all(abs(current - v) > 1e-3 for v in ours):\n",
+      "replace": "            if False:\n",
+      "within": "_restore_lighting"
+    },
+    {
+      "name": "an applied floor reads as the user's",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            ours = [dict(LOOK_LIGHTING_LIFT)[param], old]\n",
+      "replace": "            ours = [old]\n",
+      "within": "_restore_lighting"
+    },
+    {
+      "name": "dof false is refused in VR",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        wants_dof = _truthy(arguments.get(\"dof\")) or \"aperture\" in arguments\n",
+      "replace": "        wants_dof = \"dof\" in arguments or \"aperture\" in arguments\n",
+      "within": "camera"
+    }
+  ]
+}

@@ -1,0 +1,121 @@
+{
+  "why": "Task 13 follow-ups (and their review): the snapshot scans only UPPER_CASE tables; the link diagnosis reads the token the plugin will send (BOM-tolerant, one reader shared with doctor), compares it with the hub's real token, and names a stale bridge_info.json; vam launch/close ask a patchable liveness check; a missing scene is refused; a smoke run keeps a lease its caller held. (No mutant drops the backslash fold: launch is Windows-only, where '\\' is already a separator, so it is not observable there; the fold keeps the POSIX test honest.)",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_surface_snapshot.py",
+    "tests/test_link_diagnosis.py",
+    "tests/test_doctor.py",
+    "tests/test_vam_process.py",
+    "tests/test_smoke_coverage.py"
+  ],
+  "mutations": [
+    {
+      "name": "a lowercase runtime cache is scanned",
+      "file": "scripts/surface_snapshot.py",
+      "find": "            if not attr.lstrip(\"_\").isupper():\n                continue\n",
+      "replace": "",
+      "within": "tool_tables"
+    },
+    {
+      "name": "the provisioned token is ignored",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "    plugin_token = provisioned if provisioned is not None else _cfg_token(vam_root)\n",
+      "replace": "    plugin_token = _cfg_token(vam_root)\n",
+      "within": "diagnose_link"
+    },
+    {
+      "name": "an empty provisioned token counts",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "    return token if isinstance(token, str) and token else None\n",
+      "replace": "    return token if isinstance(token, str) else None\n",
+      "within": "_provisioned_token"
+    },
+    {
+      "name": "a BOM file is not read",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "path.read_text(encoding=\"utf-8-sig\")",
+      "replace": "path.read_text(encoding=\"utf-8\")",
+      "within": "_provisioned_token"
+    },
+    {
+      "name": "a non-object file raises out of the diagnosis",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "    token = doc.get(\"token\") if isinstance(doc, dict) else None\n",
+      "replace": "    token = doc.get(\"token\")\n",
+      "within": "_provisioned_token"
+    },
+    {
+      "name": "the evidence does not say a provisioned token is sent",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "        (\"pluginTokenProvisioned\", provisioned is not None),\n",
+      "replace": "        (\"pluginTokenProvisioned\", True),\n",
+      "within": "diagnose_link"
+    },
+    {
+      "name": "a stale provisioned token gets the configure advice",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "        if provisioned is not None:\n            # `vam-mcp configure` rewrites",
+      "replace": "        if False:\n            # `vam-mcp configure` rewrites",
+      "within": "diagnose_link"
+    },
+    {
+      "name": "the hub's generated token is not used",
+      "file": "src/vam_mcp/app.py",
+      "find": "        hub_token=token_from_env(env) or HUB_TOKEN.value,\n",
+      "replace": "        hub_token=token_from_env(env),\n",
+      "within": "_diagnose"
+    },
+    {
+      "name": "doctor ignores the provisioned token",
+      "file": "src/vam_mcp/doctor.py",
+      "find": "    if provisioned is not None:\n        return provisioned, \"the hub-provisioned bridge_info.json\"",
+      "replace": "    if False:\n        return provisioned, \"the hub-provisioned bridge_info.json\"",
+      "within": "_plugin_token"
+    },
+    {
+      "name": "the CLI launch asks a fixed liveness answer",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "    alive = alive if alive is not None else pid_alive\n    if session.startswith(",
+      "replace": "    alive = alive if alive is not None else (lambda pid: False)\n    if session.startswith(",
+      "within": "launch_vam"
+    },
+    {
+      "name": "the CLI close asks a fixed liveness answer",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "    alive = alive if alive is not None else pid_alive\n    args = (vam_root, lease_file, session, ops, now, alive, sleep, conversation, force, expect)\n",
+      "replace": "    alive = alive if alive is not None else (lambda pid: False)\n    args = (vam_root, lease_file, session, ops, now, alive, sleep, conversation, force, expect)\n",
+      "within": "close_vam"
+    },
+    {
+      "name": "a missing scene is launched",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "    if scene and not (root / scene.replace(\"\\\\\", \"/\")).is_file():\n",
+      "replace": "    if False:\n",
+      "within": "launch_vam"
+    },
+    {
+      "name": "the smoke run releases its caller's lease",
+      "file": "scripts/live_smoke.py",
+      "find": "    return not held_by_me\n",
+      "replace": "    return True\n",
+      "within": "release_after_run"
+    },
+    {
+      "name": "an unknown caller counts as the holder",
+      "file": "scripts/live_smoke.py",
+      "find": "    held_by_me = isinstance(holder, dict) and bool(me) and holder.get(\"session\") == me\n",
+      "replace": "    held_by_me = isinstance(holder, dict) and holder.get(\"session\") == me\n",
+      "within": "release_after_run"
+    },
+    {
+      "name": "the run always releases",
+      "file": "scripts/live_smoke.py",
+      "find": "        if release:\n            await call(\"vam_lease\", {\"mode\": \"release\"})\n",
+      "replace": "        await call(\"vam_lease\", {\"mode\": \"release\"})\n",
+      "within": "under_the_lease"
+    }
+  ]
+}

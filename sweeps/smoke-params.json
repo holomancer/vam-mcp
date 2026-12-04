@@ -1,0 +1,156 @@
+{
+  "why": "Pre-launch spec 8, params family: each live check must FAIL when a tool reports ok but its independent observer disagrees, must not act on a before-state it could not read, and must put the smoke atom back.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_live_smoke_params.py",
+    "tests/test_smoke_coverage.py"
+  ],
+  "mutations": [
+    {
+      "name": "set_param ignores its error",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and not read_err\n        and _same(stored, target)\n        and _same(_result(read), stored)\n        and _same(after, before)\n    )\n",
+      "replace": "    passed = (\n        not read_err\n        and _same(stored, target)\n        and _same(_result(read), stored)\n        and _same(after, before)\n    )\n",
+      "within": "check_set_param"
+    },
+    {
+      "name": "set_param ignores the stored value",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and not read_err\n        and _same(stored, target)\n        and _same(_result(read), stored)\n        and _same(after, before)\n    )\n",
+      "replace": "    passed = (\n        not err\n        and not read_err\n        and _same(_result(read), stored)\n        and _same(after, before)\n    )\n",
+      "within": "check_set_param"
+    },
+    {
+      "name": "set_param ignores get_param disagreeing",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and not read_err\n        and _same(stored, target)\n        and _same(_result(read), stored)\n        and _same(after, before)\n    )\n",
+      "replace": "    passed = (\n        not err\n        and not read_err\n        and _same(stored, target)\n        and _same(after, before)\n    )\n",
+      "within": "check_set_param"
+    },
+    {
+      "name": "set_param ignores the put-back",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and not read_err\n        and _same(stored, target)\n        and _same(_result(read), stored)\n        and _same(after, before)\n    )\n",
+      "replace": "    passed = (\n        not err\n        and not read_err\n        and _same(stored, target)\n        and _same(_result(read), stored)\n    )\n",
+      "within": "check_set_param"
+    },
+    {
+      "name": "storable_json ignores complete",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and complete\n        and _same(_result(read), target)\n        and _same(stored, target)\n        and _same(after, before)\n    )\n",
+      "replace": "    passed = (\n        not err\n        and _same(_result(read), target)\n        and _same(stored, target)\n        and _same(after, before)\n    )\n",
+      "within": "check_storable_json"
+    },
+    {
+      "name": "storable_json ignores get_param",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and complete\n        and _same(_result(read), target)\n        and _same(stored, target)\n        and _same(after, before)\n    )\n",
+      "replace": "    passed = (\n        not err\n        and complete\n        and _same(stored, target)\n        and _same(after, before)\n    )\n",
+      "within": "check_storable_json"
+    },
+    {
+      "name": "storable_json ignores the put-back",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and complete\n        and _same(_result(read), target)\n        and _same(stored, target)\n        and _same(after, before)\n    )\n",
+      "replace": "    passed = (\n        not err\n        and complete\n        and _same(_result(read), target)\n        and _same(stored, target)\n    )\n",
+      "within": "check_storable_json"
+    },
+    {
+      "name": "storable_json ignores its error",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and complete\n        and _same(_result(read), target)\n        and _same(stored, target)\n        and _same(after, before)\n    )\n",
+      "replace": "    passed = (\n        complete\n        and _same(_result(read), target)\n        and _same(stored, target)\n        and _same(after, before)\n    )\n",
+      "within": "check_storable_json"
+    },
+    {
+      "name": "invoke_action ignores errors",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors)\n        and _same(pre_restore, changed)\n        and _same(restored, saved)\n        and _same(after, before)\n    )\n",
+      "replace": "    passed = (\n        _same(pre_restore, changed)\n        and _same(restored, saved)\n        and _same(after, before)\n    )\n",
+      "within": "check_invoke_action"
+    },
+    {
+      "name": "invoke_action ignores the pre-restore state",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors)\n        and _same(pre_restore, changed)\n        and _same(restored, saved)\n        and _same(after, before)\n    )\n",
+      "replace": "    passed = (\n        not any(errors)\n        and _same(restored, saved)\n        and _same(after, before)\n    )\n",
+      "within": "check_invoke_action"
+    },
+    {
+      "name": "invoke_action ignores the restored value",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors)\n        and _same(pre_restore, changed)\n        and _same(restored, saved)\n        and _same(after, before)\n    )\n",
+      "replace": "    passed = (\n        not any(errors)\n        and _same(pre_restore, changed)\n        and _same(after, before)\n    )\n",
+      "within": "check_invoke_action"
+    },
+    {
+      "name": "invoke_action ignores the put-back",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors)\n        and _same(pre_restore, changed)\n        and _same(restored, saved)\n        and _same(after, before)\n    )\n",
+      "replace": "    passed = (\n        not any(errors)\n        and _same(pre_restore, changed)\n        and _same(restored, saved)\n    )\n",
+      "within": "check_invoke_action"
+    },
+    {
+      "name": "batch_read ignores its error",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and len(batched) == len(singles)\n        and all(r.get(\"ok\") is True for r in results)\n        and all(_same(a, b) for a, b in zip(batched, singles, strict=False))\n        and _same(singles[1], control)\n    )\n",
+      "replace": "    passed = (\n        len(batched) == len(singles)\n        and all(r.get(\"ok\") is True for r in results)\n        and all(_same(a, b) for a, b in zip(batched, singles, strict=False))\n        and _same(singles[1], control)\n    )\n",
+      "within": "check_batch_read"
+    },
+    {
+      "name": "batch_read ignores a dropped op",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and len(batched) == len(singles)\n        and all(r.get(\"ok\") is True for r in results)\n        and all(_same(a, b) for a, b in zip(batched, singles, strict=False))\n        and _same(singles[1], control)\n    )\n",
+      "replace": "    passed = (\n        not err\n        and all(r.get(\"ok\") is True for r in results)\n        and all(_same(a, b) for a, b in zip(batched, singles, strict=False))\n        and _same(singles[1], control)\n    )\n",
+      "within": "check_batch_read"
+    },
+    {
+      "name": "batch_read ignores per-op ok",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and len(batched) == len(singles)\n        and all(r.get(\"ok\") is True for r in results)\n        and all(_same(a, b) for a, b in zip(batched, singles, strict=False))\n        and _same(singles[1], control)\n    )\n",
+      "replace": "    passed = (\n        not err\n        and len(batched) == len(singles)\n        and all(_same(a, b) for a, b in zip(batched, singles, strict=False))\n        and _same(singles[1], control)\n    )\n",
+      "within": "check_batch_read"
+    },
+    {
+      "name": "batch_read ignores the values",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and len(batched) == len(singles)\n        and all(r.get(\"ok\") is True for r in results)\n        and all(_same(a, b) for a, b in zip(batched, singles, strict=False))\n        and _same(singles[1], control)\n    )\n",
+      "replace": "    passed = (\n        not err\n        and len(batched) == len(singles)\n        and all(r.get(\"ok\") is True for r in results)\n        and _same(singles[1], control)\n    )\n",
+      "within": "check_batch_read"
+    },
+    {
+      "name": "batch_read does not cross-check get_param",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and len(batched) == len(singles)\n        and all(r.get(\"ok\") is True for r in results)\n        and all(_same(a, b) for a, b in zip(batched, singles, strict=False))\n        and _same(singles[1], control)\n    )\n",
+      "replace": "    passed = (\n        not err\n        and len(batched) == len(singles)\n        and all(r.get(\"ok\") is True for r in results)\n        and all(_same(a, b) for a, b in zip(batched, singles, strict=False))\n    )\n",
+      "within": "check_batch_read"
+    },
+    {
+      "name": "a bare result (what the harness sees) is not read",
+      "file": "scripts/live_smoke.py",
+      "find": "    if isinstance(reply, bool):\n        return \"true\" if reply else \"false\"\n    return str(reply)",
+      "replace": "    if isinstance(reply, bool):\n        return \"true\" if reply else \"false\"\n    return \"\"",
+      "within": "_result"
+    },
+    {
+      "name": "an unreadable before-state is acted on",
+      "file": "scripts/live_smoke.py",
+      "find": "    if err or not isinstance(body, dict) or param not in body:\n        return None",
+      "replace": "    if False:\n        return None",
+      "within": "_stored"
+    },
+    {
+      "name": "the evidence does not name the tools a check covered",
+      "file": "scripts/live_smoke.py",
+      "find": "        result[\"covers\"] = list(COVERS.get(fn.__name__, ()))\n",
+      "replace": "",
+      "within": "run_these"
+    }
+  ]
+}

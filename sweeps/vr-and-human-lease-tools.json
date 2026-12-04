@@ -1,0 +1,161 @@
+{
+  "why": "Pre-launch Task 3: moving the user's view in VR and taking VaM for the user are grants the user makes by asking their agent, each on its own tool the client gates by name. The guards: the ordinary camera refuses a view move in VR and only the VR tool passes consent; vam_invoke refuses both tools; both ask even in the development profile; the human lease is routed before the lease gate and carries its time limit.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_vr_and_human_lease_tools.py",
+    "tests/test_camera_vr_gate.py",
+    "tests/test_vr_gate.py",
+    "tests/test_lease.py",
+    "tests/test_lease_gate.py",
+    "tests/test_permission_profiles.py",
+    "tests/test_vam_process.py"
+  ],
+  "mutations": [
+    {
+      "name": "the ordinary camera moves the view in VR",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            vr_consent=vr_viewpoint,",
+      "replace": "            vr_consent=True,",
+      "within": "camera"
+    },
+    {
+      "name": "the VR tool does not pass consent, so it can never move the view",
+      "file": "src/vam_mcp/router.py",
+      "find": "                vr_viewpoint=True,\n",
+      "replace": "                vr_viewpoint=False,\n",
+      "within": "_dispatch"
+    },
+    {
+      "name": "vam_invoke can reach the VR camera",
+      "file": "src/vam_mcp/router.py",
+      "find": "        \"vam_core_camera_vr\",\n        \"vam_lease_human\",\n        # Refusal audit phase 6c",
+      "replace": "        \"vam_lease_human\",\n        # Refusal audit phase 6c",
+      "within": "CLIENT_GATED_TOOLS"
+    },
+    {
+      "name": "vam_invoke can reach the human lease",
+      "file": "src/vam_mcp/router.py",
+      "find": "        \"vam_core_camera_vr\",\n        \"vam_lease_human\",\n        # Refusal audit phase 6c",
+      "replace": "        \"vam_core_camera_vr\",\n        # Refusal audit phase 6c",
+      "within": "CLIENT_GATED_TOOLS"
+    },
+    {
+      "name": "the development profile moves the user's view in VR unasked",
+      "file": "src/vam_mcp/router.py",
+      "find": "        \"vam_core_camera_vr\",\n        \"vam_lease_human\",\n        \"vam_core_security_pref\",\n        \"vam_core_browser\",\n        # It replaces",
+      "replace": "        \"vam_lease_human\",\n        \"vam_core_security_pref\",\n        \"vam_core_browser\",\n        # It replaces",
+      "within": "GRANT_TOOLS"
+    },
+    {
+      "name": "the VR camera loses its destructive hint",
+      "file": "src/vam_mcp/annotations.py",
+      "find": "    \"vam_core_camera_vr\": HintEntry(",
+      "replace": "    \"vam_core_camera_vr_unused\": HintEntry(",
+      "within": "TOOL_HINTS"
+    },
+    {
+      "name": "the human lease drops the hours it was asked for",
+      "file": "src/vam_mcp/router.py",
+      "find": "                    hours=float(hours) if hours is not None else None,",
+      "replace": "                    hours=None,",
+      "within": "_route_raw"
+    },
+    {
+      "name": "taking the human lease leaves the displaced agent's driver running",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "            self._released(displaced)",
+      "replace": "            pass",
+      "within": "set_human"
+    },
+    {
+      "name": "a lapsed human hold is reported as simply free",
+      "file": "src/vam_mcp/lease.py",
+      "find": "        view[\"human_lapsed\"] = lapsed",
+      "replace": "        pass",
+      "within": "status"
+    },
+    {
+      "name": "VaM can be closed under a user whose hold just lapsed",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "    lapsed = lease.lapsed_human(doc, now)\n    if lapsed is not None:",
+      "replace": "    lapsed = lease.lapsed_human(doc, now)\n    if False:",
+      "within": "_others_using"
+    },
+    {
+      "name": "an unreadable expiry holds for ever",
+      "file": "src/vam_mcp/lease.py",
+      "find": "    ends = parse_iso(holder.get(\"expires_utc\"))\n    if ends is None:\n        return over",
+      "replace": "    ends = parse_iso(holder.get(\"expires_utc\"))\n    if ends is None:\n        return datetime.max.replace(tzinfo=UTC)",
+      "within": "_human_end"
+    },
+    {
+      "name": "an expiry beyond the maximum hold is honoured",
+      "file": "src/vam_mcp/lease.py",
+      "find": "    if started is not None and (ends - started).total_seconds() > HUMAN_MAX_HOURS * 3600 + 1:",
+      "replace": "    if False:",
+      "within": "_human_end"
+    },
+    {
+      "name": "a label keeps its newlines and length",
+      "file": "src/vam_mcp/lease.py",
+      "find": "    label = \" \".join(CONTROL_CHARS.sub(\" \", label).split())[:HUMAN_LABEL_MAX]",
+      "replace": "",
+      "within": "set_human"
+    },
+    {
+      "name": "the human lease waits behind an agent's lease",
+      "file": "src/vam_mcp/router.py",
+      "find": "        if name == HUMAN_LEASE_TOOL:\n            # Before the lease gate",
+      "replace": "        if name == HUMAN_LEASE_TOOL and self.lease is not None:\n            self.lease.require(principal)\n        if name == HUMAN_LEASE_TOOL:\n            # Before the lease gate",
+      "within": "_route_raw"
+    },
+    {
+      "name": "the ordinary camera refuses a read in VR",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            ViewOpKind.READ if mode == \"get\" else ViewOpKind.NAV_RIG,",
+      "replace": "            ViewOpKind.NAV_RIG,",
+      "within": "camera"
+    },
+    {
+      "name": "a cancelled VR move leaves the head moved",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "                reset_reply = await asyncio.shield(\n                    self.transport.call(\"camera\", {\"mode\": \"reset\"}, timeout=timeout)\n                )",
+      "replace": "                reset_reply = None",
+      "within": "camera"
+    },
+    {
+      "name": "a human hold with no expiry holds for ever again",
+      "file": "src/vam_mcp/lease.py",
+      "find": "        return now < _human_end(holder)",
+      "replace": "        return \"expires_utc\" not in holder or now < _human_end(holder)",
+      "within": "holder_valid"
+    },
+    {
+      "name": "a lapsed hold with no expiry is not reported",
+      "file": "src/vam_mcp/lease.py",
+      "find": "    if now() < _human_end(holder):\n        return None\n",
+      "replace": "    if \"expires_utc\" not in holder or now() < _human_end(holder):\n        return None\n",
+      "within": "lapsed_human"
+    },
+    {
+      "name": "an over-long expiry reads as lapsed at a future time",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "        elif not lease.human_expiry_usable(holder):\n",
+      "replace": "        elif False:\n",
+      "within": "_others_using"
+    },
+    {
+      "name": "every expiry counts as usable",
+      "file": "src/vam_mcp/lease.py",
+      "find": "    return _human_end(holder) != _EPOCH\n",
+      "replace": "    return True\n",
+      "within": "human_expiry_usable"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "kind": "tool",
+  "name": "vam_core_security_pref",
+  "probes": [
+    {
+      "arguments": {
+        "pref": "enableWebBrowser",
+        "value": false
+      },
+      "frames": [
+        {
+          "arguments": {
+            "pref": "enableWebBrowser",
+            "value": false
+          },
+          "op": "security_pref"
+        }
+      ],
+      "label": "default",
+      "outcome": "HubToolError: vam_core_security_pref: VaM's preferences are not loaded yet"
+    }
+  ]
+}

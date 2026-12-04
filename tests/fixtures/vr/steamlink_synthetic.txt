@@ -1,0 +1,9 @@
+# synthetic: no Steam Link session is in the kept logs; the connected lines are by analogy, UNVERIFIED
+Sat Nov 21 2026 20:00:00.100 [Info] - vrserver 2.18.4 startup with PID=4100, config=C:\Program Files (x86)\Steam\config, runtime=C:\Program Files (x86)\Steam\steamapps\common\SteamVR, arch=win64
+Sat Nov 21 2026 20:00:00.900 [Info] - VirtualDesktop: Failed to open DriverData (is the Streamer running?)
+Sat Nov 21 2026 20:00:00.900 [Error] - Unable to load driver VirtualDesktop because of error VRInitError_Init_HmdNotFound(108). Skipping.
+Sat Nov 21 2026 20:00:01.000 [Info] - Loaded server driver vrlink (IServerTrackedDeviceProvider_004) from C:\Program Files (x86)\Steam\steamapps\common\SteamVR\drivers\vrlink\bin\win64\driver_vrlink.dll
+Sat Nov 21 2026 20:00:01.200 [Info] - Active HMD set to vrlink.2FAKELINK0077
+Sat Nov 21 2026 20:00:01.300 [Info] - Driver 'vrlink' finished adding tracked device with serial number '2FAKELINK0077'
+Sat Nov 21 2026 20:00:05.000 [Info] - Driver 'vrlink' finished adding tracked device with serial number '2FAKELINK0077_Hand_Left'
+Sat Nov 21 2026 20:00:05.010 [Info] - Driver 'vrlink' finished adding tracked device with serial number '2FAKELINK0077_Hand_Right'

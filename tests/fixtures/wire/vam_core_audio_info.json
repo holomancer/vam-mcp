@@ -1,0 +1,23 @@
+{
+  "kind": "tool",
+  "name": "vam_core_audio_info",
+  "probes": [
+    {
+      "arguments": {
+        "atom": "Person",
+        "includeClips": true
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "includeClips": true
+          },
+          "op": "audio_info"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

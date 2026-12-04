@@ -1,0 +1,48 @@
+{
+  "kind": "tool",
+  "name": "vam_core_ui_panel",
+  "probes": [
+    {
+      "arguments": {
+        "atom": "Person",
+        "mode": "open",
+        "scope": "atom",
+        "storable": "plugin#0_Probe"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "mode": "activate",
+            "scope": "atom",
+            "storable": "plugin#0_Probe"
+          },
+          "op": "ui"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {
+        "atom": "Person",
+        "mode": "close",
+        "scope": "atom",
+        "storable": "plugin#0_Probe"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "mode": "close",
+            "scope": "atom",
+            "storable": "plugin#0_Probe"
+          },
+          "op": "ui"
+        }
+      ],
+      "label": "close",
+      "outcome": "ok"
+    }
+  ]
+}

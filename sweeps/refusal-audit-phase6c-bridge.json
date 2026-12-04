@@ -1,0 +1,110 @@
+{
+  "why": "Refusal audit phase 6c, bridge side: the quarantine refusal says how long the plugin blocked and names clear_quarantine; plugin_unquarantine clears every host and reports each stall; security_pref sets only VaM's own named security preferences (not plugin network access, whose setter VaM keeps private), reads it back, and the UI refusal names the tool.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~QuarantineClear|FullyQualifiedName~SecurityPref|FullyQualifiedName~UiSecurityDeny"
+  ],
+  "mutations": [
+    {
+      "name": "unquarantine clears nothing",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                _quarantined.Clear();\n                _stallMs.Clear();",
+      "replace": "                _stallMs.Clear();",
+      "within": "PluginUnquarantineOp"
+    },
+    {
+      "name": "the stall time is not kept",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            lock (_quarantineLock) { _quarantined.Add(key); _stallMs[key] = elapsed; }",
+      "replace": "            lock (_quarantineLock) { _quarantined.Add(key); }",
+      "within": "ReportStall"
+    },
+    {
+      "name": "the quarantine refusal names no route",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                        + \"(vam_trust_plugin mode clear_quarantine), or restart VaM.\");",
+      "replace": "                        + \"(or restart VaM).\");",
+      "within": "PluginCall"
+    },
+    {
+      "name": "any name is accepted as a security pref",
+      "file": "bepinex/SecurityPrefOps.cs",
+      "find": "            if (Array.IndexOf(SecurityPrefNames, name) < 0)",
+      "replace": "            if (false)",
+      "within": "SecurityPrefOp"
+    },
+    {
+      "name": "plugin network access is set through the tool",
+      "file": "bepinex/SecurityPrefOps.cs",
+      "find": "            if (name == \"allowPluginsNetworkAccess\")",
+      "replace": "            if (false)",
+      "within": "SecurityPrefOp"
+    },
+    {
+      "name": "a non-boolean value is taken as false",
+      "file": "bepinex/SecurityPrefOps.cs",
+      "find": "            if (raw != \"true\" && raw != \"false\")",
+      "replace": "            if (false)",
+      "within": "SecurityPrefOp"
+    },
+    {
+      "name": "the reply does not read the preference back",
+      "file": "bepinex/SecurityPrefOps.cs",
+      "find": "            GetSecurityPref(prefs, name, out after);",
+      "replace": "            after = raw == \"true\";",
+      "within": "SecurityPrefOp"
+    },
+    {
+      "name": "the UI refusal does not name the route",
+      "file": "bepinex/UiOps.cs",
+      "find": "                    + \"was NOT changed. When the user asks for it, use vam_core_security_pref \"",
+      "replace": "                    + \"was NOT changed. When the user asks for it, change it in VaM \"",
+      "within": "ValidateUiActionTarget"
+    },
+    {
+      "name": "the stall latch survives a clear",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                _stallReportedKey = null;\n",
+      "replace": "",
+      "within": "PluginUnquarantineOp"
+    },
+    {
+      "name": "the private network toggle is clickable",
+      "file": "bepinex/UiOps.cs",
+      "find": "                NetworkAccessToggle(p), NetworkAccessToggleAlt(p),\n",
+      "replace": "                NetworkAccessToggleAlt(p),\n",
+      "within": "IsVamSecurityControl"
+    },
+    {
+      "name": "the terms toggle is settable",
+      "file": "bepinex/UiOps.cs",
+      "find": "                p.termsOfUseAcceptedToggle,\n            };",
+      "replace": "            };",
+      "within": "IsVamSecurityControl"
+    },
+    {
+      "name": "the terms button is clickable",
+      "file": "bepinex/UiOps.cs",
+      "find": "                && ReferenceEquals(btn, p.termsAndSettingsAcceptedButton))",
+      "replace": "                && false)",
+      "within": "IsVamSecurityControl"
+    },
+    {
+      "name": "network access is not set through VaM's toggle",
+      "file": "bepinex/SecurityPrefOps.cs",
+      "find": "                    t.isOn = want;\n",
+      "replace": "",
+      "within": "SecurityPrefOp"
+    },
+    {
+      "name": "an unchanged value claims it saved",
+      "file": "bepinex/SecurityPrefOps.cs",
+      "find": "            content[\"changed\"].AsBool = before != after;",
+      "replace": "            content[\"changed\"].AsBool = true;",
+      "within": "SecurityPrefOp"
+    }
+  ]
+}

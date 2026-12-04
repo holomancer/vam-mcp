@@ -1,0 +1,947 @@
+{
+ "cases": {
+  "bad:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_wear",
+      {
+       "atom": 12345,
+       "item": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam",
+       "kind": "clothing",
+       "mode": "item"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_wear",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_wear (mode 'item'): atom: 12345 is not of type 'string'",
+     "tool": "vam_core_wear",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_wear (mode 'item'): atom: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:atom:remove_all": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_wear",
+      {
+       "atom": 12345,
+       "kind": "both",
+       "mode": "remove_all"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_wear",
+     "remove_all"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_wear (mode 'remove_all'): atom: 12345 is not of type 'string'",
+     "tool": "vam_core_wear",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_wear (mode 'remove_all'): atom: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:enable": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_wear",
+      {
+       "atom": "Person",
+       "enable": "not-a-boolean",
+       "item": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam",
+       "kind": "clothing",
+       "mode": "item"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_wear",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_wear (mode 'item'): enable: 'not-a-boolean' is not of type 'boolean'",
+     "tool": "vam_core_wear",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_wear (mode 'item'): enable: 'not-a-boolean' is not of type 'boolean'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:includeNonReal:remove_all": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_wear",
+      {
+       "atom": "Person",
+       "includeNonReal": "not-a-boolean",
+       "kind": "both",
+       "mode": "remove_all"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_wear",
+     "remove_all"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_wear (mode 'remove_all'): includeNonReal: 'not-a-boolean' is not of type 'boolean'",
+     "tool": "vam_core_wear",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_wear (mode 'remove_all'): includeNonReal: 'not-a-boolean' is not of type 'boolean'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_wear",
+      {
+       "atom": "Person",
+       "item": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam",
+       "kind": "clothing",
+       "mode": 12345
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_wear",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_wear: 'mode' must be one of: item, remove_all (got 12345)",
+     "tool": "vam_core_wear",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_wear: 'mode' must be one of: item, remove_all (got 12345)",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:timeout": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_wear",
+      {
+       "atom": "Person",
+       "item": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam",
+       "kind": "clothing",
+       "mode": "item",
+       "timeout": "not-a-number"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_wear",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_wear (mode 'item'): timeout: 'not-a-number' is not of type 'number'",
+     "tool": "vam_core_wear",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_wear (mode 'item'): timeout: 'not-a-number' is not of type 'number'",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:kind=both": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_wear",
+      {
+       "atom": "Person",
+       "item": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam",
+       "kind": "both",
+       "mode": "item"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_wear",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_wear (mode 'item'): kind: 'both' is not one of ['clothing', 'hair']",
+     "tool": "vam_core_wear",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_wear (mode 'item'): kind: 'both' is not one of ['clothing', 'hair']",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:kind=clothing:remove_all": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Person",
+      "remove_all_worn"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_wear",
+      {
+       "atom": "Person",
+       "kind": "clothing",
+       "mode": "remove_all"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_wear",
+     "remove_all"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "kind": "clothing"
+     },
+     "op": "remove_all_worn"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_wear"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "enum:kind=hair": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Person",
+      "wear_item"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_wear",
+      {
+       "atom": "Person",
+       "item": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam",
+       "kind": "hair",
+       "mode": "item"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_wear",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "item": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam",
+      "kind": "hair"
+     },
+     "op": "wear_item"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_wear"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "enum:kind=hair:remove_all": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Person",
+      "remove_all_worn"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_wear",
+      {
+       "atom": "Person",
+       "kind": "hair",
+       "mode": "remove_all"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_wear",
+     "remove_all"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "kind": "hair"
+     },
+     "op": "remove_all_worn"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_wear"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_wear",
+      {
+       "atom": "Person",
+       "item": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam",
+       "kind": "clothing",
+       "mode": "item"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_wear",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_wear (mode 'item'): VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_wear (mode 'item'): VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_wear",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_wear (mode 'item'): VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held:remove_all": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_wear",
+      {
+       "atom": "Person",
+       "kind": "both",
+       "mode": "remove_all"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_wear",
+     "remove_all"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_wear (mode 'remove_all'): VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_wear (mode 'remove_all'): VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_wear",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_wear (mode 'remove_all'): VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_wear",
+      {
+       "item": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam",
+       "kind": "clothing",
+       "mode": "item"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_wear",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_wear (mode 'item'): (arguments): 'atom' is a required property",
+     "tool": "vam_core_wear",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_wear (mode 'item'): (arguments): 'atom' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:atom:remove_all": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_wear",
+      {
+       "kind": "both",
+       "mode": "remove_all"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_wear",
+     "remove_all"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_wear (mode 'remove_all'): (arguments): 'atom' is a required property",
+     "tool": "vam_core_wear",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_wear (mode 'remove_all'): (arguments): 'atom' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:item": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_wear",
+      {
+       "atom": "Person",
+       "kind": "clothing",
+       "mode": "item"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_wear",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_wear (mode 'item'): (arguments): 'item' is a required property",
+     "tool": "vam_core_wear",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_wear (mode 'item'): (arguments): 'item' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_wear",
+      {
+       "atom": "Person",
+       "item": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam",
+       "kind": "clothing"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_wear",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_wear: 'mode' must be one of: item, remove_all (got None)",
+     "tool": "vam_core_wear",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_wear: 'mode' must be one of: item, remove_all (got None)",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Person",
+      "wear_item"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_wear",
+      {
+       "atom": "Person",
+       "item": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam",
+       "kind": "clothing",
+       "mode": "item"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_wear",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "item": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam",
+      "kind": "clothing"
+     },
+     "op": "wear_item"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "activatedVia": "boolParam",
+      "activeWithoutMaterials": "false",
+      "atom": "Person",
+      "attempts": "1",
+      "catalogAndItemAgree": "true",
+      "catalogKnowsParam": "true",
+      "complete": "true",
+      "droppedAfterApply": "false",
+      "entriesBeforeRecovery": "4",
+      "entryCount": "4",
+      "failures": [],
+      "heldForSec": "4.3166666",
+      "item": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam",
+      "itemActive": "true",
+      "itemObjectActive": "true",
+      "itemReady": "false",
+      "kind": "clothing",
+      "loadPath": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam",
+      "loadedBy": "subStorables",
+      "notInPackage": "false",
+      "nowEnabled": "true",
+      "package": "Probe.Pack.1",
+      "paramKey": "clothing:Probe:Probe",
+      "recolourTargets": [
+       "Probe:ProbeHairMaterial",
+       "Probe:ProbeMaterialProbe"
+      ],
+      "recolourWith": "vam_core_set_param on a recolourTargets entry, param 'Diffuse Color', value '#RRGGBB'. Other params on the same storable: 'Specular Color', 'Subsurface Color', plus float knobs (Gloss, Alpha Adjust); Diffuse alone can look flat next to the original.",
+      "recoveryAttempted": "false",
+      "registered": "true",
+      "requestedWorn": "true",
+      "resolvedPackage": "Probe.Pack.1",
+      "resolvedUid": "Probe:Probe",
+      "retriedAfterDrop": "false",
+      "retryable": "false",
+      "reverified": "true",
+      "rounds": "1",
+      "status": "worn",
+      "subStorables": [
+       "Probe:ProbeHairMaterial",
+       "Probe:ProbeMaterialProbe"
+      ],
+      "usedVpb": "false",
+      "userDisabled": "false",
+      "verifiedBy": "catalog",
+      "waitedForMeshSec": "0",
+      "waitedSec": "0.03333333",
+      "wasEnabled": "true",
+      "worn": "true",
+      "wornMeans": "the item is on the body; check 'complete'/'failures' for anything else that went wrong, and note CLOTH MAY STILL BE SETTLING -- use the screenshot 'settle' argument before judging a render."
+     },
+     "tool": "vam_core_wear"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "probe:remove_all": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Person",
+      "remove_all_worn"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_wear",
+      {
+       "atom": "Person",
+       "kind": "both",
+       "mode": "remove_all"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_wear",
+     "remove_all"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "kind": "both"
+     },
+     "op": "remove_all_worn"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "atom": "Person",
+      "kind": "both",
+      "removeMeans": "VaM's own RemoveAllRealClothing/RemoveAllHair ran and the worn set was RE-READ afterwards. Anything under 'stillWorn' is LOCKED, or (by default) not a 'real' clothing item -- pass includeNonReal:true to strip those too.",
+      "removed": "1",
+      "stillWorn": [],
+      "wornAfter": "0",
+      "wornBefore": "1"
+     },
+     "tool": "vam_core_wear"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Person",
+      "wear_item"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_wear",
+      {
+       "atom": "Person",
+       "item": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam",
+       "kind": "clothing",
+       "mode": "item"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_wear",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_wear (mode 'item'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_wear",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "item": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam",
+      "kind": "clothing"
+     },
+     "op": "wear_item"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_wear (mode 'item'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "refused:remove_all": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Person",
+      "remove_all_worn"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_wear",
+      {
+       "atom": "Person",
+       "kind": "both",
+       "mode": "remove_all"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_wear",
+     "remove_all"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_wear (mode 'remove_all'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_wear",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "kind": "both"
+     },
+     "op": "remove_all_worn"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_wear (mode 'remove_all'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    10.0
+   ]
+  }
+ },
+ "tool": "vam_core_wear"
+}

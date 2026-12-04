@@ -1,0 +1,47 @@
+{
+  "why": "Camera review I2 follow-up: zoom shoots from the canonical viewpoint (MonitorRig normalised, as screenshots and camera place/get), restores the user's rig at once, and reports hudOffsetMeters.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~ZoomShot"
+  ],
+  "mutations": [
+    {
+      "name": "the zoom shoots from the live (HUD-offset) view",
+      "file": "bepinex/OffscreenOps.cs",
+      "find": "            try { from = main.transform.position; }\n            finally { RestoreMonitorRig(rigPrevX); }",
+      "replace": "            try { from = live; }\n            finally { RestoreMonitorRig(rigPrevX); }",
+      "within": "ZoomShotOp"
+    },
+    {
+      "name": "the user's view is left normalised",
+      "file": "bepinex/OffscreenOps.cs",
+      "find": "            try { from = main.transform.position; }\n            finally { RestoreMonitorRig(rigPrevX); }",
+      "replace": "            try { from = main.transform.position; }\n            finally { }",
+      "within": "ZoomShotOp"
+    },
+    {
+      "name": "the reply does not say the HUD offset",
+      "file": "bepinex/OffscreenOps.cs",
+      "find": "            where[\"hudOffsetMeters\"] = FloatNode(Vector3.Distance(live, from));\n",
+      "replace": "",
+      "within": "ZoomShotOp"
+    },
+    {
+      "name": "the reply does not give the live position",
+      "file": "bepinex/OffscreenOps.cs",
+      "find": "            where[\"fromLive\"] = Vec(live);\n",
+      "replace": "",
+      "within": "ZoomShotOp"
+    },
+    {
+      "name": "a refused zoom still writes the rig",
+      "file": "bepinex/OffscreenOps.cs",
+      "find": "            JSONNode busy = TryClaimCaptureLane();\n            if (busy != null) return busy;\n\n            // The CANONICAL viewpoint",
+      "replace": "            JSONNode busy = null;\n            if (busy != null) return busy;\n\n            // The CANONICAL viewpoint",
+      "within": "ZoomShotOp"
+    }
+  ]
+}

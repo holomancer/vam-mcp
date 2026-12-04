@@ -1,0 +1,12 @@
+{
+  "kind": "tool",
+  "name": "vam_health",
+  "probes": [
+    {
+      "arguments": {},
+      "frames": [],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "which": "both"
+          },
+          "op": "vam_log",
+          "reply": {
+            "content": {
+              "errorCount": "1",
+              "errors": [
+                "probe error"
+              ],
+              "means": "VaM's own Message Log / Error Log text, newest last. The counts are VaM's running totals: pass afterErrorCount / afterMessageCount from an earlier read to get only what was logged since. VaM trims each log to a maximum length, so very old lines can be gone even when the count says they happened.",
+              "messageCount": "1",
+              "messages": [
+                "probe message"
+              ],
+              "truncated": "false"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.errorCount",
+            "content.errors",
+            "content.means",
+            "content.messageCount",
+            "content.messages",
+            "content.truncated",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

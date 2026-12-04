@@ -1,0 +1,90 @@
+{
+  "why": "G-017 (spec docs/superpowers/specs/2026-11-27-camera-fov-design.md): one fov on the surface -- vertical degrees, 1..120 -- on vam_core_camera(_vr) and capture zoom, from one shared schema piece; refused in VR (undetectable = VR) before anything moves, naming the zoom route.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_camera_fov.py",
+    "tests/test_capture_merge.py"
+  ],
+  "mutations": [
+    {
+      "name": "the shared cap is raised",
+      "file": "src/vam_mcp/tools/schema_parts.py",
+      "find": "FOV_DEGREES_MAX = 120\n",
+      "replace": "FOV_DEGREES_MAX = 179\n",
+      "within": "FOV_DEGREES_MAX"
+    },
+    {
+      "name": "the shared floor is lowered",
+      "file": "src/vam_mcp/tools/schema_parts.py",
+      "find": "FOV_DEGREES_MIN = 1\n",
+      "replace": "FOV_DEGREES_MIN = 0\n",
+      "within": "FOV_DEGREES_MIN"
+    },
+    {
+      "name": "the fov schema is unbounded",
+      "file": "src/vam_mcp/tools/schema_parts.py",
+      "find": "        \"minimum\": FOV_DEGREES_MIN,\n        \"maximum\": FOV_DEGREES_MAX,\n",
+      "replace": "",
+      "within": "fov_schema"
+    },
+    {
+      "name": "the camera's fov is unbounded again",
+      "file": "src/vam_mcp/tools/capture.py",
+      "find": "        \"fov\": fov_schema(\n            \"Vertical field of view, degrees, to SET",
+      "replace": "        \"fov\": (lambda d: {\"type\": \"number\", \"description\": d})(\n            \"Vertical field of view, degrees, to SET",
+      "within": "_CAMERA_SCHEMA"
+    },
+    {
+      "name": "zoom keeps its old 90 cap",
+      "file": "src/vam_mcp/tools/capture.py",
+      "find": "        \"fov\": fov_schema(\n            \"Vertical field of view of the shot",
+      "replace": "        \"fov\": (lambda d: dict(fov_schema(d), maximum=90))(\n            \"Vertical field of view of the shot",
+      "within": "_ZOOM_SHOT_SCHEMA"
+    },
+    {
+      "name": "fov in VR is let through",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if \"fov\" in arguments and vr_active and moves:\n",
+      "replace": "        if False:\n",
+      "within": "camera"
+    },
+    {
+      "name": "fov is refused only when VR is detected",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if \"fov\" in arguments and vr_active and moves:\n",
+      "replace": "        if \"fov\" in arguments and vr_active and moves and vr_detected:\n",
+      "within": "camera"
+    },
+    {
+      "name": "the VR refusal is a permission denial",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "                D011Category.PRECONDITION_FAILED,\n                f\"{tool}: 'fov' sets the desktop",
+      "replace": "                D011Category.PERMISSION_DENIED,\n                f\"{tool}: 'fov' sets the desktop",
+      "within": "camera"
+    },
+    {
+      "name": "fov on get in VR is a VR refusal again",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if \"fov\" in arguments and vr_active and moves:\n",
+      "replace": "        if \"fov\" in arguments and vr_active:\n",
+      "within": "camera"
+    },
+    {
+      "name": "the reset's fov verdict is dropped",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "                result.content[\"fovRestored\"] = _truthy(restored.get(\"fovRestored\"))\n",
+      "replace": "                pass\n",
+      "within": "camera"
+    },
+    {
+      "name": "a fov-less move reports a fov restore",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            if \"fov\" in arguments and isinstance(restored, dict) and \"fovRestored\" in restored:\n",
+      "replace": "            if isinstance(restored, dict) and \"fovRestored\" in restored:\n",
+      "within": "camera"
+    }
+  ]
+}

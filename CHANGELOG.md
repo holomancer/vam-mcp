@@ -1,0 +1,412 @@
+# Changelog
+
+All notable changes are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/): while the version is 0.x, a minor release may change the
+tool surface; from 1.0, any backward-incompatible change to a tool, argument or result is a major
+release.
+
+## [Unreleased]
+
+## [1.0.0] - 2026-12-04
+
+The first public release. Highlights of the surface it ships (the full catalogue is
+[docs/TOOLS.md](docs/TOOLS.md)):
+
+### Added
+- VPB tags and tag categories, the same actions for both (G-090, D-078, D-080), in three tools
+  split by risk. `vam_adapter_vpb_tags` reads: `list_tags`, `get_item_tags`, `find_items`,
+  `list_tag_categories` (VPB's named, coloured tag groups, with their tags and the tags in none).
+  `vam_adapter_vpb_tag_edit` holds what another call undoes: `add_tags` / `remove_tags` on an
+  item, `rename_tag` (with its "tag ..." children; categories kept; refused when it would merge),
+  `create_tag_category`, `rename_tag_category`, `set_tag_category_color`, and
+  `set_tag_category` / `clear_tag_category` (1 to 8 existing tags, one VPB transaction).
+  `vam_adapter_vpb_tag_delete` holds what nothing undoes -- `delete_tag`, `delete_tag_category`,
+  `merge_tags` -- and is client-gated: the careful permission profile always asks, `vam_invoke`
+  and `vam-mcp call` refuse it, and each reply returns what rebuilds it (category, colour, the
+  items a tag was on across VPB's whole link table, capped at 200, flagging what `add_tags`
+  cannot put back). Every write is read back from VPB, then VPB's own gallery refresh runs (a
+  panel still filtering on a removed tag is reported); an unknown tag is refused rather than created; a VPB without a call a mode needs
+  refuses only that mode. The careful profile now allows `vam_adapter_vpb_tag_edit`.
+- `vam_hub_resources` (G-031, D-079): find and judge VaM Hub content before installing it, free
+  and paid, with VaM open or closed. `search` (one word works best; by `kind`, `category`,
+  `creator`, `tag`; ranked by downloads or rating here, since the Hub's API ignores sort; paged),
+  then per `resource` its `overview` (the creator's description, spoiler bodies included),
+  `reviews`, `updates` (the changelog) and `detail` (package name, version, files, dependencies;
+  a paid resource's package comes from its dependencies). Read-only, hub.virtamate.com only, no
+  lease; the Hub's 18+ consent cookie is sent by default. A failed read is an error, never an
+  empty answer; every reply carries the resource's Hub page `url`, is bounded as sent (non-ASCII
+  counted as its escape) and has its Hub text scanned as untrusted.
+- `vam_process {mode: "logs"}`: the shared 64,000-character budget now counts what is sent, so
+  a log of CJK or emoji can no longer exceed it several times over.
+- `vam_core_undo` (G-034, D-059): take back this session's newest `vam_core_set_param` or moving
+  `vam_core_set_transform`, verified by read-back; a range VaM widened comes back with the value.
+  Refused, with nothing written, after a scene load, when the atom was removed, or when the target
+  changed since (`force: true` reverts anyway); a failed revert keeps the change on the stack.
+  `mode: list` shows the stack and `mode: discard` drops the newest. Every recorded reply says
+  `undo.recorded`; set_param's reply is now an object with `value` and `before`, and set_param
+  takes the `{h,s,v}` colour get_param returns.
+- `vam_core_export_person` (G-035): a Person's finished body for use outside VaM -- mesh (rest
+  and posed), skin weights, bones, worn clothing, linked props (her hair and hat CUAs, found by
+  their link to her), textures as PNG and expression shapes (rest and skinned deltas) -- written
+  to a new folder `Saves/vam_mcp/exports/<name>/` in the files the earlier prototype's
+  person export wrote, plus an `export.json` manifest. `rest` zeroes the pose-control morphs; every
+  morph and face param it changes is put back and verified (`notHeld`). A `rest` zero or a
+  restore that VaM undid on a morph it drives every frame itself (soft-body and bone-angle
+  drivers, the eyelids, a formula) is reported apart in `driven`, with the driver named (G-041,
+  D-062), so `notHeld` means a morph something else kept from going back, or an asked-for value
+  that did not take.
+- `vam_core_frames start {trace: {source, target}}` (G-036): a raw per-frame trace of a VR device
+  (`[CameraRig]:LeftHand`, `:Tracker1`), a body (`Person:hip`) or a controller against a target,
+  taken at the end of every rendered frame and written as CSV under `Saves/vam_mcp/traces/` when
+  the run ends (`trace.absolutePath`), for latency cross-correlation. Positions and quaternions in
+  world space, the frame number, a double clock; an endpoint that never moved is named.
+- Camera follow-ups (G-033 part 2, D-056): view-set angles `high` / `top` / `low` and numbers
+  (`"45"`, `"45/10"`), `autoSearch` per angle and a fixed `distance`; `path` on place / orbit /
+  frame captures the placed view inside the call; `shot` with `subjects` frames several atoms
+  together; `thirds` (head on the upper third, lead room toward her front); `dof` + `aperture`
+  focus VaM's own depth of field on her head without touching `focusDistance`; `mode: pov` with
+  `viewer`, and `mode: scene-camera` from a WindowCamera. A framed look thumbnail sweeps yaw, takes
+  `ignore` / `subjects` / `settle`, lifts the scene lighting for the shot (`liftLighting`, on by
+  default), and never stores a thumbnail that misses her head; `frame` works on
+  `vam_core_overwrite_look` too. The dock check is one view-set call
+  ([docs/recipes/dock-check.md](docs/recipes/dock-check.md)).
+- `vam-mcp call <tool> '<json>'` and `vam-mcp call --stream` (G-032): a script calls any hub tool
+  through the same gates an agent meets, the lease included, and gets JSON back with `plugin
+  call`'s exit codes. `--stream` answers one JSON request per stdin line on one hub connection, so
+  a two-call operation's preview and commit can run in one script. Tools the user's MCP client
+  gates by name are refused, with the route to ask for them.
+- `vam_core_frames {mode: start|status|stop}` measures frame times inside VaM over a window of up to 20 minutes: p50/p95/p99, 1% low, hitch buckets, GC per window and on the 20 worst frames, a per-second series and the means of VaM's PerfMon times. `segments` splits a run by a plugin's own sections -- MacGruber's Benchmark subscenes -- so its per-scene figures can be checked against MacGruber's.
+- `vam_core_ui_tree {includeText: true}` lists plain UI Text as read-only rows (a listed widget's own caption left out), and every plain row carries `hierarchy` (its root canvas, up to 4 named ancestors and its own GameObject name) and `hostAtom`; a `hierarchy` filter narrows to one panel. Built to read MacGruber's Benchmark results without screenshots.
+- VaM's nine built-in benchmarks through `vam_process`: `launch {benchmark}` runs one as its
+  shipped .bat does, `wait` returns this launch's `Benchmark complete.` figures (ms per frame,
+  the mean per-frame FPS), the seconds after launch, a memory reading and whether prefs.json
+  changed, and `close` keeps the result in `lastRun.benchmark`. Also `vam-mcp vam launch
+  --benchmark`.
+- A heavy scene load no longer ends in a timeout with the commit token spent: a `load_scene` or
+  `restore` commit that outlives its wait answers `{state: "loading", loadId}`, the hub keeps
+  listening, and `vam_process` status/wait (and `vam_health`) report it -- elapsed time and memory
+  while it loads; then settle, recovery and total seconds, the bridge's verdict and a memory reading
+  at the end. The bridge waits up to an hour for a scene to settle and remembers its last load
+  (`last_load`). `vam_adapter_vpb_load_stats` reads VPB's own per-load timings from its log.
+- VaM's memory, read by the hub through the operating system so it works while VaM is hung:
+  `vam_process {mode: "memory"}` (one reading, or a window of up to 120 s), with the OS's own peak
+  figures. A launch-time `monitor` records a whole run's memory and, with a limit, stops that VaM
+  (its logs kept first, outside the lease lock; never under the user's own lease; it keeps the hub
+  up while it runs, survives a hub restart, and reports a stop that did not take instead of dying).
+  `close {keepLogs}` copies a run's logs -- VaM's, BepInEx's, VPB's, a Unity crash folder and the
+  monitor's whole curve -- also after a crash. Unity's own heap figures ride the bridge's heartbeat. Also `vam-mcp vam
+  memory` and `vam-mcp vam close --keep-logs`.
+- Reproducible plugin builds by default: `scripts/build_plugin.py` compiles with Roslyn
+  (`-deterministic+ -langversion:5`) and writes a build record that `--verify` rebuilds and
+  compares; `--framework-csc` keeps the old compiler for machines without a .NET SDK. A
+  manual-only release workflow attests the plugin and the Python packages
+  ([docs/RELEASING.md](docs/RELEASING.md)).
+- A shared hub that any number of MCP sessions use at once: each session's stdio server is a thin
+  proxy that attaches to the hub over loopback. One link to the running VaM, and a lease so only
+  one session changes VaM at a time.
+- The live VaM control surface: params, transforms, poses, atoms, plugins, clothing and hair,
+  presets, scenes (two-call load / overwrite / restore with checkpoints), the camera and captures,
+  VaM's own UI panels and file dialog, audio inspection, and verification tools
+  (`vam_core_watch` modes sample, until, stable and hold; `vam_core_mesh_delta`;
+  `vam_core_capture` mode zoom).
+- Content installs in one call, `vam_core_install_package`: a Hub package by name, a Hub resource
+  by its id (including older `.vac` scenes and `.zip` archives), or a `.var`, `.vac`, `.zip` or
+  folder you already have. Older archives are unpacked under strict rules, with a record of every
+  file written so the install can be undone.
+- `vam_core_audio_import`: put a sound file into the scene's audio clips.
+- A commit takes its options from its preview: it names the target again, and must repeat
+  `autoCheckpoint: false` and `merge: true` when the preview used them.
+- The in-VaM setup screen: when the plugin cannot reach a working setup, VaM says which half is
+  missing and what to do, with commands to copy (and the same words in VaM's message log, for VR).
+- Plugin authors: a one-file helper library (`VamMcpTools.cs`, MIT), the MCP Tools Sample plugin,
+  `vam-mcp plugin check` and `vam-mcp plugin call`, and the author guide in `examples/README.md`.
+- Text read from VaM is scanned: prose (descriptions, logs, plugin messages) has hidden characters
+  stripped and is capped; names come back unchanged; anything changed, or holding hidden or
+  instruction-like content, is listed in an `untrusted` field on the result.
+- `config.toml` beside the environment for settings, and `vam-mcp doctor` to check a setup.
+- Plugin approvals persist by default, in `<state dir>/trust.json`.
+- A plugin approval binds the tools the script declares (names, text, schemas, permission
+  class), not its version (D-082): an update that keeps them stays approved, and one that changes
+  any of them waits again, with `vam_trust_list` naming the tools added, removed or changed.
+- Your MCP client's permissions are the only human gate. There is no arm step, and no operator
+  switch for a plugin's audio or network use or for moving your view in VR: approving a plugin
+  (`vam_trust_list`, `vam_trust_plugin`), the VR camera (`vam_core_camera_vr`) and the human
+  lease (`vam_lease_human`, which lapses after 4 hours by default) are tools your client asks
+  you about. Settings that are no longer read are ignored with a warning.
+- `vam_core_audio_output`: the one tool that changes audio output state, so a client can gate it
+  (D-048).
+- `vam_core_ui_scroll`: scroll a plugin panel so a tall screen can be seen and captured.
+- Tool hints that describe each tool's worst case, with the reason per tool.
+- A capture path must be an image, so a screenshot cannot be written over a scene or other file.
+- `vam-mcp connect <client>` prints each MCP client's snippet; `vam-mcp --version`.
+- `vam_process`: launch and close VaM, recorded in the lease; a Claude Code session keeps the VaM it
+  launched across a restart of its claude process.
+- `vam_process {mode: "logs"}` (G-084, D-077): the last run's log files, read with VaM closed or
+  after a crash, without the bridge or the lease: the launch's `-logFile` and its `.prev` copy,
+  BepInEx's `LogOutput.log` and Unity's player log for a VaM the user started (the folder named by
+  `VaM_Data\app.info`). Each file gives its path, size and UTC modified time, newest named; the last
+  `limit` lines (default 50, max 500) of at most its last 1 MiB; and its crash markers (Unity's
+  native crash block, managed exceptions, BepInEx errors) with line numbers as Select-String and an
+  editor show them (a lone CR counts as a line break, G-085). Read-only, opened so a
+  running VaM can go on writing. All files share a 64,000-character budget: past it the older
+  files' lines go first, then markers other than crash markers, then the newest file's oldest
+  lines, crash markers last, and `truncated` says what was cut.
+- `vam_core_camera` (place, orbit, frame, view-set) takes `fov`: the desktop view's vertical field of
+  view in degrees, 1 to 120, set through VaM's own monitor FOV setting (its slider follows) and read
+  back; auto_reset puts it back with the view (`fovRestored`), and every move reports the `fov` it
+  rendered at; `get` also reports VaM's FOV slider range (`fovSlider`). Refused
+  in VR (the headset sets it) and while VaM's world UI is open (it renders at 40 then). `vam_core_capture`
+  mode zoom takes the same `fov` and range (its cap was 90); mode view inherits the camera's (G-017, D-054).
+- `vam_core_camera` frames an atom by name: `subject` on a move takes its body parts (never its
+  handle bodies) as the key points, adds crown headroom (0.24 m x the subject's own scale, above
+  the head along the neck) and fits frame / view-set in the camera plane. `shot` (full, cowboy,
+  waist, chest, face) picks the parts and visibility is scored on them; `topFrac` keeps the top of
+  the shot, centred on the hip; `controller` (framed at the body it drives) or `bodyPart` frames
+  one part; `facing: subject` turns yaw 0 to the subject's front. `vam_core_save` mode look
+  `frame: true` frames the thumbnail that way (head to upper thigh, from the front, at fov 40),
+  saves, and puts the user's view and fov back. `get`'s `subjectHeightM` is now measured on the same
+  anatomy (it counted the root handle at the floor and any held handle) (G-033, D-056).
+
+### Fixed
+- `vam_invoke {name: vam_adapter_vpb_load_stats}` reads VPB's log as a direct call does; it sent the name to the bridge, which answered "unknown VaM tool" (G-050).
+- The content search walks each real folder once: a junction pointing back at its own parent listed one scene 64 times (G-051). A junction out of `AddonPackages` is still followed.
+- A hub start that fails after binding the VaM port (provisioning the token, or attaching the lease) closes the listener and stops its workers; it left both running (G-053).
+- A junction at a package's name is refused as "a link or junction"; it was reported as an unreadable existing file (G-053).
+- `vam-mcp configure` no longer prints the old `VAM_MCP_TOKEN` (or any secret-named setting) when it replaces the client entry: the value shows as `<hidden>` (G-055).
+- A folder install checks each entry against VaM MCP's private files before placing it only when the entry has another name (a hard link), which cut ~0.7 ms per file; every file is still checked when it is opened. A refusal for one entry names that entry by its path in the folder, a check that could not be made says whether the source or one of VaM MCP's own places could not be read, and "Try again" is said only when another program has the file open (G-058).
+- `vam_process {mode: wait}` returns the scene load it was called during even when that load ends while the wait reads the lease; the outcome was dropped (G-062).
+- A malformed `elapsedMs` in a plugin-stall event from the bridge is logged and dropped; it raised out of the event route (G-059).
+- A plugin tool the user has not approved gets its trust denial before the lease: it used to take the lease, or be told `lease_held` while another session held it (G-060).
+- A call whose session left before it ran, or while its lease was being taken, is `precondition_failed`, not `lease_held` with `retriable: true`: a departed session's retry can never succeed (G-060).
+- Each op inside `vam_core_batch_read` now meets its own tool's input schema, as a direct call does (G-047): a wrong type, a value outside an enum, a number past a bound (`vam_core_find_morphs` `limit: 200`, whose maximum is 100, used to go through and be clamped), an unknown argument or a missing one refuses the batch with the tool's own message and the op's index (`batch_read: ops[1]: vam_core_find_morphs: limit: 200 is greater than the maximum of 100`), and nothing is sent. A renamed argument is now an unexpected argument, like any other unknown one. `vam_invoke` already checked its target.
+- While the lease file cannot be read, `vam_health`'s lease block and `vam_lease status` no longer say `"available": true` beside `"readable": false`, which read as "free". The key is left out; `available: false` still means only that there is no lease file to coordinate on (G-046).
+- A motion driver or frames run started as its session's last proxy leaves is stopped by the release, as it is for every other session: it is filed under the session that asked, not under an id no release matches (G-046).
+- `scripts/live_smoke.py` no longer releases a lease whose status it could not read: an unreadable (or failed) `vam_lease status` is read again a few times, and if it stays unknown the run stops before taking the lease, saying why, and leaves the lease as it was. It used to release it at the end, which could drop the caller's own hold. `scripts/smoke_probe.py` had the same hole: with an unknown opening status it now leaves the lease as it is and says so (G-046). That stop now prints as its own line; it used to arrive wrapped in the MCP client's exception-group traceback.
+- A lease read that meets another writer's update no longer reads as "free" (G-045, D-064). On Windows such a read fails for a few milliseconds; it is now retried for up to a second, in a worker thread rather than on the hub's shared event loop. A lease file that still cannot be read is never treated as free: `vam_health` and `vam_lease status` say `readable: false` with the reason in `reasons.file` (and `vam-mcp lease status` exits 1), and lease-taking calls, the lease tools and `vam_process` refuse with `lease_held` (retriable), leaving the file as it was. Before, a launch, close, acquire or human lease whose locked read failed (possible after a stale lock was broken, or while another program held the file) could overwrite the holder, the queue and the VaM record (with its monitor and `lastRun`). A ready `vam_process wait` that cannot read the VR record says so in `reasons.vr`; VPB load stats say why their search is wider (`reasons.since`); a camera call refused because the launch record could not be read says so. A lease a leaving session could not release is logged and released again in the background (for up to ten minutes), so it does not sit in the queue blocking later sessions. A lease lock another writer keeps too long now refuses with `lease_held` (retriable) instead of an unclassified error. A corrupt file is still free and overwritten, as before.
+- Hub processes no longer overwrite each other's lines in `hub-<port>.log`: every writer appends at the OS level (on Windows the spawner's `open(..., "ab")` was C-runtime append in the spawner only). A `hub serve` started by hand also logs to that file, including why it stopped, and the refused-handshake line no longer ends its explanation with two full stops (G-038). To restart the hub, run `hub stop` and then call any tool from a session.
+- `vam-mcp hub stop` with sessions attached is prompt again: it no longer waits the full 5 s and warns "N call(s) still running" for every attached session. A 2026-07-28 client keeps one `subscriptions/listen` stream open, and the stop counted it as a running call; a stream is not waited for, while a real tool call still is (and still produces the warning if it outlives the 5 s). The shutdown line now says whether a stop was requested or the hub was idle (G-043, D-065).
+- The hub log stays whole even when the hub was started by a session that has been running since before an upgrade: the daemon now re-opens its own stdout and stderr to append, whatever handle its spawner gave it (G-038, D-063).
+- A hub that loses a start race to another shared hub logs that at INFO ("another shared hub ... won the start race"), instead of an ERROR calling the winner "not a shared VaM MCP hub" and advising to stop it; a hub started while another was already up says so as a WARNING. A session that times out attaching to a hub that does hold the port, and `vam-mcp hub status` while a hub is still starting, say that too. The ERROR and its advice remain for a port held by anything else (G-038d, D-063).
+- A refused VaM dial-in now says which token VaM proved: the one in `claude_mcp/bridge_info.json` (and the pid that file names), the one in the plugin's BepInEx config, or neither. It also says what to do for that case. It names files only, never a token. The same sentence reaches `vam_health`. The hub logs each cause of refusal once, then at most every 10 minutes with a count, where it used to write one WARNING per 30 s redial. The first dial-in that authenticates afterwards logs how many were refused (G-030).
+- A handshake whose proof, nonce or ts is not ASCII is refused like any wrong proof. It used to raise out of the accept path, so no refusal was recorded.
+- A `lease_held` refusal now says it is retriable, in both the error text and its structure; it
+  said "not retriable" because only the D-011 categories were consulted.
+- One recovery item that never appears no longer takes the whole recovery budget: each item gets at most 20 s of what remains, so the rest are still tried. A load that did not recover (`recover:false`, nothing missing, or not committed) says why instead of reading as complete. The benchmark `units` say plainly that totTime is PerfMon's main-thread time, not the frame time.
+- `ui_click`/`ui_set`/`ui_scroll` compare labels with CR LF and LF treated alike, and a label that really changed now says "label differs" with both texts (it blamed a virtualised list).
+- `vam_core_load_scene`'s `cuaRisk` read a CustomUnityAsset's `SELF:/` as a package named SELF; it is now the scene's own package, checked like any other.
+- A scene load no longer stays "loading" for up to an hour after VaM finished: the 3600 s ceiling is for VaM to commit the scene; the uid-settle check gets 60 s and the content recovery 120 s of their own (an unresolvable dependency held both on the ceiling). `last_load` and `vam_process` status say which phase a load is in; the done view adds `uidSettleS`; a launch forgets the previous VaM's load; a load the watchdog ended says so.
+- `vam_process close` gives back a lease it took implicitly: it outlived the call and made the next session queue behind a lease that protected nothing.
+- `vam_adapter_vpb_load_stats` attaches VPB's parentheticals (`(23.6%)`, `(last:47)`) to the field before them, reads a range as from/to, and names a missing `[VB] PERF` line.
+
+### Security
+- The release builds the VaM plugin on a GitHub-hosted runner, no longer on a self-hosted runner
+  (D-081). It compiles against a published stand-in for VaM's, Unity's and
+  BepInEx's assemblies (`bepinex/refs`: names, signatures and constants only, no VaM code) and is
+  checked against every reference the build against VaM makes, and the stand-in against the one
+  that proof recorded, before it is attested. It builds with the .NET SDK the proof used, with
+  which the two builds are byte-identical. Anyone with VaM can check a release DLL against their own install:
+  `python scripts/build_plugin.py --verify VamMcpBridge.dll.buildinfo.json --vam-root <VaM>`
+  (docs/RELEASING.md).
+- An install or a sound import refuses VaM MCP's own private files as its source (G-052, D-071).
+  It guarded where a copy landed and not where it came from, so installing `<VaM>/claude_mcp` with
+  `into` copied the link token into `Custom`. Refused by where the path really leads, with the
+  place named and nothing written; every other folder, the VaM folder's own `Custom` and `Saves`
+  included, installs as before. A file holding a link token that is in use now is refused wherever
+  it is (a `--client-config` file, `~/.claude.json`), read after decompression and inside a `.var`.
+- A share that cannot be reached (`network: true`) is refused with the path named: Windows
+  error 53 or 67 as not found, 64 as a bad request. On Python 3.11 error 64 escaped as an
+  internal error.
+- Plugin presets (`kind: plugin`, `scope: session`) and a `vam_core_storable_json` restore of a
+  `PluginManager` load as asked, plugins with their settings; the reply lists the plugins the call
+  added and removed. A first version refused them, which left no way to load a plugin preset with
+  its settings (refusal audit, 2026-11-18). SECURITY.md lists every route that runs plugin code.
+- Text may hold a web address: a string param, a plugin's text field and VaM's own text fields
+  take one (a device server's `ws://127.0.0.1:12345`, a credit line), where a first version
+  refused any string that looked like one. A url spot still refuses a web address, a bare host
+  and a network share, and now takes a file on a local drive outside the install: a url param, a
+  url param's own text box (written through the param, since VaM commits those only on Enter), a
+  trigger action aimed at one, and the scene audio library's clips. Refusing a preset from outside the install says
+  why (VaM refuses it too) and where to put the file (refusal audit phase 2).
+- VaM's file dialog works anywhere in the install: `vam_core_ui_file` goto opens any folder in it
+  (`Custom/Atom/Person/Appearance`, `Custom/Scripts`), and select or a confirming pick goes ahead
+  outside `Saves/` when the file is named as `target`, so your client shows which file before it
+  runs. A save there stays in `Saves/` or `Custom/`. A capture's reply also gives the file's
+  absolute path (refusal audit phase 3).
+- Installs ask instead of refusing: a `.var` a browser saved under another name installs as
+  `Creator.Package.<version>.var` once you give its `version` (the reply names the package and
+  asks); a file on a network share is read with `network: true` (`vam_core_install_package`
+  only); a Hub package over the 2 GiB limit is refused with its declared size
+  before anything downloads (refusal audit phase 5).
+- An install that would overwrite a different file asks for `replace: true` instead of refusing;
+  with it the old file is moved to `Saves/vam_mcp/replaced/<time>/` (never deleted, put back if
+  the install fails), and the reply and install record say where. A link or folder in the way is
+  still refused. A zip of loose presets (no `Custom/` or `Saves/` folders) installs with `into`, a
+  folder under `Custom/` or `Saves/` (refusal audit phase 5b).
+- A web page has a route into VaM's browsers (refusal audit phase 2b): `vam_core_browser`
+  opens an `https://` (or `http://`) address, or a page on this computer (`file:///C:/...`), in a
+  WebBrowser or WebPanel atom, as typing it in that browser's address bar does, and your client
+  asks every time, with the address in the prompt. VaM's own web browser setting and site list
+  still apply, checked on the site the address really names (VaM's own check reads only part of
+  an address): a page VaM would block changes nothing, and the reply names the routes. Every
+  other url spot still refuses a web address; `set_param`, `ui_set` and `storable_json` on a
+  browser's address now name this tool.
+- The last refusal-audit items (phase 6c):
+  - an approved plugin gets the 30-second slow tier it declares for a long job, instead of
+    timing out at the ordinary deadline;
+  - a plugin that once froze VaM is no longer stuck until a restart: its refusal says how long it
+    blocked, and `vam_trust_plugin` action `clear_quarantine` (your client asks) clears it;
+  - `vam_core_security_pref` turns one of VaM's own security settings on or off (plugins, their
+    network access, the Hub and its downloader, the web browser, non-whitelisted domains), as your
+    click in VaM's preferences does, and your client asks every time; accepting VaM's terms stays
+    yours. The UI tools now also refuse VaM's private network-access toggle and its terms
+    controls. The generic tools no longer refuse a plugin's own params whose names merely contain
+    a security setting's name.
+- More of what the user asks for has a route (refusal audit phase 6b):
+  - `vam_core_overwrite_look` (two-call) replaces a saved look; the old preset and thumbnail are
+    moved to `Saves/vam_mcp/replaced/<time>/`, not deleted. `vam_core_save` mode look still
+    refuses an existing name, and now names it;
+  - mount and wear take `enable: true` for a package the user disabled: it is enabled as VaM's
+    own Enable does (the `.disabled` marker is removed, so it stays enabled), and the reply says
+    so; without it the refusal names the argument;
+  - `vam_process` close with `force: true` closes a VaM this session did not start (the user's
+    own), only when no other session holds or queues for VaM, never under the user's hold, and
+    only when one VaM is running; launch with `vr: true` starts it in VR;
+  - a checkpoint you name is kept apart from the 20 automatic ones (up to 100), and a checkpoint
+    reply lists every file it pruned;
+  - replies say what they cut or dropped: pruned default screenshots, items cut at 200
+    characters (`cutItems`), a page limit clamped to its maximum (`limitClamped`), and a motion
+    another session stopped without putting the start pose back.
+- Fewer refusals of what the user asked for (refusal audit phase 6a):
+  - a two-call commit stays valid for 15 minutes (was 2), so a careful read of the client's
+    prompt no longer expires it; a commit is still refused if atoms were added, removed or
+    renamed since the preview (a param or pose change on atoms that stayed is not seen);
+  - `vam_core_describe_atom` with no filter lists the atom's storables (paged) and says how to go
+    deeper, instead of refusing;
+  - package text (`vam_describe_package`, `vam_find_content`) keeps up to 8,192 characters, the
+    index's own cap; any cut text is reported with `truncatedAt` and its full `length`;
+  - the bridge-token write rule matches the exact param `bridgeToken`, so the earlier prototype's
+    plugin and atoms named after it are writable;
+  - in VR, `vam_core_camera_vr` with `auto_reset: false` leaves the view where it put it; the
+    plain camera tool still always puts it back;
+  - when VaM's VR probe gives no answer, a VaM that `vam_process` launched in desktop mode is
+    treated as desktop (the reply says so in `vrState`) rather than refused.
+- `vam_core_audio_output` has a `mode` for every way VaM changes sound, and requires it: `param`,
+  `action` ("Unmute"), `binding` (a plugin's "Volume Up"), `ui` and `click` (a sound control in a
+  panel), `ramp` (fade a volume) and `trigger` (write a trigger aimed at sound). Each had no route before; the tools that refuse them now name the mode (refusal audit
+  phase 4b).
+- Sound settings no longer sink a whole call: a pose or `vam_core_storable_json` restore that
+  carries a mute or volume among other keys applies the rest and names what it left for
+  `vam_core_audio_output`. `resetMissing` is refused only when the storable holds a sound
+  setting (any storable, read first), and UI labels are matched by word, so a "Breast Volume"
+  slider is no longer taken for sound (refusal audit phase 4).
+- `vam_core_batch_read` scans each result as the tool that read it, so a batched log line is
+  cleaned and capped like a direct one; the scan also flags a dict key holding hidden or
+  instruction-like text (the key itself is unchanged).
+- `vam_trust_list` shows a tool's flagged input-schema text, escaped, and says when its output
+  schema was flagged, so an acknowledgement is never of text the person could not see.
+- A leftover `VAM_MCP_*` variable that nothing reads (a typo, or a removed switch such as
+  `VAM_MCP_BLOCK_AUDIO_OUTPUT`) is warned about once, by name and never by value, and `vam-mcp
+  doctor` lists it as `unknown settings`, so nobody believes it still blocks anything.
+- A path you give a tool cannot name VaM MCP's own `Saves/vam_mcp` folder, so a scene save cannot
+  replace a checkpoint or plant an install record; the hub's own writes there are unchanged.
+- A file to install or import is refused when it is on a mapped network drive or reached through a
+  symlink or junction that leads to a network share, not only when it is spelled `\\server\...`.
+- A package install no longer deletes a leftover `<name>.var.part` it did not create; its temp
+  file has a name of its own, and a write that fails part way removes it.
+- A path naming a folder with a trailing dot or space is refused (Windows strips them, so
+  `Saves/vam_mcp./x` would land in `Saves/vam_mcp`), and so is a link whose target cannot be read.
+- A caller error and an unexpected failure are scanned like every other refusal before your client
+  sees them.
+
+### Changed (for anyone who ran a pre-release build)
+- A plugin approval no longer lapses on a version bump that keeps the plugin's declared tools
+  (D-082). Approvals made under the old version-bound rule are carried over, without asking,
+  the first time the hub sees that same version running; one whose version has already moved on
+  is asked again.
+- The licence is now the vam-mcp Licence 1.0 (`LicenseRef-vam-mcp-1.0`, D-068), not
+  AGPL-3.0-or-later. Use it for anything, commercial work included; change it for yourself or
+  your own organisation; share copies only unchanged and free of charge, and send changes to the author instead.
+  `VamMcpTools.cs`, the helper plugin authors copy, stays MIT. VaM MCP is therefore
+  source-available, not open source.
+- Every error starts with the tool you called, a merged tool with its mode (`vam_core_watch (mode
+  'until'): ...`); the plugin's own messages no longer name its internal ops (D-073).
+- The plugin and the hub speak wire protocol 1: a `VamMcpBridge.dll` from before this release is
+  refused at the link, with both protocols named; replace it with the one from this release
+  (D-073).
+- A third-party plugin must echo the `callId` on every result: one that does not, or that echoes
+  another call's, is refused, and nothing of it reaches the agent. vam_health no longer reports
+  `never_correlates` (D-073).
+- Tools that did one job in pieces are one tool with a `mode`: `vam_core_watch`,
+  `vam_core_set_mode`, `vam_core_ui_panel`, `vam_core_plugin`, `vam_core_wear`, `vam_core_capture`,
+  `vam_core_save`, and the VPB tag tools `vam_adapter_vpb_tags` / `vam_adapter_vpb_tag_edit`. An old
+  tool or argument name gets the ordinary refusal (`no published tool named ...`, or an unexpected
+  argument), with nothing sent and no lease taken; there is no pointer to the new name.
+- Until the first release the hub, proxy and plugin change together (D-069), so the code that kept
+  earlier private versions working is gone, and each of these now refuses with its reason:
+  - `vam_core_audio_output` without `mode` is refused (its `param` default is gone);
+  - a name the hub does not publish is refused before the lease, so it never takes or queues for
+    it; `vam_invoke` naming a tool your client gates, or itself, answers its refusal before the
+    lease too (it used to say `lease_held` first), and checks its target's arguments against the
+    schema first;
+  - an attach with no session id and pid is refused with the reason, the proxy prints it and starts
+    no daemon (it used to attach under a stand-in `hub:<principal>` identity), and a handshake
+    with a token and no proof is refused (the plaintext-token path is gone);
+  - a call that is still running when its session's last proxy leaves finishes with its own
+    result and writes nothing to the lease, and no longer raises;
+  - a human hold on the lease with no expiry counts as expired, as one with an unreadable expiry
+    did; VaM is still not closed under it, and the reason says its expiry is missing or invalid;
+  - a state file with no `fingerprint` is not attached to;
+  - `vam_core_undo` no longer pings the plugin for undo guards before a revert; a reply without the
+    guard echo still keeps the entry on the stack;
+  - the hub no longer parses the bridge event kinds `provider_registered`, `provider_unregistered`
+    and `disconnected`, which the bridge never sent;
+  - a `config.toml` key that names a removed setting stops the hub like any unknown key, and
+    `vam_health` no longer lists removed settings: `vam-mcp doctor` does, for variables;
+  - `vam-mcp configure` and `uninstall` leave an MCP server entry you named `vam-mcp` alone; only
+    the `vam` entry is theirs.
+- `vam_core_camera`'s `fov` used to mean the field of view frame fitting ASSUMED (default 40); it now
+  SETS the view's, and frame/view-set fit with it, or with the camera's current fov when it is
+  omitted. A call that passed `fov: 40` now also sets the view to 40, VaM's default (D-054).
+- Freezing the scene takes the lease like any other change (D-051).
+- `vam_core_storable_json` restore checks nested values too (trigger actions, a plugin list):
+  a restore of only nested keys used to report `applied: 0` even when VaM took every one. A
+  nested key VaM did not keep at all is now `notApplied` (`complete: false`); one it stored
+  differently (often a default VaM leaves out, since it saves only non-default values) is
+  `notCompared` with the first mismatching path in `mismatches`, and `complete` stays true.
+  Scalars compare as VaM stores them (`0.50` reads back `0.5`). The reply counts the keys it
+  `restored`. A trigger action's `urlValue` is now a url spot like `stringValue`: a web
+  address there is refused (it slipped past the guard before).
+- `vam_core_capture` mode `zoom` shoots from the same canonical viewpoint as a screenshot and
+  `vam_core_camera` place/get. While VaM's menu was open it used the live view, which VaM
+  slides sideways; the reply now gives `hudOffsetMeters` and the live position `fromLive` (an
+  `{x,y,z}` object like `from`), and the user's view still does not move.
+- `vam_core_diagnose_scene` and `vam_core_repair_scene` say WHY a listed plugin runs no
+  script: each row of `plugins` has a `reason` -- its file does not exist (usually a package
+  that is not installed; VaM still keeps the entry) or it did not compile. They also report a
+  plugin the scene file declares that has no entry now (`pluginsNotLoaded`: removed after load,
+  or refused by VaM), which counts against `healthy` / `fixed`, as does a file atom they could
+  not find (`pluginCheck.complete`). Persons VaM renamed on load are paired by order.
+- The hub's per-run token file (`claude_mcp/bridge_info.json`) can no longer shadow a newer
+  token. The plugin reads it before its BepInEx config, so one left by an earlier hub made VaM's
+  every handshake fail. The hub now writes it whenever it knows the VaM install (named by
+  `VAM_MCP_VAM_ROOT`, or found by self-provisioning), for a generated or a pinned token, with its
+  pid, and removes it when it stops. A pinned token with no install named is written nowhere,
+  but a stale file holding another token is removed (or, with self-provisioning off, named in
+  the log). If the file cannot be written, a stale one is removed so the config wins, and with
+  `VAM_MCP_VAM_ROOT` set the token falls back to the config as before.
+- `vam_process` close with `force` takes `expect_pid` and `expect_started` (both from
+  `status`): it then closes the running VaM only if it is that very process, checked under the
+  lease lock, so a pid another VaM reused is never closed. The task eval uses it to close, at
+  the end of a run, the VaM its VaM-closed task launched (it used to be left running).
+
+### Removed
+- Linux and macOS support (G-049, D-072). VaM MCP runs on Windows only, as VaM does: on another OS
+  every entry point says so in one line and exits 2. The POSIX code paths are gone.
+- The arm (`vam_arm`, `vam-mcp arm`, `VAM_MCP_REQUIRE_ARM`) and the operator switches for plugin
+  audio, network and unsafe classes: the MCP client's permissions are the gate (D-052).
+- The install rules that decided which packages could be installed (the paid-package
+  classification, the per-package deny list and policy file, the scene-reference narrowing) and
+  the two-call install. The Hub refuses to serve a paid package nobody bought, and VaM MCP says so.
+
+[Unreleased]: https://github.com/holomancer/vam-mcp/commits/main

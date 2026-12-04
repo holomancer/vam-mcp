@@ -1,0 +1,428 @@
+{
+ "cases": {
+  "bad:acknowledgeFlagged": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_trust_plugin",
+      {
+       "acknowledgeFlagged": "not-a-boolean",
+       "fingerprint": "0123456789abcdef",
+       "mode": "approve"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_trust_plugin",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_trust_plugin: acknowledgeFlagged: 'not-a-boolean' is not of type 'boolean'",
+     "tool": "vam_trust_plugin",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_trust_plugin: acknowledgeFlagged: 'not-a-boolean' is not of type 'boolean'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:fingerprint": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_trust_plugin",
+      {
+       "fingerprint": 12345,
+       "mode": "approve"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_trust_plugin",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_trust_plugin: fingerprint: 12345 is not of type 'string'",
+     "tool": "vam_trust_plugin",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_trust_plugin: fingerprint: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_trust_plugin",
+      {
+       "fingerprint": "0123456789abcdef",
+       "mode": 12345
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_trust_plugin",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_trust_plugin: mode: 12345 is not of type 'string'",
+     "tool": "vam_trust_plugin",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_trust_plugin: mode: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:mode=revoke": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_trust_plugin",
+      {
+       "fingerprint": "0123456789abcdef",
+       "mode": "revoke"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_trust_plugin",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_trust_plugin: no approved plugin has that fingerprint, so there is nothing to revoke (it is not approved). vam_trust_list shows the approved ones.",
+     "tool": "vam_trust_plugin",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_trust_plugin: no approved plugin has that fingerprint, so there is nothing to revoke (it is not approved). vam_trust_list shows the approved o",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_trust_plugin",
+      {
+       "fingerprint": "0123456789abcdef",
+       "mode": "approve"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_trust_plugin",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_trust_plugin: no waiting plugin has that fingerprint: it may have changed or gone since it was listed. Call vam_trust_list again and approve what it shows now.",
+     "tool": "vam_trust_plugin",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_trust_plugin: no waiting plugin has that fingerprint: it may have changed or gone since it was listed. Call vam_trust_list again and approve w",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_trust_plugin",
+      {
+       "fingerprint": "0123456789abcdef"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_trust_plugin",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_trust_plugin: (arguments): 'mode' is a required property",
+     "tool": "vam_trust_plugin",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_trust_plugin: (arguments): 'mode' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:clear": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_trust_plugin",
+      {
+       "mode": "clear_quarantine"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_trust_plugin",
+     "clear"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {},
+     "op": "plugin_unquarantine"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "cleared": [],
+      "count": "0",
+      "next": "a cleared plugin's tools return once the user re-approves it (vam_trust_list, then vam_trust_plugin approve) and after the next plugin sweep"
+     },
+     "tool": "vam_trust_plugin"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "probe:default": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_trust_plugin",
+      {
+       "fingerprint": "0123456789abcdef",
+       "mode": "approve"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_trust_plugin",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_trust_plugin: no waiting plugin has that fingerprint: it may have changed or gone since it was listed. Call vam_trust_list again and approve what it shows now.",
+     "tool": "vam_trust_plugin",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_trust_plugin: no waiting plugin has that fingerprint: it may have changed or gone since it was listed. Call vam_trust_list again and approve w",
+   "results": [],
+   "timeouts": []
+  },
+  "refused": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_trust_plugin",
+      {
+       "fingerprint": "0123456789abcdef",
+       "mode": "approve"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_trust_plugin",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_trust_plugin: no waiting plugin has that fingerprint: it may have changed or gone since it was listed. Call vam_trust_list again and approve what it shows now.",
+     "tool": "vam_trust_plugin",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_trust_plugin: no waiting plugin has that fingerprint: it may have changed or gone since it was listed. Call vam_trust_list again and approve w",
+   "results": [],
+   "timeouts": []
+  },
+  "steps:approve-revoke": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_trust_list",
+      {}
+     ],
+     [
+      "vam_trust_plugin",
+      {
+       "fingerprint": "<waiting plugin>",
+       "mode": "approve"
+      }
+     ],
+     [
+      "vam_trust_list",
+      {}
+     ],
+     [
+      "vam_trust_plugin",
+      {
+       "fingerprint": "<waiting plugin>",
+       "mode": "revoke"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "sender_plugin_call",
+     "approved plugin tool"
+    ],
+    "setup": "plugin waiting"
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {},
+     "op": "manifests"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "approved": [],
+      "waiting": [
+       {
+        "fingerprint": "7ba5680db2bc1b5b",
+        "flaggedToolCount": 0,
+        "package": "Probe.Pack",
+        "script": "Echo.cslist#Echo",
+        "toolCount": 1,
+        "tools": [
+         {
+          "description": "Returns the given text converted to upper case.",
+          "flagged": false,
+          "name": "echo_upper",
+          "title": "Echo upper"
+         }
+        ],
+        "version": "1"
+       }
+      ]
+     },
+     "tool": "vam_trust_list"
+    },
+    {
+     "result": {
+      "approved": true,
+      "note": "its tools appear in the tool list now; your client may need to refresh it",
+      "package": "Probe.Pack",
+      "saved": false,
+      "savedNote": "applied in this hub but not written to the trust file (none is set, or it was busy), so it lasts until the hub restarts; repeating the call saves it.",
+      "script": "Echo.cslist#Echo",
+      "toolCount": 1
+     },
+     "tool": "vam_trust_plugin"
+    },
+    {
+     "result": {
+      "approved": [
+       {
+        "fingerprint": "7ba5680db2bc1b5b",
+        "inUse": true,
+        "package": "Probe.Pack",
+        "script": "Echo.cslist#Echo",
+        "version": "1"
+       }
+      ],
+      "waiting": []
+     },
+     "tool": "vam_trust_list"
+    },
+    {
+     "result": {
+      "package": "Probe.Pack",
+      "revoked": true,
+      "saved": false,
+      "savedNote": "applied in this hub but not written to the trust file (none is set, or it was busy), so it lasts until the hub restarts; repeating the call saves it.",
+      "script": "Echo.cslist#Echo"
+     },
+     "tool": "vam_trust_plugin"
+    }
+   ],
+   "timeouts": [
+    15.0
+   ]
+  }
+ },
+ "tool": "vam_trust_plugin"
+}

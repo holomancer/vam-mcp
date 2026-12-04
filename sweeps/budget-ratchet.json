@@ -1,0 +1,26 @@
+{
+  "why": "Task 10 step 12: the core provider's ceiling is a ratchet at the published core count (72 after the merges), so one tool more or one fewer without moving the ceiling fails.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_budget.py"
+  ],
+  "mutations": [
+    {
+      "name": "the ceiling is left with headroom (83)",
+      "file": "src/vam_mcp/budget.py",
+      "find": "MAX_CORE_PROVIDER_TOOLS = 82",
+      "replace": "MAX_CORE_PROVIDER_TOOLS = 83",
+      "within": "MAX_CORE_PROVIDER_TOOLS"
+    },
+    {
+      "name": "the ceiling is below the published count (81)",
+      "file": "src/vam_mcp/budget.py",
+      "find": "MAX_CORE_PROVIDER_TOOLS = 82",
+      "replace": "MAX_CORE_PROVIDER_TOOLS = 81",
+      "within": "MAX_CORE_PROVIDER_TOOLS"
+    }
+  ]
+}

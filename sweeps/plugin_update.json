@@ -1,0 +1,162 @@
+{
+  "why": "Update-channel spec 7.2 / 7.5: the hub replaces the DLL that runs inside VaM. So the re-hash at apply, the DLL's own version check, VaM closed (checked again under the lease, and an unreadable process table never read as closed), another session's lease respected and our own given back, the old bytes kept and put back on failure, and the load-failure evidence rule are each pinned here.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_plugin_update.py"
+  ],
+  "mutations": [
+    {
+      "name": "a staged file is applied without being hashed again",
+      "file": "src/vam_mcp/plugin_update.py",
+      "find": "    if _sha(data) != record.sha256:\n        _discard_staged(vam_root)",
+      "replace": "    if False:\n        _discard_staged(vam_root)",
+      "within": "_swap"
+    },
+    {
+      "name": "a DLL that says another version is accepted",
+      "file": "src/vam_mcp/plugin_update.py",
+      "find": "    if own != version:",
+      "replace": "    if False:",
+      "within": "_check_dll"
+    },
+    {
+      "name": "VaM is not checked again under the lease",
+      "file": "src/vam_mcp/plugin_update.py",
+      "find": "        if _vam_running(ops):\n            yield _Blocked(\"VaM is running\", True)\n        else:",
+      "replace": "        if False:\n            yield _Blocked(\"VaM is running\", True)\n        else:",
+      "within": "_vam_closed_under_lease"
+    },
+    {
+      "name": "an unreadable process table reads as VaM closed",
+      "file": "src/vam_mcp/plugin_update.py",
+      "find": "    except Exception:  # noqa: BLE001 - fail closed\n        return True",
+      "replace": "    except Exception:  # noqa: BLE001 - fail closed\n        return False",
+      "within": "_vam_running"
+    },
+    {
+      "name": "another session's hold or queue is ignored",
+      "file": "src/vam_mcp/plugin_update.py",
+      "find": "    if busy:\n",
+      "replace": "    if False:\n",
+      "within": "_vam_closed_under_lease"
+    },
+    {
+      "name": "a lease the update took is kept",
+      "file": "src/vam_mcp/plugin_update.py",
+      "find": "        if got.taken:",
+      "replace": "        if False:",
+      "within": "_vam_closed_under_lease"
+    },
+    {
+      "name": "the old DLL is not kept",
+      "file": "src/vam_mcp/plugin_update.py",
+      "find": "    if aside is not None:\n        backup = _commit_previous(vam_root, aside)",
+      "replace": "    if False:\n        backup = _commit_previous(vam_root, aside)",
+      "within": "_swap"
+    },
+    {
+      "name": "an atomic write is renamed before its bytes reach the disk (G-068)",
+      "file": "src/vam_mcp/plugin_update.py",
+      "find": "            os.fsync(f.fileno())\n",
+      "replace": "",
+      "within": "_write_atomic"
+    },
+    {
+      "name": "an automatic pass runs while an update holds update-apply.lock (G-077)",
+      "file": "src/vam_mcp/plugin_update.py",
+      "find": "        with _one_at_a_time(env):\n",
+      "replace": "        with contextlib.nullcontext():\n",
+      "within": "_applier_pass"
+    },
+    {
+      "name": "a staged update that keeps failing is tried every minute (G-070)",
+      "file": "src/vam_mcp/plugin_update.py",
+      "find": "        self.not_before = now + min(APPLY_POLL_S * 2 ** (self.failures - 1), MAX_BACKOFF_S)\n",
+      "replace": "        self.not_before = now + APPLY_POLL_S\n",
+      "within": "failed"
+    },
+    {
+      "name": "the same failure is logged on every try (G-070)",
+      "file": "src/vam_mcp/plugin_update.py",
+      "find": "    if backoff.failed(staged, failure, clock()):\n",
+      "replace": "    if backoff.failed(staged, failure, clock()) or True:\n",
+      "within": "_applier_pass"
+    },
+    {
+      "name": "a newly staged update waits out the old one's backoff (G-070)",
+      "file": "src/vam_mcp/plugin_update.py",
+      "find": "            self.reset()  # another update was staged meanwhile: it gets its own tries\n",
+      "replace": "            pass\n",
+      "within": "due"
+    },
+    {
+      "name": "a detach does not cut the minute short (G-070)",
+      "file": "src/vam_mcp/plugin_update.py",
+      "find": "    if wake is None:\n        await sleep(seconds)\n",
+      "replace": "    if True:\n        await sleep(seconds)\n",
+      "within": "_pause"
+    },
+    {
+      "name": "a VaM still exiting after its detach waits a minute (G-070)",
+      "file": "src/vam_mcp/plugin_update.py",
+      "find": "                    delay = EXIT_POLL_S\n",
+      "replace": "                    delay = APPLY_POLL_S\n",
+      "within": "run_applier"
+    },
+    {
+      "name": "a failed write leaves the half-written DLL",
+      "file": "src/vam_mcp/plugin_update.py",
+      "find": "                _write_atomic(plugin, before)",
+      "replace": "                pass",
+      "within": "_replace_plugin"
+    },
+    {
+      "name": "a VaM that has only just started reads as did-not-load",
+      "file": "src/vam_mcp/plugin_update.py",
+      "find": "    return version if any(at < s <= now - LOAD_GRACE_S for s in starts) else None",
+      "replace": "    return version if any(at < s for s in starts) else None",
+      "within": "did_not_load"
+    },
+    {
+      "name": "VaM not started since the swap reads as did-not-load",
+      "file": "src/vam_mcp/plugin_update.py",
+      "find": "    if marked is not None and marked > at:",
+      "replace": "    if marked is not None:",
+      "within": "did_not_load"
+    },
+    {
+      "name": "a record of a DLL replaced since is read as the applied update",
+      "file": "src/vam_mcp/plugin_update.py",
+      "find": "    if not _installed_is(vam_root, record):",
+      "replace": "    if False:",
+      "within": "_applied"
+    },
+    {
+      "name": "rollback writes over a plugin the update did not install",
+      "file": "src/vam_mcp/plugin_update.py",
+      "find": "        if _applied(vam_root) is None:  # under the lease: nothing installs meanwhile\n            return _not_ours(record)\n",
+      "replace": "",
+      "within": "rollback_plugin"
+    },
+    {
+      "name": "a staged update is applied over a newer installed plugin",
+      "file": "src/vam_mcp/plugin_update.py",
+      "find": "        if installed is None or is_newer(installed, record.version) is not True:",
+      "replace": "        if installed is None:",
+      "within": "_swap"
+    },
+    {
+      "name": "a VaM from another install counts",
+      "file": "src/vam_mcp/plugin_update.py",
+      "find": "        if path is None or not os.path.normcase(os.path.realpath(path)).startswith(root):",
+      "replace": "        if path is None:",
+      "within": "real_vam_starts"
+    }
+  ]
+}

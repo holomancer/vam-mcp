@@ -1,0 +1,17 @@
+{
+  "kind": "sender",
+  "name": "sender_ping",
+  "probes": [
+    {
+      "arguments": {},
+      "frames": [
+        {
+          "arguments": {},
+          "op": "ping"
+        }
+      ],
+      "label": "vpb sync",
+      "outcome": "ok"
+    }
+  ]
+}

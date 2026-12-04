@@ -1,0 +1,75 @@
+{
+  "why": "P8-03 review C1 / P8-09: every controller-state write goes through one helper that keeps VaM's positionState/rotationState choosers in step with the field and honours stateCanBeModified -- for link_controller and pose_apply alike.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~LinkController|FullyQualifiedName~PoseApply"
+  ],
+  "mutations": [
+    {
+      "name": "the position chooser is not kept in step",
+      "file": "bepinex/TransformOps.cs",
+      "find": "                fc.GetStringChooserJSONParam(\"positionState\").valNoCallback =\n                    fc.currentPositionState.ToString();\n",
+      "replace": "",
+      "within": "ApplyControllerStates"
+    },
+    {
+      "name": "the rotation chooser is not kept in step",
+      "file": "bepinex/TransformOps.cs",
+      "find": "                fc.GetStringChooserJSONParam(\"rotationState\").valNoCallback =\n                    fc.currentRotationState.ToString();\n",
+      "replace": "",
+      "within": "ApplyControllerStates"
+    },
+    {
+      "name": "VaM's state lock is ignored",
+      "file": "bepinex/TransformOps.cs",
+      "find": "            return !fc.stateCanBeModified\n                || ",
+      "replace": "            return false\n                || ",
+      "within": "StateIsFixed"
+    },
+    {
+      "name": "a missing chooser is not a fixed state",
+      "file": "bepinex/TransformOps.cs",
+      "find": "                || fc.GetStringChooserJSONParam(\"positionState\") == null\n                || fc.GetStringChooserJSONParam(\"rotationState\") == null;",
+      "replace": "                ;",
+      "within": "StateIsFixed"
+    },
+    {
+      "name": "pose_apply writes a fixed controller's state",
+      "file": "bepinex/PoseOps.cs",
+      "find": "                if ((t.PState != \"\" || t.RState != \"\") && StateIsFixed(fc))\n",
+      "replace": "                if (false)\n",
+      "within": "PoseApplyOp"
+    },
+    {
+      "name": "pose_apply refuses a fixed controller it only moves",
+      "file": "bepinex/PoseOps.cs",
+      "find": "                if ((t.PState != \"\" || t.RState != \"\") && StateIsFixed(fc))\n",
+      "replace": "                if (StateIsFixed(fc))\n",
+      "within": "PoseApplyOp"
+    },
+    {
+      "name": "pose_apply bypasses the shared state writer",
+      "file": "bepinex/PoseOps.cs",
+      "find": "            ApplyControllerStates(t.Fc, t.PState, t.RState);   // keeps VaM's choosers in step",
+      "replace": "            if (t.PState != \"\") t.Fc.SetPositionStateFromString(t.PState);\n            if (t.RState != \"\") t.Fc.SetRotationStateFromString(t.RState);",
+      "within": "PlacePoseTarget"
+    },
+    {
+      "name": "a snapshot replay's unchanged position state on a fixed controller is refused",
+      "file": "bepinex/PoseOps.cs",
+      "find": "                    if (t.PState == fc.currentPositionState.ToString()) t.PState = \"\";\n",
+      "replace": "",
+      "within": "PoseApplyOp"
+    },
+    {
+      "name": "a snapshot replay's unchanged rotation state on a fixed controller is refused",
+      "file": "bepinex/PoseOps.cs",
+      "find": "                    if (t.RState == fc.currentRotationState.ToString()) t.RState = \"\";\n",
+      "replace": "",
+      "within": "PoseApplyOp"
+    }
+  ]
+}

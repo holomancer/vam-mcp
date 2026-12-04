@@ -1,0 +1,109 @@
+{
+  "_about": "Scene-tool replies, 2026-11-16, VaM's New scene (grounding: scripts/smoke_probe.py for the reads and single calls; the two-call commits via an MCP client, whose dict replies match the harness's). A loaded scene listing a plugin from a package that does not exist is diagnosed unhealthy with that plugin listed; repair then reports fixed=false (after PR #189).",
+  "vam_core_save_scene": {
+    "scene": "Saves/vam_mcp_smoke/probe-scene.json",
+    "bytes": "114750",
+    "atoms": "18",
+    "replaced": "false",
+    "saveHooks": {
+      "before": "3",
+      "after": "2"
+    }
+  },
+  "vam_core_save_scene#exists": "[precondition_failed; not retriable] save_scene: Saves/vam_mcp_smoke/probe-scene.json already exists and this op does NOT overwrite. Choose another name, or use the overwrite tool, which requires an explicit two-call confirmation -- overwriting destroys a scene that cannot be recovered.",
+  "vam_core_diagnose_scene#file": {
+    "scene": "Saves/vam_mcp_smoke/probe-scene.json",
+    "contentCheck": {
+      "checked": "true",
+      "intended": "5",
+      "present": "5",
+      "cataloguedNotWorn": "0",
+      "missing": [],
+      "complete": "true",
+      "personsInFile": "1",
+      "personsLive": "1"
+    },
+    "plugins": [],
+    "frozen": "false",
+    "healthy": "true",
+    "diagnosisMeans": "healthy=true means: every clothing/hair item the SCENE FILE declares is actually rendering, and no plugin is listed-but-not-running. It says nothing about whether the scene looks how you want it -- take a screenshot for that."
+  },
+  "vam_core_checkpoint": {
+    "checkpoint": "Saves/vam_mcp/checkpoints/smoke-probe_20261116_055621_761.json",
+    "bytes": "114758",
+    "atoms": "18"
+  },
+  "vam_core_scene_stop": {
+    "frozen": "true",
+    "queried": "false",
+    "holders": {
+      "isLoading": "false",
+      "autoSimulationOff": "false"
+    },
+    "flagMasked": "false",
+    "holdersComplete": "false"
+  },
+  "vam_core_scene_play": {
+    "frozen": "false",
+    "queried": "false",
+    "holders": {
+      "isLoading": "false",
+      "autoSimulationOff": "false"
+    },
+    "flagMasked": "false",
+    "holdersComplete": "false"
+  },
+  "vam_core_game_mode": {
+    "previous": "edit",
+    "mode": "play",
+    "frozenBefore": "false",
+    "frozenAfter": "false",
+    "autoFreezeOnEditMode": "false"
+  },
+  "vam_core_overwrite_scene_commit": {
+    "scene": "Saves/vam_mcp_smoke/probe-scene.json",
+    "bytes": "114744",
+    "atoms": "18",
+    "replaced": "true",
+    "saveHooks": {
+      "before": "3",
+      "after": "2"
+    }
+  },
+  "vam_core_restore_commit": {
+    "loaded": "Saves/vam_mcp/checkpoints/smoke-probe_20261116_055621_761.json",
+    "ready": "true",
+    "waitedSec": "12.59448",
+    "sceneName": "Saves/vam_mcp/checkpoints/smoke-probe_20261116_055621_761.json",
+    "uidSettleSec": "4.10791",
+    "uidSamples": "3",
+    "uidStable": "true"
+  },
+  "vam_core_diagnose_scene#stalled": {
+    "plugins": [
+      {
+        "atom": "CoreControl",
+        "scope": "scene",
+        "uid": "plugin#0",
+        "url": "Nobody.NoSuchSmokePackage.1:/Custom/Scripts/NoSuch.cs"
+      }
+    ],
+    "frozen": "false",
+    "healthy": "false"
+  },
+  "vam_core_repair_scene#stalled": {
+    "missingBefore": "0",
+    "missingAfter": "0",
+    "repaired": "0",
+    "plugins": [
+      {
+        "atom": "CoreControl",
+        "scope": "scene",
+        "uid": "plugin#0",
+        "url": "Nobody.NoSuchSmokePackage.1:/Custom/Scripts/NoSuch.cs"
+      }
+    ],
+    "contentFixed": "true",
+    "fixed": "false"
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "kind": "tool",
+  "name": "vam_core_markers",
+  "probes": [
+    {
+      "arguments": {
+        "mode": "add",
+        "points": [
+          {
+            "world": {
+              "x": 0.0,
+              "y": 1.0,
+              "z": 0.0
+            }
+          }
+        ]
+      },
+      "frames": [
+        {
+          "arguments": {
+            "mode": "add",
+            "points": [
+              {
+                "world": [
+                  0.0,
+                  1.0,
+                  0.0
+                ]
+              }
+            ]
+          },
+          "op": "markers"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {
+        "mode": "clear"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "mode": "clear"
+          },
+          "op": "markers"
+        }
+      ],
+      "label": "clear",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {
+        "ids": [
+          "m1",
+          "m999"
+        ],
+        "mode": "clear"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "ids": [
+              "m1",
+              "m999"
+            ],
+            "mode": "clear"
+          },
+          "op": "markers"
+        }
+      ],
+      "label": "clear-ids",
+      "outcome": "ok"
+    }
+  ]
+}

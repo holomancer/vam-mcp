@@ -1,0 +1,25 @@
+{
+  "why": "P7-06 hub side: published as a READ, dispatched by the bridge, and admitted in a batch.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q"
+  ],
+  "mutations": [
+    {
+      "name": "the bridge refuses pose_snapshot inside a batch",
+      "file": "bepinex/OpRegistry.cs",
+      "find": "            new Op(\"pose_snapshot\", true,",
+      "replace": "            new Op(\"pose_snapshot\", false,",
+      "within": "Op"
+    },
+    {
+      "name": "the tool is published as something other than a READ",
+      "file": "src/vam_mcp/tools/posing.py",
+      "find": "        \"vam_core_pose_snapshot\",\n        \"pose_snapshot\",\n        OpClass.READ,\n        PermissionClass.READ,",
+      "replace": "        \"vam_core_pose_snapshot\",\n        \"pose_snapshot\",\n        OpClass.READ,\n        PermissionClass.MUTATE,",
+      "within": "records"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "controller": "rHandControl",
+            "mode": "parent",
+            "to": "Button:object"
+          },
+          "op": "link_controller",
+          "reply": {
+            "content": {
+              "atom": "Person",
+              "controller": "rHandControl",
+              "linkTo": "Button:object",
+              "positionState": "ParentLink",
+              "rotationState": "ParentLink"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.atom",
+            "content.controller",
+            "content.linkTo",
+            "content.positionState",
+            "content.rotationState",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "nearBodyPart": "hip",
+            "phase": "before",
+            "radius": 0.5
+          },
+          "op": "mesh_delta",
+          "reply": {
+            "content": {
+              "count": "3",
+              "frame": "hip",
+              "stored": "true"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.count",
+            "content.frame",
+            "content.stored",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "nearBodyPart": "hip",
+            "phase": "after",
+            "radius": 0.5
+          },
+          "op": "mesh_delta",
+          "reply": {
+            "category": "bad_request",
+            "error": "no 'before' snapshot for 'Person' -- take one first; an after-state alone says nothing about what moved.",
+            "ok": "false"
+          },
+          "shape": [
+            "category=bad_request",
+            "ok=false"
+          ]
+        }
+      ],
+      "label": "after"
+    }
+  ]
+}

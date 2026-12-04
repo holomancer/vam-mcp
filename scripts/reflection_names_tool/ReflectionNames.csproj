@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Reads an assembly's METADATA (System.Reflection.Metadata) to answer "does this type / field /
+    method still exist?" for scripts/reflection_names.py. It never loads the assembly, so it is safe
+    on VaM's Assembly-CSharp (which stack-overflows a real Assembly.Load) and on a third-party
+    plugin. A local dev tool: it needs a VaM install, so CI does not run it.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+</Project>

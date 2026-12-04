@@ -1,0 +1,73 @@
+{
+  "why": "Refusal audit phase 3 hub side: ui_file goto is a content read confined to the install, with a refusal naming the route; a capture reply also gives the file's absolute path.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "-x",
+    "tests/test_ui_tools.py",
+    "tests/test_core_tools.py",
+    "tests/test_paths.py"
+  ],
+  "mutations": [
+    {
+      "name": "no absolute capture paths",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if name in _CAPTURE_PATH_TOOLS and resp.ok:\n            resp = self._with_absolute_paths(resp)\n",
+      "replace": "",
+      "within": "dispatch"
+    },
+    {
+      "name": "a strip gets no absolute path",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        for key, out in ((\"path\", \"absolutePath\"), (\"strip\", \"absoluteStrip\")):\n",
+      "replace": "        for key, out in ((\"path\", \"absolutePath\"),):\n",
+      "within": "_with_absolute_paths"
+    },
+    {
+      "name": "the dialog refusal names no route",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "                    self.write_scope.vam_root, outside_hint=_CONTENT_OUTSIDE_HINTS.get(name)\n",
+      "replace": "                    self.write_scope.vam_root, outside_hint=None\n",
+      "within": "dispatch"
+    },
+    {
+      "name": "a goto into Saves skips the write scope",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    if lexical == saves or lexical.startswith(saves + os.sep):\n        scope.validate(raw)\n",
+      "replace": "    if False:\n        scope.validate(raw)\n",
+      "within": "_check_dialog_goto"
+    },
+    {
+      "name": "goto opens a package",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    if is_package_ref(raw):\n        raise PathScopeError(",
+      "replace": "    if False:\n        raise PathScopeError(",
+      "within": "_check_dialog_goto"
+    },
+    {
+      "name": "the goto check is not run",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "                if name == \"vam_core_ui_file\":\n                    _check_dialog_goto(self.write_scope, str(arguments[\"path\"]))\n",
+      "replace": "",
+      "within": "dispatch"
+    },
+    {
+      "name": "a content-scoped tool can be batched",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if name in _PATH_SCOPED or name in _CONTENT_SCOPED:\n            # A path-bearing tool carries",
+      "replace": "        if name in _PATH_SCOPED:\n            # A path-bearing tool carries",
+      "within": "dispatch_batch"
+    },
+    {
+      "name": "a default shot gets no absolute path",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "                content[out] = str(self.write_scope.validate(rel, hub_owned=True))\n",
+      "replace": "                content[out] = str(self.write_scope.validate(rel, hub_owned=False))\n",
+      "within": "_with_absolute_paths"
+    }
+  ]
+}

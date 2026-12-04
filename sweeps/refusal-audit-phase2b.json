@@ -1,0 +1,59 @@
+{
+  "why": "Refusal audit phase 2b (#14), hub side: vam_core_browser is the one route for a web page in a VaM browser; vam_invoke refuses it, even the development profile asks, it is open-world, and the address is a required argument so the client prompt shows it.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "-x",
+    "tests/test_browser_tool.py",
+    "tests/test_router.py",
+    "tests/test_instructions.py"
+  ],
+  "mutations": [
+    {
+      "name": "the browser tool is reachable through vam_invoke",
+      "file": "src/vam_mcp/router.py",
+      "find": "        # Refusal audit phase 2b (#14): a web page in a VaM browser (the address is in the prompt).\n        \"vam_core_browser\",\n",
+      "replace": "",
+      "within": "CLIENT_GATED_TOOLS"
+    },
+    {
+      "name": "the development profile opens a web page unasked",
+      "file": "src/vam_mcp/router.py",
+      "find": "        \"vam_core_security_pref\",\n        \"vam_core_browser\",\n        # It replaces",
+      "replace": "        \"vam_core_security_pref\",\n        # It replaces",
+      "within": "GRANT_TOOLS"
+    },
+    {
+      "name": "the browser tool is not open-world",
+      "file": "src/vam_mcp/annotations.py",
+      "find": "        destructive=False,\n        idempotent=True,\n        open_world=True,\n    ),\n    \"vam_trust_plugin\"",
+      "replace": "        destructive=False,\n        idempotent=True,\n        open_world=False,\n    ),\n    \"vam_trust_plugin\"",
+      "within": "TOOL_HINTS"
+    },
+    {
+      "name": "the address is optional",
+      "file": "src/vam_mcp/tools/atoms.py",
+      "find": "            \"required\": [\"atom\", \"url\"],",
+      "replace": "            \"required\": [\"atom\"],",
+      "within": "records"
+    },
+    {
+      "name": "the browser tool sends another op",
+      "file": "src/vam_mcp/tools/atoms.py",
+      "find": "        \"vam_core_browser\",\n        \"browser\",",
+      "replace": "        \"vam_core_browser\",\n        \"set_param\",",
+      "within": "records"
+    },
+    {
+      "name": "the browser's replies are labelled as scene text only",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "    \"vam_core_browser\": _id(SCENE + \"; \" + WEB),",
+      "replace": "    \"vam_core_browser\": _id(SCENE),",
+      "within": "TOOL_TEXT"
+    }
+  ]
+}

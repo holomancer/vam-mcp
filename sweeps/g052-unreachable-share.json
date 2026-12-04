@@ -1,0 +1,57 @@
+{
+  "why": "G-052 CI follow-up: a share that cannot be reached is refused by name (WinError 53, 67: not found; 64: bad request), never an unhandled error, and no test reaches a real server.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_simple_installs.py::TestANetworkShare"
+  ],
+  "mutations": [
+    {
+      "name": "an unreachable share reads as nothing there",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "if getattr(exc, \"winerror\", None) in (None, 2, 3):",
+      "replace": "if True:",
+      "within": "source_is_folder"
+    },
+    {
+      "name": "a file that is not there is an error",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "if getattr(exc, \"winerror\", None) in (None, 2, 3):",
+      "replace": "if getattr(exc, \"winerror\", None) in (None,):",
+      "within": "source_is_folder"
+    },
+    {
+      "name": "a NUL in the path raises",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    except ValueError:  # a NUL in the path: nothing can be there\n        return False\n",
+      "replace": "",
+      "within": "source_is_folder"
+    },
+    {
+      "name": "the folder check is Path.is_dir again",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            is_dir = source_is_folder(path)\n",
+      "replace": "            is_dir = path.is_dir()\n",
+      "within": "_install_local"
+    },
+    {
+      "name": "an unreachable share is never not-found",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "D011Category.NOT_FOUND if found else D011Category.BAD_REQUEST",
+      "replace": "D011Category.BAD_REQUEST",
+      "within": "_install_local"
+    },
+    {
+      "name": "an error opening the share is never a bad request",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "D011Category.NOT_FOUND if found else D011Category.BAD_REQUEST",
+      "replace": "D011Category.NOT_FOUND",
+      "within": "_install_local"
+    }
+  ]
+}

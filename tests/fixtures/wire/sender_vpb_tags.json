@@ -1,0 +1,280 @@
+{
+  "kind": "sender",
+  "name": "sender_vpb_tags",
+  "probes": [
+    {
+      "arguments": {},
+      "frames": [
+        {
+          "arguments": {},
+          "op": "ping"
+        },
+        {
+          "arguments": {},
+          "op": "vam_adapter_vpb_list_tags"
+        }
+      ],
+      "label": "list_tags",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {},
+      "frames": [
+        {
+          "arguments": {},
+          "op": "ping"
+        },
+        {
+          "arguments": {
+            "item": "Probe.Pack.1:/Saves/scene/probe.json"
+          },
+          "op": "vam_adapter_vpb_get_item_tags"
+        }
+      ],
+      "label": "get_item_tags",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {},
+      "frames": [
+        {
+          "arguments": {},
+          "op": "ping"
+        },
+        {
+          "arguments": {
+            "category": "Scenes",
+            "tags": [
+              "probe"
+            ]
+          },
+          "op": "vam_adapter_vpb_find_tagged"
+        }
+      ],
+      "label": "find_tagged",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {},
+      "frames": [
+        {
+          "arguments": {},
+          "op": "ping"
+        },
+        {
+          "arguments": {},
+          "op": "vam_adapter_vpb_list_tag_categories"
+        }
+      ],
+      "label": "list_tag_categories",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {},
+      "frames": [
+        {
+          "arguments": {},
+          "op": "ping"
+        },
+        {
+          "arguments": {
+            "category": "Scenes",
+            "item": "Probe.Pack.1:/Saves/scene/probe.json",
+            "tags": [
+              "new"
+            ]
+          },
+          "op": "vam_adapter_vpb_add_item_tags"
+        }
+      ],
+      "label": "add_item_tags",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {},
+      "frames": [
+        {
+          "arguments": {},
+          "op": "ping"
+        },
+        {
+          "arguments": {
+            "category": "Scenes",
+            "item": "Probe.Pack.1:/Saves/scene/probe.json",
+            "tags": [
+              "probe"
+            ]
+          },
+          "op": "vam_adapter_vpb_remove_item_tags"
+        }
+      ],
+      "label": "remove_item_tags",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {},
+      "frames": [
+        {
+          "arguments": {},
+          "op": "ping"
+        },
+        {
+          "arguments": {
+            "newName": "probed",
+            "tag": "probe"
+          },
+          "op": "vam_adapter_vpb_rename_tag"
+        }
+      ],
+      "label": "rename_tag",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {},
+      "frames": [
+        {
+          "arguments": {},
+          "op": "ping"
+        },
+        {
+          "arguments": {
+            "color": "#4C6B8C",
+            "tagCategory": "Probe group"
+          },
+          "op": "vam_adapter_vpb_create_tag_category"
+        }
+      ],
+      "label": "create_tag_category",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {},
+      "frames": [
+        {
+          "arguments": {},
+          "op": "ping"
+        },
+        {
+          "arguments": {
+            "newName": "Groups",
+            "tagCategory": "Group"
+          },
+          "op": "vam_adapter_vpb_rename_tag_category"
+        }
+      ],
+      "label": "rename_tag_category",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {},
+      "frames": [
+        {
+          "arguments": {},
+          "op": "ping"
+        },
+        {
+          "arguments": {
+            "color": "#112233",
+            "tagCategory": "Group"
+          },
+          "op": "vam_adapter_vpb_set_tag_category_color"
+        }
+      ],
+      "label": "set_tag_category_color",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {},
+      "frames": [
+        {
+          "arguments": {},
+          "op": "ping"
+        },
+        {
+          "arguments": {
+            "tagCategory": "Group",
+            "tags": [
+              "probe"
+            ]
+          },
+          "op": "vam_adapter_vpb_set_tag_category"
+        }
+      ],
+      "label": "set_tag_category",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {},
+      "frames": [
+        {
+          "arguments": {},
+          "op": "ping"
+        },
+        {
+          "arguments": {
+            "tags": [
+              "probe"
+            ]
+          },
+          "op": "vam_adapter_vpb_clear_tag_category"
+        }
+      ],
+      "label": "clear_tag_category",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {},
+      "frames": [
+        {
+          "arguments": {},
+          "op": "ping"
+        },
+        {
+          "arguments": {
+            "tag": "probe"
+          },
+          "op": "vam_adapter_vpb_delete_tag"
+        }
+      ],
+      "label": "delete_tag",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {},
+      "frames": [
+        {
+          "arguments": {},
+          "op": "ping"
+        },
+        {
+          "arguments": {
+            "tagCategory": "Group"
+          },
+          "op": "vam_adapter_vpb_delete_tag_category"
+        }
+      ],
+      "label": "delete_tag_category",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {},
+      "frames": [
+        {
+          "arguments": {},
+          "op": "ping"
+        },
+        {
+          "arguments": {
+            "into": "merged",
+            "tags": [
+              "probe"
+            ]
+          },
+          "op": "vam_adapter_vpb_merge_tags"
+        }
+      ],
+      "label": "merge_tags",
+      "outcome": "ok"
+    }
+  ]
+}

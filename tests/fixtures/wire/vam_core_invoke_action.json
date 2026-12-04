@@ -1,0 +1,25 @@
+{
+  "kind": "tool",
+  "name": "vam_core_invoke_action",
+  "probes": [
+    {
+      "arguments": {
+        "action": "Go",
+        "atom": "Person",
+        "storable": "Probe"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "action": "Go",
+            "atom": "Person",
+            "storable": "Probe"
+          },
+          "op": "invoke_action"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

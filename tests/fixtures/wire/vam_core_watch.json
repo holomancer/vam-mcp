@@ -1,0 +1,139 @@
+{
+  "kind": "tool",
+  "name": "vam_core_watch",
+  "probes": [
+    {
+      "arguments": {
+        "atom": "Person",
+        "mode": "sample",
+        "param": "level",
+        "seconds": 0.2,
+        "storable": "Probe"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "param": "level",
+            "seconds": 0.2,
+            "storable": "Probe",
+            "untilStable": "false"
+          },
+          "op": "sample"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {
+        "atom": "Man",
+        "atomB": "Her",
+        "metric": "engagement",
+        "mode": "sample",
+        "opening": "vagina",
+        "seconds": 0.2
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Man",
+            "atomB": "Her",
+            "metric": "engagement",
+            "opening": "vagina",
+            "seconds": 0.2,
+            "untilStable": "false"
+          },
+          "op": "sample"
+        }
+      ],
+      "label": "engagement",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {
+        "atom": "Person",
+        "mode": "until",
+        "op": "gt",
+        "param": "level",
+        "seconds": 0.2,
+        "storable": "Probe",
+        "value": 0.25
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "mode": "until",
+            "op": "gt",
+            "param": "level",
+            "seconds": 0.2,
+            "storable": "Probe",
+            "untilStable": "false",
+            "value": 0.25
+          },
+          "op": "sample"
+        }
+      ],
+      "label": "until",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {
+        "atom": "Person",
+        "mode": "stable",
+        "param": "level",
+        "seconds": 0.2,
+        "storable": "Probe",
+        "tolerance": 0.01
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "param": "level",
+            "seconds": 0.2,
+            "storable": "Probe",
+            "tolerance": 0.01,
+            "untilStable": "true"
+          },
+          "op": "sample"
+        }
+      ],
+      "label": "stable",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {
+        "atom": "Person",
+        "controller": "hipControl",
+        "expected": {
+          "x": 0.0,
+          "y": 1.0,
+          "z": 0.0
+        },
+        "mode": "hold",
+        "tolerance": 0.01
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "controller": "hipControl",
+            "expected": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "mode": "hold",
+            "tolerance": 0.01,
+            "untilStable": "false"
+          },
+          "op": "sample"
+        }
+      ],
+      "label": "hold",
+      "outcome": "ok"
+    }
+  ]
+}

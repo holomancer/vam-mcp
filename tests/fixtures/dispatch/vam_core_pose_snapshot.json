@@ -1,0 +1,518 @@
+{
+ "cases": {
+  "bad:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_pose_snapshot",
+      {
+       "atom": 12345
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_pose_snapshot",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_pose_snapshot: atom: 12345 is not of type 'string'",
+     "tool": "vam_core_pose_snapshot",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_pose_snapshot: atom: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_pose_snapshot",
+      {
+       "atom": "Person"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_pose_snapshot",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person"
+     },
+     "op": "pose_snapshot"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "atom": "Person",
+      "controllers": [
+       {
+        "controller": "control",
+        "hold": {
+         "positionDamper": "0",
+         "positionMaxForce": "0",
+         "positionSpring": "0",
+         "rotationDamper": "0",
+         "rotationMaxForce": "0",
+         "rotationSpring": "0"
+        },
+        "position": {
+         "x": "0",
+         "y": "0",
+         "z": "0"
+        },
+        "positionState": "On",
+        "rotation": {
+         "x": "0",
+         "y": "0",
+         "z": "0"
+        },
+        "rotationState": "On"
+       },
+       {
+        "controller": "hipControl",
+        "hold": {
+         "positionDamper": "0",
+         "positionMaxForce": "0",
+         "positionSpring": "0",
+         "rotationDamper": "0",
+         "rotationMaxForce": "0",
+         "rotationSpring": "0"
+        },
+        "position": {
+         "x": "0",
+         "y": "1",
+         "z": "0"
+        },
+        "positionState": "On",
+        "rotation": {
+         "x": "0",
+         "y": "0",
+         "z": "0"
+        },
+        "rotationState": "On"
+       },
+       {
+        "controller": "headControl",
+        "hold": {
+         "positionDamper": "0",
+         "positionMaxForce": "0",
+         "positionSpring": "0",
+         "rotationDamper": "0",
+         "rotationMaxForce": "0",
+         "rotationSpring": "0"
+        },
+        "position": {
+         "x": "0",
+         "y": "1.6",
+         "z": "0"
+        },
+        "positionState": "On",
+        "rotation": {
+         "x": "0",
+         "y": "0",
+         "z": "0"
+        },
+        "rotationState": "On"
+       },
+       {
+        "body": {
+         "active": "true",
+         "name": "lHand",
+         "position": {
+          "x": "0.4",
+          "y": "1",
+          "z": "0"
+         },
+         "rotation": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+         }
+        },
+        "controller": "lHandControl",
+        "hold": {
+         "positionDamper": "0",
+         "positionMaxForce": "0",
+         "positionSpring": "0",
+         "rotationDamper": "0",
+         "rotationMaxForce": "0",
+         "rotationSpring": "0"
+        },
+        "position": {
+         "x": "0.4",
+         "y": "1",
+         "z": "0"
+        },
+        "positionState": "On",
+        "rotation": {
+         "x": "0",
+         "y": "0",
+         "z": "0"
+        },
+        "rotationState": "On",
+        "targetToBodyM": "0"
+       },
+       {
+        "body": {
+         "active": "true",
+         "name": "rHand",
+         "position": {
+          "x": "-0.4",
+          "y": "1",
+          "z": "0"
+         },
+         "rotation": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+         }
+        },
+        "controller": "rHandControl",
+        "hold": {
+         "positionDamper": "0",
+         "positionMaxForce": "0",
+         "positionSpring": "0",
+         "rotationDamper": "0",
+         "rotationMaxForce": "0",
+         "rotationSpring": "0"
+        },
+        "position": {
+         "x": "-0.4",
+         "y": "1",
+         "z": "0"
+        },
+        "positionState": "On",
+        "rotation": {
+         "x": "0",
+         "y": "0",
+         "z": "0"
+        },
+        "rotationState": "On",
+        "targetToBodyM": "0"
+       }
+      ],
+      "count": "5",
+      "physicsFrozen": "false"
+     },
+     "tool": "vam_core_pose_snapshot"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "missing:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_pose_snapshot",
+      {}
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_pose_snapshot",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_pose_snapshot: (arguments): 'atom' is a required property",
+     "tool": "vam_core_pose_snapshot",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_pose_snapshot: (arguments): 'atom' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_pose_snapshot",
+      {
+       "atom": "Person"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_pose_snapshot",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person"
+     },
+     "op": "pose_snapshot"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "atom": "Person",
+      "controllers": [
+       {
+        "controller": "control",
+        "hold": {
+         "positionDamper": "0",
+         "positionMaxForce": "0",
+         "positionSpring": "0",
+         "rotationDamper": "0",
+         "rotationMaxForce": "0",
+         "rotationSpring": "0"
+        },
+        "position": {
+         "x": "0",
+         "y": "0",
+         "z": "0"
+        },
+        "positionState": "On",
+        "rotation": {
+         "x": "0",
+         "y": "0",
+         "z": "0"
+        },
+        "rotationState": "On"
+       },
+       {
+        "controller": "hipControl",
+        "hold": {
+         "positionDamper": "0",
+         "positionMaxForce": "0",
+         "positionSpring": "0",
+         "rotationDamper": "0",
+         "rotationMaxForce": "0",
+         "rotationSpring": "0"
+        },
+        "position": {
+         "x": "0",
+         "y": "1",
+         "z": "0"
+        },
+        "positionState": "On",
+        "rotation": {
+         "x": "0",
+         "y": "0",
+         "z": "0"
+        },
+        "rotationState": "On"
+       },
+       {
+        "controller": "headControl",
+        "hold": {
+         "positionDamper": "0",
+         "positionMaxForce": "0",
+         "positionSpring": "0",
+         "rotationDamper": "0",
+         "rotationMaxForce": "0",
+         "rotationSpring": "0"
+        },
+        "position": {
+         "x": "0",
+         "y": "1.6",
+         "z": "0"
+        },
+        "positionState": "On",
+        "rotation": {
+         "x": "0",
+         "y": "0",
+         "z": "0"
+        },
+        "rotationState": "On"
+       },
+       {
+        "body": {
+         "active": "true",
+         "name": "lHand",
+         "position": {
+          "x": "0.4",
+          "y": "1",
+          "z": "0"
+         },
+         "rotation": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+         }
+        },
+        "controller": "lHandControl",
+        "hold": {
+         "positionDamper": "0",
+         "positionMaxForce": "0",
+         "positionSpring": "0",
+         "rotationDamper": "0",
+         "rotationMaxForce": "0",
+         "rotationSpring": "0"
+        },
+        "position": {
+         "x": "0.4",
+         "y": "1",
+         "z": "0"
+        },
+        "positionState": "On",
+        "rotation": {
+         "x": "0",
+         "y": "0",
+         "z": "0"
+        },
+        "rotationState": "On",
+        "targetToBodyM": "0"
+       },
+       {
+        "body": {
+         "active": "true",
+         "name": "rHand",
+         "position": {
+          "x": "-0.4",
+          "y": "1",
+          "z": "0"
+         },
+         "rotation": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+         }
+        },
+        "controller": "rHandControl",
+        "hold": {
+         "positionDamper": "0",
+         "positionMaxForce": "0",
+         "positionSpring": "0",
+         "rotationDamper": "0",
+         "rotationMaxForce": "0",
+         "rotationSpring": "0"
+        },
+        "position": {
+         "x": "-0.4",
+         "y": "1",
+         "z": "0"
+        },
+        "positionState": "On",
+        "rotation": {
+         "x": "0",
+         "y": "0",
+         "z": "0"
+        },
+        "rotationState": "On",
+        "targetToBodyM": "0"
+       }
+      ],
+      "count": "5",
+      "physicsFrozen": "false"
+     },
+     "tool": "vam_core_pose_snapshot"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_pose_snapshot",
+      {
+       "atom": "Person"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_pose_snapshot",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_pose_snapshot: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_pose_snapshot",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person"
+     },
+     "op": "pose_snapshot"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_pose_snapshot: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    5.0
+   ]
+  }
+ },
+ "tool": "vam_core_pose_snapshot"
+}

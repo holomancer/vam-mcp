@@ -1,0 +1,3018 @@
+{
+ "cases": {
+  "bad:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": 12345,
+       "mode": "sample",
+       "param": "level",
+       "seconds": 0.2,
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_watch (mode 'sample'): atom: 12345 is not of type 'string'",
+     "tool": "vam_core_watch",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_watch (mode 'sample'): atom: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:atom:hold": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": 12345,
+       "controller": "hipControl",
+       "expected": {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       },
+       "mode": "hold",
+       "tolerance": 0.01
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "hold"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_watch (mode 'hold'): atom: 12345 is not of type 'string'",
+     "tool": "vam_core_watch",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_watch (mode 'hold'): atom: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:atom:stable": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": 12345,
+       "mode": "stable",
+       "param": "level",
+       "seconds": 0.2,
+       "storable": "Probe",
+       "tolerance": 0.01
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "stable"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_watch (mode 'stable'): atom: 12345 is not of type 'string'",
+     "tool": "vam_core_watch",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_watch (mode 'stable'): atom: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:atom:until": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": 12345,
+       "mode": "until",
+       "op": "gt",
+       "param": "level",
+       "seconds": 0.2,
+       "storable": "Probe",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "until"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_watch (mode 'until'): atom: 12345 is not of type 'string'",
+     "tool": "vam_core_watch",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_watch (mode 'until'): atom: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:captureRadius": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "captureRadius": "not-a-number",
+       "mode": "sample",
+       "param": "level",
+       "seconds": 0.2,
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_watch (mode 'sample'): captureRadius: 'not-a-number' is not of type 'number'",
+     "tool": "vam_core_watch",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_watch (mode 'sample'): captureRadius: 'not-a-number' is not of type 'number'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:expected:hold": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "controller": "hipControl",
+       "expected": "not-a-value",
+       "mode": "hold",
+       "tolerance": 0.01
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "hold"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_watch (mode 'hold'): expected: 'not-a-value' is not valid under any of the given schemas",
+     "tool": "vam_core_watch",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_watch (mode 'hold'): expected: 'not-a-value' is not valid under any of the given schemas",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:frames:hold": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "controller": "hipControl",
+       "expected": {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       },
+       "frames": "not-a-integer",
+       "mode": "hold",
+       "tolerance": 0.01
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "hold"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_watch (mode 'hold'): frames: 'not-a-integer' is not of type 'integer'",
+     "tool": "vam_core_watch",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_watch (mode 'hold'): frames: 'not-a-integer' is not of type 'integer'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:hz:stable": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "hz": "not-a-number",
+       "mode": "stable",
+       "param": "level",
+       "seconds": 0.2,
+       "storable": "Probe",
+       "tolerance": 0.01
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "stable"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_watch (mode 'stable'): hz: 'not-a-number' is not of type 'number'",
+     "tool": "vam_core_watch",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_watch (mode 'stable'): hz: 'not-a-number' is not of type 'number'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:hz:until": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "hz": "not-a-number",
+       "mode": "until",
+       "op": "gt",
+       "param": "level",
+       "seconds": 0.2,
+       "storable": "Probe",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "until"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_watch (mode 'until'): hz: 'not-a-number' is not of type 'number'",
+     "tool": "vam_core_watch",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_watch (mode 'until'): hz: 'not-a-number' is not of type 'number'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "mode": 12345,
+       "param": "level",
+       "seconds": 0.2,
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_watch: 'mode' must be one of: sample, until, stable, hold (got 12345)",
+     "tool": "vam_core_watch",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_watch: 'mode' must be one of: sample, until, stable, hold (got 12345)",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:tolerance:hold": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "controller": "hipControl",
+       "expected": {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       },
+       "mode": "hold",
+       "tolerance": "not-a-number"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "hold"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_watch (mode 'hold'): tolerance: 'not-a-number' is not of type 'number'",
+     "tool": "vam_core_watch",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_watch (mode 'hold'): tolerance: 'not-a-number' is not of type 'number'",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:clock=real": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "clock": "real",
+       "mode": "sample",
+       "param": "level",
+       "seconds": 0.2,
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "clock": "real",
+      "param": "level",
+      "seconds": 0.2,
+      "storable": "Probe",
+      "untilStable": "false"
+     },
+     "op": "sample"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_watch"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "enum:clock=real:stable": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "clock": "real",
+       "mode": "stable",
+       "param": "level",
+       "seconds": 0.2,
+       "storable": "Probe",
+       "tolerance": 0.01
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "stable"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "clock": "real",
+      "param": "level",
+      "seconds": 0.2,
+      "storable": "Probe",
+      "tolerance": 0.01,
+      "untilStable": "true"
+     },
+     "op": "sample"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_watch"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "enum:clock=real:until": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "clock": "real",
+       "mode": "until",
+       "op": "gt",
+       "param": "level",
+       "seconds": 0.2,
+       "storable": "Probe",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "until"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "clock": "real",
+      "mode": "until",
+      "op": "gt",
+      "param": "level",
+      "seconds": 0.2,
+      "storable": "Probe",
+      "untilStable": "false",
+      "value": 0.25
+     },
+     "op": "sample"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_watch"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "enum:clock=sim": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "clock": "sim",
+       "mode": "sample",
+       "param": "level",
+       "seconds": 0.2,
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "clock": "sim",
+      "param": "level",
+      "seconds": 0.2,
+      "storable": "Probe",
+      "untilStable": "false"
+     },
+     "op": "sample"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_watch"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "enum:clock=sim:stable": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "clock": "sim",
+       "mode": "stable",
+       "param": "level",
+       "seconds": 0.2,
+       "storable": "Probe",
+       "tolerance": 0.01
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "stable"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "clock": "sim",
+      "param": "level",
+      "seconds": 0.2,
+      "storable": "Probe",
+      "tolerance": 0.01,
+      "untilStable": "true"
+     },
+     "op": "sample"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_watch"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "enum:clock=sim:until": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "clock": "sim",
+       "mode": "until",
+       "op": "gt",
+       "param": "level",
+       "seconds": 0.2,
+       "storable": "Probe",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "until"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "clock": "sim",
+      "mode": "until",
+      "op": "gt",
+      "param": "level",
+      "seconds": 0.2,
+      "storable": "Probe",
+      "untilStable": "false",
+      "value": 0.25
+     },
+     "op": "sample"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_watch"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "enum:op=ge:until": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "mode": "until",
+       "op": "ge",
+       "param": "level",
+       "seconds": 0.2,
+       "storable": "Probe",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "until"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "mode": "until",
+      "op": "ge",
+      "param": "level",
+      "seconds": 0.2,
+      "storable": "Probe",
+      "untilStable": "false",
+      "value": 0.25
+     },
+     "op": "sample"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_watch"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "enum:op=le:until": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "mode": "until",
+       "op": "le",
+       "param": "level",
+       "seconds": 0.2,
+       "storable": "Probe",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "until"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "mode": "until",
+      "op": "le",
+      "param": "level",
+      "seconds": 0.2,
+      "storable": "Probe",
+      "untilStable": "false",
+      "value": 0.25
+     },
+     "op": "sample"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_watch"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "enum:op=lt:until": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "mode": "until",
+       "op": "lt",
+       "param": "level",
+       "seconds": 0.2,
+       "storable": "Probe",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "until"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "mode": "until",
+      "op": "lt",
+      "param": "level",
+      "seconds": 0.2,
+      "storable": "Probe",
+      "untilStable": "false",
+      "value": 0.25
+     },
+     "op": "sample"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_watch"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "enum:opening=mouth": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "mode": "sample",
+       "opening": "mouth",
+       "param": "level",
+       "seconds": 0.2,
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "opening": "mouth",
+      "param": "level",
+      "seconds": 0.2,
+      "storable": "Probe",
+      "untilStable": "false"
+     },
+     "op": "sample"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_watch"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "invalid:hold:missing-expected": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "controller": "hipControl",
+       "mode": "hold",
+       "tolerance": 0.01
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_watch (mode 'hold'): (arguments): 'expected' is a required property",
+     "tool": "vam_core_watch",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_watch (mode 'hold'): (arguments): 'expected' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "invalid:hold:missing-tolerance": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "controller": "hipControl",
+       "expected": {
+        "x": 0,
+        "y": 1,
+        "z": 0
+       },
+       "mode": "hold"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_watch (mode 'hold'): (arguments): 'tolerance' is a required property",
+     "tool": "vam_core_watch",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_watch (mode 'hold'): (arguments): 'tolerance' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "invalid:hold:param-with-xyz-expected": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "expected": {
+        "x": 0,
+        "y": 1,
+        "z": 0
+       },
+       "mode": "hold",
+       "param": "level",
+       "storable": "Probe",
+       "tolerance": 0.01
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": null,
+     "details": null,
+     "message": "vam_core_watch (mode 'hold'): a param's 'expected' must be a finite number (a controller's is {x, y, z})",
+     "tool": "vam_core_watch",
+     "type": "CoreToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "CoreToolError: vam_core_watch (mode 'hold'): a param's 'expected' must be a finite number (a controller's is {x, y, z})",
+   "results": [],
+   "timeouts": []
+  },
+  "invalid:sample:argument-of-hold": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "expected": {
+        "x": 0,
+        "y": 1,
+        "z": 0
+       },
+       "mode": "sample",
+       "param": "level",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_watch (mode 'sample'): (arguments): Additional properties are not allowed ('expected' was unexpected)",
+     "tool": "vam_core_watch",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_watch (mode 'sample'): (arguments): Additional properties are not allowed ('expected' was unexpected)",
+   "results": [],
+   "timeouts": []
+  },
+  "invalid:sample:nan-seconds": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "mode": "sample",
+       "param": "level",
+       "seconds": NaN,
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": null,
+     "details": null,
+     "message": "vam_core_watch (mode 'sample'): 'seconds' must be a finite number",
+     "tool": "vam_core_watch",
+     "type": "CoreToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "CoreToolError: vam_core_watch (mode 'sample'): 'seconds' must be a finite number",
+   "results": [],
+   "timeouts": []
+  },
+  "invalid:stable:missing-tolerance": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "mode": "stable",
+       "param": "level",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_watch (mode 'stable'): (arguments): 'tolerance' is a required property",
+     "tool": "vam_core_watch",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_watch (mode 'stable'): (arguments): 'tolerance' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "invalid:unknown-mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "mode": "window",
+       "param": "level",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_watch: 'mode' must be one of: sample, until, stable, hold (got 'window')",
+     "tool": "vam_core_watch",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_watch: 'mode' must be one of: sample, until, stable, hold (got 'window')",
+   "results": [],
+   "timeouts": []
+  },
+  "invalid:until:missing-op": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "mode": "until",
+       "param": "level",
+       "storable": "Probe",
+       "value": 0.5
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_watch (mode 'until'): (arguments): 'op' is a required property",
+     "tool": "vam_core_watch",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_watch (mode 'until'): (arguments): 'op' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "invalid:until:missing-value": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "mode": "until",
+       "op": "gt",
+       "param": "level",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_watch (mode 'until'): (arguments): 'value' is a required property",
+     "tool": "vam_core_watch",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_watch (mode 'until'): (arguments): 'value' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "invalid:until:nan-seconds": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "mode": "until",
+       "op": "gt",
+       "param": "level",
+       "seconds": NaN,
+       "storable": "Probe",
+       "value": 0.5
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": null,
+     "details": null,
+     "message": "vam_core_watch (mode 'until'): 'seconds' must be a finite number",
+     "tool": "vam_core_watch",
+     "type": "CoreToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "CoreToolError: vam_core_watch (mode 'until'): 'seconds' must be a finite number",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "mode": "sample",
+       "param": "level",
+       "seconds": 0.2,
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "param": "level",
+      "seconds": 0.2,
+      "storable": "Probe",
+      "untilStable": "false"
+     },
+     "op": "sample"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "achievedHz": "19.999998",
+      "clock": "real",
+      "first": "0.5",
+      "focused": "true",
+      "fps": "59.999996",
+      "frames": "12",
+      "hzRequested": "20",
+      "last": "0.5",
+      "max": "0.5",
+      "mean": "0.5",
+      "meansWhat": "STILL: it varied by 0, at or below the noise floor 1E-05 -- that is jitter, not motion. 'last' is a fair reading.",
+      "min": "0.5",
+      "netChange": "0",
+      "noiseFloor": "1E-05",
+      "physicsSpeed": "1",
+      "range": "0",
+      "samples": "4",
+      "seconds": "0.20000002",
+      "simSeconds": "0.20000002",
+      "source": "Person/Probe/level",
+      "stdDev": "0"
+     },
+     "tool": "vam_core_watch"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "lease_held:engagement": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Man",
+       "atomB": "Her",
+       "metric": "engagement",
+       "mode": "sample",
+       "opening": "vagina",
+       "seconds": 0.2
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "engagement"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Man",
+      "atomB": "Her",
+      "metric": "engagement",
+      "opening": "vagina",
+      "seconds": 0.2,
+      "untilStable": "false"
+     },
+     "op": "sample"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "achievedHz": "19.999998",
+      "clock": "real",
+      "focused": "true",
+      "fps": "59.999996",
+      "frames": "12",
+      "hzRequested": "20",
+      "last": {
+       "angleDeg": "180",
+       "captureRadius": "0.012",
+       "clamped": "past-tip",
+       "engaged": "false",
+       "formula": "ToySerialController: t = clamp(dot(opening - base, up), 0, L); depth = L - t; lateral = |base + up*t - opening|; engaged = lateral <= captureRadius",
+       "ladder": [],
+       "ladderMeans": "active = some collider (any atom, unless the trigger's atom filter is set) is inside that trigger volume: a second signal independent of the geometry, not a depth. Needs collisions ON for BOTH atoms (live 2026-11-12): with either off it stays inactive at any depth, so an all-inactive ladder then says nothing",
+       "ladderMissing": [
+        "LabiaTrigger",
+        "VaginaTrigger",
+        "DeepVaginaTrigger",
+        "DeeperVaginaTrigger"
+       ],
+       "lateral": "0.008377224",
+       "opening": {
+        "canal": {
+         "x": "0",
+         "y": "-1",
+         "z": "0"
+        },
+        "kind": "vagina",
+        "landmark": "LabiaTrigger",
+        "position": {
+         "x": "0",
+         "y": "0.14",
+         "z": "0"
+        }
+       },
+       "shaft": {
+        "base": {
+         "x": "0",
+         "y": "0.01",
+         "z": "0"
+        },
+        "length": "0.12162277",
+        "radius": "0.012",
+        "segments": [
+         {
+          "x": "0",
+          "y": "0.01",
+          "z": "0"
+         },
+         {
+          "x": "0",
+          "y": "0.06",
+          "z": "0"
+         },
+         {
+          "x": "0",
+          "y": "0.1",
+          "z": "0"
+         },
+         {
+          "x": "0.01",
+          "y": "0.13",
+          "z": "0"
+         }
+        ],
+        "tip": {
+         "x": "0.01",
+         "y": "0.13",
+         "z": "0"
+        },
+        "up": {
+         "x": "0",
+         "y": "1",
+         "z": "0"
+        }
+       }
+      },
+      "mode": "window",
+      "physicsSpeed": "1",
+      "samples": "4",
+      "seconds": "0.20000002",
+      "simSeconds": "0.20000002",
+      "source": "engagement Man -> Her",
+      "window": {
+       "debounceSeconds": "0.15",
+       "engagedFraction": "0",
+       "engagedSeconds": "0",
+       "entries": "0",
+       "flickers": "0",
+       "ladderTime": [],
+       "pullOuts": "0",
+       "readSeconds": "0.2",
+       "reversalCount": "0",
+       "reversalMinM": "0.003",
+       "reversals": [],
+       "unreadableSeconds": "0",
+       "windowSeconds": "0.2"
+      }
+     },
+     "tool": "vam_core_watch"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "lease_held:hold": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "controller": "hipControl",
+       "expected": {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       },
+       "mode": "hold",
+       "tolerance": 0.01
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "hold"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "controller": "hipControl",
+      "expected": [
+       0.0,
+       1.0,
+       0.0
+      ],
+      "mode": "hold",
+      "tolerance": 0.01,
+      "untilStable": "false"
+     },
+     "op": "sample"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "badFrames": "0",
+      "firstBadFrame": "-1",
+      "frames": "30",
+      "held": "true",
+      "lastValue": {
+       "x": 0.0,
+       "y": 1.0,
+       "z": 0.0
+      },
+      "meansWhat": "HELD: within tolerance at the end of all 30 frames.",
+      "source": "Person/hipControl position",
+      "tolerance": "0.01",
+      "worstDrift": "0"
+     },
+     "tool": "vam_core_watch"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "lease_held:stable": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "mode": "stable",
+       "param": "level",
+       "seconds": 0.2,
+       "storable": "Probe",
+       "tolerance": 0.01
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "stable"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "param": "level",
+      "seconds": 0.2,
+      "storable": "Probe",
+      "tolerance": 0.01,
+      "untilStable": "true"
+     },
+     "op": "sample"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "achievedHz": "29.999998",
+      "clock": "real",
+      "first": "0.5",
+      "focused": "true",
+      "fps": "59.999996",
+      "frames": "6",
+      "hzRequested": "20",
+      "judged": "true",
+      "last": "0.5",
+      "max": "0.5",
+      "mean": "0.5",
+      "meansWhat": "Settled after 0.10s. 'last' is a fair reading.",
+      "min": "0.5",
+      "netChange": "0",
+      "noiseFloor": "1E-05",
+      "physicsSpeed": "1",
+      "range": "0",
+      "samples": "3",
+      "seconds": "0.10000001",
+      "secondsToStable": "0.10000001",
+      "settleWindow": "0.1",
+      "simSeconds": "0.10000001",
+      "source": "Person/Probe/level",
+      "stable": "true",
+      "stdDev": "0",
+      "tolerance": "0.01"
+     },
+     "tool": "vam_core_watch"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "lease_held:until": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "mode": "until",
+       "op": "gt",
+       "param": "level",
+       "seconds": 0.2,
+       "storable": "Probe",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "until"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "mode": "until",
+      "op": "gt",
+      "param": "level",
+      "seconds": 0.2,
+      "storable": "Probe",
+      "untilStable": "false",
+      "value": 0.25
+     },
+     "op": "sample"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "achievedHz": "0",
+      "clock": "real",
+      "condition": "value gt 0.25",
+      "first": "0.5",
+      "focused": "true",
+      "frames": "0",
+      "hzRequested": "20",
+      "last": "0.5",
+      "max": "0.5",
+      "mean": "0.5",
+      "meansWhat": "Condition met after 0.00s at 0.5.",
+      "met": "true",
+      "min": "0.5",
+      "netChange": "0",
+      "noiseFloor": "1E-05",
+      "range": "0",
+      "rateWarning": "SPARSE: asked for 20 Hz, achieved 0.0 Hz (1 samples over 0 frames). A sample can only be taken on a frame, so VaM's frame rate is the ceiling -- treat this window as coarse, and do not read density into it.",
+      "reachedValue": "0.5",
+      "samples": "1",
+      "seconds": "0",
+      "secondsToMet": "0",
+      "simSeconds": "0",
+      "source": "Person/Probe/level",
+      "stdDev": "0",
+      "timedOut": "false"
+     },
+     "tool": "vam_core_watch"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "missing:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "mode": "sample",
+       "param": "level",
+       "seconds": 0.2,
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_watch (mode 'sample'): (arguments): 'atom' is a required property",
+     "tool": "vam_core_watch",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_watch (mode 'sample'): (arguments): 'atom' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:atom:hold": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "controller": "hipControl",
+       "expected": {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       },
+       "mode": "hold",
+       "tolerance": 0.01
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "hold"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_watch (mode 'hold'): (arguments): 'atom' is a required property",
+     "tool": "vam_core_watch",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_watch (mode 'hold'): (arguments): 'atom' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:atom:stable": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "mode": "stable",
+       "param": "level",
+       "seconds": 0.2,
+       "storable": "Probe",
+       "tolerance": 0.01
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "stable"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_watch (mode 'stable'): (arguments): 'atom' is a required property",
+     "tool": "vam_core_watch",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_watch (mode 'stable'): (arguments): 'atom' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:atom:until": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "mode": "until",
+       "op": "gt",
+       "param": "level",
+       "seconds": 0.2,
+       "storable": "Probe",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "until"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_watch (mode 'until'): (arguments): 'atom' is a required property",
+     "tool": "vam_core_watch",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_watch (mode 'until'): (arguments): 'atom' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:expected:hold": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "controller": "hipControl",
+       "mode": "hold",
+       "tolerance": 0.01
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "hold"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_watch (mode 'hold'): (arguments): 'expected' is a required property",
+     "tool": "vam_core_watch",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_watch (mode 'hold'): (arguments): 'expected' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "param": "level",
+       "seconds": 0.2,
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_watch: 'mode' must be one of: sample, until, stable, hold (got None)",
+     "tool": "vam_core_watch",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_watch: 'mode' must be one of: sample, until, stable, hold (got None)",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:op:until": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "mode": "until",
+       "param": "level",
+       "seconds": 0.2,
+       "storable": "Probe",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "until"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_watch (mode 'until'): (arguments): 'op' is a required property",
+     "tool": "vam_core_watch",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_watch (mode 'until'): (arguments): 'op' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:tolerance:hold": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "controller": "hipControl",
+       "expected": {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       },
+       "mode": "hold"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "hold"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_watch (mode 'hold'): (arguments): 'tolerance' is a required property",
+     "tool": "vam_core_watch",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_watch (mode 'hold'): (arguments): 'tolerance' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:tolerance:stable": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "mode": "stable",
+       "param": "level",
+       "seconds": 0.2,
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "stable"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_watch (mode 'stable'): (arguments): 'tolerance' is a required property",
+     "tool": "vam_core_watch",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_watch (mode 'stable'): (arguments): 'tolerance' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:value:until": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "mode": "until",
+       "op": "gt",
+       "param": "level",
+       "seconds": 0.2,
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "until"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_watch (mode 'until'): (arguments): 'value' is a required property",
+     "tool": "vam_core_watch",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_watch (mode 'until'): (arguments): 'value' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "mode": "sample",
+       "param": "level",
+       "seconds": 0.2,
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "param": "level",
+      "seconds": 0.2,
+      "storable": "Probe",
+      "untilStable": "false"
+     },
+     "op": "sample"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "achievedHz": "19.999998",
+      "clock": "real",
+      "first": "0.5",
+      "focused": "true",
+      "fps": "59.999996",
+      "frames": "12",
+      "hzRequested": "20",
+      "last": "0.5",
+      "max": "0.5",
+      "mean": "0.5",
+      "meansWhat": "STILL: it varied by 0, at or below the noise floor 1E-05 -- that is jitter, not motion. 'last' is a fair reading.",
+      "min": "0.5",
+      "netChange": "0",
+      "noiseFloor": "1E-05",
+      "physicsSpeed": "1",
+      "range": "0",
+      "samples": "4",
+      "seconds": "0.20000002",
+      "simSeconds": "0.20000002",
+      "source": "Person/Probe/level",
+      "stdDev": "0"
+     },
+     "tool": "vam_core_watch"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "probe:engagement": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Man",
+       "atomB": "Her",
+       "metric": "engagement",
+       "mode": "sample",
+       "opening": "vagina",
+       "seconds": 0.2
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "engagement"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Man",
+      "atomB": "Her",
+      "metric": "engagement",
+      "opening": "vagina",
+      "seconds": 0.2,
+      "untilStable": "false"
+     },
+     "op": "sample"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "achievedHz": "19.999998",
+      "clock": "real",
+      "focused": "true",
+      "fps": "59.999996",
+      "frames": "12",
+      "hzRequested": "20",
+      "last": {
+       "angleDeg": "180",
+       "captureRadius": "0.012",
+       "clamped": "past-tip",
+       "engaged": "false",
+       "formula": "ToySerialController: t = clamp(dot(opening - base, up), 0, L); depth = L - t; lateral = |base + up*t - opening|; engaged = lateral <= captureRadius",
+       "ladder": [],
+       "ladderMeans": "active = some collider (any atom, unless the trigger's atom filter is set) is inside that trigger volume: a second signal independent of the geometry, not a depth. Needs collisions ON for BOTH atoms (live 2026-11-12): with either off it stays inactive at any depth, so an all-inactive ladder then says nothing",
+       "ladderMissing": [
+        "LabiaTrigger",
+        "VaginaTrigger",
+        "DeepVaginaTrigger",
+        "DeeperVaginaTrigger"
+       ],
+       "lateral": "0.008377224",
+       "opening": {
+        "canal": {
+         "x": "0",
+         "y": "-1",
+         "z": "0"
+        },
+        "kind": "vagina",
+        "landmark": "LabiaTrigger",
+        "position": {
+         "x": "0",
+         "y": "0.14",
+         "z": "0"
+        }
+       },
+       "shaft": {
+        "base": {
+         "x": "0",
+         "y": "0.01",
+         "z": "0"
+        },
+        "length": "0.12162277",
+        "radius": "0.012",
+        "segments": [
+         {
+          "x": "0",
+          "y": "0.01",
+          "z": "0"
+         },
+         {
+          "x": "0",
+          "y": "0.06",
+          "z": "0"
+         },
+         {
+          "x": "0",
+          "y": "0.1",
+          "z": "0"
+         },
+         {
+          "x": "0.01",
+          "y": "0.13",
+          "z": "0"
+         }
+        ],
+        "tip": {
+         "x": "0.01",
+         "y": "0.13",
+         "z": "0"
+        },
+        "up": {
+         "x": "0",
+         "y": "1",
+         "z": "0"
+        }
+       }
+      },
+      "mode": "window",
+      "physicsSpeed": "1",
+      "samples": "4",
+      "seconds": "0.20000002",
+      "simSeconds": "0.20000002",
+      "source": "engagement Man -> Her",
+      "window": {
+       "debounceSeconds": "0.15",
+       "engagedFraction": "0",
+       "engagedSeconds": "0",
+       "entries": "0",
+       "flickers": "0",
+       "ladderTime": [],
+       "pullOuts": "0",
+       "readSeconds": "0.2",
+       "reversalCount": "0",
+       "reversalMinM": "0.003",
+       "reversals": [],
+       "unreadableSeconds": "0",
+       "windowSeconds": "0.2"
+      }
+     },
+     "tool": "vam_core_watch"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "probe:hold": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "controller": "hipControl",
+       "expected": {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       },
+       "mode": "hold",
+       "tolerance": 0.01
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "hold"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "controller": "hipControl",
+      "expected": [
+       0.0,
+       1.0,
+       0.0
+      ],
+      "mode": "hold",
+      "tolerance": 0.01,
+      "untilStable": "false"
+     },
+     "op": "sample"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "badFrames": "0",
+      "firstBadFrame": "-1",
+      "frames": "30",
+      "held": "true",
+      "lastValue": {
+       "x": 0.0,
+       "y": 1.0,
+       "z": 0.0
+      },
+      "meansWhat": "HELD: within tolerance at the end of all 30 frames.",
+      "source": "Person/hipControl position",
+      "tolerance": "0.01",
+      "worstDrift": "0"
+     },
+     "tool": "vam_core_watch"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "probe:stable": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "mode": "stable",
+       "param": "level",
+       "seconds": 0.2,
+       "storable": "Probe",
+       "tolerance": 0.01
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "stable"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "param": "level",
+      "seconds": 0.2,
+      "storable": "Probe",
+      "tolerance": 0.01,
+      "untilStable": "true"
+     },
+     "op": "sample"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "achievedHz": "29.999998",
+      "clock": "real",
+      "first": "0.5",
+      "focused": "true",
+      "fps": "59.999996",
+      "frames": "6",
+      "hzRequested": "20",
+      "judged": "true",
+      "last": "0.5",
+      "max": "0.5",
+      "mean": "0.5",
+      "meansWhat": "Settled after 0.10s. 'last' is a fair reading.",
+      "min": "0.5",
+      "netChange": "0",
+      "noiseFloor": "1E-05",
+      "physicsSpeed": "1",
+      "range": "0",
+      "samples": "3",
+      "seconds": "0.10000001",
+      "secondsToStable": "0.10000001",
+      "settleWindow": "0.1",
+      "simSeconds": "0.10000001",
+      "source": "Person/Probe/level",
+      "stable": "true",
+      "stdDev": "0",
+      "tolerance": "0.01"
+     },
+     "tool": "vam_core_watch"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "probe:until": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "mode": "until",
+       "op": "gt",
+       "param": "level",
+       "seconds": 0.2,
+       "storable": "Probe",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_watch",
+     "until"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "mode": "until",
+      "op": "gt",
+      "param": "level",
+      "seconds": 0.2,
+      "storable": "Probe",
+      "untilStable": "false",
+      "value": 0.25
+     },
+     "op": "sample"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "achievedHz": "0",
+      "clock": "real",
+      "condition": "value gt 0.25",
+      "first": "0.5",
+      "focused": "true",
+      "frames": "0",
+      "hzRequested": "20",
+      "last": "0.5",
+      "max": "0.5",
+      "mean": "0.5",
+      "meansWhat": "Condition met after 0.00s at 0.5.",
+      "met": "true",
+      "min": "0.5",
+      "netChange": "0",
+      "noiseFloor": "1E-05",
+      "range": "0",
+      "rateWarning": "SPARSE: asked for 20 Hz, achieved 0.0 Hz (1 samples over 0 frames). A sample can only be taken on a frame, so VaM's frame rate is the ceiling -- treat this window as coarse, and do not read density into it.",
+      "reachedValue": "0.5",
+      "samples": "1",
+      "seconds": "0",
+      "secondsToMet": "0",
+      "simSeconds": "0",
+      "source": "Person/Probe/level",
+      "stdDev": "0",
+      "timedOut": "false"
+     },
+     "tool": "vam_core_watch"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "mode": "sample",
+       "param": "level",
+       "seconds": 0.2,
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_watch",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_watch (mode 'sample'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_watch",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "param": "level",
+      "seconds": 0.2,
+      "storable": "Probe",
+      "untilStable": "false"
+     },
+     "op": "sample"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_watch (mode 'sample'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "refused:hold": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "controller": "hipControl",
+       "expected": {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       },
+       "mode": "hold",
+       "tolerance": 0.01
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_watch",
+     "hold"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_watch (mode 'hold'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_watch",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "controller": "hipControl",
+      "expected": [
+       0.0,
+       1.0,
+       0.0
+      ],
+      "mode": "hold",
+      "tolerance": 0.01,
+      "untilStable": "false"
+     },
+     "op": "sample"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_watch (mode 'hold'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "refused:stable": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "mode": "stable",
+       "param": "level",
+       "seconds": 0.2,
+       "storable": "Probe",
+       "tolerance": 0.01
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_watch",
+     "stable"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_watch (mode 'stable'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_watch",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "param": "level",
+      "seconds": 0.2,
+      "storable": "Probe",
+      "tolerance": 0.01,
+      "untilStable": "true"
+     },
+     "op": "sample"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_watch (mode 'stable'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "refused:until": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_watch",
+      {
+       "atom": "Person",
+       "mode": "until",
+       "op": "gt",
+       "param": "level",
+       "seconds": 0.2,
+       "storable": "Probe",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_watch",
+     "until"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_watch (mode 'until'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_watch",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "mode": "until",
+      "op": "gt",
+      "param": "level",
+      "seconds": 0.2,
+      "storable": "Probe",
+      "untilStable": "false",
+      "value": 0.25
+     },
+     "op": "sample"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_watch (mode 'until'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    30.0
+   ]
+  }
+ },
+ "tool": "vam_core_watch"
+}

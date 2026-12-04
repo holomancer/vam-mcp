@@ -1,0 +1,57 @@
+{
+  "why": "repair_scene's bridge budget is 160 s (the hub's lane ceiling less its margin), as the default AND the cap; it used the 300 s load ceiling, so a repair outlived the hub's wait. The budget counts from the op's start and keeps a reserve for the work after the recovery (review of the fix: a slow first check plus a full recovery reached exactly 180 s).",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--nologo",
+    "-v",
+    "q",
+    "--filter",
+    "FullyQualifiedName~DiagnoseRepairTests"
+  ],
+  "mutations": [
+    {
+      "name": "repair defaults to the load ceiling",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            float timeout = RepairSceneTimeoutSec;\n",
+      "replace": "            float timeout = 300f;\n",
+      "within": "RepairSceneOp"
+    },
+    {
+      "name": "repair caps at the load ceiling",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "Mathf.Min(RepairSceneTimeoutSec, args[\"timeout\"].AsFloat)",
+      "replace": "Mathf.Min(300f, args[\"timeout\"].AsFloat)",
+      "within": "RepairSceneOp"
+    },
+    {
+      "name": "the repair budget is the load ceiling",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "        internal const float RepairSceneTimeoutSec = 160f;",
+      "replace": "        internal const float RepairSceneTimeoutSec = 300f;",
+      "within": "StalledPlugins"
+    },
+    {
+      "name": "no reserve after the recovery",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            float reserve = Mathf.Min(RepairPostCheckReserveSec, timeout / 4f);",
+      "replace": "            float reserve = 0f;",
+      "within": "RepairRecoveryBudget"
+    },
+    {
+      "name": "the first check is not counted",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                    RepairRecoveryBudget(timeout, Time.realtimeSinceStartup - opStart)));",
+      "replace": "                    RepairRecoveryBudget(timeout, 0f)));",
+      "within": "RepairSceneCo"
+    },
+    {
+      "name": "a small budget loses its whole reserve",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            float reserve = Mathf.Min(RepairPostCheckReserveSec, timeout / 4f);",
+      "replace": "            float reserve = RepairPostCheckReserveSec;",
+      "within": "RepairRecoveryBudget"
+    }
+  ]
+}

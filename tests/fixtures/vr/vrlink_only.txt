@@ -1,0 +1,5 @@
+# synthetic: SteamVR up with only its own vrlink driver and no session on it
+Sat Nov 21 2026 22:00:00.100 [Info] - vrserver 2.18.4 startup with PID=4300, config=C:\Program Files (x86)\Steam\config, runtime=C:\Program Files (x86)\Steam\steamapps\common\SteamVR, arch=win64
+Sat Nov 21 2026 22:00:01.000 [Info] - Loaded server driver vrlink (IServerTrackedDeviceProvider_004) from C:\Program Files (x86)\Steam\steamapps\common\SteamVR\drivers\vrlink\bin\win64\driver_vrlink.dll
+Sat Nov 21 2026 22:00:01.000 [Warning] - Driver vrlink has no suitable devices.
+Sat Nov 21 2026 22:00:01.100 [Info] - No connected devices found. Returning best error VRInitError_Init_HmdNotFound

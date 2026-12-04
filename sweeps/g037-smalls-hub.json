@@ -1,0 +1,212 @@
+{
+  "why": "G-037 smalls, the hub: plugin conflict advice and the batch mount's validation, timeout and per-package authorisation.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:warnings",
+    "tests/test_plugin_advice.py",
+    "tests/test_plugin_add_advice.py",
+    "tests/test_mount_batch.py"
+  ],
+  "mutations": [
+    {
+      "name": "a fork suffix strips toward any name",
+      "file": "src/vam_mcp/plugin_advice.py",
+      "find": "if stripped != base and len(stripped) >= MIN_FORK_BASE and _known(stripped):",
+      "replace": "if stripped != base and len(stripped) >= MIN_FORK_BASE:",
+      "within": "capability"
+    },
+    {
+      "name": "unknown names match across packages",
+      "file": "src/vam_mcp/plugin_advice.py",
+      "find": "return _known(cap) or _group(candidate_url) == _group(url)",
+      "replace": "return True",
+      "within": "_same_plugin"
+    },
+    {
+      "name": "scene and session roles do not meet",
+      "file": "src/vam_mcp/plugin_advice.py",
+      "find": "shares_scene = same_host or host in _GLOBAL_HOSTS or candidate_host in _GLOBAL_HOSTS",
+      "replace": "shares_scene = same_host",
+      "within": "findings"
+    },
+    {
+      "name": "supersedes is not found",
+      "file": "src/vam_mcp/plugin_advice.py",
+      "find": "if other in PLUGIN_SUPERSEDES.get(cap, frozenset()):",
+      "replace": "if False:",
+      "within": "findings"
+    },
+    {
+      "name": "supersededBy is not found",
+      "file": "src/vam_mcp/plugin_advice.py",
+      "find": "if cap in PLUGIN_SUPERSEDES.get(other, frozenset()):",
+      "replace": "if False:",
+      "within": "findings"
+    },
+    {
+      "name": "coexist reads as a clash",
+      "file": "src/vam_mcp/plugin_advice.py",
+      "find": "resolution = COEXIST_RESOLUTIONS.get(frozenset({cap, other}))",
+      "replace": "resolution = None",
+      "within": "findings"
+    },
+    {
+      "name": "a clash is not reported",
+      "file": "src/vam_mcp/plugin_advice.py",
+      "find": "            if shared:\n",
+      "replace": "            if False:\n",
+      "within": "findings"
+    },
+    {
+      "name": "advisory pairs never fire",
+      "file": "src/vam_mcp/plugin_advice.py",
+      "find": "if (first in mine and second in theirs) or (second in mine and first in theirs):",
+      "replace": "if False:",
+      "within": "findings"
+    },
+    {
+      "name": "no fork finding",
+      "file": "src/vam_mcp/plugin_advice.py",
+      "find": "preferred = PACKAGE_PREFERENCE.get(_group(candidate_url))",
+      "replace": "preferred = None",
+      "within": "findings"
+    },
+    {
+      "name": "no scope finding",
+      "file": "src/vam_mcp/plugin_advice.py",
+      "find": "if valid and not (valid & at):",
+      "replace": "if False:",
+      "within": "findings"
+    },
+    {
+      "name": "Deeper is atom scope again",
+      "file": "src/vam_mcp/plugin_advice.py",
+      "find": "    \"deeperplugin\": frozenset({\"scene\", \"session\"}),",
+      "replace": "    \"deeperplugin\": frozenset({\"atom\"}),",
+      "within": "PLUGIN_SCOPES"
+    },
+    {
+      "name": "CoreControl is its own host",
+      "file": "src/vam_mcp/plugin_advice.py",
+      "find": "    if own == \"CoreControl\":",
+      "replace": "    if False:",
+      "within": "hosts_to_read"
+    },
+    {
+      "name": "no list reads done",
+      "file": "src/vam_mcp/plugin_advice.py",
+      "find": "    if not lists:\n",
+      "replace": "    if False:\n",
+      "within": "check_status"
+    },
+    {
+      "name": "all unread is partial",
+      "file": "src/vam_mcp/plugin_advice.py",
+      "find": "if len(missing) == len(lists):",
+      "replace": "if False:",
+      "within": "check_status"
+    },
+    {
+      "name": "a failed add gets advice",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "if add_lists is not None and resp.ok:",
+      "replace": "if add_lists is not None:",
+      "within": "dispatch"
+    },
+    {
+      "name": "an advice failure reads done",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "content[\"conflictCheck\"] = f\"skipped: the conflict check failed ({exc})\"",
+      "replace": "content[\"conflictCheck\"] = \"done\"",
+      "within": "_with_plugin_advice"
+    },
+    {
+      "name": "an unread list reads empty",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "                lists[label] = None\n",
+      "replace": "                lists[label] = []\n",
+      "within": "_read_add_lists"
+    },
+    {
+      "name": "package and packages together pass",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    if has_one == has_many:\n",
+      "replace": "    if False:\n",
+      "within": "_validate_mount"
+    },
+    {
+      "name": "a malformed list passes",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "if not isinstance(many, list) or not all(isinstance(p, str) and p.strip() for p in many):",
+      "replace": "if False:",
+      "within": "_validate_mount"
+    },
+    {
+      "name": "a long list passes",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    if len(many) > MAX_MOUNT_BATCH:\n",
+      "replace": "    if False:\n",
+      "within": "_validate_mount"
+    },
+    {
+      "name": "verifyItem passes on a batch",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if single in arguments:\n",
+      "replace": "        if False:\n",
+      "within": "_validate_mount"
+    },
+    {
+      "name": "the default is one package's",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "MOUNT_BATCH_PER_PACKAGE_S * count",
+      "replace": "MOUNT_BATCH_PER_PACKAGE_S * 1",
+      "within": "_mount_wire_args"
+    },
+    {
+      "name": "the default is uncapped",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "\"timeout\": min(MOUNT_TIMEOUT_MAX_S, MOUNT_BATCH_PER_PACKAGE_S * count)",
+      "replace": "\"timeout\": MOUNT_BATCH_PER_PACKAGE_S * count",
+      "within": "_mount_wire_args"
+    },
+    {
+      "name": "a callers timeout is overwritten",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "if \"packages\" not in arguments or \"timeout\" in arguments:",
+      "replace": "if \"packages\" not in arguments:",
+      "within": "_mount_wire_args"
+    },
+    {
+      "name": "a denied package is sent",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "                if denial is not None:\n                    return denial\n        # P4-26",
+      "replace": "                if denial is not None:\n                    pass\n        # P4-26",
+      "within": "dispatch"
+    },
+    {
+      "name": "a content path is judged as written",
+      "file": "src/vam_mcp/tools/content.py",
+      "find": "return str(raw).split(\":/\", 1)[0]",
+      "replace": "return str(raw)",
+      "within": "mount_target_uid"
+    },
+    {
+      "name": "a mount can be batched internally",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if name == \"vam_core_mount_package\":\n",
+      "replace": "        if False:\n",
+      "within": "dispatch_batch"
+    },
+    {
+      "name": "the scene host is not an atom",
+      "file": "src/vam_mcp/plugin_advice.py",
+      "find": "at = {candidate_scope, \"atom\"} if candidate_scope == \"scene\" else {candidate_scope}",
+      "replace": "at = {candidate_scope}",
+      "within": "findings"
+    }
+  ]
+}

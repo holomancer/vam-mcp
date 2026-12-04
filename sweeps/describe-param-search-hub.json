@@ -1,0 +1,87 @@
+{
+  "why": "P7-10 + review, hub side: the describe page carries the match counts (omitted when undecodable, never a fake 0) and the bridge's P1-27 honesty fields (complete/note), capped; a pair's plugin-chosen param name is capped AND marked truncated; list_atoms ids are never cut; the keyword description tells agents params are searched.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_core_tools.py",
+    "-k",
+    "describe or list_atoms"
+  ],
+  "mutations": [
+    {
+      "name": "the honesty note is dropped again",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        page[\"note\"] = _cap_item(note)",
+      "replace": "        pass",
+      "within": "_bound_describe_page"
+    },
+    {
+      "name": "the note is passed unbounded",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        page[\"note\"] = _cap_item(note)",
+      "replace": "        page[\"note\"] = note",
+      "within": "_bound_describe_page"
+    },
+    {
+      "name": "complete:false is dropped",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    if isinstance(complete, bool):\n        page[\"complete\"] = complete",
+      "replace": "    if False:\n        page[\"complete\"] = complete",
+      "within": "_bound_describe_page"
+    },
+    {
+      "name": "the match counts are dropped",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            page[key] = count",
+      "replace": "            pass",
+      "within": "_bound_describe_page"
+    },
+    {
+      "name": "a pair's param name is not capped",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    out = {k: _cap_item(v) if isinstance(v, str) else v for k, v in item.items()}",
+      "replace": "    out = dict(item)",
+      "within": "_cap_pair"
+    },
+    {
+      "name": "the keyword description stops mentioning params",
+      "file": "src/vam_mcp/tools/params.py",
+      "find": "storable's PARAM names and returns {storable, param} pairs",
+      "replace": "storable's names",
+      "within": "_DESCRIBE_SCHEMA"
+    },
+    {
+      "name": "REVIEW a cut name is passed off as a real one",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        out[\"truncated\"] = True",
+      "replace": "        pass",
+      "within": "_cap_pair"
+    },
+    {
+      "name": "REVIEW list_atoms ids are cut by the describe cap",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            shape=lambda resp, wire: _numeric_positions(_page(resp, wire)),",
+      "replace": "            shape=lambda resp, wire: _numeric_positions(_describe_page(resp, wire)),",
+      "within": "PAGED_READS"
+    },
+    {
+      "name": "REVIEW an undecodable count reads as 0",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        count = _as_int(content.get(key), -1) if key in content else -1",
+      "replace": "        count = _as_int(content.get(key), 0) if key in content else -1",
+      "within": "_bound_describe_page"
+    },
+    {
+      "name": "REVIEW searchMs is dropped",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        page[\"searchMs\"] = search_ms",
+      "replace": "        pass",
+      "within": "_bound_describe_page"
+    }
+  ]
+}

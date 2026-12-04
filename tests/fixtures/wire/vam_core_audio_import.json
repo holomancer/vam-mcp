@@ -1,0 +1,21 @@
+{
+  "kind": "tool",
+  "name": "vam_core_audio_import",
+  "probes": [
+    {
+      "arguments": {
+        "file": "//probe/share/probe.wav"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "path": "Saves/vam_mcp/audio/probe.wav"
+          },
+          "op": "audio_import"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

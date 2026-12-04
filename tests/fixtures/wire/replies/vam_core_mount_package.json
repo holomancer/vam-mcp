@@ -1,0 +1,92 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "kind": "clothing",
+            "package": "Probe.Pack.1",
+            "verifyItem": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam"
+          },
+          "op": "mount_package",
+          "reply": {
+            "content": {
+              "complete": "true",
+              "entriesBeforeRecovery": "4",
+              "entryCount": "4",
+              "failures": [],
+              "item": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam",
+              "itemKind": "clothing",
+              "loadPath": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam",
+              "mounted": "true",
+              "notInPackage": "false",
+              "nowEnabled": "true",
+              "package": "Probe.Pack.1",
+              "personCount": "1",
+              "persons": [
+                {
+                  "atom": "Person",
+                  "clothes": "true",
+                  "hair": "true",
+                  "packageMorphs": "true",
+                  "runtimeMorphs": "true"
+                }
+              ],
+              "recoveryAttempted": "false",
+              "registered": "true",
+              "resolvedPackage": "Probe.Pack.1",
+              "resolvedUid": "Probe:Probe",
+              "retryable": "false",
+              "rounds": "1",
+              "scope": "item-level: a matching item resolved on a Person's catalog",
+              "status": "mounted",
+              "usedVpb": "false",
+              "userDisabled": "false",
+              "verifiedByItem": "true",
+              "waitedSec": "0.03333333",
+              "wasEnabled": "true"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.complete",
+            "content.entriesBeforeRecovery",
+            "content.entryCount",
+            "content.failures",
+            "content.item",
+            "content.itemKind",
+            "content.loadPath",
+            "content.mounted",
+            "content.notInPackage",
+            "content.nowEnabled",
+            "content.package",
+            "content.personCount",
+            "content.persons",
+            "content.persons[].atom",
+            "content.persons[].clothes",
+            "content.persons[].hair",
+            "content.persons[].packageMorphs",
+            "content.persons[].runtimeMorphs",
+            "content.recoveryAttempted",
+            "content.registered",
+            "content.resolvedPackage",
+            "content.resolvedUid",
+            "content.retryable",
+            "content.rounds",
+            "content.scope",
+            "content.status",
+            "content.usedVpb",
+            "content.userDisabled",
+            "content.verifiedByItem",
+            "content.waitedSec",
+            "content.wasEnabled",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

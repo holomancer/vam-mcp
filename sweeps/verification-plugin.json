@@ -1,0 +1,313 @@
+{
+  "why": "P6-02..P6-07 (2026-10-09): every decision point in the six verification ops. These instruments exist to stop false conclusions, so the worst defect each could have is to report a clean-looking wrong answer -- a wait that never waits, a hold check that reads mid-frame, a strip with frames drawn over each other, a marker with a live collider or one that silently does not draw on top, a mesh delta that counts whole-body motion, a zoom shot that calls Camera.Render() or leaves the borrowed camera changed. Each mutation below is one of those.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~SamplingTests|FullyQualifiedName~WatchHoldTests|FullyQualifiedName~BurstCaptureTests|FullyQualifiedName~PixelProbeTests|FullyQualifiedName~MarkerTests|FullyQualifiedName~MeshDeltaTests|FullyQualifiedName~ZoomShotTests"
+  ],
+  "mutations": [
+    {
+      "name": "wait_until never checks its condition",
+      "file": "bepinex/SamplingOps.cs",
+      "find": "                            if (until != null && until.Holds(v))",
+      "replace": "                            if (false)",
+      "within": "SampleCo"
+    },
+    {
+      "name": "'le' is strict",
+      "file": "bepinex/SamplingOps.cs",
+      "find": "                    case \"le\": return v <= _threshold;",
+      "replace": "                    case \"le\": return v < _threshold;",
+      "within": "Holds"
+    },
+    {
+      "name": "a NaN param read counts as a value",
+      "file": "bepinex/SamplingOps.cs",
+      "find": "                    // threshold it compares false forever, so the wait times out quietly.\n                    return !float.IsNaN(value) && !float.IsInfinity(value);",
+      "replace": "                    // threshold it compares false forever, so the wait times out quietly.\n                    return true;",
+      "within": "TryRead"
+    },
+    {
+      "name": "a NaN body-part distance counts as a value",
+      "file": "bepinex/SamplingOps.cs",
+      "find": "                    value = (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);\n                    return !float.IsNaN(value) && !float.IsInfinity(value);",
+      "replace": "                    value = (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);\n                    return true;",
+      "within": "TryRead"
+    },
+    {
+      "name": "reachedValue is the first reading, not the one that met the condition",
+      "file": "bepinex/SamplingOps.cs",
+      "find": "                    content[\"reachedValue\"] = FloatNode(met ? metValue : values[values.Count - 1]);",
+      "replace": "                    content[\"reachedValue\"] = FloatNode(values[0]);",
+      "within": "SampleCo"
+    },
+    {
+      "name": "wait_until waits only a sample's 3 s by default",
+      "file": "bepinex/SamplingOps.cs",
+      "find": "                    seconds = DefaultUntilSeconds;",
+      "replace": "                    seconds = DefaultSampleSeconds;",
+      "within": "SampleOp"
+    },
+    {
+      "name": "watch_hold reads mid-frame",
+      "file": "bepinex/HoldOps.cs",
+      "find": "                    yield return new WaitForEndOfFrame();",
+      "replace": "                    yield return null;",
+      "within": "HoldCo"
+    },
+    {
+      "name": "watch_hold ignores small drift",
+      "file": "bepinex/HoldOps.cs",
+      "find": "                    if (drift > tolerance)",
+      "replace": "                    if (drift > tolerance * 1000f)",
+      "within": "HoldCo"
+    },
+    {
+      "name": "firstBadFrame is the LAST bad frame",
+      "file": "bepinex/HoldOps.cs",
+      "find": "                        if (firstBad < 0) firstBad = observed;",
+      "replace": "                        firstBad = observed;",
+      "within": "HoldCo"
+    },
+    {
+      "name": "held is always true",
+      "file": "bepinex/HoldOps.cs",
+      "find": "                content[\"held\"].AsBool = bad == 0;",
+      "replace": "                content[\"held\"].AsBool = true;",
+      "within": "HoldCo"
+    },
+    {
+      "name": "burst frames are not spaced by 'every'",
+      "file": "bepinex/CaptureOps.cs",
+      "find": "                            if (f > 0) for (int k = 0; k < every; k++) yield return null;",
+      "replace": "                            if (f > 0) for (int k = 0; k < 1; k++) yield return null;",
+      "within": "ScreenshotCo"
+    },
+    {
+      "name": "strip frames are drawn on top of each other",
+      "file": "bepinex/CaptureOps.cs",
+      "find": "                    strip.SetPixels(i * fw, 0, fw, fh, frames[i].GetPixels());",
+      "replace": "                    strip.SetPixels(0, 0, fw, fh, frames[i].GetPixels());",
+      "within": "ComposeStrip"
+    },
+    {
+      "name": "the burst is not capped",
+      "file": "bepinex/CaptureOps.cs",
+      "find": "            if (burstCapped) burst = MaxBurstFrames;",
+      "replace": "            if (false) burst = MaxBurstFrames;",
+      "within": "ScreenshotAsync"
+    },
+    {
+      "name": "a marker keeps its collider",
+      "file": "bepinex/ProbeOps.cs",
+      "find": "                if (col != null) UnityEngine.Object.DestroyImmediate(col);",
+      "replace": "",
+      "within": "MarkersOp"
+    },
+    {
+      "name": "a marker does not draw on top",
+      "file": "bepinex/ProbeOps.cs",
+      "find": "                        mat.SetInt(\"_ZTest\", ZTestAlways);",
+      "replace": "",
+      "within": "MarkersOp"
+    },
+    {
+      "name": "markers claim to draw on top without the shader",
+      "file": "bepinex/ProbeOps.cs",
+      "find": "            onTop = false;\n            return Shader.Find(\"Unlit/Color\");",
+      "replace": "            onTop = true;\n            return Shader.Find(\"Unlit/Color\");",
+      "within": "MarkerShader"
+    },
+    {
+      "name": "a body-part marker does not follow",
+      "file": "bepinex/ProbeOps.cs",
+      "find": "                        if (m.Follow != null) m.Go.transform.position = m.Follow.position;",
+      "replace": "",
+      "within": "MarkerLoop"
+    },
+    {
+      "name": "markers never expire",
+      "file": "bepinex/ProbeOps.cs",
+      "find": "                        if (now >= m.ExpiresAt)",
+      "replace": "                        if (false)",
+      "within": "MarkerLoop"
+    },
+    {
+      "name": "markers survive the plugin unloading",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            try { ClearMarkers(); }",
+      "replace": "            try { }",
+      "within": "OnDestroy"
+    },
+    {
+      "name": "an off-screen probe point gets a colour",
+      "file": "bepinex/ProbeOps.cs",
+      "find": "                        continue;   // NEVER a colour for a point that is not on screen",
+      "replace": "",
+      "within": "ProbeCo"
+    },
+    {
+      "name": "the probe reads mid-frame",
+      "file": "bepinex/ProbeOps.cs",
+      "find": "                yield return new WaitForEndOfFrame();",
+      "replace": "                yield return null;",
+      "within": "ProbeCo"
+    },
+    {
+      "name": "mesh_delta reads a stale snapshot",
+      "file": "bepinex/MeshOps.cs",
+      "find": "                run.doSnap = true;\n                for (int f = 0; f < SnapFrames; f++) yield return null;",
+      "replace": "                for (int f = 0; f < SnapFrames; f++) yield return null;",
+      "within": "MeshSnapCo"
+    },
+    {
+      "name": "mesh_delta compares in WORLD space (whole-body motion counts)",
+      "file": "bepinex/MeshOps.cs",
+      "find": "                for (int i = 0; i < snap.Length; i++) local[i] = ft.InverseTransformPoint(snap[i]);",
+      "replace": "                for (int i = 0; i < snap.Length; i++) local[i] = snap[i];",
+      "within": "MeshSnapCo"
+    },
+    {
+      "name": "a changed vertex count is compared anyway",
+      "file": "bepinex/MeshOps.cs",
+      "find": "                if (before.Local.Length != local.Length)",
+      "replace": "                if (false)",
+      "within": "MeshSnapCo"
+    },
+    {
+      "name": "a before snapshot is reused by a second after",
+      "file": "bepinex/MeshOps.cs",
+      "find": "                _meshSnapshots.Remove(atom.uid);   // one before, one after -- never reused silently",
+      "replace": "",
+      "within": "MeshSnapCo"
+    },
+    {
+      "name": "zoom_shot leaves the borrowed camera's FOV changed",
+      "file": "bepinex/OffscreenOps.cs",
+      "find": "                cam.fieldOfView = wasFov;",
+      "replace": "",
+      "within": "ZoomCo"
+    },
+    {
+      "name": "zoom_shot leaves the borrowed camera enabled",
+      "file": "bepinex/OffscreenOps.cs",
+      "find": "                cam.enabled = wasEnabled;",
+      "replace": "",
+      "within": "ZoomCo"
+    },
+    {
+      "name": "a skin-blank zoom shot is returned, not refused",
+      "file": "bepinex/OffscreenOps.cs",
+      "find": "                if (centre < BlankLuminance)",
+      "replace": "                if (false)",
+      "within": "ZoomCo"
+    },
+    {
+      "name": "zoom_shot calls Camera.Render() (the black-skin trap)",
+      "file": "bepinex/OffscreenOps.cs",
+      "find": "                cam.enabled = true;",
+      "replace": "                cam.enabled = true;\n                cam.Render();",
+      "within": "ZoomCo"
+    },
+    {
+      "name": "zoom_shot ignores the capture lane",
+      "file": "bepinex/OffscreenOps.cs",
+      "find": "            JSONNode busy = TryClaimCaptureLane();\n            if (busy != null) return busy;\n\n            // The CANONICAL viewpoint",
+      "replace": "            // The CANONICAL viewpoint",
+      "within": "ZoomShotOp"
+    },
+    {
+      "name": "zoom_shot never pins its pose (VaM's per-frame re-pose wins)",
+      "file": "bepinex/OffscreenOps.cs",
+      "find": "            Camera.onPreCull += pin;\n",
+      "replace": "",
+      "within": "ZoomCo"
+    },
+    {
+      "name": "zoom_shot pin left installed after the shot",
+      "file": "bepinex/OffscreenOps.cs",
+      "find": "                Camera.onPreCull -= pin;\n",
+      "replace": "",
+      "within": "ZoomCo"
+    },
+    {
+      "name": "zoom_shot returns a mis-aimed shot as success",
+      "file": "bepinex/OffscreenOps.cs",
+      "find": "                if (aimError > fov * 0.5f)",
+      "replace": "                if (false && aimError > fov * 0.5f)",
+      "within": "ZoomCo"
+    },
+    {
+      "name": "zoom_shot aim tolerance far too loose",
+      "file": "bepinex/OffscreenOps.cs",
+      "find": "                if (aimError > fov * 0.5f)",
+      "replace": "                if (aimError > 179f)",
+      "within": "ZoomCo"
+    },
+    {
+      "name": "zoom_shot measures aim against where it points, not the target",
+      "file": "bepinex/OffscreenOps.cs",
+      "find": "                float aimError = AimErrorDegrees(cam.transform, target);",
+      "replace": "                float aimError = AimErrorDegrees(cam.transform, cam.transform.position + cam.transform.forward);",
+      "within": "ZoomCo"
+    },
+    {
+      "name": "mesh_delta near-region ignores where vertices are AFTER",
+      "file": "bepinex/MeshOps.cs",
+      "find": "                    if (Near(beforeLocal[i], partBefore, r2) || Near(afterLocal[i], partAfter, r2))\n",
+      "replace": "                    if (Near(beforeLocal[i], partBefore, r2))\n",
+      "within": "MeshRegion"
+    },
+    {
+      "name": "mesh_delta near-region ignores where vertices were BEFORE",
+      "file": "bepinex/MeshOps.cs",
+      "find": "                    if (Near(beforeLocal[i], partBefore, r2) || Near(afterLocal[i], partAfter, r2))\n",
+      "replace": "                    if (Near(afterLocal[i], partAfter, r2))\n",
+      "within": "MeshRegion"
+    },
+    {
+      "name": "mesh_delta near-region compares a BEFORE vertex with the part AFTER",
+      "file": "bepinex/MeshOps.cs",
+      "find": "                    if (Near(beforeLocal[i], partBefore, r2) || Near(afterLocal[i], partAfter, r2))\n",
+      "replace": "                    if (Near(beforeLocal[i], partAfter, r2) || Near(afterLocal[i], partAfter, r2))\n",
+      "within": "MeshRegion"
+    },
+    {
+      "name": "mesh_delta accepts a radius that is not above zero",
+      "file": "bepinex/MeshOps.cs",
+      "find": "            if (args[\"radius\"] != null && args[\"radius\"].Value != \"\" && args[\"radius\"].AsFloat <= 0f)\n",
+      "replace": "            if (false)\n",
+      "within": "MeshSnapOp"
+    },
+    {
+      "name": "mesh_delta pairs an after with a removed atom's before",
+      "file": "bepinex/MeshOps.cs",
+      "find": "            if (_meshSnapshots.TryGetValue(uid, out before) && !ReferenceEquals(before.Owner, atom))\n",
+      "replace": "            if (_meshSnapshots.TryGetValue(uid, out before) && false)\n",
+      "within": "MeshSnapOp"
+    },
+    {
+      "name": "mesh snapshots survive their atom's removal",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            DropMeshSnapshotsOf(atom);\n",
+      "replace": "",
+      "within": "OnAtomRemoved"
+    },
+    {
+      "name": "mesh snapshots survive a scene load",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            _meshSnapshots.Clear();   // every atom they belonged to is gone (or pooled)\n",
+      "replace": "",
+      "within": "OnSceneLoaded"
+    },
+    {
+      "name": "an after pairs with a before dropped mid-measure",
+      "file": "bepinex/MeshOps.cs",
+      "find": "                if (!_meshSnapshots.TryGetValue(atom.uid, out current) || !ReferenceEquals(current, before))\n",
+      "replace": "                if (!_meshSnapshots.TryGetValue(atom.uid, out current))\n",
+      "within": "MeshSnapCo"
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+{
+ "cases": {
+  "bad:keyword": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_list_capabilities",
+      {
+       "keyword": 12345
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_list_capabilities",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_list_capabilities: keyword: 12345 is not of type 'string'",
+     "tool": "vam_list_capabilities",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_list_capabilities: keyword: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_list_capabilities",
+      {}
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_list_capabilities",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": [],
+     "tool": "vam_list_capabilities"
+    }
+   ],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_list_capabilities",
+      {}
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_list_capabilities",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": [],
+     "tool": "vam_list_capabilities"
+    }
+   ],
+   "timeouts": []
+  },
+  "refused": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_list_capabilities",
+      {}
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_list_capabilities",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": [],
+     "tool": "vam_list_capabilities"
+    }
+   ],
+   "timeouts": []
+  }
+ },
+ "tool": "vam_list_capabilities"
+}

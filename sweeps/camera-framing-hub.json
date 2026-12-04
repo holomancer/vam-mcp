@@ -1,0 +1,85 @@
+{
+  "why": "P7-11, hub side: the camera schema is CLOSED (additionalProperties false), so the bridge's `ignore` is reachable only if the schema lists it; its description states the cost, and lookAt's states the new default. P7-14 review: the P3-32 hint also fires from a key-point blocker when no subjects were given, because the outward cast from inside the subject may never name her at top level. Second review: a shot that cannot see the subject (noClearShot, or pulled in and still 0 visible) carries a next-step hint; a shot that sees her does not; the missing-subjects explanation is never overwritten.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_camera_vr_gate.py"
+  ],
+  "mutations": [
+    {
+      "name": "ignore is not in the schema",
+      "file": "src/vam_mcp/tools/capture.py",
+      "find": "        \"ignore\": {\n            \"type\": \"array\",\n            \"items\": {\"type\": \"string\"},\n            \"description\": (\n                \"Atom uids whose colliders do NOT",
+      "replace": "        \"ignorx\": {\n            \"type\": \"array\",\n            \"items\": {\"type\": \"string\"},\n            \"description\": (\n                \"Atom uids whose colliders do NOT",
+      "within": "_CAMERA_SCHEMA"
+    },
+    {
+      "name": "the cost is not stated",
+      "file": "src/vam_mcp/tools/capture.py",
+      "find": "\"room) is not flagged either -- a point seen only past one says throughIgnored \"",
+      "replace": "\"room) is ignored too -- a point seen only past one says throughIgnored \"",
+      "within": "_CAMERA_SCHEMA"
+    },
+    {
+      "name": "lookAt's default is not stated",
+      "file": "src/vam_mcp/tools/capture.py",
+      "find": "Omitted: the centre of keyPoints",
+      "replace": "Omitted: the middle of keyPoints",
+      "within": "_CAMERA_SCHEMA"
+    },
+    {
+      "name": "the hint reads only the top-level blocker",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    blocker = str(content.get(\"blockedByAtom\") or _first_key_point_blocker(content))",
+      "replace": "    blocker = str(content.get(\"blockedByAtom\") or \"\")",
+      "within": "_explain_self_blocking_subject"
+    },
+    {
+      "name": "the key-point scan finds nothing",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if isinstance(point, dict) and point.get(\"blockedByAtom\"):\n            return str(point[\"blockedByAtom\"])",
+      "replace": "        if isinstance(point, dict) and point.get(\"blockedByAtom\"):\n            return \"\"",
+      "within": "_first_key_point_blocker"
+    },
+    {
+      "name": "a lost shot gets no next step",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    if not lost:\n        return result\n    blocker = str(content.get(\"blockedByAtom\") or \"an obstacle\")",
+      "replace": "    if True:\n        return result\n    blocker = str(content.get(\"blockedByAtom\") or \"an obstacle\")",
+      "within": "_suggest_another_angle"
+    },
+    {
+      "name": "a pull-in that sees nothing is not lost",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        _truthy(content.get(\"pulledInForOcclusion\")) and visible == 0\n",
+      "replace": "        False\n",
+      "within": "_suggest_another_angle"
+    },
+    {
+      "name": "a pull-in that sees the subject is lost too",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        _truthy(content.get(\"pulledInForOcclusion\")) and visible == 0\n",
+      "replace": "        _truthy(content.get(\"pulledInForOcclusion\"))\n",
+      "within": "_suggest_another_angle"
+    },
+    {
+      "name": "the next step overwrites the missing-subjects explanation",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    if not isinstance(content, dict) or \"hint\" in content:\n        return result\n    try:",
+      "replace": "    if not isinstance(content, dict):\n        return result\n    try:",
+      "within": "_suggest_another_angle"
+    },
+    {
+      "name": "the next step is never wired in",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        return _suggest_another_angle(_explain_self_blocking_subject(result, wire_args))",
+      "replace": "        return _explain_self_blocking_subject(result, wire_args)",
+      "within": "camera"
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "why": "P7-05 (live 2026-10-09): VaM's sim ran ~40% speed unfocused, so wall-clock waits were ~2.4x short and nothing said so. Each mutation restores one piece of that blindness.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~SamplingTests|FullyQualifiedName~RuntimeClockTests"
+  ],
+  "mutations": [
+    {
+      "name": "clock:'sim' is ignored -- windows stay wall-clock (the live P7-05 trap)",
+      "file": "bepinex/SamplingOps.cs",
+      "find": "                    float elapsed = simClock ? Time.time - s0 : realElapsed;",
+      "replace": "                    float elapsed = realElapsed;",
+      "within": "SampleCo"
+    },
+    {
+      "name": "a sim-clock window can hold the serial lane past the real cap",
+      "file": "bepinex/SamplingOps.cs",
+      "find": "                    if (simClock && realElapsed >= MaxSampleSeconds)",
+      "replace": "                    if (false)",
+      "within": "SampleCo"
+    },
+    {
+      "name": "physicsSpeed is assumed, not measured",
+      "file": "bepinex/SamplingOps.cs",
+      "find": "            float speed = elapsedTotal > 0f ? simTotal / elapsedTotal : 1f;",
+      "replace": "            float speed = 1f;",
+      "within": "AppendRunRate"
+    },
+    {
+      "name": "a slow sim is never warned about",
+      "file": "bepinex/SamplingOps.cs",
+      "find": "            if (rated && speed < 0.9f)",
+      "replace": "            if (false)",
+      "within": "AppendRunRate"
+    },
+    {
+      "name": "an unknown clock is accepted",
+      "file": "bepinex/SamplingOps.cs",
+      "find": "            if (clock != \"real\" && clock != \"sim\")",
+      "replace": "            if (false)",
+      "within": "ParseSamplingArgs"
+    },
+    {
+      "name": "the heartbeat claims numbers before a full window",
+      "file": "bepinex/RuntimeClockOps.cs",
+      "find": "                if (_rcFps < 0f) return p;\n",
+      "replace": "",
+      "within": "RuntimeStatusPayload"
+    },
+    {
+      "name": "the heartbeat's physics speed is assumed",
+      "file": "bepinex/RuntimeClockOps.cs",
+      "find": "            float speed = (sim - _rcSimStart) / span;",
+      "replace": "            float speed = 1f;",
+      "within": "TickRuntimeClock"
+    },
+    {
+      "name": "focus is assumed",
+      "file": "bepinex/RuntimeClockOps.cs",
+      "find": "            bool focused = Application.isFocused;",
+      "replace": "            bool focused = true;",
+      "within": "TickRuntimeClock"
+    },
+    {
+      "name": "Update() never measures",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            TickRuntimeClock();\n",
+      "replace": "",
+      "within": "Update"
+    },
+    {
+      "name": "the heartbeat frame carries no status",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            return Wire.Heartbeat(RuntimeStatusPayload());",
+      "replace": "            return Wire.Heartbeat();",
+      "within": "HeartbeatFrame"
+    }
+  ]
+}

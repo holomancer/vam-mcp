@@ -1,0 +1,96 @@
+{
+  "why": "P7-08 + its code review: joint limits from the Person's rescale2/PhysicsModel subtree; each body's joints CLASSIFIED (a controller's drive joint sits ON the anatomy body -- IL, FreeControllerV3.set_followWhenOffRB) so a drive joint is never reported as a limit; active bodies only, with physicsActive said; collider bodies skipped; names clipped; the cap stated.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~JointLimits"
+  ],
+  "mutations": [
+    {
+      "name": "collider bodies are reported",
+      "file": "bepinex/JointOps.cs",
+      "find": "                if (rb.name.IndexOf(\"collider\", StringComparison.OrdinalIgnoreCase) >= 0) continue;\n",
+      "replace": "",
+      "within": "JointLimitsOp"
+    },
+    {
+      "name": "the filter is ignored",
+      "file": "bepinex/JointOps.cs",
+      "find": "                if (filter.Length > 0 && rb.name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) < 0)\n                    continue;\n",
+      "replace": "",
+      "within": "JointLimitsOp"
+    },
+    {
+      "name": "low and high X are swapped",
+      "file": "bepinex/JointOps.cs",
+      "find": "                lim[\"lowX\"] = FloatNode(natural.lowAngularXLimit.limit);",
+      "replace": "                lim[\"lowX\"] = FloatNode(natural.highAngularXLimit.limit);",
+      "within": "JointLimitsOp"
+    },
+    {
+      "name": "a missing physics model is not an error",
+      "file": "bepinex/JointOps.cs",
+      "find": "            if (physics == null)\n                return Err(",
+      "replace": "            if (physics == null)\n                return Ok(new JSONClass()); var unused = Err(",
+      "within": "JointLimitsOp"
+    },
+    {
+      "name": "the frame caveat is dropped",
+      "file": "bepinex/JointOps.cs",
+      "find": "about the joint's own axes",
+      "replace": "about the axes",
+      "within": "JointLimitsOp"
+    },
+    {
+      "name": "REVIEW a drive joint is taken for the natural one (first joint wins)",
+      "file": "bepinex/JointOps.cs",
+      "find": "                    if (IsDriveJoint(j)) drives++;\n                    else if (natural == null) natural = j;",
+      "replace": "                    if (natural == null) natural = j;",
+      "within": "JointLimitsOp"
+    },
+    {
+      "name": "REVIEW nothing is ever classified as a drive joint",
+      "file": "bepinex/JointOps.cs",
+      "find": "            return other != null && other.gameObject != null\n                && other.gameObject.GetComponent<FreeControllerV3>() != null;",
+      "replace": "            return false;",
+      "within": "IsDriveJoint"
+    },
+    {
+      "name": "REVIEW a drive-only body is reported as anatomy",
+      "file": "bepinex/JointOps.cs",
+      "find": "                if (natural == null)\n                {",
+      "replace": "                if (natural == null && false)\n                {",
+      "within": "JointLimitsOp"
+    },
+    {
+      "name": "REVIEW physicsActive is not said",
+      "file": "bepinex/JointOps.cs",
+      "find": "            content[\"physicsActive\"].AsBool = physicsActive;",
+      "replace": "",
+      "within": "JointLimitsOp"
+    },
+    {
+      "name": "REVIEW a world-anchored joint loses its marker",
+      "file": "bepinex/JointOps.cs",
+      "find": "? ClipName(natural.connectedBody.name) : \"(world)\";",
+      "replace": "? ClipName(natural.connectedBody.name) : \"\";",
+      "within": "JointLimitsOp"
+    },
+    {
+      "name": "REVIEW names are not clipped",
+      "file": "bepinex/JointOps.cs",
+      "find": "            return name.Length > MaxJointNameChars ? name.Substring(0, MaxJointNameChars) + \"...\" : name;",
+      "replace": "            return name;",
+      "within": "ClipName"
+    },
+    {
+      "name": "REVIEW total stops counting at the cap",
+      "file": "bepinex/JointOps.cs",
+      "find": "                total++;\n                if (rows.Count >= MaxJointRows) continue;",
+      "replace": "                if (rows.Count >= MaxJointRows) continue;\n                total++;",
+      "within": "JointLimitsOp"
+    }
+  ]
+}

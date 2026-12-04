@@ -1,0 +1,10 @@
+{
+  "pid": 4242,
+  "vam_port": 8760,
+  "client_port": 50123,
+  "token": "GOLDEN-TOKEN",
+  "started": 1764633600.0,
+  "fingerprint": "0123456789abcdef",
+  "version": "1.0.0",
+  "attach": 1
+}

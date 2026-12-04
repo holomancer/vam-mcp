@@ -1,0 +1,432 @@
+{
+ "cases": {
+  "bad:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_describe_atom",
+      {
+       "atom": 12345,
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_describe_atom",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_describe_atom: atom: 12345 is not of type 'string'",
+     "tool": "vam_core_describe_atom",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_describe_atom: atom: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:limit": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_describe_atom",
+      {
+       "atom": "Person",
+       "limit": "not-a-integer",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_describe_atom",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_describe_atom: limit: 'not-a-integer' is not of type 'integer'",
+     "tool": "vam_core_describe_atom",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_describe_atom: limit: 'not-a-integer' is not of type 'integer'",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:scope=atom": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_describe_atom",
+      {
+       "atom": "Person",
+       "scope": "atom",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_describe_atom",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "limit": 50,
+      "offset": 0,
+      "storable": "Probe"
+     },
+     "op": "describe_atom"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "complete": true,
+      "has_more": false,
+      "items": [
+       "Go",
+       "flag",
+       "label",
+       "level"
+      ],
+      "limit": 50,
+      "offset": 0,
+      "total": 4
+     },
+     "tool": "vam_core_describe_atom"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "enum:scope=scene": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_describe_atom",
+      {
+       "scope": "scene",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_describe_atom",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "internal",
+     "details": null,
+     "message": "vam_core_describe_atom: malformed page (no items list)",
+     "tool": "vam_core_describe_atom",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "limit": 50,
+      "offset": 0,
+      "scope": "scene",
+      "storable": "Probe"
+     },
+     "op": "describe_atom"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_describe_atom: malformed page (no items list)",
+   "results": [],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "enum:scope=session": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_describe_atom",
+      {
+       "scope": "session",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_describe_atom",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "internal",
+     "details": null,
+     "message": "vam_core_describe_atom: malformed page (no items list)",
+     "tool": "vam_core_describe_atom",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "limit": 50,
+      "offset": 0,
+      "scope": "session",
+      "storable": "Probe"
+     },
+     "op": "describe_atom"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_describe_atom: malformed page (no items list)",
+   "results": [],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "lease_held": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_describe_atom",
+      {
+       "atom": "Person",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_describe_atom",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "limit": 50,
+      "offset": 0,
+      "storable": "Probe"
+     },
+     "op": "describe_atom"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "complete": true,
+      "has_more": false,
+      "items": [
+       "Go",
+       "flag",
+       "label",
+       "level"
+      ],
+      "limit": 50,
+      "offset": 0,
+      "total": 4
+     },
+     "tool": "vam_core_describe_atom"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_describe_atom",
+      {
+       "atom": "Person",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_describe_atom",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "limit": 50,
+      "offset": 0,
+      "storable": "Probe"
+     },
+     "op": "describe_atom"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "complete": true,
+      "has_more": false,
+      "items": [
+       "Go",
+       "flag",
+       "label",
+       "level"
+      ],
+      "limit": 50,
+      "offset": 0,
+      "total": 4
+     },
+     "tool": "vam_core_describe_atom"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_describe_atom",
+      {
+       "atom": "Person",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_describe_atom",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_describe_atom: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_describe_atom",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "limit": 50,
+      "offset": 0,
+      "storable": "Probe"
+     },
+     "op": "describe_atom"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_describe_atom: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    5.0
+   ]
+  }
+ },
+ "tool": "vam_core_describe_atom"
+}

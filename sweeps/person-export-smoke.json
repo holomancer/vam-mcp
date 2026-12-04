@@ -1,0 +1,75 @@
+{
+  "why": "G-035 person export (live smoke check): judged by the files on disk (the whole mesh, the shape's skinned delta, a PNG), the morph read back, the notHeld count, the refused second export, and the folder deleted after.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_live_smoke_export.py"
+  ],
+  "mutations": [
+    {
+      "name": "a short body passes",
+      "file": "scripts/live_smoke.py",
+      "find": "        and files.get(\"verts\") == 3 * n\n",
+      "replace": "",
+      "within": "check_export_person"
+    },
+    {
+      "name": "no skinned delta passes",
+      "file": "scripts/live_smoke.py",
+      "find": "        and int(files.get(\"posedPi\") or 0) > 0\n",
+      "replace": "",
+      "within": "check_export_person"
+    },
+    {
+      "name": "no texture passes",
+      "file": "scripts/live_smoke.py",
+      "find": "        and int(files.get(\"pngs\") or 0) > 0\n",
+      "replace": "",
+      "within": "check_export_person"
+    },
+    {
+      "name": "a morph left set passes",
+      "file": "scripts/live_smoke.py",
+      "find": "        and abs(before - after) < 1e-4\n",
+      "replace": "",
+      "within": "check_export_person"
+    },
+    {
+      "name": "notHeld is not read",
+      "file": "scripts/live_smoke.py",
+      "find": "        and _num(reply, \"notHeldCount\") == 0\n",
+      "replace": "",
+      "within": "check_export_person"
+    },
+    {
+      "name": "an export that overwrites passes",
+      "file": "scripts/live_smoke.py",
+      "find": "        and again_err\n        and \"precondition_failed\" in str(again)\n",
+      "replace": "",
+      "within": "check_export_person"
+    },
+    {
+      "name": "the folder is left behind",
+      "file": "scripts/live_smoke.py",
+      "find": "                shutil.rmtree(leftover, ignore_errors=True)\n",
+      "replace": "                pass\n",
+      "within": "check_export_person"
+    },
+    {
+      "name": "the location the reply gives is not checked",
+      "file": "scripts/live_smoke.py",
+      "find": "        and located\n",
+      "replace": "",
+      "within": "check_export_person"
+    },
+    {
+      "name": "the morph is the first row, not the uid's",
+      "file": "scripts/live_smoke.py",
+      "find": "row = next((m for m in rows or [] if isinstance(m, dict) and m.get(\"uid\") == name), None)",
+      "replace": "row = rows[0] if rows else None",
+      "within": "_named_morph"
+    }
+  ]
+}

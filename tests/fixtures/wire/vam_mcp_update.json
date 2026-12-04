@@ -1,0 +1,14 @@
+{
+  "kind": "tool",
+  "name": "vam_mcp_update",
+  "probes": [
+    {
+      "arguments": {
+        "mode": "check"
+      },
+      "frames": [],
+      "label": "default",
+      "outcome": "HubToolError: vam_mcp_update: this hub was started without an update route"
+    }
+  ]
+}

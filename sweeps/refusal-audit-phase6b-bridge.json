@@ -1,0 +1,138 @@
+{
+  "why": "Refusal audit phase 6b, bridge side: mount/wear enable:true enables a user-disabled package as VaM's own Enable does and says so; overwrite_look replaces a saved look, keeping the old .vap and thumbnail under Saves/vam_mcp/replaced/ and putting them back on failure, while save_look still refuses; named checkpoints are kept apart from the unnamed 20 (up to 100) and every pruned file is listed.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~MountPackageTests|FullyQualifiedName~OverwriteLook|FullyQualifiedName~SaveLook|FullyQualifiedName~Checkpoint|FullyQualifiedName~WearWithEnable|FullyQualifiedName~EnablingSays|FullyQualifiedName~ARetryRemount"
+  ],
+  "mutations": [
+    {
+      "name": "enable:true is ignored",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                        if (userDisabled && outcome.EnableUserDisabled)",
+      "replace": "                        if (false)",
+      "within": "MountCoreCo"
+    },
+    {
+      "name": "mount_package drops enable",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                                   _Truthy(args[\"enable\"])));\n",
+      "replace": "                                   false));\n",
+      "within": "MountPackageOp"
+    },
+    {
+      "name": "the enabled reply does not say it",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                            content[\"enabledUserDisabled\"].AsBool = vp.Enabled;",
+      "replace": "                            content[\"enabledUserDisabled\"].AsBool = false;",
+      "within": "MountCoreCo"
+    },
+    {
+      "name": "the refusal does not name enable",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                                + \"with enable: true (it enables the package as VaM's own Enable \"",
+      "replace": "                                + \"with care (it enables the package as VaM's own Enable \"",
+      "within": "MountCoreCo"
+    },
+    {
+      "name": "overwrite_look refuses an existing name",
+      "file": "bepinex/AtomOps.cs",
+      "find": "                if (!overwrite)\n                    return Err(\"precondition_failed\",",
+      "replace": "                if (true)\n                    return Err(\"precondition_failed\",",
+      "within": "SaveLookOp"
+    },
+    {
+      "name": "save_look overwrites",
+      "file": "bepinex/AtomOps.cs",
+      "find": "                if (!overwrite)\n                    return Err(\"precondition_failed\",",
+      "replace": "                if (false)\n                    return Err(\"precondition_failed\",",
+      "within": "SaveLookOp"
+    },
+    {
+      "name": "the old look is deleted, not kept",
+      "file": "bepinex/AtomOps.cs",
+      "find": "                    File.Move(full, asideVap);",
+      "replace": "                    File.Delete(full);",
+      "within": "SaveLookOp"
+    },
+    {
+      "name": "the old thumbnail is not kept",
+      "file": "bepinex/AtomOps.cs",
+      "find": "                        File.Move(oldThumbFull, asideThumb);",
+      "replace": "                        File.Delete(oldThumbFull);",
+      "within": "SaveLookOp"
+    },
+    {
+      "name": "a failed store does not put the old look back",
+      "file": "bepinex/AtomOps.cs",
+      "find": "                    File.Move(asideVap, full);\n                    back = true;",
+      "replace": "                    back = true;",
+      "within": "PutLookBack"
+    },
+    {
+      "name": "the reply does not say where the old look went",
+      "file": "bepinex/AtomOps.cs",
+      "find": "                content[\"movedAside\"] = asideRel;",
+      "replace": "                content[\"movedAside\"] = \"\";",
+      "within": "SaveLookOp"
+    },
+    {
+      "name": "named checkpoints are pruned with the unnamed",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            return label != \"ckpt\" && !label.StartsWith(\"auto-\", StringComparison.Ordinal);",
+      "replace": "            return false;",
+      "within": "IsNamedCheckpoint"
+    },
+    {
+      "name": "pruned checkpoints are not listed",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                    pruned.Add(new JSONData(CheckpointDir + \"/\" + Path.GetFileName(files[i])));",
+      "replace": "                    { }",
+      "within": "PruneOldest"
+    },
+    {
+      "name": "named checkpoints have no ceiling",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                PruneOldest(named, MaxNamedCheckpointsKept, keep, protect, pruned);",
+      "replace": "                { }",
+      "within": "PruneCheckpoints"
+    },
+    {
+      "name": "wear drops enable",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                    WearItemCo(reply, atom, dcs, pkg, item, wantHair, worn, timeout,\n                               _Truthy(args[\"enable\"])));",
+      "replace": "                    WearItemCo(reply, atom, dcs, pkg, item, wantHair, worn, timeout,\n                               false));",
+      "within": "WearItemOp"
+    },
+    {
+      "name": "the mounts a refresh dropped are not named",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                                    dropped.Add(new JSONData(uid));",
+      "replace": "                                    { }",
+      "within": "MountCoreCo"
+    },
+    {
+      "name": "a wear retry overwrites what the user had",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                        if (!content[\"enabledUserDisabled\"].AsBool)",
+      "replace": "                        if (true)",
+      "within": "MountCoreCo"
+    },
+    {
+      "name": "a thumbnailed overwrite loses movedAside",
+      "file": "bepinex/AtomOps.cs",
+      "find": "                extra.Add(new KeyValuePair<string, JSONNode>(\"movedAside\", content[\"movedAside\"]));",
+      "replace": "                { }",
+      "within": "SaveLookOp"
+    },
+    {
+      "name": "a failed thumbnail after a store is an error",
+      "file": "bepinex/CaptureOps.cs",
+      "find": "                else if (extraContent != null)\n                {",
+      "replace": "                else if (false)\n                {",
+      "within": "ScreenshotCo"
+    }
+  ]
+}

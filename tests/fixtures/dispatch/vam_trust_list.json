@@ -1,0 +1,98 @@
+{
+ "cases": {
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_trust_list",
+      {}
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_trust_list",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "approved": [],
+      "waiting": []
+     },
+     "tool": "vam_trust_list"
+    }
+   ],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_trust_list",
+      {}
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_trust_list",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "approved": [],
+      "waiting": []
+     },
+     "tool": "vam_trust_list"
+    }
+   ],
+   "timeouts": []
+  },
+  "refused": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_trust_list",
+      {}
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_trust_list",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "approved": [],
+      "waiting": []
+     },
+     "tool": "vam_trust_list"
+    }
+   ],
+   "timeouts": []
+  }
+ },
+ "tool": "vam_trust_list"
+}

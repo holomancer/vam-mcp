@@ -1,0 +1,57 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "id": "ProbeCube",
+            "position": {
+              "x": 1.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "type": "Cube"
+          },
+          "op": "add_atom",
+          "reply": {
+            "content": {
+              "created": "ProbeCube",
+              "hidden": "false",
+              "idWasAdjusted": "false",
+              "on": "true",
+              "position": {
+                "x": "1",
+                "y": "0",
+                "z": "0"
+              },
+              "positioned": "true",
+              "requestedId": "ProbeCube",
+              "settleSec": "0.08333334",
+              "settled": "true",
+              "type": "Cube"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.created",
+            "content.hidden",
+            "content.idWasAdjusted",
+            "content.on",
+            "content.position",
+            "content.position.x",
+            "content.position.y",
+            "content.position.z",
+            "content.positioned",
+            "content.requestedId",
+            "content.settleSec",
+            "content.settled",
+            "content.type",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

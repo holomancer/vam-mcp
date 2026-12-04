@@ -1,0 +1,53 @@
+{
+  "_what": "Replies as the SMOKE HARNESS sees them (it parses the JSON text of the tool result), captured live 2026-11-16 on a stock Cube 'SmokeCube'. Note: get_param/set_param text is the BARE value; an MCP client that shows structured content may display {\"result\": value} for the same call. The params-family fakes answer in the harness shapes. SUPERSEDED for set_param: since G-034 (#288) set_param answers an object {value, before, undo}; tests/fixtures/dispatch/vam_core_set_param.json probe:default has its shape (G-044).",
+  "vam_core_get_param": 1.5,
+  "vam_core_set_param": 1.5,
+  "vam_core_storable_json#get": {
+    "storable": "scale",
+    "json": {
+      "id": "scale",
+      "scaleX": "1",
+      "scaleY": "1",
+      "scaleZ": "1",
+      "scale": "1"
+    }
+  },
+  "vam_core_storable_json#restore": {
+    "storable": "scale",
+    "applied": "1",
+    "notApplied": [],
+    "notCompared": [],
+    "complete": "true",
+    "resetMissing": "false"
+  },
+  "vam_core_invoke_action": {
+    "atom": "SmokeCube",
+    "storable": "scale",
+    "action": "SaveToStore1",
+    "kinds": [
+      "action"
+    ],
+    "invoked": "true",
+    "invokedMeans": "VaM ran the action. It returns void, so this is NOT evidence of what it did -- verify the EFFECT (read the param it changes, or look for the file it writes)."
+  },
+  "vam_core_batch_read": {
+    "results": [
+      {
+        "tool": "vam_core_get_param",
+        "ok": true,
+        "content": "1",
+        "error": null,
+        "category": null
+      },
+      {
+        "tool": "vam_core_get_param",
+        "ok": true,
+        "content": "5000",
+        "error": null,
+        "category": null
+      }
+    ],
+    "requested": 2,
+    "failed": 0
+  }
+}

@@ -1,0 +1,261 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "path": "Saves/scene/probe.json"
+          },
+          "op": "file_exists",
+          "reply": {
+            "content": {
+              "exists": "true",
+              "path": "Saves/scene/probe.json"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.exists",
+            "content.path",
+            "ok=true"
+          ]
+        },
+        {
+          "arguments": {},
+          "op": "list_atoms",
+          "reply": {
+            "content": {
+              "items": [
+                {
+                  "hidden": "false",
+                  "id": "Button",
+                  "on": "true",
+                  "position": {
+                    "x": "0",
+                    "y": "0",
+                    "z": "0"
+                  },
+                  "type": "UIButton"
+                },
+                {
+                  "hidden": "false",
+                  "id": "Her",
+                  "on": "true",
+                  "position": {
+                    "x": "0",
+                    "y": "0",
+                    "z": "0"
+                  },
+                  "type": "Person"
+                },
+                {
+                  "hidden": "false",
+                  "id": "Man",
+                  "on": "true",
+                  "position": {
+                    "x": "0",
+                    "y": "0",
+                    "z": "0"
+                  },
+                  "type": "Person"
+                },
+                {
+                  "hidden": "false",
+                  "id": "Person",
+                  "on": "true",
+                  "position": {
+                    "x": "0",
+                    "y": "0",
+                    "z": "0"
+                  },
+                  "type": "Person"
+                }
+              ],
+              "total": "4"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.items",
+            "content.items[].hidden",
+            "content.items[].id",
+            "content.items[].on",
+            "content.items[].position",
+            "content.items[].position.x",
+            "content.items[].position.y",
+            "content.items[].position.z",
+            "content.items[].type",
+            "content.total",
+            "ok=true"
+          ]
+        },
+        {
+          "arguments": {
+            "path": "Saves/scene/probe.json"
+          },
+          "op": "file_exists",
+          "reply": {
+            "content": {
+              "exists": "true",
+              "path": "Saves/scene/probe.json"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.exists",
+            "content.path",
+            "ok=true"
+          ]
+        },
+        {
+          "arguments": {
+            "label": "auto-before-load_scene"
+          },
+          "op": "checkpoint",
+          "reply": {
+            "content": {
+              "atoms": "2",
+              "bytes": "195",
+              "checkpoint": "Saves/vam_mcp/checkpoints/auto-before-load_scene_20261120_173701_106.json"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.atoms",
+            "content.bytes",
+            "content.checkpoint",
+            "ok=true"
+          ]
+        },
+        {
+          "arguments": {},
+          "op": "list_atoms",
+          "reply": {
+            "content": {
+              "items": [
+                {
+                  "hidden": "false",
+                  "id": "Button",
+                  "on": "true",
+                  "position": {
+                    "x": "0",
+                    "y": "0",
+                    "z": "0"
+                  },
+                  "type": "UIButton"
+                },
+                {
+                  "hidden": "false",
+                  "id": "Her",
+                  "on": "true",
+                  "position": {
+                    "x": "0",
+                    "y": "0",
+                    "z": "0"
+                  },
+                  "type": "Person"
+                },
+                {
+                  "hidden": "false",
+                  "id": "Man",
+                  "on": "true",
+                  "position": {
+                    "x": "0",
+                    "y": "0",
+                    "z": "0"
+                  },
+                  "type": "Person"
+                },
+                {
+                  "hidden": "false",
+                  "id": "Person",
+                  "on": "true",
+                  "position": {
+                    "x": "0",
+                    "y": "0",
+                    "z": "0"
+                  },
+                  "type": "Person"
+                }
+              ],
+              "total": "4"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.items",
+            "content.items[].hidden",
+            "content.items[].id",
+            "content.items[].on",
+            "content.items[].position",
+            "content.items[].position.x",
+            "content.items[].position.y",
+            "content.items[].position.z",
+            "content.items[].type",
+            "content.total",
+            "ok=true"
+          ]
+        },
+        {
+          "arguments": {
+            "loadId": "load-probe",
+            "path": "Saves/scene/probe.json"
+          },
+          "op": "load_scene",
+          "reply": {
+            "content": {
+              "contentCheck": {
+                "cataloguedNotWorn": "0",
+                "checked": "true",
+                "complete": "true",
+                "intended": "1",
+                "missing": [],
+                "personsInFile": "1",
+                "personsLive": "1",
+                "present": "1"
+              },
+              "loaded": "Saves/scene/probe.json",
+              "ready": "true",
+              "recoveryNotRun": "nothing was missing",
+              "recoverySec": "0",
+              "sceneName": "Saves/scene/probe.json",
+              "uidSamples": "3",
+              "uidSettleSec": "0.9833334",
+              "uidStable": "true",
+              "waitedSec": "0"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.contentCheck",
+            "content.contentCheck.cataloguedNotWorn",
+            "content.contentCheck.checked",
+            "content.contentCheck.complete",
+            "content.contentCheck.intended",
+            "content.contentCheck.missing",
+            "content.contentCheck.personsInFile",
+            "content.contentCheck.personsLive",
+            "content.contentCheck.present",
+            "content.loaded",
+            "content.ready",
+            "content.recoveryNotRun",
+            "content.recoverySec",
+            "content.sceneName",
+            "content.uidSamples",
+            "content.uidSettleSec",
+            "content.uidStable",
+            "content.waitedSec",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

@@ -1,0 +1,318 @@
+{
+  "why": "Pre-launch spec 8, meta family: each meta tool is judged by something outside the hub's reply (the lease file, the protocol's tools/list, the trust file, tasklist, storable_json for a write made through vam_invoke); each check must FAIL when the reply disagrees with it, or when the tool reports an error.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_live_smoke_meta.py",
+    "tests/test_smoke_coverage.py",
+    "tests/test_smoke_probe.py"
+  ],
+  "mutations": [
+    {
+      "name": "lease ignores its error",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and bool(you)\n        and holder == you\n        and disk_holder == you\n        and disk.get(\"generation\") == reply.get(\"generation\")\n        and same_file\n    )\n",
+      "replace": "    passed = (\n        bool(you)\n        and holder == you\n        and disk_holder == you\n        and disk.get(\"generation\") == reply.get(\"generation\")\n        and same_file\n    )\n",
+      "within": "check_lease"
+    },
+    {
+      "name": "lease ignores that it holds the lease at all",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and bool(you)\n        and holder == you\n        and disk_holder == you\n        and disk.get(\"generation\") == reply.get(\"generation\")\n        and same_file\n    )\n",
+      "replace": "    passed = (\n        not err\n        and holder == you\n        and disk_holder == you\n        and disk.get(\"generation\") == reply.get(\"generation\")\n        and same_file\n    )\n",
+      "within": "check_lease"
+    },
+    {
+      "name": "lease ignores the status holder",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and bool(you)\n        and holder == you\n        and disk_holder == you\n        and disk.get(\"generation\") == reply.get(\"generation\")\n        and same_file\n    )\n",
+      "replace": "    passed = (\n        not err\n        and bool(you)\n        and disk_holder == you\n        and disk.get(\"generation\") == reply.get(\"generation\")\n        and same_file\n    )\n",
+      "within": "check_lease"
+    },
+    {
+      "name": "lease ignores the file's holder",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and bool(you)\n        and holder == you\n        and disk_holder == you\n        and disk.get(\"generation\") == reply.get(\"generation\")\n        and same_file\n    )\n",
+      "replace": "    passed = (\n        not err\n        and bool(you)\n        and holder == you\n        and disk.get(\"generation\") == reply.get(\"generation\")\n        and same_file\n    )\n",
+      "within": "check_lease"
+    },
+    {
+      "name": "lease ignores the generation",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and bool(you)\n        and holder == you\n        and disk_holder == you\n        and disk.get(\"generation\") == reply.get(\"generation\")\n        and same_file\n    )\n",
+      "replace": "    passed = (\n        not err\n        and bool(you)\n        and holder == you\n        and disk_holder == you\n        and same_file\n    )\n",
+      "within": "check_lease"
+    },
+    {
+      "name": "lease ignores which file the status read",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and bool(you)\n        and holder == you\n        and disk_holder == you\n        and disk.get(\"generation\") == reply.get(\"generation\")\n        and same_file\n    )\n",
+      "replace": "    passed = (\n        not err\n        and bool(you)\n        and holder == you\n        and disk_holder == you\n        and disk.get(\"generation\") == reply.get(\"generation\")\n    )\n",
+      "within": "check_lease"
+    },
+    {
+      "name": "capabilities ignore their error",
+      "file": "scripts/live_smoke.py",
+      "find": "    consistent = not err and isinstance(caps, list)\n",
+      "replace": "    consistent = isinstance(caps, list)\n",
+      "within": "check_list_capabilities"
+    },
+    {
+      "name": "capabilities accept an unknown kind",
+      "file": "scripts/live_smoke.py",
+      "find": "        if template is None:\n            consistent = False\n            continue\n",
+      "replace": "        if template is None:\n            continue\n",
+      "within": "check_list_capabilities"
+    },
+    {
+      "name": "capabilities accept 0 published for any provider",
+      "file": "scripts/live_smoke.py",
+      "find": "        allowed = {row.get(\"tool_count\")} | ({0} if kind == \"plugin\" else set())\n",
+      "replace": "        allowed = {row.get(\"tool_count\"), 0}\n",
+      "within": "check_list_capabilities"
+    },
+    {
+      "name": "capabilities ignore the published count",
+      "file": "scripts/live_smoke.py",
+      "find": "        consistent = consistent and len(names) in allowed\n",
+      "replace": "        consistent = consistent\n",
+      "within": "check_list_capabilities"
+    },
+    {
+      "name": "capabilities ignore unclaimed tools",
+      "file": "scripts/live_smoke.py",
+      "find": "        consistent and not stray,\n",
+      "replace": "        consistent,\n",
+      "within": "check_list_capabilities"
+    },
+    {
+      "name": "trust_list ignores its error",
+      "file": "scripts/live_smoke.py",
+      "find": "        not err and got == expected,\n",
+      "replace": "        got == expected,\n",
+      "within": "check_trust_list"
+    },
+    {
+      "name": "trust_list ignores the file",
+      "file": "scripts/live_smoke.py",
+      "find": "        not err and got == expected,\n",
+      "replace": "        not err,\n",
+      "within": "check_trust_list"
+    },
+    {
+      "name": "trust_list passes without a trust path",
+      "file": "scripts/live_smoke.py",
+      "find": "        return _check(\"trust_list\", None, reply, None, False, \"no trust file path to compare\")\n",
+      "replace": "        return _check(\"trust_list\", None, reply, None, True, \"no trust file path to compare\")\n",
+      "within": "check_trust_list"
+    },
+    {
+      "name": "trust_list reads a malformed file as no approvals",
+      "file": "scripts/live_smoke.py",
+      "find": "    if not isinstance(opted, dict) or not isinstance(approved, list):\n",
+      "replace": "    if not isinstance(opted, dict):\n        opted = {}\n    if not isinstance(approved, list):\n",
+      "within": "check_trust_list"
+    },
+    {
+      "name": "process ignores its error",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and os_pids is not None\n        and bool(os_pids)\n        and pid == disk_pid\n        and status.get(\"recordedIsRunning\") is (pid in os_pids)\n        and isinstance(untracked, list)\n        and set(untracked) == os_pids - {pid}\n    )\n",
+      "replace": "    passed = (\n        os_pids is not None\n        and bool(os_pids)\n        and pid == disk_pid\n        and status.get(\"recordedIsRunning\") is (pid in os_pids)\n        and isinstance(untracked, list)\n        and set(untracked) == os_pids - {pid}\n    )\n",
+      "within": "check_process"
+    },
+    {
+      "name": "process passes with no VaM running",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and os_pids is not None\n        and bool(os_pids)\n        and pid == disk_pid\n        and status.get(\"recordedIsRunning\") is (pid in os_pids)\n        and isinstance(untracked, list)\n        and set(untracked) == os_pids - {pid}\n    )\n",
+      "replace": "    passed = (\n        not err\n        and os_pids is not None\n        and pid == disk_pid\n        and status.get(\"recordedIsRunning\") is (pid in os_pids)\n        and isinstance(untracked, list)\n        and set(untracked) == os_pids - {pid}\n    )\n",
+      "within": "check_process"
+    },
+    {
+      "name": "process ignores the lease record",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and os_pids is not None\n        and bool(os_pids)\n        and pid == disk_pid\n        and status.get(\"recordedIsRunning\") is (pid in os_pids)\n        and isinstance(untracked, list)\n        and set(untracked) == os_pids - {pid}\n    )\n",
+      "replace": "    passed = (\n        not err\n        and os_pids is not None\n        and bool(os_pids)\n        and status.get(\"recordedIsRunning\") is (pid in os_pids)\n        and isinstance(untracked, list)\n        and set(untracked) == os_pids - {pid}\n    )\n",
+      "within": "check_process"
+    },
+    {
+      "name": "process ignores recordedIsRunning",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and os_pids is not None\n        and bool(os_pids)\n        and pid == disk_pid\n        and status.get(\"recordedIsRunning\") is (pid in os_pids)\n        and isinstance(untracked, list)\n        and set(untracked) == os_pids - {pid}\n    )\n",
+      "replace": "    passed = (\n        not err\n        and os_pids is not None\n        and bool(os_pids)\n        and pid == disk_pid\n        and isinstance(untracked, list)\n        and set(untracked) == os_pids - {pid}\n    )\n",
+      "within": "check_process"
+    },
+    {
+      "name": "process ignores untracked VaMs",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and os_pids is not None\n        and bool(os_pids)\n        and pid == disk_pid\n        and status.get(\"recordedIsRunning\") is (pid in os_pids)\n        and isinstance(untracked, list)\n        and set(untracked) == os_pids - {pid}\n    )\n",
+      "replace": "    passed = (\n        not err\n        and os_pids is not None\n        and bool(os_pids)\n        and pid == disk_pid\n        and status.get(\"recordedIsRunning\") is (pid in os_pids)\n        and isinstance(untracked, list)\n    )\n",
+      "within": "check_process"
+    },
+    {
+      "name": "tasklist reads any image",
+      "file": "scripts/live_smoke.py",
+      "find": "        if len(row) >= 2 and row[0].strip().lower() == \"vam.exe\" and row[1].strip().isdigit():\n",
+      "replace": "        if len(row) >= 2 and row[1].strip().isdigit():\n",
+      "within": "_parse_tasklist"
+    },
+    {
+      "name": "invoke ignores its error",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and _same(_set_value(action), target)\n        and _same(stored, target)\n        and _same(after, before)\n        and refused\n    )\n",
+      "replace": "    passed = (\n        _same(_set_value(action), target)\n        and _same(stored, target)\n        and _same(after, before)\n        and refused\n    )\n",
+      "within": "check_invoke"
+    },
+    {
+      "name": "invoke ignores its reply",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and _same(_set_value(action), target)\n        and _same(stored, target)\n        and _same(after, before)\n        and refused\n    )\n",
+      "replace": "    passed = (\n        not err\n        and _same(stored, target)\n        and _same(after, before)\n        and refused\n    )\n",
+      "within": "check_invoke"
+    },
+    {
+      "name": "invoke ignores the stored value",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and _same(_set_value(action), target)\n        and _same(stored, target)\n        and _same(after, before)\n        and refused\n    )\n",
+      "replace": "    passed = (\n        not err\n        and _same(_set_value(action), target)\n        and _same(after, before)\n        and refused\n    )\n",
+      "within": "check_invoke"
+    },
+    {
+      "name": "invoke ignores the put-back",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and _same(_set_value(action), target)\n        and _same(stored, target)\n        and _same(after, before)\n        and refused\n    )\n",
+      "replace": "    passed = (\n        not err\n        and _same(_set_value(action), target)\n        and _same(stored, target)\n        and refused\n    )\n",
+      "within": "check_invoke"
+    },
+    {
+      "name": "invoke accepts an unknown tool",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and _same(_set_value(action), target)\n        and _same(stored, target)\n        and _same(after, before)\n        and refused\n    )\n",
+      "replace": "    passed = (\n        not err\n        and _same(_set_value(action), target)\n        and _same(stored, target)\n        and _same(after, before)\n    )\n",
+      "within": "check_invoke"
+    },
+    {
+      "name": "invoke acts on an unreadable before-state",
+      "file": "scripts/live_smoke.py",
+      "find": "    if before is None:\n        return _unreadable(\"invoke\")\n",
+      "replace": "    if before is None:\n        before = \"1\"\n",
+      "within": "check_invoke"
+    },
+    {
+      "name": "invoke accepts any refusal",
+      "file": "scripts/live_smoke.py",
+      "find": "    refused = unknown_err and str(unknown).startswith(INVOKE_NOT_FOUND)\n",
+      "replace": "    refused = unknown_err\n",
+      "within": "check_invoke"
+    },
+    {
+      "name": "list_tools ignores its error",
+      "file": "scripts/live_smoke.py",
+      "find": "        matched[name] = not err\n",
+      "replace": "        matched[name] = True\n",
+      "within": "check_list_tools"
+    },
+    {
+      "name": "list_tools ignores which tool answered",
+      "file": "scripts/live_smoke.py",
+      "find": "            and entry.get(\"name\") == name\n",
+      "replace": "",
+      "within": "check_list_tools"
+    },
+    {
+      "name": "list_tools ignores the schema",
+      "file": "scripts/live_smoke.py",
+      "find": "            and entry.get(\"input_schema\") == protocol[name]\n",
+      "replace": "",
+      "within": "check_list_tools"
+    },
+    {
+      "name": "list_tools accepts a whole listing",
+      "file": "scripts/live_smoke.py",
+      "find": "        entry = reply[0] if isinstance(reply, list) and len(reply) == 1 else None\n",
+      "replace": "        entry = reply[0] if isinstance(reply, list) and reply else None\n",
+      "within": "check_list_tools"
+    },
+    {
+      "name": "list_tools accepts an unknown name",
+      "file": "scripts/live_smoke.py",
+      "find": "    refused = unknown_err and LIST_TOOLS_NOT_FOUND in str(unknown)\n",
+      "replace": "    refused = True\n",
+      "within": "check_list_tools"
+    },
+    {
+      "name": "list_tools accepts any refusal",
+      "file": "scripts/live_smoke.py",
+      "find": "    refused = unknown_err and LIST_TOOLS_NOT_FOUND in str(unknown)\n",
+      "replace": "    refused = unknown_err\n",
+      "within": "check_list_tools"
+    },
+    {
+      "name": "capabilities never re-read",
+      "file": "scripts/live_smoke.py",
+      "find": "        if _extension_names(first) == _extension_names(listed):\n            break\n",
+      "replace": "        break\n",
+      "within": "check_list_capabilities"
+    },
+    {
+      "name": "capabilities accept a reply that is not a list",
+      "file": "scripts/live_smoke.py",
+      "find": "    consistent = not err and isinstance(caps, list)\n",
+      "replace": "    consistent = not err\n",
+      "within": "check_list_capabilities"
+    },
+    {
+      "name": "adapter prefix is wrong",
+      "file": "scripts/live_smoke.py",
+      "find": "_KIND_PREFIX = {\"adapter\": \"vam_adapter_{}_\", \"plugin\": \"vam_plugin_{}_\"}\n",
+      "replace": "_KIND_PREFIX = {\"adapter\": \"vam_{}_\", \"plugin\": \"vam_plugin_{}_\"}\n",
+      "within": "_KIND_PREFIX"
+    },
+    {
+      "name": "lease ignores the environment's lease file",
+      "file": "scripts/live_smoke.py",
+      "find": "    if ctx.get(\"lease_path\"):\n",
+      "replace": "    if False:\n",
+      "within": "_lease_file"
+    },
+    {
+      "name": "any two paths count as the same file",
+      "file": "scripts/live_smoke.py",
+      "find": "        return Path(a).resolve() == b.resolve()\n",
+      "replace": "        return True\n",
+      "within": "_same_path"
+    },
+    {
+      "name": "fingerprint uses another separator",
+      "file": "scripts/live_smoke.py",
+      "find": "    raw = f\"{subject}\\x1e{digest}\".encode()\n",
+      "replace": "    raw = f\"{subject}:{digest}\".encode()\n",
+      "within": "_fingerprint"
+    },
+    {
+      "name": "trust_list treats a missing file as unreadable",
+      "file": "scripts/live_smoke.py",
+      "find": "    doc = _read_json(target) if target.exists() else {\"optedIn\": {}}\n",
+      "replace": "    doc = _read_json(target)\n",
+      "within": "check_trust_list"
+    },
+    {
+      "name": "tasklist image name is case-sensitive",
+      "file": "scripts/live_smoke.py",
+      "find": "        if len(row) >= 2 and row[0].strip().lower() == \"vam.exe\" and row[1].strip().isdigit():\n",
+      "replace": "        if len(row) >= 2 and row[0].strip() == \"VaM.exe\" and row[1].strip().isdigit():\n",
+      "within": "_parse_tasklist"
+    },
+    {
+      "name": "process passes with no process list",
+      "file": "scripts/live_smoke.py",
+      "find": "        and os_pids is not None\n        and bool(os_pids)\n",
+      "replace": "        and (os_pids is None or bool(os_pids))\n",
+      "within": "check_process"
+    }
+  ]
+}

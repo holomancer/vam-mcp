@@ -1,0 +1,371 @@
+{
+ "cases": {
+  "bad:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_worn_items",
+      {
+       "atom": 12345,
+       "kind": "both"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_worn_items",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_worn_items: atom: 12345 is not of type 'string'",
+     "tool": "vam_core_worn_items",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_worn_items: atom: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:kind=clothing": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_worn_items",
+      {
+       "atom": "Person",
+       "kind": "clothing"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_worn_items",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "kind": "clothing"
+     },
+     "op": "worn_items"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_worn_items"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "enum:kind=hair": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_worn_items",
+      {
+       "atom": "Person",
+       "kind": "hair"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_worn_items",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "kind": "hair"
+     },
+     "op": "worn_items"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_worn_items"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "lease_held": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_worn_items",
+      {
+       "atom": "Person",
+       "kind": "both"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_worn_items",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "kind": "both"
+     },
+     "op": "worn_items"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "atom": "Person",
+      "character": {
+       "gender": "none",
+       "name": "",
+       "note": "no character is selected on this Person yet"
+      },
+      "count": "1",
+      "items": [
+       {
+        "displayName": "ProbeHair",
+        "kind": "hair",
+        "materialStorables": [
+         "Probe:ProbeHairMaterial"
+        ],
+        "objectActive": "true",
+        "package": "Probe.Pack.1",
+        "uid": "Probe:ProbeHair",
+        "wornSignal": "catalog"
+       }
+      ],
+      "kind": "both",
+      "recolourWith": "vam_core_set_param on a materialStorables entry, param 'Diffuse Color', value '#RRGGBB'. The same storable also carries 'Specular Color', 'Subsurface Color' and float knobs (Gloss, Alpha Adjust) -- diffuse alone can look flat next to the original. A texture swap is set_param on a url param of the same storable."
+     },
+     "tool": "vam_core_worn_items"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "missing:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_worn_items",
+      {
+       "kind": "both"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_worn_items",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_worn_items: (arguments): 'atom' is a required property",
+     "tool": "vam_core_worn_items",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_worn_items: (arguments): 'atom' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_worn_items",
+      {
+       "atom": "Person",
+       "kind": "both"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_worn_items",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "kind": "both"
+     },
+     "op": "worn_items"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "atom": "Person",
+      "character": {
+       "gender": "none",
+       "name": "",
+       "note": "no character is selected on this Person yet"
+      },
+      "count": "1",
+      "items": [
+       {
+        "displayName": "ProbeHair",
+        "kind": "hair",
+        "materialStorables": [
+         "Probe:ProbeHairMaterial"
+        ],
+        "objectActive": "true",
+        "package": "Probe.Pack.1",
+        "uid": "Probe:ProbeHair",
+        "wornSignal": "catalog"
+       }
+      ],
+      "kind": "both",
+      "recolourWith": "vam_core_set_param on a materialStorables entry, param 'Diffuse Color', value '#RRGGBB'. The same storable also carries 'Specular Color', 'Subsurface Color' and float knobs (Gloss, Alpha Adjust) -- diffuse alone can look flat next to the original. A texture swap is set_param on a url param of the same storable."
+     },
+     "tool": "vam_core_worn_items"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_worn_items",
+      {
+       "atom": "Person",
+       "kind": "both"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_worn_items",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_worn_items: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_worn_items",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "kind": "both"
+     },
+     "op": "worn_items"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_worn_items: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    5.0
+   ]
+  }
+ },
+ "tool": "vam_core_worn_items"
+}

@@ -1,0 +1,147 @@
+{
+  "why": "P6-09 / D-032 (2026-10-08): the VaM lease is a FILE that two independent implementations (the hub and the scene-builder's vamctl) read and write, so every rule of docs/lease/SPEC.md has to be pinned by a test that FAILS when the rule is broken -- a rule only one reader happens to follow is a rule the other will break silently. Each mutation below breaks one stated rule.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "tests/test_lease.py",
+    "tests/test_vr_and_human_lease_tools.py"
+  ],
+  "mutations": [
+    {
+      "name": "the TTL boundary is inclusive",
+      "file": "src/vam_mcp/lease.py",
+      "find": "    return alive(pid) and (now - beat).total_seconds() < TTL_S",
+      "replace": "    return alive(pid) and (now - beat).total_seconds() <= TTL_S",
+      "within": "holder_valid"
+    },
+    {
+      "name": "a dead holder with a fresh heartbeat still counts",
+      "file": "src/vam_mcp/lease.py",
+      "find": "    return alive(pid) and (now - beat).total_seconds() < TTL_S",
+      "replace": "    return (now - beat).total_seconds() < TTL_S",
+      "within": "holder_valid"
+    },
+    {
+      "name": "a human lease expires like an agent's",
+      "file": "src/vam_mcp/lease.py",
+      "find": "    if holder.get(\"kind\") == \"human\":\n        return now < _human_end(holder)",
+      "replace": "    if False:\n        return now < _human_end(holder)",
+      "within": "holder_valid"
+    },
+    {
+      "name": "a VALID lease is taken from its holder",
+      "file": "src/vam_mcp/lease.py",
+      "find": "        if not holder_valid(holder, t, alive) and first_in_line:",
+      "replace": "        if first_in_line:",
+      "within": "acquire"
+    },
+    {
+      "name": "anyone in the queue may take a freed lease (not FIFO)",
+      "file": "src/vam_mcp/lease.py",
+      "find": "        first_in_line = not queue or queue[0].get(\"session\") == me.session",
+      "replace": "        first_in_line = True",
+      "within": "acquire"
+    },
+    {
+      "name": "dead waiters are not pruned and block the queue",
+      "file": "src/vam_mcp/lease.py",
+      "find": "        doc[\"queue\"] = queue = _live_queue(doc, alive, t)",
+      "replace": "        queue = doc[\"queue\"]",
+      "within": "acquire"
+    },
+    {
+      "name": "every take bumps the generation, so 'someone else used VaM' is always reported",
+      "file": "src/vam_mcp/lease.py",
+      "find": "            if isinstance(prev, int) and prev == doc[\"generation\"]:",
+      "replace": "            if False:",
+      "within": "acquire"
+    },
+    {
+      "name": "generations-since is off by one",
+      "file": "src/vam_mcp/lease.py",
+      "find": "                since = doc[\"generation\"] - 1 - prev if isinstance(prev, int) else None",
+      "replace": "                since = doc[\"generation\"] - prev if isinstance(prev, int) else None",
+      "within": "acquire"
+    },
+    {
+      "name": "unknown fields are dropped on write",
+      "file": "src/vam_mcp/lease.py",
+      "find": "    doc.update(raw)",
+      "replace": "    doc.update({k: v for k, v in raw.items() if k in doc})",
+      "within": "read_doc"
+    },
+    {
+      "name": "a NEWER-version file is overwritten",
+      "file": "src/vam_mcp/lease.py",
+      "find": "    if isinstance(version, int) and version > VERSION:",
+      "replace": "    if False:",
+      "within": "write_doc"
+    },
+    {
+      "name": "the lock file is not exclusive",
+      "file": "src/vam_mcp/lease.py",
+      "find": "            fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)",
+      "replace": "            fd = os.open(lock, os.O_CREAT | os.O_WRONLY)",
+      "within": "locked"
+    },
+    {
+      "name": "a stale lock is never broken",
+      "file": "src/vam_mcp/lease.py",
+      "find": "                if time.time() - lock.stat().st_mtime > stale:",
+      "replace": "                if False:",
+      "within": "locked"
+    },
+    {
+      "name": "anyone can heartbeat the holder's lease",
+      "file": "src/vam_mcp/lease.py",
+      "find": "        if not holder or holder.get(\"session\") != session:",
+      "replace": "        if not holder:",
+      "within": "heartbeat"
+    },
+    {
+      "name": "anyone can release the holder's lease",
+      "file": "src/vam_mcp/lease.py",
+      "find": "        held = bool(doc[\"holder\"]) and doc[\"holder\"].get(\"session\") == session",
+      "replace": "        held = bool(doc[\"holder\"])",
+      "within": "release"
+    },
+    {
+      "name": "'human off' clears an AGENT holder",
+      "file": "src/vam_mcp/lease.py",
+      "find": "        elif doc[\"holder\"] and doc[\"holder\"].get(\"kind\") == \"human\":",
+      "replace": "        elif doc[\"holder\"]:",
+      "within": "set_human"
+    },
+    {
+      "name": "the POSIX process name 'claude' is not recognised",
+      "file": "src/vam_mcp/lease.py",
+      "find": "        if name.lower() in (\"claude.exe\", \"claude\"):",
+      "replace": "        if name.lower() in (\"claude.exe\",):",
+      "within": "nearest_claude_ancestor"
+    },
+    {
+      "name": "a human lease holds past its time limit",
+      "file": "src/vam_mcp/lease.py",
+      "find": "        return now < _human_end(holder)",
+      "replace": "        return True",
+      "within": "holder_valid"
+    },
+    {
+      "name": "a human lease is written with no time limit",
+      "file": "src/vam_mcp/lease.py",
+      "find": "                \"expires_utc\": iso(started + timedelta(hours=hours)),",
+      "replace": "",
+      "within": "set_human"
+    },
+    {
+      "name": "a human lease may be set for longer than the maximum",
+      "file": "src/vam_mcp/lease.py",
+      "find": "    if on and not (HUMAN_MIN_HOURS <= hours <= HUMAN_MAX_HOURS):",
+      "replace": "    if False:",
+      "within": "set_human"
+    }
+  ]
+}

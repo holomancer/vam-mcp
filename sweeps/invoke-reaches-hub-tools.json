@@ -1,0 +1,24 @@
+{
+  "why": "Live batch finding B2: vam_invoke must reach every published hub tool exactly as a direct call does (it is the path a STALE client depends on); guarded by an equivalence test over every hub tool.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_router.py",
+    "-k",
+    "vam_invoke"
+  ],
+  "mutations": [
+    {
+      "name": "vam_invoke no longer re-routes hub tools",
+      "file": "src/vam_mcp/router.py",
+      "find": "            if target in _hub_tool_names():  # never vam_invoke itself: refused just above\n",
+      "replace": "            if False:\n",
+      "within": "_route_raw"
+    }
+  ]
+}

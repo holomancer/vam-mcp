@@ -1,0 +1,171 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "mode": "tree",
+            "scope": "atom",
+            "storable": "plugin#0_Probe"
+          },
+          "op": "ui",
+          "reply": {
+            "content": {
+              "inactiveSkipped": "0",
+              "modal": {
+                "activeUI": "None",
+                "fileBrowserOpen": "false",
+                "gameMode": "edit"
+              },
+              "ownerFilter": {
+                "atom": "Person",
+                "scope": "atom",
+                "storable": "plugin#0_Probe"
+              },
+              "ownerFilterMeans": "Widgets narrowed to this owner BEFORE the scan; 'total' counts only widgets whose resolved owner matches EVERY field given here (an ownerless widget, e.g. one of VaM's own menus, cannot match any owner field and so is excluded too, exactly like any OTHER owner's widget that does not match would be). A zero here does NOT mean the owner does not exist -- it means nothing owned by it is currently ON SCREEN. TWO causes, needing different fixes: its panel may not be open (open it with vam_core_ui_panel), OR the plugin builds its UI OUTSIDE the customUI ancestry owner resolution walks, so its widgets have no resolvable owner and NO owner filter can ever match them. MEASURED: BrowserAssist is the second kind -- 205 active widgets an UNFILTERED tree lists and every owner-scoped one misses. Drop the owner fields and use 'keyword' on the label, or drive the plugin via vam_core_bindings, which does not depend on widgets at all.",
+              "total": "2",
+              "widgets": [
+                {
+                  "active": "true",
+                  "interactable": "true",
+                  "label": "Probe Button",
+                  "owner": {
+                    "atom": "Person",
+                    "scope": "atom",
+                    "storable": "plugin#0_Probe"
+                  },
+                  "prefer": {
+                    "confidence": "none",
+                    "storable": "plugin#0_Probe"
+                  },
+                  "ref": "ui_8",
+                  "type": "UIDynamicButton"
+                },
+                {
+                  "active": "true",
+                  "interactable": "true",
+                  "label": "Probe Slider",
+                  "owner": {
+                    "atom": "Person",
+                    "scope": "atom",
+                    "storable": "plugin#0_Probe"
+                  },
+                  "prefer": {
+                    "confidence": "none",
+                    "storable": "plugin#0_Probe"
+                  },
+                  "ref": "ui_13",
+                  "type": "UIDynamicSlider",
+                  "value": "0"
+                }
+              ]
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.inactiveSkipped",
+            "content.modal",
+            "content.modal.activeUI",
+            "content.modal.fileBrowserOpen",
+            "content.modal.gameMode",
+            "content.ownerFilter",
+            "content.ownerFilter.atom",
+            "content.ownerFilter.scope",
+            "content.ownerFilter.storable",
+            "content.ownerFilterMeans",
+            "content.total",
+            "content.widgets",
+            "content.widgets[].active",
+            "content.widgets[].interactable",
+            "content.widgets[].label",
+            "content.widgets[].owner",
+            "content.widgets[].owner.atom",
+            "content.widgets[].owner.scope",
+            "content.widgets[].owner.storable",
+            "content.widgets[].prefer",
+            "content.widgets[].prefer.confidence",
+            "content.widgets[].prefer.storable",
+            "content.widgets[].ref",
+            "content.widgets[].type",
+            "content.widgets[].value",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "hierarchy": "Status",
+            "includeText": true,
+            "mode": "tree",
+            "scope": "atom",
+            "storable": "plugin#0_Probe"
+          },
+          "op": "ui",
+          "reply": {
+            "content": {
+              "inactiveSkipped": "0",
+              "inactiveTextsSkipped": "0",
+              "modal": {
+                "activeUI": "None",
+                "fileBrowserOpen": "false",
+                "gameMode": "edit"
+              },
+              "ownerFilter": {
+                "atom": "Person",
+                "scope": "atom",
+                "storable": "plugin#0_Probe"
+              },
+              "ownerFilterMeans": "Widgets narrowed to this owner BEFORE the scan; 'total' counts only widgets whose resolved owner matches EVERY field given here (an ownerless widget, e.g. one of VaM's own menus, cannot match any owner field and so is excluded too, exactly like any OTHER owner's widget that does not match would be). A zero here does NOT mean the owner does not exist -- it means nothing owned by it is currently ON SCREEN. TWO causes, needing different fixes: its panel may not be open (open it with vam_core_ui_panel), OR the plugin builds its UI OUTSIDE the customUI ancestry owner resolution walks, so its widgets have no resolvable owner and NO owner filter can ever match them. MEASURED: BrowserAssist is the second kind -- 205 active widgets an UNFILTERED tree lists and every owner-scoped one misses. Drop the owner fields and use 'keyword' on the label, or drive the plugin via vam_core_bindings, which does not depend on widgets at all.",
+              "total": "1",
+              "widgets": [
+                {
+                  "hierarchy": "UIModel/Content/Plugins/Status",
+                  "owner": {
+                    "atom": "Person",
+                    "scope": "atom",
+                    "storable": "plugin#0_Probe"
+                  },
+                  "text": "Probe status: ready",
+                  "type": "Text"
+                }
+              ]
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.inactiveSkipped",
+            "content.inactiveTextsSkipped",
+            "content.modal",
+            "content.modal.activeUI",
+            "content.modal.fileBrowserOpen",
+            "content.modal.gameMode",
+            "content.ownerFilter",
+            "content.ownerFilter.atom",
+            "content.ownerFilter.scope",
+            "content.ownerFilter.storable",
+            "content.ownerFilterMeans",
+            "content.total",
+            "content.widgets",
+            "content.widgets[].hierarchy",
+            "content.widgets[].owner",
+            "content.widgets[].owner.atom",
+            "content.widgets[].owner.scope",
+            "content.widgets[].owner.storable",
+            "content.widgets[].text",
+            "content.widgets[].type",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "text"
+    }
+  ]
+}

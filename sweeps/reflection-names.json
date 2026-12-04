@@ -1,0 +1,127 @@
+{
+  "why": "Every REFLECTION_ALLOWLIST name must exist in the real VaM / VPB assemblies, with the visibility and signature the bridge binds (a rename or overload change breaks a feature silently: GetField/GetMethod returns null). The map must match the allowlist, a required assembly must be present, VPB is optional, failures report cleanly, and the metadata reader must really report a missing name. The live tests run only where VaM and the .NET SDK are installed.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_reflection_names.py"
+  ],
+  "mutations": [
+    {
+      "name": "a target is dropped",
+      "file": "scripts/reflection_names.py",
+      "find": "    (\"bepinex/LogOps.cs\", \"msgLog\"): Target(_CSHARP, _SC, \"field\"),\n",
+      "replace": "",
+      "within": "TARGETS"
+    },
+    {
+      "name": "a target names the wrong type",
+      "file": "scripts/reflection_names.py",
+      "find": "    (\"bepinex/LogOps.cs\", \"errorLog\"): Target(_CSHARP, _SC, \"field\"),\n",
+      "replace": "    (\"bepinex/LogOps.cs\", \"errorLog\"): Target(_CSHARP, \"SuperControllerX\", \"field\"),\n",
+      "within": "TARGETS"
+    },
+    {
+      "name": "a missing REQUIRED assembly passes",
+      "file": "scripts/reflection_names.py",
+      "find": "            if assembly not in OPTIONAL:\n                missing[assembly] = list(lines)\n",
+      "replace": "            pass\n",
+      "within": "check"
+    },
+    {
+      "name": "an absent VPB fails the check",
+      "file": "scripts/reflection_names.py",
+      "find": "    return {\n        name: (vam_root / rel) if (vam_root / rel).is_file() else None\n",
+      "replace": "    return {\n        name: (vam_root / rel)\n",
+      "within": "assembly_paths"
+    },
+    {
+      "name": "the report hides the file",
+      "file": "scripts/reflection_names.py",
+      "find": "(used by {by_query.get(line, '?')})",
+      "replace": "(used by ?)",
+      "within": "report"
+    },
+    {
+      "name": "the queries lose the member name",
+      "file": "scripts/reflection_names.py",
+      "find": "    return f\"{target.kind}|{target.type}|{key[1]}|{target.sig}\"\n",
+      "replace": "    return f\"{target.kind}|{target.type}||{target.sig}\"\n",
+      "within": "_query"
+    },
+    {
+      "name": "the queries lose the signature",
+      "file": "scripts/reflection_names.py",
+      "find": "    return f\"{target.kind}|{target.type}|{key[1]}|{target.sig}\"\n",
+      "replace": "    return f\"{target.kind}|{target.type}|{key[1]}|\"\n",
+      "within": "_query"
+    },
+    {
+      "name": "missing names are dropped",
+      "file": "scripts/reflection_names.py",
+      "find": "        if gone:\n            missing[assembly] = gone\n",
+      "replace": "        pass\n",
+      "within": "check"
+    },
+    {
+      "name": "the name field need not be public",
+      "file": "scripts/reflection_names.py",
+      "find": "    (\"bepinex/VpbTagOps.cs\", \"name\"): Target(\"VPB\", \"VPB.Gallery+Category\", \"publicfield\"),\n",
+      "replace": "    (\"bepinex/VpbTagOps.cs\", \"name\"): Target(\"VPB\", \"VPB.Gallery+Category\", \"field\"),\n",
+      "within": "TARGETS"
+    },
+    {
+      "name": "a tool that cannot run crashes",
+      "file": "scripts/reflection_names.py",
+      "find": "    except (OSError, subprocess.SubprocessError) as exc:\n",
+      "replace": "    except ZeroDivisionError as exc:\n",
+      "within": "_sh"
+    },
+    {
+      "name": "main crashes instead of reporting",
+      "file": "scripts/reflection_names.py",
+      "find": "    except RuntimeError as exc:\n        print(",
+      "replace": "    except ZeroDivisionError as exc:\n        print(",
+      "within": "main"
+    },
+    {
+      "name": "any field name exists",
+      "file": "scripts/reflection_names_tool/Program.cs",
+      "find": "                if (md.GetString(f.Name) != member) continue;\n                if (kind == \"field\") return true;",
+      "replace": "                if (kind == \"field\") return true;",
+      "within": "Exists"
+    },
+    {
+      "name": "an unknown type exists",
+      "file": "scripts/reflection_names_tool/Program.cs",
+      "find": "        if (!types.TryGetValue(typeName, out t)) return false;\n        if (kind == \"type\") return true;",
+      "replace": "        if (!types.TryGetValue(typeName, out t)) return true;\n        if (kind == \"type\") return true;",
+      "within": "Exists"
+    },
+    {
+      "name": "a private field counts as public",
+      "file": "scripts/reflection_names_tool/Program.cs",
+      "find": "                return (f.Attributes & System.Reflection.FieldAttributes.FieldAccessMask)\n                    == System.Reflection.FieldAttributes.Public;\n",
+      "replace": "                return true;\n",
+      "within": "Exists"
+    },
+    {
+      "name": "a name-only lookup may be overloaded",
+      "file": "scripts/reflection_names_tool/Program.cs",
+      "find": "            if (sig.Length == 0) return overloads.Count == 1;\n",
+      "replace": "            if (sig.Length == 0) return overloads.Count >= 1;\n",
+      "within": "Exists"
+    },
+    {
+      "name": "any overload matches a signature",
+      "file": "scripts/reflection_names_tool/Program.cs",
+      "find": "                if (overloads.Contains(alternative)) return true;\n",
+      "replace": "                if (overloads.Count > 0) return true;\n",
+      "within": "Exists"
+    }
+  ]
+}

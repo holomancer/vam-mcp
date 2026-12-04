@@ -1,0 +1,65 @@
+{
+  "kind": "tool",
+  "name": "vam_core_plugin",
+  "probes": [
+    {
+      "arguments": {
+        "atom": "Person",
+        "mode": "add",
+        "scope": "atom",
+        "url": "Probe.Pack.1:/Custom/Scripts/Probe/Second.cslist"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "scope": "atom"
+          },
+          "op": "list_plugins"
+        },
+        {
+          "arguments": {
+            "scope": "session"
+          },
+          "op": "list_plugins"
+        },
+        {
+          "arguments": {
+            "scope": "scene"
+          },
+          "op": "list_plugins"
+        },
+        {
+          "arguments": {
+            "atom": "Person",
+            "scope": "atom",
+            "url": "Probe.Pack.1:/Custom/Scripts/Probe/Second.cslist"
+          },
+          "op": "add_plugin"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {
+        "atom": "Person",
+        "mode": "reload",
+        "scope": "atom",
+        "uid": "plugin#0"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "scope": "atom",
+            "uid": "plugin#0"
+          },
+          "op": "reload_plugin"
+        }
+      ],
+      "label": "reload",
+      "outcome": "ok"
+    }
+  ]
+}

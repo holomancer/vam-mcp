@@ -1,0 +1,43 @@
+{
+  "why": "Pre-launch spec 8: the recorded wire fixtures must notice when the hub starts sending something different, or stops reading what the bridge answers.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_wire_fixtures.py"
+  ],
+  "mutations": [
+    {
+      "name": "the hub renames a wire op",
+      "file": "src/vam_mcp/tools/params.py",
+      "find": "        \"vam_core_get_param\",\n        \"get_param\",\n        OpClass.READ,",
+      "replace": "        \"vam_core_get_param\",\n        \"get_paramX\",\n        OpClass.READ,",
+      "within": "records"
+    },
+    {
+      "name": "the hub stops forwarding an argument",
+      "file": "src/vam_mcp/tools/params.py",
+      "find": "        required=(\"storable\", \"param\"),\n        optional=(\"atom\", \"scope\"),\n    )\n    definition = ToolDefinition(\n        name=\"vam_core_get_param\",",
+      "replace": "        required=(\"storable\", \"param\"),\n        optional=(\"scope\",),\n    )\n    definition = ToolDefinition(\n        name=\"vam_core_get_param\",",
+      "within": "records"
+    },
+    {
+      "name": "the hub reads a light rig's atom under another name",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            uid = str(add.content.get(\"created\") or \"\")",
+      "replace": "            uid = str(add.content.get(\"uid\") or \"\")",
+      "within": "add_light_rig"
+    },
+    {
+      "name": "the hub reads the VR flag under another name",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if probe.ok and isinstance(probe.content, dict) and \"vrActive\" in probe.content:\n            vr_active = _truthy(probe.content.get(\"vrActive\"))",
+      "replace": "        if probe.ok and isinstance(probe.content, dict) and \"isVr\" in probe.content:\n            vr_active = _truthy(probe.content.get(\"isVr\"))",
+      "within": "camera"
+    }
+  ]
+}

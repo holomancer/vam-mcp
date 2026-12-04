@@ -1,0 +1,71 @@
+{
+  "why": "Eval T09: checkpoints must be pruned and listed by TIME, not by name, or a new labelled checkpoint is deleted the moment it is written.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/VamMcp.Bridge.Tests.csproj",
+    "-v",
+    "q",
+    "--nologo",
+    "--filter",
+    "FullyQualifiedName~CheckpointTests"
+  ],
+  "mutations": [
+    {
+      "name": "pruning sorts by name again",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            if (files.Count <= kept) return;\n            SortOldestFirst(files);",
+      "replace": "            if (files.Count <= kept) return;\n            files.Sort();",
+      "within": "PruneOldest"
+    },
+    {
+      "name": "the listing sorts by name again",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                SortOldestFirst(files);\n                files.Reverse();",
+      "replace": "                files.Sort();\n                files.Reverse();",
+      "within": "ListCheckpoints"
+    },
+    {
+      "name": "the stamp in the name is ignored",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                        \"yyyyMMdd_HHmmss_fff\", System.Globalization.CultureInfo.InvariantCulture,\n                        System.Globalization.DateTimeStyles.None, out stamp))\n                    return stamp;\n",
+      "replace": "                        \"yyyyMMdd_HHmmss_fff\", System.Globalization.CultureInfo.InvariantCulture,\n                        System.Globalization.DateTimeStyles.None, out stamp))\n                    return DateTime.MinValue;\n",
+      "within": "CheckpointTime"
+    },
+    {
+      "name": "the time order is reversed",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                int byTime = CheckpointTime(a).CompareTo(CheckpointTime(b));",
+      "replace": "                int byTime = CheckpointTime(b).CompareTo(CheckpointTime(a));",
+      "within": "SortOldestFirst"
+    },
+    {
+      "name": "the file just written can be pruned",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                if (SamePath(files[i], keep) || SamePath(files[i], protect)) continue;",
+      "replace": "                if (SamePath(files[i], protect)) continue;",
+      "within": "PruneOldest"
+    },
+    {
+      "name": "the protected checkpoint can be pruned",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                if (SamePath(files[i], keep) || SamePath(files[i], protect)) continue;",
+      "replace": "                if (SamePath(files[i], keep)) continue;",
+      "within": "PruneOldest"
+    },
+    {
+      "name": "the stamp uses the current culture",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                       + DateTime.Now.ToString(\"yyyyMMdd_HHmmss_fff\",\n                             System.Globalization.CultureInfo.InvariantCulture) + \".json\";",
+      "replace": "                       + DateTime.Now.ToString(\"yyyyMMdd_HHmmss_fff\") + \".json\";",
+      "within": "CheckpointOp"
+    },
+    {
+      "name": "the file-time fallback is dropped",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            try { return File.GetLastWriteTime(path); } catch (Exception) { return DateTime.MinValue; }",
+      "replace": "            return DateTime.MaxValue;",
+      "within": "CheckpointTime"
+    }
+  ]
+}

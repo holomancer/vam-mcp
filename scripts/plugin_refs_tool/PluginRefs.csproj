@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
+    D-081: reads a built VamMcpBridge.dll with Mono.Cecil (metadata only: nothing is loaded or run)
+    and answers "does the DLL built against the stand-in reference VaM, Unity and BepInEx exactly as
+    the DLL built against the real assemblies does?". scripts/plugin_refs.py drives it; see
+    bepinex/refs/README.md.
+      PluginRefs manifest <dll>               the AssemblyRefs, TypeRefs and MemberRefs, one a line
+      PluginRefs check <dll> <manifest>       exit 1 when the DLL's references differ from the file
+      PluginRefs compare <a.dll> <b.dll>      references, then every type, member and IL body
+      PluginRefs il <dll>                     the normalised disassembly compare diffs
+      PluginRefs gen <real.dll> <out dir> <reference dir>...
+                                              (local only) write bepinex/refs/src from the real
+                                              assemblies' declarations of what <real.dll> uses;
+                                              each reference is looked up by name in the dirs
+    The first four run anywhere (a hosted runner included); gen needs the real assemblies (VaM).
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <AssemblyName>PluginRefs</AssemblyName>
+    <!-- The release's plugin job runs this before it attests the DLL: Mono.Cecil is pinned by
+         content hash (packages.lock.json), and a restore that would change it fails. -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <RestoreLockedMode>true</RestoreLockedMode>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Mono.Cecil" Version="0.11.6" />
+  </ItemGroup>
+</Project>

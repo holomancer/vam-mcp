@@ -1,0 +1,508 @@
+{
+  "why": "G-045 / D-064 (2026-11-28): a lease read that meets a writer's os.replace on Windows (PermissionError for ~1.5 ms) is retried, bounded, and a read that stays unreadable is NEVER treated as FREE: read-modify-writes refuse with the file untouched, unlocked readers say 'unreadable' or refuse retriably. Each mutation is a way back to the old wipe-or-wrong-answer while tests stay green: no retry, an unbounded or mis-paced retry, an unreadable read read as missing or free, the strict read accepting a corrupt file, a reader that drops the 'unreadable' answer, a refusal that is not retriable, a waiting acquire that gives up at the first unreadable poll. Review fold: a lease read back ON the hub's event loop (one held file stalls every session), unbind's short window lost, a release that could not be made swallowed silently, the unreadable view or CLI exit that stops saying so, a keepLogs refusal that hides the logs it kept, a worker-thread release hook run off the loop. Second review: unbind's LOCK wait unbounded on the loop again, a touch that holds the lock for the whole read window, a lock timeout escaping unmapped, a lease granted to a session that left during the worker-thread acquire, a ghost binding, a cancelled close that keeps the lease it took. Re-review: a left session's QUEUE entry kept, a departed principal acting as the fallback id, the left give-back during a hub close, an unbind's blocked replace escaping or waiting, no background retry, a reattached session released, a touch's full lock wait, a give-back by the wrong session. Final review: a fallback identity's queue entry left behind, a background release that gives up at one unreadable read, a touch or give-back whose blocked replace escapes or waits, a left give-back that releases a reattached session. Not mutated, on purpose (said at the site): the background release's two hub-closing stops; dropping the loop condition is equivalent, dropping `unless` is killable only by timing. Convergence review: a close-caused detach marked as an ordinary departure (or not at all).",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:randomly",
+    "tests/test_lease_transient_reads.py",
+    "tests/test_lease_transient_reads_hub.py",
+    "tests/test_lease.py",
+    "tests/test_lease_gate.py",
+    "tests/test_doctor.py",
+    "tests/test_vam_process.py",
+    "tests/test_vam_process_tool.py",
+    "tests/test_vam_monitor.py",
+    "tests/test_motion_lease.py",
+    "tests/test_camera_vr_gate.py",
+    "tests/test_attach_identity.py"
+  ],
+  "mutations": [
+    {
+      "name": "a Windows PermissionError is never retried",
+      "file": "src/vam_mcp/lease.py",
+      "find": "            if time.monotonic() < deadline:",
+      "replace": "            if False:",
+      "within": "read_raw"
+    },
+    {
+      "name": "the retry window is ten times longer than READ_TIMEOUT_S",
+      "file": "src/vam_mcp/lease.py",
+      "find": "    window = READ_TIMEOUT_S if timeout is None else timeout\n",
+      "replace": "    window = READ_TIMEOUT_S * 10 if timeout is None else timeout\n",
+      "within": "read_raw"
+    },
+    {
+      "name": "the retry is paced faster than READ_RETRY_S",
+      "file": "src/vam_mcp/lease.py",
+      "find": "                time.sleep(READ_RETRY_S)",
+      "replace": "                time.sleep(READ_RETRY_S / 10)",
+      "within": "read_raw"
+    },
+    {
+      "name": "the retry interval constant drifts",
+      "file": "src/vam_mcp/lease.py",
+      "find": "READ_RETRY_S = 0.01\n",
+      "replace": "READ_RETRY_S = 0.05\n",
+      "within": "READ_RETRY_S"
+    },
+    {
+      "name": "the retry window constant drifts",
+      "file": "src/vam_mcp/lease.py",
+      "find": "READ_TIMEOUT_S = 1.0\n",
+      "replace": "READ_TIMEOUT_S = 5.0\n",
+      "within": "READ_TIMEOUT_S"
+    },
+    {
+      "name": "a read still failing after the window reads as NO FILE (the old wipe)",
+      "file": "src/vam_mcp/lease.py",
+      "find": "                continue\n            raise LeaseUnreadable(_unreadable_message(path, exc, window)) from exc\n",
+      "replace": "                continue\n            return None\n",
+      "within": "read_raw"
+    },
+    {
+      "name": "any other OSError reads as no file",
+      "file": "src/vam_mcp/lease.py",
+      "find": "        except OSError as exc:\n            raise LeaseUnreadable(_unreadable_message(path, exc, window)) from exc\n",
+      "replace": "        except OSError:\n            return None\n",
+      "within": "read_raw"
+    },
+    {
+      "name": "read_doc treats an unreadable file as FREE again",
+      "file": "src/vam_mcp/lease.py",
+      "find": "    except ValueError:\n        return empty_doc()\n",
+      "replace": "    except (ValueError, LeaseUnreadable):\n        return empty_doc()\n",
+      "within": "read_doc"
+    },
+    {
+      "name": "the strict read accepts a corrupt file as empty",
+      "file": "src/vam_mcp/lease.py",
+      "find": "        raise LeaseError(f\"could not parse {path}: {exc}\") from exc\n",
+      "replace": "        return empty_doc()\n",
+      "within": "read_doc_strict"
+    },
+    {
+      "name": "the gate's status no longer catches an unreadable lease",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "        except LeaseUnreadable as exc:\n",
+      "replace": "        except KeyError as exc:\n",
+      "within": "status"
+    },
+    {
+      "name": "the unreadable status view claims a holder (free)",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "                \"retriable\": True,\n            }\n",
+      "replace": "                \"retriable\": True,\n                \"holder\": None,\n            }\n",
+      "within": "status"
+    },
+    {
+      "name": "the router lets an unreadable lease escape as a raw exception",
+      "file": "src/vam_mcp/router.py",
+      "find": "                raise lease_file_error(name, exc) from exc\n",
+      "replace": "                raise\n",
+      "within": "_route_scanned_resolved"
+    },
+    {
+      "name": "the unreadable refusal is not retriable",
+      "file": "src/vam_mcp/router.py",
+      "find": "    return HubToolError(f\"{name}: {exc}\", LEASE_HELD, evidence)\n",
+      "replace": "    return HubToolError(f\"{name}: {exc}\", \"precondition_failed\", evidence)\n",
+      "within": "lease_file_error"
+    },
+    {
+      "name": "vam_process maps an unreadable lease to precondition_failed again",
+      "file": "src/vam_mcp/router.py",
+      "find": "        except (LeaseUnreadable, LeaseLockTimeout) as exc:  # G-045: retriable, unlike the rest\n",
+      "replace": "        except KeyError as exc:\n",
+      "within": "_process_tool"
+    },
+    {
+      "name": "the VR check swallows an unreadable lease as 'not VR'",
+      "file": "src/vam_mcp/router.py",
+      "find": "        except LeaseUnreadable:\n            raise\n        except Exception:  # noqa: BLE001 - any other failure: not a known VR launch\n",
+      "replace": "        except LeaseUnreadable:\n            return False\n        except Exception:  # noqa: BLE001 - any other failure: not a known VR launch\n",
+      "within": "_recorded_vr_launch"
+    },
+    {
+      "name": "the benchmark check swallows an unreadable lease (an ordinary wait)",
+      "file": "src/vam_mcp/router.py",
+      "find": "        except LeaseUnreadable:\n            raise\n        except Exception:  # noqa: BLE001 - any other failure: no benchmark to wait on\n",
+      "replace": "        except LeaseUnreadable:\n            return None\n        except Exception:  # noqa: BLE001 - any other failure: no benchmark to wait on\n",
+      "within": "_recorded_benchmark"
+    },
+    {
+      "name": "a waiting acquire gives up at the first unreadable poll",
+      "file": "src/vam_mcp/router.py",
+      "find": "                if time.monotonic() >= deadline:\n                    raise\n",
+      "replace": "                raise\n",
+      "within": "_lease_tool"
+    },
+    {
+      "name": "VPB load stats drop the reason their search widened",
+      "file": "src/vam_mcp/router.py",
+      "find": "            out.setdefault(\"reasons\", {})[\"since\"] = unknown\n",
+      "replace": "            pass\n",
+      "within": "_vpb_load_stats"
+    },
+    {
+      "name": "the CLI human lease lets a lease error escape as a traceback",
+      "file": "src/vam_mcp/cli.py",
+      "find": "        except (ValueError, LeaseError) as exc:",
+      "replace": "        except ValueError as exc:",
+      "within": "_run_lease"
+    },
+    {
+      "name": "doctor reads the lease raw again (no retry)",
+      "file": "src/vam_mcp/doctor.py",
+      "find": "        text = read_raw(path)\n",
+      "replace": "        text = path.read_text(encoding=\"utf-8\") if path.exists() else None\n",
+      "within": "_lease_check"
+    },
+    {
+      "name": "a ready wait drops the reasons.vr note",
+      "file": "src/vam_mcp/router.py",
+      "find": "                        done.setdefault(\"reasons\", {})[\"vr\"] = f\"unknown: {exc}\"\n",
+      "replace": "                        pass\n",
+      "within": "_wait_for_vam"
+    },
+    {
+      "name": "a caller's shorter read window is ignored",
+      "file": "src/vam_mcp/lease.py",
+      "find": "    window = READ_TIMEOUT_S if timeout is None else timeout\n",
+      "replace": "    window = READ_TIMEOUT_S\n",
+      "within": "read_raw"
+    },
+    {
+      "name": "unbind reads with the full window again (stalls the loop)",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "                read_timeout=BEST_EFFORT_TIMEOUT_S,\n                lock_timeout=BEST_EFFORT_TIMEOUT_S,\n",
+      "replace": "                lock_timeout=BEST_EFFORT_TIMEOUT_S,\n",
+      "within": "unbind"
+    },
+    {
+      "name": "unbind swallows a release it could not make, silently",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "            log.warning(\n                \"could not release %s's lease as its last proxy left (%s); retrying in the \"\n                \"background\",\n                session,\n                exc,\n            )\n",
+      "replace": "            pass\n",
+      "within": "unbind"
+    },
+    {
+      "name": "give_back swallows a release it could not make, silently",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "            log.warning(\"could not release %s's lease after its one-shot call: %s\", session, exc)\n",
+      "replace": "            pass\n",
+      "within": "give_back"
+    },
+    {
+      "name": "the unreadable status view stops saying readable: false",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "                \"readable\": False,\n",
+      "replace": "",
+      "within": "status"
+    },
+    {
+      "name": "the CLI lease status exits 0 on an unreadable lease",
+      "file": "src/vam_mcp/cli.py",
+      "find": "    return 1 if view.get(\"readable\") is False else 0\n",
+      "replace": "    return 0\n",
+      "within": "_run_lease"
+    },
+    {
+      "name": "a keepLogs close refusal no longer names the logs it kept",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "        if logs is None:\n            raise\n",
+      "replace": "        raise\n",
+      "within": "close_vam"
+    },
+    {
+      "name": "the gate's require runs on the event loop again",
+      "file": "src/vam_mcp/router.py",
+      "find": "        acquiring = asyncio.ensure_future(asyncio.to_thread(gate.require, principal))\n",
+      "replace": "        acquiring = asyncio.ensure_future(asyncio.sleep(0, gate.require(principal)))\n",
+      "within": "_require_lease"
+    },
+    {
+      "name": "the give-back runs on the event loop again",
+      "file": "src/vam_mcp/router.py",
+      "find": "                        await asyncio.to_thread(self.lease.give_back, principal, session)\n",
+      "replace": "                        self.lease.give_back(principal, session)\n",
+      "within": "_route_raw"
+    },
+    {
+      "name": "a READ call's heartbeat touch runs on the event loop again",
+      "file": "src/vam_mcp/router.py",
+      "find": "                await asyncio.to_thread(self.lease.touch, principal)\n",
+      "replace": "                self.lease.touch(principal)\n",
+      "within": "_route_raw"
+    },
+    {
+      "name": "vam_health's lease status runs on the event loop again",
+      "file": "src/vam_mcp/router.py",
+      "find": "                out[\"lease\"] = await asyncio.to_thread(self.lease.status, principal)\n",
+      "replace": "                out[\"lease\"] = self.lease.status(principal)\n",
+      "within": "_route_raw"
+    },
+    {
+      "name": "the human lease runs on the event loop again",
+      "file": "src/vam_mcp/router.py",
+      "find": "                return await asyncio.to_thread(\n                    self.lease.set_human,\n",
+      "replace": "                return self.lease.set_human(\n",
+      "within": "_route_raw"
+    },
+    {
+      "name": "a plain vam_lease call runs on the event loop again",
+      "file": "src/vam_mcp/router.py",
+      "find": "            return await asyncio.to_thread(gate.tool, principal, arguments)\n",
+      "replace": "            return gate.tool(principal, arguments)\n",
+      "within": "_lease_tool"
+    },
+    {
+      "name": "a waiting acquire's polls run on the event loop again",
+      "file": "src/vam_mcp/router.py",
+      "find": "                result = await asyncio.to_thread(gate.tool, principal, arguments)\n",
+      "replace": "                result = gate.tool(principal, arguments)\n",
+      "within": "_lease_tool"
+    },
+    {
+      "name": "the post-launch monitor resume reads the lease on the event loop",
+      "file": "src/vam_mcp/router.py",
+      "find": "                doc = await asyncio.to_thread(read_doc_strict, monitor.lease_file)\n",
+      "replace": "                doc = read_doc_strict(monitor.lease_file)\n",
+      "within": "_process_tool_async"
+    },
+    {
+      "name": "the post-launch monitor resume ignores the doc and reads it itself",
+      "file": "src/vam_mcp/router.py",
+      "find": "                out[\"monitor\"][\"active\"] = monitor.resume(fresh=True, doc=doc)\n",
+      "replace": "                out[\"monitor\"][\"active\"] = monitor.resume(fresh=True)\n",
+      "within": "_process_tool_async"
+    },
+    {
+      "name": "a worker-thread release runs the hook off the loop",
+      "file": "src/vam_mcp/router.py",
+      "find": "                    hub_loop.call_soon_threadsafe(self._on_lease_released, session)\n                    return\n",
+      "replace": "                    pass\n",
+      "within": "_on_lease_released"
+    },
+    {
+      "name": "the camera swallows an unreadable launch record without saying why",
+      "file": "src/vam_mcp/router.py",
+      "find": "            raise  # still no evidence, but the camera says why (G-045 review n6)\n",
+      "replace": "            return False\n",
+      "within": "_desktop_launch_recorded"
+    },
+    {
+      "name": "resume ignores a doc its caller read",
+      "file": "src/vam_mcp/vam_monitor.py",
+      "find": "        source = doc if doc is not None else lease.read_doc_strict(self.lease_file)\n",
+      "replace": "        source = lease.read_doc_strict(self.lease_file)\n",
+      "within": "resume"
+    },
+    {
+      "name": "the best-effort window constant drifts to the full second",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "BEST_EFFORT_TIMEOUT_S = 0.05\n",
+      "replace": "BEST_EFFORT_TIMEOUT_S = 1.0\n",
+      "within": "BEST_EFFORT_TIMEOUT_S"
+    },
+    {
+      "name": "unbind waits the full lock timeout on the event loop again",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "                read_timeout=BEST_EFFORT_TIMEOUT_S,\n                lock_timeout=BEST_EFFORT_TIMEOUT_S,\n",
+      "replace": "                read_timeout=BEST_EFFORT_TIMEOUT_S,\n",
+      "within": "unbind"
+    },
+    {
+      "name": "a heartbeat touch reads with the full window (holds the lock a second)",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "                now=self.now,\n                read_timeout=BEST_EFFORT_TIMEOUT_S,\n",
+      "replace": "                now=self.now,\n",
+      "within": "touch"
+    },
+    {
+      "name": "a release ignores its caller's lock timeout",
+      "file": "src/vam_mcp/lease.py",
+      "find": "    with locked(path, timeout=lock_timeout):\n        if unless is not None and unless():\n",
+      "replace": "    with locked(path):\n        if unless is not None and unless():\n",
+      "within": "release"
+    },
+    {
+      "name": "the router lets a lock timeout escape unmapped",
+      "file": "src/vam_mcp/router.py",
+      "find": "            except (LeaseUnreadable, LeaseLockTimeout) as exc:\n                # G-045 / D-064: the gate's acquire",
+      "replace": "            except LeaseUnreadable as exc:\n                # G-045 / D-064: the gate's acquire",
+      "within": "_route_scanned_resolved"
+    },
+    {
+      "name": "require keeps a lease granted to a session that left meanwhile",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "        if self._left_during(principal, who.session):\n            self._give_back_left(who)\n            raise SessionLeft(LEFT_DURING_ACQUIRE)\n",
+      "replace": "        if False:\n            self._give_back_left(who)\n            raise SessionLeft(LEFT_DURING_ACQUIRE)\n",
+      "within": "require"
+    },
+    {
+      "name": "a vam_lease acquire keeps a lease granted to a session that left meanwhile",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "            if self._left_during(principal, who.session):\n                self._give_back_left(who)\n                return refused\n",
+      "replace": "            if False:\n                self._give_back_left(who)\n                return refused\n",
+      "within": "tool"
+    },
+    {
+      "name": "a close cancelled during its acquire keeps the lease it took",
+      "file": "src/vam_mcp/router.py",
+      "find": "                acquiring.add_done_callback(give_back)\n",
+      "replace": "                pass\n",
+      "within": "_require_lease"
+    },
+    {
+      "name": "a waiting acquire keeps polling for a session that left",
+      "file": "src/vam_mcp/router.py",
+      "find": "                if result.get(\"advice\") in (LEFT_BEFORE_CALL, LEFT_DURING_ACQUIRE, NO_IDENTITY):\n                    return result",
+      "replace": "                if False:\n                    return result",
+      "within": "_lease_tool"
+    },
+    {
+      "name": "a session that left is given back only when GRANTED (its queue entry stays)",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "        if self._left_during(principal, who.session):\n            self._give_back_left(who)\n            raise SessionLeft(LEFT_DURING_ACQUIRE)\n",
+      "replace": "        if self._left_during(principal, who.session) and result.granted:\n            self._give_back_left(who)\n            raise SessionLeft(LEFT_DURING_ACQUIRE)\n",
+      "within": "require"
+    },
+    {
+      "name": "a gated call from a principal already gone acquires as the fallback id",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "        if departed:\n            # Gone before this ran",
+      "replace": "        if False:\n            # Gone before this ran",
+      "within": "require"
+    },
+    {
+      "name": "an unbind's blocked replace raises out of the detach",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "        except (LeaseError, OSError) as exc:  # OSError: a replace a reader held past its window\n",
+      "replace": "        except LeaseError as exc:\n",
+      "within": "unbind"
+    },
+    {
+      "name": "unbind waits the full replace window on the loop",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "                lock_timeout=BEST_EFFORT_TIMEOUT_S,\n                replace_timeout=BEST_EFFORT_TIMEOUT_S,\n",
+      "replace": "                lock_timeout=BEST_EFFORT_TIMEOUT_S,\n",
+      "within": "unbind"
+    },
+    {
+      "name": "a release unbind could not make is never retried",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "            self._release_later(session)\n",
+      "replace": "            pass\n",
+      "within": "unbind"
+    },
+    {
+      "name": "the background release ignores a reattached session",
+      "file": "src/vam_mcp/lease.py",
+      "find": "        if unless is not None and unless():\n",
+      "replace": "        if False:\n",
+      "within": "release"
+    },
+    {
+      "name": "a heartbeat touch waits the full lock timeout",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "                lock_timeout=BEST_EFFORT_TIMEOUT_S,  # re-review M3: awaited before every READ\n",
+      "replace": "",
+      "within": "touch"
+    },
+    {
+      "name": "a give-back looks the session up at the END of the call again",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "        if session is None:\n            session = self.identity_of(principal)\n            if session is None:\n",
+      "replace": "        session = self.identity_of(principal)\n        if True:\n            if session is None:\n",
+      "within": "give_back"
+    },
+    {
+      "name": "a release ignores its caller's replace timeout",
+      "file": "src/vam_mcp/lease.py",
+      "find": "            write_doc(path, doc, replace_timeout=replace_timeout)\n",
+      "replace": "            write_doc(path, doc)\n",
+      "within": "release"
+    },
+    {
+      "name": "a vam_lease acquire from a principal already gone is told it never had an identity",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "                if principal in self._departed:\n                    return refused | {\"advice\": LEFT_BEFORE_CALL}",
+      "replace": "                if False:\n                    return refused | {\"advice\": LEFT_BEFORE_CALL}",
+      "within": "tool"
+    },
+    {
+      "name": "a never-bound principal's unbind releases a session",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "            if gone is None:\n                return  # never bound (D4): it acted as no session, so it holds nothing\n            session = gone.session\n",
+      "replace": "            session = gone.session if gone is not None else \"hub:x\"\n",
+      "within": "unbind"
+    },
+    {
+      "name": "the background release gives up at the first unreadable read",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "                except (LeaseLockTimeout, LeaseUnreadable, OSError) as exc:\n",
+      "replace": "                except LeaseLockTimeout as exc:\n",
+      "within": "run"
+    },
+    {
+      "name": "a give-back's blocked replace escapes (replacing the close's result)",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "        except (LeaseError, OSError) as exc:  # OSError: a replace a reader held (final review m4)\n",
+      "replace": "        except LeaseError as exc:\n",
+      "within": "give_back"
+    },
+    {
+      "name": "a touch's blocked replace fails the READ call",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "        with contextlib.suppress(LeaseError, OSError):\n",
+      "replace": "        with contextlib.suppress(LeaseError):\n",
+      "within": "touch"
+    },
+    {
+      "name": "a touch waits the full replace window",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "                lock_timeout=BEST_EFFORT_TIMEOUT_S,  # re-review M3: awaited before every READ\n                replace_timeout=BEST_EFFORT_TIMEOUT_S,\n",
+      "replace": "                lock_timeout=BEST_EFFORT_TIMEOUT_S,  # re-review M3: awaited before every READ\n",
+      "within": "touch"
+    },
+    {
+      "name": "a heartbeat ignores its caller's replace timeout",
+      "file": "src/vam_mcp/lease.py",
+      "find": "        write_doc(path, doc, replace_timeout=replace_timeout)\n        return True\n",
+      "replace": "        write_doc(path, doc)\n        return True\n",
+      "within": "heartbeat"
+    },
+    {
+      "name": "the left give-back releases a session that reattached while it waited",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "                released = release(\n                    self.path, who.session, unless=lambda: self._reattached(who.session)\n                )\n",
+      "replace": "                released = release(self.path, who.session)\n",
+      "within": "_give_back_left"
+    },
+    {
+      "name": "unbind records no departure",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "            self._departed.add(principal)\n",
+      "replace": "            pass\n",
+      "within": "unbind"
+    },
+    {
+      "name": "a detach the hub's own close causes is not marked closed-out (undoes G-022)",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "            if self._hub_closing:\n                self._closed_out.add(principal)\n",
+      "replace": "            if False:\n                self._closed_out.add(principal)\n",
+      "within": "unbind"
+    },
+    {
+      "name": "the left give-back ignores that the hub's close caused the departure",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "                and principal not in self._closed_out\n",
+      "replace": "",
+      "within": "_left_during"
+    }
+  ]
+}

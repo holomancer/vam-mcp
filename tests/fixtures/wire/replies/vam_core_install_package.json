@@ -1,0 +1,32 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {},
+          "op": "refresh_packages",
+          "reply": {
+            "content": {
+              "added": "0",
+              "packagesAfter": "1",
+              "packagesBefore": "1",
+              "refreshMeans": "VaM rescanned AddonPackages once. 'added' is the change in REGISTERED package count, so a newly downloaded .var shows up as +1. NOTE: a refresh unregisters any package mounted from OUTSIDE AddonPackages (VPB's on-demand store), which may need re-mounting.",
+              "refreshedAtUtc": "<TIME>"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.added",
+            "content.packagesAfter",
+            "content.packagesBefore",
+            "content.refreshMeans",
+            "content.refreshedAtUtc",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

@@ -1,0 +1,405 @@
+{
+ "cases": {
+  "bad:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_bindings",
+      {
+       "atom": 12345,
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_bindings",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_bindings: atom: 12345 is not of type 'string'",
+     "tool": "vam_core_bindings",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_bindings: atom: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:scope=atom": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_bindings",
+      {
+       "atom": "Person",
+       "scope": "atom",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_bindings",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "scope": "atom",
+      "storable": "plugin#0_Probe"
+     },
+     "op": "bindings"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_bindings"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "enum:scope=scene": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_bindings",
+      {
+       "scope": "scene",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_bindings",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "scope": "scene",
+      "storable": "plugin#0_Probe"
+     },
+     "op": "bindings"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_bindings"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "enum:scope=session": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_bindings",
+      {
+       "scope": "session",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_bindings",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "scope": "session",
+      "storable": "plugin#0_Probe"
+     },
+     "op": "bindings"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_bindings"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "invalid:atom-and-scope": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_bindings",
+      {
+       "atom": "Person",
+       "scope": "session",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": null,
+     "details": null,
+     "message": "vam_core_bindings: 'atom' ('Person') and scope='session' were both given. scope='session' selects the host atom itself, so naming an atom uid at the same time is ambiguous -- omit 'atom' when using scope='session'.",
+     "tool": "vam_core_bindings",
+     "type": "CoreToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "CoreToolError: vam_core_bindings: 'atom' ('Person') and scope='session' were both given. scope='session' selects the host atom itself, so naming an atom uid at ",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_bindings",
+      {
+       "atom": "Person",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_bindings",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "storable": "plugin#0_Probe"
+     },
+     "op": "bindings"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "atom": "Person",
+      "probed": "1",
+      "providers": [
+       {
+        "commands": [
+         "Probe Command",
+         "Probe Toggle Mute"
+        ],
+        "storable": "plugin#0_Probe"
+       }
+      ],
+      "providersMeans": "Commands published via the Keybindings actions-provider protocol -- SEPARATE from vam_core_invoke_action's registered actions, and usually far more numerous. 'probed' counts storables asked; only those that ANSWERED are listed, so a storable's absence means it does not speak this protocol, not that it has no commands. The list is rebuilt by the plugin on each request, so it can change with the plugin's state."
+     },
+     "tool": "vam_core_bindings"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_bindings",
+      {
+       "atom": "Person",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_bindings",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "storable": "plugin#0_Probe"
+     },
+     "op": "bindings"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "atom": "Person",
+      "probed": "1",
+      "providers": [
+       {
+        "commands": [
+         "Probe Command",
+         "Probe Toggle Mute"
+        ],
+        "storable": "plugin#0_Probe"
+       }
+      ],
+      "providersMeans": "Commands published via the Keybindings actions-provider protocol -- SEPARATE from vam_core_invoke_action's registered actions, and usually far more numerous. 'probed' counts storables asked; only those that ANSWERED are listed, so a storable's absence means it does not speak this protocol, not that it has no commands. The list is rebuilt by the plugin on each request, so it can change with the plugin's state."
+     },
+     "tool": "vam_core_bindings"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_bindings",
+      {
+       "atom": "Person",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_bindings",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_bindings: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_bindings",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "storable": "plugin#0_Probe"
+     },
+     "op": "bindings"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_bindings: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    5.0
+   ]
+  }
+ },
+ "tool": "vam_core_bindings"
+}

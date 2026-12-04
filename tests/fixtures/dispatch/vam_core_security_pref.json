@@ -1,0 +1,724 @@
+{
+ "cases": {
+  "bad:pref": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_security_pref",
+      {
+       "pref": 12345,
+       "value": false
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_security_pref",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_security_pref: pref: 12345 is not of type 'string'",
+     "tool": "vam_core_security_pref",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_security_pref: pref: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:value": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_security_pref",
+      {
+       "pref": "enableWebBrowser",
+       "value": "not-a-boolean"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_security_pref",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_security_pref: value: 'not-a-boolean' is not of type 'boolean'",
+     "tool": "vam_core_security_pref",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_security_pref: value: 'not-a-boolean' is not of type 'boolean'",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:pref=allowNonWhitelistDomains": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "UserPreferences",
+      "security_pref"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_security_pref",
+      {
+       "pref": "allowNonWhitelistDomains",
+       "value": false
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_security_pref",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "allowNonWhitelistDomains",
+      "value": false
+     },
+     "op": "security_pref"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_security_pref"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "enum:pref=allowPluginsNetworkAccess": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "UserPreferences",
+      "security_pref"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_security_pref",
+      {
+       "pref": "allowPluginsNetworkAccess",
+       "value": false
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_security_pref",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "allowPluginsNetworkAccess",
+      "value": false
+     },
+     "op": "security_pref"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_security_pref"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "enum:pref=alwaysAllowPluginsDownloadedFromHub": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "UserPreferences",
+      "security_pref"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_security_pref",
+      {
+       "pref": "alwaysAllowPluginsDownloadedFromHub",
+       "value": false
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_security_pref",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "alwaysAllowPluginsDownloadedFromHub",
+      "value": false
+     },
+     "op": "security_pref"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_security_pref"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "enum:pref=enableHub": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "UserPreferences",
+      "security_pref"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_security_pref",
+      {
+       "pref": "enableHub",
+       "value": false
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_security_pref",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enableHub",
+      "value": false
+     },
+     "op": "security_pref"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_security_pref"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "enum:pref=enableHubDownloader": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "UserPreferences",
+      "security_pref"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_security_pref",
+      {
+       "pref": "enableHubDownloader",
+       "value": false
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_security_pref",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enableHubDownloader",
+      "value": false
+     },
+     "op": "security_pref"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_security_pref"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "enum:pref=enablePlugins": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "UserPreferences",
+      "security_pref"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_security_pref",
+      {
+       "pref": "enablePlugins",
+       "value": false
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_security_pref",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enablePlugins",
+      "value": false
+     },
+     "op": "security_pref"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_security_pref"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "enum:pref=enableWebBrowserProfile": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "UserPreferences",
+      "security_pref"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_security_pref",
+      {
+       "pref": "enableWebBrowserProfile",
+       "value": false
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_security_pref",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enableWebBrowserProfile",
+      "value": false
+     },
+     "op": "security_pref"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_security_pref"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "enum:pref=enableWebMisc": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "UserPreferences",
+      "security_pref"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_security_pref",
+      {
+       "pref": "enableWebMisc",
+       "value": false
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_security_pref",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enableWebMisc",
+      "value": false
+     },
+     "op": "security_pref"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_security_pref"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_security_pref",
+      {
+       "pref": "enableWebBrowser",
+       "value": false
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_security_pref",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_security_pref: VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_security_pref: VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_security_pref",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_security_pref: VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:pref": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_security_pref",
+      {
+       "value": false
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_security_pref",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_security_pref: (arguments): 'pref' is a required property",
+     "tool": "vam_core_security_pref",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_security_pref: (arguments): 'pref' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:value": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_security_pref",
+      {
+       "pref": "enableWebBrowser"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_security_pref",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_security_pref: (arguments): 'value' is a required property",
+     "tool": "vam_core_security_pref",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_security_pref: (arguments): 'value' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "UserPreferences",
+      "security_pref"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_security_pref",
+      {
+       "pref": "enableWebBrowser",
+       "value": false
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_security_pref",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "indeterminate",
+     "details": null,
+     "message": "vam_core_security_pref: VaM's preferences are not loaded yet",
+     "tool": "vam_core_security_pref",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enableWebBrowser",
+      "value": false
+     },
+     "op": "security_pref"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_security_pref: VaM's preferences are not loaded yet",
+   "results": [],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "UserPreferences",
+      "security_pref"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_security_pref",
+      {
+       "pref": "enableWebBrowser",
+       "value": false
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_security_pref",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_security_pref: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_security_pref",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enableWebBrowser",
+      "value": false
+     },
+     "op": "security_pref"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_security_pref: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    10.0
+   ]
+  }
+ },
+ "tool": "vam_core_security_pref"
+}

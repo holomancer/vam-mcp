@@ -1,0 +1,103 @@
+{
+  "why": "B3: a positioned add_atom replies once the point a child would attach to has stopped moving, in simulated time.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~AddAtomTests"
+  ],
+  "mutations": [
+    {
+      "name": "no wait: settled at once",
+      "file": "bepinex/AtomOps.cs",
+      "find": "                            bool settled = point == null;\n",
+      "replace": "                            bool settled = true;\n",
+      "within": "AddAtomCo"
+    },
+    {
+      "name": "a still run of 3 frames counts",
+      "file": "bepinex/AtomOps.cs",
+      "find": "                                    if (still >= BodyStillFrames)\n",
+      "replace": "                                    if (still >= 3)\n",
+      "within": "AddAtomCo"
+    },
+    {
+      "name": "the still run never resets",
+      "file": "bepinex/AtomOps.cs",
+      "find": "                                    still = speed < BodyStillSpeed ? still + 1 : 0;\n",
+      "replace": "                                    still = speed < BodyStillSpeed ? still + 1 : still;\n",
+      "within": "AddAtomCo"
+    },
+    {
+      "name": "movement is ignored",
+      "file": "bepinex/AtomOps.cs",
+      "find": "                                    still = speed < BodyStillSpeed ? still + 1 : 0;\n",
+      "replace": "                                    still = still + 1;\n",
+      "within": "AddAtomCo"
+    },
+    {
+      "name": "a 45x looser threshold",
+      "file": "bepinex/AtomOps.cs",
+      "find": "        const float BodyStillSpeed = 0.02f;\n",
+      "replace": "        const float BodyStillSpeed = 0.9f;\n",
+      "within": "VamMcpBridge"
+    },
+    {
+      "name": "paused physics counts as still",
+      "file": "bepinex/AtomOps.cs",
+      "find": "                                    if (paused) continue;  // no physics step: neither still nor moving\n",
+      "replace": "",
+      "within": "AddAtomCo"
+    },
+    {
+      "name": "autoSimulation off is not a pause",
+      "file": "bepinex/AtomOps.cs",
+      "find": "                                    paused = !sc.autoSimulation || sim <= lastSim;\n",
+      "replace": "                                    paused = sim <= lastSim;\n",
+      "within": "AddAtomCo"
+    },
+    {
+      "name": "speed in real time, not simulated time",
+      "file": "bepinex/AtomOps.cs",
+      "find": "                                    float sim = Time.time;\n",
+      "replace": "                                    float sim = Time.realtimeSinceStartup;\n",
+      "within": "AddAtomCo"
+    },
+    {
+      "name": "the container is not what is watched",
+      "file": "bepinex/AtomOps.cs",
+      "find": "            return atom.childAtomContainer != null ? atom.childAtomContainer : atom.transform;\n",
+      "replace": "            return atom.transform;\n",
+      "within": "AttachPoint"
+    },
+    {
+      "name": "no container: nothing is watched",
+      "file": "bepinex/AtomOps.cs",
+      "find": "            return atom.childAtomContainer != null ? atom.childAtomContainer : atom.transform;\n",
+      "replace": "            return atom.childAtomContainer;\n",
+      "within": "AttachPoint"
+    },
+    {
+      "name": "a moving point at the cap is reported settled",
+      "file": "bepinex/AtomOps.cs",
+      "find": "                            content[\"settled\"].AsBool = settled;\n",
+      "replace": "                            content[\"settled\"].AsBool = true;\n",
+      "within": "AddAtomCo"
+    },
+    {
+      "name": "no pause note",
+      "file": "bepinex/AtomOps.cs",
+      "find": "                                content[\"settleNote\"] = paused\n",
+      "replace": "                                content[\"settleNote\"] = false\n",
+      "within": "AddAtomCo"
+    },
+    {
+      "name": "the cap breaks the deadline",
+      "file": "bepinex/AtomOps.cs",
+      "find": "        const float BodySettleTimeoutSec = 3f;\n",
+      "replace": "        const float BodySettleTimeoutSec = 25f;\n",
+      "within": "VamMcpBridge"
+    }
+  ]
+}

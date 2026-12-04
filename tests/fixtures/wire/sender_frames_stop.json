@@ -1,0 +1,20 @@
+{
+  "kind": "sender",
+  "name": "sender_frames_stop",
+  "probes": [
+    {
+      "arguments": {},
+      "frames": [
+        {
+          "arguments": {
+            "mode": "stop",
+            "reason": "lease-released"
+          },
+          "op": "frames"
+        }
+      ],
+      "label": "lease released",
+      "outcome": "ok"
+    }
+  ]
+}

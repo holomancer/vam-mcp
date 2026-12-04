@@ -1,0 +1,198 @@
+{
+  "why": "Task 11 (pre-launch spec 7): the hub opens a plugin's result envelope, makes its error an MCP error, publishes an APPROVED plugin's output schema only when self-contained, valid and object-typed (prose cleaned), checks every plugin result against it as a plugin error, and `vam-mcp plugin call` calls through the hub. Review of Task 11: an allow-listed schema rebuild (plugin_schema.py), the plugin's error text held to prose rules, a capped mismatch message, and a CLI that passes the author's environment and never prints a traceback.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_plugin_path.py",
+    "tests/test_plugin_call_cli.py",
+    "tests/test_pending_poll.py",
+    "tests/test_author_kit.py",
+    "tests/test_plugin_schema.py"
+  ],
+  "mutations": [
+    {
+      "name": "the envelope is not opened",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        return VamResponse(ok=True, content=body.get(\"content\"))",
+      "replace": "        return response",
+      "within": "_plugin_result"
+    },
+    {
+      "name": "a plugin error is passed on as a success",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    if status == \"error\":",
+      "replace": "    if status == \"never\":",
+      "within": "_plugin_result"
+    },
+    {
+      "name": "the plugin's own error message is dropped",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        error=f\"{name}: the plugin reported an error{mark}: {text}\",",
+      "replace": "        error=f\"{name}: the plugin reported an error{mark}\",",
+      "within": "_plugin_error"
+    },
+    {
+      "name": "a plugin output schema is never published",
+      "file": "src/vam_mcp/server.py",
+      "find": "    return _plugin_output_schema(declared) or OBJECT_OUTPUT_SCHEMA",
+      "replace": "    return OBJECT_OUTPUT_SCHEMA",
+      "within": "_output_schema"
+    },
+    {
+      "name": "a plugin result is not checked against its schema",
+      "file": "src/vam_mcp/server.py",
+      "find": "            and schema is not OBJECT_OUTPUT_SCHEMA\n        )",
+      "replace": "            and False\n        )",
+      "within": "_call_tool"
+    },
+    {
+      "name": "a plugin schema mismatch says nothing was changed",
+      "file": "src/vam_mcp/server.py",
+      "find": "\"schema does not describe. The raw result is in details.raw. The plugin may \"",
+      "replace": "\"schema does not describe. The raw result is in details.raw. Nothing was changed (a read). \"",
+      "within": "_call_tool"
+    },
+    {
+      "name": "the CLI calls the bare tool name",
+      "file": "src/vam_mcp/cli.py",
+      "find": "    name = tool if tool.startswith(\"vam_plugin_\") else prefix + tool",
+      "replace": "    name = tool",
+      "within": "_plugin_call"
+    },
+    {
+      "name": "the CLI accepts a JSON array as arguments",
+      "file": "src/vam_mcp/cli.py",
+      "find": "    if not isinstance(arguments, dict):",
+      "replace": "    if not isinstance(arguments, (dict, list)):",
+      "within": "_plugin_call"
+    },
+    {
+      "name": "a failed call exits 0",
+      "file": "src/vam_mcp/cli.py",
+      "find": "        return EXIT_FAILED\n    shown =",
+      "replace": "        return EXIT_OK\n    shown =",
+      "within": "_plugin_call"
+    },
+    {
+      "name": "a regex keyword is kept",
+      "file": "src/vam_mcp/plugin_schema.py",
+      "find": "        \"anyOf\", \"oneOf\", \"allOf\",\n",
+      "replace": "        \"anyOf\", \"oneOf\", \"allOf\", \"pattern\", \"format\",\n",
+      "within": "_SCHEMA_KEYWORDS"
+    },
+    {
+      "name": "a reference keyword is kept",
+      "file": "src/vam_mcp/plugin_schema.py",
+      "find": "        \"anyOf\", \"oneOf\", \"allOf\",\n",
+      "replace": "        \"anyOf\", \"oneOf\", \"allOf\", \"$ref\", \"$id\", \"$anchor\", \"$schema\",\n",
+      "within": "_SCHEMA_KEYWORDS"
+    },
+    {
+      "name": "a non-object schema is published",
+      "file": "src/vam_mcp/plugin_schema.py",
+      "find": "    if declared.get(\"type\") != \"object\":\n",
+      "replace": "    if False:\n",
+      "within": "publishable_output_schema"
+    },
+    {
+      "name": "an invalid schema is published",
+      "file": "src/vam_mcp/plugin_schema.py",
+      "find": "        jsonschema.Draft202012Validator.check_schema(schema)\n",
+      "replace": "        pass\n",
+      "within": "publishable_output_schema"
+    },
+    {
+      "name": "no depth limit",
+      "file": "src/vam_mcp/plugin_schema.py",
+      "find": "    if depth > MAX_DEPTH:\n",
+      "replace": "    if depth > 100000:\n",
+      "within": "_rebuild"
+    },
+    {
+      "name": "the hub's own keys are not admitted",
+      "file": "src/vam_mcp/plugin_schema.py",
+      "find": "        schema = _admit_hub_keys(rebuilt)\n",
+      "replace": "        schema = rebuilt\n",
+      "within": "publishable_output_schema"
+    },
+    {
+      "name": "prose in the schema is not cleaned",
+      "file": "src/vam_mcp/plugin_schema.py",
+      "find": "            out[key] = clean_prose(value) if isinstance(value, str) else value\n",
+      "replace": "            out[key] = value\n",
+      "within": "_rebuild"
+    },
+    {
+      "name": "the plugin's error message is not neutralized",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    text, flagged = neutralize(raw, PROSE_MAX_LEN)\n",
+      "replace": "    text, flagged = raw, False\n",
+      "within": "_plugin_error"
+    },
+    {
+      "name": "a non-string error is lost",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        raw = json.dumps(message, default=str)\n",
+      "replace": "        raw = \"no message given\"\n",
+      "within": "_plugin_error"
+    },
+    {
+      "name": "a mismatch message is not capped",
+      "file": "src/vam_mcp/server.py",
+      "find": "    if len(cleaned) <= MISMATCH_MAX_LEN:\n",
+      "replace": "    if True:\n",
+      "within": "_capped"
+    },
+    {
+      "name": "the author's environment is not passed",
+      "file": "src/vam_mcp/cli.py",
+      "find": "    child_env = dict(os.environ if env is None else env)\n",
+      "replace": "    child_env = {}\n",
+      "within": "_plugin_call"
+    },
+    {
+      "name": "an exception group escapes",
+      "file": "src/vam_mcp/cli.py",
+      "find": "    except Exception as exc:  # the MCP client raises exception groups, McpError, OSError...\n",
+      "replace": "    except OSError as exc:\n",
+      "within": "_plugin_call"
+    },
+    {
+      "name": "no approval hint on not found",
+      "file": "src/vam_mcp/cli.py",
+      "find": "        if category == \"not_found\":\n",
+      "replace": "        if category == \"never\":\n",
+      "within": "_plugin_call"
+    },
+    {
+      "name": "plugin check is silent about a dropped keyword",
+      "file": "src/vam_mcp/cli.py",
+      "find": "        elif outcome.dropped:\n",
+      "replace": "        elif False:\n",
+      "within": "_check_manifest"
+    },
+    {
+      "name": "a final result that lost the echo is accepted",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            if response.ok and not _echoes(response, call_id):\n                # Review of Task 12 (M-1)",
+      "replace": "            if False:\n                # Review of Task 12 (M-1)",
+      "within": "_drain_pending"
+    },
+    {
+      "name": "CALLID: a first result that does not echo the call is accepted",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if response.ok and not _echoes(response, call_id):\n            return _deny(D011Category.PROVIDER_ERROR, NO_ECHO_REFUSAL)\n",
+      "replace": "        if False:\n            return _deny(D011Category.PROVIDER_ERROR, NO_ECHO_REFUSAL)\n",
+      "within": "_drain_pending"
+    },
+    {
+      "name": "CALLID: a result with no echo counts as echoed",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    return isinstance(call_id, str) and bool(call_id) and echoed == call_id\n",
+      "replace": "    return echoed in (call_id, None)\n",
+      "within": "_echoes"
+    }
+  ]
+}

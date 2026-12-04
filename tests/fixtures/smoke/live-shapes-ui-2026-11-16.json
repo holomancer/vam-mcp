@@ -1,0 +1,261 @@
+{
+  "_about": "UI-tool replies, 2026-11-16, VaM's New scene + a Cube (ProbeCube) hosting tests/fixtures/vam/VamMcpUiFixture.cs at ATOM scope (session-scope panels stay hidden on this profile). ui_click / ui_set REQUIRE 'label' (re-checked). ui_tree lists every active widget (164 here, capped at 40 shown) incl. other plugins' (BrowserAssist). The fixture panel FITS its view: ui_scroll reports scrollable=false. 'Open Scene Browser' opens VaM's own fileBrowserUI (not BrowserAssist's) here. get_state.openPanels lists an activated panel and is empty after ui_close. A UIButton atom's Trigger storable takes startActions via storable_json restore (VaM renames the action 'A_<target>'); press_button fired it: PingCount 1 -> 2. With the fixture's tall spacer (2000 px) the panel scrolls: to=bottom -> position ~0 (scrollable true, viewportFraction 0.48), ref=PingAction -> position 0.99 + widgetInView true, to=top -> position 1. ui_tree scoped {scope:atom, atom, storable} lists exactly the fixture's 6 widgets (incl. its own 'Close' Button).",
+  "vam_core_ui_activate": {
+    "scope": "atom",
+    "atom": "ProbeCube",
+    "panel": "plugin",
+    "storable": "plugin#0_VamMcpUiFixture.VamMcpUiFixture",
+    "tabs": [
+      "Control",
+      "Preset",
+      "Move",
+      "Animation",
+      "Physics Control",
+      "Physics Object",
+      "Collision Trigger",
+      "Material",
+      "Plugins"
+    ],
+    "activeTab": "Plugins",
+    "previousUI": "SelectedOptions",
+    "monitorUiShown": "false",
+    "hudShown": "false",
+    "waitedFrames": "4",
+    "tabReasserts": "0",
+    "modal": {
+      "activeUI": "SelectedOptions",
+      "fileBrowserOpen": "false",
+      "gameMode": "edit"
+    }
+  },
+  "vam_core_ui_tree#rows": [
+    {
+      "ref": "ui_-638092",
+      "type": "UIDynamicButton",
+      "label": "Open Scene Browser",
+      "interactable": "true",
+      "active": "true",
+      "owner": {
+        "scope": "atom",
+        "atom": "ProbeCube",
+        "storable": "plugin#0_VamMcpUiFixture.VamMcpUiFixture"
+      },
+      "prefer": {
+        "storable": "plugin#0_VamMcpUiFixture.VamMcpUiFixture",
+        "confidence": "none"
+      }
+    },
+    {
+      "ref": "ui_-637986",
+      "type": "UIDynamicTextField",
+      "label": "TestText",
+      "interactable": "true",
+      "active": "true",
+      "value": "TestText",
+      "owner": {
+        "scope": "atom",
+        "atom": "ProbeCube",
+        "storable": "plugin#0_VamMcpUiFixture.VamMcpUiFixture"
+      },
+      "prefer": {
+        "storable": "plugin#0_VamMcpUiFixture.VamMcpUiFixture",
+        "param": "TestText",
+        "confidence": "exact"
+      }
+    },
+    {
+      "ref": "ui_-637606",
+      "type": "UIDynamicSlider",
+      "label": "TestSlider",
+      "interactable": "true",
+      "active": "true",
+      "value": "0.25",
+      "owner": {
+        "scope": "atom",
+        "atom": "ProbeCube",
+        "storable": "plugin#0_VamMcpUiFixture.VamMcpUiFixture"
+      },
+      "prefer": {
+        "storable": "plugin#0_VamMcpUiFixture.VamMcpUiFixture",
+        "param": "TestSlider",
+        "confidence": "exact"
+      }
+    },
+    {
+      "ref": "ui_-637560",
+      "type": "UIDynamicToggle",
+      "label": "TestToggle",
+      "interactable": "true",
+      "active": "true",
+      "value": "false",
+      "owner": {
+        "scope": "atom",
+        "atom": "ProbeCube",
+        "storable": "plugin#0_VamMcpUiFixture.VamMcpUiFixture"
+      },
+      "prefer": {
+        "storable": "plugin#0_VamMcpUiFixture.VamMcpUiFixture",
+        "param": "TestToggle",
+        "confidence": "exact"
+      }
+    },
+    {
+      "ref": "ui_-637540",
+      "type": "UIDynamicButton",
+      "label": "PingAction",
+      "interactable": "true",
+      "active": "true",
+      "owner": {
+        "scope": "atom",
+        "atom": "ProbeCube",
+        "storable": "plugin#0_VamMcpUiFixture.VamMcpUiFixture"
+      },
+      "prefer": {
+        "storable": "plugin#0_VamMcpUiFixture.VamMcpUiFixture",
+        "action": "PingAction",
+        "confidence": "exact"
+      }
+    }
+  ],
+  "vam_core_ui_tree#meta": {
+    "total": "164",
+    "inactiveSkipped": "25169",
+    "truncated": "showing 40 of 164 matches; 'total' is the real count"
+  },
+  "vam_core_ui_click": {
+    "ref": "ui_-637540",
+    "label": "PingAction",
+    "observedChange": "params: float:PingCount: 0 -> 1",
+    "observable": "true",
+    "paramsCompared": "true"
+  },
+  "vam_core_ui_click#noLabel": "[bad_request; not retriable] vam_core_ui_click: (arguments): 'label' is a required property",
+  "vam_core_ui_set#toggle": {
+    "ref": "ui_-637560",
+    "label": "TestToggle",
+    "value": "true",
+    "route": "widget"
+  },
+  "vam_core_ui_set#slider": {
+    "ref": "ui_-637606",
+    "label": "TestSlider",
+    "value": "0.75",
+    "route": "widget"
+  },
+  "vam_core_ui_set#text": {
+    "ref": "ui_-637986",
+    "label": "TestText",
+    "value": "smoke text",
+    "route": "storable"
+  },
+  "vam_core_ui_scroll": {
+    "viewportFraction": "1",
+    "scrollable": "false",
+    "position": "0",
+    "note": "the whole content already fits in the view: nothing to scroll"
+  },
+  "vam_core_ui_click#openBrowser": {
+    "ref": "ui_-638092",
+    "label": "Open Scene Browser",
+    "observedChange": "ui: 97 widget(s) appeared, 25 disappeared",
+    "modal": {
+      "activeUI": "None",
+      "fileBrowserOpen": "true",
+      "gameMode": "edit"
+    }
+  },
+  "vam_core_ui_file#state": {
+    "browser": "fileBrowserUI",
+    "currentPath": "Saves\\scene\\MeshedVR",
+    "selectedPath": "",
+    "selectOnClick": "true",
+    "selectDirectory": "false",
+    "canCancel": "true",
+    "takesTypedName": "false"
+  },
+  "vam_core_ui_file#goto": {
+    "path": "Saves/scene",
+    "currentPath": "Saves/scene",
+    "navigated": "true"
+  },
+  "vam_core_ui_file#cancel": {
+    "cancelled": "true",
+    "browserClosed": "true",
+    "modal": {
+      "activeUI": "None",
+      "fileBrowserOpen": "false",
+      "gameMode": "edit"
+    }
+  },
+  "vam_core_get_state#panelOpen": {
+    "activeUI": "SelectedOptions",
+    "fileBrowserOpen": false,
+    "openPanels": [
+      {
+        "scope": "atom",
+        "atom": "ProbeCube",
+        "storable": "plugin#0_VamMcpUiFixture.VamMcpUiFixture"
+      }
+    ]
+  },
+  "vam_core_ui_close": {
+    "scope": "atom",
+    "atom": "ProbeCube",
+    "storable": "plugin#0_VamMcpUiFixture.VamMcpUiFixture",
+    "closed": [
+      "plugin#0_VamMcpUiFixture.VamMcpUiFixture"
+    ]
+  },
+  "vam_core_storable_json#trigger": {
+    "storable": "Trigger",
+    "json": {
+      "id": "Trigger",
+      "trigger": {
+        "displayName": "A_PingAction",
+        "startActions": [
+          {
+            "name": "A_PingAction",
+            "receiverAtom": "ProbeCube",
+            "receiver": "plugin#0_VamMcpUiFixture.VamMcpUiFixture",
+            "receiverTargetName": "PingAction"
+          }
+        ],
+        "transitionActions": [],
+        "endActions": []
+      }
+    }
+  },
+  "vam_core_press_button": {
+    "atom": "ProbeButton",
+    "pressed": "true",
+    "meansWhat": "onClick ran, so the button's authored trigger fired. What the trigger DOES is the scene author's: verify its effect by reading what it changes."
+  },
+  "vam_core_ui_scroll#bottom": {
+    "viewportFraction": "0.477670044",
+    "scrollable": "true",
+    "position": "-9.075863E-08",
+    "requested": "0"
+  },
+  "vam_core_ui_scroll#ref": {
+    "viewportFraction": "0.477670044",
+    "scrollable": "true",
+    "position": "0.992565036",
+    "requested": "0.992565",
+    "widgetTop": "2.59391726E-08",
+    "widgetInView": "true"
+  },
+  "vam_core_ui_scroll#top": {
+    "viewportFraction": "0.477670044",
+    "scrollable": "true",
+    "position": "1",
+    "requested": "1"
+  },
+  "vam_core_ui_tree#scoped": {
+    "total": "6",
+    "ownerFilter": {
+      "scope": "atom",
+      "atom": "ProbeCube",
+      "storable": "plugin#0_VamMcpUiFixture.VamMcpUiFixture"
+    }
+  }
+}

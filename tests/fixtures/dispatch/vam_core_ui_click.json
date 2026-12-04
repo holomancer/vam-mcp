@@ -1,0 +1,321 @@
+{
+ "cases": {
+  "bad:confirm": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_click",
+      {
+       "confirm": "not-a-boolean",
+       "label": "Probe Button",
+       "ref": "ui_8"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_click",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_ui_click: confirm: 'not-a-boolean' is not of type 'boolean'",
+     "tool": "vam_core_ui_click",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_ui_click: confirm: 'not-a-boolean' is not of type 'boolean'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:context": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_click",
+      {
+       "context": 12345,
+       "label": "Probe Button",
+       "ref": "ui_8"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_click",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_ui_click: context: 12345 is not of type 'string'",
+     "tool": "vam_core_ui_click",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_ui_click: context: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_click",
+      {
+       "label": "Probe Button",
+       "ref": "ui_8"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_click",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_ui_click: VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_ui_click: VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_ui_click",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_ui_click: VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:label": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_click",
+      {
+       "ref": "ui_8"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_click",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_ui_click: (arguments): 'label' is a required property",
+     "tool": "vam_core_ui_click",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_ui_click: (arguments): 'label' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:ref": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_click",
+      {
+       "label": "Probe Button"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_click",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_ui_click: (arguments): 'ref' is a required property",
+     "tool": "vam_core_ui_click",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_ui_click: (arguments): 'ref' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "ui",
+      "click"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_click",
+      {
+       "label": "Probe Button",
+       "ref": "ui_8"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_click",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "blockAudioOutput": true,
+      "label": "Probe Button",
+      "mode": "click",
+      "ref": "ui_8"
+     },
+     "op": "ui"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "label": "Probe Button",
+      "modal": {
+       "activeUI": "None",
+       "fileBrowserOpen": "false",
+       "gameMode": "edit"
+      },
+      "observable": "true",
+      "observedChange": "none",
+      "paramsCompared": "true",
+      "ref": "ui_8",
+      "uiChange": {
+       "appeared": [],
+       "appearedCount": "0",
+       "disappeared": [],
+       "disappearedCount": "0",
+       "measured": "Same frame as the click. A handler that changes the UI on a LATER frame shows as no change here; re-read with vam_core_ui_tree."
+      }
+     },
+     "tool": "vam_core_ui_click"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "ui",
+      "click"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_click",
+      {
+       "label": "Probe Button",
+       "ref": "ui_8"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_ui_click",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_ui_click: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_ui_click",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "blockAudioOutput": true,
+      "label": "Probe Button",
+      "mode": "click",
+      "ref": "ui_8"
+     },
+     "op": "ui"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_ui_click: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    10.0
+   ]
+  }
+ },
+ "tool": "vam_core_ui_click"
+}

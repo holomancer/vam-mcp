@@ -1,0 +1,47 @@
+<!-- C# UNIT tier for the in-VaM plugin (the third tier, alongside the two compile-only ones).
+     bepinex/PluginCompileCheck.csproj proves the sources TYPE-CHECK; scripts/build_plugin.py proves
+     they compile under VaM's own C#5 csc. Neither EXECUTES a line. This project runs the parts whose
+     correctness cannot be read off the source: path scoping, VaM's quoted-string booleans, argument
+     clamping, and above all the deferred-reply contract (exactly one response per request id, on
+     every exit path), which is load-bearing: a breach means a hub request that hangs until it times
+     out with no diagnosis.
+
+     Unity is never loaded. The same stubs/VamApiStub.cs the compile tier uses supplies the API
+     shapes, and coroutines are stepped BY HAND via MoveNext(), which makes frame timing explicit and
+     deterministic instead of dependent on a real game loop.
+     Run: dotnet test tests/csharp/VamMcp.Bridge.Tests.csproj -->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <AssemblyName>VamMcp.Bridge.Tests</AssemblyName>
+    <RootNamespace>VamMcp.Tests</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <!-- Same stub-shaped warnings the compile tier waives. -->
+    <NoWarn>$(NoWarn);CS0649;CS0169;CS0067;CS0414</NoWarn>
+  </PropertyGroup>
+
+  <!-- The REAL plugin sources, not a copy. A test that ran against a transcription would prove
+       nothing about what ships. -->
+  <ItemGroup>
+    <Compile Include="..\..\bepinex\stubs\VamApiStub.cs" />
+    <!-- Globbed for the same reason as PluginCompileCheck.csproj: a hand-kept list means a new op
+         file is untested by DEFAULT, and silently so. -->
+    <Compile Include="..\..\bepinex\*.cs" />
+    <Compile Include="*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

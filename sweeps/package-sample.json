@@ -1,0 +1,96 @@
+{
+  "why": "Task 12: scripts/package_sample.py, the sample's .var: exactly meta.json + the plugin folder, deterministic, refused when broken.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_package_sample.py"
+  ],
+  "mutations": [
+    {
+      "name": "a .cs the cslist does not name is packaged",
+      "file": "scripts/package_sample.py",
+      "find": "            if name not in listed:\n",
+      "replace": "            if False:\n",
+      "within": "problems_in"
+    },
+    {
+      "name": "the cslist may name a missing file",
+      "file": "scripts/package_sample.py",
+      "find": "            if name not in plugin:\n",
+      "replace": "            if False:\n",
+      "within": "problems_in"
+    },
+    {
+      "name": "a stray file is packaged",
+      "file": "scripts/package_sample.py",
+      "find": "        if not name.endswith(ALLOWED):\n",
+      "replace": "        if False:\n",
+      "within": "problems_in"
+    },
+    {
+      "name": "the MVRScript lint is skipped",
+      "file": "scripts/package_sample.py",
+      "find": "            out.append(f\"{name}:{v.line}: {v.reason} -- {v.text}\")\n",
+      "replace": "            pass\n",
+      "within": "problems_in"
+    },
+    {
+      "name": "another creator is accepted",
+      "file": "scripts/package_sample.py",
+      "find": "    if meta.get(\"creatorName\") != CREATOR:\n",
+      "replace": "    if False:\n",
+      "within": "problems_in"
+    },
+    {
+      "name": "the timestamp is not fixed",
+      "file": "scripts/package_sample.py",
+      "find": "            info = zipfile.ZipInfo(name, date_time=ZIP_TIME)\n",
+      "replace": "            import time\n            info = zipfile.ZipInfo(name, date_time=time.localtime()[:6])\n",
+      "within": "build"
+    },
+    {
+      "name": "auto numbering reuses a number",
+      "file": "scripts/package_sample.py",
+      "find": "    return max([released(source), *numbers]) + 1\n",
+      "replace": "    return max([released(source), *numbers])\n",
+      "within": "_next_number"
+    },
+    {
+      "name": "a broken package is still written",
+      "file": "scripts/package_sample.py",
+      "find": "    if problems:\n        raise PackageError(problems)\n",
+      "replace": "    pass\n",
+      "within": "build"
+    },
+    {
+      "name": "a released number may be rebuilt",
+      "file": "scripts/package_sample.py",
+      "find": "    if n <= last:\n",
+      "replace": "    if False:\n",
+      "within": "build"
+    },
+    {
+      "name": "an existing var is overwritten",
+      "file": "scripts/package_sample.py",
+      "find": "    if var.exists():\n",
+      "replace": "    if False:\n",
+      "within": "build"
+    },
+    {
+      "name": "auto numbering ignores RELEASED",
+      "file": "scripts/package_sample.py",
+      "find": "    return max([released(source), *numbers]) + 1\n",
+      "replace": "    return max([0, *numbers]) + 1\n",
+      "within": "_next_number"
+    },
+    {
+      "name": "verify crashes on a non-zip",
+      "file": "scripts/package_sample.py",
+      "find": "    except zipfile.BadZipFile as exc:\n",
+      "replace": "    except KeyError as exc:\n",
+      "within": "verify"
+    }
+  ]
+}

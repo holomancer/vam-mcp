@@ -1,0 +1,91 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "path": "Saves/scene/probe.json"
+          },
+          "op": "repair_scene",
+          "reply": {
+            "content": {
+              "contentCheck": {
+                "cataloguedNotWorn": "0",
+                "checked": "true",
+                "complete": "true",
+                "intended": "1",
+                "missing": [],
+                "personsInFile": "1",
+                "personsLive": "1",
+                "present": "1"
+              },
+              "contentCheckAfter": {
+                "cataloguedNotWorn": "0",
+                "checked": "true",
+                "complete": "true",
+                "intended": "1",
+                "missing": [],
+                "personsInFile": "1",
+                "personsLive": "1",
+                "present": "1"
+              },
+              "contentFixed": "true",
+              "fixed": "true",
+              "missingAfter": "0",
+              "missingBefore": "0",
+              "pluginCheck": {
+                "atomsNotFound": [],
+                "checked": "true",
+                "complete": "true",
+                "declared": "0"
+              },
+              "plugins": [],
+              "pluginsNotLoaded": [],
+              "repairMeans": "fixed=true means the scene is healthy NOW (the same verdict as diagnose_scene), re-checked after the recovery rather than inferred from it: every item the scene file declares is rendering, every plugin it declares has an entry, and no plugin is listed-but-not-running. contentFixed is the part repair can fix. Items under 'contentCheckAfter.missing' could not be recovered -- usually the package is not installed. A plugin under 'plugins' is not something repair can start: see its 'scope' (a session plugin is not part of this scene), and re-check with diagnose_scene after a moment -- a plugin that is still compiling also shows there; its 'reason' says whether its file is missing (usually a package that is not installed). A plugin under 'pluginsNotLoaded' is one the scene file declares that has no entry now -- removed after load, or refused by VaM.",
+              "repaired": "0",
+              "scene": "Saves/scene/probe.json"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.contentCheck",
+            "content.contentCheck.cataloguedNotWorn",
+            "content.contentCheck.checked",
+            "content.contentCheck.complete",
+            "content.contentCheck.intended",
+            "content.contentCheck.missing",
+            "content.contentCheck.personsInFile",
+            "content.contentCheck.personsLive",
+            "content.contentCheck.present",
+            "content.contentCheckAfter",
+            "content.contentCheckAfter.cataloguedNotWorn",
+            "content.contentCheckAfter.checked",
+            "content.contentCheckAfter.complete",
+            "content.contentCheckAfter.intended",
+            "content.contentCheckAfter.missing",
+            "content.contentCheckAfter.personsInFile",
+            "content.contentCheckAfter.personsLive",
+            "content.contentCheckAfter.present",
+            "content.contentFixed",
+            "content.fixed",
+            "content.missingAfter",
+            "content.missingBefore",
+            "content.pluginCheck",
+            "content.pluginCheck.atomsNotFound",
+            "content.pluginCheck.checked",
+            "content.pluginCheck.complete",
+            "content.pluginCheck.declared",
+            "content.plugins",
+            "content.pluginsNotLoaded",
+            "content.repairMeans",
+            "content.repaired",
+            "content.scene",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

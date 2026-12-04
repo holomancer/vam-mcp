@@ -1,0 +1,328 @@
+{
+  "why": "G-031 (D-079): vam_hub_resources reads the VaM Hub, ported from hub_read.py with its lessons: hub.virtamate.com only (first address and every redirect, exact host), bounded, the consent cookie by default, the age gate and a fetch failure as errors never empty answers, an empty tab redirected to the overview said as none, a page past the last refused not substituted, downloads/rating sorted hub-side because the API ignores sort and the cap said, a paid resource's package from its dependencies key, spoilers included, text cut to maxChars, every argument for another mode refused, the scan never cutting what the budget allows, no lease, and the reader wired only by the running hub, and emoji XenForo draws as images kept as their alt text (G-091).",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_hub_read_opener.py",
+    "tests/test_hub_resources.py",
+    "tests/test_hub_resources_tool.py",
+    "tests/test_live_smoke_hub.py",
+    "tests/test_reply_size.py",
+    "tests/test_vam_logs.py"
+  ],
+  "mutations": [
+    {
+      "name": "a redirect off the Hub is followed",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "            _refuse_off_hub(newurl, \"a redirect to an address\")\n",
+      "replace": "            pass\n",
+      "within": "redirect_request"
+    },
+    {
+      "name": "the first address is not checked",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "        _refuse_off_hub(url, \"an address\")\n",
+      "replace": "        pass\n",
+      "within": "_read"
+    },
+    {
+      "name": "the exact-host check accepts a port",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "        and port is None\n",
+      "replace": "        and True\n",
+      "within": "is_exact_https_host"
+    },
+    {
+      "name": "the read is unbounded",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "                    if size > MAX_READ_BYTES:\n",
+      "replace": "                    if False:\n",
+      "within": "_read"
+    },
+    {
+      "name": "the consent cookie says no",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "            value=\"yes\",\n",
+      "replace": "            value=\"no\",\n",
+      "within": "_consent_jar"
+    },
+    {
+      "name": "the age gate is read as a page",
+      "file": "src/vam_mcp/hub_resources.py",
+      "find": "    if 'id=\"XF\"' not in text:\n",
+      "replace": "    if False:\n",
+      "within": "_page"
+    },
+    {
+      "name": "a redirect to another resource is read as this one",
+      "file": "src/vam_mcp/hub_resources.py",
+      "find": "    if parts.hostname != HUB_HOST or landed is None:\n",
+      "replace": "    if False:\n",
+      "within": "_page"
+    },
+    {
+      "name": "an empty tab is not said as none",
+      "file": "src/vam_mcp/hub_resources.py",
+      "find": "    if landed == \"\" and tab:\n",
+      "replace": "    if False:\n",
+      "within": "_tab"
+    },
+    {
+      "name": "a page past the last is substituted",
+      "file": "src/vam_mcp/hub_resources.py",
+      "find": "    if on_page != asked:\n",
+      "replace": "    if False:\n",
+      "within": "_tab"
+    },
+    {
+      "name": "a later page's link drops the page",
+      "file": "src/vam_mcp/hub_resources.py",
+      "find": "    url = resource_url(rid) + tab + (f\"?page={asked}\" if asked > 1 else \"\")\n",
+      "replace": "    url = resource_url(rid) + tab\n",
+      "within": "_tab"
+    },
+    {
+      "name": "a search row links nothing",
+      "file": "src/vam_mcp/hub_resources.py",
+      "find": "        \"url\": resource_url(rid) if rid else \"\",\n",
+      "replace": "        \"url\": \"\",\n",
+      "within": "_row"
+    },
+    {
+      "name": "the hub-side sort is dropped",
+      "file": "src/vam_mcp/hub_resources.py",
+      "find": "        ranked.sort(key=_SORT_KEYS[sort], reverse=True)",
+      "replace": "        ranked.reverse()",
+      "within": "_search"
+    },
+    {
+      "name": "a capped sort claims to be complete",
+      "file": "src/vam_mcp/hub_resources.py",
+      "find": "        out[\"complete\"] = len(ranked) >= total\n",
+      "replace": "        out[\"complete\"] = True\n",
+      "within": "_search"
+    },
+    {
+      "name": "a failed search answer is read as results",
+      "file": "src/vam_mcp/hub_resources.py",
+      "find": "        if body.get(\"status\") != \"success\" or not isinstance(pagination, dict):\n",
+      "replace": "        if not isinstance(pagination, dict):\n",
+      "within": "one_page"
+    },
+    {
+      "name": "a 429 is not rate_limited",
+      "file": "src/vam_mcp/hub_resources.py",
+      "find": "    if answer.status == 429:\n",
+      "replace": "    if False:\n",
+      "within": "_fetch"
+    },
+    {
+      "name": "the one-word hint is gone",
+      "file": "src/vam_mcp/hub_resources.py",
+      "find": "    if total == 0 and len(keyword.split()) > 1:\n",
+      "replace": "    if False:\n",
+      "within": "_search"
+    },
+    {
+      "name": "a paid resource's package is not taken from its dependencies",
+      "file": "src/vam_mcp/hub_resources.py",
+      "find": "    packages = [_short(k) for k in deps if k]\n",
+      "replace": "    packages: list[str] = []\n",
+      "within": "_detail"
+    },
+    {
+      "name": "an unknown resource is not not_found",
+      "file": "src/vam_mcp/hub_resources.py",
+      "find": "    if body.get(\"status\") == \"error\":\n",
+      "replace": "    if False:\n",
+      "within": "_detail"
+    },
+    {
+      "name": "the dependency list is not cut",
+      "file": "src/vam_mcp/hub_resources.py",
+      "find": "        \"dependencies\": rows[:MAX_DEPENDENCIES],\n",
+      "replace": "        \"dependencies\": rows,\n",
+      "within": "_detail"
+    },
+    {
+      "name": "spoiler titles are not marked",
+      "file": "src/vam_mcp/hub_resources.py",
+      "find": "    fragment = _SPOILER_BUTTON.sub(",
+      "replace": "    fragment = fragment or _SPOILER_BUTTON.sub(",
+      "within": "to_text"
+    },
+    {
+      "name": "the overview is not cut to maxChars",
+      "file": "src/vam_mcp/hub_resources.py",
+      "find": "    out[\"text\"] = cut_serialised(text, limit)\n",
+      "replace": "    out[\"text\"] = text\n",
+      "within": "_overview"
+    },
+    {
+      "name": "an argument for another mode is ignored",
+      "file": "src/vam_mcp/hub_resources.py",
+      "find": "    if extra:\n",
+      "replace": "    if False:\n",
+      "within": "_check_arguments"
+    },
+    {
+      "name": "the scan cuts Hub text at the prose default",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "HUB_READ_PROSE_MAX_LEN = 48_000\n",
+      "replace": "HUB_READ_PROSE_MAX_LEN = 1024\n",
+      "within": "HUB_READ_PROSE_MAX_LEN"
+    },
+    {
+      "name": "the tool waits on the lease gate",
+      "file": "src/vam_mcp/router.py",
+      "find": "        if name == HUB_RESOURCES_TOOL:\n",
+      "replace": "        if False:\n",
+      "within": "_route_raw"
+    },
+    {
+      "name": "the runtime wires no reader",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "        hub.router.hub_reader = consent_read_opener()\n",
+      "replace": "        hub.router.hub_reader = None\n",
+      "within": "running_hub"
+    },
+    {
+      "name": "the overview counts Python characters, not what is sent",
+      "file": "src/vam_mcp/hub_resources.py",
+      "find": "    out[\"text\"] = cut_serialised(text, limit)\n",
+      "replace": "    out[\"text\"] = text[:limit]\n",
+      "within": "_overview"
+    },
+    {
+      "name": "entries are cut by Python characters",
+      "file": "src/vam_mcp/hub_resources.py",
+      "find": "        left -= text_cost(kept)\n",
+      "replace": "        left -= len(kept)\n",
+      "within": "_tab"
+    },
+    {
+      "name": "a search over the budget is sent whole",
+      "file": "src/vam_mcp/hub_resources.py",
+      "find": "    if not _fits(out):\n        keep = _longest_fitting(out, \"items\")\n        out[\"items\"] = items[:keep]\n        out[\"returned\"] = keep\n",
+      "replace": "    if False:\n        keep = _longest_fitting(out, \"items\")\n        out[\"items\"] = items[:keep]\n        out[\"returned\"] = keep\n",
+      "within": "_search"
+    },
+    {
+      "name": "a detail over the budget is sent whole",
+      "file": "src/vam_mcp/hub_resources.py",
+      "find": "        if _fits(out):\n            break\n",
+      "replace": "        if True:\n            break\n",
+      "within": "_detail"
+    },
+    {
+      "name": "short fields are not capped",
+      "file": "src/vam_mcp/hub_resources.py",
+      "find": "    return cut_serialised(_text(value), cap)\n",
+      "replace": "    return _text(value)\n",
+      "within": "_short"
+    },
+    {
+      "name": "files are not capped",
+      "file": "src/vam_mcp/hub_resources.py",
+      "find": "        \"files\": files[:MAX_FILES],\n",
+      "replace": "        \"files\": files,\n",
+      "within": "_detail"
+    },
+    {
+      "name": "a NaN rating is passed on",
+      "file": "src/vam_mcp/hub_resources.py",
+      "find": "    return round(number, 2) if math.isfinite(number) else 0.0\n",
+      "replace": "    return round(number, 2)\n",
+      "within": "_float"
+    },
+    {
+      "name": "a garbage date fails the whole reply",
+      "file": "src/vam_mcp/hub_resources.py",
+      "find": "    except (OverflowError, OSError, ValueError):\n        return \"\"\n",
+      "replace": "    except KeyError:\n        return \"\"\n",
+      "within": "_date"
+    },
+    {
+      "name": "any API error is not_found",
+      "file": "src/vam_mcp/hub_resources.py",
+      "find": "        if \"not found\" in _text(body.get(\"error\")).lower():\n",
+      "replace": "        if True:\n",
+      "within": "_detail"
+    },
+    {
+      "name": "a spoiler title is unescaped twice",
+      "file": "src/vam_mcp/hub_resources.py",
+      "find": "        lambda m: \"\\n[\" + re.sub(r\"\\s+\", \" \", _TAG.sub(\" \", m.group(1))).strip() + \"]\\n\", fragment\n",
+      "replace": "        lambda m: \"\\n[\" + _flat(m.group(1)) + \"]\\n\", fragment\n",
+      "within": "to_text"
+    },
+    {
+      "name": "a row passes on a raw non-digit id",
+      "file": "src/vam_mcp/hub_resources.py",
+      "find": "        # Never the raw value: agents pass `resource` to install (#315 review, minor 4).\n        \"resource\": rid,\n",
+      "replace": "        # Never the raw value: agents pass `resource` to install (#315 review, minor 4).\n        \"resource\": rid or _text(r.get(\"resource_id\")),\n",
+      "within": "_row"
+    },
+    {
+      "name": "the read has no overall deadline",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "                    if _monotonic() > deadline:\n",
+      "replace": "                    if False:\n",
+      "within": "_read"
+    },
+    {
+      "name": "log lines are costed in Python characters",
+      "file": "src/vam_mcp/vam_logs.py",
+      "find": "    cost = text_cost(scanned.content[\"text\"]) + ITEM_OVERHEAD_CHARS\n",
+      "replace": "    cost = len(scanned.content[\"text\"]) + ITEM_OVERHEAD_CHARS\n",
+      "within": "_item_cost"
+    },
+    {
+      "name": "the budget is measured before the scan",
+      "file": "src/vam_mcp/hub_resources.py",
+      "find": "    return serialised_chars(attach(scan(TOOL, out)))\n",
+      "replace": "    return serialised_chars(out)\n",
+      "within": "sent_chars"
+    },
+    {
+      "name": "the overview is not cut again for the scan's rows",
+      "file": "src/vam_mcp/hub_resources.py",
+      "find": "    while not _fits(out) and out[\"text\"]:\n",
+      "replace": "    while False:\n",
+      "within": "_overview"
+    },
+    {
+      "name": "a log line's scan row is not costed",
+      "file": "src/vam_mcp/vam_logs.py",
+      "find": "        cost += serialised_chars(row) + _ROW_PATH_CHARS\n",
+      "replace": "        cost += 0\n",
+      "within": "_item_cost"
+    },
+    {
+      "name": "the fit leaves no room for the bookkeeping keys",
+      "file": "src/vam_mcp/hub_resources.py",
+      "find": "FIT_BUDGET_CHARS = OUTPUT_BUDGET_CHARS - BOOKKEEPING_RESERVE_CHARS\n",
+      "replace": "FIT_BUDGET_CHARS = OUTPUT_BUDGET_CHARS\n",
+      "within": "FIT_BUDGET_CHARS"
+    },
+    {
+      "name": "a post drops its emoji images",
+      "file": "src/vam_mcp/hub_resources.py",
+      "find": "    fragment = _smilies(_DROP.sub(\"\", fragment))\n",
+      "replace": "    fragment = _DROP.sub(\"\", fragment)\n",
+      "within": "to_text"
+    },
+    {
+      "name": "a smilie keeps nothing of its alt text",
+      "file": "src/vam_mcp/hub_resources.py",
+      "find": "        return found.group(1) if found else \"\"\n",
+      "replace": "        return \"\"\n",
+      "within": "alt"
+    }
+  ]
+}

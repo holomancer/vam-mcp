@@ -1,0 +1,70 @@
+{
+  "why": "AGENTS.md principle 8, narrowed to PowerShell and enforced (user, 2026-08-24). The repo-invariant half of this gate CANNOT FAIL today -- there are zero PowerShell files here -- so the scanner is the only part carrying real weight, and a scanner nobody has broken on purpose is a scanner nobody has tested. Each mutation below is a way the gate could go quietly green while non-ASCII sailed through: the wrong comparison, only the first offender reported, an undecodable file swallowed, the generated-directory exclusion eating everything. NOTE: two anchors here were re-pointed after `ruff format` collapsed the comprehension onto one line -- the harness reported them as ERRORS rather than skipping them, which is exactly why a missing anchor must never be silent.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "tests/test_source_encoding.py",
+    "tests/test_licensing.py"
+  ],
+  "mutations": [
+    {
+      "name": "the ASCII boundary moves (0x7f becomes 0xff, so Latin-1 passes)",
+      "file": "tests/repo_files.py",
+      "find": "            bad = \"\".join(ch for ch in line if ord(ch) > 127)",
+      "replace": "            bad = \"\".join(ch for ch in line if ord(ch) > 255)",
+      "within": "non_ascii_offenders"
+    },
+    {
+      "name": "the check inverts (only ASCII is reported)",
+      "file": "tests/repo_files.py",
+      "find": "            bad = \"\".join(ch for ch in line if ord(ch) > 127)",
+      "replace": "            bad = \"\".join(ch for ch in line if ord(ch) <= 127)",
+      "within": "non_ascii_offenders"
+    },
+    {
+      "name": "only the FIRST offending character on a line is reported",
+      "file": "tests/repo_files.py",
+      "find": "            bad = \"\".join(ch for ch in line if ord(ch) > 127)",
+      "replace": "            bad = \"\".join([ch for ch in line if ord(ch) > 127][:1])",
+      "within": "non_ascii_offenders"
+    },
+    {
+      "name": "line numbers start at 0, so every report points one line off",
+      "file": "tests/repo_files.py",
+      "find": "        for number, line in enumerate(text.splitlines(), start=1):",
+      "replace": "        for number, line in enumerate(text.splitlines(), start=0):",
+      "within": "non_ascii_offenders"
+    },
+    {
+      "name": "an undecodable (ANSI-saved) file is skipped instead of reported",
+      "file": "tests/repo_files.py",
+      "find": "        except UnicodeDecodeError:\n            offenders.append(NonAscii(path, 0, \"file is not valid UTF-8 (saved as ANSI?)\"))\n            continue",
+      "replace": "        except UnicodeDecodeError:\n            continue",
+      "within": "non_ascii_offenders"
+    },
+    {
+      "name": "the generated-directory exclusion swallows every file",
+      "file": "tests/repo_files.py",
+      "find": "        p for p in base.rglob(pattern) if not GENERATED_DIRS.intersection(p.relative_to(base).parts)",
+      "replace": "        p for p in base.rglob(pattern) if GENERATED_DIRS.intersection(p.relative_to(base).parts)",
+      "within": "authored_sources"
+    },
+    {
+      "name": "the exclusion stops matching on path SEGMENTS (objects/ and binding/ get eaten)",
+      "file": "tests/repo_files.py",
+      "find": "        p for p in base.rglob(pattern) if not GENERATED_DIRS.intersection(p.relative_to(base).parts)",
+      "replace": "        p\n        for p in base.rglob(pattern)\n        if not any(d in p.as_posix() for d in GENERATED_DIRS)",
+      "within": "authored_sources"
+    },
+    {
+      "name": "multi-pattern search returns only the first pattern's hits",
+      "file": "tests/repo_files.py",
+      "find": "    for pattern in patterns:\n        found.update(authored_sources(base, pattern))",
+      "replace": "    for pattern in patterns[:1]:\n        found.update(authored_sources(base, pattern))",
+      "within": "sources_matching"
+    }
+  ]
+}

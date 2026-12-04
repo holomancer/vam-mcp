@@ -1,0 +1,155 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "item": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam",
+            "kind": "clothing"
+          },
+          "op": "wear_item",
+          "reply": {
+            "content": {
+              "activatedVia": "boolParam",
+              "activeWithoutMaterials": "false",
+              "atom": "Person",
+              "attempts": "1",
+              "catalogAndItemAgree": "true",
+              "catalogKnowsParam": "true",
+              "complete": "true",
+              "droppedAfterApply": "false",
+              "entriesBeforeRecovery": "4",
+              "entryCount": "4",
+              "failures": [],
+              "heldForSec": "4.3166666",
+              "item": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam",
+              "itemActive": "true",
+              "itemObjectActive": "true",
+              "itemReady": "false",
+              "kind": "clothing",
+              "loadPath": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam",
+              "loadedBy": "subStorables",
+              "notInPackage": "false",
+              "nowEnabled": "true",
+              "package": "Probe.Pack.1",
+              "paramKey": "clothing:Probe:Probe",
+              "recolourTargets": [
+                "Probe:ProbeHairMaterial",
+                "Probe:ProbeMaterialProbe"
+              ],
+              "recolourWith": "vam_core_set_param on a recolourTargets entry, param 'Diffuse Color', value '#RRGGBB'. Other params on the same storable: 'Specular Color', 'Subsurface Color', plus float knobs (Gloss, Alpha Adjust); Diffuse alone can look flat next to the original.",
+              "recoveryAttempted": "false",
+              "registered": "true",
+              "requestedWorn": "true",
+              "resolvedPackage": "Probe.Pack.1",
+              "resolvedUid": "Probe:Probe",
+              "retriedAfterDrop": "false",
+              "retryable": "false",
+              "reverified": "true",
+              "rounds": "1",
+              "status": "worn",
+              "subStorables": [
+                "Probe:ProbeHairMaterial",
+                "Probe:ProbeMaterialProbe"
+              ],
+              "usedVpb": "false",
+              "userDisabled": "false",
+              "verifiedBy": "catalog",
+              "waitedForMeshSec": "0",
+              "waitedSec": "0.03333333",
+              "wasEnabled": "true",
+              "worn": "true",
+              "wornMeans": "the item is on the body; check 'complete'/'failures' for anything else that went wrong, and note CLOTH MAY STILL BE SETTLING -- use the screenshot 'settle' argument before judging a render."
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.activatedVia",
+            "content.activeWithoutMaterials",
+            "content.atom",
+            "content.attempts",
+            "content.catalogAndItemAgree",
+            "content.catalogKnowsParam",
+            "content.complete",
+            "content.droppedAfterApply",
+            "content.entriesBeforeRecovery",
+            "content.entryCount",
+            "content.failures",
+            "content.heldForSec",
+            "content.item",
+            "content.itemActive",
+            "content.itemObjectActive",
+            "content.itemReady",
+            "content.kind",
+            "content.loadPath",
+            "content.loadedBy",
+            "content.notInPackage",
+            "content.nowEnabled",
+            "content.package",
+            "content.paramKey",
+            "content.recolourTargets",
+            "content.recolourWith",
+            "content.recoveryAttempted",
+            "content.registered",
+            "content.requestedWorn",
+            "content.resolvedPackage",
+            "content.resolvedUid",
+            "content.retriedAfterDrop",
+            "content.retryable",
+            "content.reverified",
+            "content.rounds",
+            "content.status",
+            "content.subStorables",
+            "content.usedVpb",
+            "content.userDisabled",
+            "content.verifiedBy",
+            "content.waitedForMeshSec",
+            "content.waitedSec",
+            "content.wasEnabled",
+            "content.worn",
+            "content.wornMeans",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "kind": "both"
+          },
+          "op": "remove_all_worn",
+          "reply": {
+            "content": {
+              "atom": "Person",
+              "kind": "both",
+              "removeMeans": "VaM's own RemoveAllRealClothing/RemoveAllHair ran and the worn set was RE-READ afterwards. Anything under 'stillWorn' is LOCKED, or (by default) not a 'real' clothing item -- pass includeNonReal:true to strip those too.",
+              "removed": "1",
+              "stillWorn": [],
+              "wornAfter": "0",
+              "wornBefore": "1"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.atom",
+            "content.kind",
+            "content.removeMeans",
+            "content.removed",
+            "content.stillWorn",
+            "content.wornAfter",
+            "content.wornBefore",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "remove_all"
+    }
+  ]
+}

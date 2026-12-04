@@ -1,0 +1,27 @@
+{
+  "kind": "tool",
+  "name": "vam_core_ui_set",
+  "probes": [
+    {
+      "arguments": {
+        "label": "Probe Slider",
+        "ref": "ui_13",
+        "value": 0.25
+      },
+      "frames": [
+        {
+          "arguments": {
+            "blockAudioOutput": true,
+            "label": "Probe Slider",
+            "mode": "set",
+            "ref": "ui_13",
+            "value": 0.25
+          },
+          "op": "ui"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

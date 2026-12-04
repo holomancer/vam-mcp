@@ -1,0 +1,269 @@
+{
+ "cases": {
+  "bad:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_set_atom_state",
+      {
+       "atom": 12345,
+       "on": false
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_set_atom_state",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_set_atom_state: atom: 12345 is not of type 'string'",
+     "tool": "vam_core_set_atom_state",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_set_atom_state: atom: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:hidden": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_set_atom_state",
+      {
+       "atom": "Button",
+       "hidden": "not-a-boolean",
+       "on": false
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_set_atom_state",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_set_atom_state: hidden: 'not-a-boolean' is not of type 'boolean'",
+     "tool": "vam_core_set_atom_state",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_set_atom_state: hidden: 'not-a-boolean' is not of type 'boolean'",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_set_atom_state",
+      {
+       "atom": "Button",
+       "on": false
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_set_atom_state",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_set_atom_state: VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_set_atom_state: VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_set_atom_state",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_set_atom_state: VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_set_atom_state",
+      {
+       "on": false
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_set_atom_state",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_set_atom_state: (arguments): 'atom' is a required property",
+     "tool": "vam_core_set_atom_state",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_set_atom_state: (arguments): 'atom' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Button",
+      "atom_state"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_set_atom_state",
+      {
+       "atom": "Button",
+       "on": false
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_set_atom_state",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Button",
+      "on": false
+     },
+     "op": "set_atom_state"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "atom": "Button",
+      "hidden": "false",
+      "on": "false"
+     },
+     "tool": "vam_core_set_atom_state"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Button",
+      "atom_state"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_set_atom_state",
+      {
+       "atom": "Button",
+       "on": false
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_set_atom_state",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_set_atom_state: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_set_atom_state",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Button",
+      "on": false
+     },
+     "op": "set_atom_state"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_set_atom_state: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    10.0
+   ]
+  }
+ },
+ "tool": "vam_core_set_atom_state"
+}

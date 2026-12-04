@@ -1,0 +1,241 @@
+{
+ "cases": {
+  "bad:force": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_undo",
+      {
+       "force": "not-a-boolean",
+       "mode": "list"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_undo",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_undo: force: 'not-a-boolean' is not of type 'boolean'",
+     "tool": "vam_core_undo",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_undo: force: 'not-a-boolean' is not of type 'boolean'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_undo",
+      {
+       "mode": 12345
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_undo",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_undo: mode: 12345 is not of type 'string'",
+     "tool": "vam_core_undo",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_undo: mode: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:mode=discard": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_undo",
+      {
+       "mode": "discard"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_undo",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": {
+      "depth": 0
+     },
+     "message": "vam_core_undo: nothing to undo for this session. Recorded: vam_core_set_param and a vam_core_set_transform that moves. A hub restart empties the stack; a change from an earlier scene or a removed atom is dropped when an undo reaches it; mode discard drops one",
+     "tool": "vam_core_undo",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_undo: nothing to undo for this session. Recorded: vam_core_set_param and a vam_core_set_transform that moves. A hub restart empties the s",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:mode=revert": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_undo",
+      {
+       "mode": "revert"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_undo",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": {
+      "depth": 0
+     },
+     "message": "vam_core_undo: nothing to undo for this session. Recorded: vam_core_set_param and a vam_core_set_transform that moves. A hub restart empties the stack; a change from an earlier scene or a removed atom is dropped when an undo reaches it; mode discard drops one",
+     "tool": "vam_core_undo",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_undo: nothing to undo for this session. Recorded: vam_core_set_param and a vam_core_set_transform that moves. A hub restart empties the s",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_undo",
+      {
+       "mode": "list"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_undo",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "depth": 0,
+      "entries": []
+     },
+     "tool": "vam_core_undo"
+    }
+   ],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_undo",
+      {
+       "mode": "list"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_undo",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "depth": 0,
+      "entries": []
+     },
+     "tool": "vam_core_undo"
+    }
+   ],
+   "timeouts": []
+  },
+  "refused": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_undo",
+      {
+       "mode": "list"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_undo",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "depth": 0,
+      "entries": []
+     },
+     "tool": "vam_core_undo"
+    }
+   ],
+   "timeouts": []
+  }
+ },
+ "tool": "vam_core_undo"
+}

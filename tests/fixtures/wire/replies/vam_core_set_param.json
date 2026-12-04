@@ -1,0 +1,36 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "param": "level",
+            "storable": "Probe",
+            "undoRecord": true,
+            "value": 0.75
+          },
+          "op": "set_param",
+          "reply": {
+            "content": {
+              "before": "0.5",
+              "undoAtomEpoch": "1.0",
+              "undoSceneEpoch": "3789f809e035.0",
+              "value": "0.75"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.before",
+            "content.undoAtomEpoch",
+            "content.undoSceneEpoch",
+            "content.value",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

@@ -1,0 +1,503 @@
+{
+ "cases": {
+  "bad:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_mesh_delta",
+      {
+       "atom": 12345,
+       "nearBodyPart": "hip",
+       "phase": "before",
+       "radius": 0.5
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_mesh_delta",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_mesh_delta: atom: 12345 is not of type 'string'",
+     "tool": "vam_core_mesh_delta",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_mesh_delta: atom: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:radius": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_mesh_delta",
+      {
+       "atom": "Person",
+       "nearBodyPart": "hip",
+       "phase": "before",
+       "radius": "not-a-number"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_mesh_delta",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_mesh_delta: radius: 'not-a-number' is not of type 'number'",
+     "tool": "vam_core_mesh_delta",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_mesh_delta: radius: 'not-a-number' is not of type 'number'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:vertices": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_mesh_delta",
+      {
+       "atom": "Person",
+       "nearBodyPart": "hip",
+       "phase": "before",
+       "radius": 0.5,
+       "vertices": "not-a-array"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_mesh_delta",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_mesh_delta: vertices: 'not-a-array' is not of type 'array'",
+     "tool": "vam_core_mesh_delta",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_mesh_delta: vertices: 'not-a-array' is not of type 'array'",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_mesh_delta",
+      {
+       "atom": "Person",
+       "nearBodyPart": "hip",
+       "phase": "before",
+       "radius": 0.5
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_mesh_delta",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "nearBodyPart": "hip",
+      "phase": "before",
+      "radius": 0.5
+     },
+     "op": "mesh_delta"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "count": "3",
+      "frame": "hip",
+      "stored": "true"
+     },
+     "tool": "vam_core_mesh_delta"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "missing:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_mesh_delta",
+      {
+       "nearBodyPart": "hip",
+       "phase": "before",
+       "radius": 0.5
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_mesh_delta",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_mesh_delta: (arguments): 'atom' is a required property",
+     "tool": "vam_core_mesh_delta",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_mesh_delta: (arguments): 'atom' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:phase": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_mesh_delta",
+      {
+       "atom": "Person",
+       "nearBodyPart": "hip",
+       "radius": 0.5
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_mesh_delta",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_mesh_delta: (arguments): 'phase' is a required property",
+     "tool": "vam_core_mesh_delta",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_mesh_delta: (arguments): 'phase' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:after": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_mesh_delta",
+      {
+       "atom": "Person",
+       "nearBodyPart": "hip",
+       "phase": "after",
+       "radius": 0.5
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_mesh_delta",
+     "after"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_mesh_delta: no 'before' snapshot for 'Person' -- take one first; an after-state alone says nothing about what moved.",
+     "tool": "vam_core_mesh_delta",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "nearBodyPart": "hip",
+      "phase": "after",
+      "radius": 0.5
+     },
+     "op": "mesh_delta"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_mesh_delta: no 'before' snapshot for 'Person' -- take one first; an after-state alone says nothing about what moved.",
+   "results": [],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_mesh_delta",
+      {
+       "atom": "Person",
+       "nearBodyPart": "hip",
+       "phase": "before",
+       "radius": 0.5
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_mesh_delta",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "nearBodyPart": "hip",
+      "phase": "before",
+      "radius": 0.5
+     },
+     "op": "mesh_delta"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "count": "3",
+      "frame": "hip",
+      "stored": "true"
+     },
+     "tool": "vam_core_mesh_delta"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_mesh_delta",
+      {
+       "atom": "Person",
+       "nearBodyPart": "hip",
+       "phase": "before",
+       "radius": 0.5
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_mesh_delta",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_mesh_delta: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_mesh_delta",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "nearBodyPart": "hip",
+      "phase": "before",
+      "radius": 0.5
+     },
+     "op": "mesh_delta"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_mesh_delta: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "steps:before-after": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    },
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_mesh_delta",
+      {
+       "atom": "Person",
+       "nearBodyPart": "hip",
+       "phase": "before",
+       "radius": 0.5
+      }
+     ],
+     [
+      "vam_core_mesh_delta",
+      {
+       "atom": "Person",
+       "nearBodyPart": "hip",
+       "phase": "after",
+       "radius": 0.5
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "nearBodyPart": "hip",
+      "phase": "before",
+      "radius": 0.5
+     },
+     "op": "mesh_delta"
+    },
+    {
+     "arguments": {
+      "atom": "Person",
+      "nearBodyPart": "hip",
+      "phase": "after",
+      "radius": 0.5
+     },
+     "op": "mesh_delta"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "count": "3",
+      "frame": "hip",
+      "stored": "true"
+     },
+     "tool": "vam_core_mesh_delta"
+    },
+    {
+     "result": {},
+     "tool": "vam_core_mesh_delta"
+    }
+   ],
+   "timeouts": [
+    30.0,
+    30.0
+   ]
+  }
+ },
+ "tool": "vam_core_mesh_delta"
+}

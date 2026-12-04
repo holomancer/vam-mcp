@@ -1,0 +1,370 @@
+{
+ "cases": {
+  "bad:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_mcp_update",
+      {
+       "mode": 12345
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_mcp_update",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_mcp_update: mode: 12345 is not of type 'string'",
+     "tool": "vam_mcp_update",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_mcp_update: mode: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:parts": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_mcp_update",
+      {
+       "mode": "check",
+       "parts": 12345
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_mcp_update",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_mcp_update: parts: 12345 is not of type 'string'",
+     "tool": "vam_mcp_update",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_mcp_update: parts: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:mode=apply": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_mcp_update",
+      {
+       "mode": "apply"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_mcp_update",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_mcp_update: apply needs 'version', the release to install as check reported it, so your client's prompt shows what is installed",
+     "tool": "vam_mcp_update",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_mcp_update: apply needs 'version', the release to install as check reported it, so your client's prompt shows what is installed",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:mode=rollback": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_mcp_update",
+      {
+       "mode": "rollback"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_mcp_update",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_mcp_update: this hub was started without an update route",
+     "tool": "vam_mcp_update",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_mcp_update: this hub was started without an update route",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:parts=both": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_mcp_update",
+      {
+       "mode": "check",
+       "parts": "both"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_mcp_update",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_mcp_update: this hub was started without an update route",
+     "tool": "vam_mcp_update",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_mcp_update: this hub was started without an update route",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:parts=hub": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_mcp_update",
+      {
+       "mode": "check",
+       "parts": "hub"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_mcp_update",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_mcp_update: this hub was started without an update route",
+     "tool": "vam_mcp_update",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_mcp_update: this hub was started without an update route",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:parts=plugin": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_mcp_update",
+      {
+       "mode": "check",
+       "parts": "plugin"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_mcp_update",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_mcp_update: this hub was started without an update route",
+     "tool": "vam_mcp_update",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_mcp_update: this hub was started without an update route",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_mcp_update",
+      {
+       "mode": "check"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_mcp_update",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_mcp_update: this hub was started without an update route",
+     "tool": "vam_mcp_update",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_mcp_update: this hub was started without an update route",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_mcp_update",
+      {}
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_mcp_update",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_mcp_update: (arguments): 'mode' is a required property",
+     "tool": "vam_mcp_update",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_mcp_update: (arguments): 'mode' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_mcp_update",
+      {
+       "mode": "check"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_mcp_update",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_mcp_update: this hub was started without an update route",
+     "tool": "vam_mcp_update",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_mcp_update: this hub was started without an update route",
+   "results": [],
+   "timeouts": []
+  },
+  "refused": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_mcp_update",
+      {
+       "mode": "check"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_mcp_update",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_mcp_update: this hub was started without an update route",
+     "tool": "vam_mcp_update",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_mcp_update: this hub was started without an update route",
+   "results": [],
+   "timeouts": []
+  }
+ },
+ "tool": "vam_mcp_update"
+}

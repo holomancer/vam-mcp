@@ -1,0 +1,76 @@
+{
+  "why": "P6-08 (2026-10-08): docs/TOOLS.md is read by sessions whose MCP server is NOT connected, so they cannot cross-check it -- a wrong catalogue would simply be believed. Its 'live evidence' column is derived rather than claimed, and every way that derivation could over-credit a tool (a listing counted as a run, a substring match, a generic wire word matched in prose) is a mutation here. So is a --check that cannot fail.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "tests/test_tool_catalogue.py"
+  ],
+  "mutations": [
+    {
+      "name": "tool-name LISTINGS are not cut out, so a tools/list dump credits every tool in it",
+      "file": "scripts/tool_catalogue.py",
+      "find": "        text = _LISTING_ARRAY.sub(\"[]\", raw)",
+      "replace": "        text = raw",
+      "within": "evidence_index"
+    },
+    {
+      "name": "the whole-surface backstop is gone",
+      "file": "scripts/tool_catalogue.py",
+      "find": "        if names and len(hits) >= listing_fraction * len(names):",
+      "replace": "        if False:",
+      "within": "evidence_index"
+    },
+    {
+      "name": "matching is by substring, so _commit credits the preview",
+      "file": "scripts/tool_catalogue.py",
+      "find": "    return re.compile(rf\"(?<![\\w]){re.escape(term)}(?![\\w])\")",
+      "replace": "    return re.compile(re.escape(term))",
+      "within": "_word"
+    },
+    {
+      "name": "a generic wire word ('get') is matched in prose",
+      "file": "scripts/tool_catalogue.py",
+      "find": "        if n in terms and \"_\" in wire:",
+      "replace": "        if n in terms:",
+      "within": "evidence_index"
+    },
+    {
+      "name": "wire-op names are not credited at all",
+      "file": "scripts/tool_catalogue.py",
+      "find": "    index = evidence_index(texts, [d.name for d in defs] + sorted(members), aliases=wires)",
+      "replace": "    index = evidence_index(texts, [d.name for d in defs] + sorted(members))",
+      "within": "build_rows"
+    },
+    {
+      "name": "a slow read is reported as a plain read",
+      "file": "scripts/tool_catalogue.py",
+      "find": "        elif spec.slow_read:",
+      "replace": "        elif False:",
+      "within": "effect_of"
+    },
+    {
+      "name": "the commit half is reported as the preview",
+      "file": "scripts/tool_catalogue.py",
+      "find": "            \"irreversible: COMMIT (needs the token from the preview)\",",
+      "replace": "            \"irreversible: PREVIEW (returns a token)\",",
+      "within": "effect_of"
+    },
+    {
+      "name": "a pipe in a description breaks the table",
+      "file": "scripts/tool_catalogue.py",
+      "find": "    return sentence.replace(\"|\", \"\\\\|\")",
+      "replace": "    return sentence",
+      "within": "first_sentence"
+    },
+    {
+      "name": "--check passes a stale file",
+      "file": "scripts/tool_catalogue.py",
+      "find": "        if current != text:\n            print(f\"{OUTPUT.relative_to(ROOT)} is stale: run python scripts/tool_catalogue.py\")\n            return 1\n",
+      "replace": "        if current != text:\n            print(f\"{OUTPUT.relative_to(ROOT)} is stale: run python scripts/tool_catalogue.py\")\n            return 0\n",
+      "within": "main"
+    }
+  ]
+}

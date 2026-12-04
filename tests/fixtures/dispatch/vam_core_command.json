@@ -1,0 +1,699 @@
+{
+ "cases": {
+  "bad:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_command",
+      {
+       "atom": 12345,
+       "command": "select",
+       "controller": "hipControl"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_command",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_command: atom: 12345 is not of type 'string'",
+     "tool": "vam_core_command",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_command: atom: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:frames": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_command",
+      {
+       "atom": "Person",
+       "command": "select",
+       "controller": "hipControl",
+       "frames": "not-a-integer"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_command",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_command: frames: 'not-a-integer' is not of type 'integer'",
+     "tool": "vam_core_command",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_command: frames: 'not-a-integer' is not of type 'integer'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:on": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_command",
+      {
+       "atom": "Person",
+       "command": "select",
+       "controller": "hipControl",
+       "on": "not-a-boolean"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_command",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_command: on: 'not-a-boolean' is not of type 'boolean'",
+     "tool": "vam_core_command",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_command: on: 'not-a-boolean' is not of type 'boolean'",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:command=clear_selection": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "scene",
+      "command"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_command",
+      {
+       "atom": "Person",
+       "command": "clear_selection",
+       "controller": "hipControl"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_command",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "command": "clear_selection",
+      "controller": "hipControl"
+     },
+     "op": "command"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_command"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "enum:command=exit_isolate_edit": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "scene",
+      "command"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_command",
+      {
+       "atom": "Person",
+       "command": "exit_isolate_edit",
+       "controller": "hipControl"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_command",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "command": "exit_isolate_edit",
+      "controller": "hipControl"
+     },
+     "op": "command"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_command"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "enum:command=rename_atom": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "scene",
+      "command"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_command",
+      {
+       "atom": "Person",
+       "command": "rename_atom",
+       "controller": "hipControl"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_command",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "command": "rename_atom",
+      "controller": "hipControl"
+     },
+     "op": "command"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_command"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "enum:command=reset_physics": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "scene",
+      "command"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_command",
+      {
+       "atom": "Person",
+       "command": "reset_physics",
+       "controller": "hipControl"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_command",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "command": "reset_physics",
+      "controller": "hipControl"
+     },
+     "op": "command"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_command"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "enum:command=select_target": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "scene",
+      "command"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_command",
+      {
+       "atom": "Person",
+       "command": "select_target",
+       "controller": "hipControl"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_command",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "command": "select_target",
+      "controller": "hipControl"
+     },
+     "op": "command"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_command"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "enum:command=set_parent": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "scene",
+      "command"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_command",
+      {
+       "atom": "Person",
+       "command": "set_parent",
+       "controller": "hipControl"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_command",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "command": "set_parent",
+      "controller": "hipControl"
+     },
+     "op": "command"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_command"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "enum:command=show_hidden_atoms": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "scene",
+      "command"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_command",
+      {
+       "atom": "Person",
+       "command": "show_hidden_atoms",
+       "controller": "hipControl"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_command",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "command": "show_hidden_atoms",
+      "controller": "hipControl"
+     },
+     "op": "command"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_command"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_command",
+      {
+       "atom": "Person",
+       "command": "select",
+       "controller": "hipControl"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_command",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_command: VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_command: VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_command",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_command: VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:command": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_command",
+      {
+       "atom": "Person",
+       "controller": "hipControl"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_command",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_command: (arguments): 'command' is a required property",
+     "tool": "vam_core_command",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_command: (arguments): 'command' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "scene",
+      "command"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_command",
+      {
+       "atom": "Person",
+       "command": "select",
+       "controller": "hipControl"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_command",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "command": "select",
+      "controller": "hipControl"
+     },
+     "op": "command"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "selection": {
+       "atom": "Person",
+       "controller": "hipControl"
+      }
+     },
+     "tool": "vam_core_command"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "scene",
+      "command"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_command",
+      {
+       "atom": "Person",
+       "command": "select",
+       "controller": "hipControl"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_command",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_command: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_command",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "command": "select",
+      "controller": "hipControl"
+     },
+     "op": "command"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_command: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    10.0
+   ]
+  }
+ },
+ "tool": "vam_core_command"
+}

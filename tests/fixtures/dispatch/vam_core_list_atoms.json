@@ -1,0 +1,317 @@
+{
+ "cases": {
+  "bad:keyword": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_list_atoms",
+      {
+       "keyword": 12345
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_list_atoms",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_list_atoms: keyword: 12345 is not of type 'string'",
+     "tool": "vam_core_list_atoms",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_list_atoms: keyword: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:limit": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_list_atoms",
+      {
+       "limit": "not-a-integer"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_list_atoms",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_list_atoms: limit: 'not-a-integer' is not of type 'integer'",
+     "tool": "vam_core_list_atoms",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_list_atoms: limit: 'not-a-integer' is not of type 'integer'",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_list_atoms",
+      {}
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_list_atoms",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "limit": 100,
+      "offset": 0
+     },
+     "op": "list_atoms"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "has_more": false,
+      "items": [
+       {
+        "hidden": "false",
+        "id": "Button",
+        "on": "true",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": 0.0
+        },
+        "type": "UIButton"
+       },
+       {
+        "hidden": "false",
+        "id": "Her",
+        "on": "true",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": 0.0
+        },
+        "type": "Person"
+       },
+       {
+        "hidden": "false",
+        "id": "Man",
+        "on": "true",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": 0.0
+        },
+        "type": "Person"
+       },
+       {
+        "hidden": "false",
+        "id": "Person",
+        "on": "true",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": 0.0
+        },
+        "type": "Person"
+       }
+      ],
+      "limit": 100,
+      "offset": 0,
+      "total": 4
+     },
+     "tool": "vam_core_list_atoms"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_list_atoms",
+      {}
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_list_atoms",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "limit": 100,
+      "offset": 0
+     },
+     "op": "list_atoms"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "has_more": false,
+      "items": [
+       {
+        "hidden": "false",
+        "id": "Button",
+        "on": "true",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": 0.0
+        },
+        "type": "UIButton"
+       },
+       {
+        "hidden": "false",
+        "id": "Her",
+        "on": "true",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": 0.0
+        },
+        "type": "Person"
+       },
+       {
+        "hidden": "false",
+        "id": "Man",
+        "on": "true",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": 0.0
+        },
+        "type": "Person"
+       },
+       {
+        "hidden": "false",
+        "id": "Person",
+        "on": "true",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": 0.0
+        },
+        "type": "Person"
+       }
+      ],
+      "limit": 100,
+      "offset": 0,
+      "total": 4
+     },
+     "tool": "vam_core_list_atoms"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_list_atoms",
+      {}
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_list_atoms",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_list_atoms: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_list_atoms",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "limit": 100,
+      "offset": 0
+     },
+     "op": "list_atoms"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_list_atoms: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    5.0
+   ]
+  }
+ },
+ "tool": "vam_core_list_atoms"
+}

@@ -1,0 +1,127 @@
+{
+  "why": "Refusal audit phase 3 (D-053, #25): VaM's file dialog confirms anywhere in the install; outside Saves the file must be named as `target` (shown in the client prompt); a save stays in Saves or Custom; outside the install is refused; a package's file is a read.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/VamMcp.Bridge.Tests.csproj",
+    "-v",
+    "q",
+    "--nologo",
+    "--filter",
+    "FullyQualifiedName~UiFile"
+  ],
+  "mutations": [
+    {
+      "name": "Saves needs a target too",
+      "file": "bepinex/UiFileOps.cs",
+      "find": "            if (!hubOwned && ResolveUnderSaves(path) != null) return null;\n",
+      "replace": "",
+      "within": "UiFileScopeError"
+    },
+    {
+      "name": "a package file needs a target",
+      "file": "bepinex/UiFileOps.cs",
+      "find": "            if (!writes && IsPackageAddress(path, directory)) return null;\n",
+      "replace": "",
+      "within": "UiFileScopeError"
+    },
+    {
+      "name": "outside the install is fine",
+      "file": "bepinex/UiFileOps.cs",
+      "find": "            if (full == null || (writes && !UnderCustom(full)))\n",
+      "replace": "            if (writes && full != null && !UnderCustom(full))\n",
+      "within": "UiFileScopeError"
+    },
+    {
+      "name": "a save may land anywhere in the install",
+      "file": "bepinex/UiFileOps.cs",
+      "find": "            if (full == null || (writes && !UnderCustom(full)))\n",
+      "replace": "            if (full == null)\n",
+      "within": "UiFileScopeError"
+    },
+    {
+      "name": "no file needs a target",
+      "file": "bepinex/UiFileOps.cs",
+      "find": "            if (directory) return null;\n",
+      "replace": "            return null;\n",
+      "within": "UiFileScopeError"
+    },
+    {
+      "name": "any target will do",
+      "file": "bepinex/UiFileOps.cs",
+      "find": "            if (named != null && string.Equals(named, full, StringComparison.OrdinalIgnoreCase))\n",
+      "replace": "            if (named != null)\n",
+      "within": "UiFileScopeError"
+    },
+    {
+      "name": "the target is matched by case",
+      "file": "bepinex/UiFileOps.cs",
+      "find": "            if (named != null && string.Equals(named, full, StringComparison.OrdinalIgnoreCase))\n",
+      "replace": "            if (named != null && string.Equals(named, full, StringComparison.Ordinal))\n",
+      "within": "UiFileScopeError"
+    },
+    {
+      "name": "Custom is not Custom",
+      "file": "bepinex/UiFileOps.cs",
+      "find": "            return full.StartsWith(custom + System.IO.Path.DirectorySeparatorChar,\n",
+      "replace": "            return false && full.StartsWith(custom + System.IO.Path.DirectorySeparatorChar,\n",
+      "within": "UnderCustom"
+    },
+    {
+      "name": "a confirming pick is not scoped",
+      "file": "bepinex/UiFileOps.cs",
+      "find": "                if (pickErr != null) return pickErr;\n",
+      "replace": "",
+      "within": "UiFilePick"
+    },
+    {
+      "name": "the selection's directory is not scoped",
+      "file": "bepinex/UiFileOps.cs",
+      "find": "                selErr = UiFileScopeError(args, \"CurrentPath\", \"currentPath\", current, false, true);\n",
+      "replace": "                selErr = null;\n",
+      "within": "UiFileSelect"
+    },
+    {
+      "name": "the hub's folder is inside Saves",
+      "file": "bepinex/UiFileOps.cs",
+      "find": "            bool hubOwned = full != null && InHubFolder(full);\n",
+      "replace": "            bool hubOwned = false;\n",
+      "within": "UiFileScopeError"
+    },
+    {
+      "name": "a trailing dot hides the hub's folder",
+      "file": "bepinex/UiFileOps.cs",
+      "find": "            return first.TrimEnd('.', ' ').Equals(\"vam_mcp\", StringComparison.OrdinalIgnoreCase);\n",
+      "replace": "            return first.Equals(\"vam_mcp\", StringComparison.OrdinalIgnoreCase);\n",
+      "within": "InHubFolder"
+    },
+    {
+      "name": "a target may climb",
+      "file": "bepinex/UiFileOps.cs",
+      "find": "            string named = target.Length > 0 && !climbs ? ResolveUnderVamRoot(target) : null;\n",
+      "replace": "            string named = target.Length > 0 ? ResolveUnderVamRoot(target) : null;\n",
+      "within": "UiFileScopeError"
+    },
+    {
+      "name": "Custom is a prefix",
+      "file": "bepinex/UiFileOps.cs",
+      "find": "            return full.StartsWith(custom + System.IO.Path.DirectorySeparatorChar,\n",
+      "replace": "            return full.StartsWith(custom,\n",
+      "within": "UnderCustom"
+    },
+    {
+      "name": "a read is confined like a write",
+      "file": "bepinex/UiFileOps.cs",
+      "find": "            if (full == null || (writes && !UnderCustom(full)))\n",
+      "replace": "            if (full == null || !UnderCustom(full) && !(ResolveUnderSaves(path) != null))\n",
+      "within": "UiFileScopeError"
+    },
+    {
+      "name": "the typed directory is not checked",
+      "file": "bepinex/UiFileOps.cs",
+      "find": "                    typedErr = UiFileScopeError(args, \"CurrentPath\", \"currentPath\", current, true,\n                        true);\n",
+      "replace": "                    typedErr = null;\n",
+      "within": "UiFileSelect"
+    }
+  ]
+}

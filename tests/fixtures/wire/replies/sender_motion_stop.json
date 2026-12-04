@@ -1,0 +1,29 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "mode": "stop",
+            "reason": "lease-released"
+          },
+          "op": "motion",
+          "reply": {
+            "content": {
+              "noDriver": "true",
+              "running": "false"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.noDriver",
+            "content.running",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "lease released"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "kind": "tool",
+  "name": "vam_core_overwrite_look",
+  "probes": [
+    {
+      "arguments": {
+        "atom": "Person",
+        "name": "probe"
+      },
+      "frames": [
+        {
+          "arguments": {},
+          "op": "list_atoms"
+        },
+        {
+          "arguments": {},
+          "op": "list_atoms"
+        },
+        {
+          "arguments": {
+            "atom": "Person",
+            "name": "probe"
+          },
+          "op": "overwrite_look"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

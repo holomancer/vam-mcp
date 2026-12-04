@@ -1,0 +1,1013 @@
+{
+ "cases": {
+  "bad:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_apply_preset",
+      {
+       "atom": 12345,
+       "kind": "appearance",
+       "path": "Probe.Pack.1:/Custom/Atom/Person/Appearance/Preset_Probe.vap"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_apply_preset",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_apply_preset: atom: 12345 is not of type 'string'",
+     "tool": "vam_core_apply_preset",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_apply_preset: atom: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:merge": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_apply_preset",
+      {
+       "atom": "Person",
+       "kind": "appearance",
+       "merge": "not-a-boolean",
+       "path": "Probe.Pack.1:/Custom/Atom/Person/Appearance/Preset_Probe.vap"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_apply_preset",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_apply_preset: merge: 'not-a-boolean' is not of type 'boolean'",
+     "tool": "vam_core_apply_preset",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_apply_preset: merge: 'not-a-boolean' is not of type 'boolean'",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:kind=animation": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Person",
+      "apply_preset"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_apply_preset",
+      {
+       "atom": "Person",
+       "kind": "animation",
+       "path": "Probe.Pack.1:/Custom/Atom/Person/Appearance/Preset_Probe.vap"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_apply_preset",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "kind": "animation",
+      "path": "Probe.Pack.1:/Custom/Atom/Person/Appearance/Preset_Probe.vap"
+     },
+     "op": "apply_preset"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_apply_preset"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "enum:kind=breastphysics": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Person",
+      "apply_preset"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_apply_preset",
+      {
+       "atom": "Person",
+       "kind": "breastphysics",
+       "path": "Probe.Pack.1:/Custom/Atom/Person/Appearance/Preset_Probe.vap"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_apply_preset",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "kind": "breastphysics",
+      "path": "Probe.Pack.1:/Custom/Atom/Person/Appearance/Preset_Probe.vap"
+     },
+     "op": "apply_preset"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_apply_preset"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "enum:kind=clothing": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Person",
+      "apply_preset"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_apply_preset",
+      {
+       "atom": "Person",
+       "kind": "clothing",
+       "path": "Probe.Pack.1:/Custom/Atom/Person/Appearance/Preset_Probe.vap"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_apply_preset",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "kind": "clothing",
+      "path": "Probe.Pack.1:/Custom/Atom/Person/Appearance/Preset_Probe.vap"
+     },
+     "op": "apply_preset"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_apply_preset"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "enum:kind=full": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Person",
+      "apply_preset"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_apply_preset",
+      {
+       "atom": "Person",
+       "kind": "full",
+       "path": "Probe.Pack.1:/Custom/Atom/Person/Appearance/Preset_Probe.vap"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_apply_preset",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "scope": "atom"
+     },
+     "op": "list_plugins"
+    },
+    {
+     "arguments": {
+      "atom": "Person",
+      "kind": "full",
+      "path": "Probe.Pack.1:/Custom/Atom/Person/Appearance/Preset_Probe.vap"
+     },
+     "op": "apply_preset"
+    },
+    {
+     "arguments": {
+      "atom": "Person",
+      "scope": "atom"
+     },
+     "op": "list_plugins"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "pluginsUnread": "could not read the plugins to report what changed: the reply held no plugin list"
+     },
+     "tool": "vam_core_apply_preset"
+    }
+   ],
+   "timeouts": [
+    5.0,
+    30.0,
+    5.0
+   ]
+  },
+  "enum:kind=general": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Person",
+      "apply_preset"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_apply_preset",
+      {
+       "atom": "Person",
+       "kind": "general",
+       "path": "Probe.Pack.1:/Custom/Atom/Person/Appearance/Preset_Probe.vap"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_apply_preset",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "scope": "atom"
+     },
+     "op": "list_plugins"
+    },
+    {
+     "arguments": {
+      "atom": "Person",
+      "kind": "general",
+      "path": "Probe.Pack.1:/Custom/Atom/Person/Appearance/Preset_Probe.vap"
+     },
+     "op": "apply_preset"
+    },
+    {
+     "arguments": {
+      "atom": "Person",
+      "scope": "atom"
+     },
+     "op": "list_plugins"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "pluginsUnread": "could not read the plugins to report what changed: the reply held no plugin list"
+     },
+     "tool": "vam_core_apply_preset"
+    }
+   ],
+   "timeouts": [
+    5.0,
+    30.0,
+    5.0
+   ]
+  },
+  "enum:kind=glutephysics": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Person",
+      "apply_preset"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_apply_preset",
+      {
+       "atom": "Person",
+       "kind": "glutephysics",
+       "path": "Probe.Pack.1:/Custom/Atom/Person/Appearance/Preset_Probe.vap"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_apply_preset",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "kind": "glutephysics",
+      "path": "Probe.Pack.1:/Custom/Atom/Person/Appearance/Preset_Probe.vap"
+     },
+     "op": "apply_preset"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_apply_preset"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "enum:kind=hair": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Person",
+      "apply_preset"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_apply_preset",
+      {
+       "atom": "Person",
+       "kind": "hair",
+       "path": "Probe.Pack.1:/Custom/Atom/Person/Appearance/Preset_Probe.vap"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_apply_preset",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "kind": "hair",
+      "path": "Probe.Pack.1:/Custom/Atom/Person/Appearance/Preset_Probe.vap"
+     },
+     "op": "apply_preset"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_apply_preset"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "enum:kind=morph": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Person",
+      "apply_preset"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_apply_preset",
+      {
+       "atom": "Person",
+       "kind": "morph",
+       "path": "Probe.Pack.1:/Custom/Atom/Person/Appearance/Preset_Probe.vap"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_apply_preset",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "kind": "morph",
+      "path": "Probe.Pack.1:/Custom/Atom/Person/Appearance/Preset_Probe.vap"
+     },
+     "op": "apply_preset"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_apply_preset"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "enum:kind=plugin": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Person",
+      "apply_preset"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_apply_preset",
+      {
+       "atom": "Person",
+       "kind": "plugin",
+       "path": "Probe.Pack.1:/Custom/Atom/Person/Appearance/Preset_Probe.vap"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_apply_preset",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "scope": "atom"
+     },
+     "op": "list_plugins"
+    },
+    {
+     "arguments": {
+      "atom": "Person",
+      "kind": "plugin",
+      "path": "Probe.Pack.1:/Custom/Atom/Person/Appearance/Preset_Probe.vap"
+     },
+     "op": "apply_preset"
+    },
+    {
+     "arguments": {
+      "atom": "Person",
+      "scope": "atom"
+     },
+     "op": "list_plugins"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "pluginsUnread": "could not read the plugins to report what changed: the reply held no plugin list"
+     },
+     "tool": "vam_core_apply_preset"
+    }
+   ],
+   "timeouts": [
+    5.0,
+    30.0,
+    5.0
+   ]
+  },
+  "enum:kind=pose": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Person",
+      "apply_preset"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_apply_preset",
+      {
+       "atom": "Person",
+       "kind": "pose",
+       "path": "Probe.Pack.1:/Custom/Atom/Person/Appearance/Preset_Probe.vap"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_apply_preset",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "kind": "pose",
+      "path": "Probe.Pack.1:/Custom/Atom/Person/Appearance/Preset_Probe.vap"
+     },
+     "op": "apply_preset"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_apply_preset"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "enum:kind=skin": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Person",
+      "apply_preset"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_apply_preset",
+      {
+       "atom": "Person",
+       "kind": "skin",
+       "path": "Probe.Pack.1:/Custom/Atom/Person/Appearance/Preset_Probe.vap"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_apply_preset",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "kind": "skin",
+      "path": "Probe.Pack.1:/Custom/Atom/Person/Appearance/Preset_Probe.vap"
+     },
+     "op": "apply_preset"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_apply_preset"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "enum:scope=session": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "session",
+      "apply_preset"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_apply_preset",
+      {
+       "kind": "appearance",
+       "path": "Probe.Pack.1:/Custom/Atom/Person/Appearance/Preset_Probe.vap",
+       "scope": "session"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_apply_preset",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "scope": "session"
+     },
+     "op": "list_plugins"
+    },
+    {
+     "arguments": {
+      "kind": "appearance",
+      "path": "Probe.Pack.1:/Custom/Atom/Person/Appearance/Preset_Probe.vap",
+      "scope": "session"
+     },
+     "op": "apply_preset"
+    },
+    {
+     "arguments": {
+      "scope": "session"
+     },
+     "op": "list_plugins"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "pluginsUnread": "could not read the plugins to report what changed: the reply held no plugin list"
+     },
+     "tool": "vam_core_apply_preset"
+    }
+   ],
+   "timeouts": [
+    5.0,
+    30.0,
+    5.0
+   ]
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_apply_preset",
+      {
+       "atom": "Person",
+       "kind": "appearance",
+       "path": "Probe.Pack.1:/Custom/Atom/Person/Appearance/Preset_Probe.vap"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_apply_preset",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_apply_preset: VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_apply_preset: VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_apply_preset",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_apply_preset: VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "path:outside-saves": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_apply_preset",
+      {
+       "atom": "Person",
+       "kind": "appearance",
+       "path": "../outside.png"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "permission_denied",
+     "details": null,
+     "message": "vam_core_apply_preset: parent traversal not allowed: '../outside.png'",
+     "tool": "vam_core_apply_preset",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_apply_preset: parent traversal not allowed: '../outside.png'",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Person",
+      "apply_preset"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_apply_preset",
+      {
+       "atom": "Person",
+       "kind": "appearance",
+       "path": "Probe.Pack.1:/Custom/Atom/Person/Appearance/Preset_Probe.vap"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_apply_preset",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "kind": "appearance",
+      "path": "Probe.Pack.1:/Custom/Atom/Person/Appearance/Preset_Probe.vap"
+     },
+     "op": "apply_preset"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "action": "LoadPresetWithPath",
+      "applied": "true",
+      "appliedMeans": "VaM accepted the preset path; it does NOT confirm the preset rendered. A preset loads over several frames -- verify with a screenshot, and LIGHT THE SCENE first: an unlit Person renders as a black silhouette that looks like a failed load but is not.",
+      "atom": "Person",
+      "carriesRootPlacement": "unknown",
+      "kind": "appearance",
+      "path": "Probe.Pack.1:/Custom/Atom/Person/Appearance/Preset_Probe.vap",
+      "storable": "AppearancePresets"
+     },
+     "tool": "vam_core_apply_preset"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Person",
+      "apply_preset"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_apply_preset",
+      {
+       "atom": "Person",
+       "kind": "appearance",
+       "path": "Probe.Pack.1:/Custom/Atom/Person/Appearance/Preset_Probe.vap"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_apply_preset",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_apply_preset: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_apply_preset",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "kind": "appearance",
+      "path": "Probe.Pack.1:/Custom/Atom/Person/Appearance/Preset_Probe.vap"
+     },
+     "op": "apply_preset"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_apply_preset: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    30.0
+   ]
+  }
+ },
+ "tool": "vam_core_apply_preset"
+}

@@ -1,0 +1,243 @@
+{
+  "why": "The in-game redesign (2026-12-04, D-084): the setup panel is an opaque, draggable window; the status badge sits on an opaque fill, waits while the panel is open, and follows F1's Status badge setting (Always, With Menu, Off; With Menu follows VaM's main HUD; an unknown value counts as Always, as BepInEx clamps it). Review of D-084: the text area asks for its text's height (a scroll view with only a MaxHeight lays out 32 px tall), capped at 60% of the screen; a drag sticks; a newly shown window comes to the front; the badge clips its text; the window and badge styles use the opaque fill. Live 2026-12-04: a click on the window or badge no longer reaches VaM's own UI (Input.ResetInputAxes while the mouse is over them, as Configuration Manager does), and the fill is fully opaque. Review of the click fix: only a mouse press, release or wheel over the window or badge is kept from VaM, so resting the mouse there leaves VaM's held keys and wheel zoom alone.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~SetupRedesignTests|FullyQualifiedName~StatusBadgeSettingTests|FullyQualifiedName~BridgeSettingsTests|FullyQualifiedName~SetupScreenTests"
+  ],
+  "mutations": [
+    {
+      "name": "the badge shows under an open panel",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                DrawSetupPanel(panel);\n                return;\n",
+      "replace": "                DrawSetupPanel(panel);\n",
+      "within": "OnGUI"
+    },
+    {
+      "name": "the badge setting is ignored",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            if (!BadgeAllowed()) return;\n",
+      "replace": "",
+      "within": "OnGUI"
+    },
+    {
+      "name": "Off still shows the badge",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            if (mode == BadgeOff) return false;\n",
+      "replace": "            if (mode == BadgeOff) return true;\n",
+      "within": "BadgeAllowed"
+    },
+    {
+      "name": "With Menu ignores the menu",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            return sc != null && sc.MainHUDVisible;\n",
+      "replace": "            return sc != null;\n",
+      "within": "BadgeAllowed"
+    },
+    {
+      "name": "With Menu shows before VaM is up",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            return sc != null && sc.MainHUDVisible;\n",
+      "replace": "            return sc == null || sc.MainHUDVisible;\n",
+      "within": "BadgeAllowed"
+    },
+    {
+      "name": "an unknown value counts as With Menu",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            if (mode != BadgeWithMenu) return true;\n",
+      "replace": "            if (mode == BadgeAlways) return true;\n",
+      "within": "BadgeAllowed"
+    },
+    {
+      "name": "the badge defaults to Always",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "Config.Bind(\"setup\", \"statusBadge\", BadgeWithMenu,",
+      "replace": "Config.Bind(\"setup\", \"statusBadge\", BadgeAlways,",
+      "within": "BindSetupConfig"
+    },
+    {
+      "name": "the badge setting is hidden from F1",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "new ConfigurationManagerAttributes { DispName = \"Status badge\" }",
+      "replace": "new ConfigurationManagerAttributes { DispName = \"Status badge\", Browsable = false }",
+      "within": "BindSetupConfig"
+    },
+    {
+      "name": "the badge setting loses a choice",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "AcceptableValueList<string>(BadgeAlways, BadgeWithMenu, BadgeOff)",
+      "replace": "AcceptableValueList<string>(BadgeAlways, BadgeOff)",
+      "within": "BindSetupConfig"
+    },
+    {
+      "name": "the panel is see-through",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "PanelFill = new Color(0.09f, 0.09f, 0.11f, 1f);",
+      "replace": "PanelFill = new Color(0.09f, 0.09f, 0.11f, 0.97f);",
+      "within": "StatusLineFor"
+    },
+    {
+      "name": "the badge has no fill",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            GUI.Box(fill, \"\", _badgeStyle);\n",
+      "replace": "",
+      "within": "DrawSetupStatusLine"
+    },
+    {
+      "name": "the panel is not a window",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            _panelRect = GUILayout.Window(SetupWindowId, _panelRect, _drawPanelContent, \"\", _windowStyle,\n                _panelOptions);\n",
+      "replace": "            _drawPanelContent(SetupWindowId);\n",
+      "within": "DrawSetupPanel"
+    },
+    {
+      "name": "the log text loses its VaM MCP lead",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            sb.Append(BadgePrefix).Append(Title)",
+      "replace": "            sb.Append(Title)",
+      "within": "AsText"
+    },
+    {
+      "name": "the text area asks for no height",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            _scrollOptions = new[] { GUILayout.Height(Math.Min(h, Screen.height * 0.6f)) };\n",
+      "replace": "            _scrollOptions = new[] { GUILayout.MaxHeight(Screen.height * 0.6f) };\n",
+      "within": "MeasurePanel"
+    },
+    {
+      "name": "a long text is not capped",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "GUILayout.Height(Math.Min(h, Screen.height * 0.6f))",
+      "replace": "GUILayout.Height(h)",
+      "within": "MeasurePanel"
+    },
+    {
+      "name": "the steps are not measured",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "                h += fs * 0.6f + Tall(_textStyle, step.Numbered, inner);\n",
+      "replace": "",
+      "within": "MeasurePanel"
+    },
+    {
+      "name": "a short screen keeps the old height",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "                && Screen.height == _measuredScreenHeight && _scrollOptions != null)\n",
+      "replace": "                && _scrollOptions != null)\n",
+      "within": "MeasurePanel"
+    },
+    {
+      "name": "a drag does not stick",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            _panelRect = GUILayout.Window(SetupWindowId, _panelRect, _drawPanelContent, \"\", _windowStyle,\n",
+      "replace": "            GUILayout.Window(SetupWindowId, _panelRect, _drawPanelContent, \"\", _windowStyle,\n",
+      "within": "DrawSetupPanel"
+    },
+    {
+      "name": "nothing drags the window",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            GUI.DragWindow(new Rect(0f, 0f, 10000f, fs * 1.6f));\n",
+      "replace": "",
+      "within": "DrawPanelContent"
+    },
+    {
+      "name": "a new window opens behind F1",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            if (!_panelShownBefore) GUI.BringWindowToFront(SetupWindowId);\n",
+      "replace": "",
+      "within": "DrawSetupPanel"
+    },
+    {
+      "name": "the window jumps to the front every pass",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            if (!_panelShownBefore) GUI.BringWindowToFront(SetupWindowId);\n",
+      "replace": "            GUI.BringWindowToFront(SetupWindowId);\n",
+      "within": "DrawSetupPanel"
+    },
+    {
+      "name": "the badge text overflows its fill",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            _statusStyle.clipping = TextClipping.Clip;  // a clamped line stays inside its fill\n",
+      "replace": "",
+      "within": "EnsureSetupStyles"
+    },
+    {
+      "name": "the window style has no fill",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            _windowStyle.normal.background = _panelFill;\n",
+      "replace": "",
+      "within": "EnsureSetupStyles"
+    },
+    {
+      "name": "the badge uses the code fill",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            _badgeStyle.normal.background = _panelFill;\n",
+      "replace": "            _badgeStyle.normal.background = _codeFill;\n",
+      "within": "EnsureSetupStyles"
+    },
+    {
+      "name": "a refusal reads as an impostor again",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "\", but the link was refused. Usually \"",
+      "replace": "\" but could not prove it is your server. Usually \"",
+      "within": "For"
+    },
+    {
+      "name": "a click on the window reaches VaM",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            KeepClickOffVam(_panelRect);\n",
+      "replace": "",
+      "within": "DrawSetupPanel"
+    },
+    {
+      "name": "a click on the badge reaches VaM",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            KeepClickOffVam(fill);\n",
+      "replace": "",
+      "within": "DrawSetupStatusLine"
+    },
+    {
+      "name": "the mouse is read upside down",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "new Vector2(m.x, Screen.height - m.y)",
+      "replace": "new Vector2(m.x, m.y)",
+      "within": "KeepClickOffVam"
+    },
+    {
+      "name": "every click is kept from VaM",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            if (rect.Contains(new Vector2(m.x, Screen.height - m.y))) Input.ResetInputAxes();\n",
+      "replace": "            Input.ResetInputAxes();\n",
+      "within": "KeepClickOffVam"
+    },
+    {
+      "name": "hovering resets VaM's input",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            if (!MouseBusy()) return;\n",
+      "replace": "",
+      "within": "KeepClickOffVam"
+    },
+    {
+      "name": "a release is not seen",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "if (Input.GetMouseButton(b) || Input.GetMouseButtonUp(b)) return true;",
+      "replace": "if (Input.GetMouseButton(b)) return true;",
+      "within": "MouseBusy"
+    },
+    {
+      "name": "only the left button counts",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "for (int b = 0; b < 3; b++)",
+      "replace": "for (int b = 0; b < 1; b++)",
+      "within": "MouseBusy"
+    },
+    {
+      "name": "the wheel is not seen",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            return Input.mouseScrollDelta.y != 0f || Input.mouseScrollDelta.x != 0f;\n",
+      "replace": "            return false;\n",
+      "within": "MouseBusy"
+    }
+  ]
+}

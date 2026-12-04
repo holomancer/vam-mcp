@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__vam"
+    ],
+    "ask": [
+      "mcp__vam__vam_core_browser",
+      "mcp__vam__vam_core_camera_vr",
+      "mcp__vam__vam_core_security_pref",
+      "mcp__vam__vam_lease_human",
+      "mcp__vam__vam_mcp_update",
+      "mcp__vam__vam_trust_plugin"
+    ]
+  }
+}

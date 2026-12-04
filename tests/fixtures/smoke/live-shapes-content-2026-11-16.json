@@ -1,0 +1,147 @@
+{
+  "_about": "Content-tool replies, 2026-11-16, VaM's New scene + the smoke Person (live smoke run at the content branch). find_morphs rows are ALL STRINGS ('settable':'true', 'poseControl':'false'); get_param on a morph param gives the value as a string ('0'); a mount whose verifyItem the package does not hold is an [item_missing] ERROR, not verifiedByItem=false. DANGER (review I1): the #fakeItem reply came from a mount naming a path its ENABLED package lacks -- the bridge then unregistered and re-registered that package and resynced every Person (~8.5 s); the smoke harness no longer makes that call. A packaged item's clothing:<ref> toggle is NOT readable before the item is in the Person's catalog (#toggleBeforeCatalog). A Person's character reads as geometry characterSelection ('Female 3'). An item with no material storable (Molmark DripDrop 02) is worn per worn_items but wear_item says worn=false/load_timeout (#noMaterials): a product bug the wear check exposes. remove_all_worn's stillWorn rows are OBJECTS ({uid, ...}); by default it leaves a non-'real' item on (#nonReal: the eyebrows decal clothing) -- pass includeNonReal:true.",
+  "vam_core_find_morphs": {
+    "atom": "Person",
+    "morphs": [
+      {
+        "uid": "Breasts Small",
+        "displayName": "Breasts Small",
+        "region": "Morph/Chest/Breasts",
+        "bank": "bank1",
+        "min": "0",
+        "max": "1",
+        "value": "0",
+        "poseControl": "false",
+        "paramName": "morph: Breasts Small",
+        "settable": "true",
+        "package": "",
+        "builtIn": "true"
+      }
+    ],
+    "returned": "1",
+    "matched": "169",
+    "offset": "0",
+    "capped": "true",
+    "nextOffset": "1",
+    "storable": "geometry"
+  },
+  "vam_core_get_param#morph": "0",
+  "vam_core_mount_package": {
+    "package": "paledriver.D_Va_Academy.1",
+    "usedVpb": "true",
+    "vpbPath": "AddonPackages/paledriver.D_Va_Academy.1.var",
+    "registered": "true",
+    "wasEnabled": "true",
+    "userDisabled": "false",
+    "nowEnabled": "true",
+    "entriesBeforeRecovery": "57",
+    "waitedSec": "3.332626",
+    "rounds": "1",
+    "recoveryAttempted": "false",
+    "entryCount": "57",
+    "mounted": "true",
+    "verifiedByItem": "true",
+    "item": "paledriver.D_Va_Academy.1:/Custom/Clothing/Female/paledriver/Dva Academy/ Dva Academy Eyebrows.vam",
+    "itemKind": "clothing",
+    "resolvedUid": "paledriver.D_Va_Academy.1:/Custom/Clothing/Female/paledriver/Dva Academy/ Dva Academy Eyebrows.vam",
+    "loadPath": "paledriver.D_Va_Academy.1:/Custom/Clothing/Female/paledriver/Dva Academy/ Dva Academy Eyebrows.vam",
+    "persons": [
+      {
+        "atom": "Person",
+        "clothes": "true",
+        "hair": "true",
+        "packageMorphs": "true",
+        "runtimeMorphs": "false"
+      },
+      {
+        "atom": "SmokePerson",
+        "clothes": "true",
+        "hair": "true",
+        "packageMorphs": "true",
+        "runtimeMorphs": "false"
+      }
+    ],
+    "personCount": "2",
+    "failures": [],
+    "complete": "true",
+    "status": "mounted",
+    "retryable": "false",
+    "scope": "item-level: a matching item resolved on a Person's catalog"
+  },
+  "vam_core_mount_package#fakeItem": "[item_missing; retriable] mount_package: 'paledriver.D_Va_Academy.1' did not become resolvable | details: {\"complete\": \"false\", \"entriesAtReregister\": \"57\", \"entriesBeforeRecovery\": \"57\", \"entryCount\": \"57\", \"failures\": [\"item 'paledriver.D_Va_Academy.1:/Custom/Clothing/Female/NoSuchSmokeItem.vam' did not appear in any Person's clothing catalog after mounting (entryCount=57) -- the package is probably not installed, or the path is wrong; check the exact path inside the .var\"], \"item\": \"paledriver.D_Va_Academy.1:/Custom/Clothing/Female/NoSuchSmokeItem.vam\", \"itemKind\": \"clothing\", \"mounted\": \"false\", \"nowEnabled\": \"true\", \"package\": \"paledriver.D_Va_Academy.1\", \"personCount\": \"2\", \"persons\": [{\"atom\": \"Person\", \"clothes\": \"true\", \"hair\": \"true\", \"packageMorphs\": \"false\", \"runtimeMorphs\": \"false\"}, {\"atom\": \"SmokePerson\", \"clothes\": \"true\", \"hair\": \"true\", \"packageMorphs\": \"false\", \"runtimeMorphs\": \"false\"}], \"recovered\": \"true\", \"recoveryAttempted\": \"true\", \"recoveryPath\": \"AddonPackages\\\\paledriver.D_Va_Academy.1.var\", \"recoveryPathSource\": \"registration\", \"registered\": \"true\", \"retryable\": \"false\", \"rounds\": \"10\", \"scope\": \"item-level: a matching item resolved on a Person's catalog\", \"status\": \"not_found\", \"usedVpb\": \"false\", \"userDisabled\": \"false\", \"verifiedByItem\": \"true\", \"vpbNote\": \"VPB was called (3-arg overload) and declined: already registered, deferred, or a recent failure\", \"waitedSec\": \"8.584244\", \"wasEnabled\": \"true\"}",
+  "vam_core_mount_package#missing": "[item_missing; retriable] mount_package: 'Nobody.NoSuchSmokePackage.1' did not become resolvable | details: {\"complete\": \"false\", \"entriesBeforeRecovery\": \"0\", \"entryCount\": \"0\", \"failures\": [\"item 'Nobody.NoSuchSmokePackage.1:/x.vam' did not appear in any Person's clothing catalog after mounting (entryCount=0) -- the package is probably not installed, or the path is wrong; check the exact path inside the .var\"], \"item\": \"Nobody.NoSuchSmokePackage.1:/x.vam\", \"itemKind\": \"clothing\", \"mounted\": \"false\", \"package\": \"Nobody.NoSuchSmokePackage.1\", \"personCount\": \"2\", \"persons\": [{\"atom\": \"Person\", \"clothes\": \"true\", \"hair\": \"true\", \"packageMorphs\": \"false\", \"runtimeMorphs\": \"false\"}, {\"atom\": \"SmokePerson\", \"clothes\": \"true\", \"hair\": \"true\", \"packageMorphs\": \"false\", \"runtimeMorphs\": \"false\"}], \"recovered\": \"false\", \"recoveryAttempted\": \"true\", \"recoveryError\": \"no .var path known for 'Nobody.NoSuchSmokePackage.1' (not registered, and VPB resolved none)\", \"registered\": \"false\", \"retryable\": \"false\", \"rounds\": \"10\", \"scope\": \"item-level: a matching item resolved on a Person's catalog\", \"status\": \"not_found\", \"usedVpb\": \"false\", \"verifiedByItem\": \"true\", \"vpbNote\": \"VPB was called (3-arg overload) and declined: already registered, deferred, or a recent failure\", \"waitedSec\": \"8.51329\"}",
+  "vam_find_content#noMatch": {
+    "total": 0,
+    "returned": 0,
+    "offset": 0,
+    "items": [],
+    "packagesIndexed": 12012,
+    "unreadablePackages": []
+  },
+  "vam_core_save_look": {
+    "atom": "SmokePerson",
+    "kind": "appearance",
+    "storable": "AppearancePresets",
+    "name": "vam_mcp_smoke_20261116_075942_218333",
+    "preset": "Custom/Atom/Person/Appearance/Preset_vam_mcp_smoke_20261116_075942_218333.vap",
+    "bytes": "27654",
+    "provenance": "written",
+    "provenanceResidual": "Provenance is a namespaced 'vam_mcp' key VaM ignores. RE-SAVING this preset from inside VaM DROPS it -- it survives only while this file is the one we wrote.",
+    "thumbnailPath": "Custom/Atom/Person/Appearance/Preset_vam_mcp_smoke_20261116_075942_218333.jpg",
+    "thumbnail": "skipped"
+  },
+  "vam_core_save_look#exists": "[precondition_failed; not retriable] save_look: a preset named 'vam_mcp_smoke_20261116_075942_218333' already exists at Custom/Atom/Person/Appearance/Preset_vam_mcp_smoke_20261116_075942_218333.vap and this op does NOT overwrite. Choose another name. | details: {\"atom\": \"SmokePerson\", \"kind\": \"appearance\", \"name\": \"vam_mcp_smoke_20261116_075942_218333\", \"preset\": \"Custom/Atom/Person/Appearance/Preset_vam_mcp_smoke_20261116_075942_218333.vap\", \"storable\": \"AppearancePresets\"}",
+  "vam_core_remove_all_worn": {
+    "atom": "SmokePerson",
+    "kind": "clothing",
+    "wornBefore": "2",
+    "wornAfter": "0",
+    "removed": "2",
+    "stillWorn": [],
+    "removeMeans": "VaM's own RemoveAllRealClothing/RemoveAllHair ran and the worn set was RE-READ afterwards. Anything under 'stillWorn' is LOCKED, or (by default) not a 'real' clothing item -- pass includeNonReal:true to strip those too."
+  },
+  "vam_core_apply_preset": {
+    "atom": "SmokePerson",
+    "path": "Custom/Atom/Person/Appearance/Preset_vam_mcp_smoke_20261116_075942_218333.vap",
+    "kind": "appearance",
+    "storable": "AppearancePresets",
+    "action": "LoadPresetWithPath",
+    "carriesRootPlacement": "false",
+    "applied": "true",
+    "appliedMeans": "VaM accepted the preset path; it does NOT confirm the preset rendered. A preset loads over several frames -- verify with a screenshot, and LIGHT THE SCENE first: an unlit Person renders as a black silhouette that looks like a failed load but is not."
+  },
+  "vam_core_get_param#characterSelection": "Female 3",
+  "vam_core_get_param#toggleBeforeCatalog": "[not_found; not retriable] no float/bool/string/chooser/url/color/vector3 param 'clothing:Molmark.DripDropUpperfaceFull.2:/Custom/Clothing/Female/Molmark/DripDropsUpperface/02.vam'",
+  "vam_core_wear_item#noMaterials": {
+    "worn": "false",
+    "status": "load_timeout",
+    "retryable": "true",
+    "suggestedTimeout": "60",
+    "itemActive": "true",
+    "catalogKnowsParam": "true",
+    "itemObjectActive": "true",
+    "subStorables": [],
+    "complete": "false"
+  },
+  "vam_core_remove_all_worn#nonReal": {
+    "atom": "SmokePerson",
+    "kind": "clothing",
+    "wornBefore": "3",
+    "wornAfter": "1",
+    "removed": "2",
+    "stillWorn": [
+      {
+        "uid": "paledriver.D_Va_Academy.1:/Custom/Clothing/Female/paledriver/Dva Academy/ Dva Academy Eyebrows.vam",
+        "displayName": " Dva Academy Eyebrows",
+        "kind": "clothing",
+        "package": "paledriver.D_Va_Academy.1",
+        "wornSignal": "catalog",
+        "objectActive": "true",
+        "materialStorables": [
+          "paledriver: Dva Academy EyebrowsMaterialCombined"
+        ]
+      }
+    ],
+    "removeMeans": "VaM's own RemoveAllRealClothing/RemoveAllHair ran and the worn set was RE-READ afterwards. Anything under 'stillWorn' is LOCKED, or (by default) not a 'real' clothing item -- pass includeNonReal:true to strip those too."
+  }
+}

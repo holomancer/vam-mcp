@@ -1,0 +1,654 @@
+{
+  "why": "Pre-launch spec 8, misc family: vam_log by a unique line in VaM's log file, audio_info by a set_param pitch, command by get_state / list_atoms / the child following its parent, add_light_rig by the rendered frame; everything put back.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_live_smoke_misc.py",
+    "tests/test_live_smoke_plugins.py",
+    "tests/test_smoke_coverage.py"
+  ],
+  "mutations": [
+    {
+      "name": "vam_log drops: not any(errors.values())",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and line in messages\n        and \"!> \" + line in logged  # VaM's own error mark\n        and m1 >= m0 + 1  # NaN (unreadable) fails\n        and e1 >= e0 + 1\n        and not any(line in x for x in again)  # the after-counts filter really filters\n        and in_files >= 2  # VaM's log file shows the message and the error line\n",
+      "replace": "    passed = (\n        line in messages\n        and \"!> \" + line in logged  # VaM's own error mark\n        and m1 >= m0 + 1  # NaN (unreadable) fails\n        and e1 >= e0 + 1\n        and not any(line in x for x in again)  # the after-counts filter really filters\n        and in_files >= 2  # VaM's log file shows the message and the error line\n",
+      "within": "check_vam_log"
+    },
+    {
+      "name": "vam_log drops: line in messages",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and line in messages\n        and \"!> \" + line in logged  # VaM's own error mark\n        and m1 >= m0 + 1  # NaN (unreadable) fails\n        and e1 >= e0 + 1\n        and not any(line in x for x in again)  # the after-counts filter really filters\n        and in_files >= 2  # VaM's log file shows the message and the error line\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and \"!> \" + line in logged  # VaM's own error mark\n        and m1 >= m0 + 1  # NaN (unreadable) fails\n        and e1 >= e0 + 1\n        and not any(line in x for x in again)  # the after-counts filter really filters\n        and in_files >= 2  # VaM's log file shows the message and the error line\n",
+      "within": "check_vam_log"
+    },
+    {
+      "name": "vam_log drops: \"!> \" + line in logged # VaM's own error mark",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and line in messages\n        and \"!> \" + line in logged  # VaM's own error mark\n        and m1 >= m0 + 1  # NaN (unreadable) fails\n        and e1 >= e0 + 1\n        and not any(line in x for x in again)  # the after-counts filter really filters\n        and in_files >= 2  # VaM's log file shows the message and the error line\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and line in messages\n        and m1 >= m0 + 1  # NaN (unreadable) fails\n        and e1 >= e0 + 1\n        and not any(line in x for x in again)  # the after-counts filter really filters\n        and in_files >= 2  # VaM's log file shows the message and the error line\n",
+      "within": "check_vam_log"
+    },
+    {
+      "name": "vam_log drops: m1 >= m0 + 1 # NaN (unreadable) fails",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and line in messages\n        and \"!> \" + line in logged  # VaM's own error mark\n        and m1 >= m0 + 1  # NaN (unreadable) fails\n        and e1 >= e0 + 1\n        and not any(line in x for x in again)  # the after-counts filter really filters\n        and in_files >= 2  # VaM's log file shows the message and the error line\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and line in messages\n        and \"!> \" + line in logged  # VaM's own error mark\n        and e1 >= e0 + 1\n        and not any(line in x for x in again)  # the after-counts filter really filters\n        and in_files >= 2  # VaM's log file shows the message and the error line\n",
+      "within": "check_vam_log"
+    },
+    {
+      "name": "vam_log drops: e1 >= e0 + 1",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and line in messages\n        and \"!> \" + line in logged  # VaM's own error mark\n        and m1 >= m0 + 1  # NaN (unreadable) fails\n        and e1 >= e0 + 1\n        and not any(line in x for x in again)  # the after-counts filter really filters\n        and in_files >= 2  # VaM's log file shows the message and the error line\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and line in messages\n        and \"!> \" + line in logged  # VaM's own error mark\n        and m1 >= m0 + 1  # NaN (unreadable) fails\n        and not any(line in x for x in again)  # the after-counts filter really filters\n        and in_files >= 2  # VaM's log file shows the message and the error line\n",
+      "within": "check_vam_log"
+    },
+    {
+      "name": "vam_log drops: not any(line in x for x in again) # the after-counts filter ",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and line in messages\n        and \"!> \" + line in logged  # VaM's own error mark\n        and m1 >= m0 + 1  # NaN (unreadable) fails\n        and e1 >= e0 + 1\n        and not any(line in x for x in again)  # the after-counts filter really filters\n        and in_files >= 2  # VaM's log file shows the message and the error line\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and line in messages\n        and \"!> \" + line in logged  # VaM's own error mark\n        and m1 >= m0 + 1  # NaN (unreadable) fails\n        and e1 >= e0 + 1\n        and in_files >= 2  # VaM's log file shows the message and the error line\n",
+      "within": "check_vam_log"
+    },
+    {
+      "name": "vam_log drops: in_files >= 2 # VaM's log file shows the message and the err",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and line in messages\n        and \"!> \" + line in logged  # VaM's own error mark\n        and m1 >= m0 + 1  # NaN (unreadable) fails\n        and e1 >= e0 + 1\n        and not any(line in x for x in again)  # the after-counts filter really filters\n        and in_files >= 2  # VaM's log file shows the message and the error line\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and line in messages\n        and \"!> \" + line in logged  # VaM's own error mark\n        and m1 >= m0 + 1  # NaN (unreadable) fails\n        and e1 >= e0 + 1\n        and not any(line in x for x in again)  # the after-counts filter really filters\n",
+      "within": "check_vam_log"
+    },
+    {
+      "name": "vam_log: an unreadable before-count is accepted",
+      "file": "scripts/live_smoke.py",
+      "find": "    if errors[\"before\"] or m0 is None or e0 is None:\n",
+      "replace": "    if False:\n",
+      "within": "check_vam_log"
+    },
+    {
+      "name": "vam_log: the line is not unique",
+      "file": "scripts/live_smoke.py",
+      "find": "    line = f\"{LOG_LINE_PREFIX} {secrets.token_hex(6)}\"\n",
+      "replace": "    line = f\"{LOG_LINE_PREFIX} fixed\"\n",
+      "within": "check_vam_log"
+    },
+    {
+      "name": "vam_log: lines in files counted wrongly",
+      "file": "scripts/live_smoke.py",
+      "find": "                found += sum(1 for line in f if text in line)\n",
+      "replace": "                found += 1\n",
+      "within": "_lines_in_files"
+    },
+    {
+      "name": "audio drops: not set_err",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        # No separate read-error clauses: an error reply is a message, never a number, so _same\n        # is already false for it (and p1 is None when audio_info could not be read).\n        not set_err\n        and _same(p1, target)\n        and _same(g1, target)  # the two readers agree\n        and _none_playing(first)\n        and _none_playing(after)\n        and _same(back, p0)  # put back\n",
+      "replace": "    passed = (\n        # No separate read-error clauses: an error reply is a message, never a number, so _same\n        # is already false for it (and p1 is None when audio_info could not be read).\n        _same(p1, target)\n        and _same(g1, target)  # the two readers agree\n        and _none_playing(first)\n        and _none_playing(after)\n        and _same(back, p0)  # put back\n",
+      "within": "check_audio_info"
+    },
+    {
+      "name": "audio drops: _same(p1, target)",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        # No separate read-error clauses: an error reply is a message, never a number, so _same\n        # is already false for it (and p1 is None when audio_info could not be read).\n        not set_err\n        and _same(p1, target)\n        and _same(g1, target)  # the two readers agree\n        and _none_playing(first)\n        and _none_playing(after)\n        and _same(back, p0)  # put back\n",
+      "replace": "    passed = (\n        # No separate read-error clauses: an error reply is a message, never a number, so _same\n        # is already false for it (and p1 is None when audio_info could not be read).\n        not set_err\n        and _same(g1, target)  # the two readers agree\n        and _none_playing(first)\n        and _none_playing(after)\n        and _same(back, p0)  # put back\n",
+      "within": "check_audio_info"
+    },
+    {
+      "name": "audio drops: _same(g1, target) # the two readers agree",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        # No separate read-error clauses: an error reply is a message, never a number, so _same\n        # is already false for it (and p1 is None when audio_info could not be read).\n        not set_err\n        and _same(p1, target)\n        and _same(g1, target)  # the two readers agree\n        and _none_playing(first)\n        and _none_playing(after)\n        and _same(back, p0)  # put back\n",
+      "replace": "    passed = (\n        # No separate read-error clauses: an error reply is a message, never a number, so _same\n        # is already false for it (and p1 is None when audio_info could not be read).\n        not set_err\n        and _same(p1, target)\n        and _none_playing(first)\n        and _none_playing(after)\n        and _same(back, p0)  # put back\n",
+      "within": "check_audio_info"
+    },
+    {
+      "name": "audio drops: _none_playing(first)",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        # No separate read-error clauses: an error reply is a message, never a number, so _same\n        # is already false for it (and p1 is None when audio_info could not be read).\n        not set_err\n        and _same(p1, target)\n        and _same(g1, target)  # the two readers agree\n        and _none_playing(first)\n        and _none_playing(after)\n        and _same(back, p0)  # put back\n",
+      "replace": "    passed = (\n        # No separate read-error clauses: an error reply is a message, never a number, so _same\n        # is already false for it (and p1 is None when audio_info could not be read).\n        not set_err\n        and _same(p1, target)\n        and _same(g1, target)  # the two readers agree\n        and _none_playing(after)\n        and _same(back, p0)  # put back\n",
+      "within": "check_audio_info"
+    },
+    {
+      "name": "audio drops: _none_playing(after)",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        # No separate read-error clauses: an error reply is a message, never a number, so _same\n        # is already false for it (and p1 is None when audio_info could not be read).\n        not set_err\n        and _same(p1, target)\n        and _same(g1, target)  # the two readers agree\n        and _none_playing(first)\n        and _none_playing(after)\n        and _same(back, p0)  # put back\n",
+      "replace": "    passed = (\n        # No separate read-error clauses: an error reply is a message, never a number, so _same\n        # is already false for it (and p1 is None when audio_info could not be read).\n        not set_err\n        and _same(p1, target)\n        and _same(g1, target)  # the two readers agree\n        and _none_playing(first)\n        and _same(back, p0)  # put back\n",
+      "within": "check_audio_info"
+    },
+    {
+      "name": "audio drops: _same(back, p0) # put back",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        # No separate read-error clauses: an error reply is a message, never a number, so _same\n        # is already false for it (and p1 is None when audio_info could not be read).\n        not set_err\n        and _same(p1, target)\n        and _same(g1, target)  # the two readers agree\n        and _none_playing(first)\n        and _none_playing(after)\n        and _same(back, p0)  # put back\n",
+      "replace": "    passed = (\n        # No separate read-error clauses: an error reply is a message, never a number, so _same\n        # is already false for it (and p1 is None when audio_info could not be read).\n        not set_err\n        and _same(p1, target)\n        and _same(g1, target)  # the two readers agree\n        and _none_playing(first)\n        and _none_playing(after)\n",
+      "within": "check_audio_info"
+    },
+    {
+      "name": "audio: readers disagreeing before is accepted",
+      "file": "scripts/live_smoke.py",
+      "find": "    if p0 is None or g_err or not _same(g0, p0):\n",
+      "replace": "    if p0 is None:\n",
+      "within": "check_audio_info"
+    },
+    {
+      "name": "audio: a pitch at the target is not moved elsewhere",
+      "file": "scripts/live_smoke.py",
+      "find": "    target = AUDIO_PITCH if not _same(p0, AUDIO_PITCH) else AUDIO_PITCH_ELSE\n",
+      "replace": "    target = AUDIO_PITCH\n",
+      "within": "check_audio_info"
+    },
+    {
+      "name": "audio: the pitch is not put back",
+      "file": "scripts/live_smoke.py",
+      "find": "        await call(\"vam_core_set_param\", {**pitch, \"value\": p0})\n",
+      "replace": "        pass\n",
+      "within": "check_audio_info"
+    },
+    {
+      "name": "audio: a playing source is not noticed",
+      "file": "scripts/live_smoke.py",
+      "find": "        isinstance(s, dict) and _said_false(s.get(\"playing\")) for s in sources\n",
+      "replace": "        isinstance(s, dict) for s in sources\n",
+      "within": "_none_playing"
+    },
+    {
+      "name": "select drops: not any(errors.values())",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and (got[\"selected\"] or {}).get(\"atom\") == atom\n        and (got[\"cleared\"] or {}).get(\"atom\") == \"\"\n        # No renamedTo / adjusted clauses: an adjusted or misreported name is not listed as\n        # RENAMED_CUBE below, and the rename back from it fails.\n        and RENAMED_CUBE in got[\"renamedListing\"]\n        and atom not in got[\"renamedListing\"]\n        and atom in got[\"backListing\"]\n        and RENAMED_CUBE not in got[\"backListing\"]\n        and got[\"hiddenFlipped\"] is not None\n        and _flag(got[\"hiddenFlipped\"]) == (not hidden0)\n        and _selection(state1) == sel0  # the user's selection is back\n        and hidden1 is not None\n        and _flag(hidden1) == hidden0\n",
+      "replace": "    passed = (\n        (got[\"selected\"] or {}).get(\"atom\") == atom\n        and (got[\"cleared\"] or {}).get(\"atom\") == \"\"\n        # No renamedTo / adjusted clauses: an adjusted or misreported name is not listed as\n        # RENAMED_CUBE below, and the rename back from it fails.\n        and RENAMED_CUBE in got[\"renamedListing\"]\n        and atom not in got[\"renamedListing\"]\n        and atom in got[\"backListing\"]\n        and RENAMED_CUBE not in got[\"backListing\"]\n        and got[\"hiddenFlipped\"] is not None\n        and _flag(got[\"hiddenFlipped\"]) == (not hidden0)\n        and _selection(state1) == sel0  # the user's selection is back\n        and hidden1 is not None\n        and _flag(hidden1) == hidden0\n",
+      "within": "check_command_select"
+    },
+    {
+      "name": "select drops: (got[\"selected\"] or {}).get(\"atom\") == atom",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and (got[\"selected\"] or {}).get(\"atom\") == atom\n        and (got[\"cleared\"] or {}).get(\"atom\") == \"\"\n        # No renamedTo / adjusted clauses: an adjusted or misreported name is not listed as\n        # RENAMED_CUBE below, and the rename back from it fails.\n        and RENAMED_CUBE in got[\"renamedListing\"]\n        and atom not in got[\"renamedListing\"]\n        and atom in got[\"backListing\"]\n        and RENAMED_CUBE not in got[\"backListing\"]\n        and got[\"hiddenFlipped\"] is not None\n        and _flag(got[\"hiddenFlipped\"]) == (not hidden0)\n        and _selection(state1) == sel0  # the user's selection is back\n        and hidden1 is not None\n        and _flag(hidden1) == hidden0\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and (got[\"cleared\"] or {}).get(\"atom\") == \"\"\n        # No renamedTo / adjusted clauses: an adjusted or misreported name is not listed as\n        # RENAMED_CUBE below, and the rename back from it fails.\n        and RENAMED_CUBE in got[\"renamedListing\"]\n        and atom not in got[\"renamedListing\"]\n        and atom in got[\"backListing\"]\n        and RENAMED_CUBE not in got[\"backListing\"]\n        and got[\"hiddenFlipped\"] is not None\n        and _flag(got[\"hiddenFlipped\"]) == (not hidden0)\n        and _selection(state1) == sel0  # the user's selection is back\n        and hidden1 is not None\n        and _flag(hidden1) == hidden0\n",
+      "within": "check_command_select"
+    },
+    {
+      "name": "select drops: (got[\"cleared\"] or {}).get(\"atom\") == \"\"",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and (got[\"selected\"] or {}).get(\"atom\") == atom\n        and (got[\"cleared\"] or {}).get(\"atom\") == \"\"\n        # No renamedTo / adjusted clauses: an adjusted or misreported name is not listed as\n        # RENAMED_CUBE below, and the rename back from it fails.\n        and RENAMED_CUBE in got[\"renamedListing\"]\n        and atom not in got[\"renamedListing\"]\n        and atom in got[\"backListing\"]\n        and RENAMED_CUBE not in got[\"backListing\"]\n        and got[\"hiddenFlipped\"] is not None\n        and _flag(got[\"hiddenFlipped\"]) == (not hidden0)\n        and _selection(state1) == sel0  # the user's selection is back\n        and hidden1 is not None\n        and _flag(hidden1) == hidden0\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and (got[\"selected\"] or {}).get(\"atom\") == atom\n        # No renamedTo / adjusted clauses: an adjusted or misreported name is not listed as\n        # RENAMED_CUBE below, and the rename back from it fails.\n        and RENAMED_CUBE in got[\"renamedListing\"]\n        and atom not in got[\"renamedListing\"]\n        and atom in got[\"backListing\"]\n        and RENAMED_CUBE not in got[\"backListing\"]\n        and got[\"hiddenFlipped\"] is not None\n        and _flag(got[\"hiddenFlipped\"]) == (not hidden0)\n        and _selection(state1) == sel0  # the user's selection is back\n        and hidden1 is not None\n        and _flag(hidden1) == hidden0\n",
+      "within": "check_command_select"
+    },
+    {
+      "name": "select drops: RENAMED_CUBE in got[\"renamedListing\"]",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and (got[\"selected\"] or {}).get(\"atom\") == atom\n        and (got[\"cleared\"] or {}).get(\"atom\") == \"\"\n        # No renamedTo / adjusted clauses: an adjusted or misreported name is not listed as\n        # RENAMED_CUBE below, and the rename back from it fails.\n        and RENAMED_CUBE in got[\"renamedListing\"]\n        and atom not in got[\"renamedListing\"]\n        and atom in got[\"backListing\"]\n        and RENAMED_CUBE not in got[\"backListing\"]\n        and got[\"hiddenFlipped\"] is not None\n        and _flag(got[\"hiddenFlipped\"]) == (not hidden0)\n        and _selection(state1) == sel0  # the user's selection is back\n        and hidden1 is not None\n        and _flag(hidden1) == hidden0\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and (got[\"selected\"] or {}).get(\"atom\") == atom\n        and (got[\"cleared\"] or {}).get(\"atom\") == \"\"\n        # No renamedTo / adjusted clauses: an adjusted or misreported name is not listed as\n        # RENAMED_CUBE below, and the rename back from it fails.\n        and atom not in got[\"renamedListing\"]\n        and atom in got[\"backListing\"]\n        and RENAMED_CUBE not in got[\"backListing\"]\n        and got[\"hiddenFlipped\"] is not None\n        and _flag(got[\"hiddenFlipped\"]) == (not hidden0)\n        and _selection(state1) == sel0  # the user's selection is back\n        and hidden1 is not None\n        and _flag(hidden1) == hidden0\n",
+      "within": "check_command_select"
+    },
+    {
+      "name": "select drops: atom not in got[\"renamedListing\"]",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and (got[\"selected\"] or {}).get(\"atom\") == atom\n        and (got[\"cleared\"] or {}).get(\"atom\") == \"\"\n        # No renamedTo / adjusted clauses: an adjusted or misreported name is not listed as\n        # RENAMED_CUBE below, and the rename back from it fails.\n        and RENAMED_CUBE in got[\"renamedListing\"]\n        and atom not in got[\"renamedListing\"]\n        and atom in got[\"backListing\"]\n        and RENAMED_CUBE not in got[\"backListing\"]\n        and got[\"hiddenFlipped\"] is not None\n        and _flag(got[\"hiddenFlipped\"]) == (not hidden0)\n        and _selection(state1) == sel0  # the user's selection is back\n        and hidden1 is not None\n        and _flag(hidden1) == hidden0\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and (got[\"selected\"] or {}).get(\"atom\") == atom\n        and (got[\"cleared\"] or {}).get(\"atom\") == \"\"\n        # No renamedTo / adjusted clauses: an adjusted or misreported name is not listed as\n        # RENAMED_CUBE below, and the rename back from it fails.\n        and RENAMED_CUBE in got[\"renamedListing\"]\n        and atom in got[\"backListing\"]\n        and RENAMED_CUBE not in got[\"backListing\"]\n        and got[\"hiddenFlipped\"] is not None\n        and _flag(got[\"hiddenFlipped\"]) == (not hidden0)\n        and _selection(state1) == sel0  # the user's selection is back\n        and hidden1 is not None\n        and _flag(hidden1) == hidden0\n",
+      "within": "check_command_select"
+    },
+    {
+      "name": "select drops: atom in got[\"backListing\"]",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and (got[\"selected\"] or {}).get(\"atom\") == atom\n        and (got[\"cleared\"] or {}).get(\"atom\") == \"\"\n        # No renamedTo / adjusted clauses: an adjusted or misreported name is not listed as\n        # RENAMED_CUBE below, and the rename back from it fails.\n        and RENAMED_CUBE in got[\"renamedListing\"]\n        and atom not in got[\"renamedListing\"]\n        and atom in got[\"backListing\"]\n        and RENAMED_CUBE not in got[\"backListing\"]\n        and got[\"hiddenFlipped\"] is not None\n        and _flag(got[\"hiddenFlipped\"]) == (not hidden0)\n        and _selection(state1) == sel0  # the user's selection is back\n        and hidden1 is not None\n        and _flag(hidden1) == hidden0\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and (got[\"selected\"] or {}).get(\"atom\") == atom\n        and (got[\"cleared\"] or {}).get(\"atom\") == \"\"\n        # No renamedTo / adjusted clauses: an adjusted or misreported name is not listed as\n        # RENAMED_CUBE below, and the rename back from it fails.\n        and RENAMED_CUBE in got[\"renamedListing\"]\n        and atom not in got[\"renamedListing\"]\n        and RENAMED_CUBE not in got[\"backListing\"]\n        and got[\"hiddenFlipped\"] is not None\n        and _flag(got[\"hiddenFlipped\"]) == (not hidden0)\n        and _selection(state1) == sel0  # the user's selection is back\n        and hidden1 is not None\n        and _flag(hidden1) == hidden0\n",
+      "within": "check_command_select"
+    },
+    {
+      "name": "select drops: RENAMED_CUBE not in got[\"backListing\"]",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and (got[\"selected\"] or {}).get(\"atom\") == atom\n        and (got[\"cleared\"] or {}).get(\"atom\") == \"\"\n        # No renamedTo / adjusted clauses: an adjusted or misreported name is not listed as\n        # RENAMED_CUBE below, and the rename back from it fails.\n        and RENAMED_CUBE in got[\"renamedListing\"]\n        and atom not in got[\"renamedListing\"]\n        and atom in got[\"backListing\"]\n        and RENAMED_CUBE not in got[\"backListing\"]\n        and got[\"hiddenFlipped\"] is not None\n        and _flag(got[\"hiddenFlipped\"]) == (not hidden0)\n        and _selection(state1) == sel0  # the user's selection is back\n        and hidden1 is not None\n        and _flag(hidden1) == hidden0\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and (got[\"selected\"] or {}).get(\"atom\") == atom\n        and (got[\"cleared\"] or {}).get(\"atom\") == \"\"\n        # No renamedTo / adjusted clauses: an adjusted or misreported name is not listed as\n        # RENAMED_CUBE below, and the rename back from it fails.\n        and RENAMED_CUBE in got[\"renamedListing\"]\n        and atom not in got[\"renamedListing\"]\n        and atom in got[\"backListing\"]\n        and got[\"hiddenFlipped\"] is not None\n        and _flag(got[\"hiddenFlipped\"]) == (not hidden0)\n        and _selection(state1) == sel0  # the user's selection is back\n        and hidden1 is not None\n        and _flag(hidden1) == hidden0\n",
+      "within": "check_command_select"
+    },
+    {
+      "name": "select drops: got[\"hiddenFlipped\"] is not None",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and (got[\"selected\"] or {}).get(\"atom\") == atom\n        and (got[\"cleared\"] or {}).get(\"atom\") == \"\"\n        # No renamedTo / adjusted clauses: an adjusted or misreported name is not listed as\n        # RENAMED_CUBE below, and the rename back from it fails.\n        and RENAMED_CUBE in got[\"renamedListing\"]\n        and atom not in got[\"renamedListing\"]\n        and atom in got[\"backListing\"]\n        and RENAMED_CUBE not in got[\"backListing\"]\n        and got[\"hiddenFlipped\"] is not None\n        and _flag(got[\"hiddenFlipped\"]) == (not hidden0)\n        and _selection(state1) == sel0  # the user's selection is back\n        and hidden1 is not None\n        and _flag(hidden1) == hidden0\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and (got[\"selected\"] or {}).get(\"atom\") == atom\n        and (got[\"cleared\"] or {}).get(\"atom\") == \"\"\n        # No renamedTo / adjusted clauses: an adjusted or misreported name is not listed as\n        # RENAMED_CUBE below, and the rename back from it fails.\n        and RENAMED_CUBE in got[\"renamedListing\"]\n        and atom not in got[\"renamedListing\"]\n        and atom in got[\"backListing\"]\n        and RENAMED_CUBE not in got[\"backListing\"]\n        and _flag(got[\"hiddenFlipped\"]) == (not hidden0)\n        and _selection(state1) == sel0  # the user's selection is back\n        and hidden1 is not None\n        and _flag(hidden1) == hidden0\n",
+      "within": "check_command_select"
+    },
+    {
+      "name": "select drops: _flag(got[\"hiddenFlipped\"]) == (not hidden0)",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and (got[\"selected\"] or {}).get(\"atom\") == atom\n        and (got[\"cleared\"] or {}).get(\"atom\") == \"\"\n        # No renamedTo / adjusted clauses: an adjusted or misreported name is not listed as\n        # RENAMED_CUBE below, and the rename back from it fails.\n        and RENAMED_CUBE in got[\"renamedListing\"]\n        and atom not in got[\"renamedListing\"]\n        and atom in got[\"backListing\"]\n        and RENAMED_CUBE not in got[\"backListing\"]\n        and got[\"hiddenFlipped\"] is not None\n        and _flag(got[\"hiddenFlipped\"]) == (not hidden0)\n        and _selection(state1) == sel0  # the user's selection is back\n        and hidden1 is not None\n        and _flag(hidden1) == hidden0\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and (got[\"selected\"] or {}).get(\"atom\") == atom\n        and (got[\"cleared\"] or {}).get(\"atom\") == \"\"\n        # No renamedTo / adjusted clauses: an adjusted or misreported name is not listed as\n        # RENAMED_CUBE below, and the rename back from it fails.\n        and RENAMED_CUBE in got[\"renamedListing\"]\n        and atom not in got[\"renamedListing\"]\n        and atom in got[\"backListing\"]\n        and RENAMED_CUBE not in got[\"backListing\"]\n        and got[\"hiddenFlipped\"] is not None\n        and _selection(state1) == sel0  # the user's selection is back\n        and hidden1 is not None\n        and _flag(hidden1) == hidden0\n",
+      "within": "check_command_select"
+    },
+    {
+      "name": "select drops: _selection(state1) == sel0 # the user's selection is back",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and (got[\"selected\"] or {}).get(\"atom\") == atom\n        and (got[\"cleared\"] or {}).get(\"atom\") == \"\"\n        # No renamedTo / adjusted clauses: an adjusted or misreported name is not listed as\n        # RENAMED_CUBE below, and the rename back from it fails.\n        and RENAMED_CUBE in got[\"renamedListing\"]\n        and atom not in got[\"renamedListing\"]\n        and atom in got[\"backListing\"]\n        and RENAMED_CUBE not in got[\"backListing\"]\n        and got[\"hiddenFlipped\"] is not None\n        and _flag(got[\"hiddenFlipped\"]) == (not hidden0)\n        and _selection(state1) == sel0  # the user's selection is back\n        and hidden1 is not None\n        and _flag(hidden1) == hidden0\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and (got[\"selected\"] or {}).get(\"atom\") == atom\n        and (got[\"cleared\"] or {}).get(\"atom\") == \"\"\n        # No renamedTo / adjusted clauses: an adjusted or misreported name is not listed as\n        # RENAMED_CUBE below, and the rename back from it fails.\n        and RENAMED_CUBE in got[\"renamedListing\"]\n        and atom not in got[\"renamedListing\"]\n        and atom in got[\"backListing\"]\n        and RENAMED_CUBE not in got[\"backListing\"]\n        and got[\"hiddenFlipped\"] is not None\n        and _flag(got[\"hiddenFlipped\"]) == (not hidden0)\n        and hidden1 is not None\n        and _flag(hidden1) == hidden0\n",
+      "within": "check_command_select"
+    },
+    {
+      "name": "select drops: hidden1 is not None",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and (got[\"selected\"] or {}).get(\"atom\") == atom\n        and (got[\"cleared\"] or {}).get(\"atom\") == \"\"\n        # No renamedTo / adjusted clauses: an adjusted or misreported name is not listed as\n        # RENAMED_CUBE below, and the rename back from it fails.\n        and RENAMED_CUBE in got[\"renamedListing\"]\n        and atom not in got[\"renamedListing\"]\n        and atom in got[\"backListing\"]\n        and RENAMED_CUBE not in got[\"backListing\"]\n        and got[\"hiddenFlipped\"] is not None\n        and _flag(got[\"hiddenFlipped\"]) == (not hidden0)\n        and _selection(state1) == sel0  # the user's selection is back\n        and hidden1 is not None\n        and _flag(hidden1) == hidden0\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and (got[\"selected\"] or {}).get(\"atom\") == atom\n        and (got[\"cleared\"] or {}).get(\"atom\") == \"\"\n        # No renamedTo / adjusted clauses: an adjusted or misreported name is not listed as\n        # RENAMED_CUBE below, and the rename back from it fails.\n        and RENAMED_CUBE in got[\"renamedListing\"]\n        and atom not in got[\"renamedListing\"]\n        and atom in got[\"backListing\"]\n        and RENAMED_CUBE not in got[\"backListing\"]\n        and got[\"hiddenFlipped\"] is not None\n        and _flag(got[\"hiddenFlipped\"]) == (not hidden0)\n        and _selection(state1) == sel0  # the user's selection is back\n        and _flag(hidden1) == hidden0\n",
+      "within": "check_command_select"
+    },
+    {
+      "name": "select drops: _flag(hidden1) == hidden0",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and (got[\"selected\"] or {}).get(\"atom\") == atom\n        and (got[\"cleared\"] or {}).get(\"atom\") == \"\"\n        # No renamedTo / adjusted clauses: an adjusted or misreported name is not listed as\n        # RENAMED_CUBE below, and the rename back from it fails.\n        and RENAMED_CUBE in got[\"renamedListing\"]\n        and atom not in got[\"renamedListing\"]\n        and atom in got[\"backListing\"]\n        and RENAMED_CUBE not in got[\"backListing\"]\n        and got[\"hiddenFlipped\"] is not None\n        and _flag(got[\"hiddenFlipped\"]) == (not hidden0)\n        and _selection(state1) == sel0  # the user's selection is back\n        and hidden1 is not None\n        and _flag(hidden1) == hidden0\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and (got[\"selected\"] or {}).get(\"atom\") == atom\n        and (got[\"cleared\"] or {}).get(\"atom\") == \"\"\n        # No renamedTo / adjusted clauses: an adjusted or misreported name is not listed as\n        # RENAMED_CUBE below, and the rename back from it fails.\n        and RENAMED_CUBE in got[\"renamedListing\"]\n        and atom not in got[\"renamedListing\"]\n        and atom in got[\"backListing\"]\n        and RENAMED_CUBE not in got[\"backListing\"]\n        and got[\"hiddenFlipped\"] is not None\n        and _flag(got[\"hiddenFlipped\"]) == (not hidden0)\n        and _selection(state1) == sel0  # the user's selection is back\n        and hidden1 is not None\n",
+      "within": "check_command_select"
+    },
+    {
+      "name": "select: an atom named like the rename target is used",
+      "file": "scripts/live_smoke.py",
+      "find": "    if RENAMED_CUBE in listed0:\n",
+      "replace": "    if False:\n",
+      "within": "check_command_select"
+    },
+    {
+      "name": "select: the name is not put back after a raise",
+      "file": "scripts/live_smoke.py",
+      "find": "        if renamed_as:\n            await call(\n",
+      "replace": "        if False:\n            await call(\n",
+      "within": "check_command_select"
+    },
+    {
+      "name": "select: the rename is not marked before the call",
+      "file": "scripts/live_smoke.py",
+      "find": "        renamed_as = RENAMED_CUBE\n        errors[\"rename\"]",
+      "replace": "        errors[\"rename\"]",
+      "within": "check_command_select"
+    },
+    {
+      "name": "select: renamed back from the constant, not the name VaM used",
+      "file": "scripts/live_smoke.py",
+      "find": "        renamed_as = str(rename.get(\"renamedTo\") or RENAMED_CUBE)\n",
+      "replace": "",
+      "within": "check_command_select"
+    },
+    {
+      "name": "select: hidden atoms are not put back",
+      "file": "scripts/live_smoke.py",
+      "find": "        await call(\"vam_core_command\", {\"command\": \"show_hidden_atoms\", \"on\": hidden0})\n",
+      "replace": "        pass\n",
+      "within": "check_command_select"
+    },
+    {
+      "name": "select: the user's selection is not put back",
+      "file": "scripts/live_smoke.py",
+      "find": "        if sel0[\"atom\"]:\n            back = ",
+      "replace": "        if False:\n            back = ",
+      "within": "check_command_select"
+    },
+    {
+      "name": "select: the selection put-back drops the controller",
+      "file": "scripts/live_smoke.py",
+      "find": "            if sel0[\"controller\"]:\n                back[\"controller\"] = sel0[\"controller\"]\n",
+      "replace": "",
+      "within": "check_command_select"
+    },
+    {
+      "name": "select: an unpaged listing",
+      "file": "scripts/live_smoke.py",
+      "find": "    listed0 = await _atoms_listing(call, SMOKE_KEYWORD)\n    if sel0 is None",
+      "replace": "    listed0 = await _atoms_listing(call)\n    if sel0 is None",
+      "within": "check_command_select"
+    },
+    {
+      "name": "parent drops: not any(errors.values())",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        # No \"something was removed\" clause: a parent Cube that was not added fails set_parent.\n        not any(errors.values())\n        and all(removed)\n        and got[\"jumpOnParent\"] < FOLLOW_TOLERANCE_M  # parenting itself does not move it\n        and abs(with_parent - _length(PARENT_SHIFT)) < FOLLOW_TOLERANCE_M  # it moved with it\n        and abs(without) < FOLLOW_TOLERANCE_M  # and stopped once cleared (the parent moved back)\n        and \"[not_found\" in str(got[\"missingParent\"])\n        and _flag(reset.get(\"verified\"))\n        and _flag(got[\"heldFrozen\"])  # get_state saw the hold...\n        and got[\"released\"]  # ...and saw it end\n        and isolate.get(\"isolatedAtom\") == \"\"\n        and listed1 is not None\n        and not any(a.startswith(PARENT_CUBE) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M  # the Cube is back\n",
+      "replace": "    passed = (\n        # No \"something was removed\" clause: a parent Cube that was not added fails set_parent.\n        all(removed)\n        and got[\"jumpOnParent\"] < FOLLOW_TOLERANCE_M  # parenting itself does not move it\n        and abs(with_parent - _length(PARENT_SHIFT)) < FOLLOW_TOLERANCE_M  # it moved with it\n        and abs(without) < FOLLOW_TOLERANCE_M  # and stopped once cleared (the parent moved back)\n        and \"[not_found\" in str(got[\"missingParent\"])\n        and _flag(reset.get(\"verified\"))\n        and _flag(got[\"heldFrozen\"])  # get_state saw the hold...\n        and got[\"released\"]  # ...and saw it end\n        and isolate.get(\"isolatedAtom\") == \"\"\n        and listed1 is not None\n        and not any(a.startswith(PARENT_CUBE) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M  # the Cube is back\n",
+      "within": "check_command_parent"
+    },
+    {
+      "name": "parent drops: all(removed)",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        # No \"something was removed\" clause: a parent Cube that was not added fails set_parent.\n        not any(errors.values())\n        and all(removed)\n        and got[\"jumpOnParent\"] < FOLLOW_TOLERANCE_M  # parenting itself does not move it\n        and abs(with_parent - _length(PARENT_SHIFT)) < FOLLOW_TOLERANCE_M  # it moved with it\n        and abs(without) < FOLLOW_TOLERANCE_M  # and stopped once cleared (the parent moved back)\n        and \"[not_found\" in str(got[\"missingParent\"])\n        and _flag(reset.get(\"verified\"))\n        and _flag(got[\"heldFrozen\"])  # get_state saw the hold...\n        and got[\"released\"]  # ...and saw it end\n        and isolate.get(\"isolatedAtom\") == \"\"\n        and listed1 is not None\n        and not any(a.startswith(PARENT_CUBE) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M  # the Cube is back\n",
+      "replace": "    passed = (\n        # No \"something was removed\" clause: a parent Cube that was not added fails set_parent.\n        not any(errors.values())\n        and got[\"jumpOnParent\"] < FOLLOW_TOLERANCE_M  # parenting itself does not move it\n        and abs(with_parent - _length(PARENT_SHIFT)) < FOLLOW_TOLERANCE_M  # it moved with it\n        and abs(without) < FOLLOW_TOLERANCE_M  # and stopped once cleared (the parent moved back)\n        and \"[not_found\" in str(got[\"missingParent\"])\n        and _flag(reset.get(\"verified\"))\n        and _flag(got[\"heldFrozen\"])  # get_state saw the hold...\n        and got[\"released\"]  # ...and saw it end\n        and isolate.get(\"isolatedAtom\") == \"\"\n        and listed1 is not None\n        and not any(a.startswith(PARENT_CUBE) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M  # the Cube is back\n",
+      "within": "check_command_parent"
+    },
+    {
+      "name": "parent drops: got[\"jumpOnParent\"] < FOLLOW_TOLERANCE_M # parenting itself ",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        # No \"something was removed\" clause: a parent Cube that was not added fails set_parent.\n        not any(errors.values())\n        and all(removed)\n        and got[\"jumpOnParent\"] < FOLLOW_TOLERANCE_M  # parenting itself does not move it\n        and abs(with_parent - _length(PARENT_SHIFT)) < FOLLOW_TOLERANCE_M  # it moved with it\n        and abs(without) < FOLLOW_TOLERANCE_M  # and stopped once cleared (the parent moved back)\n        and \"[not_found\" in str(got[\"missingParent\"])\n        and _flag(reset.get(\"verified\"))\n        and _flag(got[\"heldFrozen\"])  # get_state saw the hold...\n        and got[\"released\"]  # ...and saw it end\n        and isolate.get(\"isolatedAtom\") == \"\"\n        and listed1 is not None\n        and not any(a.startswith(PARENT_CUBE) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M  # the Cube is back\n",
+      "replace": "    passed = (\n        # No \"something was removed\" clause: a parent Cube that was not added fails set_parent.\n        not any(errors.values())\n        and all(removed)\n        and abs(with_parent - _length(PARENT_SHIFT)) < FOLLOW_TOLERANCE_M  # it moved with it\n        and abs(without) < FOLLOW_TOLERANCE_M  # and stopped once cleared (the parent moved back)\n        and \"[not_found\" in str(got[\"missingParent\"])\n        and _flag(reset.get(\"verified\"))\n        and _flag(got[\"heldFrozen\"])  # get_state saw the hold...\n        and got[\"released\"]  # ...and saw it end\n        and isolate.get(\"isolatedAtom\") == \"\"\n        and listed1 is not None\n        and not any(a.startswith(PARENT_CUBE) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M  # the Cube is back\n",
+      "within": "check_command_parent"
+    },
+    {
+      "name": "parent drops: abs(with_parent - _length(PARENT_SHIFT)) < FOLLOW_TOLERANCE_",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        # No \"something was removed\" clause: a parent Cube that was not added fails set_parent.\n        not any(errors.values())\n        and all(removed)\n        and got[\"jumpOnParent\"] < FOLLOW_TOLERANCE_M  # parenting itself does not move it\n        and abs(with_parent - _length(PARENT_SHIFT)) < FOLLOW_TOLERANCE_M  # it moved with it\n        and abs(without) < FOLLOW_TOLERANCE_M  # and stopped once cleared (the parent moved back)\n        and \"[not_found\" in str(got[\"missingParent\"])\n        and _flag(reset.get(\"verified\"))\n        and _flag(got[\"heldFrozen\"])  # get_state saw the hold...\n        and got[\"released\"]  # ...and saw it end\n        and isolate.get(\"isolatedAtom\") == \"\"\n        and listed1 is not None\n        and not any(a.startswith(PARENT_CUBE) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M  # the Cube is back\n",
+      "replace": "    passed = (\n        # No \"something was removed\" clause: a parent Cube that was not added fails set_parent.\n        not any(errors.values())\n        and all(removed)\n        and got[\"jumpOnParent\"] < FOLLOW_TOLERANCE_M  # parenting itself does not move it\n        and abs(without) < FOLLOW_TOLERANCE_M  # and stopped once cleared (the parent moved back)\n        and \"[not_found\" in str(got[\"missingParent\"])\n        and _flag(reset.get(\"verified\"))\n        and _flag(got[\"heldFrozen\"])  # get_state saw the hold...\n        and got[\"released\"]  # ...and saw it end\n        and isolate.get(\"isolatedAtom\") == \"\"\n        and listed1 is not None\n        and not any(a.startswith(PARENT_CUBE) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M  # the Cube is back\n",
+      "within": "check_command_parent"
+    },
+    {
+      "name": "parent drops: abs(without) < FOLLOW_TOLERANCE_M # and stopped once cleared",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        # No \"something was removed\" clause: a parent Cube that was not added fails set_parent.\n        not any(errors.values())\n        and all(removed)\n        and got[\"jumpOnParent\"] < FOLLOW_TOLERANCE_M  # parenting itself does not move it\n        and abs(with_parent - _length(PARENT_SHIFT)) < FOLLOW_TOLERANCE_M  # it moved with it\n        and abs(without) < FOLLOW_TOLERANCE_M  # and stopped once cleared (the parent moved back)\n        and \"[not_found\" in str(got[\"missingParent\"])\n        and _flag(reset.get(\"verified\"))\n        and _flag(got[\"heldFrozen\"])  # get_state saw the hold...\n        and got[\"released\"]  # ...and saw it end\n        and isolate.get(\"isolatedAtom\") == \"\"\n        and listed1 is not None\n        and not any(a.startswith(PARENT_CUBE) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M  # the Cube is back\n",
+      "replace": "    passed = (\n        # No \"something was removed\" clause: a parent Cube that was not added fails set_parent.\n        not any(errors.values())\n        and all(removed)\n        and got[\"jumpOnParent\"] < FOLLOW_TOLERANCE_M  # parenting itself does not move it\n        and abs(with_parent - _length(PARENT_SHIFT)) < FOLLOW_TOLERANCE_M  # it moved with it\n        and \"[not_found\" in str(got[\"missingParent\"])\n        and _flag(reset.get(\"verified\"))\n        and _flag(got[\"heldFrozen\"])  # get_state saw the hold...\n        and got[\"released\"]  # ...and saw it end\n        and isolate.get(\"isolatedAtom\") == \"\"\n        and listed1 is not None\n        and not any(a.startswith(PARENT_CUBE) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M  # the Cube is back\n",
+      "within": "check_command_parent"
+    },
+    {
+      "name": "parent drops: \"[not_found\" in str(got[\"missingParent\"])",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        # No \"something was removed\" clause: a parent Cube that was not added fails set_parent.\n        not any(errors.values())\n        and all(removed)\n        and got[\"jumpOnParent\"] < FOLLOW_TOLERANCE_M  # parenting itself does not move it\n        and abs(with_parent - _length(PARENT_SHIFT)) < FOLLOW_TOLERANCE_M  # it moved with it\n        and abs(without) < FOLLOW_TOLERANCE_M  # and stopped once cleared (the parent moved back)\n        and \"[not_found\" in str(got[\"missingParent\"])\n        and _flag(reset.get(\"verified\"))\n        and _flag(got[\"heldFrozen\"])  # get_state saw the hold...\n        and got[\"released\"]  # ...and saw it end\n        and isolate.get(\"isolatedAtom\") == \"\"\n        and listed1 is not None\n        and not any(a.startswith(PARENT_CUBE) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M  # the Cube is back\n",
+      "replace": "    passed = (\n        # No \"something was removed\" clause: a parent Cube that was not added fails set_parent.\n        not any(errors.values())\n        and all(removed)\n        and got[\"jumpOnParent\"] < FOLLOW_TOLERANCE_M  # parenting itself does not move it\n        and abs(with_parent - _length(PARENT_SHIFT)) < FOLLOW_TOLERANCE_M  # it moved with it\n        and abs(without) < FOLLOW_TOLERANCE_M  # and stopped once cleared (the parent moved back)\n        and _flag(reset.get(\"verified\"))\n        and _flag(got[\"heldFrozen\"])  # get_state saw the hold...\n        and got[\"released\"]  # ...and saw it end\n        and isolate.get(\"isolatedAtom\") == \"\"\n        and listed1 is not None\n        and not any(a.startswith(PARENT_CUBE) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M  # the Cube is back\n",
+      "within": "check_command_parent"
+    },
+    {
+      "name": "parent drops: _flag(reset.get(\"verified\"))",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        # No \"something was removed\" clause: a parent Cube that was not added fails set_parent.\n        not any(errors.values())\n        and all(removed)\n        and got[\"jumpOnParent\"] < FOLLOW_TOLERANCE_M  # parenting itself does not move it\n        and abs(with_parent - _length(PARENT_SHIFT)) < FOLLOW_TOLERANCE_M  # it moved with it\n        and abs(without) < FOLLOW_TOLERANCE_M  # and stopped once cleared (the parent moved back)\n        and \"[not_found\" in str(got[\"missingParent\"])\n        and _flag(reset.get(\"verified\"))\n        and _flag(got[\"heldFrozen\"])  # get_state saw the hold...\n        and got[\"released\"]  # ...and saw it end\n        and isolate.get(\"isolatedAtom\") == \"\"\n        and listed1 is not None\n        and not any(a.startswith(PARENT_CUBE) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M  # the Cube is back\n",
+      "replace": "    passed = (\n        # No \"something was removed\" clause: a parent Cube that was not added fails set_parent.\n        not any(errors.values())\n        and all(removed)\n        and got[\"jumpOnParent\"] < FOLLOW_TOLERANCE_M  # parenting itself does not move it\n        and abs(with_parent - _length(PARENT_SHIFT)) < FOLLOW_TOLERANCE_M  # it moved with it\n        and abs(without) < FOLLOW_TOLERANCE_M  # and stopped once cleared (the parent moved back)\n        and \"[not_found\" in str(got[\"missingParent\"])\n        and _flag(got[\"heldFrozen\"])  # get_state saw the hold...\n        and got[\"released\"]  # ...and saw it end\n        and isolate.get(\"isolatedAtom\") == \"\"\n        and listed1 is not None\n        and not any(a.startswith(PARENT_CUBE) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M  # the Cube is back\n",
+      "within": "check_command_parent"
+    },
+    {
+      "name": "parent drops: _flag(got[\"heldFrozen\"]) # get_state saw the hold...",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        # No \"something was removed\" clause: a parent Cube that was not added fails set_parent.\n        not any(errors.values())\n        and all(removed)\n        and got[\"jumpOnParent\"] < FOLLOW_TOLERANCE_M  # parenting itself does not move it\n        and abs(with_parent - _length(PARENT_SHIFT)) < FOLLOW_TOLERANCE_M  # it moved with it\n        and abs(without) < FOLLOW_TOLERANCE_M  # and stopped once cleared (the parent moved back)\n        and \"[not_found\" in str(got[\"missingParent\"])\n        and _flag(reset.get(\"verified\"))\n        and _flag(got[\"heldFrozen\"])  # get_state saw the hold...\n        and got[\"released\"]  # ...and saw it end\n        and isolate.get(\"isolatedAtom\") == \"\"\n        and listed1 is not None\n        and not any(a.startswith(PARENT_CUBE) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M  # the Cube is back\n",
+      "replace": "    passed = (\n        # No \"something was removed\" clause: a parent Cube that was not added fails set_parent.\n        not any(errors.values())\n        and all(removed)\n        and got[\"jumpOnParent\"] < FOLLOW_TOLERANCE_M  # parenting itself does not move it\n        and abs(with_parent - _length(PARENT_SHIFT)) < FOLLOW_TOLERANCE_M  # it moved with it\n        and abs(without) < FOLLOW_TOLERANCE_M  # and stopped once cleared (the parent moved back)\n        and \"[not_found\" in str(got[\"missingParent\"])\n        and _flag(reset.get(\"verified\"))\n        and got[\"released\"]  # ...and saw it end\n        and isolate.get(\"isolatedAtom\") == \"\"\n        and listed1 is not None\n        and not any(a.startswith(PARENT_CUBE) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M  # the Cube is back\n",
+      "within": "check_command_parent"
+    },
+    {
+      "name": "parent drops: got[\"released\"] # ...and saw it end",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        # No \"something was removed\" clause: a parent Cube that was not added fails set_parent.\n        not any(errors.values())\n        and all(removed)\n        and got[\"jumpOnParent\"] < FOLLOW_TOLERANCE_M  # parenting itself does not move it\n        and abs(with_parent - _length(PARENT_SHIFT)) < FOLLOW_TOLERANCE_M  # it moved with it\n        and abs(without) < FOLLOW_TOLERANCE_M  # and stopped once cleared (the parent moved back)\n        and \"[not_found\" in str(got[\"missingParent\"])\n        and _flag(reset.get(\"verified\"))\n        and _flag(got[\"heldFrozen\"])  # get_state saw the hold...\n        and got[\"released\"]  # ...and saw it end\n        and isolate.get(\"isolatedAtom\") == \"\"\n        and listed1 is not None\n        and not any(a.startswith(PARENT_CUBE) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M  # the Cube is back\n",
+      "replace": "    passed = (\n        # No \"something was removed\" clause: a parent Cube that was not added fails set_parent.\n        not any(errors.values())\n        and all(removed)\n        and got[\"jumpOnParent\"] < FOLLOW_TOLERANCE_M  # parenting itself does not move it\n        and abs(with_parent - _length(PARENT_SHIFT)) < FOLLOW_TOLERANCE_M  # it moved with it\n        and abs(without) < FOLLOW_TOLERANCE_M  # and stopped once cleared (the parent moved back)\n        and \"[not_found\" in str(got[\"missingParent\"])\n        and _flag(reset.get(\"verified\"))\n        and _flag(got[\"heldFrozen\"])  # get_state saw the hold...\n        and isolate.get(\"isolatedAtom\") == \"\"\n        and listed1 is not None\n        and not any(a.startswith(PARENT_CUBE) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M  # the Cube is back\n",
+      "within": "check_command_parent"
+    },
+    {
+      "name": "parent drops: isolate.get(\"isolatedAtom\") == \"\"",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        # No \"something was removed\" clause: a parent Cube that was not added fails set_parent.\n        not any(errors.values())\n        and all(removed)\n        and got[\"jumpOnParent\"] < FOLLOW_TOLERANCE_M  # parenting itself does not move it\n        and abs(with_parent - _length(PARENT_SHIFT)) < FOLLOW_TOLERANCE_M  # it moved with it\n        and abs(without) < FOLLOW_TOLERANCE_M  # and stopped once cleared (the parent moved back)\n        and \"[not_found\" in str(got[\"missingParent\"])\n        and _flag(reset.get(\"verified\"))\n        and _flag(got[\"heldFrozen\"])  # get_state saw the hold...\n        and got[\"released\"]  # ...and saw it end\n        and isolate.get(\"isolatedAtom\") == \"\"\n        and listed1 is not None\n        and not any(a.startswith(PARENT_CUBE) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M  # the Cube is back\n",
+      "replace": "    passed = (\n        # No \"something was removed\" clause: a parent Cube that was not added fails set_parent.\n        not any(errors.values())\n        and all(removed)\n        and got[\"jumpOnParent\"] < FOLLOW_TOLERANCE_M  # parenting itself does not move it\n        and abs(with_parent - _length(PARENT_SHIFT)) < FOLLOW_TOLERANCE_M  # it moved with it\n        and abs(without) < FOLLOW_TOLERANCE_M  # and stopped once cleared (the parent moved back)\n        and \"[not_found\" in str(got[\"missingParent\"])\n        and _flag(reset.get(\"verified\"))\n        and _flag(got[\"heldFrozen\"])  # get_state saw the hold...\n        and got[\"released\"]  # ...and saw it end\n        and listed1 is not None\n        and not any(a.startswith(PARENT_CUBE) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M  # the Cube is back\n",
+      "within": "check_command_parent"
+    },
+    {
+      "name": "parent drops: listed1 is not None",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        # No \"something was removed\" clause: a parent Cube that was not added fails set_parent.\n        not any(errors.values())\n        and all(removed)\n        and got[\"jumpOnParent\"] < FOLLOW_TOLERANCE_M  # parenting itself does not move it\n        and abs(with_parent - _length(PARENT_SHIFT)) < FOLLOW_TOLERANCE_M  # it moved with it\n        and abs(without) < FOLLOW_TOLERANCE_M  # and stopped once cleared (the parent moved back)\n        and \"[not_found\" in str(got[\"missingParent\"])\n        and _flag(reset.get(\"verified\"))\n        and _flag(got[\"heldFrozen\"])  # get_state saw the hold...\n        and got[\"released\"]  # ...and saw it end\n        and isolate.get(\"isolatedAtom\") == \"\"\n        and listed1 is not None\n        and not any(a.startswith(PARENT_CUBE) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M  # the Cube is back\n",
+      "replace": "    passed = (\n        # No \"something was removed\" clause: a parent Cube that was not added fails set_parent.\n        not any(errors.values())\n        and all(removed)\n        and got[\"jumpOnParent\"] < FOLLOW_TOLERANCE_M  # parenting itself does not move it\n        and abs(with_parent - _length(PARENT_SHIFT)) < FOLLOW_TOLERANCE_M  # it moved with it\n        and abs(without) < FOLLOW_TOLERANCE_M  # and stopped once cleared (the parent moved back)\n        and \"[not_found\" in str(got[\"missingParent\"])\n        and _flag(reset.get(\"verified\"))\n        and _flag(got[\"heldFrozen\"])  # get_state saw the hold...\n        and got[\"released\"]  # ...and saw it end\n        and isolate.get(\"isolatedAtom\") == \"\"\n        and not any(a.startswith(PARENT_CUBE) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M  # the Cube is back\n",
+      "within": "check_command_parent"
+    },
+    {
+      "name": "parent drops: not any(a.startswith(PARENT_CUBE) for a in listed1)",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        # No \"something was removed\" clause: a parent Cube that was not added fails set_parent.\n        not any(errors.values())\n        and all(removed)\n        and got[\"jumpOnParent\"] < FOLLOW_TOLERANCE_M  # parenting itself does not move it\n        and abs(with_parent - _length(PARENT_SHIFT)) < FOLLOW_TOLERANCE_M  # it moved with it\n        and abs(without) < FOLLOW_TOLERANCE_M  # and stopped once cleared (the parent moved back)\n        and \"[not_found\" in str(got[\"missingParent\"])\n        and _flag(reset.get(\"verified\"))\n        and _flag(got[\"heldFrozen\"])  # get_state saw the hold...\n        and got[\"released\"]  # ...and saw it end\n        and isolate.get(\"isolatedAtom\") == \"\"\n        and listed1 is not None\n        and not any(a.startswith(PARENT_CUBE) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M  # the Cube is back\n",
+      "replace": "    passed = (\n        # No \"something was removed\" clause: a parent Cube that was not added fails set_parent.\n        not any(errors.values())\n        and all(removed)\n        and got[\"jumpOnParent\"] < FOLLOW_TOLERANCE_M  # parenting itself does not move it\n        and abs(with_parent - _length(PARENT_SHIFT)) < FOLLOW_TOLERANCE_M  # it moved with it\n        and abs(without) < FOLLOW_TOLERANCE_M  # and stopped once cleared (the parent moved back)\n        and \"[not_found\" in str(got[\"missingParent\"])\n        and _flag(reset.get(\"verified\"))\n        and _flag(got[\"heldFrozen\"])  # get_state saw the hold...\n        and got[\"released\"]  # ...and saw it end\n        and isolate.get(\"isolatedAtom\") == \"\"\n        and listed1 is not None\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M  # the Cube is back\n",
+      "within": "check_command_parent"
+    },
+    {
+      "name": "parent drops: _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M # the Cube",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        # No \"something was removed\" clause: a parent Cube that was not added fails set_parent.\n        not any(errors.values())\n        and all(removed)\n        and got[\"jumpOnParent\"] < FOLLOW_TOLERANCE_M  # parenting itself does not move it\n        and abs(with_parent - _length(PARENT_SHIFT)) < FOLLOW_TOLERANCE_M  # it moved with it\n        and abs(without) < FOLLOW_TOLERANCE_M  # and stopped once cleared (the parent moved back)\n        and \"[not_found\" in str(got[\"missingParent\"])\n        and _flag(reset.get(\"verified\"))\n        and _flag(got[\"heldFrozen\"])  # get_state saw the hold...\n        and got[\"released\"]  # ...and saw it end\n        and isolate.get(\"isolatedAtom\") == \"\"\n        and listed1 is not None\n        and not any(a.startswith(PARENT_CUBE) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M  # the Cube is back\n",
+      "replace": "    passed = (\n        # No \"something was removed\" clause: a parent Cube that was not added fails set_parent.\n        not any(errors.values())\n        and all(removed)\n        and got[\"jumpOnParent\"] < FOLLOW_TOLERANCE_M  # parenting itself does not move it\n        and abs(with_parent - _length(PARENT_SHIFT)) < FOLLOW_TOLERANCE_M  # it moved with it\n        and abs(without) < FOLLOW_TOLERANCE_M  # and stopped once cleared (the parent moved back)\n        and \"[not_found\" in str(got[\"missingParent\"])\n        and _flag(reset.get(\"verified\"))\n        and _flag(got[\"heldFrozen\"])  # get_state saw the hold...\n        and got[\"released\"]  # ...and saw it end\n        and isolate.get(\"isolatedAtom\") == \"\"\n        and listed1 is not None\n        and not any(a.startswith(PARENT_CUBE) for a in listed1)\n",
+      "within": "check_command_parent"
+    },
+    {
+      "name": "parent: a leftover parent cube is used",
+      "file": "scripts/live_smoke.py",
+      "find": "    if any(a.startswith(PARENT_CUBE) for a in listed0):\n",
+      "replace": "    if False:\n",
+      "within": "check_command_parent"
+    },
+    {
+      "name": "parent: a frozen scene is tested anyway",
+      "file": "scripts/live_smoke.py",
+      "find": "    if _flag(state0.get(\"frozen\")):\n",
+      "replace": "    if False:\n",
+      "within": "check_command_parent"
+    },
+    {
+      "name": "parent: an adjusted id is accepted",
+      "file": "scripts/live_smoke.py",
+      "find": "        errors[\"adjusted\"] = parent != PARENT_CUBE\n",
+      "replace": "",
+      "within": "check_command_parent"
+    },
+    {
+      "name": "parent: the child is not unparented after a raise",
+      "file": "scripts/live_smoke.py",
+      "find": "        if parented:\n            await call(\"vam_core_command\", {\"command\": \"set_parent\"",
+      "replace": "        if False:\n            await call(\"vam_core_command\", {\"command\": \"set_parent\"",
+      "within": "check_command_parent"
+    },
+    {
+      "name": "parent: only the replied parent is removed",
+      "file": "scripts/live_smoke.py",
+      "find": "        ours = await _atoms_listing(call, PARENT_CUBE) or {}\n",
+      "replace": "        ours = {PARENT_CUBE: None}\n",
+      "within": "check_command_parent"
+    },
+    {
+      "name": "parent: the parent cube is left behind",
+      "file": "scripts/live_smoke.py",
+      "find": "        removed = [await _remove_atom_two_call(call, uid) for uid in sorted(ours)]\n        await _put_cube(call, atom, pos0)\n    listed1",
+      "replace": "        removed = [True for uid in sorted(ours)]\n        await _put_cube(call, atom, pos0)\n    listed1",
+      "within": "check_command_parent"
+    },
+    {
+      "name": "parent: the Cube is not put back",
+      "file": "scripts/live_smoke.py",
+      "find": "        await _put_cube(call, atom, pos0)\n    listed1",
+      "replace": "        pass\n    listed1",
+      "within": "check_command_parent"
+    },
+    {
+      "name": "parent: the hold release is not waited for",
+      "file": "scripts/live_smoke.py",
+      "find": "                got[\"released\"] = True\n",
+      "replace": "                got[\"released\"] = False\n",
+      "within": "check_command_parent"
+    },
+    {
+      "name": "parent: no settle before the first child read",
+      "file": "scripts/live_smoke.py",
+      "find": "        await sleep(PARENT_SETTLE_S)\n        got[\"childBefore\"]",
+      "replace": "        got[\"childBefore\"]",
+      "within": "check_command_parent"
+    },
+    {
+      "name": "parent: the release poll does not wait",
+      "file": "scripts/live_smoke.py",
+      "find": "        for _ in range(RESET_POLLS):\n            await sleep(1.0)\n",
+      "replace": "        for _ in range(RESET_POLLS):\n",
+      "within": "check_command_parent"
+    },
+    {
+      "name": "parent: a missing frozen counts as released",
+      "file": "scripts/live_smoke.py",
+      "find": "            if now is not None and _said_false(now.get(\"frozen\")):\n",
+      "replace": "            if now is not None and not _flag(now.get(\"frozen\")):\n",
+      "within": "check_command_parent"
+    },
+    {
+      "name": "parent: a child moving against its parent is accepted",
+      "file": "scripts/live_smoke.py",
+      "find": "        and abs(with_parent - _length(PARENT_SHIFT)) < FOLLOW_TOLERANCE_M  # it moved with it\n",
+      "replace": "        and abs(abs(with_parent) - _length(PARENT_SHIFT)) < FOLLOW_TOLERANCE_M\n",
+      "within": "check_command_parent"
+    },
+    {
+      "name": "light drops: not any(errors.values())",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _flag(rig.get(\"complete\"))\n        and rig.get(\"failures\") == []\n        and len(created) == 3\n        and all(got[\"listed\"].get(uid) == \"InvisibleLight\" for uid in created)\n        and all(got[\"renderType\"].get(uid) == \"ForcePixel\" for uid in created)\n        and lit - dark >= LIT_RISE  # the subject got brighter (NaN, unreadable, fails)...\n        and lit - off >= LIT_RISE  # ...and fell back with these lights off: they lit it\n        # Every created light is listed (above), so all three are among those removed.\n        and all(removed)\n        and listed1 is not None\n        and not any(a.startswith(LIGHT_PREFIX) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M\n        and _same_view(view1, view0)\n",
+      "replace": "    passed = (\n        _flag(rig.get(\"complete\"))\n        and rig.get(\"failures\") == []\n        and len(created) == 3\n        and all(got[\"listed\"].get(uid) == \"InvisibleLight\" for uid in created)\n        and all(got[\"renderType\"].get(uid) == \"ForcePixel\" for uid in created)\n        and lit - dark >= LIT_RISE  # the subject got brighter (NaN, unreadable, fails)...\n        and lit - off >= LIT_RISE  # ...and fell back with these lights off: they lit it\n        # Every created light is listed (above), so all three are among those removed.\n        and all(removed)\n        and listed1 is not None\n        and not any(a.startswith(LIGHT_PREFIX) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M\n        and _same_view(view1, view0)\n",
+      "within": "check_add_light_rig"
+    },
+    {
+      "name": "light drops: _flag(rig.get(\"complete\"))",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _flag(rig.get(\"complete\"))\n        and rig.get(\"failures\") == []\n        and len(created) == 3\n        and all(got[\"listed\"].get(uid) == \"InvisibleLight\" for uid in created)\n        and all(got[\"renderType\"].get(uid) == \"ForcePixel\" for uid in created)\n        and lit - dark >= LIT_RISE  # the subject got brighter (NaN, unreadable, fails)...\n        and lit - off >= LIT_RISE  # ...and fell back with these lights off: they lit it\n        # Every created light is listed (above), so all three are among those removed.\n        and all(removed)\n        and listed1 is not None\n        and not any(a.startswith(LIGHT_PREFIX) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M\n        and _same_view(view1, view0)\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and rig.get(\"failures\") == []\n        and len(created) == 3\n        and all(got[\"listed\"].get(uid) == \"InvisibleLight\" for uid in created)\n        and all(got[\"renderType\"].get(uid) == \"ForcePixel\" for uid in created)\n        and lit - dark >= LIT_RISE  # the subject got brighter (NaN, unreadable, fails)...\n        and lit - off >= LIT_RISE  # ...and fell back with these lights off: they lit it\n        # Every created light is listed (above), so all three are among those removed.\n        and all(removed)\n        and listed1 is not None\n        and not any(a.startswith(LIGHT_PREFIX) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M\n        and _same_view(view1, view0)\n",
+      "within": "check_add_light_rig"
+    },
+    {
+      "name": "light drops: rig.get(\"failures\") == []",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _flag(rig.get(\"complete\"))\n        and rig.get(\"failures\") == []\n        and len(created) == 3\n        and all(got[\"listed\"].get(uid) == \"InvisibleLight\" for uid in created)\n        and all(got[\"renderType\"].get(uid) == \"ForcePixel\" for uid in created)\n        and lit - dark >= LIT_RISE  # the subject got brighter (NaN, unreadable, fails)...\n        and lit - off >= LIT_RISE  # ...and fell back with these lights off: they lit it\n        # Every created light is listed (above), so all three are among those removed.\n        and all(removed)\n        and listed1 is not None\n        and not any(a.startswith(LIGHT_PREFIX) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M\n        and _same_view(view1, view0)\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and _flag(rig.get(\"complete\"))\n        and len(created) == 3\n        and all(got[\"listed\"].get(uid) == \"InvisibleLight\" for uid in created)\n        and all(got[\"renderType\"].get(uid) == \"ForcePixel\" for uid in created)\n        and lit - dark >= LIT_RISE  # the subject got brighter (NaN, unreadable, fails)...\n        and lit - off >= LIT_RISE  # ...and fell back with these lights off: they lit it\n        # Every created light is listed (above), so all three are among those removed.\n        and all(removed)\n        and listed1 is not None\n        and not any(a.startswith(LIGHT_PREFIX) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M\n        and _same_view(view1, view0)\n",
+      "within": "check_add_light_rig"
+    },
+    {
+      "name": "light drops: len(created) == 3",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _flag(rig.get(\"complete\"))\n        and rig.get(\"failures\") == []\n        and len(created) == 3\n        and all(got[\"listed\"].get(uid) == \"InvisibleLight\" for uid in created)\n        and all(got[\"renderType\"].get(uid) == \"ForcePixel\" for uid in created)\n        and lit - dark >= LIT_RISE  # the subject got brighter (NaN, unreadable, fails)...\n        and lit - off >= LIT_RISE  # ...and fell back with these lights off: they lit it\n        # Every created light is listed (above), so all three are among those removed.\n        and all(removed)\n        and listed1 is not None\n        and not any(a.startswith(LIGHT_PREFIX) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M\n        and _same_view(view1, view0)\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and _flag(rig.get(\"complete\"))\n        and rig.get(\"failures\") == []\n        and all(got[\"listed\"].get(uid) == \"InvisibleLight\" for uid in created)\n        and all(got[\"renderType\"].get(uid) == \"ForcePixel\" for uid in created)\n        and lit - dark >= LIT_RISE  # the subject got brighter (NaN, unreadable, fails)...\n        and lit - off >= LIT_RISE  # ...and fell back with these lights off: they lit it\n        # Every created light is listed (above), so all three are among those removed.\n        and all(removed)\n        and listed1 is not None\n        and not any(a.startswith(LIGHT_PREFIX) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M\n        and _same_view(view1, view0)\n",
+      "within": "check_add_light_rig"
+    },
+    {
+      "name": "light drops: all(got[\"listed\"].get(uid) == \"InvisibleLight\" for uid in cr",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _flag(rig.get(\"complete\"))\n        and rig.get(\"failures\") == []\n        and len(created) == 3\n        and all(got[\"listed\"].get(uid) == \"InvisibleLight\" for uid in created)\n        and all(got[\"renderType\"].get(uid) == \"ForcePixel\" for uid in created)\n        and lit - dark >= LIT_RISE  # the subject got brighter (NaN, unreadable, fails)...\n        and lit - off >= LIT_RISE  # ...and fell back with these lights off: they lit it\n        # Every created light is listed (above), so all three are among those removed.\n        and all(removed)\n        and listed1 is not None\n        and not any(a.startswith(LIGHT_PREFIX) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M\n        and _same_view(view1, view0)\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and _flag(rig.get(\"complete\"))\n        and rig.get(\"failures\") == []\n        and len(created) == 3\n        and all(got[\"renderType\"].get(uid) == \"ForcePixel\" for uid in created)\n        and lit - dark >= LIT_RISE  # the subject got brighter (NaN, unreadable, fails)...\n        and lit - off >= LIT_RISE  # ...and fell back with these lights off: they lit it\n        # Every created light is listed (above), so all three are among those removed.\n        and all(removed)\n        and listed1 is not None\n        and not any(a.startswith(LIGHT_PREFIX) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M\n        and _same_view(view1, view0)\n",
+      "within": "check_add_light_rig"
+    },
+    {
+      "name": "light drops: all(got[\"renderType\"].get(uid) == \"ForcePixel\" for uid in cr",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _flag(rig.get(\"complete\"))\n        and rig.get(\"failures\") == []\n        and len(created) == 3\n        and all(got[\"listed\"].get(uid) == \"InvisibleLight\" for uid in created)\n        and all(got[\"renderType\"].get(uid) == \"ForcePixel\" for uid in created)\n        and lit - dark >= LIT_RISE  # the subject got brighter (NaN, unreadable, fails)...\n        and lit - off >= LIT_RISE  # ...and fell back with these lights off: they lit it\n        # Every created light is listed (above), so all three are among those removed.\n        and all(removed)\n        and listed1 is not None\n        and not any(a.startswith(LIGHT_PREFIX) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M\n        and _same_view(view1, view0)\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and _flag(rig.get(\"complete\"))\n        and rig.get(\"failures\") == []\n        and len(created) == 3\n        and all(got[\"listed\"].get(uid) == \"InvisibleLight\" for uid in created)\n        and lit - dark >= LIT_RISE  # the subject got brighter (NaN, unreadable, fails)...\n        and lit - off >= LIT_RISE  # ...and fell back with these lights off: they lit it\n        # Every created light is listed (above), so all three are among those removed.\n        and all(removed)\n        and listed1 is not None\n        and not any(a.startswith(LIGHT_PREFIX) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M\n        and _same_view(view1, view0)\n",
+      "within": "check_add_light_rig"
+    },
+    {
+      "name": "light drops: lit - dark >= LIT_RISE # the subject got brighter (NaN, unre",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _flag(rig.get(\"complete\"))\n        and rig.get(\"failures\") == []\n        and len(created) == 3\n        and all(got[\"listed\"].get(uid) == \"InvisibleLight\" for uid in created)\n        and all(got[\"renderType\"].get(uid) == \"ForcePixel\" for uid in created)\n        and lit - dark >= LIT_RISE  # the subject got brighter (NaN, unreadable, fails)...\n        and lit - off >= LIT_RISE  # ...and fell back with these lights off: they lit it\n        # Every created light is listed (above), so all three are among those removed.\n        and all(removed)\n        and listed1 is not None\n        and not any(a.startswith(LIGHT_PREFIX) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M\n        and _same_view(view1, view0)\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and _flag(rig.get(\"complete\"))\n        and rig.get(\"failures\") == []\n        and len(created) == 3\n        and all(got[\"listed\"].get(uid) == \"InvisibleLight\" for uid in created)\n        and all(got[\"renderType\"].get(uid) == \"ForcePixel\" for uid in created)\n        and lit - off >= LIT_RISE  # ...and fell back with these lights off: they lit it\n        # Every created light is listed (above), so all three are among those removed.\n        and all(removed)\n        and listed1 is not None\n        and not any(a.startswith(LIGHT_PREFIX) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M\n        and _same_view(view1, view0)\n",
+      "within": "check_add_light_rig"
+    },
+    {
+      "name": "light drops: lit - off >= LIT_RISE # ...and fell back with these lights o",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _flag(rig.get(\"complete\"))\n        and rig.get(\"failures\") == []\n        and len(created) == 3\n        and all(got[\"listed\"].get(uid) == \"InvisibleLight\" for uid in created)\n        and all(got[\"renderType\"].get(uid) == \"ForcePixel\" for uid in created)\n        and lit - dark >= LIT_RISE  # the subject got brighter (NaN, unreadable, fails)...\n        and lit - off >= LIT_RISE  # ...and fell back with these lights off: they lit it\n        # Every created light is listed (above), so all three are among those removed.\n        and all(removed)\n        and listed1 is not None\n        and not any(a.startswith(LIGHT_PREFIX) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M\n        and _same_view(view1, view0)\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and _flag(rig.get(\"complete\"))\n        and rig.get(\"failures\") == []\n        and len(created) == 3\n        and all(got[\"listed\"].get(uid) == \"InvisibleLight\" for uid in created)\n        and all(got[\"renderType\"].get(uid) == \"ForcePixel\" for uid in created)\n        and lit - dark >= LIT_RISE  # the subject got brighter (NaN, unreadable, fails)...\n        # Every created light is listed (above), so all three are among those removed.\n        and all(removed)\n        and listed1 is not None\n        and not any(a.startswith(LIGHT_PREFIX) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M\n        and _same_view(view1, view0)\n",
+      "within": "check_add_light_rig"
+    },
+    {
+      "name": "light drops: all(removed)",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _flag(rig.get(\"complete\"))\n        and rig.get(\"failures\") == []\n        and len(created) == 3\n        and all(got[\"listed\"].get(uid) == \"InvisibleLight\" for uid in created)\n        and all(got[\"renderType\"].get(uid) == \"ForcePixel\" for uid in created)\n        and lit - dark >= LIT_RISE  # the subject got brighter (NaN, unreadable, fails)...\n        and lit - off >= LIT_RISE  # ...and fell back with these lights off: they lit it\n        # Every created light is listed (above), so all three are among those removed.\n        and all(removed)\n        and listed1 is not None\n        and not any(a.startswith(LIGHT_PREFIX) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M\n        and _same_view(view1, view0)\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and _flag(rig.get(\"complete\"))\n        and rig.get(\"failures\") == []\n        and len(created) == 3\n        and all(got[\"listed\"].get(uid) == \"InvisibleLight\" for uid in created)\n        and all(got[\"renderType\"].get(uid) == \"ForcePixel\" for uid in created)\n        and lit - dark >= LIT_RISE  # the subject got brighter (NaN, unreadable, fails)...\n        and lit - off >= LIT_RISE  # ...and fell back with these lights off: they lit it\n        # Every created light is listed (above), so all three are among those removed.\n        and listed1 is not None\n        and not any(a.startswith(LIGHT_PREFIX) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M\n        and _same_view(view1, view0)\n",
+      "within": "check_add_light_rig"
+    },
+    {
+      "name": "light drops: listed1 is not None",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _flag(rig.get(\"complete\"))\n        and rig.get(\"failures\") == []\n        and len(created) == 3\n        and all(got[\"listed\"].get(uid) == \"InvisibleLight\" for uid in created)\n        and all(got[\"renderType\"].get(uid) == \"ForcePixel\" for uid in created)\n        and lit - dark >= LIT_RISE  # the subject got brighter (NaN, unreadable, fails)...\n        and lit - off >= LIT_RISE  # ...and fell back with these lights off: they lit it\n        # Every created light is listed (above), so all three are among those removed.\n        and all(removed)\n        and listed1 is not None\n        and not any(a.startswith(LIGHT_PREFIX) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M\n        and _same_view(view1, view0)\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and _flag(rig.get(\"complete\"))\n        and rig.get(\"failures\") == []\n        and len(created) == 3\n        and all(got[\"listed\"].get(uid) == \"InvisibleLight\" for uid in created)\n        and all(got[\"renderType\"].get(uid) == \"ForcePixel\" for uid in created)\n        and lit - dark >= LIT_RISE  # the subject got brighter (NaN, unreadable, fails)...\n        and lit - off >= LIT_RISE  # ...and fell back with these lights off: they lit it\n        # Every created light is listed (above), so all three are among those removed.\n        and all(removed)\n        and not any(a.startswith(LIGHT_PREFIX) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M\n        and _same_view(view1, view0)\n",
+      "within": "check_add_light_rig"
+    },
+    {
+      "name": "light drops: not any(a.startswith(LIGHT_PREFIX) for a in listed1)",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _flag(rig.get(\"complete\"))\n        and rig.get(\"failures\") == []\n        and len(created) == 3\n        and all(got[\"listed\"].get(uid) == \"InvisibleLight\" for uid in created)\n        and all(got[\"renderType\"].get(uid) == \"ForcePixel\" for uid in created)\n        and lit - dark >= LIT_RISE  # the subject got brighter (NaN, unreadable, fails)...\n        and lit - off >= LIT_RISE  # ...and fell back with these lights off: they lit it\n        # Every created light is listed (above), so all three are among those removed.\n        and all(removed)\n        and listed1 is not None\n        and not any(a.startswith(LIGHT_PREFIX) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M\n        and _same_view(view1, view0)\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and _flag(rig.get(\"complete\"))\n        and rig.get(\"failures\") == []\n        and len(created) == 3\n        and all(got[\"listed\"].get(uid) == \"InvisibleLight\" for uid in created)\n        and all(got[\"renderType\"].get(uid) == \"ForcePixel\" for uid in created)\n        and lit - dark >= LIT_RISE  # the subject got brighter (NaN, unreadable, fails)...\n        and lit - off >= LIT_RISE  # ...and fell back with these lights off: they lit it\n        # Every created light is listed (above), so all three are among those removed.\n        and all(removed)\n        and listed1 is not None\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M\n        and _same_view(view1, view0)\n",
+      "within": "check_add_light_rig"
+    },
+    {
+      "name": "light drops: _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _flag(rig.get(\"complete\"))\n        and rig.get(\"failures\") == []\n        and len(created) == 3\n        and all(got[\"listed\"].get(uid) == \"InvisibleLight\" for uid in created)\n        and all(got[\"renderType\"].get(uid) == \"ForcePixel\" for uid in created)\n        and lit - dark >= LIT_RISE  # the subject got brighter (NaN, unreadable, fails)...\n        and lit - off >= LIT_RISE  # ...and fell back with these lights off: they lit it\n        # Every created light is listed (above), so all three are among those removed.\n        and all(removed)\n        and listed1 is not None\n        and not any(a.startswith(LIGHT_PREFIX) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M\n        and _same_view(view1, view0)\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and _flag(rig.get(\"complete\"))\n        and rig.get(\"failures\") == []\n        and len(created) == 3\n        and all(got[\"listed\"].get(uid) == \"InvisibleLight\" for uid in created)\n        and all(got[\"renderType\"].get(uid) == \"ForcePixel\" for uid in created)\n        and lit - dark >= LIT_RISE  # the subject got brighter (NaN, unreadable, fails)...\n        and lit - off >= LIT_RISE  # ...and fell back with these lights off: they lit it\n        # Every created light is listed (above), so all three are among those removed.\n        and all(removed)\n        and listed1 is not None\n        and not any(a.startswith(LIGHT_PREFIX) for a in listed1)\n        and _same_view(view1, view0)\n",
+      "within": "check_add_light_rig"
+    },
+    {
+      "name": "light drops: _same_view(view1, view0)",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _flag(rig.get(\"complete\"))\n        and rig.get(\"failures\") == []\n        and len(created) == 3\n        and all(got[\"listed\"].get(uid) == \"InvisibleLight\" for uid in created)\n        and all(got[\"renderType\"].get(uid) == \"ForcePixel\" for uid in created)\n        and lit - dark >= LIT_RISE  # the subject got brighter (NaN, unreadable, fails)...\n        and lit - off >= LIT_RISE  # ...and fell back with these lights off: they lit it\n        # Every created light is listed (above), so all three are among those removed.\n        and all(removed)\n        and listed1 is not None\n        and not any(a.startswith(LIGHT_PREFIX) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M\n        and _same_view(view1, view0)\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and _flag(rig.get(\"complete\"))\n        and rig.get(\"failures\") == []\n        and len(created) == 3\n        and all(got[\"listed\"].get(uid) == \"InvisibleLight\" for uid in created)\n        and all(got[\"renderType\"].get(uid) == \"ForcePixel\" for uid in created)\n        and lit - dark >= LIT_RISE  # the subject got brighter (NaN, unreadable, fails)...\n        and lit - off >= LIT_RISE  # ...and fell back with these lights off: they lit it\n        # Every created light is listed (above), so all three are among those removed.\n        and all(removed)\n        and listed1 is not None\n        and not any(a.startswith(LIGHT_PREFIX) for a in listed1)\n        and _gap(listed1.get(atom), pos0) < PUT_BACK_WITHIN_M\n",
+      "within": "check_add_light_rig"
+    },
+    {
+      "name": "light: leftover lights are reused",
+      "file": "scripts/live_smoke.py",
+      "find": "    if leftovers:\n",
+      "replace": "    if False:\n",
+      "within": "check_add_light_rig"
+    },
+    {
+      "name": "light: only the replied lights are removed",
+      "file": "scripts/live_smoke.py",
+      "find": "        ours = await _atoms_listing(call, LIGHT_PREFIX) or {}\n",
+      "replace": "        ours = dict.fromkeys(created)\n",
+      "within": "check_add_light_rig"
+    },
+    {
+      "name": "light: the lights are left behind",
+      "file": "scripts/live_smoke.py",
+      "find": "        removed = [await _remove_atom_two_call(call, uid) for uid in sorted(ours)]\n        errors[\"reset\"]",
+      "replace": "        removed = [True for uid in sorted(ours)]\n        errors[\"reset\"]",
+      "within": "check_add_light_rig"
+    },
+    {
+      "name": "light: the Cube is not put back",
+      "file": "scripts/live_smoke.py",
+      "find": "        await _put_cube(call, atom, pos0)\n    view1",
+      "replace": "        pass\n    view1",
+      "within": "check_add_light_rig"
+    },
+    {
+      "name": "light: the camera is not reset",
+      "file": "scripts/live_smoke.py",
+      "find": "        errors[\"reset\"], _ = await call(\"vam_core_camera\", {\"mode\": \"reset\"})\n        await _put_cube(call, atom, pos0)\n    view1",
+      "replace": "        errors[\"reset\"] = False\n        await _put_cube(call, atom, pos0)\n    view1",
+      "within": "check_add_light_rig"
+    },
+    {
+      "name": "light: the lights are not switched off",
+      "file": "scripts/live_smoke.py",
+      "find": "                {\"atom\": uid, \"storable\": \"Light\", \"param\": \"on\", \"value\": False},\n",
+      "replace": "                {\"atom\": uid, \"storable\": \"Light\", \"param\": \"on\", \"value\": True},\n",
+      "within": "check_add_light_rig"
+    },
+    {
+      "name": "vam_log: first read's after-counts swapped",
+      "file": "scripts/live_smoke.py",
+      "find": "    since = {\"afterMessageCount\": int(m0), \"afterErrorCount\": int(e0), \"limit\": LOG_LIMIT}\n",
+      "replace": "    since = {\"afterMessageCount\": int(e0), \"afterErrorCount\": int(m0), \"limit\": LOG_LIMIT}\n",
+      "within": "check_vam_log"
+    },
+    {
+      "name": "vam_log: later read's after-counts swapped",
+      "file": "scripts/live_smoke.py",
+      "find": "            {\"afterMessageCount\": int(m1), \"afterErrorCount\": int(e1), \"limit\": LOG_LIMIT},\n",
+      "replace": "            {\"afterMessageCount\": int(e1), \"afterErrorCount\": int(m1), \"limit\": LOG_LIMIT},\n",
+      "within": "check_vam_log"
+    },
+    {
+      "name": "vam_log: one line in the files is enough",
+      "file": "scripts/live_smoke.py",
+      "find": "        and in_files >= 2  # VaM's log file shows the message and the error line\n",
+      "replace": "        and in_files >= 1\n",
+      "within": "check_vam_log"
+    },
+    {
+      "name": "vam_log: default files without <VaM>/logs",
+      "file": "scripts/live_smoke.py",
+      "find": "    files = sorted((root / \"logs\").glob(\"*.log\")) if root.parts else []\n",
+      "replace": "    files: list[Path] = []\n",
+      "within": "_vam_log_files"
+    },
+    {
+      "name": "_reading: unreadable reads as 0",
+      "file": "scripts/live_smoke.py",
+      "find": "    return math.nan if value is None else value\n",
+      "replace": "    return 0.0 if value is None else value\n",
+      "within": "_reading"
+    },
+    {
+      "name": "remove two-call ignores the commit error",
+      "file": "scripts/live_smoke.py",
+      "find": "    return not c_err\n",
+      "replace": "    return True\n",
+      "within": "_remove_atom_two_call"
+    },
+    {
+      "name": "moved-along ignores direction",
+      "file": "scripts/live_smoke.py",
+      "find": "    return sum((b[i] - a[i]) * direction[i] for i in range(3)) / n\n",
+      "replace": "    return _gap(a, b)\n",
+      "within": "_moved_along"
+    }
+  ]
+}

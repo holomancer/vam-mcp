@@ -1,0 +1,182 @@
+{
+  "kind": "tool",
+  "name": "vam_core_audio_output",
+  "probes": [
+    {
+      "arguments": {
+        "atom": "Person",
+        "mode": "param",
+        "param": "volume",
+        "storable": "HeadAudioSource",
+        "value": 0.25
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "param": "volume",
+            "storable": "HeadAudioSource",
+            "value": 0.25
+          },
+          "op": "set_param"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {
+        "action": "Mute",
+        "atom": "Person",
+        "mode": "action",
+        "storable": "HeadAudioSource"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "action": "Mute",
+            "atom": "Person",
+            "storable": "HeadAudioSource"
+          },
+          "op": "invoke_action"
+        }
+      ],
+      "label": "action",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {
+        "atom": "Person",
+        "mode": "binding",
+        "name": "Probe Toggle Mute",
+        "storable": "plugin#0_Probe"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "name": "Probe Toggle Mute",
+            "storable": "plugin#0_Probe"
+          },
+          "op": "bindings"
+        }
+      ],
+      "label": "binding",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {
+        "label": "Probe Slider",
+        "mode": "ui",
+        "ref": "ui_13",
+        "value": 0.25
+      },
+      "frames": [],
+      "label": "ui",
+      "outcome": "HubToolError: vam_core_audio_output (mode 'ui'): 'Probe Slider' does not name a sound control (mute/volume/speaker/audio device) -- use vam_core_ui_set"
+    },
+    {
+      "arguments": {
+        "label": "Probe Button",
+        "mode": "click",
+        "ref": "ui_8"
+      },
+      "frames": [],
+      "label": "click",
+      "outcome": "HubToolError: vam_core_audio_output (mode 'click'): 'Probe Button' does not name a sound control (mute/volume/speaker/audio device) -- use vam_core_ui_click"
+    },
+    {
+      "arguments": {
+        "atom": "Person",
+        "mode": "ramp",
+        "param": "volume",
+        "profile": {
+          "kind": "keyframes",
+          "points": [
+            {
+              "t": 0,
+              "v": 0
+            },
+            {
+              "t": 1,
+              "v": -0.1
+            }
+          ]
+        },
+        "seconds": 1.0,
+        "storable": "HeadAudioSource"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "mode": "start",
+            "param": "volume",
+            "profile": {
+              "kind": "keyframes",
+              "points": [
+                {
+                  "t": 0,
+                  "v": 0
+                },
+                {
+                  "t": 1,
+                  "v": -0.1
+                }
+              ]
+            },
+            "restore": false,
+            "seconds": 1.0,
+            "storable": "HeadAudioSource"
+          },
+          "op": "motion"
+        }
+      ],
+      "label": "ramp",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {
+        "atom": "Person",
+        "json": {
+          "trigger": {
+            "startActions": [
+              {
+                "floatValue": "0.2",
+                "receiver": "HeadAudioSource",
+                "receiverAtom": "Person",
+                "receiverTargetName": "volume"
+              }
+            ]
+          }
+        },
+        "mode": "trigger",
+        "storable": "Probe"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "json": {
+              "trigger": {
+                "startActions": [
+                  {
+                    "floatValue": "0.2",
+                    "receiver": "HeadAudioSource",
+                    "receiverAtom": "Person",
+                    "receiverTargetName": "volume"
+                  }
+                ]
+              }
+            },
+            "mode": "restore",
+            "storable": "Probe"
+          },
+          "op": "storable_json"
+        }
+      ],
+      "label": "trigger",
+      "outcome": "ok"
+    }
+  ]
+}

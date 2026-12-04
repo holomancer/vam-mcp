@@ -1,0 +1,266 @@
+{
+ "cases": {
+  "bad:file": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_install_package",
+      {
+       "file": 12345,
+       "package": "Probe.Pack"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_install_package",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_install_package: file: 12345 is not of type 'string'",
+     "tool": "vam_core_install_package",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_install_package: file: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:network": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_install_package",
+      {
+       "network": "not-a-boolean",
+       "package": "Probe.Pack"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_install_package",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_install_package: network: 'not-a-boolean' is not of type 'boolean'",
+     "tool": "vam_core_install_package",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_install_package: network: 'not-a-boolean' is not of type 'boolean'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:version": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_install_package",
+      {
+       "package": "Probe.Pack",
+       "version": "not-a-integer"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_install_package",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_install_package: version: 'not-a-integer' is not of type 'integer'",
+     "tool": "vam_core_install_package",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_install_package: version: 'not-a-integer' is not of type 'integer'",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_install_package",
+      {
+       "package": "Probe.Pack"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_install_package",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_install_package: VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_install_package: VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_install_package",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_install_package: VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_install_package",
+      {
+       "package": "Probe.Pack"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_install_package",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {},
+     "op": "refresh_packages"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "alreadyInstalled": true,
+      "bytes": 163,
+      "declaredSize": 163,
+      "installed": false,
+      "note": "already installed (the same file); nothing was written",
+      "package": "Probe.Pack",
+      "path": "<ROOT>/AddonPackages/Probe.Pack.1.var",
+      "refreshed": true
+     },
+     "tool": "vam_core_install_package"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_install_package",
+      {
+       "package": "Probe.Pack"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_install_package",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {},
+     "op": "refresh_packages"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "alreadyInstalled": true,
+      "bytes": 163,
+      "declaredSize": 163,
+      "installed": false,
+      "note": "the content IS installed, but the package refresh failed; VaM will not see it until one succeeds or it restarts",
+      "package": "Probe.Pack",
+      "path": "<ROOT>/AddonPackages/Probe.Pack.1.var",
+      "refreshError": "[not_found; not retriable] dispatch equivalence: the probe world refuses this",
+      "refreshed": false
+     },
+     "tool": "vam_core_install_package"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  }
+ },
+ "tool": "vam_core_install_package"
+}

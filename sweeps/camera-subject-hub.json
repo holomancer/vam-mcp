@@ -1,0 +1,155 @@
+{
+  "why": "G-033 ruling 8: vam_core_save mode look frame:true frames the thumbnail with the camera (the thumbnail recipe, through the camera's own gates), saves, and always resets a move; refuses frame without an atom or with thumbnail false; reports framing and a warning when not all visible.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_save_look_frame.py",
+    "tests/test_camera_framing.py"
+  ],
+  "mutations": [
+    {
+      "name": "a failed framing still saves",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            if not framed.ok:\n                # The framing was asked for",
+      "replace": "            if False:\n                # The framing was asked for",
+      "within": "_framed_look"
+    },
+    {
+      "name": "frame with no atom passes",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "if arguments.get(\"scope\") == \"session\" or not arguments.get(\"atom\"):",
+      "replace": "if arguments.get(\"scope\") == \"session\":",
+      "within": "framed_look_refusal"
+    },
+    {
+      "name": "frame with a session scope passes",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "if arguments.get(\"scope\") == \"session\" or not arguments.get(\"atom\"):",
+      "replace": "if not arguments.get(\"atom\"):",
+      "within": "framed_look_refusal"
+    },
+    {
+      "name": "frame with thumbnail false passes",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "if arguments.get(\"thumbnail\") is False:",
+      "replace": "if False:",
+      "within": "framed_look_refusal"
+    },
+    {
+      "name": "frame reaches the bridge",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "return {k: v for k, v in arguments.items() if k != \"frame\" and k not in LOOK_FRAMING_ARGS}",
+      "replace": "return {k: v for k, v in arguments.items() if k not in LOOK_FRAMING_ARGS}",
+      "within": "look_write_args"
+    },
+    {
+      "name": "the thumbnail cut changes",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    \"topFrac\": 0.58,",
+      "replace": "    \"topFrac\": 0.667,",
+      "within": "LOOK_THUMBNAIL_FRAMING"
+    },
+    {
+      "name": "the thumbnail is not faced",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    \"facing\": \"subject\",\n    \"margin\": 1.15,",
+      "replace": "    \"margin\": 1.15,",
+      "within": "LOOK_THUMBNAIL_FRAMING"
+    },
+    {
+      "name": "the thumbnail lens is the user's",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    \"fov\": 40,\n    # Part 2, live L1",
+      "replace": "    # Part 2, live L1",
+      "within": "LOOK_THUMBNAIL_FRAMING"
+    },
+    {
+      "name": "no warning on a blocked framing",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "if not _truthy(frame_report.get(\"allVisible\")):",
+      "replace": "if False:",
+      "within": "_framed_look"
+    },
+    {
+      "name": "frame false keeps the key",
+      "file": "src/vam_mcp/router.py",
+      "find": "arguments = {k: v for k, v in arguments.items() if k != \"frame\"}",
+      "replace": "pass",
+      "within": "_dispatch"
+    },
+    {
+      "name": "frame true is a plain save",
+      "file": "src/vam_mcp/router.py",
+      "find": "if name == SAVE_LOOK_TOOL and arguments.get(\"frame\") is True:",
+      "replace": "if False:",
+      "within": "_dispatch"
+    },
+    {
+      "name": "the reset is skipped",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "if framed is None or framed.category not in _CAMERA_REFUSED_BEFORE_MOVING:",
+      "replace": "if False:",
+      "within": "_framed_look"
+    },
+    {
+      "name": "a refusal is reset too",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "if framed is None or framed.category not in _CAMERA_REFUSED_BEFORE_MOVING:",
+      "replace": "if True:",
+      "within": "_framed_look"
+    },
+    {
+      "name": "a timeout is not reset",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "if framed is None or framed.category not in _CAMERA_REFUSED_BEFORE_MOVING:",
+      "replace": "if framed is None or framed.ok:",
+      "within": "_framed_look"
+    },
+    {
+      "name": "viewRestored ignores the bridge's verdict",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "view_back = bool(reset is not None and reset.ok) and _truthy(restored.get(\"restored\"))",
+      "replace": "view_back = bool(reset is not None and reset.ok)",
+      "within": "_framed_look"
+    },
+    {
+      "name": "the blocker is not truncated",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "return str(blocker)[:MAX_HINT_UID_CHARS] if blocker else None",
+      "replace": "return str(blocker) if blocker else None",
+      "within": "_framing_blocker"
+    },
+    {
+      "name": "a subject does not count as declared",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "if isinstance(wire_args.get(\"subject\"), str) and wire_args.get(\"subject\"):",
+      "replace": "if False:",
+      "within": "_explain_self_blocking_subject"
+    },
+    {
+      "name": "a failed save drops the view status",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "return replace(saved, error=f\"{saved.error} ({back})\")",
+      "replace": "return saved",
+      "within": "_framed_look"
+    },
+    {
+      "name": "the save is not checked before the move",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        validate_args(SAVE_LOOK_TOOL, save_args)\n",
+      "replace": "",
+      "within": "save_look_framed"
+    },
+    {
+      "name": "a scene-load refusal is reset",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        D011Category.VAM_NOT_READY.value,\n",
+      "replace": "",
+      "within": "_CAMERA_REFUSED_BEFORE_MOVING"
+    }
+  ]
+}

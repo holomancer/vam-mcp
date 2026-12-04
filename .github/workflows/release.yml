@@ -1,0 +1,213 @@
+name: Release build (manual)
+
+# Pre-launch spec 9: build the release artifacts WITH BUILD PROVENANCE (GitHub artifact
+# attestations), so anyone can check that a DLL, a wheel or a release zip came from this
+# repository's workflow. The release zips (update-channel plan Task 16) are built last, from the
+# attested wheel and DLL, and started once before they are attested.
+#
+# MANUAL ONLY: nothing triggers this but the owner pressing "Run workflow". It uploads workflow
+# artifacts and puts nothing anywhere else (no GitHub release, no PyPI, no Hub). Read
+# docs/RELEASING.md before the first run, because running it is not private:
+# - Attestations on a PRIVATE repository need GitHub Enterprise Cloud, so on this personal-account
+#   repo the attest steps fail until the repository is public. Run it after it goes public.
+# - An attestation is written to the public Sigstore transparency log, permanently.
+# - On a public repo any signed-in GitHub user can download a run's artifacts until they expire
+#   (retention-days below).
+# tests/test_release_workflow.py keeps the manual-only, no-publishing and least-permission promises,
+# and that it builds only from `main` or a tag, after the tests and the release checklist pass.
+#
+# D-081: every job runs on a GitHub-hosted runner. VaM's, Unity's and BepInEx's DLLs cannot go on
+# one (the VaM EULA forbids redistributing them), so the plugin compiles against the STAND-IN
+# committed in bepinex/refs/src: generated declarations only (names, signatures, constants), no
+# VaM code. The DLL is checked against bepinex/refs/references.txt -- every reference the build
+# against VaM makes, recorded locally -- before it is attested. Anyone with VaM can check a release
+# DLL against their own install (docs/RELEASING.md, "Check a release DLL against your own VaM").
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Every job runs only from `main` or a tag: "Run workflow" lets the owner pick any branch, and an
+  # attestation says "built by this repository's workflow", not "built from reviewed code". The two
+  # build jobs also wait for the tests and the release checklist on the same commit.
+  test:
+    name: Tests and the release checklist
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
+    # Windows, as ci.yml: vam-mcp runs on Windows only and refuses to start elsewhere (D-072).
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      # Full history, so a tag run can check its commit is already on main.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      # As ci.yml: the plugin tests run against the committed API stub, with no VaM install.
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+      - name: Install (editable + dev extras)
+        run: python -m pip install -e ".[dev]"
+      - name: Pytest
+        run: python -m pytest
+      - name: Plugin unit tests (C#)
+        run: dotnet test tests/csharp/VamMcp.Bridge.Tests.csproj -v q --nologo
+      - name: Plugin-side library and sample tests (C#)
+        run: dotnet test tests/csharp-plugin/McpToolsSample.Tests.csproj -v q --nologo
+      - name: Release checklist
+        if: github.ref_type != 'tag'
+        run: python scripts/release_check.py
+      # On a tag: the tag is v + this version and the CHANGELOG section is cut (a v0.0.2 tag on a
+      # 0.0.1 tree would tell every user, forever, that an update is waiting). The tag name goes
+      # through the environment, never spliced into the script. Bash, because PowerShell (the
+      # Windows default) reads "$TAG" as its own, unset, variable and passes an empty string.
+      - name: Release checklist for this tag
+        if: github.ref_type == 'tag'
+        env:
+          TAG: ${{ github.ref_name }}
+        shell: bash
+        run: python scripts/release_check.py --release --tag "$TAG"
+      - name: The tagged commit is already on main
+        if: github.ref_type == 'tag'
+        run: git merge-base --is-ancestor HEAD origin/main
+
+  python:
+    name: Python packages (attested)
+    needs: test
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install uv
+        run: python -m pip install "uv==0.13.8"
+      # ONE build: --keep puts the wheel and sdist in dist/ and checks, installs and runs THOSE
+      # files, so what is attested below is exactly what was checked.
+      - name: Build the wheel and sdist, then check, install and run them
+        run: python scripts/package_check.py --install --keep dist
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: dist/vam_mcp-*
+      - uses: actions/upload-artifact@v7
+        with:
+          name: python-packages
+          path: dist/vam_mcp-*
+          if-no-files-found: error
+          retention-days: 7
+
+  plugin:
+    name: VaM plugin (attested, reproducible)
+    needs: test
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      # Exactly the SDK the stand-in was proven with (bepinex/refs/stand-in.json; a test keeps the
+      # two equal). The build refuses to run with any other, however new the image's SDK is.
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.302"
+      # The reproducible Roslyn build, against the stand-in compiled first to a temp folder. The
+      # script expands the glob itself (PowerShell passes it through).
+      - name: Build the plugin against the stand-in (no VaM)
+        run: python scripts/build_plugin.py --stand-in dist/VamMcpBridge.dll bepinex/*.cs
+      # A SELF-CONSISTENCY check: the same runner, SDK and checkout rebuild the same bytes, so the
+      # build does not depend on its output folder or on anything nondeterministic. Reproducing it
+      # on ANOTHER machine, or against a real VaM, is what the uploaded record is for.
+      - name: Rebuild from the record and compare
+        run: python scripts/build_plugin.py --verify dist/VamMcpBridge.dll.buildinfo.json
+      # The DLL makes exactly the references the build against VaM makes (the manifest was
+      # recorded from that build), and every stand-in source is the one that build proved
+      # (stand-in.json: an edited constant changes no reference). A failure: nothing is attested.
+      - name: Check the DLL's references against the recorded manifest
+        run: python scripts/plugin_refs.py check dist/VamMcpBridge.dll
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            dist/VamMcpBridge.dll
+            dist/VamMcpBridge.dll.buildinfo.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vam-plugin
+          path: |
+            dist/VamMcpBridge.dll
+            dist/VamMcpBridge.dll.buildinfo.json
+          if-no-files-found: error
+          retention-days: 7
+
+  # Update-channel plan Task 16: the self-contained release zip (both halves and python.org's
+  # embeddable Python) and the app-only zip an update downloads. Built from the wheel and the DLL
+  # the two jobs above built, checked and attested -- never a rebuild -- then started from a path
+  # with a space and an e-acute (`--smoke`), and only then attested. Hosted Windows: the bundle is
+  # vam-mcp, which runs only on Windows (D-072). Like the rest, it uploads artifacts and publishes
+  # nothing: the owner attaches the files to the GitHub release (docs/RELEASING.md).
+  bundle:
+    name: Release zips (attested, smoke-tested)
+    needs: [python, plugin]
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install uv
+        run: python -m pip install "uv==0.13.8"
+      - uses: actions/download-artifact@v7
+        with:
+          name: python-packages
+          path: dist
+      - uses: actions/download-artifact@v7
+        with:
+          name: vam-plugin
+          path: dist
+      # Bash, so the wheel's glob expands (PowerShell would hand Python the pattern itself). The
+      # build prints each zip's sha256, which RELEASING.md compares with the uploaded assets'.
+      - name: Build both zips from the attested wheel and plugin, then start the built bundle
+        shell: bash
+        run: python scripts/build_bundle.py --plugin dist/VamMcpBridge.dll --wheel dist/vam_mcp-*.whl --out dist --smoke
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            dist/vam-mcp-*-win64.zip
+            dist/vam-mcp-app-*.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-files
+          path: |
+            dist/vam-mcp-*-win64.zip
+            dist/vam-mcp-app-*.zip
+            dist/VamMcpBridge.dll
+            dist/VamMcpBridge.dll.buildinfo.json
+          if-no-files-found: error
+          retention-days: 7

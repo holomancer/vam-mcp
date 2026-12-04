@@ -1,0 +1,46 @@
+{
+  "kind": "tool",
+  "name": "vam_core_capture",
+  "probes": [
+    {
+      "arguments": {
+        "mode": "view",
+        "path": "Saves/probe-shot.jpg"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "path": "Saves/probe-shot.jpg"
+          },
+          "op": "screenshot"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {
+        "mode": "zoom",
+        "path": "Saves/probe.png",
+        "target": {
+          "atom": "Person",
+          "bodyPart": "head"
+        }
+      },
+      "frames": [
+        {
+          "arguments": {
+            "path": "Saves/probe.png",
+            "target": {
+              "atom": "Person",
+              "bodyPart": "head"
+            }
+          },
+          "op": "offscreen_capture"
+        }
+      ],
+      "label": "zoom",
+      "outcome": "ok"
+    }
+  ]
+}

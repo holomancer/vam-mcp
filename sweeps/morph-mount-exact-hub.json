@@ -1,0 +1,31 @@
+{
+  "why": "P8-06: the hub publishes find_morphs.exact and mount_package kind 'morph'.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_core_tools.py",
+    "-k",
+    "EXACT or verify_a_MORPH"
+  ],
+  "mutations": [
+    {
+      "name": "exact is not offered",
+      "file": "src/vam_mcp/tools/content.py",
+      "find": "        optional=(\"keyword\", \"region\", \"activeOnly\", \"limit\", \"exact\", \"offset\"),",
+      "replace": "        optional=(\"keyword\", \"region\", \"activeOnly\", \"limit\", \"offset\"),",
+      "within": "records"
+    },
+    {
+      "name": "morph is not a published kind",
+      "file": "src/vam_mcp/tools/content.py",
+      "find": "            \"enum\": [\"clothing\", \"hair\", \"morph\"],",
+      "replace": "            \"enum\": [\"clothing\", \"hair\"],",
+      "within": "_MOUNT_PACKAGE_SCHEMA"
+    }
+  ]
+}

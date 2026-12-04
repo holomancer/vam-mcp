@@ -1,0 +1,52 @@
+{
+  "why": "P8-04 hub side: vam_core_reload_plugin is a SLOW MUTATE aimed at the individual plugin, follows the plugin trio's scope rule, and reaches the reload_plugin wire op.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_core_tools.py",
+    "-k",
+    "reload or finite_number"
+  ],
+  "mutations": [
+    {
+      "name": "reload is not SLOW",
+      "file": "src/vam_mcp/tools/plugins.py",
+      "find": "        \"vam_core_reload_plugin\",\n        \"reload_plugin\",\n        OpClass.SLOW,",
+      "replace": "        \"vam_core_reload_plugin\",\n        \"reload_plugin\",\n        OpClass.MUTATE,",
+      "within": "records"
+    },
+    {
+      "name": "reload escapes the scope rule",
+      "file": "src/vam_mcp/tools/plugins.py",
+      "find": "        input_schema=_RELOAD_PLUGIN_SCHEMA,\n        permission=PermissionClass.MUTATE,\n        provider_id=CORE_PROVIDER_ID,\n        kind=ProviderKind.CORE,\n    )\n    out.append(ToolRecord(spec, definition, tables=frozenset({SCOPE_CAPABLE})))\n",
+      "replace": "        input_schema=_RELOAD_PLUGIN_SCHEMA,\n        permission=PermissionClass.MUTATE,\n        provider_id=CORE_PROVIDER_ID,\n        kind=ProviderKind.CORE,\n    )\n    out.append(ToolRecord(spec, definition, tables=frozenset()))\n",
+      "within": "records"
+    },
+    {
+      "name": "the deny target is not the uid",
+      "file": "src/vam_mcp/tools/plugins.py",
+      "find": "        target_storable_arg=\"uid\",\n        target_param_literal=\"reload_plugin\",",
+      "replace": "        target_storable_arg=\"scope\",\n        target_param_literal=\"reload_plugin\",",
+      "within": "records"
+    },
+    {
+      "name": "the wire op is misnamed",
+      "file": "src/vam_mcp/tools/plugins.py",
+      "find": "        \"vam_core_reload_plugin\",\n        \"reload_plugin\",\n        OpClass.SLOW,",
+      "replace": "        \"vam_core_reload_plugin\",\n        \"vam_core_reload_plugin\",\n        OpClass.SLOW,",
+      "within": "records"
+    },
+    {
+      "name": "a non-finite timeout reaches the wire",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    if \"timeout\" in arguments and not _finite_number(arguments[\"timeout\"]):\n",
+      "replace": "    if False:\n",
+      "within": "validate_args"
+    }
+  ]
+}

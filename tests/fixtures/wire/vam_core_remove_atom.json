@@ -1,0 +1,29 @@
+{
+  "kind": "tool",
+  "name": "vam_core_remove_atom",
+  "probes": [
+    {
+      "arguments": {
+        "atom": "Button"
+      },
+      "frames": [
+        {
+          "arguments": {},
+          "op": "list_atoms"
+        },
+        {
+          "arguments": {},
+          "op": "list_atoms"
+        },
+        {
+          "arguments": {
+            "atom": "Button"
+          },
+          "op": "remove_atom"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

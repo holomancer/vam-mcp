@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "generation": 3,
+  "holder": null,
+  "queue": [],
+  "vam": {
+    "pid": 4242,
+    "launched_by": "claude:1111",
+    "started": 133000000000000000,
+    "launcher_pid": 1111,
+    "launcher_started": 132999999990000000,
+    "conversation": "f7a6f66d-d052-4627-9dbb-0d14c22b9a4c"
+  },
+  "last_generation": {
+    "claude:1111": 3
+  }
+}

@@ -1,0 +1,282 @@
+{
+ "cases": {
+  "bad:hours": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_lease_human",
+      {
+       "hours": "not-a-number",
+       "label": "wire probe",
+       "state": "on"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_lease_human",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_lease_human: hours: 'not-a-number' is not of type 'number'",
+     "tool": "vam_lease_human",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_lease_human: hours: 'not-a-number' is not of type 'number'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:label": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_lease_human",
+      {
+       "hours": 1,
+       "label": 12345,
+       "state": "on"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_lease_human",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_lease_human: label: 12345 is not of type 'string'",
+     "tool": "vam_lease_human",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_lease_human: label: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_lease_human",
+      {
+       "hours": 1,
+       "label": "wire probe",
+       "state": "on"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_lease_human",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "cleared": null,
+      "generation": 2,
+      "holder": {
+       "acquired_utc": "<TIME>",
+       "expires_utc": "<TIME>",
+       "heartbeat_utc": "<TIME>",
+       "kind": "human",
+       "label": "wire probe",
+       "pid": 0,
+       "session": "human",
+       "via": "vam-mcp"
+      },
+      "human": true
+     },
+     "tool": "vam_lease_human"
+    }
+   ],
+   "timeouts": []
+  },
+  "missing:state": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_lease_human",
+      {
+       "hours": 1,
+       "label": "wire probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_lease_human",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_lease_human: (arguments): 'state' is a required property",
+     "tool": "vam_lease_human",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_lease_human: (arguments): 'state' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_lease_human",
+      {
+       "hours": 1,
+       "label": "wire probe",
+       "state": "on"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_lease_human",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "cleared": null,
+      "generation": 1,
+      "holder": {
+       "acquired_utc": "<TIME>",
+       "expires_utc": "<TIME>",
+       "heartbeat_utc": "<TIME>",
+       "kind": "human",
+       "label": "wire probe",
+       "pid": 0,
+       "session": "human",
+       "via": "vam-mcp"
+      },
+      "human": true
+     },
+     "tool": "vam_lease_human"
+    }
+   ],
+   "timeouts": []
+  },
+  "probe:off": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_lease_human",
+      {
+       "state": "off"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_lease_human",
+     "off"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "cleared": false,
+      "generation": 0,
+      "holder": null,
+      "human": false
+     },
+     "tool": "vam_lease_human"
+    }
+   ],
+   "timeouts": []
+  },
+  "refused": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_lease_human",
+      {
+       "hours": 1,
+       "label": "wire probe",
+       "state": "on"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_lease_human",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "cleared": null,
+      "generation": 1,
+      "holder": {
+       "acquired_utc": "<TIME>",
+       "expires_utc": "<TIME>",
+       "heartbeat_utc": "<TIME>",
+       "kind": "human",
+       "label": "wire probe",
+       "pid": 0,
+       "session": "human",
+       "via": "vam-mcp"
+      },
+      "human": true
+     },
+     "tool": "vam_lease_human"
+    }
+   ],
+   "timeouts": []
+  }
+ },
+ "tool": "vam_lease_human"
+}

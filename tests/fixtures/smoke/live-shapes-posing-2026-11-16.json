@@ -1,0 +1,762 @@
+{
+  "_about": "Posing-tool replies as the live smoke HARNESS parsed them (scripts/smoke_probe.py), 2026-11-16, VaM's New scene loaded (physics running), a stock Person 'SmokePerson' added at (-2,0,1). Long lists are TRIMMED to representative rows (the live counts are kept in 'count'/'total'). pose_snapshot#frozen was read with no scene loaded: autoSimulation off, so the bodies had NOT followed the root -- every body 2.236 m from its target. vam_core_pose_snapshot was read with physics RUNNING, after posing lHandControl (trimmed to 3 controllers).",
+  "vam_core_pose_snapshot#frozen": {
+    "atom": "SmokePerson",
+    "physicsFrozen": "false",
+    "count": "41",
+    "controllers": [
+      {
+        "controller": "control",
+        "position": {
+          "x": "-2",
+          "y": "0",
+          "z": "1"
+        },
+        "rotation": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "positionState": "On",
+        "rotationState": "On",
+        "hold": {
+          "positionSpring": "1000",
+          "positionDamper": "50",
+          "positionMaxForce": "10000",
+          "rotationSpring": "1000",
+          "rotationDamper": "50",
+          "rotationMaxForce": "10000"
+        },
+        "body": {
+          "name": "object",
+          "active": "true",
+          "position": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          },
+          "rotation": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          }
+        },
+        "targetToBodyM": "2.236068"
+      },
+      {
+        "controller": "hipControl",
+        "position": {
+          "x": "-2",
+          "y": "1.058647",
+          "z": "0.9970434"
+        },
+        "rotation": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "positionState": "On",
+        "rotationState": "On",
+        "hold": {
+          "positionSpring": "2000",
+          "positionDamper": "35",
+          "positionMaxForce": "1000",
+          "rotationSpring": "250",
+          "rotationDamper": "5",
+          "rotationMaxForce": "1000"
+        },
+        "body": {
+          "name": "hip",
+          "active": "true",
+          "position": {
+            "x": "0",
+            "y": "1.058647",
+            "z": "-0.002956565"
+          },
+          "rotation": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          }
+        },
+        "targetToBodyM": "2.236068"
+      },
+      {
+        "controller": "lHandControl",
+        "position": {
+          "x": "-2.641384",
+          "y": "1.456092",
+          "z": "1.078563"
+        },
+        "rotation": {
+          "x": "352.9591",
+          "y": "27.69655",
+          "z": "358.578"
+        },
+        "positionState": "On",
+        "rotationState": "On",
+        "hold": {
+          "positionSpring": "2000",
+          "positionDamper": "35",
+          "positionMaxForce": "1000",
+          "rotationSpring": "100",
+          "rotationDamper": "5",
+          "rotationMaxForce": "1000"
+        },
+        "body": {
+          "name": "lHand",
+          "active": "true",
+          "position": {
+            "x": "-0.6413838",
+            "y": "1.456092",
+            "z": "0.07856272"
+          },
+          "rotation": {
+            "x": "352.9591",
+            "y": "27.69658",
+            "z": "358.578"
+          }
+        },
+        "targetToBodyM": "2.23606777"
+      }
+    ]
+  },
+  "vam_core_joint_limits": {
+    "atom": "SmokePerson",
+    "physicsActive": "true",
+    "count": "85",
+    "total": "85",
+    "joints": [
+      {
+        "body": "pelvis",
+        "connectedBody": "hip",
+        "axis": {
+          "x": "1",
+          "y": "0",
+          "z": "0"
+        },
+        "secondaryAxis": {
+          "x": "0",
+          "y": "1",
+          "z": "0"
+        },
+        "motion": {
+          "x": "Limited",
+          "y": "Limited",
+          "z": "Limited"
+        },
+        "limitsDeg": {
+          "lowX": "-30",
+          "highX": "15",
+          "y": "15",
+          "z": "10"
+        },
+        "driveJointsSkipped": "1"
+      },
+      {
+        "body": "lToe",
+        "connectedBody": "lFoot",
+        "axis": {
+          "x": "1",
+          "y": "0",
+          "z": "0"
+        },
+        "secondaryAxis": {
+          "x": "0",
+          "y": "1",
+          "z": "0"
+        },
+        "motion": {
+          "x": "Limited",
+          "y": "Limited",
+          "z": "Limited"
+        },
+        "limitsDeg": {
+          "lowX": "-40",
+          "highX": "75",
+          "y": "8",
+          "z": "15"
+        },
+        "driveJointsSkipped": "1"
+      },
+      {
+        "body": "lForeArm",
+        "connectedBody": "lShldr",
+        "axis": {
+          "x": "0",
+          "y": "1",
+          "z": "0"
+        },
+        "secondaryAxis": {
+          "x": "1",
+          "y": "0",
+          "z": "0"
+        },
+        "motion": {
+          "x": "Limited",
+          "y": "Limited",
+          "z": "Limited"
+        },
+        "limitsDeg": {
+          "lowX": "-130",
+          "highX": "20",
+          "y": "65",
+          "z": "3"
+        },
+        "driveJointsSkipped": "1"
+      },
+      {
+        "body": "lHand",
+        "connectedBody": "lForeArm",
+        "axis": {
+          "x": "0",
+          "y": "0",
+          "z": "1"
+        },
+        "secondaryAxis": {
+          "x": "0",
+          "y": "1",
+          "z": "0"
+        },
+        "motion": {
+          "x": "Limited",
+          "y": "Limited",
+          "z": "Limited"
+        },
+        "limitsDeg": {
+          "lowX": "-80",
+          "highX": "80",
+          "y": "40",
+          "z": "40"
+        },
+        "driveJointsSkipped": "1"
+      }
+    ],
+    "driveOnlyBodies": [
+      "hip"
+    ],
+    "meansWhat": "Only active bodies are read (an inactive one has no physics). Each one's natural joint: LIVE limits in degrees about the joint's own axes ('axis' = X, 'secondaryAxis' = Y, Z their cross product; LOCAL to the body), measured from the joint's rest orientation -- not world axes, not a controller's rotation value. X has a low and a high limit; Y and Z are symmetric (+/- the value). 'motion' Locked/Limited/Free says whether a limit applies. Controller DRIVE joints (on the same bodies) are never reported as limits: 'driveJointsSkipped' counts them and 'driveOnlyBodies' names bodies that have nothing else. A plugin (e.g. Contortionist) may have changed these from VaM's defaults; non-skeletal physics joints (e.g. pectoral) appear too."
+  },
+  "vam_core_list_body_parts": {
+    "atom": "SmokePerson",
+    "type": "Person",
+    "source": "linkableRigidbodies",
+    "total": "68",
+    "scanned": "68",
+    "parts": [
+      {
+        "name": "control",
+        "position": {
+          "x": "-2",
+          "y": "0",
+          "z": "1"
+        },
+        "rotation": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        }
+      },
+      {
+        "name": "lHandControl",
+        "position": {
+          "x": "-2.4",
+          "y": "1.7",
+          "z": "1.3"
+        },
+        "rotation": {
+          "x": "352.9591",
+          "y": "27.69655",
+          "z": "358.578"
+        }
+      },
+      {
+        "name": "hip",
+        "position": {
+          "x": "-1.999226",
+          "y": "1.032906",
+          "z": "0.9940628"
+        },
+        "rotation": {
+          "x": "2.914623",
+          "y": "0.1095222",
+          "z": "359.7578"
+        }
+      },
+      {
+        "name": "pelvis",
+        "position": {
+          "x": "-1.999124",
+          "y": "1.050574",
+          "z": "1.013179"
+        },
+        "rotation": {
+          "x": "7.075819",
+          "y": "0.09325688",
+          "z": "359.8832"
+        }
+      },
+      {
+        "name": "lShldr",
+        "position": {
+          "x": "-2.110739",
+          "y": "1.492213",
+          "z": "0.9468287"
+        },
+        "rotation": {
+          "x": "353.8614",
+          "y": "23.01637",
+          "z": "345.3979"
+        }
+      },
+      {
+        "name": "lForeArm",
+        "position": {
+          "x": "-2.376724",
+          "y": "1.565242",
+          "z": "1.053645"
+        },
+        "rotation": {
+          "x": "11.48758",
+          "y": "73.14531",
+          "z": "342.0117"
+        }
+      },
+      {
+        "name": "lHand",
+        "position": {
+          "x": "-2.426203",
+          "y": "1.634883",
+          "z": "1.268489"
+        },
+        "rotation": {
+          "x": "0.3583798",
+          "y": "36.60394",
+          "z": "8.820757"
+        }
+      }
+    ],
+    "meansWhat": "These are ANATOMY positions (VaM rigid bodies), not control handles. A FreeControllerV3 read by the 'transform' op sits at a JOINT CENTRE and can be far from the body part it drives -- the gap grows with atom scale. Measure contact with these; move with 'transform'."
+  },
+  "vam_core_list_body_parts#filter": {
+    "atom": "SmokePerson",
+    "type": "Person",
+    "source": "linkableRigidbodies",
+    "total": "2",
+    "scanned": "68",
+    "parts": [
+      {
+        "name": "lHandControl",
+        "position": {
+          "x": "-2.641384",
+          "y": "1.456092",
+          "z": "1.078563"
+        },
+        "rotation": {
+          "x": "352.9591",
+          "y": "27.69655",
+          "z": "358.578"
+        }
+      },
+      {
+        "name": "lHand",
+        "position": {
+          "x": "-0.7069496",
+          "y": "1.458924",
+          "z": "0.1252691"
+        },
+        "rotation": {
+          "x": "352.8826",
+          "y": "26.85378",
+          "z": "359.3695"
+        }
+      }
+    ],
+    "meansWhat": "These are ANATOMY positions (VaM rigid bodies), not control handles. A FreeControllerV3 read by the 'transform' op sits at a JOINT CENTRE and can be far from the body part it drives -- the gap grows with atom scale. Measure contact with these; move with 'transform'."
+  },
+  "vam_core_pose_apply": {
+    "atom": "SmokePerson",
+    "applied": "1",
+    "controllers": [
+      {
+        "controller": "lHandControl",
+        "position": {
+          "x": "-2.4",
+          "y": "1.7",
+          "z": "1.3"
+        },
+        "rotation": {
+          "x": "352.9591",
+          "y": "27.69655",
+          "z": "358.578"
+        },
+        "positionState": "On",
+        "rotationState": "On",
+        "hold": {
+          "positionSpring": "2000",
+          "positionDamper": "35",
+          "positionMaxForce": "1000",
+          "rotationSpring": "100",
+          "rotationDamper": "5",
+          "rotationMaxForce": "1000"
+        },
+        "body": {
+          "name": "lHand",
+          "active": "true",
+          "position": {
+            "x": "-2.414645",
+            "y": "1.68229",
+            "z": "1.303747"
+          },
+          "rotation": {
+            "x": "353.3563",
+            "y": "41.11157",
+            "z": "351.5546"
+          }
+        },
+        "targetToBodyM": "0.02328395",
+        "requested": {
+          "x": "-2.4",
+          "y": "1.7",
+          "z": "1.3"
+        },
+        "driftFromTargetM": "0",
+        "targetHeld": "true"
+      }
+    ],
+    "params": [],
+    "physicsFrozenBefore": "false",
+    "restored": {
+      "freezeAnimation": "false",
+      "freezeAnimationIs": "VaM's scene-wide aggregate (IL: the freeze flag OR a scene load OR a simulation reset OR autoSimulation off) -- not only the flag pose_apply set and cleared. Observed true while an atom's own physics freeze was on.",
+      "freezePhysics": "false",
+      "collision": "true"
+    },
+    "settled": "false",
+    "settleSimSeconds": "5",
+    "settleRealSeconds": "10.9048462",
+    "maxSpeed": "0.006451571",
+    "maxAngularDegPerSec": "4.27291632",
+    "velocitiesAre": "REPORTED by the physics engine, information only: a body can report a velocity it never acts on (live: a finger at 2.72 deg/s, still)",
+    "settleCriterion": {
+      "windowSimSeconds": "1",
+      "limitM": "0.002",
+      "limitDeg": "0.25",
+      "worstMovedM": "0.000524033443",
+      "worstTurnedDeg": "0.0713262558",
+      "turnMeasures": "the largest angle any of a body's three axes moved (at least 0.82x its true rotation)",
+      "movingBody": "AutoColliderFemaleAutoCollidersrThigh21Joint",
+      "movingBodyM": "0.00213724468",
+      "movingBodyDeg": "0.141274214",
+      "lastBrokeAtSimSeconds": "4.166687"
+    },
+    "settledWithCollision": "true",
+    "meansWhat": "Applied but NOT settled: no whole 1 s window without movement in 5.00 simulated s; the last window broke at 4.17 s when 'AutoColliderFemaleAutoCollidersrThigh21Joint' moved 2.14 mm / turned 0.141 deg (limits 2 mm / 0.25 deg). Wait longer (wait_until_stable) before trusting the anatomy."
+  },
+  "vam_core_list_body_parts#near": {
+    "atom": "SmokePerson",
+    "type": "Person",
+    "source": "linkableRigidbodies",
+    "near": {
+      "x": "-2.4",
+      "y": "1.7",
+      "z": "1.3"
+    },
+    "total": "68",
+    "scanned": "68",
+    "parts": [
+      {
+        "name": "lHandControl",
+        "position": {
+          "x": "-2.4",
+          "y": "1.7",
+          "z": "1.3"
+        },
+        "rotation": {
+          "x": "352.9591",
+          "y": "27.69655",
+          "z": "358.578"
+        },
+        "distance": "0"
+      },
+      {
+        "name": "lHand",
+        "position": {
+          "x": "-2.414645",
+          "y": "1.682291",
+          "z": "1.303747"
+        },
+        "rotation": {
+          "x": "353.3563",
+          "y": "41.11158",
+          "z": "351.5546"
+        },
+        "distance": "0.0232839882"
+      },
+      {
+        "name": "lElbowControl",
+        "position": {
+          "x": "-2.363156",
+          "y": "1.582516",
+          "z": "1.101001"
+        },
+        "rotation": {
+          "x": "7.854068",
+          "y": "71.79346",
+          "z": "334.2247"
+        },
+        "distance": "0.234009415"
+      },
+      {
+        "name": "lForeArm",
+        "position": {
+          "x": "-2.363156",
+          "y": "1.582516",
+          "z": "1.101002"
+        },
+        "rotation": {
+          "x": "7.854071",
+          "y": "71.79347",
+          "z": "334.2247"
+        },
+        "distance": "0.234009415"
+      }
+    ],
+    "truncated": "showing 4 of 68 matches; 'total' is the real count. Narrow with 'filter', or use 'near' to rank by distance.",
+    "meansWhat": "These are ANATOMY positions (VaM rigid bodies), not control handles. A FreeControllerV3 read by the 'transform' op sits at a JOINT CENTRE and can be far from the body part it drives -- the gap grows with atom scale. Measure contact with these; move with 'transform'."
+  },
+  "vam_core_link_controller#parent": {
+    "atom": "SmokeCube",
+    "controller": "control",
+    "positionState": "ParentLink",
+    "rotationState": "ParentLink",
+    "linkTo": "SmokePerson:lHand"
+  },
+  "vam_core_get_transform#linked": {
+    "atom": "SmokeCube",
+    "controller": "control",
+    "position": {
+      "x": -2.456429,
+      "y": 1.850338,
+      "z": 1.441626
+    },
+    "rotation": {
+      "x": 327.7852,
+      "y": 346.6407,
+      "z": 351.1526
+    },
+    "positionState": "ParentLink",
+    "rotationState": "ParentLink",
+    "freeToMove": false,
+    "possessed": false,
+    "linkTo": "SmokePerson:lHand"
+  },
+  "vam_core_link_controller#unlink": {
+    "atom": "SmokeCube",
+    "controller": "control",
+    "positionState": "On",
+    "rotationState": "On",
+    "linkTo": ""
+  },
+  "vam_core_motion#start": {
+    "started": true,
+    "target": "SmokeCube/control along (1.000, 0.000, 0.000)",
+    "profile": "sine",
+    "seconds": 3.0,
+    "restore": true,
+    "startPosition": {
+      "x": -2.456463,
+      "y": 1.850359,
+      "z": 1.441609
+    },
+    "engagement": false,
+    "meansWhat": "Running on VaM's physics tick, off the serial lane. Poll action 'status'; it stops by itself at 'seconds', or on a grab/possession of the target, a scene load, the target going away, or the hub disconnecting."
+  },
+  "vam_core_motion#status": {
+    "running": true,
+    "target": "SmokeCube/control along (1.000, 0.000, 0.000)",
+    "profile": "sine",
+    "seconds": 3.0,
+    "elapsed": 0.1388889,
+    "ticks": 10,
+    "rateHz": 72.0,
+    "lastValue": 0.1149067,
+    "maxOverride": 2.384186e-07,
+    "restore": true,
+    "startPosition": {
+      "x": -2.456463,
+      "y": 1.850359,
+      "z": 1.441609
+    }
+  },
+  "vam_core_motion#stop": {
+    "running": false,
+    "stopReason": "stopped",
+    "target": "SmokeCube/control along (1.000, 0.000, 0.000)",
+    "profile": "sine",
+    "seconds": 3.0,
+    "elapsed": 0.2222222,
+    "ticks": 16,
+    "rateHz": 71.99999,
+    "lastValue": 0.1477212,
+    "maxOverride": 2.384186e-07,
+    "restore": true,
+    "restored": false,
+    "restoring": true,
+    "startPosition": {
+      "x": -2.456463,
+      "y": 1.850359,
+      "z": 1.441609
+    }
+  },
+  "vam_core_motion#restored": {
+    "running": false,
+    "stopReason": "stopped",
+    "target": "SmokeCube/control along (1.000, 0.000, 0.000)",
+    "profile": "sine",
+    "seconds": 3.0,
+    "elapsed": 0.2222222,
+    "ticks": 16,
+    "rateHz": 71.99999,
+    "lastValue": 0.1477212,
+    "maxOverride": 2.384186e-07,
+    "restore": true,
+    "restored": true,
+    "startPosition": {
+      "x": -2.456463,
+      "y": 1.850359,
+      "z": 1.441609
+    }
+  },
+  "vam_core_get_state#no_scene": {
+    "frozen": true,
+    "autoSimulation": false,
+    "scene": ""
+  },
+  "vam_core_get_state#new_scene": {
+    "frozen": false,
+    "autoSimulation": true,
+    "scene": ""
+  },
+  "vam_core_pose_snapshot": {
+    "atom": "SmokePerson",
+    "physicsFrozen": "false",
+    "count": "41",
+    "controllers": [
+      {
+        "controller": "control",
+        "position": {
+          "x": "-2",
+          "y": "0",
+          "z": "1"
+        },
+        "rotation": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "positionState": "On",
+        "rotationState": "On",
+        "hold": {
+          "positionSpring": "1000",
+          "positionDamper": "50",
+          "positionMaxForce": "10000",
+          "rotationSpring": "1000",
+          "rotationDamper": "50",
+          "rotationMaxForce": "10000"
+        },
+        "body": {
+          "name": "object",
+          "active": "true",
+          "position": {
+            "x": "-2",
+            "y": "0",
+            "z": "1"
+          },
+          "rotation": {
+            "x": "0",
+            "y": "0",
+            "z": "0"
+          }
+        },
+        "targetToBodyM": "0"
+      },
+      {
+        "controller": "hipControl",
+        "position": {
+          "x": "-2",
+          "y": "1.058647",
+          "z": "0.9970434"
+        },
+        "rotation": {
+          "x": "0",
+          "y": "0",
+          "z": "0"
+        },
+        "positionState": "On",
+        "rotationState": "On",
+        "hold": {
+          "positionSpring": "2000",
+          "positionDamper": "35",
+          "positionMaxForce": "1000",
+          "rotationSpring": "250",
+          "rotationDamper": "5",
+          "rotationMaxForce": "1000"
+        },
+        "body": {
+          "name": "hip",
+          "active": "true",
+          "position": {
+            "x": "-1.999506",
+            "y": "1.033031",
+            "z": "0.9948016"
+          },
+          "rotation": {
+            "x": "3.018523",
+            "y": "0.2693133",
+            "z": "359.8333"
+          }
+        },
+        "targetToBodyM": "0.0257190745"
+      },
+      {
+        "controller": "lHandControl",
+        "position": {
+          "x": "-2.4",
+          "y": "1.7",
+          "z": "1.3"
+        },
+        "rotation": {
+          "x": "352.9591",
+          "y": "27.69655",
+          "z": "358.578"
+        },
+        "positionState": "On",
+        "rotationState": "On",
+        "hold": {
+          "positionSpring": "2000",
+          "positionDamper": "35",
+          "positionMaxForce": "1000",
+          "rotationSpring": "100",
+          "rotationDamper": "5",
+          "rotationMaxForce": "1000"
+        },
+        "body": {
+          "name": "lHand",
+          "active": "true",
+          "position": {
+            "x": "-2.414645",
+            "y": "1.68229",
+            "z": "1.303747"
+          },
+          "rotation": {
+            "x": "353.3563",
+            "y": "41.11158",
+            "z": "351.5546"
+          }
+        },
+        "targetToBodyM": "0.0232840981"
+      }
+    ]
+  }
+}

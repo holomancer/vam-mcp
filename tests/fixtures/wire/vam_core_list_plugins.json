@@ -1,0 +1,23 @@
+{
+  "kind": "tool",
+  "name": "vam_core_list_plugins",
+  "probes": [
+    {
+      "arguments": {
+        "atom": "Person",
+        "scope": "atom"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "scope": "atom"
+          },
+          "op": "list_plugins"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

@@ -1,0 +1,250 @@
+{
+  "why": "G-032: `vam-mcp call` lets a script reach every hub tool, so its refusals (client-gated tools, a one-shot commit), its exit-code contract (3 only when the request never reached a hub or the connection went away; a failure after sending is 1, because it may have been applied), its JSON error output, its one-connection stream read as UTF-8, and lease_held reading as retriable are what stop it from becoming a route around the client's gate or a script that cannot tell a refusal from a result. The unbuffered stdin handle is mutated too: its test runs the CLI in a subprocess and interrupts it while the reader is blocked on an open pipe. (Not mutated: the stdin reader's one-line-per-ask pacing; tests/test_call_cli_hub.py's interactive script would hang rather than fail on a read-ahead, which a sweep cannot time out on.)",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_call_cli.py",
+    "tests/test_call_cli_hub.py",
+    "tests/test_error_details.py",
+    "tests/test_errors.py",
+    "tests/test_plugin_call_cli.py"
+  ],
+  "mutations": [
+    {
+      "name": "a client-gated tool is not refused",
+      "file": "src/vam_mcp/call_cli.py",
+      "find": "    if name not in CLIENT_GATED_TOOLS:\n        return None",
+      "replace": "    if True:\n        return None",
+      "within": "gated_refusal"
+    },
+    {
+      "name": "the gated refusal drops the human route",
+      "file": "src/vam_mcp/call_cli.py",
+      "find": "{_human_route(name)}",
+      "replace": "{''}",
+      "within": "gated_refusal"
+    },
+    {
+      "name": "a one-shot commit is not refused",
+      "file": "src/vam_mcp/call_cli.py",
+      "find": "    return name.endswith(_COMMIT_SUFFIX) and name[: -len(_COMMIT_SUFFIX)] in IRREVERSIBLE_OPS",
+      "replace": "    return False",
+      "within": "one_shot_commit"
+    },
+    {
+      "name": "any name ending in _commit is treated as a commit",
+      "file": "src/vam_mcp/call_cli.py",
+      "find": "    return name.endswith(_COMMIT_SUFFIX) and name[: -len(_COMMIT_SUFFIX)] in IRREVERSIBLE_OPS",
+      "replace": "    return name.endswith(_COMMIT_SUFFIX)",
+      "within": "one_shot_commit"
+    },
+    {
+      "name": "a tool and --stream together are accepted",
+      "file": "src/vam_mcp/call_cli.py",
+      "find": "    if stream == bool(tool):",
+      "replace": "    if not stream and not tool:",
+      "within": "run_call"
+    },
+    {
+      "name": "non-object arguments are accepted",
+      "file": "src/vam_mcp/call_cli.py",
+      "find": "    return parsed if isinstance(parsed, dict) else None",
+      "replace": "    return parsed",
+      "within": "_parse_arguments"
+    },
+    {
+      "name": "a failed one-shot call exits 0",
+      "file": "src/vam_mcp/call_cli.py",
+      "find": "        return EXIT_FAILED\n\n    return asyncio.run(_with_hub(env, body))",
+      "replace": "        return EXIT_OK\n\n    return asyncio.run(_with_hub(env, body))",
+      "within": "body"
+    },
+    {
+      "name": "a failed one-shot call prints nothing on stdout",
+      "file": "src/vam_mcp/call_cli.py",
+      "find": "        ok, value = await call(tool, arguments)\n        _emit(value)\n        if ok:",
+      "replace": "        ok, value = await call(tool, arguments)\n        if ok:\n            _emit(value)\n        if ok:",
+      "within": "body"
+    },
+    {
+      "name": "an unstructured error loses its message",
+      "file": "src/vam_mcp/call_cli.py",
+      "find": "    return {\"category\": None, \"retriable\": False, \"message\": _text(result)}",
+      "replace": "    return {\"category\": None, \"retriable\": False, \"message\": \"\"}",
+      "within": "_error_value"
+    },
+    {
+      "name": "no hub to reach exits 1",
+      "file": "src/vam_mcp/call_cli.py",
+      "find": "    print(f\"call: could not reach the VaM MCP hub: {detail}\", file=sys.stderr)\n    return EXIT_UNREACHABLE",
+      "replace": "    print(f\"call: could not reach the VaM MCP hub: {detail}\", file=sys.stderr)\n    return EXIT_FAILED",
+      "within": "_unreachable"
+    },
+    {
+      "name": "the caller's environment is dropped before the hub",
+      "file": "src/vam_mcp/call_cli.py",
+      "find": "    child_env = dict(os.environ if env is None else env)",
+      "replace": "    child_env: dict[str, str] = {}",
+      "within": "run_call"
+    },
+    {
+      "name": "the real hub session does not pass the environment to the proxy",
+      "file": "src/vam_mcp/call_cli.py",
+      "find": "args=command[1:], env=env)",
+      "replace": "args=command[1:])",
+      "within": "hub_session"
+    },
+    {
+      "name": "Ctrl+C is not handled",
+      "file": "src/vam_mcp/call_cli.py",
+      "find": "    except KeyboardInterrupt:\n        print(\"call: interrupted\", file=sys.stderr)",
+      "replace": "    except ZeroDivisionError:\n        print(\"call: interrupted\", file=sys.stderr)",
+      "within": "run_call"
+    },
+    {
+      "name": "each call opens a new connection",
+      "file": "src/vam_mcp/call_cli.py",
+      "find": "                if session is None:\n                    try:",
+      "replace": "                if True:\n                    try:",
+      "within": "call"
+    },
+    {
+      "name": "a failure after sending is read as a lost connection",
+      "file": "src/vam_mcp/call_cli.py",
+      "find": "                    if connection_lost(exc):\n                        raise _Lost(exc) from exc",
+      "replace": "                    if True:\n                        raise _Lost(exc) from exc",
+      "within": "call"
+    },
+    {
+      "name": "a lost connection is read as a failure after sending",
+      "file": "src/vam_mcp/call_cli.py",
+      "find": "                    if connection_lost(exc):\n                        raise _Lost(exc) from exc",
+      "replace": "                    if False:\n                        raise _Lost(exc) from exc",
+      "within": "call"
+    },
+    {
+      "name": "any MCP error counts as a lost connection",
+      "file": "src/vam_mcp/call_cli.py",
+      "find": "        return exc.code == CONNECTION_CLOSED",
+      "replace": "        return True",
+      "within": "connection_lost"
+    },
+    {
+      "name": "an exception group is never a lost connection",
+      "file": "src/vam_mcp/call_cli.py",
+      "find": "        return any(connection_lost(sub) for sub in exc.exceptions)",
+      "replace": "        return False",
+      "within": "connection_lost"
+    },
+    {
+      "name": "a lost connection exits 1",
+      "file": "src/vam_mcp/call_cli.py",
+      "find": "        if lost is not None:\n            return _unreachable(lost.cause)",
+      "replace": "        if lost is not None:\n            return EXIT_FAILED",
+      "within": "_with_hub"
+    },
+    {
+      "name": "a teardown error after the answers exits 3",
+      "file": "src/vam_mcp/call_cli.py",
+      "find": "        if not finished:\n            return _unreachable(exc)",
+      "replace": "        if True:\n            return _unreachable(exc)",
+      "within": "_with_hub"
+    },
+    {
+      "name": "stdin is decoded in the console code page",
+      "file": "src/vam_mcp/call_cli.py",
+      "find": "        return getattr(sys.stdin, \"buffer\", None) or sys.stdin",
+      "replace": "        return sys.stdin",
+      "within": "_stdin_source"
+    },
+    {
+      "name": "the reader blocks in a buffered stdin (crashes the shutdown on Ctrl+C)",
+      "file": "src/vam_mcp/call_cli.py",
+      "find": "    return open(fd, \"rb\", buffering=0, closefd=False)",
+      "replace": "    return sys.stdin.buffer",
+      "within": "_stdin_source"
+    },
+    {
+      "name": "unreadable stdin is reported as a lost hub",
+      "file": "src/vam_mcp/call_cli.py",
+      "find": "            print(f\"call: cannot read stdin: {type(exc).__name__}: {exc}\", file=sys.stderr)\n            return EXIT_BAD_ARGUMENTS",
+      "replace": "            raise",
+      "within": "_stream"
+    },
+    {
+      "name": "a timeout counts as a lost connection",
+      "file": "src/vam_mcp/call_cli.py",
+      "find": "    if isinstance(exc, TimeoutError):  # an OSError, but the request may still have been applied\n        return False",
+      "replace": "    if isinstance(exc, TimeoutError):  # an OSError, but the request may still have been applied\n        return True",
+      "within": "connection_lost"
+    },
+    {
+      "name": "a line that is not UTF-8 is sent with replacement characters",
+      "file": "src/vam_mcp/call_cli.py",
+      "find": "            return _bad_line(None, f\"the line is not UTF-8 ({exc})\")",
+      "replace": "            line = raw.decode(\"utf-8\", \"replace\")",
+      "within": "_request"
+    },
+    {
+      "name": "a malformed stream line does not count in the exit code",
+      "file": "src/vam_mcp/call_cli.py",
+      "find": "            worst = max(worst, EXIT_BAD_ARGUMENTS)",
+      "replace": "            worst = max(worst, EXIT_OK)",
+      "within": "_stream"
+    },
+    {
+      "name": "a malformed stream line ends the stream",
+      "file": "src/vam_mcp/call_cli.py",
+      "find": "            worst = max(worst, EXIT_BAD_ARGUMENTS)\n            continue",
+      "replace": "            worst = max(worst, EXIT_BAD_ARGUMENTS)\n            break",
+      "within": "_stream"
+    },
+    {
+      "name": "a malformed line's reply drops its category",
+      "file": "src/vam_mcp/call_cli.py",
+      "find": "        \"error\": {\"category\": \"bad_request\", \"retriable\": False, \"message\": message},",
+      "replace": "        \"error\": {\"category\": None, \"retriable\": False, \"message\": message},",
+      "within": "_bad_line"
+    },
+    {
+      "name": "a gated stream line is sent to the hub",
+      "file": "src/vam_mcp/call_cli.py",
+      "find": "            _emit({\"tool\": tool, \"ok\": False, \"error\": refusal})\n            worst = max(worst, EXIT_FAILED)\n            continue",
+      "replace": "            _emit({\"tool\": tool, \"ok\": False, \"error\": refusal})\n            worst = max(worst, EXIT_FAILED)",
+      "within": "_stream"
+    },
+    {
+      "name": "a failed stream call does not count in the exit code",
+      "file": "src/vam_mcp/call_cli.py",
+      "find": "            _emit({\"tool\": tool, \"ok\": False, \"error\": value})\n            worst = max(worst, EXIT_FAILED)",
+      "replace": "            _emit({\"tool\": tool, \"ok\": False, \"error\": value})",
+      "within": "_stream"
+    },
+    {
+      "name": "lease_held is not retriable",
+      "file": "src/vam_mcp/errors.py",
+      "find": "    if category == LEASE_HELD:\n        return True",
+      "replace": "    if category == LEASE_HELD:\n        return False",
+      "within": "is_retriable"
+    },
+    {
+      "name": "the error text stops asking is_retriable",
+      "file": "src/vam_mcp/server.py",
+      "find": "        retriable = is_retriable(category)",
+      "replace": "        retriable = False",
+      "within": "_error_text"
+    },
+    {
+      "name": "the error structure stops asking is_retriable",
+      "file": "src/vam_mcp/server.py",
+      "find": "        \"retriable\": is_retriable(category),",
+      "replace": "        \"retriable\": False,",
+      "within": "_error_structure"
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "why": "P8-05: view-set captures each known angle inside the call, through the screenshot's own lane, backbuffer read and strip; refusals before anything moves.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~ViewSetCapture"
+  ],
+  "mutations": [
+    {
+      "name": "a path outside Saves is accepted",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "            if (t.Full == null)\n                return Err(\"permission_denied\"",
+      "replace": "            if (false)\n                return Err(\"permission_denied\"",
+      "within": "ParseCaptureTarget"
+    },
+    {
+      "name": "the capture cap is not enforced",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "            if (known > MaxViewSetCaptures)\n",
+      "replace": "            if (false)\n",
+      "within": "BeginViewSetCapture"
+    },
+    {
+      "name": "the ignore list is not re-applied in the coroutine",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "                    ApplySpecRules(s);\n                    JSONClass row;\n",
+      "replace": "                    JSONClass row;\n",
+      "within": "ViewSetCaptureCo"
+    },
+    {
+      "name": "every angle is read in one frame",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "                    yield return new WaitForEndOfFrame();\n                    if (_viewSetAbort) { aborted = true; break; }\n",
+      "replace": "                    if (_viewSetAbort) { aborted = true; break; }\n",
+      "within": "ViewSetCaptureCo"
+    },
+    {
+      "name": "an unknown angle gets an image",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "                    if (!known) continue;\n",
+      "replace": "",
+      "within": "ViewSetCaptureCo"
+    },
+    {
+      "name": "the lane is never released",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "                _captureBusy = false;\n                reply.Send(Err(\"internal\", \"view-set capture ended",
+      "replace": "                reply.Send(Err(\"internal\", \"view-set capture ended",
+      "within": "ViewSetCaptureCo"
+    },
+    {
+      "name": "the snapshot waits for the routine",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "            EnsureViewSnapshot();\n            // G-017: the fov, set now",
+      "replace": "            // G-017: the fov, set now",
+      "within": "StartCameraCapture"
+    },
+    {
+      "name": "a move mid-capture is allowed",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            if (_viewSetCapturing && mode != \"get\")\n",
+      "replace": "            if (false)\n",
+      "within": "CameraOpCore"
+    },
+    {
+      "name": "a reset does not stop the capture",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "                    if (_viewSetAbort) { aborted = true; break; }\n                    bool known;\n",
+      "replace": "                    bool known;\n",
+      "within": "ViewSetCaptureCo"
+    },
+    {
+      "name": "an aborted capture does not restore the view",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "                    _viewSetAbort = false;\n                    ResetView();\n",
+      "replace": "                    _viewSetAbort = false;\n",
+      "within": "ViewSetCaptureCo"
+    },
+    {
+      "name": "the row does not say its frame",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "                    row[\"frameNumber\"].AsInt = Time.frameCount;\n",
+      "replace": "",
+      "within": "ViewSetCaptureCo"
+    }
+  ]
+}

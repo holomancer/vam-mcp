@@ -1,0 +1,75 @@
+{
+  "why": "Task 13 follow-ups (bridge) and their review: markers 'clear' with a real list of ids removes only those (an empty list none, a missing key all), refuses a malformed or oversized 'ids' and 'ids' with add, reports remaining (never past ttl), gone (issued, no longer up) and unknown ids; the smoke check clears its own marker; the VPB bad-item refusal names the op that was sent.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~MarkerTests|FullyQualifiedName~VpbTagOps|FullyQualifiedName~WireFixture"
+  ],
+  "mutations": [
+    {
+      "name": "ids are ignored: clear all",
+      "file": "bepinex/ProbeOps.cs",
+      "find": "                if (!idsGiven)\n                {\n                    int n = _markers.Count;",
+      "replace": "                if (true)\n                {\n                    int n = _markers.Count;",
+      "within": "MarkersOp"
+    },
+    {
+      "name": "a malformed ids clears all",
+      "file": "bepinex/ProbeOps.cs",
+      "find": "                if (ids == null)\n                    return Err(\"bad_request\", \"'ids' is a list",
+      "replace": "                if (false)\n                    return Err(\"bad_request\", \"'ids' is a list",
+      "within": "MarkersOp"
+    },
+    {
+      "name": "no cap on ids",
+      "file": "bepinex/ProbeOps.cs",
+      "find": "                if (ids.Count > MaxMarkers)\n",
+      "replace": "                if (false)\n",
+      "within": "MarkersOp"
+    },
+    {
+      "name": "every marker is cleared, named or not",
+      "file": "bepinex/ProbeOps.cs",
+      "find": "                    if (!wanted.Contains(m.Id)) continue;\n",
+      "replace": "",
+      "within": "MarkersOp"
+    },
+    {
+      "name": "a marker past its ttl is listed as remaining",
+      "file": "bepinex/ProbeOps.cs",
+      "find": "                    if (at < _markers[i].ExpiresAt) remaining.Add(_markers[i].Id);\n",
+      "replace": "                    remaining.Add(_markers[i].Id);\n",
+      "within": "MarkersOp"
+    },
+    {
+      "name": "an issued id is reported unknown",
+      "file": "bepinex/ProbeOps.cs",
+      "find": "                    if (IssuedMarkerId(id)) gone.Add(id); else unknown.Add(id);\n",
+      "replace": "                    unknown.Add(id);\n",
+      "within": "MarkersOp"
+    },
+    {
+      "name": "ids with add are accepted",
+      "file": "bepinex/ProbeOps.cs",
+      "find": "            if (idsGiven)\n                return Err(\"bad_request\", \"'ids' is only",
+      "replace": "            if (false)\n                return Err(\"bad_request\", \"'ids' is only",
+      "within": "MarkersOp"
+    },
+    {
+      "name": "clear-all replies in another shape",
+      "file": "bepinex/ProbeOps.cs",
+      "find": "                    c[\"remaining\"] = new JSONArray();\n                    c[\"unknown\"] = new JSONArray();\n",
+      "replace": "",
+      "within": "MarkersOp"
+    },
+    {
+      "name": "the bad-item refusal names an op",
+      "file": "bepinex/VpbTagOps.cs",
+      "find": "        {\n            string pkg, path, why;\n            if (!TryParseVpbItem(args[\"item\"].Value, out pkg, out path, out why))\n                return Err(\"bad_request\", why);\n",
+      "replace": "        {\n            string pkg, path, why;\n            if (!TryParseVpbItem(args[\"item\"].Value, out pkg, out path, out why))\n                return Err(\"bad_request\", \"vam_adapter_vpb_item_tags: \" + why);\n",
+      "within": "VpbItemTags"
+    }
+  ]
+}

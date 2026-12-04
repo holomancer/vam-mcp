@@ -1,0 +1,115 @@
+{
+  "why": "P3-3: `vam-mcp connect` prints each client's exact snippet; a wrong snippet fails silently in the user's client, so each format leg is pinned.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_connect.py",
+    "tests/test_readme_claims.py",
+    "tests/test_configure.py"
+  ],
+  "mutations": [
+    {
+      "name": "cursor link URL-encodes the JSON before base64 (Cursor's known-bug order)",
+      "file": "src/vam_mcp/connect.py",
+      "find": "    encoded = base64.b64encode(json.dumps(dict(entry)).encode(\"utf-8\")).decode(\"ascii\")",
+      "replace": "    encoded = base64.b64encode(urllib.parse.quote(json.dumps(dict(entry))).encode(\"utf-8\")).decode(\"ascii\")",
+      "within": "_cursor_link"
+    },
+    {
+      "name": "vscode entry lacks type stdio",
+      "file": "src/vam_mcp/connect.py",
+      "find": "        vscode_entry = {\"type\": \"stdio\", **dict(entry)}",
+      "replace": "        vscode_entry = dict(entry)",
+      "within": "snippet"
+    },
+    {
+      "name": "codex drops env",
+      "file": "src/vam_mcp/connect.py",
+      "find": "    if env:\n        pairs",
+      "replace": "    if False:\n        pairs",
+      "within": "_codex_toml"
+    },
+    {
+      "name": "POSIX single-quote quoting",
+      "file": "src/vam_mcp/connect.py",
+      "find": "    command = \" \".join(_q(str(p)) for p in [entry[\"command\"], *entry[\"args\"]])",
+      "replace": "    command = \" \".join(shlex.quote(str(p)) for p in [entry[\"command\"], *entry[\"args\"]])",
+      "within": "_claude_code"
+    },
+    {
+      "name": "an unsupported client prints a snippet anyway",
+      "file": "src/vam_mcp/cli.py",
+      "find": "    if client in UNSUPPORTED:\n        print(",
+      "replace": "    if False:\n        print(",
+      "within": "_run_connect"
+    },
+    {
+      "name": "uvx loses the vam root",
+      "file": "src/vam_mcp/connect.py",
+      "find": "    if vam_root:\n        # Review I1/M1",
+      "replace": "    if False:\n        # Review I1/M1",
+      "within": "launch_entry"
+    },
+    {
+      "name": "trailing backslashes are not doubled (review I1)",
+      "file": "src/vam_mcp/connect.py",
+      "find": "    out.append(\"\\\\\" * (2 * backslashes))",
+      "replace": "    out.append(\"\\\\\" * backslashes)",
+      "within": "_q"
+    },
+    {
+      "name": "an apostrophe counts as safe (review I2)",
+      "file": "src/vam_mcp/connect.py",
+      "find": "_SAFE = re.compile(r\"[A-Za-z0-9_\\-.:\\\\/=+,]+\")",
+      "replace": "_SAFE = re.compile(r\"[A-Za-z0-9_\\-.:\\\\/=+,']+\")",
+      "within": "_SAFE"
+    },
+    {
+      "name": "$ is quoted instead of refused (review I2)",
+      "file": "src/vam_mcp/connect.py",
+      "find": "_UNQUOTABLE = frozenset(\"$`%!\")",
+      "replace": "_UNQUOTABLE = frozenset(\"`%!\")",
+      "within": "_UNQUOTABLE"
+    },
+    {
+      "name": "the vam root keeps its trailing separator (review I1)",
+      "file": "src/vam_mcp/connect.py",
+      "find": "str(Path(vam_root).expanduser().resolve())",
+      "replace": "vam_root",
+      "within": "launch_entry"
+    },
+    {
+      "name": "uvx is not pinned (review I4)",
+      "file": "src/vam_mcp/connect.py",
+      "find": "            \"args\": [\"--from\", f\"vam-mcp=={__version__}\", \"vam-mcp\"],",
+      "replace": "            \"args\": [\"vam-mcp\"],",
+      "within": "launch_entry"
+    },
+    {
+      "name": "vscode leads with the deprecated format (review I5)",
+      "file": "src/vam_mcp/connect.py",
+      "find": "            + _servers_json(\"mcpServers\", vscode_entry)\n            + \"\\n\\nOlder",
+      "replace": "            + _servers_json(\"servers\", vscode_entry)\n            + \"\\n\\nOlder",
+      "within": "snippet"
+    },
+    {
+      "name": "configure removes a user's own vam-mcp entry",
+      "file": "src/vam_mcp/configure.py",
+      "find": "    servers[SERVER_KEY] = dict(entry)\n",
+      "replace": "    servers.pop(\"vam-mcp\", None)\n    servers[SERVER_KEY] = dict(entry)\n",
+      "within": "merge_client_config"
+    },
+    {
+      "name": "uninstall removes a user's own vam-mcp entry",
+      "file": "src/vam_mcp/configure.py",
+      "find": "    servers.pop(SERVER_KEY, None)\n",
+      "replace": "    servers.pop(SERVER_KEY, None)\n    servers.pop(\"vam-mcp\", None)\n",
+      "within": "remove_server_entry"
+    }
+  ]
+}

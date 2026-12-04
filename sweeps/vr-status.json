@@ -1,0 +1,285 @@
+{
+  "why": "Perf request G (spec 2026-11-20 vr-status with its two rulings sections, plan 2026-11-24): the vr block. Only the LAST startup block counts; the last presence event wins; standby is device 0's last event; devices are counted by driver with the HMD left out; serials and the user name are masked everywhere; settings are allow-lists (no installID, no binding URL, no VD account); a running SteamVR whose PID the log does not name, or whose logged session ended, is unknown; a truncated tail without a startup line is 'session log too large'; every read failing is a reason, never an exception; pre-flight hints never ask to start SteamVR; the pre-flight block is taken before the spawn and warns (never refuses) with no streamer; the wait of a VR launch carries the real block; the heartbeat's xr fields are parsed one by one; the smoke check needs an hmd verdict.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_vr_status.py",
+    "tests/test_vr_block.py",
+    "tests/test_vam_process_tool.py",
+    "tests/test_client.py",
+    "tests/test_live_smoke_meta.py"
+  ],
+  "mutations": [
+    {
+      "name": "the first startup block is used",
+      "file": "src/vam_mcp/vr_status.py",
+      "find": "    for i in range(len(parsed) - 1, -1, -1):\n",
+      "replace": "    for i in range(len(parsed)):\n",
+      "within": "parse_vrserver_log"
+    },
+    {
+      "name": "a no-headset line after the headset does not win",
+      "file": "src/vam_mcp/vr_status.py",
+      "find": "            not_found = (at, text)\n            last_presence = \"none\"\n",
+      "replace": "            not_found = (at, text)\n",
+      "within": "parse_vrserver_log"
+    },
+    {
+      "name": "any device's standby is the headset's",
+      "file": "src/vam_mcp/vr_status.py",
+      "find": "            if sb.group(\"index\") == \"0\":\n",
+      "replace": "            if True:\n",
+      "within": "parse_vrserver_log"
+    },
+    {
+      "name": "the HMD is counted among the other devices",
+      "file": "src/vam_mcp/vr_status.py",
+      "find": "        if serial != hmd_serial:\n",
+      "replace": "        if True:\n",
+      "within": "parse_vrserver_log"
+    },
+    {
+      "name": "Steam Link is reported as another driver",
+      "file": "src/vam_mcp/vr_status.py",
+      "find": "            streamer = \"steamlink\"\n",
+      "replace": "            streamer = f\"other:{hmd_driver}\"\n",
+      "within": "parse_vrserver_log"
+    },
+    {
+      "name": "learned serials are not masked",
+      "file": "src/vam_mcp/vr_status.py",
+      "find": "            text = text.replace(serial, \"<serial>\")\n",
+      "replace": "            pass\n",
+      "within": "mask"
+    },
+    {
+      "name": "the user name is not masked",
+      "file": "src/vam_mcp/vr_status.py",
+      "find": "    return _USER_DIR.sub(r\"\\1<user>\", text)\n",
+      "replace": "    return text\n",
+      "within": "mask"
+    },
+    {
+      "name": "the installID reaches the block",
+      "file": "src/vam_mcp/vr_status.py",
+      "find": "    steamvr = doc.get(\"steamvr\")\n    if isinstance(steamvr, dict):\n",
+      "replace": "    steamvr = doc.get(\"steamvr\")\n    if isinstance(steamvr, dict):\n        out.update({k: v for k, v in steamvr.items() if isinstance(v, str)})\n",
+      "within": "steamvr_settings_view"
+    },
+    {
+      "name": "VD's whole settings file is kept",
+      "file": "src/vam_mcp/vr_status.py",
+      "find": "    out: dict[str, Any] = {}\n    if not isinstance(doc, dict):\n        return out\n",
+      "replace": "    out: dict[str, Any] = {}\n    if not isinstance(doc, dict):\n        return out\n    out.update({k: v for k, v in doc.items() if isinstance(v, str)})\n",
+      "within": "vd_settings_view"
+    },
+    {
+      "name": "a pid the log does not name is trusted",
+      "file": "src/vam_mcp/vr_status.py",
+      "find": "        elif verdict.startup_pid not in steamvr_pids or verdict.ended:\n",
+      "replace": "        elif verdict.ended:\n",
+      "within": "vr_block"
+    },
+    {
+      "name": "an ended session is trusted",
+      "file": "src/vam_mcp/vr_status.py",
+      "find": "        elif verdict.startup_pid not in steamvr_pids or verdict.ended:\n",
+      "replace": "        elif verdict.startup_pid not in steamvr_pids:\n",
+      "within": "vr_block"
+    },
+    {
+      "name": "a truncated tail without a startup is read anyway",
+      "file": "src/vam_mcp/vr_status.py",
+      "find": "            if tail.truncated and verdict.startup_pid is None:\n",
+      "replace": "            if False:\n",
+      "within": "vr_block"
+    },
+    {
+      "name": "a failing read raises",
+      "file": "src/vam_mcp/vr_status.py",
+      "find": "        errors[key] = _describe(exc)\n        return None\n",
+      "replace": "        raise\n",
+      "within": "_try"
+    },
+    {
+      "name": "pre-flight asks to start SteamVR",
+      "file": "src/vam_mcp/vr_status.py",
+      "find": "    if block[\"steamvr\"][\"running\"] is False and not preflight:\n",
+      "replace": "    if block[\"steamvr\"][\"running\"] is False:\n",
+      "within": "_hints"
+    },
+    {
+      "name": "a SteamVR headset does not count as a streamer",
+      "file": "src/vam_mcp/vr_status.py",
+      "find": "    return not (\n        block.get(\"steamvr\", {}).get(\"running\") and block.get(\"hmd\") in (\"connected\", \"standby\")\n    )\n",
+      "replace": "    return True\n",
+      "within": "no_streamer"
+    },
+    {
+      "name": "the tail keeps the cut partial line",
+      "file": "src/vam_mcp/vr_status.py",
+      "find": "    if start > 0 and found:\n        found = found[1:]\n",
+      "replace": "    if False:\n        found = found[1:]\n",
+      "within": "read_log_tail"
+    },
+    {
+      "name": "the pre-flight block is never taken",
+      "file": "src/vam_mcp/router.py",
+      "find": "                preflight = self._vr_block(preflight=True) if wants_vr else None\n",
+      "replace": "                preflight = None\n",
+      "within": "_process_tool"
+    },
+    {
+      "name": "no streamer refuses the launch",
+      "file": "src/vam_mcp/router.py",
+      "find": "                    if no_streamer(preflight):\n",
+      "replace": "                    if no_streamer(preflight):\n                        raise HubToolError(\"no streamer\")\n",
+      "within": "_process_tool"
+    },
+    {
+      "name": "a desktop wait carries the vr block",
+      "file": "src/vam_mcp/router.py",
+      "find": "                    if vr_launch:\n",
+      "replace": "                    if True:\n",
+      "within": "_wait_for_vam"
+    },
+    {
+      "name": "an old heartbeat's xr is trusted",
+      "file": "src/vam_mcp/router.py",
+      "find": "    fresh = isinstance(age, int | float) and age <= RUNTIME_STALE_AFTER_S\n",
+      "replace": "    fresh = True\n",
+      "within": "_vr_vam_view"
+    },
+    {
+      "name": "xr text is not cleaned",
+      "file": "src/vam_mcp/client.py",
+      "find": "            out[key] = neutralize(text, XR_TEXT_MAX)[0]\n",
+      "replace": "            out[key] = text\n",
+      "within": "_xr_status"
+    },
+    {
+      "name": "a negative refresh rate is kept",
+      "file": "src/vam_mcp/client.py",
+      "find": "        if number is not None and number >= 0:\n",
+      "replace": "        if number is not None:\n",
+      "within": "_xr_status"
+    },
+    {
+      "name": "an unknown presence name is kept",
+      "file": "src/vam_mcp/client.py",
+      "find": "    if isinstance(presence, str) and presence in XR_PRESENCE:\n",
+      "replace": "    if isinstance(presence, str):\n",
+      "within": "_xr_status"
+    },
+    {
+      "name": "the smoke check passes without an hmd verdict",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = passed and vr_ok\n",
+      "replace": "",
+      "within": "check_process"
+    },
+    {
+      "name": "the pre-flight block is taken after the spawn",
+      "file": "src/vam_mcp/router.py",
+      "find": "                if preflight is not None:\n                    launched[\"vr\"] = preflight\n",
+      "replace": "                if wants_vr:\n                    preflight = self._vr_block(preflight=True)\n                    launched[\"vr\"] = preflight\n",
+      "within": "_process_tool"
+    },
+    {
+      "name": "an older standby sticks to a new headset",
+      "file": "src/vam_mcp/vr_status.py",
+      "find": "            standby = None  # review M-2: an older standby is not this headset's\n",
+      "replace": "",
+      "within": "parse_vrserver_log"
+    },
+    {
+      "name": "Virtual Desktop beats a Steam Link headset",
+      "file": "src/vam_mcp/vr_status.py",
+      "find": "        if hmd_driver == \"vrlink\":\n",
+      "replace": "        if hmd_driver == \"vrlink\" and vd_runtime is None:\n",
+      "within": "parse_vrserver_log"
+    },
+    {
+      "name": "evidence lines are not cleaned or cut",
+      "file": "src/vam_mcp/vr_status.py",
+      "find": "        {\"at\": at, \"line\": neutralize(mask(text, serials), MAX_EVIDENCE_CHARS)[0]}\n",
+      "replace": "        {\"at\": at, \"line\": mask(text, serials)}\n",
+      "within": "parse_vrserver_log"
+    },
+    {
+      "name": "an unreadable process table reads as not running",
+      "file": "src/vam_mcp/vr_status.py",
+      "find": "        \"running\": bool(steamvr_pids) if procs is not None else None,\n",
+      "replace": "        \"running\": bool(steamvr_pids),\n",
+      "within": "vr_block"
+    },
+    {
+      "name": "an unknown Streamer state warns",
+      "file": "src/vam_mcp/vr_status.py",
+      "find": "    if block.get(\"virtualDesktop\", {}).get(\"streamerRunning\") is not False:\n",
+      "replace": "    if block.get(\"virtualDesktop\", {}).get(\"streamerRunning\"):\n",
+      "within": "no_streamer"
+    },
+    {
+      "name": "unread settings are reported as SteamVR's default",
+      "file": "src/vam_mcp/vr_status.py",
+      "find": "        return {\"known\": False, \"reason\": \"steamvr.vrsettings is not a JSON object\"}\n",
+      "replace": "        return {\"motionSmoothing\": MOTION_SMOOTHING_DEFAULT, \"vamBindings\": []}\n",
+      "within": "steamvr_settings_view"
+    },
+    {
+      "name": "an OSError's path reaches the reason",
+      "file": "src/vam_mcp/vr_status.py",
+      "find": "        return f\"{type(exc).__name__}: {exc.strerror}\"\n",
+      "replace": "        return f\"{type(exc).__name__}: {exc}\"\n",
+      "within": "_describe"
+    },
+    {
+      "name": "a doubled backslash escapes the user mask",
+      "file": "src/vam_mcp/vr_status.py",
+      "find": "r\"([A-Za-z]:[\\\\/]+Users[\\\\/]+)",
+      "replace": "r\"([A-Za-z]:[\\\\/]Users[\\\\/])",
+      "within": "_USER_DIR"
+    },
+    {
+      "name": "the Streamer hint fires beside a live headset",
+      "file": "src/vam_mcp/vr_status.py",
+      "find": "    if vd_installed and block[\"virtualDesktop\"][\"streamerRunning\"] is False and not headset_live:\n",
+      "replace": "    if vd_installed and block[\"virtualDesktop\"][\"streamerRunning\"] is False:\n",
+      "within": "_hints"
+    },
+    {
+      "name": "a junk pid list raises",
+      "file": "src/vam_mcp/vr_status.py",
+      "find": "            str(k).lower(): [p for p in v if type(p) is int] if isinstance(v, list) else []\n",
+      "replace": "            str(k).lower(): list(v or [])\n",
+      "within": "vr_block"
+    },
+    {
+      "name": "the VR wait takes the report standing at ready",
+      "file": "src/vam_mcp/router.py",
+      "find": "            fresh = isinstance(age, int | float) and age <= elapsed\n",
+      "replace": "            fresh = True\n",
+      "within": "_vr_block_after_ready"
+    },
+    {
+      "name": "the router's fallback block warns",
+      "file": "src/vam_mcp/router.py",
+      "find": "            return failed_block(exc, preflight=preflight)\n",
+      "replace": "            return {\"hmd\": \"unknown\", \"streamer\": \"unknown\", \"reasons\": {\"hmd\": str(exc)}}\n",
+      "within": "_vr_block"
+    },
+    {
+      "name": "a 5000-digit figure is parsed",
+      "file": "src/vam_mcp/client.py",
+      "find": "        digits = digits if len(digits) <= MAX_INT_DIGITS else \"\"\n",
+      "replace": "",
+      "within": "_xr_status"
+    }
+  ]
+}

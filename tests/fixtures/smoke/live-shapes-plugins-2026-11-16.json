@@ -1,0 +1,15 @@
+{
+  "_about": "Plugin-tool replies, 2026-11-16, VaM's New scene + a Cube (ProbeCube) hosting tests/fixtures/vam/VamMcpSmokePlugin.cs copied to Custom/Scripts/vam_mcp_smoke/. The storable id is plugin#N_<Namespace>.<Class>. A reload of a rewritten file swaps the param NAME (smokeBuild1 -> smokeBuild2: the old name is then not_found); the count was NOT carried across the reload here (1 -> 0). A source that does not compile makes reload_plugin a provider_error with reloaded=false and scriptControllers=0.",
+  "vam_core_add_plugin": {"atom": "ProbeCube", "url": "Custom/Scripts/vam_mcp_smoke/VamMcpSmokePlugin.cs", "uid": "plugin#0", "waitedSec": "0", "scriptControllers": "1", "loaded": "true", "plugins": [{"uid": "plugin#0", "url": "Custom/Scripts/vam_mcp_smoke/VamMcpSmokePlugin.cs", "scriptControllers": "1", "storables": ["plugin#0_VamMcpSmoke.VamMcpSmokePlugin"]}]},
+  "vam_core_list_plugins": {"atom": "ProbeCube", "plugins": [{"uid": "plugin#0", "url": "Custom/Scripts/vam_mcp_smoke/VamMcpSmokePlugin.cs", "scriptControllers": "1", "storables": ["plugin#0_VamMcpSmoke.VamMcpSmokePlugin"]}]},
+  "vam_core_list_plugins#empty": {"atom": "ProbeCube", "plugins": []},
+  "vam_core_get_param#build": "1",
+  "vam_core_get_param#missing": "[not_found; not retriable] no float/bool/string/chooser/url/color/vector3 param 'smokeBuild1'",
+  "vam_core_get_param#noStorable": "[item_missing; retriable] no storable 'plugin#0_VamMcpSmoke.VamMcpSmokePlugin' on atom 'ProbeCube'",
+  "vam_core_bindings": {"atom": "ProbeCube", "providers": [{"storable": "plugin#0_VamMcpSmoke.VamMcpSmokePlugin", "commands": ["vam_mcp smoke bump"]}], "probed": "1"},
+  "vam_core_invoke_binding": {"atom": "ProbeCube", "storable": "plugin#0_VamMcpSmoke.VamMcpSmokePlugin", "name": "vam_mcp smoke bump", "invoked": "true", "observable": "false"},
+  "vam_core_reload_plugin": {"atom": "ProbeCube", "uid": "plugin#0", "url": "Custom/Scripts/vam_mcp_smoke/VamMcpSmokePlugin.cs", "waitedSec": "0", "scriptControllers": "1", "reloaded": "true", "plugins": [{"uid": "plugin#0", "url": "Custom/Scripts/vam_mcp_smoke/VamMcpSmokePlugin.cs", "scriptControllers": "1", "storables": ["plugin#0_VamMcpSmoke.VamMcpSmokePlugin"]}]},
+  "vam_core_reload_plugin#broken": "[provider_error; not retriable] reload_plugin: no NEW script controller appeared within 10s. The script may not compile (VaM logs the error), or VaM did not reload it. | details: {\"atom\": \"ProbeCube\", \"plugins\": [{\"scriptControllers\": \"0\", \"storables\": [], \"uid\": \"plugin#0\", \"url\": \"Custom/Scripts/vam_mcp_smoke/VamMcpSmokePlugin.cs\"}], \"reloaded\": \"false\", \"scriptControllers\": \"0\", \"uid\": \"plugin#0\", \"url\": \"Custom/Scripts/vam_mcp_smoke/VamMcpSmokePlugin.cs\", \"waitedSec\": \"10\"}",
+  "vam_core_remove_plugin": {"atom": "ProbeCube", "uid": "plugin#0", "removed": "true", "plugins": []},
+  "vam_core_remove_plugin#unknown": "[not_found; not retriable] remove_plugin: no plugin 'plugin#0' on 'ProbeCube'. Nothing removed. | details: {\"atom\": \"ProbeCube\", \"plugins\": [], \"uid\": \"plugin#0\"}"
+}

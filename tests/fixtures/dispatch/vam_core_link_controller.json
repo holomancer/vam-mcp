@@ -1,0 +1,564 @@
+{
+ "cases": {
+  "bad:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_link_controller",
+      {
+       "atom": 12345,
+       "controller": "rHandControl",
+       "mode": "parent",
+       "to": "Button:object"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_link_controller",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_link_controller: atom: 12345 is not of type 'string'",
+     "tool": "vam_core_link_controller",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_link_controller: atom: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_link_controller",
+      {
+       "atom": "Person",
+       "controller": "rHandControl",
+       "mode": 12345,
+       "to": "Button:object"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_link_controller",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_link_controller: mode: 12345 is not of type 'string'",
+     "tool": "vam_core_link_controller",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_link_controller: mode: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:mode=lookat": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "rHandControl",
+      "link_controller"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_link_controller",
+      {
+       "atom": "Person",
+       "controller": "rHandControl",
+       "mode": "lookat",
+       "to": "Button:object"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_link_controller",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "controller": "rHandControl",
+      "mode": "lookat",
+      "to": "Button:object"
+     },
+     "op": "link_controller"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_link_controller"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "enum:mode=physics": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "rHandControl",
+      "link_controller"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_link_controller",
+      {
+       "atom": "Person",
+       "controller": "rHandControl",
+       "mode": "physics",
+       "to": "Button:object"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_link_controller",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "controller": "rHandControl",
+      "mode": "physics",
+      "to": "Button:object"
+     },
+     "op": "link_controller"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_link_controller"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "enum:mode=unlink": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "rHandControl",
+      "link_controller"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_link_controller",
+      {
+       "atom": "Person",
+       "controller": "rHandControl",
+       "mode": "unlink",
+       "to": "Button:object"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_link_controller",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "controller": "rHandControl",
+      "mode": "unlink",
+      "to": "Button:object"
+     },
+     "op": "link_controller"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_link_controller"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "invalid:controller-state": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_link_controller",
+      {
+       "atom": "Person",
+       "controller": "rHandControl",
+       "mode": "parent",
+       "positionState": "Bogus",
+       "to": "Button:object"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": null,
+     "details": null,
+     "message": "vam_core_link_controller: positionState='Bogus' is not a valid controller state; use one of ['Comply', 'Following', 'Hold', 'Lock', 'Off', 'On', 'ParentLink', 'PhysicsLink']. Two-body contact is driven by a computed world transform plus Comply/On -- NOT by ParentLink between two Persons.",
+     "tool": "vam_core_link_controller",
+     "type": "CoreToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "CoreToolError: vam_core_link_controller: positionState='Bogus' is not a valid controller state; use one of ['Comply', 'Following', 'Hold', 'Lock', 'Off', 'On', ",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_link_controller",
+      {
+       "atom": "Person",
+       "controller": "rHandControl",
+       "mode": "parent",
+       "to": "Button:object"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_link_controller",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_link_controller: VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_link_controller: VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_link_controller",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_link_controller: VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_link_controller",
+      {
+       "controller": "rHandControl",
+       "mode": "parent",
+       "to": "Button:object"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_link_controller",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_link_controller: (arguments): 'atom' is a required property",
+     "tool": "vam_core_link_controller",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_link_controller: (arguments): 'atom' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:controller": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_link_controller",
+      {
+       "atom": "Person",
+       "mode": "parent",
+       "to": "Button:object"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_link_controller",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_link_controller: (arguments): 'controller' is a required property",
+     "tool": "vam_core_link_controller",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_link_controller: (arguments): 'controller' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_link_controller",
+      {
+       "atom": "Person",
+       "controller": "rHandControl",
+       "to": "Button:object"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_link_controller",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_link_controller: (arguments): 'mode' is a required property",
+     "tool": "vam_core_link_controller",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_link_controller: (arguments): 'mode' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "rHandControl",
+      "link_controller"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_link_controller",
+      {
+       "atom": "Person",
+       "controller": "rHandControl",
+       "mode": "parent",
+       "to": "Button:object"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_link_controller",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "controller": "rHandControl",
+      "mode": "parent",
+      "to": "Button:object"
+     },
+     "op": "link_controller"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "atom": "Person",
+      "controller": "rHandControl",
+      "linkTo": "Button:object",
+      "positionState": "ParentLink",
+      "rotationState": "ParentLink"
+     },
+     "tool": "vam_core_link_controller"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "rHandControl",
+      "link_controller"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_link_controller",
+      {
+       "atom": "Person",
+       "controller": "rHandControl",
+       "mode": "parent",
+       "to": "Button:object"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_link_controller",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_link_controller: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_link_controller",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "controller": "rHandControl",
+      "mode": "parent",
+      "to": "Button:object"
+     },
+     "op": "link_controller"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_link_controller: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    10.0
+   ]
+  }
+ },
+ "tool": "vam_core_link_controller"
+}

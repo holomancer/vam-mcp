@@ -1,0 +1,306 @@
+{
+  "why": "G-040, the bridge: camera avoid + adjustments + embedded report, scene-camera pose, the ceiling probe, wear's built-in ready signal, includePhysical on a look save.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~CameraExactTests|FullyQualifiedName~CameraCeilingTests|FullyQualifiedName~WearBuiltInTests|FullyQualifiedName~SaveLookTests|FullyQualifiedName~CameraVantageTests|FullyQualifiedName~CameraOcclusionTests|FullyQualifiedName~SpringArmTests"
+  ],
+  "mutations": [
+    {
+      "name": "avoid false still pulls in",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                if (!_camAvoid)\n                {",
+      "replace": "                if (false)\n                {",
+      "within": "PlaceAndReport"
+    },
+    {
+      "name": "avoid false still escapes",
+      "file": "bepinex/CameraOps.cs",
+      "find": "if (_camAvoid && !pulledIn && EmbeddedAt(",
+      "replace": "if (!pulledIn && EmbeddedAt(",
+      "within": "PlaceAndReport"
+    },
+    {
+      "name": "the escape is not listed",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                    adjustments.Add(Adjustment(\"embedded\", inAtom, inCollider,\n                                               Vector3.Distance(was, finalPos)));",
+      "replace": "",
+      "within": "PlaceAndReport"
+    },
+    {
+      "name": "the pull-in is not listed",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                        adjustments.Add(Adjustment(\"occlusion\", blockerAtom, armCollider,\n                                                   Vector3.Distance(pos, finalPos)));",
+      "replace": "",
+      "within": "PlaceAndReport"
+    },
+    {
+      "name": "adjusted is always false",
+      "file": "bepinex/CameraOps.cs",
+      "find": "content[\"adjusted\"].AsBool = Vector3.Distance(pos, finalPos) > AdjustedEpsilonM;",
+      "replace": "content[\"adjusted\"].AsBool = false;",
+      "within": "PlaceAndReport"
+    },
+    {
+      "name": "vantages avoid by default",
+      "file": "bepinex/CameraOps.cs",
+      "find": "_camAvoid = _TruthyOr(args[\"avoid\"], !(mode == \"pov\" || mode == \"scene-camera\"));",
+      "replace": "_camAvoid = _TruthyOr(args[\"avoid\"], true);",
+      "within": "CameraOpCore"
+    },
+    {
+      "name": "the exact rotation is not applied",
+      "file": "bepinex/CameraOps.cs",
+      "find": "if (_camExactRot) sc.MonitorCenterCamera.transform.rotation = _camRot;",
+      "replace": "",
+      "within": "PlaceAndReport"
+    },
+    {
+      "name": "a view-set row drops its adjustments",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "row[\"adjusted\"].AsBool = r[\"adjusted\"].AsBool;",
+      "replace": "row[\"adjusted\"].AsBool = false;",
+      "within": "ViewSetRow"
+    },
+    {
+      "name": "a view-set ignores the call's avoid",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "            _camAvoid = s.Avoid;",
+      "replace": "            _camAvoid = true;",
+      "within": "ApplySpecRules"
+    },
+    {
+      "name": "a camera level with the aim is probed",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            if (!(rise > AdjustedEpsilonM)) return false;",
+      "replace": "",
+      "within": "CeilingOver"
+    },
+    {
+      "name": "the ceiling clearance is zero",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                float target = ceilY - 2f * radius;",
+      "replace": "                float target = ceilY;",
+      "within": "PlaceAndReport"
+    },
+    {
+      "name": "the clamp lowers straight down instead of along the aim line",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                    Vector3 cand = lookAt + (finalPos - lookAt) * ((target - lookAt.y) / rise);",
+      "replace": "                    Vector3 cand = new Vector3(finalPos.x, target, finalPos.z);",
+      "within": "PlaceAndReport"
+    },
+    {
+      "name": "avoid false still clamps",
+      "file": "bepinex/CameraOps.cs",
+      "find": "else if (_camAvoid && target > lookAt.y)",
+      "replace": "else if (target > lookAt.y)",
+      "within": "PlaceAndReport"
+    },
+    {
+      "name": "no room above the aim is clamped anyway",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                    if (Finite(cand) && (cand - lookAt).magnitude >= MinFocusDistance)",
+      "replace": "                    if (Finite(cand))",
+      "within": "PlaceAndReport"
+    },
+    {
+      "name": "aboveCeiling is never said",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                    aboveCeiling = true;\n                    ceilingAtom = ceilAtom;",
+      "replace": "                    ceilingAtom = ceilAtom;",
+      "within": "PlaceAndReport"
+    },
+    {
+      "name": "the scene camera ignores its CameraControl",
+      "file": "bepinex/CameraVantageOps.cs",
+      "find": "            if (cc != null && cc.cameraToControl != null)\n            {",
+      "replace": "            if (false)\n            {",
+      "within": "ResolveVantage"
+    },
+    {
+      "name": "a scene camera aimed at a subject keeps its own rotation",
+      "file": "bepinex/CameraVantageOps.cs",
+      "find": "                if (hasSubjectHead) { aim = subjectHead; aimSource = \"subjectHead\"; }\n                else\n                {\n                    aim = camPos + t.forward * 2f;",
+      "replace": "                if (hasSubjectHead) { aim = subjectHead; aimSource = \"subjectHead\"; rot = t.rotation; exactRot = true; }\n                else\n                {\n                    aim = camPos + t.forward * 2f;",
+      "within": "ResolveVantage"
+    },
+    {
+      "name": "a built-in is never settled on ready",
+      "file": "bepinex/ContentOps.cs",
+      "find": "            if (di != null && !di.isDynamicRuntimeLoaded && di.ready) { by = \"ready\"; return true; }",
+      "replace": "",
+      "within": "WearLoaded"
+    },
+    {
+      "name": "a runtime item settles on ready",
+      "file": "bepinex/ContentOps.cs",
+      "find": "            if (di != null && !di.isDynamicRuntimeLoaded && di.ready) { by = \"ready\"; return true; }",
+      "replace": "            if (di != null && di.ready) { by = \"ready\"; return true; }",
+      "within": "WearLoaded"
+    },
+    {
+      "name": "the hold ignores the ready signal",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                        if (!(stillActive && WearLoaded(di, nowSubs, out holdBy)))",
+      "replace": "                        holdBy = \"\";\n                        if (!(stillActive && nowSubs.Count > 0))",
+      "within": "WearItemCo"
+    },
+    {
+      "name": "includePhysical is not set",
+      "file": "bepinex/AtomOps.cs",
+      "find": "                physFlag.val = physWant;\n",
+      "replace": "",
+      "within": "SaveLookOp"
+    },
+    {
+      "name": "includePhysical is not put back",
+      "file": "bepinex/AtomOps.cs",
+      "find": "                if (physFlag != null) physFlag.val = physBefore;   // the user's toggle, back",
+      "replace": "",
+      "within": "SaveLookOp"
+    },
+    {
+      "name": "a toggle VaM did not take is stored anyway",
+      "file": "bepinex/AtomOps.cs",
+      "find": "                if (physFlag.val != physWant)\n                {",
+      "replace": "                if (false)\n                {",
+      "within": "SaveLookOp"
+    },
+    {
+      "name": "includePhysical on a pose preset is allowed",
+      "file": "bepinex/AtomOps.cs",
+      "find": "                if (session || kind != \"appearance\")\n                    return Err(\"bad_request\", \"'includePhysical' shapes",
+      "replace": "                if (session)\n                    return Err(\"bad_request\", \"'includePhysical' shapes",
+      "within": "SaveLookOp"
+    },
+    {
+      "name": "the include flags are not reported",
+      "file": "bepinex/AtomOps.cs",
+      "find": "            if (!session && kind == \"appearance\") ReportIncludeFlags(storable, content);",
+      "replace": "",
+      "within": "SaveLookOp"
+    },
+    {
+      "name": "a scene camera's rotation leaks into the next op",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            _camAvoid = true;\n            _camExactRot = false;",
+      "replace": "            _camAvoid = true;",
+      "within": "ResetPlaceRules"
+    },
+    {
+      "name": "embedded is judged where the camera was asked to stand",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                && EmbeddedAt(finalPos, radius, subjects, out endAtom, out endCollider);",
+      "replace": "                && EmbeddedAt(pos, radius, subjects, out endAtom, out endCollider);",
+      "within": "PlaceAndReport"
+    },
+    {
+      "name": "a person counts as a ceiling",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                if (owner != null && owner.type == \"Person\") continue;\n                bool touching",
+      "replace": "                bool touching",
+      "within": "CeilingOver"
+    },
+    {
+      "name": "a subject counts as a ceiling",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                if (InSubjects(owner, subjects)) continue;\n                if (owner != null && owner.type == \"Person\") continue;\n                bool touching",
+      "replace": "                if (owner != null && owner.type == \"Person\") continue;\n                bool touching",
+      "within": "CeilingOver"
+    },
+    {
+      "name": "a non-ignored surface under the camera counts",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                if (!touching && !InSubjects(owner, _camIgnore)) continue;",
+      "replace": "",
+      "within": "CeilingOver"
+    },
+    {
+      "name": "an ignored surface under the camera need not span the aim",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                if (d < rise && !SpansAim(aim, top, AtomOf(found[i].Value), aim.y + d, subjects))\n                    continue;",
+      "replace": "",
+      "within": "CeilingOver"
+    },
+    {
+      "name": "the probe looks up the aim's column",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            var camColumn = new Vector3(cam.x, aim.y, cam.z);",
+      "replace": "            var camColumn = aim;",
+      "within": "CeilingOver"
+    },
+    {
+      "name": "a touching surface is not counted",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                bool touching = hits[i].distance >= rise;",
+      "replace": "                bool touching = false;",
+      "within": "CeilingOver"
+    },
+    {
+      "name": "the include flags miss a thumbnail reply",
+      "file": "bepinex/AtomOps.cs",
+      "find": "                if (Given(content, k)) extra.Add(new KeyValuePair<string, JSONNode>(k, content[k]));",
+      "replace": "",
+      "within": "SaveLookOp"
+    },
+    {
+      "name": "a sub-epsilon pull-in is still listed",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                    if (!(Vector3.Distance(pos, cand) <= AdjustedEpsilonM))",
+      "replace": "                    if (true)",
+      "within": "PlaceAndReport"
+    },
+    {
+      "name": "the span window is wide open",
+      "file": "bepinex/CameraOps.cs",
+      "find": "const float CeilingSpanM = 0.3f;",
+      "replace": "const float CeilingSpanM = 100f;",
+      "within": "ResetPlaceRules"
+    },
+    {
+      "name": "any same-atom hit over the aim spans it",
+      "file": "bepinex/CameraOps.cs",
+      "find": "if (Mathf.Abs(aim.y + hits[i].distance - y) <= CeilingSpanM) return true;",
+      "replace": "if (Mathf.Abs(aim.y + hits[i].distance - y) >= 0f) return true;",
+      "within": "SpansAim"
+    },
+    {
+      "name": "a camera already clear is still moved",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                if (clear) lowered = true;\n                else if (_camAvoid",
+      "replace": "                if (false) lowered = true;\n                else if (_camAvoid",
+      "within": "PlaceAndReport"
+    },
+    {
+      "name": "a sub-epsilon escape is still listed",
+      "file": "bepinex/CameraOps.cs",
+      "find": "if (back.sqrMagnitude > 1e-6f && radius * 2f > AdjustedEpsilonM)",
+      "replace": "if (back.sqrMagnitude > 1e-6f)",
+      "within": "PlaceAndReport"
+    },
+    {
+      "name": "a row drops its embeddedInAtom",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "                if (Given(r, \"embeddedInAtom\")) row[\"embeddedInAtom\"] = r[\"embeddedInAtom\"].Value;",
+      "replace": "",
+      "within": "ViewSetRow"
+    },
+    {
+      "name": "a row drops its ceilingAtom",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "                if (Given(r, \"ceilingAtom\")) row[\"ceilingAtom\"] = r[\"ceilingAtom\"].Value;",
+      "replace": "",
+      "within": "ViewSetRow"
+    },
+    {
+      "name": "a row drops its requested pose",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "            if (r[\"requested\"] is JSONClass) row[\"requested\"] = r[\"requested\"];",
+      "replace": "",
+      "within": "ViewSetRow"
+    }
+  ]
+}

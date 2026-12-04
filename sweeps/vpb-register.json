@@ -1,0 +1,54 @@
+{
+  "why": "P8-11(a): the VPB register prefers the current (string,bool,bool) overload, never persists the uid into the user's scan whitelist, keeps VPB's startup deferral, falls back to an older VPB's (string,bool), and reports a decline as a decline.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~VpbRegister"
+  ],
+  "mutations": [
+    {
+      "name": "only the old overload is looked for",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                null, new Type[] { typeof(string), typeof(bool), typeof(bool) }, null);\n",
+      "replace": "                null, new Type[] { typeof(string), typeof(bool), typeof(int) }, null);\n",
+      "within": "VpbRegisterWith"
+    },
+    {
+      "name": "the uid is persisted into the user's whitelist",
+      "file": "bepinex/ContentOps.cs",
+      "find": "            object[] callArgs = new object[] { packageUid, false, false };\n",
+      "replace": "            object[] callArgs = new object[] { packageUid, true, false };\n",
+      "within": "VpbRegisterWith"
+    },
+    {
+      "name": "VPB's startup deferral is bypassed",
+      "file": "bepinex/ContentOps.cs",
+      "find": "            object[] callArgs = new object[] { packageUid, false, false };\n",
+      "replace": "            object[] callArgs = new object[] { packageUid, false, true };\n",
+      "within": "VpbRegisterWith"
+    },
+    {
+      "name": "an older VPB persists the uid",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                callArgs = new object[] { packageUid, false };\n",
+      "replace": "                callArgs = new object[] { packageUid, true };\n",
+      "within": "VpbRegisterWith"
+    },
+    {
+      "name": "the old overload is no longer a fallback",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                reg = loader.GetMethod(\"TryRegisterPackageOnDemand\", flags,\n                    null, new Type[] { typeof(string), typeof(bool) }, null);\n",
+      "replace": "",
+      "within": "VpbRegisterWith"
+    },
+    {
+      "name": "a decline is reported like absence",
+      "file": "bepinex/ContentOps.cs",
+      "find": "            if (path == null)\n                note = \"VPB was called (\"",
+      "replace": "            if (false)\n                note = \"VPB was called (\"",
+      "within": "VpbRegisterWith"
+    }
+  ]
+}

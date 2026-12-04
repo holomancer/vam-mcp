@@ -1,0 +1,76 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "mode": "get",
+            "storable": "Probe"
+          },
+          "op": "storable_json",
+          "reply": {
+            "content": {
+              "json": {
+                "id": "Probe",
+                "label": "probe",
+                "level": "0.5"
+              },
+              "storable": "Probe"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.json",
+            "content.json.id",
+            "content.json.label",
+            "content.json.level",
+            "content.storable",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "json": {
+              "level": "0.6"
+            },
+            "mode": "restore",
+            "storable": "Probe"
+          },
+          "op": "storable_json",
+          "reply": {
+            "content": {
+              "applied": "1",
+              "complete": "true",
+              "notApplied": [],
+              "notCompared": [],
+              "resetMissing": "false",
+              "restored": "1",
+              "storable": "Probe"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.applied",
+            "content.complete",
+            "content.notApplied",
+            "content.notCompared",
+            "content.resetMissing",
+            "content.restored",
+            "content.storable",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "restore"
+    }
+  ]
+}

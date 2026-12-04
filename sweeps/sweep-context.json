@@ -1,0 +1,92 @@
+{
+  "why": "Sweep anchors can DRIFT onto look-alike code and still match once; each mutation records `within` and test_sweep_anchors checks it. Python: the innermost enclosing def/class (ast), at module level the assignment; C#: the nearest method/type header at or above the anchor's first line, never a statement, a bodiless declaration or a ternary continuation, generic methods and spaced generic return types included.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_sweep_context.py"
+  ],
+  "mutations": [
+    {
+      "name": "a C# statement reads as a header",
+      "file": "scripts/sweep_context.py",
+      "find": "    if not stripped or first in _CS_STATEMENTS or stripped.startswith(\"//\"):\n",
+      "replace": "    if not stripped or stripped.startswith(\"//\"):\n",
+      "within": "header_name"
+    },
+    {
+      "name": "a C# declaration ending ';' reads as a header",
+      "file": "scripts/sweep_context.py",
+      "find": "    if m and not stripped.endswith(\";\"):\n",
+      "replace": "    if m:\n",
+      "within": "header_name"
+    },
+    {
+      "name": "a C# type is not a header",
+      "file": "scripts/sweep_context.py",
+      "find": "    m = _CS_TYPE.match(line)\n    if m:\n        return m.group(1)\n",
+      "replace": "",
+      "within": "header_name"
+    },
+    {
+      "name": "a generic C# method is not a header",
+      "file": "scripts/sweep_context.py",
+      "find": "r\"^\\s*\" + _CS_MODIFIERS + r\"[\\w.]+(?:<[^()]*?>)?(?:\\[\\])?\\??\\s+(\\w+)\\s*(?:<[^()]*?>)?\\s*\\(\"",
+      "replace": "r\"^\\s*\" + _CS_MODIFIERS + r\"[\\w.]+(?:<[^()]*?>)?(?:\\[\\])?\\??\\s+(\\w+)\\s*\\(\"",
+      "within": "_CS_METHOD"
+    },
+    {
+      "name": "a spaced generic return type is not a header",
+      "file": "scripts/sweep_context.py",
+      "find": "r\"^\\s*\" + _CS_MODIFIERS + r\"[\\w.]+(?:<[^()]*?>)?(?:\\[\\])?\\??\\s+(\\w+)\\s*(?:<[^()]*?>)?\\s*\\(\"",
+      "replace": "r\"^\\s*\" + _CS_MODIFIERS + r\"[\\w.<>,]+(?:\\[\\])?\\??\\s+(\\w+)\\s*(?:<[^()]*?>)?\\s*\\(\"",
+      "within": "_CS_METHOD"
+    },
+    {
+      "name": "a ternary continuation reads as a header (the type may start with an operator)",
+      "file": "scripts/sweep_context.py",
+      "find": "r\"^\\s*\" + _CS_MODIFIERS + r\"[\\w.]+(?:<[^()]*?>)?(?:\\[\\])?\\??\\s+(\\w+)\\s*(?:<[^()]*?>)?\\s*\\(\"",
+      "replace": "r\"^\\s*\" + _CS_MODIFIERS + r\"[\\w.?:+]+(?:<[^()]*?>)?(?:\\[\\])?\\??\\s+(\\w+)\\s*(?:<[^()]*?>)?\\s*\\(\"",
+      "within": "_CS_METHOD"
+    },
+    {
+      "name": "the C# scan runs top-down (the FIRST header, not the nearest)",
+      "file": "scripts/sweep_context.py",
+      "find": "    for line in reversed(head.splitlines()):\n",
+      "replace": "    for line in head.splitlines():\n",
+      "within": "enclosing"
+    },
+    {
+      "name": "a C# anchor starting on its header is credited to the one above",
+      "file": "scripts/sweep_context.py",
+      "find": "    head = text[: len(text) if line_end < 0 else line_end]\n",
+      "replace": "    head = text[:offset]\n",
+      "within": "enclosing"
+    },
+    {
+      "name": "python takes the OUTERMOST def, not the innermost",
+      "file": "scripts/sweep_context.py",
+      "find": "            if start <= line <= end and (best is None or node.lineno > best.lineno):\n",
+      "replace": "            if start <= line <= end and best is None:\n",
+      "within": "_python_scope"
+    },
+    {
+      "name": "module-level code is not named by its assignment",
+      "file": "scripts/sweep_context.py",
+      "find": "                if isinstance(target, ast.Name):\n                    return target.id\n",
+      "replace": "",
+      "within": "_python_scope"
+    },
+    {
+      "name": "any file is parsed as code",
+      "file": "scripts/sweep_context.py",
+      "find": "    if suffix not in (\".py\", \".cs\"):\n        return \"<file>\"\n",
+      "replace": "",
+      "within": "enclosing"
+    }
+  ]
+}

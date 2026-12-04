@@ -1,0 +1,95 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "path": "Saves/scene/probe-saved.json"
+          },
+          "op": "save_scene",
+          "reply": {
+            "content": {
+              "atoms": "2",
+              "bytes": "195",
+              "replaced": "false",
+              "saveHooks": {
+                "after": "0",
+                "before": "0"
+              },
+              "scene": "Saves/scene/probe-saved.json"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.atoms",
+            "content.bytes",
+            "content.replaced",
+            "content.saveHooks",
+            "content.saveHooks.after",
+            "content.saveHooks.before",
+            "content.scene",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "kind": "appearance",
+            "name": "ProbeLook"
+          },
+          "op": "save_look",
+          "reply": {
+            "content": {
+              "atom": "Person",
+              "blankFrame": "false",
+              "bytes": "256",
+              "format": "jpg",
+              "h": "512",
+              "monitorRigOffsetNormalized": "0",
+              "name": "ProbeLook",
+              "path": "Custom/Atom/Person/Appearance/Preset_ProbeLook.jpg",
+              "preset": "Custom/Atom/Person/Appearance/Preset_ProbeLook.vap",
+              "preview": "false",
+              "provenance": "written",
+              "provenanceResidual": "Provenance is a namespaced 'vam_mcp' key VaM ignores. RE-SAVING this preset from inside VaM DROPS it -- it survives only while this file is the one we wrote.",
+              "quality": "90",
+              "scale": "1",
+              "thumbnailPath": "Custom/Atom/Person/Appearance/Preset_ProbeLook.jpg",
+              "uiHidden": "true",
+              "w": "512"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.atom",
+            "content.blankFrame",
+            "content.bytes",
+            "content.format",
+            "content.h",
+            "content.monitorRigOffsetNormalized",
+            "content.name",
+            "content.path",
+            "content.preset",
+            "content.preview",
+            "content.provenance",
+            "content.provenanceResidual",
+            "content.quality",
+            "content.scale",
+            "content.thumbnailPath",
+            "content.uiHidden",
+            "content.w",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "look"
+    }
+  ]
+}

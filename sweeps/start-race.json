@@ -1,0 +1,55 @@
+{
+  "why": "The two-session CI flake, root-caused 2026-10-09: two daemons started in the same millisecond both bound the VaM port and BOTH failed listen() with EADDRINUSE, so no hub came up. The fix retries startup only, after a RANDOM delay, a bounded number of times. Each mutation breaks one of those properties. Also: a reattach whose spawn raises OSError must end readably, not escape the proxy.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_shared_hub.py::TestASimultaneousStartIsRetriedNotLost",
+    "tests/test_shared_hub.py::TestAReattachThatCannotStartAHubGivesUpCleanly"
+  ],
+  "mutations": [
+    {
+      "name": "no retry at all (the flake comes back)",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "BIND_ATTEMPTS = 3",
+      "replace": "BIND_ATTEMPTS = 1",
+      "within": "BIND_ATTEMPTS"
+    },
+    {
+      "name": "a fixed delay -- colliding daemons retry in lockstep",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "await _bind_retry_sleep(random.uniform(*BIND_RETRY_DELAY_S))",
+      "replace": "await _bind_retry_sleep(BIND_RETRY_DELAY_S[0])",
+      "within": "run_daemon"
+    },
+    {
+      "name": "any startup error is retried, not just a port collision",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "if started or not is_address_in_use(exc) or attempt == BIND_ATTEMPTS:",
+      "replace": "if started or attempt == BIND_ATTEMPTS:",
+      "within": "run_daemon"
+    },
+    {
+      "name": "an error after the hub is up restarts it",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "if started or not is_address_in_use(exc) or attempt == BIND_ATTEMPTS:",
+      "replace": "if not is_address_in_use(exc) or attempt == BIND_ATTEMPTS:",
+      "within": "run_daemon"
+    },
+    {
+      "name": "it retries forever instead of reporting the port held",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "if started or not is_address_in_use(exc) or attempt == BIND_ATTEMPTS:",
+      "replace": "if started or not is_address_in_use(exc) or attempt == BIND_ATTEMPTS + 99:",
+      "within": "run_daemon"
+    },
+    {
+      "name": "an OSError while spawning a replacement escapes the proxy",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "            except (AttachFailed, OSError) as exc:",
+      "replace": "            except AttachFailed as exc:",
+      "within": "_reattach"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "why": "P3-6 review: the README / CLI claims a stranger reads first are pinned to the code -- the configuration table, the single version value and the arm help.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_readme_claims.py"
+  ],
+  "mutations": [
+    {
+      "name": "pyproject bumps the version without __version__",
+      "file": "pyproject.toml",
+      "find": "version = \"1.0.0\"",
+      "replace": "version = \"1.0.1\"",
+      "within": "<file>"
+    }
+  ]
+}

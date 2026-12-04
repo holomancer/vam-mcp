@@ -1,0 +1,130 @@
+name: CI
+
+# Actions minutes are scarce (a private repo; Windows minutes bill double, and one run of this
+# workflow was ~60 billed minutes). So CI runs on pull requests only: every merge to main is a
+# squash of a PR head that already ran here, and a run on main repeated it for nothing. Run it by
+# hand (workflow_dispatch) when main needs checking on its own.
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# Cancel superseded runs on the same ref (a push while CI is mid-run).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Tiers (a) and (b) from SPEC section 9. Tier (a) is the mockable hub -- pure Python, no VaM.
+  # Tier (b) is the C# compile-check against the committed API stub plus the plugin unit tests, and
+  # the source-lint hard-gate; the comment here used to say those "get wired when the in-VaM
+  # component lands", which stopped being true long ago -- they are all steps below.
+  #
+  # Windows only, because VaM is a Windows-only game and the hub runs beside it (D-070).
+  test:
+    name: test (${{ matrix.os }} / py${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest]
+        # One interpreter, to halve the cost: 3.12, the one the Desktop bundle pins and users run
+        # (build_mcpb.PYTHON_PIN). The 3.11 floor is gated locally: every change runs these gates on
+        # 3.11 AND 3.12 before its single push (AGENTS.md, D-074).
+        python-version: ["3.12"]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      # PIN THE SDK, because the two C# steps below were running on borrowed luck: the workflow
+      # named no .NET version and simply used whatever the runner image happened to ship. The test
+      # project targets net10.0, so the day an image lags a release those steps stop compiling for
+      # a reason that has nothing to do with the commit that triggered them -- and the failure would
+      # arrive as a red PR on someone else's work. `10.0.x` takes patch updates and refuses a major
+      # drift.
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Install (editable + dev extras)
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Ruff lint
+        run: ruff check .
+
+      - name: Ruff format check
+        run: ruff format --check .
+
+      - name: Mypy (strict)
+        run: mypy
+
+      - name: Plugin source-lint (D-005 banned-API gate)
+        run: python scripts/source_lint.py --check
+
+      - name: Discoverability budget gate (P1-16 / SPEC sec 16)
+        run: python scripts/budget_check.py
+
+      # P1-12 tier (b): compile the in-VaM C# against the committed API stub, so a runner with no
+      # VaM/BepInEx DLLs still type-checks the plugin. scripts/stub_freshness.py (local, needs the
+      # real assemblies) proves the stub still matches VaM, so this cannot go green on fiction.
+      - name: Plugin compile-check vs API stub (P1-12)
+        run: dotnet build bepinex/PluginCompileCheck.csproj -v q --nologo
+
+      # The tier that EXECUTES the plugin. The two compile tiers only prove the C# type-checks;
+      # neither runs a line of it. This one drives the shipped bepinex sources against the same stub
+      # -- path scoping, VaM's quoted-string booleans, argument clamps, the monitor-UI hide/restore
+      # policy, and the deferred-reply contract (exactly one response per request id, on every exit
+      # path), with coroutines stepped by hand so frame timing is deterministic. No Unity, no VaM.
+      - name: Plugin unit tests (C#)
+        run: dotnet test tests/csharp/VamMcp.Bridge.Tests.csproj -v q --nologo
+
+      # Pre-launch Task 12: the helper library plugin authors copy (VamMcpTools.cs) and the
+      # "MCP Tools Sample" that uses it, executed against the same stubs.
+      - name: Plugin-side library and sample tests (C#)
+        run: dotnet test tests/csharp-plugin/McpToolsSample.Tests.csproj -v q --nologo
+
+      - name: Pytest
+        run: pytest
+
+  # Dependency-audit tier (D-016 / Risk-11): scan the hash-pinned lockfile for known
+  # vulnerabilities on every push/PR, so a FastMCP-lineage transitive bump can't land unnoticed.
+  audit:
+    name: dependency-audit
+    # Ubuntu only because it is a cheap host: this job reads a lockfile and runs no product code.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install pip-audit
+        run: |
+          python -m pip install --upgrade pip
+          pip install pip-audit
+      - name: Audit the locked dependency set
+        run: pip-audit -r requirements.lock
+
+  # P3-4 packaging tier: build the wheel + sdist, refuse anything that should not ship (the sdist
+  # once carried docs/evidence and the tests), then install the wheel into a fresh venv with the
+  # locked dependencies and run the console script. On Windows, where users install it.
+  package:
+    name: package-check
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install uv
+        run: python -m pip install "uv==0.13.8"
+      - name: Build, inspect, install and run
+        run: python scripts/package_check.py --install

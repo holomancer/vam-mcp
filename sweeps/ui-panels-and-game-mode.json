@@ -1,0 +1,92 @@
+{
+  "why": "User 2026-11-11: the MCP must open, close and navigate plugin panels; G-014 Play/Edit switch. activate closes other open panels in its scope through VaM's CloseUI and opens through OpenUI; close wraps CloseUI and verifies by effect; game_mode wraps SuperController.gameMode, reads it back and reports the freeze side effect; a click's 'none' says what it measured.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--nologo",
+    "-v",
+    "q",
+    "--filter",
+    "FullyQualifiedName~UiPanelTests|FullyQualifiedName~GameModeTests|FullyQualifiedName~UiActTests"
+  ],
+  "mutations": [
+    {
+      "name": "activate leaves other open panels open",
+      "file": "bepinex/UiOps.cs",
+      "find": "                    c.Controller.CloseUI();\n                    closedOthers.Add(",
+      "replace": "                    closedOthers.Add(",
+      "within": "UiActivate"
+    },
+    {
+      "name": "activate pokes SetActive instead of VaM's OpenUI",
+      "file": "bepinex/UiOps.cs",
+      "find": "                target.Controller.OpenUI();",
+      "replace": "                target.CustomUI.gameObject.SetActive(true);",
+      "within": "UiActivate"
+    },
+    {
+      "name": "activate closes the target itself when it is already open",
+      "file": "bepinex/UiOps.cs",
+      "find": "                    if (ReferenceEquals(c, target) || !c.CustomUI.gameObject.activeSelf) continue;",
+      "replace": "                    if (!c.CustomUI.gameObject.activeSelf) continue;",
+      "within": "UiActivate"
+    },
+    {
+      "name": "close never calls CloseUI",
+      "file": "bepinex/UiOps.cs",
+      "find": "                c.Controller.CloseUI();\n                if (c.CustomUI.gameObject.activeSelf) stillOpen.Add(",
+      "replace": "                if (c.CustomUI.gameObject.activeSelf) stillOpen.Add(",
+      "within": "UiClose"
+    },
+    {
+      "name": "close reports ok when a panel stayed open",
+      "file": "bepinex/UiOps.cs",
+      "find": "            if (stillOpen.Count > 0)\n                return Err(\"readback_mismatch\",\n                    \"CloseUI ran",
+      "replace": "            if (false)\n                return Err(\"readback_mismatch\",\n                    \"CloseUI ran",
+      "within": "UiClose"
+    },
+    {
+      "name": "close ignores the atom narrowing",
+      "file": "bepinex/UiOps.cs",
+      "find": "                                                string.IsNullOrEmpty(atomUid) ? null : atomUid, null);",
+      "replace": "                                                null, null);",
+      "within": "UiClose"
+    },
+    {
+      "name": "close with a storable closes every panel in the scope",
+      "file": "bepinex/UiOps.cs",
+      "find": "                if (string.IsNullOrEmpty(storeId) || (c.Storable.storeId ?? \"\") == storeId) targets.Add(c);",
+      "replace": "                targets.Add(c);",
+      "within": "UiClose"
+    },
+    {
+      "name": "game_mode trusts the assignment instead of reading back",
+      "file": "bepinex/UiOps.cs",
+      "find": "            if (after != target)\n                return Err(\"readback_mismatch\",\n                    \"asked for '\"",
+      "replace": "            if (false)\n                return Err(\"readback_mismatch\",\n                    \"asked for '\"",
+      "within": "GameModeOp"
+    },
+    {
+      "name": "game_mode stops reporting the freeze after the switch",
+      "file": "bepinex/UiOps.cs",
+      "find": "            content[\"frozenAfter\"].AsBool = sc.freezeAnimation;",
+      "replace": "            content[\"frozenAfter\"].AsBool = frozenBefore;",
+      "within": "GameModeOp"
+    },
+    {
+      "name": "the modal block drops the game mode",
+      "file": "bepinex/UiOps.cs",
+      "find": "            if (sc != null) modal[\"gameMode\"] = GameModeName(sc.gameMode);",
+      "replace": "",
+      "within": "UiModalBlock"
+    },
+    {
+      "name": "a click no longer says what 'none' measured",
+      "file": "bepinex/UiOps.cs",
+      "find": "            else content[\"observedChange\"] = hasOwner\n                ? \"none\"\n                : \"none on screen; no owning plugin, so no params to compare\";",
+      "replace": "            else content[\"observedChange\"] = \"none\";",
+      "within": "UiClick"
+    }
+  ]
+}

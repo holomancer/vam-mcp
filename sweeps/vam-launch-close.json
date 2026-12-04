@@ -1,0 +1,190 @@
+{
+  "why": "P7-09 + its code review: lease-aware launch/close (commands, not hub tools -- D-032). Refusals: no second instance, never over another session's hold OR queue, never from a proc: identity, the previous log kept BEFORE launching, the log confined to the VaM root, the scene relative under Saves/, close only what THIS session launched (pid AND creation time) and only when nobody else uses it, a kill that did not take keeps the record, failed enumeration refuses, a newer lease file refuses before spawning; launch/close bump generation.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_vam_process.py"
+  ],
+  "mutations": [
+    {
+      "name": "a second instance is launched",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "        if running:\n            vam = _vam_block(doc)",
+      "replace": "        if False:\n            vam = _vam_block(doc)",
+      "within": "launch_vam"
+    },
+    {
+      "name": "launch ignores another session's hold",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "        if busy:\n            raise VamProcessError(f\"not launching: {busy}\")",
+      "replace": "        if False:\n            raise VamProcessError(f\"not launching: {busy}\")",
+      "within": "launch_vam"
+    },
+    {
+      "name": "a queue is ignored",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "    if queue:\n        return f\"{len(queue)} session(s) are queued",
+      "replace": "    if False:\n        return f\"{len(queue)} session(s) are queued",
+      "within": "_others_using"
+    },
+    {
+      "name": "the previous log is not preserved",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "                ops.copy(log_path, log_path.with_name(log_path.name + \".prev\"))",
+      "replace": "                pass",
+      "within": "launch_vam"
+    },
+    {
+      "name": "the log is copied AFTER the launch",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "        pid = ops.launch(exe, args, root)\n",
+      "replace": "        pid = ops.launch(exe, args, root)\n        ops.copy(log_path, log_path)\n",
+      "within": "launch_vam"
+    },
+    {
+      "name": "a log anywhere is accepted",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "    if path.suffix.lower() != \".log\" or not path.is_relative_to(root):\n        raise VamProcessError(",
+      "replace": "    if False:\n        raise VamProcessError(",
+      "within": "_log_path"
+    },
+    {
+      "name": "a relative log is not anchored in the root",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "    path = (raw if raw.is_absolute() else root / raw).resolve()",
+      "replace": "    path = raw.resolve()",
+      "within": "_log_path"
+    },
+    {
+      "name": "any scene path is accepted",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "        or parts[0].lower() != \"saves\"",
+      "replace": "        or False",
+      "within": "_scene_arg"
+    },
+    {
+      "name": "a proc: identity may launch",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "    if session.startswith(\"proc:\"):\n        raise VamProcessError(\n            f\"session {session} is this command's own process",
+      "replace": "    if False:\n        raise VamProcessError(\n            f\"session {session} is this command's own process",
+      "within": "launch_vam"
+    },
+    {
+      "name": "a newer lease file is not checked before spawning",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "        _check_writable(doc)  # BEFORE spawning",
+      "replace": "        pass  # BEFORE spawning",
+      "within": "launch_vam"
+    },
+    {
+      "name": "the lease does not record the launch",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "        doc[\"vam\"] = record\n",
+      "replace": "",
+      "within": "launch_vam"
+    },
+    {
+      "name": "launch does not bump the generation",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "        doc.pop(\"lastRun\", None)  # a new run: the last one's report is history now (M17)\n        _bump(doc)\n",
+      "replace": "        doc.pop(\"lastRun\", None)  # a new run: the last one's report is history now (M17)\n",
+      "within": "launch_vam"
+    },
+    {
+      "name": "close kills a VaM someone else launched",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "            if refusal:\n                raise VamProcessError(\n                    f\"VaM pid {pid} was launched by {by}, not {session} ({refusal}). To close it \"",
+      "replace": "            if False:\n                raise VamProcessError(\n                    f\"VaM pid {pid} was launched by {by}, not {session} ({refusal}). To close it \"",
+      "within": "_close_locked"
+    },
+    {
+      "name": "close ignores another session's hold",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "        if busy:\n            raise VamProcessError(f\"not closing: {busy}\")",
+      "replace": "        if False:\n            raise VamProcessError(f\"not closing: {busy}\")",
+      "within": "_close_locked"
+    },
+    {
+      "name": "a same-name reused pid is killed (creation time ignored)",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "            recorded_start is None or ops.started(pid) == recorded_start",
+      "replace": "            True",
+      "within": "_close_locked"
+    },
+    {
+      "name": "a pid reused by another program is killed",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "        same_process = ops.is_vam(pid) and (",
+      "replace": "        same_process = True and (",
+      "within": "_close_locked"
+    },
+    {
+      "name": "a failed kill clears the record",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "            if ops.is_vam(pid):\n                where = f\"; its logs were kept in {logs.get('folder')}\" if logs else \"\"\n                raise VamProcessError(\n                    f\"VaM pid {pid} is still running after the kill",
+      "replace": "            if False:\n                where = f\"; its logs were kept in {logs.get('folder')}\" if logs else \"\"\n                raise VamProcessError(\n                    f\"VaM pid {pid} is still running after the kill",
+      "within": "_close_locked"
+    },
+    {
+      "name": "status hides an untracked instance",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "        \"untracked\": [p for p in running if p != pid],",
+      "replace": "        \"untracked\": [],",
+      "within": "vam_status"
+    },
+    {
+      "name": "close treats ANY session as the launcher (skips the adoption refusal)",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "        adopted_from: str | None = None\n        if by == session:\n",
+      "replace": "        adopted_from: str | None = None\n        if True:\n",
+      "within": "_close_locked"
+    },
+    {
+      "name": "close treats the launcher itself as a stranger",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "        adopted_from: str | None = None\n        if by == session:\n",
+      "replace": "        adopted_from: str | None = None\n        if False:\n",
+      "within": "_close_locked"
+    },
+    {
+      "name": "a double-rounded start time is refused",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "    return float(live) == float(expected)\n",
+      "replace": "    return False\n",
+      "within": "same_start"
+    },
+    {
+      "name": "any start time within a second matches",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "    return float(live) == float(expected)\n",
+      "replace": "    return abs(live - expected) < 20_000_000\n",
+      "within": "same_start"
+    },
+    {
+      "name": "nothing running still suggests force",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "            if not running:\n",
+      "replace": "            if False:\n",
+      "within": "_close_locked"
+    },
+    {
+      "name": "the last run's logs are not named",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "    folder = logs.get(\"folder\") if isinstance(logs, Mapping) else None\n",
+      "replace": "    folder = None\n",
+      "within": "_last_run_hint"
+    },
+    {
+      "name": "the CLI launches or closes VaM as the user's own hold",
+      "file": "src/vam_mcp/cli.py",
+      "find": "            refused = identity_refusal(session, session_pid)\n",
+      "replace": "            refused = None\n",
+      "within": "_run_vam"
+    }
+  ]
+}

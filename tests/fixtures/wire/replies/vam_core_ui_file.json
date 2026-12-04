@@ -1,0 +1,69 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "mode": "goto",
+            "path": "Saves/scene"
+          },
+          "op": "ui_file",
+          "reply": {
+            "category": "precondition_failed",
+            "content": {
+              "browsers": {
+                "directoryBrowserUI": "null",
+                "fileBrowserUI": "closed",
+                "fileBrowserWorldUI": "null",
+                "mediaFileBrowserUI": "null",
+                "templatesFileBrowserWorldUI": "null"
+              },
+              "componentObjectActive": "true",
+              "currentPath": "",
+              "fileBrowserUIPresent": "true",
+              "means": "the window is inactive -- Show() either never ran or was undone",
+              "modal": {
+                "activeUI": "None",
+                "fileBrowserOpen": "false",
+                "gameMode": "edit"
+              },
+              "overlayActiveInHierarchy": "false",
+              "overlayPresent": "true",
+              "superControllerPresent": "true",
+              "windowActiveInHierarchy": "false",
+              "windowActiveSelf": "false",
+              "windowPresent": "true"
+            },
+            "error": "no file browser is open -- vam_core_ui_file drives VaM's own file dialog and there is nothing open to drive right now. Call it with mode 'state' for a link-by-link report of why nothing was detected.",
+            "ok": "false"
+          },
+          "shape": [
+            "category=precondition_failed",
+            "content.browsers",
+            "content.browsers.directoryBrowserUI",
+            "content.browsers.fileBrowserUI",
+            "content.browsers.fileBrowserWorldUI",
+            "content.browsers.mediaFileBrowserUI",
+            "content.browsers.templatesFileBrowserWorldUI",
+            "content.componentObjectActive",
+            "content.currentPath",
+            "content.fileBrowserUIPresent",
+            "content.means",
+            "content.modal",
+            "content.modal.activeUI",
+            "content.modal.fileBrowserOpen",
+            "content.modal.gameMode",
+            "content.overlayActiveInHierarchy",
+            "content.overlayPresent",
+            "content.superControllerPresent",
+            "content.windowActiveInHierarchy",
+            "content.windowActiveSelf",
+            "content.windowPresent",
+            "ok=false"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

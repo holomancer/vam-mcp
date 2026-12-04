@@ -1,0 +1,37 @@
+{
+  "kind": "tool",
+  "name": "vam_core_restore",
+  "probes": [
+    {
+      "arguments": {
+        "checkpoint": "Saves/vam_mcp/checkpoints/probe.json"
+      },
+      "frames": [
+        {
+          "arguments": {},
+          "op": "list_atoms"
+        },
+        {
+          "arguments": {
+            "label": "auto-before-restore",
+            "protect": "Saves/vam_mcp/checkpoints/probe.json"
+          },
+          "op": "checkpoint"
+        },
+        {
+          "arguments": {},
+          "op": "list_atoms"
+        },
+        {
+          "arguments": {
+            "checkpoint": "Saves/vam_mcp/checkpoints/probe.json",
+            "loadId": "load-probe"
+          },
+          "op": "restore"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

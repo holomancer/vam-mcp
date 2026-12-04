@@ -1,0 +1,43 @@
+{
+  "why": "Task 14d: the server instructions name exactly the tools vam_invoke refuses (CLIENT_GATED_TOOLS), and the README's tool counts (always / with VPB) match the code.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_instructions.py",
+    "tests/test_readme_claims.py"
+  ],
+  "mutations": [
+    {
+      "name": "the guide forgets a gated tool",
+      "file": "src/vam_mcp/server.py",
+      "find": "\"vam_mcp_update and vam_adapter_vpb_tag_delete.",
+      "replace": "\"vam_mcp_update and vam_core_browser.",
+      "within": "build_instructions"
+    },
+    {
+      "name": "the guide names a tool that is not gated",
+      "file": "src/vam_mcp/server.py",
+      "find": "\"vam_mcp_update and vam_adapter_vpb_tag_delete.",
+      "replace": "\"vam_mcp_update, vam_adapter_vpb_tag_delete and vam_core_audio_import.",
+      "within": "build_instructions"
+    },
+    {
+      "name": "the README miscounts the tools",
+      "file": "README.md",
+      "find": "publishes 82 tools (86 with VPB installed)",
+      "replace": "publishes 81 tools (86 with VPB installed)",
+      "within": "<file>"
+    },
+    {
+      "name": "the README miscounts the VPB tools",
+      "file": "README.md",
+      "find": "publishes 82 tools (86 with VPB installed)",
+      "replace": "publishes 82 tools (85 with VPB installed)",
+      "within": "<file>"
+    }
+  ]
+}

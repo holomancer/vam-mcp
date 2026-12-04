@@ -1,0 +1,286 @@
+{
+  "why": "Final security review (2026-11-18): plugin code only through vam_core_plugin (I1), a batched read scanned as its member (I2), dict keys scanned (I3), and the M-items. Each guard's branch is a mutant.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_plugin_code_routes.py",
+    "tests/test_batch_read_scan.py",
+    "tests/test_untrusted_keys.py",
+    "tests/test_plugin_trust_tools.py",
+    "tests/test_operator_config.py",
+    "tests/test_doctor.py",
+    "tests/test_hub_owned_folder.py",
+    "tests/test_audio_import.py",
+    "tests/test_install_paths_review.py",
+    "tests/test_dispatch.py",
+    "tests/test_quarantine_chain.py",
+    "tests/test_irreversible_doc.py",
+    "tests/test_server_error_scan.py"
+  ],
+  "mutations": [
+    {
+      "name": "I2: the router scans a batch with the batch's own row",
+      "file": "src/vam_mcp/router.py",
+      "find": "            return scan_batch_read(content, _batch_members(arguments.get(\"ops\")))\n",
+      "replace": "            return scan(name, content)\n",
+      "within": "_route_scanned_resolved"
+    },
+    {
+      "name": "I2: a member's content is scanned with the batch row",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "        inner = scan(member, original[\"content\"])\n",
+      "replace": "        inner = scan(BATCH_READ_TOOL, original[\"content\"])\n",
+      "within": "scan_batch_read"
+    },
+    {
+      "name": "I2: a member's provenance rows are dropped",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "            rows.extend(\n                {**r, \"path\": f\"{here}.{r['path']}\" if r[\"path\"] else here} for r in inner.untrusted\n            )\n",
+      "replace": "",
+      "within": "scan_batch_read"
+    },
+    {
+      "name": "I2: a merged tool is scanned under its merged name",
+      "file": "src/vam_mcp/router.py",
+      "find": "                name = resolved.member\n",
+      "replace": "                pass\n",
+      "within": "_batch_members"
+    },
+    {
+      "name": "I3: keys are never flagged",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "            if isinstance(k, str) and _flagged_name(k):\n",
+      "replace": "            if False:\n",
+      "within": "_walk"
+    },
+    {
+      "name": "I3: a path carries the raw key",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "            name = escaped(k) if isinstance(k, str) else str(k)\n",
+      "replace": "            name = str(k)\n",
+      "within": "_walk"
+    },
+    {
+      "name": "I3: a document's keys are not looked at",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "        if any(isinstance(k, str) and _flagged_name(k) for k in value):\n",
+      "replace": "        if False:\n",
+      "within": "_flagged_inside"
+    },
+    {
+      "name": "M1: flagged input-schema text is not listed",
+      "file": "src/vam_mcp/plugin_trust.py",
+      "find": "        row[\"flaggedSchemaText\"] = [escaped(text) for text in schema_texts]\n",
+      "replace": "        pass\n",
+      "within": "_tool_row"
+    },
+    {
+      "name": "M1: the input schema is never searched for flagged text",
+      "file": "src/vam_mcp/plugin_trust.py",
+      "find": "                    flagged_schema_texts(tool.input_schema),\n",
+      "replace": "                    [],\n",
+      "within": "pending_entries"
+    },
+    {
+      "name": "M1: a flagged output schema is not named",
+      "file": "src/vam_mcp/plugin_trust.py",
+      "find": "                    bool(flagged_schema_texts(tool.output_schema)),\n",
+      "replace": "                    False,\n",
+      "within": "pending_entries"
+    },
+    {
+      "name": "M1: no schema string is ever collected",
+      "file": "src/vam_mcp/manifest.py",
+      "find": "            if flagged and text not in found and len(found) < MAX_FLAGGED_SCHEMA_TEXTS:\n",
+      "replace": "            if False:\n",
+      "within": "visit"
+    },
+    {
+      "name": "M3: the hub's folder is never refused",
+      "file": "src/vam_mcp/paths.py",
+      "find": "        if not hub_owned:\n            self._check_hub_owned(resolved)\n",
+      "replace": "",
+      "within": "validate"
+    },
+    {
+      "name": "M3: only the folder itself is refused, not what is under it",
+      "file": "src/vam_mcp/paths.py",
+      "find": "        if target == own or target.startswith(own + os.sep):\n",
+      "replace": "        if target == own:\n",
+      "within": "_check_hub_owned"
+    },
+    {
+      "name": "M3: the folder check is case-sensitive",
+      "file": "src/vam_mcp/paths.py",
+      "find": "        own = str(self.hub_owned_root).lower()\n",
+      "replace": "        own = str(self.hub_owned_root)\n",
+      "within": "_check_hub_owned"
+    },
+    {
+      "name": "M3: an agent-chosen path may name the hub's folder",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            self.write_scope.validate(str(arguments[\"path\"]), hub_owned=hub_chosen)\n",
+      "replace": "            self.write_scope.validate(str(arguments[\"path\"]), hub_owned=True)\n",
+      "within": "_scope_path"
+    },
+    {
+      "name": "M3: the hub's default screenshot path is treated as the agent's",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        hub_chose_path = \"path\" not in arguments\n",
+      "replace": "        hub_chose_path = False\n",
+      "within": "dispatch"
+    },
+    {
+      "name": "M3: audio import loses its own folder",
+      "file": "src/vam_mcp/audio_import.py",
+      "find": "        target = scope.validate(rel, hub_owned=True)\n",
+      "replace": "        target = scope.validate(rel)\n",
+      "within": "place_audio_file"
+    },
+    {
+      "name": "M3: a default screenshot is no longer read back inline",
+      "file": "src/vam_mcp/server.py",
+      "find": "        path = scope.validate(rel, hub_owned=True)\n",
+      "replace": "        path = scope.validate(rel)\n",
+      "within": "_capture_images"
+    },
+    {
+      "name": "M4: the temp name is the fixed <name>.part again",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    tmp = addon_dir / f\".{filename}.{uuid.uuid4().hex}.part\"\n",
+      "replace": "    tmp = addon_dir / (filename + \".part\")\n",
+      "within": "_place_var"
+    },
+    {
+      "name": "M4: a temp this call did not create is removed",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "        if created and tmp.exists():\n            tmp.unlink()\n    return target, False, \"\"\n",
+      "replace": "        if tmp.exists():\n            tmp.unlink()\n    return target, False, \"\"\n",
+      "within": "_place_var"
+    },
+    {
+      "name": "M5: the remote check is never run",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "        _refuse_remote(text, offer_network=offer_network)\n",
+      "replace": "        pass\n",
+      "within": "check_local_path"
+    },
+    {
+      "name": "M5: a mapped network drive counts as local",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    if _DRIVE_LETTER.match(rest) and _drive_type(",
+      "replace": "    if False and _drive_type(",
+      "within": "_remote_reason"
+    },
+    {
+      "name": "M5: a device-namespace UNC target counts as local",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "        if rest.upper().startswith(_REMOTE_DEVICE_PREFIXES):\n",
+      "replace": "        if False:\n",
+      "within": "_remote_reason"
+    },
+    {
+      "name": "M7: the parser's flags are dropped",
+      "file": "src/vam_mcp/discovery.py",
+      "find": "                quarantined=parsed.quarantined,\n",
+      "replace": "                quarantined=(),\n",
+      "within": "diff_manifests"
+    },
+    {
+      "name": "M8: the docstring claims an arm again",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "re-checks the path scope; the client's permission is the only human gate, D-052), so",
+      "replace": "re-checks the DESTRUCTIVE arm), so",
+      "within": "IrreversibleOpSpec"
+    },
+    {
+      "name": "M9: a caller error reaches the client unscanned",
+      "file": "src/vam_mcp/server.py",
+      "find": "                raise _scanned_error(\n                    name, HubToolError(str(caller_error), category.value)\n                ) from caller_error\n",
+      "replace": "                raise HubToolError(str(caller_error), category.value) from caller_error\n",
+      "within": "_call_tool"
+    },
+    {
+      "name": "M9: an unexpected exception reaches the client unscanned",
+      "file": "src/vam_mcp/server.py",
+      "find": "            exc = _scanned_error(\n                params.name,\n",
+      "replace": "            exc = (lambda _tool, error: error)(\n                params.name,\n",
+      "within": "on_call_tool"
+    },
+    {
+      "name": "R2-2: a failed write leaves its own file behind",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "            os.unlink(path)\n",
+      "replace": "            pass\n",
+      "within": "_write_new_file"
+    },
+    {
+      "name": "R2-3: a trailing dot or space is allowed",
+      "file": "src/vam_mcp/paths.py",
+      "find": "        if seg.endswith((\".\", \" \")) and not _DRIVE_RE.fullmatch(seg):\n",
+      "replace": "        if False:\n",
+      "within": "_reject_dangerous_form"
+    },
+    {
+      "name": "R2-3: only a trailing dot is refused, not a space",
+      "file": "src/vam_mcp/paths.py",
+      "find": "        if seg.endswith((\".\", \" \")) and not _DRIVE_RE.fullmatch(seg):\n",
+      "replace": "        if seg.endswith(\".\") and not _DRIVE_RE.fullmatch(seg):\n",
+      "within": "_reject_dangerous_form"
+    },
+    {
+      "name": "R2-4: an unreadable link is treated as local again",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    raise HubInstallError(\n        \"refusing a path through a link whose target cannot be read: give a file on this computer\"\n    )\n",
+      "replace": "    return None\n",
+      "within": "_link_target"
+    },
+    {
+      "name": "R2-4: every reparse point with an unreadable target is refused (a cloud placeholder too)",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    if not symlink and isinstance(tag, int) and tag and not tag & _NAME_SURROGATE:\n",
+      "replace": "    if False:\n",
+      "within": "_link_target"
+    },
+    {
+      "name": "R2-4: a name-surrogate tag is passed as local",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    if not symlink and isinstance(tag, int) and tag and not tag & _NAME_SURROGATE:\n",
+      "replace": "    if not symlink and isinstance(tag, int) and tag:\n",
+      "within": "_link_target"
+    },
+    {
+      "name": "R2-4: a GLOBALROOT/Mup target counts as local",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    \"GLOBALROOT\\\\DEVICE\\\\MUP\\\\\",\n",
+      "replace": "",
+      "within": "_REMOTE_DEVICE_PREFIXES"
+    },
+    {
+      "name": "R2-4: an NT-namespace \\??\\ target is not unwrapped",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "\"//./\", \"\\\\??\\\\\")):",
+      "replace": "\"//./\")):",
+      "within": "_remote_reason"
+    },
+    {
+      "name": "R2-5: a member's error is not cleaned",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "            text, flagged = scan_error(error)\n",
+      "replace": "            text, flagged = error, False\n",
+      "within": "scan_batch_read"
+    },
+    {
+      "name": "a removed bridge event kind is parsed again",
+      "file": "src/vam_mcp/dispatch.py",
+      "find": "    raise WireError(f\"unknown event kind {kind!r}\")\n",
+      "replace": "    if kind in (\"provider_registered\", \"provider_unregistered\", \"disconnected\"):\n        return ProviderStalled(provider_id=\"\", host=\"\", elapsed_ms=0)\n    raise WireError(f\"unknown event kind {kind!r}\")\n",
+      "within": "translate_event"
+    }
+  ]
+}

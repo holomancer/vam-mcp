@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "generation": 6,
+  "holder": {
+    "session": "human",
+    "pid": 0,
+    "kind": "human",
+    "label": "the user, driving VaM by hand",
+    "via": "vam-mcp",
+    "acquired_utc": "NOW",
+    "heartbeat_utc": "2000-01-01T00:00:00Z",
+    "expires_utc": "NOW+4H"
+  },
+  "queue": [],
+  "vam": {"pid": 4242, "launched_by": "claude:1111"},
+  "last_generation": {"human": 6, "claude:1111": 4}
+}

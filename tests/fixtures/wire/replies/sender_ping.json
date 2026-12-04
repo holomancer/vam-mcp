@@ -1,0 +1,59 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {},
+          "op": "ping",
+          "reply": {
+            "content": {
+              "culture": {
+                "decimalSeparator": ".",
+                "invariant": "false",
+                "name": "en-GB"
+              },
+              "framesSinceLastLoad": "-1",
+              "isLoading": "false",
+              "lastPackageRefreshUtc": "<TIME>",
+              "loadsCompleted": "0",
+              "protocol": "1",
+              "ready": "true",
+              "sawLoadingSinceStart": "false",
+              "scene": "Saves/scene/probe.json",
+              "vpb": {
+                "present": "false",
+                "tags": {
+                  "available": "true",
+                  "missing": []
+                }
+              }
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.culture",
+            "content.culture.decimalSeparator",
+            "content.culture.invariant",
+            "content.culture.name",
+            "content.framesSinceLastLoad",
+            "content.isLoading",
+            "content.lastPackageRefreshUtc",
+            "content.loadsCompleted",
+            "content.protocol",
+            "content.ready",
+            "content.sawLoadingSinceStart",
+            "content.scene",
+            "content.vpb",
+            "content.vpb.present",
+            "content.vpb.tags",
+            "content.vpb.tags.available",
+            "content.vpb.tags.missing",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "vpb sync"
+    }
+  ]
+}

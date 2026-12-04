@@ -1,0 +1,155 @@
+{
+  "why": "P4-29's `bindings` op: the Keybindings actions-provider surface, its audio and destructive guards, and the two-source candidate union. Every mutation here was run by hand while the op was built (14/14 killed) and the harness that ran them was thrown away -- this file is that sweep, made re-runnable. The DontRequireReceiver mutation is the one worth keeping honest about: it survived every test in the class until a test was written that pins the SendMessage option explicitly, because the op swallows exceptions and the wrong option is invisible in behaviour.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--nologo",
+    "-v",
+    "q",
+    "--filter",
+    "FullyQualifiedName~BindingOpsTests"
+  ],
+  "mutations": [
+    {
+      "name": "audio guard removed",
+      "file": "bepinex/BindingOps.cs",
+      "find": "                string audioMatch = UiAudioStateMatch(name);",
+      "replace": "                string audioMatch = null;",
+      "within": "BindingsOp"
+    },
+    {
+      "name": "audio guard becomes confirm-satisfiable",
+      "file": "bepinex/BindingOps.cs",
+      "find": "                if (audioMatch != null)",
+      "replace": "                if (audioMatch != null && !_TruthyOr(args[\"confirm\"], false))",
+      "within": "BindingsOp"
+    },
+    {
+      "name": "audio guard slides back behind the storable check",
+      "file": "bepinex/BindingOps.cs",
+      "find": "            if (!string.IsNullOrEmpty(name) && _TruthyOr(args[\"blockAudioOutput\"], false))\n",
+      "replace": "            if (!string.IsNullOrEmpty(name) && _TruthyOr(args[\"blockAudioOutput\"], false)\n                && (string.IsNullOrEmpty(wantStorable) || BindingCandidates(atom, wantStorable).Count > 0))\n",
+      "within": "BindingsOp"
+    },
+    {
+      "name": "destructive guard removed",
+      "file": "bepinex/BindingOps.cs",
+      "find": "            if (UiLooksDestructive(name) && !_TruthyOr(args[\"confirm\"], false))",
+      "replace": "            if (false)",
+      "within": "BindingsInvoke"
+    },
+    {
+      "name": "confirm read with AsBool instead of _TruthyOr (the P3-40 trap: \"no\" reads TRUE)",
+      "file": "bepinex/BindingOps.cs",
+      "find": "            if (UiLooksDestructive(name) && !_TruthyOr(args[\"confirm\"], false))",
+      "replace": "            if (UiLooksDestructive(name) && !args[\"confirm\"].AsBool)",
+      "within": "BindingsInvoke"
+    },
+    {
+      "name": "interactable ignored",
+      "file": "bepinex/BindingOps.cs",
+      "find": "            if (!match.interactable)",
+      "replace": "            if (false)",
+      "within": "BindingsInvoke"
+    },
+    {
+      "name": "interactable inverted (refuses the DEFAULT state)",
+      "file": "bepinex/BindingOps.cs",
+      "find": "            if (!match.interactable)",
+      "replace": "            if (match.interactable)",
+      "within": "BindingsInvoke"
+    },
+    {
+      "name": "a bare name resolves instead of being refused",
+      "file": "bepinex/BindingOps.cs",
+      "find": "            if (string.IsNullOrEmpty(wantStorable))\n                return Err(\"bad_request\",",
+      "replace": "            if (false)\n                return Err(\"bad_request\",",
+      "within": "BindingsOp"
+    },
+    {
+      "name": "a null callback is invoked anyway",
+      "file": "bepinex/BindingOps.cs",
+      "find": "            if (match.actionCallback == null)",
+      "replace": "            if (false && match.actionCallback == null)",
+      "within": "BindingsInvoke"
+    },
+    {
+      "name": "name matching becomes case-insensitive",
+      "file": "bepinex/BindingOps.cs",
+      "find": "string.Equals(a.name, name, StringComparison.Ordinal)",
+      "replace": "string.Equals(a.name, name, StringComparison.OrdinalIgnoreCase)",
+      "within": "BindingsInvoke"
+    },
+    {
+      "name": "non-providers are listed with empty command arrays",
+      "file": "bepinex/BindingOps.cs",
+      "find": "                if (raw == null || raw.Count == 0) continue;",
+      "replace": "                if (raw == null) continue;",
+      "within": "BindingsList"
+    },
+    {
+      "name": "the callback is never actually fired",
+      "file": "bepinex/BindingOps.cs",
+      "find": "            try { match.actionCallback(); }",
+      "replace": "            try { }",
+      "within": "BindingsInvoke"
+    },
+    {
+      "name": "observable is reported TRUE (claims an effect it never measured)",
+      "file": "bepinex/BindingOps.cs",
+      "find": "            content[\"observable\"].AsBool = false;",
+      "replace": "            content[\"observable\"].AsBool = true;",
+      "within": "BindingsInvoke"
+    },
+    {
+      "name": "storable narrowing ignored (the whole atom is swept)",
+      "file": "bepinex/BindingOps.cs",
+      "find": "            if (!string.IsNullOrEmpty(wantStorable))\n            {\n                var only = atom.GetStorableByID(wantStorable);",
+      "replace": "            if (false)\n            {\n                var only = atom.GetStorableByID(wantStorable);",
+      "within": "BindingCandidates"
+    },
+    {
+      "name": "the named lookup stops falling back to the PluginManager",
+      "file": "bepinex/BindingOps.cs",
+      "find": "                var byManager = atom.GetStorableByID(\"PluginManager\") as MVRPluginManager;",
+      "replace": "                MVRPluginManager byManager = null;",
+      "within": "BindingCandidates"
+    },
+    {
+      "name": "the sweep drops the PluginManager's scripts",
+      "file": "bepinex/BindingOps.cs",
+      "find": "            var pm = atom.GetStorableByID(\"PluginManager\") as MVRPluginManager;",
+      "replace": "            MVRPluginManager pm = null;",
+      "within": "BindingCandidates"
+    },
+    {
+      "name": "dedup removed (a storable in both sources is asked twice)",
+      "file": "bepinex/BindingOps.cs",
+      "find": "                        if (seen.Contains(sid)) continue;   // already enumerated -- ask it once",
+      "replace": "                        if (false) continue;",
+      "within": "BindingCandidates"
+    },
+    {
+      "name": "the invoke resolves by GetStorableByID again, not the shared candidate set",
+      "file": "bepinex/BindingOps.cs",
+      "find": "            foreach (JSONStorable candidate in BindingCandidates(atom, storableId))\n            {\n                storable = candidate;\n                break;\n            }",
+      "replace": "            storable = atom.GetStorableByID(storableId);",
+      "within": "BindingsInvoke"
+    },
+    {
+      "name": "RequireReceiver instead of DontRequireReceiver (one thrown exception per non-provider)",
+      "file": "bepinex/BindingOps.cs",
+      "find": "SendMessageOptions.DontRequireReceiver);",
+      "replace": "SendMessageOptions.RequireReceiver);",
+      "within": "AskForBindings"
+    },
+    {
+      "name": "metadata strings are counted as commands",
+      "file": "bepinex/BindingOps.cs",
+      "find": "                if (a != null && !string.IsNullOrEmpty(a.name)) actions.Add(a);",
+      "replace": "                if (a != null && !string.IsNullOrEmpty(a.name)) actions.Add(a);\n                var s2 = o as JSONStorableString;\n                if (s2 != null) actions.Add(new JSONStorableAction { name = s2.name });",
+      "within": "AskForBindings"
+    }
+  ]
+}

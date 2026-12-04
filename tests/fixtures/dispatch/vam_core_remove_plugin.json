@@ -1,0 +1,426 @@
+{
+ "cases": {
+  "bad:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_remove_plugin",
+      {
+       "atom": 12345,
+       "scope": "atom",
+       "uid": "plugin#0"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_remove_plugin",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_remove_plugin: atom: 12345 is not of type 'string'",
+     "tool": "vam_core_remove_plugin",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_remove_plugin: atom: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:scope=scene": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "plugin#0",
+      "remove_plugin"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_remove_plugin",
+      {
+       "scope": "scene",
+       "uid": "plugin#0"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_remove_plugin",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "scope": "scene",
+      "uid": "plugin#0"
+     },
+     "op": "remove_plugin"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_remove_plugin"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "enum:scope=session": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "plugin#0",
+      "remove_plugin"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_remove_plugin",
+      {
+       "scope": "session",
+       "uid": "plugin#0"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_remove_plugin",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "scope": "session",
+      "uid": "plugin#0"
+     },
+     "op": "remove_plugin"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_remove_plugin"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "invalid:atom-and-scope": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_remove_plugin",
+      {
+       "atom": "Person",
+       "scope": "session",
+       "uid": "plugin#0"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": null,
+     "details": null,
+     "message": "vam_core_remove_plugin: 'atom' ('Person') and scope='session' were both given. scope='session' selects the host atom itself, so naming an atom uid at the same time is ambiguous -- omit 'atom' when using scope='session'.",
+     "tool": "vam_core_remove_plugin",
+     "type": "CoreToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "CoreToolError: vam_core_remove_plugin: 'atom' ('Person') and scope='session' were both given. scope='session' selects the host atom itself, so naming an atom ui",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_remove_plugin",
+      {
+       "atom": "Person",
+       "scope": "atom",
+       "uid": "plugin#0"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_remove_plugin",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_remove_plugin: VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_remove_plugin: VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_remove_plugin",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_remove_plugin: VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:scope": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_remove_plugin",
+      {
+       "atom": "Person",
+       "uid": "plugin#0"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_remove_plugin",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_remove_plugin: (arguments): 'scope' is a required property",
+     "tool": "vam_core_remove_plugin",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_remove_plugin: (arguments): 'scope' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:uid": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_remove_plugin",
+      {
+       "atom": "Person",
+       "scope": "atom"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_remove_plugin",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_remove_plugin: (arguments): 'uid' is a required property",
+     "tool": "vam_core_remove_plugin",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_remove_plugin: (arguments): 'uid' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "plugin#0",
+      "remove_plugin"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_remove_plugin",
+      {
+       "atom": "Person",
+       "scope": "atom",
+       "uid": "plugin#0"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_remove_plugin",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "scope": "atom",
+      "uid": "plugin#0"
+     },
+     "op": "remove_plugin"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "atom": "Person",
+      "plugins": [
+       {
+        "scriptControllers": "2",
+        "storables": [
+         "plugin#1_Echo"
+        ],
+        "uid": "plugin#1",
+        "url": "Probe.Pack.1:/Custom/Scripts/Probe/Echo.cslist"
+       }
+      ],
+      "removed": "true",
+      "uid": "plugin#0"
+     },
+     "tool": "vam_core_remove_plugin"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "plugin#0",
+      "remove_plugin"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_remove_plugin",
+      {
+       "atom": "Person",
+       "scope": "atom",
+       "uid": "plugin#0"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_remove_plugin",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_remove_plugin: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_remove_plugin",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "scope": "atom",
+      "uid": "plugin#0"
+     },
+     "op": "remove_plugin"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_remove_plugin: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    10.0
+   ]
+  }
+ },
+ "tool": "vam_core_remove_plugin"
+}

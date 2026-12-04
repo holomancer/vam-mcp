@@ -1,0 +1,28 @@
+{
+  "kind": "tool",
+  "name": "vam_trust_plugin",
+  "probes": [
+    {
+      "arguments": {
+        "fingerprint": "0123456789abcdef",
+        "mode": "approve"
+      },
+      "frames": [],
+      "label": "default",
+      "outcome": "HubToolError: vam_trust_plugin: no waiting plugin has that fingerprint: it may have changed or gone since it was listed. Call vam_trust_list again and approve w"
+    },
+    {
+      "arguments": {
+        "mode": "clear_quarantine"
+      },
+      "frames": [
+        {
+          "arguments": {},
+          "op": "plugin_unquarantine"
+        }
+      ],
+      "label": "clear",
+      "outcome": "ok"
+    }
+  ]
+}

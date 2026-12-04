@@ -1,0 +1,33 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "command": "select",
+            "controller": "hipControl"
+          },
+          "op": "command",
+          "reply": {
+            "content": {
+              "selection": {
+                "atom": "Person",
+                "controller": "hipControl"
+              }
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.selection",
+            "content.selection.atom",
+            "content.selection.controller",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

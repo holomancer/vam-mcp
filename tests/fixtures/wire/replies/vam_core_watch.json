@@ -1,0 +1,464 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "param": "level",
+            "seconds": 0.2,
+            "storable": "Probe",
+            "untilStable": "false"
+          },
+          "op": "sample",
+          "reply": {
+            "content": {
+              "achievedHz": "19.999998",
+              "clock": "real",
+              "first": "0.5",
+              "focused": "true",
+              "fps": "59.999996",
+              "frames": "12",
+              "hzRequested": "20",
+              "last": "0.5",
+              "max": "0.5",
+              "mean": "0.5",
+              "meansWhat": "STILL: it varied by 0, at or below the noise floor 1E-05 -- that is jitter, not motion. 'last' is a fair reading.",
+              "min": "0.5",
+              "netChange": "0",
+              "noiseFloor": "1E-05",
+              "physicsSpeed": "1",
+              "range": "0",
+              "samples": "4",
+              "seconds": "0.20000002",
+              "simSeconds": "0.20000002",
+              "source": "Person/Probe/level",
+              "stdDev": "0"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.achievedHz",
+            "content.clock",
+            "content.first",
+            "content.focused",
+            "content.fps",
+            "content.frames",
+            "content.hzRequested",
+            "content.last",
+            "content.max",
+            "content.mean",
+            "content.meansWhat",
+            "content.min",
+            "content.netChange",
+            "content.noiseFloor",
+            "content.physicsSpeed",
+            "content.range",
+            "content.samples",
+            "content.seconds",
+            "content.simSeconds",
+            "content.source",
+            "content.stdDev",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Man",
+            "atomB": "Her",
+            "metric": "engagement",
+            "opening": "vagina",
+            "seconds": 0.2,
+            "untilStable": "false"
+          },
+          "op": "sample",
+          "reply": {
+            "content": {
+              "achievedHz": "19.999998",
+              "clock": "real",
+              "focused": "true",
+              "fps": "59.999996",
+              "frames": "12",
+              "hzRequested": "20",
+              "last": {
+                "angleDeg": "180",
+                "captureRadius": "0.012",
+                "clamped": "past-tip",
+                "engaged": "false",
+                "formula": "ToySerialController: t = clamp(dot(opening - base, up), 0, L); depth = L - t; lateral = |base + up*t - opening|; engaged = lateral <= captureRadius",
+                "ladder": [],
+                "ladderMeans": "active = some collider (any atom, unless the trigger's atom filter is set) is inside that trigger volume: a second signal independent of the geometry, not a depth. Needs collisions ON for BOTH atoms (live 2026-11-12): with either off it stays inactive at any depth, so an all-inactive ladder then says nothing",
+                "ladderMissing": [
+                  "LabiaTrigger",
+                  "VaginaTrigger",
+                  "DeepVaginaTrigger",
+                  "DeeperVaginaTrigger"
+                ],
+                "lateral": "0.008377224",
+                "opening": {
+                  "canal": {
+                    "x": "0",
+                    "y": "-1",
+                    "z": "0"
+                  },
+                  "kind": "vagina",
+                  "landmark": "LabiaTrigger",
+                  "position": {
+                    "x": "0",
+                    "y": "0.14",
+                    "z": "0"
+                  }
+                },
+                "shaft": {
+                  "base": {
+                    "x": "0",
+                    "y": "0.01",
+                    "z": "0"
+                  },
+                  "length": "0.12162277",
+                  "radius": "0.012",
+                  "segments": [
+                    {
+                      "x": "0",
+                      "y": "0.01",
+                      "z": "0"
+                    },
+                    {
+                      "x": "0",
+                      "y": "0.06",
+                      "z": "0"
+                    },
+                    {
+                      "x": "0",
+                      "y": "0.1",
+                      "z": "0"
+                    },
+                    {
+                      "x": "0.01",
+                      "y": "0.13",
+                      "z": "0"
+                    }
+                  ],
+                  "tip": {
+                    "x": "0.01",
+                    "y": "0.13",
+                    "z": "0"
+                  },
+                  "up": {
+                    "x": "0",
+                    "y": "1",
+                    "z": "0"
+                  }
+                }
+              },
+              "mode": "window",
+              "physicsSpeed": "1",
+              "samples": "4",
+              "seconds": "0.20000002",
+              "simSeconds": "0.20000002",
+              "source": "engagement Man -> Her",
+              "window": {
+                "debounceSeconds": "0.15",
+                "engagedFraction": "0",
+                "engagedSeconds": "0",
+                "entries": "0",
+                "flickers": "0",
+                "ladderTime": [],
+                "pullOuts": "0",
+                "readSeconds": "0.2",
+                "reversalCount": "0",
+                "reversalMinM": "0.003",
+                "reversals": [],
+                "unreadableSeconds": "0",
+                "windowSeconds": "0.2"
+              }
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.achievedHz",
+            "content.clock",
+            "content.focused",
+            "content.fps",
+            "content.frames",
+            "content.hzRequested",
+            "content.last",
+            "content.last.angleDeg",
+            "content.last.captureRadius",
+            "content.last.clamped",
+            "content.last.engaged",
+            "content.last.formula",
+            "content.last.ladder",
+            "content.last.ladderMeans",
+            "content.last.ladderMissing",
+            "content.last.lateral",
+            "content.last.opening",
+            "content.last.opening.canal",
+            "content.last.opening.canal.x",
+            "content.last.opening.canal.y",
+            "content.last.opening.canal.z",
+            "content.last.opening.kind",
+            "content.last.opening.landmark",
+            "content.last.opening.position",
+            "content.last.opening.position.x",
+            "content.last.opening.position.y",
+            "content.last.opening.position.z",
+            "content.last.shaft",
+            "content.last.shaft.base",
+            "content.last.shaft.base.x",
+            "content.last.shaft.base.y",
+            "content.last.shaft.base.z",
+            "content.last.shaft.length",
+            "content.last.shaft.radius",
+            "content.last.shaft.segments",
+            "content.last.shaft.segments[].x",
+            "content.last.shaft.segments[].y",
+            "content.last.shaft.segments[].z",
+            "content.last.shaft.tip",
+            "content.last.shaft.tip.x",
+            "content.last.shaft.tip.y",
+            "content.last.shaft.tip.z",
+            "content.last.shaft.up",
+            "content.last.shaft.up.x",
+            "content.last.shaft.up.y",
+            "content.last.shaft.up.z",
+            "content.mode",
+            "content.physicsSpeed",
+            "content.samples",
+            "content.seconds",
+            "content.simSeconds",
+            "content.source",
+            "content.window",
+            "content.window.debounceSeconds",
+            "content.window.engagedFraction",
+            "content.window.engagedSeconds",
+            "content.window.entries",
+            "content.window.flickers",
+            "content.window.ladderTime",
+            "content.window.pullOuts",
+            "content.window.readSeconds",
+            "content.window.reversalCount",
+            "content.window.reversalMinM",
+            "content.window.reversals",
+            "content.window.unreadableSeconds",
+            "content.window.windowSeconds",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "engagement"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "mode": "until",
+            "op": "gt",
+            "param": "level",
+            "seconds": 0.2,
+            "storable": "Probe",
+            "untilStable": "false",
+            "value": 0.25
+          },
+          "op": "sample",
+          "reply": {
+            "content": {
+              "achievedHz": "0",
+              "clock": "real",
+              "condition": "value gt 0.25",
+              "first": "0.5",
+              "focused": "true",
+              "frames": "0",
+              "hzRequested": "20",
+              "last": "0.5",
+              "max": "0.5",
+              "mean": "0.5",
+              "meansWhat": "Condition met after 0.00s at 0.5.",
+              "met": "true",
+              "min": "0.5",
+              "netChange": "0",
+              "noiseFloor": "1E-05",
+              "range": "0",
+              "rateWarning": "SPARSE: asked for 20 Hz, achieved 0.0 Hz (1 samples over 0 frames). A sample can only be taken on a frame, so VaM's frame rate is the ceiling -- treat this window as coarse, and do not read density into it.",
+              "reachedValue": "0.5",
+              "samples": "1",
+              "seconds": "0",
+              "secondsToMet": "0",
+              "simSeconds": "0",
+              "source": "Person/Probe/level",
+              "stdDev": "0",
+              "timedOut": "false"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.achievedHz",
+            "content.clock",
+            "content.condition",
+            "content.first",
+            "content.focused",
+            "content.frames",
+            "content.hzRequested",
+            "content.last",
+            "content.max",
+            "content.mean",
+            "content.meansWhat",
+            "content.met",
+            "content.min",
+            "content.netChange",
+            "content.noiseFloor",
+            "content.range",
+            "content.rateWarning",
+            "content.reachedValue",
+            "content.samples",
+            "content.seconds",
+            "content.secondsToMet",
+            "content.simSeconds",
+            "content.source",
+            "content.stdDev",
+            "content.timedOut",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "until"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "param": "level",
+            "seconds": 0.2,
+            "storable": "Probe",
+            "tolerance": 0.01,
+            "untilStable": "true"
+          },
+          "op": "sample",
+          "reply": {
+            "content": {
+              "achievedHz": "29.999998",
+              "clock": "real",
+              "first": "0.5",
+              "focused": "true",
+              "fps": "59.999996",
+              "frames": "6",
+              "hzRequested": "20",
+              "judged": "true",
+              "last": "0.5",
+              "max": "0.5",
+              "mean": "0.5",
+              "meansWhat": "Settled after 0.10s. 'last' is a fair reading.",
+              "min": "0.5",
+              "netChange": "0",
+              "noiseFloor": "1E-05",
+              "physicsSpeed": "1",
+              "range": "0",
+              "samples": "3",
+              "seconds": "0.10000001",
+              "secondsToStable": "0.10000001",
+              "settleWindow": "0.1",
+              "simSeconds": "0.10000001",
+              "source": "Person/Probe/level",
+              "stable": "true",
+              "stdDev": "0",
+              "tolerance": "0.01"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.achievedHz",
+            "content.clock",
+            "content.first",
+            "content.focused",
+            "content.fps",
+            "content.frames",
+            "content.hzRequested",
+            "content.judged",
+            "content.last",
+            "content.max",
+            "content.mean",
+            "content.meansWhat",
+            "content.min",
+            "content.netChange",
+            "content.noiseFloor",
+            "content.physicsSpeed",
+            "content.range",
+            "content.samples",
+            "content.seconds",
+            "content.secondsToStable",
+            "content.settleWindow",
+            "content.simSeconds",
+            "content.source",
+            "content.stable",
+            "content.stdDev",
+            "content.tolerance",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "stable"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "controller": "hipControl",
+            "expected": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "mode": "hold",
+            "tolerance": 0.01,
+            "untilStable": "false"
+          },
+          "op": "sample",
+          "reply": {
+            "content": {
+              "badFrames": "0",
+              "firstBadFrame": "-1",
+              "frames": "30",
+              "held": "true",
+              "lastValue": [
+                "0",
+                "1",
+                "0"
+              ],
+              "meansWhat": "HELD: within tolerance at the end of all 30 frames.",
+              "source": "Person/hipControl position",
+              "tolerance": "0.01",
+              "worstDrift": "0"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.badFrames",
+            "content.firstBadFrame",
+            "content.frames",
+            "content.held",
+            "content.lastValue",
+            "content.meansWhat",
+            "content.source",
+            "content.tolerance",
+            "content.worstDrift",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "hold"
+    }
+  ]
+}

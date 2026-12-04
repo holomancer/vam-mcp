@@ -1,0 +1,22 @@
+{
+  "why": "A Windows pending-delete lock (PermissionError) is retried as contention, bounded by the lock timeout (the POSIX rule that raised it went with G-049).",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_lease.py"
+  ],
+  "mutations": [
+    {
+      "name": "a Windows PermissionError crashes acquire",
+      "file": "src/vam_mcp/lease.py",
+      "find": "        except PermissionError:\n            # O_CREAT|O_EXCL on a lock file another holder is DELETING fails with\n",
+      "replace": "        except FileNotFoundError:\n            # O_CREAT|O_EXCL on a lock file another holder is DELETING fails with\n",
+      "within": "locked"
+    }
+  ]
+}

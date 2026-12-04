@@ -1,0 +1,23 @@
+{
+  "kind": "tool",
+  "name": "vam_core_find_morphs",
+  "probes": [
+    {
+      "arguments": {
+        "atom": "Person",
+        "keyword": "Probe"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "keyword": "Probe"
+          },
+          "op": "find_morphs"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

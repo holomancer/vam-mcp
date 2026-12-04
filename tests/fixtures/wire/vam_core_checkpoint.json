@@ -1,0 +1,21 @@
+{
+  "kind": "tool",
+  "name": "vam_core_checkpoint",
+  "probes": [
+    {
+      "arguments": {
+        "label": "probe"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "label": "probe"
+          },
+          "op": "checkpoint"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "kind": "tool",
+  "name": "vam_core_vam_log",
+  "probes": [
+    {
+      "arguments": {
+        "which": "both"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "which": "both"
+          },
+          "op": "vam_log"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

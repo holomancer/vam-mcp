@@ -1,0 +1,28 @@
+{
+  "kind": "sender",
+  "name": "sender_plugin_call",
+  "probes": [
+    {
+      "arguments": {},
+      "frames": [
+        {
+          "arguments": {},
+          "op": "manifests"
+        },
+        {
+          "arguments": {
+            "arguments": "{\"text\": \"hi\", \"tool\": \"echo_upper\", \"callId\": \"00000000000000000000000000000001\"}",
+            "atom": "Person",
+            "callId": "00000000000000000000000000000001",
+            "scope": "atom",
+            "storable": "plugin#1_Echo",
+            "url": "Probe.Pack.1:/Custom/Scripts/Probe/Echo.cslist"
+          },
+          "op": "plugin-call"
+        }
+      ],
+      "label": "approved plugin tool",
+      "outcome": "ok"
+    }
+  ]
+}

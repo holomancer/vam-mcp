@@ -1,0 +1,51 @@
+{
+  "why": "repair_scene's budget fits the shared lane (found live 2026-11-20): with no timeout the hub waits out the bridge's 160 s default instead of the 30 s SLOW tier; a caller's own timeout still sizes the deadline; the schema caps the timeout at 160 (was 300, past the hub's 180 s ceiling).",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_repair_deadline.py",
+    "tests/test_dispatch_equivalence.py"
+  ],
+  "mutations": [
+    {
+      "name": "no timeout waits only the op tier",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            timeout = transport_deadline(spec.op_class, spec.default_budget_s)\n",
+      "replace": "            pass\n",
+      "within": "dispatch"
+    },
+    {
+      "name": "the default overrides the caller's own timeout",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            and spec.default_budget_s is not None\n            and caller_budget(arguments) is None\n",
+      "replace": "            and spec.default_budget_s is not None\n",
+      "within": "dispatch"
+    },
+    {
+      "name": "the schema allows the load ceiling",
+      "file": "src/vam_mcp/tools/scene.py",
+      "find": "            \"maximum\": REPAIR_BUDGET_MAX_S,\n",
+      "replace": "            \"maximum\": 300,\n",
+      "within": "_REPAIR_SCENE_SCHEMA"
+    },
+    {
+      "name": "the spec declares no default budget",
+      "file": "src/vam_mcp/tools/scene.py",
+      "find": "        default_budget_s=REPAIR_BUDGET_MAX_S,\n",
+      "replace": "",
+      "within": "records"
+    },
+    {
+      "name": "the budget ignores the margin",
+      "file": "src/vam_mcp/errors.py",
+      "find": "REPAIR_BUDGET_MAX_S: float = MAX_OP_SECONDS - OP_DEADLINE_MARGIN_SECONDS",
+      "replace": "REPAIR_BUDGET_MAX_S: float = MAX_OP_SECONDS",
+      "within": "REPAIR_BUDGET_MAX_S"
+    }
+  ]
+}

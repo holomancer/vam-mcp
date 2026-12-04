@@ -1,0 +1,290 @@
+{
+  "why": "Pre-launch spec 6a: the tool-record loader refuses records that do not add up, keeps the published order (CORE_TOOLS follows it), reads every area file, and every record field reaches the surface (dropping or altering one fails a test).",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_tool_records.py",
+    "tests/test_surface_snapshot.py",
+    "tests/test_dispatch_equivalence.py"
+  ],
+  "mutations": [
+    {
+      "name": "the loader accepts a tool declared twice",
+      "file": "src/vam_mcp/tools/__init__.py",
+      "find": "    for record in _area_records():\n        if record.name in out:\n",
+      "replace": "    for record in _area_records():\n        if False:\n",
+      "within": "records"
+    },
+    {
+      "name": "the loader accepts a spec named for another tool",
+      "file": "src/vam_mcp/tools/__init__.py",
+      "find": "        if record.spec is not None and record.spec.mcp_name != record.name:\n",
+      "replace": "        if False:\n",
+      "within": "records"
+    },
+    {
+      "name": "the loader accepts a record the published order omits",
+      "file": "src/vam_mcp/tools/__init__.py",
+      "find": "    unlisted = sorted(set(out) - set(order))\n    if unlisted:\n",
+      "replace": "    unlisted = sorted(set(out) - set(order))\n    if False:\n",
+      "within": "records"
+    },
+    {
+      "name": "the loader accepts a published name with no record",
+      "file": "src/vam_mcp/tools/__init__.py",
+      "find": "    unrecorded = sorted(set(order) - set(out))\n    if unrecorded:\n",
+      "replace": "    unrecorded = sorted(set(order) - set(out))\n    if False:\n",
+      "within": "records"
+    },
+    {
+      "name": "the loader accepts a tool listed twice",
+      "file": "src/vam_mcp/tools/__init__.py",
+      "find": "    if len(set(order)) != len(order):\n",
+      "replace": "    if False:\n",
+      "within": "records"
+    },
+    {
+      "name": "definitions follow file order, not the published order",
+      "file": "src/vam_mcp/tools/__init__.py",
+      "find": "        merged_definition(MERGES[name], found) if name in MERGES else found[name].definition\n        for name in PUBLISHED_ORDER\n",
+      "replace": "        merged_definition(MERGES[name], found) if name in MERGES else found[name].definition\n        for name in sorted(PUBLISHED_ORDER)\n",
+      "within": "definitions"
+    },
+    {
+      "name": "specs follow file order, not the published order",
+      "file": "src/vam_mcp/tools/__init__.py",
+      "find": "    for name in dispatch_order():\n",
+      "replace": "    for name in found:\n",
+      "within": "specs"
+    },
+    {
+      "name": "a record is named by its title",
+      "file": "src/vam_mcp/tools/record.py",
+      "find": "        return self.definition.name",
+      "replace": "        return self.definition.title",
+      "within": "name"
+    },
+    {
+      "name": "an area file is not read",
+      "file": "src/vam_mcp/tools/__init__.py",
+      "find": "    out: list[ToolRecord] = []\n    for area in (params, audio, atoms, content, capture, scene, plugins, posing, sampling, ui):\n",
+      "replace": "    out: list[ToolRecord] = []\n    for area in (params, audio, atoms, content, capture, scene, plugins, posing, sampling):\n",
+      "within": "_area_records"
+    },
+    {
+      "name": "a definition field is altered (title)",
+      "file": "src/vam_mcp/tools/atoms.py",
+      "find": "        title=\"List atoms\",",
+      "replace": "        title=\"List the atoms\",",
+      "within": "records"
+    },
+    {
+      "name": "a spec field is altered (an optional argument dropped)",
+      "file": "src/vam_mcp/tools/atoms.py",
+      "find": "        optional=(\"id\", \"position\"),",
+      "replace": "        optional=(\"id\",),",
+      "within": "records"
+    },
+    {
+      "name": "a definition field is dropped (output schema)",
+      "file": "src/vam_mcp/tools/atoms.py",
+      "find": "        output_schema=_GET_STATE_OUTPUT,\n",
+      "replace": "",
+      "within": "records"
+    },
+    {
+      "name": "a record loses its spec",
+      "file": "src/vam_mcp/tools/atoms.py",
+      "find": "    out.append(ToolRecord(spec, definition))\n    return out\n",
+      "replace": "    out.append(ToolRecord(None, definition))\n    return out\n",
+      "within": "records"
+    },
+    {
+      "name": "a spec field is dropped (slow_read)",
+      "file": "src/vam_mcp/tools/capture.py",
+      "find": "        required=(\"points\",),\n        slow_read=True,\n",
+      "replace": "        required=(\"points\",),\n",
+      "within": "records"
+    },
+    {
+      "name": "save_scene leaves _PATH_SCOPED",
+      "file": "src/vam_mcp/tools/scene.py",
+      "find": "    out.append(ToolRecord(spec, definition, tables=frozenset({PATH_SCOPED})))\n",
+      "replace": "    out.append(ToolRecord(spec, definition, tables=frozenset()))\n",
+      "within": "records"
+    },
+    {
+      "name": "apply_preset leaves _CONTENT_SCOPED",
+      "file": "src/vam_mcp/tools/content.py",
+      "find": "    out.append(ToolRecord(spec, definition, tables=frozenset({CONTENT_SCOPED})))\n",
+      "replace": "    out.append(ToolRecord(spec, definition, tables=frozenset()))\n",
+      "within": "records"
+    },
+    {
+      "name": "screenshot leaves _CAPTURE_PATH_TOOLS",
+      "file": "src/vam_mcp/tools/capture.py",
+      "find": "        input_schema=_SCREENSHOT_SCHEMA,\n        permission=PermissionClass.READ,\n        provider_id=CORE_PROVIDER_ID,\n        kind=ProviderKind.CORE,\n    )\n    out.append(ToolRecord(spec, definition, tables=frozenset({CAPTURE_PATH, PATH_SCOPED})))\n",
+      "replace": "        input_schema=_SCREENSHOT_SCHEMA,\n        permission=PermissionClass.READ,\n        provider_id=CORE_PROVIDER_ID,\n        kind=ProviderKind.CORE,\n    )\n    out.append(ToolRecord(spec, definition, tables=frozenset({PATH_SCOPED})))\n",
+      "within": "records"
+    },
+    {
+      "name": "markers leaves _POINT_LIST_TOOLS",
+      "file": "src/vam_mcp/tools/capture.py",
+      "find": "        permission=PermissionClass.MUTATE,\n        provider_id=CORE_PROVIDER_ID,\n        kind=ProviderKind.CORE,\n    )\n    out.append(ToolRecord(spec, definition, tables=frozenset({POINT_LIST})))\n",
+      "replace": "        permission=PermissionClass.MUTATE,\n        provider_id=CORE_PROVIDER_ID,\n        kind=ProviderKind.CORE,\n    )\n    out.append(ToolRecord(spec, definition, tables=frozenset()))\n",
+      "within": "records"
+    },
+    {
+      "name": "get_param leaves _SCOPE_CAPABLE_TOOLS",
+      "file": "src/vam_mcp/tools/params.py",
+      "find": "        permission=PermissionClass.READ,\n        provider_id=CORE_PROVIDER_ID,\n        kind=ProviderKind.CORE,\n    )\n    out.append(ToolRecord(spec, definition, tables=frozenset({SCOPE_CAPABLE})))\n",
+      "replace": "        permission=PermissionClass.READ,\n        provider_id=CORE_PROVIDER_ID,\n        kind=ProviderKind.CORE,\n    )\n    out.append(ToolRecord(spec, definition, tables=frozenset()))\n",
+      "within": "records"
+    },
+    {
+      "name": "get_transform is no longer batch-excluded",
+      "file": "src/vam_mcp/tools/posing.py",
+      "find": "    out.append(ToolRecord(spec, definition, batch_excluded=batch_excluded))\n",
+      "replace": "    out.append(ToolRecord(spec, definition))\n",
+      "within": "records"
+    },
+    {
+      "name": "a batch exclusion's published reason changes",
+      "file": "src/vam_mcp/tools/posing.py",
+      "find": "sits at a joint centre",
+      "replace": "sits at a joint center",
+      "within": "records"
+    },
+    {
+      "name": "the loader's table ignores the memberships",
+      "file": "src/vam_mcp/tools/__init__.py",
+      "find": "    return tuple(n for n in dispatch_order() if name in found[n].tables)\n",
+      "replace": "    return tuple(n for n in dispatch_order())\n",
+      "within": "table_in_order"
+    },
+    {
+      "name": "the loader accepts an unknown table name",
+      "file": "src/vam_mcp/tools/__init__.py",
+      "find": "            raise ValueError(f\"{record.name}'s spec is named {record.spec.mcp_name}\")\n        unknown = sorted(record.tables - TABLES)\n",
+      "replace": "            raise ValueError(f\"{record.name}'s spec is named {record.spec.mcp_name}\")\n        unknown: list[str] = []\n",
+      "within": "records"
+    },
+    {
+      "name": "the loader returns no batch exclusions",
+      "file": "src/vam_mcp/tools/__init__.py",
+      "find": "    return {n: reason for n in dispatch_order() if (reason := found[n].batch_excluded) is not None}\n",
+      "replace": "    return {n: reason for n in dispatch_order() if False}\n",
+      "within": "batch_excluded"
+    },
+    {
+      "name": "overwrite_scene leaves _PATH_SCOPED",
+      "file": "src/vam_mcp/tools/scene.py",
+      "find": "    out.append(TwoCallRecord(spec, effect, tables=frozenset({PATH_SCOPED})))\n",
+      "replace": "    out.append(TwoCallRecord(spec, effect))\n",
+      "within": "two_call_records"
+    },
+    {
+      "name": "the loader accepts an empty batch-exclusion reason",
+      "file": "src/vam_mcp/tools/__init__.py",
+      "find": "        if record.batch_excluded is not None and not record.batch_excluded.strip():\n",
+      "replace": "        if False:\n",
+      "within": "records"
+    },
+    {
+      "name": "the two-call loader accepts a tool declared twice",
+      "file": "src/vam_mcp/tools/__init__.py",
+      "find": "    for record in _area_two_call_records():\n        if record.name in out:\n",
+      "replace": "    for record in _area_two_call_records():\n        if False:\n",
+      "within": "two_call_records"
+    },
+    {
+      "name": "the two-call loader accepts a record the published order omits",
+      "file": "src/vam_mcp/tools/__init__.py",
+      "find": "    unlisted = sorted(set(out) - set(TWO_CALL_ORDER))\n    if unlisted:\n",
+      "replace": "    unlisted = sorted(set(out) - set(TWO_CALL_ORDER))\n    if False:\n",
+      "within": "two_call_records"
+    },
+    {
+      "name": "the two-call loader accepts a published name with no record",
+      "file": "src/vam_mcp/tools/__init__.py",
+      "find": "    unrecorded = sorted(set(TWO_CALL_ORDER) - set(out))\n    if unrecorded:\n",
+      "replace": "    unrecorded = sorted(set(TWO_CALL_ORDER) - set(out))\n    if False:\n",
+      "within": "two_call_records"
+    },
+    {
+      "name": "the two-call loader accepts an unknown table name",
+      "file": "src/vam_mcp/tools/__init__.py",
+      "find": "            raise ValueError(f\"{record.name} publishes no effect\")\n        unknown = sorted(record.tables - TABLES)\n",
+      "replace": "            raise ValueError(f\"{record.name} publishes no effect\")\n        unknown: list[str] = []\n",
+      "within": "two_call_records"
+    },
+    {
+      "name": "a two-call effect text changes",
+      "file": "src/vam_mcp/tools/atoms.py",
+      "find": "\"deletes an atom (a person or object) from the scene\"",
+      "replace": "\"deletes the atom (a person or object) from the scene\"",
+      "within": "two_call_records"
+    },
+    {
+      "name": "the two-call loader accepts an op with no effect",
+      "file": "src/vam_mcp/tools/__init__.py",
+      "find": "        if not record.effect.strip():\n",
+      "replace": "        if False:\n",
+      "within": "two_call_records"
+    },
+    {
+      "name": "IRREVERSIBLE_OPS ignores TWO_CALL_ORDER",
+      "file": "src/vam_mcp/tools/__init__.py",
+      "find": "    return {name: found[name].spec for name in TWO_CALL_ORDER}\n",
+      "replace": "    return {name: r.spec for name, r in found.items()}\n",
+      "within": "irreversible_ops"
+    },
+    {
+      "name": "a table ignores the two-call records",
+      "file": "src/vam_mcp/tools/__init__.py",
+      "find": "    return frozenset(core) | {n for n, r in two_call_records().items() if name in r.tables}\n",
+      "replace": "    return frozenset(core)\n",
+      "within": "table"
+    },
+    {
+      "name": "a two-call record is named by its wire op",
+      "file": "src/vam_mcp/tools/record.py",
+      "find": "        return self.spec.mcp_name\n",
+      "replace": "        return self.spec.wire_tool\n",
+      "within": "name"
+    },
+    {
+      "name": "the two-call loader accepts a table its path does not enforce",
+      "file": "src/vam_mcp/tools/__init__.py",
+      "find": "        unenforced = sorted(record.tables - TWO_CALL_TABLES)\n",
+      "replace": "        unenforced: list[str] = []\n",
+      "within": "two_call_records"
+    },
+    {
+      "name": "two two-call ops may share a wire op",
+      "file": "src/vam_mcp/tools/__init__.py",
+      "find": "        if record.spec.wire_tool in wire:\n",
+      "replace": "        if False:\n",
+      "within": "two_call_records"
+    },
+    {
+      "name": "a name may be both a core record and a two-call op",
+      "file": "src/vam_mcp/tools/__init__.py",
+      "find": "        if record.name in PUBLISHED_ORDER or record.name in dispatch_order():\n",
+      "replace": "        if False:\n",
+      "within": "two_call_records"
+    },
+    {
+      "name": "an area's two-call records are not read",
+      "file": "src/vam_mcp/tools/__init__.py",
+      "find": "        declare = getattr(area, \"two_call_records\", None)\n",
+      "replace": "        declare = None\n",
+      "within": "_area_two_call_records"
+    }
+  ]
+}

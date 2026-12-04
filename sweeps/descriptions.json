@@ -1,0 +1,64 @@
+{
+  "why": "Task 10 step 11 (pre-launch spec 6b): every published tool's first sentence opens with the task as an imperative verb, so a catalogue skim and an agent picking a tool see what it is FOR. The tool-choice misses (set_mode, watch's hold) name their task first.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_descriptions.py"
+  ],
+  "mutations": [
+    {
+      "name": "the tool catalogue opens with a noun phrase again",
+      "file": "src/vam_mcp/router.py",
+      "find": "        \"List the LIVE tool catalogue, filterable. With {name}: that one tool's current input \"\n",
+      "replace": "        \"The LIVE tool catalogue, filterable. With {name}: that one tool's current input \"\n",
+      "within": "_META_TOOL_DESCRIPTIONS"
+    },
+    {
+      "name": "set_mode no longer names Freeze first",
+      "file": "src/vam_mcp/tools/merges.py",
+      "find": "            \"Freeze VaM while you edit or let it run again, or switch Play (viewer: no handles or \"\n",
+      "replace": "            \"Change how VaM runs, or switch Play (viewer: no handles or \"\n",
+      "within": "MERGES"
+    },
+    {
+      "name": "watch no longer names the HELD check first",
+      "file": "src/vam_mcp/tools/merges.py",
+      "find": "            \"Watch a value over time, or check that a write HELD, instead of trusting one read of \"\n",
+      "replace": "            \"Watch a value over time, instead of trusting one read of \"\n",
+      "within": "MERGES"
+    },
+    {
+      "name": "an adapter tool opens with a noun phrase",
+      "file": "src/vam_mcp/vpb_adapter.py",
+      "find": "                \"Read VPB's gallery user tags and tag categories. list_tags: every tag with its \"\n",
+      "replace": "                \"VPB's gallery user tags and tag categories. list_tags: every tag with its \"\n",
+      "within": "tool_declarations"
+    },
+    {
+      "name": "describe_atom does not say it finds a param's storable",
+      "file": "src/vam_mcp/tools/params.py",
+      "find": "            \"Find which storable holds a param, and its exact name, before get_param/set_param: \"\n",
+      "replace": "            \"Introspect an atom, before get_param/set_param: \"\n",
+      "within": "records"
+    },
+    {
+      "name": "set_atom_state says hidden hides it from view",
+      "file": "src/vam_mcp/tools/atoms.py",
+      "find": "            \"Turn an atom off or on ('on': this is what stops it rendering), or hide it from \"\n",
+      "replace": "            \"Turn an atom off or on ('on'), or hide it from \"\n",
+      "within": "records"
+    },
+    {
+      "name": "a 'change' opener passes the verb check",
+      "file": "tests/test_descriptions.py",
+      "find": "        \"add\", \"after\", \"apply\", \"approve\", \"before\", \"build\", \"call\", \"capture\", \"create\",\n",
+      "replace": "        \"add\", \"after\", \"apply\", \"approve\", \"before\", \"build\", \"call\", \"capture\", \"change\", \"create\",\n",
+      "within": "VERBS"
+    }
+  ]
+}

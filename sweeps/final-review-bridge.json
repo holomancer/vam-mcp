@@ -1,0 +1,124 @@
+{
+  "why": "Final whole-history review 2026-11-18 (bridge): each fix's guard, removed or weakened, must fail a test.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~LoadSceneTests|FullyQualifiedName~SceneContentVerifyTests|FullyQualifiedName~CameraResetTests|FullyQualifiedName~MarkerTests|FullyQualifiedName~MeshDeltaTests|FullyQualifiedName~AddAtomTests|FullyQualifiedName~AckDeadlineTests|FullyQualifiedName~CheckpointTests|FullyQualifiedName~MergeLoadTests|FullyQualifiedName~FileExistsOpTests"
+  ],
+  "mutations": [
+    {
+      "name": "load_scene loads a path VaM cannot find",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            if (!isNew && !SceneFileExists(scene))\n",
+      "replace": "            if (false && !isNew && !SceneFileExists(scene))\n",
+      "within": "LoadScene"
+    },
+    {
+      "name": "a part reset does not note where it left the rig",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                RememberWhereWeLeftTheRig();\n                content[\"restored\"].AsBool = false;\n",
+      "replace": "                content[\"restored\"].AsBool = false;\n",
+      "within": "ResetView"
+    },
+    {
+      "name": "markers outlive their atom",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            DropMarkersOf(atom);\n",
+      "replace": "\n",
+      "within": "OnAtomRemoved"
+    },
+    {
+      "name": "markers outlive a scene load",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            if (!_mergePending) ClearMarkers();\n",
+      "replace": "\n",
+      "within": "OnSceneLoaded"
+    },
+    {
+      "name": "markers of any atom are dropped",
+      "file": "bepinex/ProbeOps.cs",
+      "find": "                if (!ReferenceEquals(_markers[i].Owner, atom)) continue;\n",
+      "replace": "\n",
+      "within": "DropMarkersOf"
+    },
+    {
+      "name": "a before is stored for an atom that left",
+      "file": "bepinex/MeshOps.cs",
+      "find": "                        || !ReferenceEquals(SuperController.singleton.GetAtomByUid(atom.uid), atom))\n",
+      "replace": "                        || false)\n",
+      "within": "MeshSnapCo"
+    },
+    {
+      "name": "the settle loop waits out a removed atom",
+      "file": "bepinex/AtomOps.cs",
+      "find": "                                        || !ReferenceEquals(sc.GetAtomByUid(atom.uid), atom))\n",
+      "replace": "                                        && !ReferenceEquals(sc.GetAtomByUid(atom.uid), atom))\n",
+      "within": "AddAtomCo"
+    },
+    {
+      "name": "a peer dripping bytes is never held to the deadline",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                if (!untrusted && OnReadTimeout(trust.Verified, _clockMs() - connectedAt, heartbeatMs)\n",
+      "replace": "                if (false && OnReadTimeout(trust.Verified, _clockMs() - connectedAt, heartbeatMs)\n",
+      "within": "ReadLink"
+    },
+    {
+      "name": "a silent peer is never dropped",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                    else if (next == ReadTimeoutAction.DropLink) untrusted = true;\n",
+      "replace": "\n",
+      "within": "ReadLink"
+    },
+    {
+      "name": "a silent peer is sent heartbeats",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                    if (next == ReadTimeoutAction.Heartbeat) SendHeartbeat();\n",
+      "replace": "                    SendHeartbeat();\n",
+      "within": "ReadLink"
+    },
+    {
+      "name": "file_exists says yes to anything",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            c[\"exists\"] = BoolNode(SceneFileExists(path));\n",
+      "replace": "            c[\"exists\"] = BoolNode(true);\n",
+      "within": "FileExistsOp"
+    },
+    {
+      "name": "a pooled-back atom's before is stored",
+      "file": "bepinex/MeshOps.cs",
+      "find": "                    if (RemovalsOf(atom) != removalsAtStart || atom.uid != uidAtStart\n",
+      "replace": "                    if (atom.uid != uidAtStart\n",
+      "within": "MeshSnapCo"
+    },
+    {
+      "name": "a renamed atom's before is stored",
+      "file": "bepinex/MeshOps.cs",
+      "find": "                    if (RemovalsOf(atom) != removalsAtStart || atom.uid != uidAtStart\n",
+      "replace": "                    if (RemovalsOf(atom) != removalsAtStart\n",
+      "within": "MeshSnapCo"
+    },
+    {
+      "name": "a merge clears every marker",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                    _mergePending = true;   // its scene-loaded event keeps the open scene's markers\n",
+      "replace": "\n",
+      "within": "LoadSceneCo"
+    },
+    {
+      "name": "load_scene starts a load while VaM is loading",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "complete\"), so this op would wait out the OTHER load and report it as its own.\n            if (sc.isLoading)\n",
+      "replace": "complete\"), so this op would wait out the OTHER load and report it as its own.\n            if (false)\n",
+      "within": "LoadScene"
+    },
+    {
+      "name": "restore starts a load while VaM is loading",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            // Same blind spot as load_scene: VaM ignores a load while one runs.\n            if (sc.isLoading)\n",
+      "replace": "            // Same blind spot as load_scene: VaM ignores a load while one runs.\n            if (false)\n",
+      "within": "RestoreOp"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "kind": "tool",
+  "name": "vam_hub_resources",
+  "probes": [
+    {
+      "arguments": {
+        "mode": "detail",
+        "resource": "94"
+      },
+      "frames": [],
+      "label": "default",
+      "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader"
+    }
+  ]
+}

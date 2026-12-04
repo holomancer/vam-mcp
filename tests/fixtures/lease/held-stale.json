@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "generation": 5,
+  "holder": {
+    "session": "claude:2222",
+    "pid": 2222,
+    "kind": "agent",
+    "label": "a session that crashed",
+    "via": "vam-mcp",
+    "acquired_utc": "2000-01-01T00:00:00Z",
+    "heartbeat_utc": "2000-01-01T00:00:00Z"
+  },
+  "queue": [],
+  "vam": {"pid": null, "launched_by": null},
+  "last_generation": {"claude:2222": 5}
+}

@@ -1,0 +1,40 @@
+{
+  "why": "Pre-launch spec section 8: the recorded wire fixtures must notice when the bridge drops an op or renames a reply field.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~WireFixtureTests"
+  ],
+  "mutations": [
+    {
+      "name": "the bridge no longer knows an op the hub sends",
+      "file": "bepinex/OpRegistry.cs",
+      "find": "            new Op(\"get_param\", true, (b, a, id) => b.GetParam(a)),\n",
+      "replace": "            new Op(\"get_paramX\", true, (b, a, id) => b.GetParam(a)),\n",
+      "within": "Op"
+    },
+    {
+      "name": "the bridge renames a reply field",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                n[\"hidden\"].AsBool = atom.hidden;\n                page.Add(n);\n            }\n            var content = new JSONClass();\n            content[\"items\"] = page;\n            content[\"total\"].AsInt = matched.Count;",
+      "replace": "                n[\"hidden\"].AsBool = atom.hidden;\n                page.Add(n);\n            }\n            var content = new JSONClass();\n            content[\"items\"] = page;\n            content[\"matched\"].AsInt = matched.Count;",
+      "within": "ListAtoms"
+    },
+    {
+      "name": "the bridge renames the VR flag the hub reads",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            content[\"vrActive\"].AsBool = !sc.IsMonitorOnly || sc.isOVR || sc.isOpenVR;",
+      "replace": "            content[\"isVr\"].AsBool = !sc.IsMonitorOnly || sc.isOVR || sc.isOpenVR;",
+      "within": "GpuInfo"
+    },
+    {
+      "name": "the bridge renames the light-rig atom field the hub reads",
+      "file": "bepinex/AtomOps.cs",
+      "find": "                content[\"created\"] = uid;",
+      "replace": "                content[\"uid\"] = uid;",
+      "within": "AddAtomCo"
+    }
+  ]
+}

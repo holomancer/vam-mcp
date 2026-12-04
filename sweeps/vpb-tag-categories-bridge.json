@@ -1,0 +1,348 @@
+{
+  "why": "G-090 / D-078: VPB tag categories. Every write reports what a read-back shows, never VPB's return value; nothing is created behind the caller's back (VPB's assign would create an unknown tag; a case-only duplicate category is refused); an old VPB keeps its tag ops; VPB's own gallery refresh runs after a write.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~VpbTagCategory"
+  ],
+  "mutations": [
+    {
+      "name": "an unknown tag is passed to VPB, which would create it",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "            if (unknown.Count > 0)\n                return Err(\"bad_request\", \"not in VPB's tag list: \" + string.Join(\", \", unknown.ToArray())\n                    + \". A category is set",
+      "replace": "            if (false)\n                return Err(\"bad_request\", \"not in VPB's tag list: \" + string.Join(\", \", unknown.ToArray())\n                    + \". A category is set",
+      "within": "VpbSetTagCategory"
+    },
+    {
+      "name": "a case-only duplicate category is created",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "                if (string.Equals(row.Name, name, StringComparison.OrdinalIgnoreCase))\n                    return Err(\"bad_request\", \"a tag category '\"",
+      "replace": "                if (false)\n                    return Err(\"bad_request\", \"a tag category '\"",
+      "within": "VpbCreateTagCategory"
+    },
+    {
+      "name": "a category is found by name case-insensitively (set and delete share it)",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "                if (string.Equals(r.Name, name, StringComparison.Ordinal)) { row = r; return true; }",
+      "replace": "                if (string.Equals(r.Name, name, StringComparison.OrdinalIgnoreCase)) { row = r; return true; }",
+      "within": "VpbFindCategoryByName"
+    },
+    {
+      "name": "the created category is reported without a read-back",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "            if (id < 0 || !VpbFindCategory(after, id, out made))\n            {",
+      "replace": "            made = new VpbTagCategoryBinding.Row { Id = id, Name = name, Color = color };\n            if (false)\n            {",
+      "within": "VpbCreateTagCategory"
+    },
+    {
+      "name": "'after' taken from the request, not the read-back",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "                after = cb.Assignments();",
+      "replace": "                after = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);\n                foreach (string t0 in tags) if (set) after[t0] = target.Id;",
+      "within": "VpbSetTagCategory"
+    },
+    {
+      "name": "VPB false treated as success",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "            if (!ok)\n                return Err(\"provider_error\", \"VPB reported failure (its SQLite store may be unavailable). \"\n                    + \"'tags' shows",
+      "replace": "            if (false)\n                return Err(\"provider_error\", \"VPB reported failure (its SQLite store may be unavailable). \"\n                    + \"'tags' shows",
+      "within": "VpbSetTagCategory"
+    },
+    {
+      "name": "clear sends the category id instead of a negative one",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "            bool ok = cb.AssignBatch(tags, set ? target.Id : -1);",
+      "replace": "            bool ok = cb.AssignBatch(tags, set ? target.Id : 0);",
+      "within": "VpbSetTagCategory"
+    },
+    {
+      "name": "the gallery refresh is skipped",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "                                m.Invoke(p, null);\n                                refreshed++;",
+      "replace": "                                refreshed++;",
+      "within": "VpbRefreshGallery"
+    },
+    {
+      "name": "a missing category member does not block the category ops",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "            if (b.List_ == null) b.Missing.Add(\"TryListGalleryUserTagCategories\");",
+      "replace": "            if (false) b.Missing.Add(\"TryListGalleryUserTagCategories\");",
+      "within": "BindVpbTagCategories"
+    },
+    {
+      "name": "colour not checked",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "            if (requested.Length > 0 && !IsVpbHexColor(requested))",
+      "replace": "            if (false)",
+      "within": "VpbCreateTagCategory"
+    },
+    {
+      "name": "an existing exact name is written again",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "                if (string.Equals(row.Name, name, StringComparison.Ordinal))\n                {\n                    // Nothing to write",
+      "replace": "                if (false)\n                {\n                    // Nothing to write",
+      "within": "VpbCreateTagCategory"
+    },
+    {
+      "name": "#316 review 1: the tag-list guard compares case-insensitively again",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "            var vocabulary = new HashSet<string>(tagStore.Vocabulary(), StringComparer.Ordinal);",
+      "replace": "            var vocabulary = new HashSet<string>(tagStore.Vocabulary(), StringComparer.OrdinalIgnoreCase);",
+      "within": "VpbSetTagCategory"
+    },
+    {
+      "name": "#316 review 2: a lost set read-back skips the gallery refresh",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "                lost[\"gallery\"] = VpbRefreshGallery();",
+      "replace": "",
+      "within": "VpbSetTagCategory"
+    },
+    {
+      "name": "#316 review 3: created taken from VPB's bool",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "            c[\"created\"].AsBool = !beforeIds.Contains(made.Id);",
+      "replace": "            c[\"created\"].AsBool = ok;",
+      "within": "VpbCreateTagCategory"
+    },
+    {
+      "name": "#316 review 4: Name's type no longer checked",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "|| b.RowName.FieldType != typeof(string)",
+      "replace": "",
+      "within": "BindVpbTagCategories"
+    },
+    {
+      "name": "#316 review 5: set may pass a negative id (a clear)",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "                if (target.Id < 0)\n                    return Err(",
+      "replace": "                if (false)\n                    return Err(",
+      "within": "VpbSetTagCategory"
+    },
+    {
+      "name": "D-080: a category still listed after delete is reported deleted",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "            if (stillListed)\n                return Err(\"provider_error\", \"VPB reported the category deleted",
+      "replace": "            if (false)\n                return Err(\"provider_error\", \"VPB reported the category deleted",
+      "within": "VpbDeleteTagCategory"
+    },
+    {
+      "name": "D-080: VPB false on delete treated as success",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "            if (!ok)\n                return Err(\"provider_error\", \"VPB reported failure (its SQLite store may be unavailable). \"\n                    + \"'stillListed' and 'notCleared'",
+      "replace": "            if (false)\n                return Err(\"provider_error\", \"VPB reported failure (its SQLite store may be unavailable). \"\n                    + \"'stillListed' and 'notCleared'",
+      "within": "VpbDeleteTagCategory"
+    },
+    {
+      "name": "D-080: a tag still pointing at the deleted id is ignored",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "            c[\"complete\"].AsBool = notCleared.Count == 0;",
+      "replace": "            c[\"complete\"].AsBool = true;",
+      "within": "VpbDeleteTagCategory"
+    },
+    {
+      "name": "D-080: a VPB without delete is not reported",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "            if (b.Delete_ == null) b.Absent.Add(",
+      "replace": "            if (false) b.Absent.Add(",
+      "within": "BindVpbTagCategories"
+    },
+    {
+      "name": "D-080: a rename that would merge is not refused",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "            if (collisions.Count > 0)\n                return Err(",
+      "replace": "            if (false)\n                return Err(",
+      "within": "VpbRenameTag"
+    },
+    {
+      "name": "D-080: renamed tags lose their category (VPB's own behaviour, not undone)",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "                foreach (var kv in byCategory)\n                    if (!cb.AssignBatch(kv.Value, kv.Key)) keptAll = false;\n",
+      "replace": "",
+      "within": "VpbRenameTag"
+    },
+    {
+      "name": "D-080: delete_tag reports a still-listed tag deleted",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "            if (stillListed)\n                return Err(\"provider_error\", \"VPB reported the tag deleted",
+      "replace": "            if (false)\n                return Err(\"provider_error\", \"VPB reported the tag deleted",
+      "within": "VpbDeleteTag"
+    },
+    {
+      "name": "D-080: merge reports a source VPB left behind as removed",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "            foreach (string s in real) if (vocabAfter.Contains(s)) notRemoved.Add(s);\n",
+      "replace": "",
+      "within": "VpbMergeTags"
+    },
+    {
+      "name": "D-080: the rebuild items are not capped",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "                if (budget <= 0) continue;\n",
+      "replace": "",
+      "within": "VpbPutItems"
+    },
+    {
+      "name": "D-080: a category rename that does not read back is a success",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "            if (!found || !string.Equals(now.Name, newName, StringComparison.Ordinal))\n                return Err(",
+      "replace": "            if (false)\n                return Err(",
+      "within": "VpbRenameTagCategory"
+    },
+    {
+      "name": "D-080: a category rename onto another category's name is allowed",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "                if (string.Equals(row.Name, newName, StringComparison.OrdinalIgnoreCase))\n                    return Err(\"bad_request\", \"a tag category '\" + row.Name + \"' already exists; two",
+      "replace": "                if (false)\n                    return Err(\"bad_request\", \"a tag category '\" + row.Name + \"' already exists; two",
+      "within": "VpbRenameTagCategory"
+    },
+    {
+      "name": "D-080: a colour that does not read back is a success",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "            if (!found || !string.Equals(now.Color, color, StringComparison.OrdinalIgnoreCase))\n                return Err(",
+      "replace": "            if (false)\n                return Err(",
+      "within": "VpbSetTagCategoryColor"
+    },
+    {
+      "name": "D-080: a mode's missing VPB call is not checked",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "            foreach (string call in VpbCallsFor(op)) if (cb.Absent.Contains(call)) absent.Add(call);\n",
+      "replace": "",
+      "within": "VpbTagCategoryDispatch"
+    },
+    {
+      "name": "#319 I1: a child landing on an existing tag is not seen as a merge",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "                if (vocab.Contains(p[1]) && !string.Equals(p[1], p[0], StringComparison.Ordinal)) collisions.Add(p[1]);\n",
+      "replace": "",
+      "within": "VpbRenameTag"
+    },
+    {
+      "name": "#319 I1: VPB's defective preview is asked for a tag with children",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "            if (pairs.Count == 1 && collisions.Count == 0)",
+      "replace": "            if (collisions.Count == 0)",
+      "within": "VpbRenameTag"
+    },
+    {
+      "name": "#319 I2: a rename that renaming back could not undo is not refused",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "            if (swept.Count > 0)\n                return Err(",
+      "replace": "            if (false)\n                return Err(",
+      "within": "VpbRenameTag"
+    },
+    {
+      "name": "#319: a rename's link count is echoed, not checked",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "            c[\"vpbCountAgrees\"].AsBool = moved == linksBefore;",
+      "replace": "            c[\"vpbCountAgrees\"].AsBool = true;",
+      "within": "VpbRenameTag"
+    },
+    {
+      "name": "#319: a rename that lost item links is a success",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "                    || itemsAfter[p[1]].Count < itemsBefore[p[0]].Count)",
+      "replace": "                    || false)",
+      "within": "VpbRenameTag"
+    },
+    {
+      "name": "#319 I4: a delete's link count is echoed, not checked",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "            c[\"vpbCountAgrees\"].AsBool = removed == items.Count;",
+      "replace": "            c[\"vpbCountAgrees\"].AsBool = true;",
+      "within": "VpbDeleteTag"
+    },
+    {
+      "name": "#319 I4: a row add_tags cannot rebuild carries no note",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "                if (note != null) row[\"note\"] = note;\n",
+      "replace": "",
+      "within": "VpbPutItems"
+    },
+    {
+      "name": "#319 I4: rows add_tags cannot rebuild are not counted",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "                if (note != null) notRestorable++;\n",
+      "replace": "",
+      "within": "VpbPutItems"
+    },
+    {
+      "name": "#319 I3: a merge does not report the target's items before",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "            c[\"intoBefore\"] = intoBefore;\n",
+      "replace": "",
+      "within": "VpbMergeTags"
+    },
+    {
+      "name": "#319 minor 5: a source item that did not reach the target is not counted",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "            foreach (string key in expected) if (!carried.Contains(key)) notMoved++;\n",
+      "replace": "",
+      "within": "VpbMergeTags"
+    },
+    {
+      "name": "#319: a merge's link count is echoed, not checked",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "            c[\"vpbCountAgrees\"].AsBool = moved == sourceLinks;",
+      "replace": "            c[\"vpbCountAgrees\"].AsBool = true;",
+      "within": "VpbMergeTags"
+    },
+    {
+      "name": "#319 refresh: InvalidateTags is not run after a tag-wide write",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "                                    inval.Invoke(p, null);\n",
+      "replace": "",
+      "within": "VpbRefreshGallery"
+    },
+    {
+      "name": "#319 refresh: RefreshFilesThenUpdateTabs is not run after a tag-wide write",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "                                    files.Invoke(p, new object[] { true });\n",
+      "replace": "",
+      "within": "VpbRefreshGallery"
+    },
+    {
+      "name": "#319 refresh: the file refresh loses the scroll position",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "files.Invoke(p, new object[] { true });",
+      "replace": "files.Invoke(p, new object[] { false });",
+      "within": "VpbRefreshGallery"
+    },
+    {
+      "name": "#319 refresh: a stale tag filter is not reported",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "                            foreach (string f in filters) if (f != null && goneSet.Contains(f)) hit.Add(f);\n",
+      "replace": "",
+      "within": "VpbRefreshGallery"
+    },
+    {
+      "name": "#319 refresh: a category write runs the tag-wide refresh too",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "            return VpbRefreshGallery(null);",
+      "replace": "            return VpbRefreshGallery(new string[0]);",
+      "within": "VpbRefreshGallery"
+    },
+    {
+      "name": "#319 re-review: an inactive panel gets the tag refresh",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": " && behaviour != null && behaviour.isActiveAndEnabled;",
+      "replace": ";",
+      "within": "VpbRefreshGallery"
+    },
+    {
+      "name": "#319 re-review: skipped inactive panels are not counted",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": "                            if (goneSet != null && !tagRefresh) skippedInactive++;\n",
+      "replace": "",
+      "within": "VpbRefreshGallery"
+    },
+    {
+      "name": "#319 re-review: a tag the rename moves away counts as swept",
+      "file": "bepinex/VpbTagCategoryOps.cs",
+      "find": " && !tos.Contains(v) && !fromSet.Contains(v))",
+      "replace": " && !tos.Contains(v))",
+      "within": "VpbRenameTag"
+    }
+  ]
+}

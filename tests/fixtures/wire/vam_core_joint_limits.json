@@ -1,0 +1,21 @@
+{
+  "kind": "tool",
+  "name": "vam_core_joint_limits",
+  "probes": [
+    {
+      "arguments": {
+        "atom": "Person"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person"
+          },
+          "op": "joint_limits"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

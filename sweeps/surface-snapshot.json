@@ -1,0 +1,71 @@
+{
+  "why": "P2-3 gate step 1: the surface snapshot must record every section and refuse values that would collide, or a pure move could break a tool unseen.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_surface_snapshot.py"
+  ],
+  "mutations": [
+    {
+      "name": "tool tables are not recorded",
+      "file": "scripts/surface_snapshot.py",
+      "find": "        \"tool_tables\": tool_tables(published),\n",
+      "replace": "",
+      "within": "snapshot"
+    },
+    {
+      "name": "the published order is not recorded",
+      "file": "scripts/surface_snapshot.py",
+      "find": "        \"published_order\": [d.name for d in tools],\n",
+      "replace": "",
+      "within": "snapshot"
+    },
+    {
+      "name": "the instructions are not recorded",
+      "file": "scripts/surface_snapshot.py",
+      "find": "        \"instructions\": _instructions(),\n",
+      "replace": "",
+      "within": "snapshot"
+    },
+    {
+      "name": "the batchable list is not recorded",
+      "file": "scripts/surface_snapshot.py",
+      "find": "        \"wire_ops_batchable\": batchable_ops(),\n",
+      "replace": "",
+      "within": "snapshot"
+    },
+    {
+      "name": "a core fact is not read",
+      "file": "scripts/surface_snapshot.py",
+      "find": "    \"audio_gated\",\n",
+      "replace": "",
+      "within": "CORE_FACTS"
+    },
+    {
+      "name": "only imported modules are scanned",
+      "file": "scripts/surface_snapshot.py",
+      "find": "    _import_every_module()\n",
+      "replace": "",
+      "within": "tool_tables"
+    },
+    {
+      "name": "enum type is dropped",
+      "file": "scripts/surface_snapshot.py",
+      "find": "        return f\"{type(value).__qualname__}.{value.name}={value.value}\"",
+      "replace": "        return value.value",
+      "within": "_plain"
+    },
+    {
+      "name": "non-string keys pass",
+      "file": "scripts/surface_snapshot.py",
+      "find": "        if not all(isinstance(k, str) for k in value):",
+      "replace": "        if False:",
+      "within": "_plain"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "why": "Task 12: the MVRScript rules that stand between an author's code and a VaM crash: no enum declaration (it crashed VaM's script compiler live, 2026-11-18), no auto-property, no .Keys/.Values, and the plugin-side sample is scanned.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_source_lint.py"
+  ],
+  "mutations": [
+    {
+      "name": "an enum declaration passes",
+      "file": "scripts/source_lint.py",
+      "find": "(CodeOnly(r\"(?<![@\\w])enum\\b\"), \"an enum crashes",
+      "replace": "(CodeOnly(r\"$^\"), \"an enum crashes",
+      "within": "MVRSCRIPT_BANNED"
+    },
+    {
+      "name": "an auto-property passes",
+      "file": "scripts/source_lint.py",
+      "find": "        CodeOnly(r\"\\{\\s*get\\s*;\\s*(?:(?:private|protected|internal)\\s+)?(?:set\\s*;\\s*)?\\}\"),",
+      "replace": "        CodeOnly(r\"$^\"),",
+      "within": "MVRSCRIPT_BANNED"
+    },
+    {
+      "name": ".Keys enumeration passes",
+      "file": "scripts/source_lint.py",
+      "find": "        re.compile(r\"\\.\\s*(?:Keys|Values)\\b\"),",
+      "replace": "        re.compile(r\"$^\"),",
+      "within": "MVRSCRIPT_BANNED"
+    },
+    {
+      "name": "the sample is not scanned",
+      "file": "scripts/source_lint.py",
+      "find": "        + scan_dir(SAMPLE, extra=MVRSCRIPT_BANNED)\n",
+      "replace": "",
+      "within": "main"
+    },
+    {
+      "name": "the code-only matcher keeps comments",
+      "file": "scripts/source_lint.py",
+      "find": "        code = _TRAILING_COMMENT.sub(\"\", _STRING_OR_CHAR.sub('\"\"', line))",
+      "replace": "        code = line",
+      "within": "search"
+    }
+  ]
+}

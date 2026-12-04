@@ -1,0 +1,28 @@
+{
+  "kind": "tool",
+  "name": "vam_process",
+  "probes": [
+    {
+      "arguments": {
+        "mode": "status"
+      },
+      "frames": [],
+      "label": "default",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {
+        "mode": "wait",
+        "timeout": 5
+      },
+      "frames": [
+        {
+          "arguments": {},
+          "op": "get_state"
+        }
+      ],
+      "label": "wait",
+      "outcome": "ok"
+    }
+  ]
+}

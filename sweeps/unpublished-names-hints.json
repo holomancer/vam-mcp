@@ -1,0 +1,123 @@
+{
+  "why": "Pre-release cleanup A, D1 and D3, and B (D-073): no refusal or hint an agent reads names a merged tool's MEMBER (or a wire op) it did not send, and every refusal starts with the name the agent called, at the one door that names it. The bridge's own messages name nothing. Run against the tests that read the text for names (the exact-text tests in unpublished-names.json would kill the same mutants first) and tests/test_error_labels.py.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_unpublished_names.py",
+    "tests/test_error_labels.py",
+    "-k",
+    "test_a_refused_name_is_not_answered or test_a_modes_own_refusal or test_error_labels"
+  ],
+  "mutations": [
+    {
+      "name": "HINT: a batch's wire-name hint names a member",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if prefixed in CORE_TOOLS and prefixed not in _merges.member_names():\n",
+      "replace": "        if prefixed in CORE_TOOLS:\n",
+      "within": "batch_read_rejection"
+    },
+    {
+      "name": "HINT: the refusal every route gives names the merged tool's members",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    return f\"no published tool named {name!r}; vam_list_tools lists them\"\n",
+      "replace": "    return f\"no published tool named {name!r}; vam_list_tools lists them\" + (\n        f\"; see {sorted(_merges.member_names())[0]}\" if \"_\" in name else \"\"\n    )\n",
+      "within": "unpublished_refusal"
+    },
+    {
+      "name": "HINT: a batch's refusal of a merged tool names its member",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "                rejection = batch_read_rejection(resolved.member, said=resolved.label)\n",
+      "replace": "                rejection = batch_read_rejection(resolved.member)\n",
+      "within": "dispatch_batch_read"
+    },
+    {
+      "name": "HINT: vam_list_tools points at a member's merged tool and mode",
+      "file": "src/vam_mcp/router.py",
+      "find": "                    raise HubToolError(unpublished_refusal(one))\n",
+      "replace": "                    raise HubToolError(\n                        f\"{unpublished_refusal(one)}; it is now {_merges.modes_of(one)}\"\n                    )\n",
+      "within": "_route_raw"
+    },
+    {
+      "name": "HINT: a direct refusal names a sibling member",
+      "file": "src/vam_mcp/router.py",
+      "find": "            raise HubToolError(unpublished_refusal(name), D011Category.NOT_FOUND.value)\n",
+      "replace": "            raise HubToolError(\n                unpublished_refusal(name) + \"; see vam_core_sample\", D011Category.NOT_FOUND.value\n            )\n",
+      "within": "_refuse_unpublished"
+    },
+    {
+      "name": "HINT: a batch's options list the members by name",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    return sorted(_merges.merged_label(name) or name for name in names)\n",
+      "replace": "    return sorted([*names, *_merges.member_names()])\n",
+      "within": "batchable_core_reads"
+    },
+    {
+      "name": "HINT: vam_invoke's argument refusal names the member",
+      "file": "src/vam_mcp/router.py",
+      "find": "                error = labelled(error, *called_as(target, arguments), resolved.member)\n",
+      "replace": "                pass\n",
+      "within": "_check_target_arguments"
+    },
+    {
+      "name": "LABEL: a bridge error is not named",
+      "file": "src/vam_mcp/errors.py",
+      "find": "    return f\"{said}: {text}\"\n",
+      "replace": "    return text\n",
+      "within": "labelled"
+    },
+    {
+      "name": "LABEL: a refusal that already names the tool is named twice",
+      "file": "src/vam_mcp/errors.py",
+      "find": "    if re.match(rf\"{re.escape(called)}(?!\\w)\", text):\n        return text\n",
+      "replace": "",
+      "within": "labelled"
+    },
+    {
+      "name": "LABEL: a hub refusal keeps the member it dispatched to",
+      "file": "src/vam_mcp/errors.py",
+      "find": "            return said + text[lead.end() :]\n",
+      "replace": "            return f\"{said}: {text}\"\n",
+      "within": "labelled"
+    },
+    {
+      "name": "LABEL: the door names nothing",
+      "file": "src/vam_mcp/router.py",
+      "find": "            labelled_exc = _labelled_error(exc, name)\n",
+      "replace": "            labelled_exc = exc\n",
+      "within": "_route_scanned_resolved"
+    },
+    {
+      "name": "LABEL: a merged call is named without its mode",
+      "file": "src/vam_mcp/router.py",
+      "find": "            return name, f\"{name} (mode {mode!r})\"\n",
+      "replace": "            return name, name\n",
+      "within": "called_as"
+    },
+    {
+      "name": "LABEL: a plugin tool reached by vam_invoke is named vam_invoke",
+      "file": "src/vam_mcp/router.py",
+      "find": "                    called_as(target, inner),\n",
+      "replace": "                    None,\n",
+      "within": "_route_raw"
+    },
+    {
+      "name": "LABEL: a batch op's refusal is not named",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if said is not None and not result.ok:\n",
+      "replace": "        if False:\n",
+      "within": "_named_outcomes"
+    },
+    {
+      "name": "BRIDGE: a bridge message leads with its op again",
+      "file": "bepinex/SamplingOps.cs",
+      "find": "                    \"'clock' must be 'real' or 'sim' (got '\" + clock + \"').\");\n",
+      "replace": "                    \"sample: 'clock' must be 'real' or 'sim' (got '\" + clock + \"').\");\n",
+      "within": "ParseSamplingArgs"
+    }
+  ]
+}

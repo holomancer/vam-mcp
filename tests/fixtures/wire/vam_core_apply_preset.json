@@ -1,0 +1,25 @@
+{
+  "kind": "tool",
+  "name": "vam_core_apply_preset",
+  "probes": [
+    {
+      "arguments": {
+        "atom": "Person",
+        "kind": "appearance",
+        "path": "Probe.Pack.1:/Custom/Atom/Person/Appearance/Preset_Probe.vap"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "kind": "appearance",
+            "path": "Probe.Pack.1:/Custom/Atom/Person/Appearance/Preset_Probe.vap"
+          },
+          "op": "apply_preset"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

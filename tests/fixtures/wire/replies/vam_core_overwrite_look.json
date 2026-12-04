@@ -1,0 +1,199 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {},
+          "op": "list_atoms",
+          "reply": {
+            "content": {
+              "items": [
+                {
+                  "hidden": "false",
+                  "id": "Button",
+                  "on": "true",
+                  "position": {
+                    "x": "0",
+                    "y": "0",
+                    "z": "0"
+                  },
+                  "type": "UIButton"
+                },
+                {
+                  "hidden": "false",
+                  "id": "Her",
+                  "on": "true",
+                  "position": {
+                    "x": "0",
+                    "y": "0",
+                    "z": "0"
+                  },
+                  "type": "Person"
+                },
+                {
+                  "hidden": "false",
+                  "id": "Man",
+                  "on": "true",
+                  "position": {
+                    "x": "0",
+                    "y": "0",
+                    "z": "0"
+                  },
+                  "type": "Person"
+                },
+                {
+                  "hidden": "false",
+                  "id": "Person",
+                  "on": "true",
+                  "position": {
+                    "x": "0",
+                    "y": "0",
+                    "z": "0"
+                  },
+                  "type": "Person"
+                }
+              ],
+              "total": "4"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.items",
+            "content.items[].hidden",
+            "content.items[].id",
+            "content.items[].on",
+            "content.items[].position",
+            "content.items[].position.x",
+            "content.items[].position.y",
+            "content.items[].position.z",
+            "content.items[].type",
+            "content.total",
+            "ok=true"
+          ]
+        },
+        {
+          "arguments": {},
+          "op": "list_atoms",
+          "reply": {
+            "content": {
+              "items": [
+                {
+                  "hidden": "false",
+                  "id": "Button",
+                  "on": "true",
+                  "position": {
+                    "x": "0",
+                    "y": "0",
+                    "z": "0"
+                  },
+                  "type": "UIButton"
+                },
+                {
+                  "hidden": "false",
+                  "id": "Her",
+                  "on": "true",
+                  "position": {
+                    "x": "0",
+                    "y": "0",
+                    "z": "0"
+                  },
+                  "type": "Person"
+                },
+                {
+                  "hidden": "false",
+                  "id": "Man",
+                  "on": "true",
+                  "position": {
+                    "x": "0",
+                    "y": "0",
+                    "z": "0"
+                  },
+                  "type": "Person"
+                },
+                {
+                  "hidden": "false",
+                  "id": "Person",
+                  "on": "true",
+                  "position": {
+                    "x": "0",
+                    "y": "0",
+                    "z": "0"
+                  },
+                  "type": "Person"
+                }
+              ],
+              "total": "4"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.items",
+            "content.items[].hidden",
+            "content.items[].id",
+            "content.items[].on",
+            "content.items[].position",
+            "content.items[].position.x",
+            "content.items[].position.y",
+            "content.items[].position.z",
+            "content.items[].type",
+            "content.total",
+            "ok=true"
+          ]
+        },
+        {
+          "arguments": {
+            "atom": "Person",
+            "name": "probe"
+          },
+          "op": "overwrite_look",
+          "reply": {
+            "content": {
+              "atom": "Person",
+              "blankFrame": "false",
+              "bytes": "256",
+              "format": "jpg",
+              "h": "512",
+              "monitorRigOffsetNormalized": "0",
+              "name": "probe",
+              "path": "Custom/Atom/Person/Appearance/Preset_probe.jpg",
+              "preset": "Custom/Atom/Person/Appearance/Preset_probe.vap",
+              "preview": "false",
+              "provenance": "written",
+              "provenanceResidual": "Provenance is a namespaced 'vam_mcp' key VaM ignores. RE-SAVING this preset from inside VaM DROPS it -- it survives only while this file is the one we wrote.",
+              "quality": "90",
+              "scale": "1",
+              "thumbnailPath": "Custom/Atom/Person/Appearance/Preset_probe.jpg",
+              "uiHidden": "true",
+              "w": "512"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.atom",
+            "content.blankFrame",
+            "content.bytes",
+            "content.format",
+            "content.h",
+            "content.monitorRigOffsetNormalized",
+            "content.name",
+            "content.path",
+            "content.preset",
+            "content.preview",
+            "content.provenance",
+            "content.provenanceResidual",
+            "content.quality",
+            "content.scale",
+            "content.thumbnailPath",
+            "content.uiHidden",
+            "content.w",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

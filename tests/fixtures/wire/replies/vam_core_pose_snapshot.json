@@ -1,0 +1,208 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person"
+          },
+          "op": "pose_snapshot",
+          "reply": {
+            "content": {
+              "atom": "Person",
+              "controllers": [
+                {
+                  "controller": "control",
+                  "hold": {
+                    "positionDamper": "0",
+                    "positionMaxForce": "0",
+                    "positionSpring": "0",
+                    "rotationDamper": "0",
+                    "rotationMaxForce": "0",
+                    "rotationSpring": "0"
+                  },
+                  "position": {
+                    "x": "0",
+                    "y": "0",
+                    "z": "0"
+                  },
+                  "positionState": "On",
+                  "rotation": {
+                    "x": "0",
+                    "y": "0",
+                    "z": "0"
+                  },
+                  "rotationState": "On"
+                },
+                {
+                  "controller": "hipControl",
+                  "hold": {
+                    "positionDamper": "0",
+                    "positionMaxForce": "0",
+                    "positionSpring": "0",
+                    "rotationDamper": "0",
+                    "rotationMaxForce": "0",
+                    "rotationSpring": "0"
+                  },
+                  "position": {
+                    "x": "0",
+                    "y": "1",
+                    "z": "0"
+                  },
+                  "positionState": "On",
+                  "rotation": {
+                    "x": "0",
+                    "y": "0",
+                    "z": "0"
+                  },
+                  "rotationState": "On"
+                },
+                {
+                  "controller": "headControl",
+                  "hold": {
+                    "positionDamper": "0",
+                    "positionMaxForce": "0",
+                    "positionSpring": "0",
+                    "rotationDamper": "0",
+                    "rotationMaxForce": "0",
+                    "rotationSpring": "0"
+                  },
+                  "position": {
+                    "x": "0",
+                    "y": "1.6",
+                    "z": "0"
+                  },
+                  "positionState": "On",
+                  "rotation": {
+                    "x": "0",
+                    "y": "0",
+                    "z": "0"
+                  },
+                  "rotationState": "On"
+                },
+                {
+                  "body": {
+                    "active": "true",
+                    "name": "lHand",
+                    "position": {
+                      "x": "0.4",
+                      "y": "1",
+                      "z": "0"
+                    },
+                    "rotation": {
+                      "x": "0",
+                      "y": "0",
+                      "z": "0"
+                    }
+                  },
+                  "controller": "lHandControl",
+                  "hold": {
+                    "positionDamper": "0",
+                    "positionMaxForce": "0",
+                    "positionSpring": "0",
+                    "rotationDamper": "0",
+                    "rotationMaxForce": "0",
+                    "rotationSpring": "0"
+                  },
+                  "position": {
+                    "x": "0.4",
+                    "y": "1",
+                    "z": "0"
+                  },
+                  "positionState": "On",
+                  "rotation": {
+                    "x": "0",
+                    "y": "0",
+                    "z": "0"
+                  },
+                  "rotationState": "On",
+                  "targetToBodyM": "0"
+                },
+                {
+                  "body": {
+                    "active": "true",
+                    "name": "rHand",
+                    "position": {
+                      "x": "-0.4",
+                      "y": "1",
+                      "z": "0"
+                    },
+                    "rotation": {
+                      "x": "0",
+                      "y": "0",
+                      "z": "0"
+                    }
+                  },
+                  "controller": "rHandControl",
+                  "hold": {
+                    "positionDamper": "0",
+                    "positionMaxForce": "0",
+                    "positionSpring": "0",
+                    "rotationDamper": "0",
+                    "rotationMaxForce": "0",
+                    "rotationSpring": "0"
+                  },
+                  "position": {
+                    "x": "-0.4",
+                    "y": "1",
+                    "z": "0"
+                  },
+                  "positionState": "On",
+                  "rotation": {
+                    "x": "0",
+                    "y": "0",
+                    "z": "0"
+                  },
+                  "rotationState": "On",
+                  "targetToBodyM": "0"
+                }
+              ],
+              "count": "5",
+              "physicsFrozen": "false"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.atom",
+            "content.controllers",
+            "content.controllers[].body",
+            "content.controllers[].body.active",
+            "content.controllers[].body.name",
+            "content.controllers[].body.position",
+            "content.controllers[].body.position.x",
+            "content.controllers[].body.position.y",
+            "content.controllers[].body.position.z",
+            "content.controllers[].body.rotation",
+            "content.controllers[].body.rotation.x",
+            "content.controllers[].body.rotation.y",
+            "content.controllers[].body.rotation.z",
+            "content.controllers[].controller",
+            "content.controllers[].hold",
+            "content.controllers[].hold.positionDamper",
+            "content.controllers[].hold.positionMaxForce",
+            "content.controllers[].hold.positionSpring",
+            "content.controllers[].hold.rotationDamper",
+            "content.controllers[].hold.rotationMaxForce",
+            "content.controllers[].hold.rotationSpring",
+            "content.controllers[].position",
+            "content.controllers[].position.x",
+            "content.controllers[].position.y",
+            "content.controllers[].position.z",
+            "content.controllers[].positionState",
+            "content.controllers[].rotation",
+            "content.controllers[].rotation.x",
+            "content.controllers[].rotation.y",
+            "content.controllers[].rotation.z",
+            "content.controllers[].rotationState",
+            "content.controllers[].targetToBodyM",
+            "content.count",
+            "content.physicsFrozen",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

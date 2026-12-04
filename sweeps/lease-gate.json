@@ -1,0 +1,141 @@
+{
+  "why": "P6-09 / D-032 (2026-10-08): the hub's half of the VaM lease -- WHICH calls need it, on whose behalf, and when it is let go. Each mutation is a way sessions could trample each other while every test stayed green: a write that skips the lease, a read that blocks, a motion STOP gated behind another session's batch (freeze is a write and takes the lease: D-051), an invoke laundering a write past it, a lease that outlives the session that took it or dies with one of two proxies sharing it, an agent claiming the human lease, a wait with no ceiling. Includes the daemon and proxy tests, because binding a session's identity happens on the wire.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "tests/test_lease_gate.py",
+    "tests/test_shared_hub.py",
+    "tests/test_motion_lease.py"
+  ],
+  "mutations": [
+    {
+      "name": "a mutating call skips the lease",
+      "file": "src/vam_mcp/router.py",
+      "find": "                    taken = await self._require_lease(\n                        self.lease, principal, session, one_shot=one_shot\n                    )",
+      "replace": "                    taken = False",
+      "within": "_route_raw"
+    },
+    {
+      "name": "every call needs the lease, reads included",
+      "file": "src/vam_mcp/router.py",
+      "find": "            return known[name] is not PermissionClass.READ\n",
+      "replace": "            return True\n",
+      "within": "_needs_lease"
+    },
+    {
+      "name": "an UNKNOWN tool is treated as a read",
+      "file": "src/vam_mcp/router.py",
+      "find": "        return spec is None or spec.declared is not PermissionClass.READ\n",
+      "replace": "        return spec is not None and spec.declared is not PermissionClass.READ\n",
+      "within": "_needs_lease"
+    },
+    {
+      "name": "vam_invoke ignores its target's class",
+      "file": "src/vam_mcp/router.py",
+      "find": "                return self._needs_lease(target, inner if isinstance(inner, Mapping) else {})",
+      "replace": "                return True",
+      "within": "_needs_lease"
+    },
+    {
+      "name": "the holder's reads do not refresh its heartbeat",
+      "file": "src/vam_mcp/router.py",
+      "find": "                await asyncio.to_thread(self.lease.touch, principal)",
+      "replace": "                pass",
+      "within": "_route_raw"
+    },
+    {
+      "name": "vam_health does not report the lease",
+      "file": "src/vam_mcp/router.py",
+      "find": "                out[\"lease\"] = await asyncio.to_thread(self.lease.status, principal)",
+      "replace": "                pass",
+      "within": "_route_raw"
+    },
+    {
+      "name": "a waiting acquire never waits",
+      "file": "src/vam_mcp/router.py",
+      "find": "                if result.get(\"granted\") or time.monotonic() >= deadline:\n",
+      "replace": "                if True:\n",
+      "within": "_lease_tool"
+    },
+    {
+      "name": "a waiting acquire has no ceiling",
+      "file": "src/vam_mcp/router.py",
+      "find": "        deadline = time.monotonic() + min(float(wait), LEASE_MAX_WAIT_S)",
+      "replace": "        deadline = time.monotonic() + float(wait)",
+      "within": "_lease_tool"
+    },
+    {
+      "name": "one proxy leaving releases a session another proxy still carries",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "            carried = self._carried(session)",
+      "replace": "            carried = False",
+      "within": "unbind"
+    },
+    {
+      "name": "a session's last proxy leaving never releases its lease",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "            released = release(\n                self.path,\n                session,\n",
+      "replace": "            released = False and release(\n                self.path,\n                session,\n",
+      "within": "unbind"
+    },
+    {
+      "name": "an unknown vam_lease action (e.g. 'human') is silently accepted",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "        raise ValueError(\n            f\"vam_lease: unknown mode {mode!r}",
+      "replace": "        return {}\n        raise ValueError(\n            f\"vam_lease: unknown mode {mode!r}",
+      "within": "tool"
+    },
+    {
+      "name": "VAM_MCP_LEASE_FILE is ignored",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "        return LeaseGate(Path(explicit))",
+      "replace": "        pass",
+      "within": "lease_gate_for"
+    },
+    {
+      "name": "the lease is not placed beside the write scope's install",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "        return LeaseGate(lease_path(scope.vam_root))",
+      "replace": "        pass",
+      "within": "lease_gate_for"
+    },
+    {
+      "name": "the daemon does not bind the session from the hello",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "            gate.bind(principal, bound)",
+      "replace": "            pass",
+      "within": "on_client"
+    },
+    {
+      "name": "the daemon never unbinds a departing proxy",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "                gate.unbind(principal)  # releases the session's lease if this was its last proxy",
+      "replace": "                pass",
+      "within": "on_client"
+    },
+    {
+      "name": "the proxy does not send its session identity",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "    hello[\"session\"], hello[\"session_pid\"] = identity\n",
+      "replace": "    pass\n",
+      "within": "attach_hello"
+    },
+    {
+      "name": "status names a stand-in identity for a principal with no binding",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "            view[\"you\"] = self.identity_of(principal)  # None: no binding (it left, D5)\n",
+      "replace": "            view[\"you\"] = self.identity_of(principal) or f\"hub:{principal}\"\n",
+      "within": "status"
+    },
+    {
+      "name": "vam_invoke drops its target's arguments (a per-action read is classed as a write)",
+      "file": "src/vam_mcp/router.py",
+      "find": "                return self._needs_lease(target, inner if isinstance(inner, Mapping) else {})\n",
+      "replace": "                return self._needs_lease(target, {})\n",
+      "within": "_needs_lease"
+    }
+  ]
+}

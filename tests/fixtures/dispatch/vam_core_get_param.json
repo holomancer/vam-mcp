@@ -1,0 +1,531 @@
+{
+ "cases": {
+  "bad:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_get_param",
+      {
+       "atom": 12345,
+       "param": "level",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_get_param",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_get_param: atom: 12345 is not of type 'string'",
+     "tool": "vam_core_get_param",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_get_param: atom: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:scope=atom": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_get_param",
+      {
+       "atom": "Person",
+       "param": "level",
+       "scope": "atom",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_get_param",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "param": "level",
+      "scope": "atom",
+      "storable": "Probe"
+     },
+     "op": "get_param"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_get_param"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "enum:scope=scene": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_get_param",
+      {
+       "param": "level",
+       "scope": "scene",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_get_param",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "param": "level",
+      "scope": "scene",
+      "storable": "Probe"
+     },
+     "op": "get_param"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_get_param"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "enum:scope=session": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_get_param",
+      {
+       "param": "level",
+       "scope": "session",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_get_param",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "param": "level",
+      "scope": "session",
+      "storable": "Probe"
+     },
+     "op": "get_param"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_get_param"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "invalid:atom-and-scope": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_get_param",
+      {
+       "atom": "Person",
+       "param": "level",
+       "scope": "session",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": null,
+     "details": null,
+     "message": "vam_core_get_param: 'atom' ('Person') and scope='session' were both given. scope='session' selects the host atom itself, so naming an atom uid at the same time is ambiguous -- omit 'atom' when using scope='session'.",
+     "tool": "vam_core_get_param",
+     "type": "CoreToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "CoreToolError: vam_core_get_param: 'atom' ('Person') and scope='session' were both given. scope='session' selects the host atom itself, so naming an atom uid at",
+   "results": [],
+   "timeouts": []
+  },
+  "invalid:empty-atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_get_param",
+      {
+       "atom": "",
+       "param": "level",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": null,
+     "details": null,
+     "message": "vam_core_get_param: 'atom' is required when scope is 'atom' (the default) -- pass an atom uid, or scope='session'/'scene' to target a plugin's own host instead.",
+     "tool": "vam_core_get_param",
+     "type": "CoreToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "CoreToolError: vam_core_get_param: 'atom' is required when scope is 'atom' (the default) -- pass an atom uid, or scope='session'/'scene' to target a plugin's ow",
+   "results": [],
+   "timeouts": []
+  },
+  "invalid:empty-storable": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_get_param",
+      {
+       "atom": "Person",
+       "param": "level",
+       "storable": ""
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": null,
+     "details": null,
+     "message": "vam_core_get_param: 'storable' must be a non-empty string",
+     "tool": "vam_core_get_param",
+     "type": "CoreToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "CoreToolError: vam_core_get_param: 'storable' must be a non-empty string",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_get_param",
+      {
+       "atom": "Person",
+       "param": "level",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_get_param",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "param": "level",
+      "storable": "Probe"
+     },
+     "op": "get_param"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": "0.5",
+     "tool": "vam_core_get_param"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "missing:param": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_get_param",
+      {
+       "atom": "Person",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_get_param",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_get_param: (arguments): 'param' is a required property",
+     "tool": "vam_core_get_param",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_get_param: (arguments): 'param' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:storable": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_get_param",
+      {
+       "atom": "Person",
+       "param": "level"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_get_param",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_get_param: (arguments): 'storable' is a required property",
+     "tool": "vam_core_get_param",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_get_param: (arguments): 'storable' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_get_param",
+      {
+       "atom": "Person",
+       "param": "level",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_get_param",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "param": "level",
+      "storable": "Probe"
+     },
+     "op": "get_param"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": "0.5",
+     "tool": "vam_core_get_param"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_get_param",
+      {
+       "atom": "Person",
+       "param": "level",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_get_param",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_get_param: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_get_param",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "param": "level",
+      "storable": "Probe"
+     },
+     "op": "get_param"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_get_param: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    5.0
+   ]
+  }
+ },
+ "tool": "vam_core_get_param"
+}

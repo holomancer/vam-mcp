@@ -1,0 +1,25 @@
+{
+  "kind": "tool",
+  "name": "vam_core_ui_click",
+  "probes": [
+    {
+      "arguments": {
+        "label": "Probe Button",
+        "ref": "ui_8"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "blockAudioOutput": true,
+            "label": "Probe Button",
+            "mode": "click",
+            "ref": "ui_8"
+          },
+          "op": "ui"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

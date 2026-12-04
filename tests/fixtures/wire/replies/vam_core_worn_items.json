@@ -1,0 +1,63 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "kind": "both"
+          },
+          "op": "worn_items",
+          "reply": {
+            "content": {
+              "atom": "Person",
+              "character": {
+                "gender": "none",
+                "name": "",
+                "note": "no character is selected on this Person yet"
+              },
+              "count": "1",
+              "items": [
+                {
+                  "displayName": "ProbeHair",
+                  "kind": "hair",
+                  "materialStorables": [
+                    "Probe:ProbeHairMaterial"
+                  ],
+                  "objectActive": "true",
+                  "package": "Probe.Pack.1",
+                  "uid": "Probe:ProbeHair",
+                  "wornSignal": "catalog"
+                }
+              ],
+              "kind": "both",
+              "recolourWith": "vam_core_set_param on a materialStorables entry, param 'Diffuse Color', value '#RRGGBB'. The same storable also carries 'Specular Color', 'Subsurface Color' and float knobs (Gloss, Alpha Adjust) -- diffuse alone can look flat next to the original. A texture swap is set_param on a url param of the same storable."
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.atom",
+            "content.character",
+            "content.character.gender",
+            "content.character.name",
+            "content.character.note",
+            "content.count",
+            "content.items",
+            "content.items[].displayName",
+            "content.items[].kind",
+            "content.items[].materialStorables",
+            "content.items[].objectActive",
+            "content.items[].package",
+            "content.items[].uid",
+            "content.items[].wornSignal",
+            "content.kind",
+            "content.recolourWith",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

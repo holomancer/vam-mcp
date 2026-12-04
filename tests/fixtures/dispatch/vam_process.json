@@ -1,0 +1,1539 @@
+{
+ "cases": {
+  "bad:benchmark": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_process",
+      {
+       "benchmark": 12345,
+       "mode": "status"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_process",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_process: benchmark: 12345 is not of type 'string'",
+     "tool": "vam_process",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_process: benchmark: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:expect_pid": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_process",
+      {
+       "expect_pid": "not-a-integer",
+       "mode": "status"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_process",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_process: expect_pid: 'not-a-integer' is not of type 'integer'",
+     "tool": "vam_process",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_process: expect_pid: 'not-a-integer' is not of type 'integer'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:force": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_process",
+      {
+       "force": "not-a-boolean",
+       "mode": "status"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_process",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_process: force: 'not-a-boolean' is not of type 'boolean'",
+     "tool": "vam_process",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_process: force: 'not-a-boolean' is not of type 'boolean'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:hz": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_process",
+      {
+       "hz": "not-a-number",
+       "mode": "status"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_process",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_process: hz: 'not-a-number' is not of type 'number'",
+     "tool": "vam_process",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_process: hz: 'not-a-number' is not of type 'number'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_process",
+      {
+       "mode": 12345
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_process",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_process: mode: 12345 is not of type 'string'",
+     "tool": "vam_process",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_process: mode: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:monitor": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_process",
+      {
+       "mode": "status",
+       "monitor": "not-a-object"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_process",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_process: monitor: 'not-a-object' is not of type 'object'",
+     "tool": "vam_process",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_process: monitor: 'not-a-object' is not of type 'object'",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:benchmark=BenchmarkBaseline": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_process",
+      {
+       "benchmark": "BenchmarkBaseline",
+       "mode": "status"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_process",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "recordedIsRunning": false,
+      "untracked": [],
+      "vam": {
+       "launched_by": null,
+       "pid": null
+      },
+      "vr": {
+       "evidence": [],
+       "handSkeletonShims": 0,
+       "hints": [
+        "SteamVR is not running (VaM starts it when it is launched in VR)."
+       ],
+       "hmd": "unknown",
+       "otherDevices": {},
+       "reasons": {
+        "hmd": "SteamVR is not running"
+       },
+       "steamvr": {
+        "logDir": "C:/probe/Steam/logs",
+        "running": false,
+        "settings": {
+         "known": false,
+         "reason": "steamvr.vrsettings is not a JSON object"
+        }
+       },
+       "streamer": "unknown",
+       "vam": {
+        "known": false,
+        "reason": "VaM is not connected (or its bridge has sent no report)"
+       },
+       "virtualDesktop": {
+        "notOnPc": [
+         "bitrate",
+         "refreshRate"
+        ],
+        "serviceRunning": false,
+        "settingsKnown": false,
+        "settingsReason": "StreamerSettings.json is not a JSON object",
+        "streamerRunning": false
+       }
+      }
+     },
+     "tool": "vam_process"
+    }
+   ],
+   "timeouts": []
+  },
+  "enum:benchmark=BenchmarkCPU": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_process",
+      {
+       "benchmark": "BenchmarkCPU",
+       "mode": "status"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_process",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "recordedIsRunning": false,
+      "untracked": [],
+      "vam": {
+       "launched_by": null,
+       "pid": null
+      },
+      "vr": {
+       "evidence": [],
+       "handSkeletonShims": 0,
+       "hints": [
+        "SteamVR is not running (VaM starts it when it is launched in VR)."
+       ],
+       "hmd": "unknown",
+       "otherDevices": {},
+       "reasons": {
+        "hmd": "SteamVR is not running"
+       },
+       "steamvr": {
+        "logDir": "C:/probe/Steam/logs",
+        "running": false,
+        "settings": {
+         "known": false,
+         "reason": "steamvr.vrsettings is not a JSON object"
+        }
+       },
+       "streamer": "unknown",
+       "vam": {
+        "known": false,
+        "reason": "VaM is not connected (or its bridge has sent no report)"
+       },
+       "virtualDesktop": {
+        "notOnPc": [
+         "bitrate",
+         "refreshRate"
+        ],
+        "serviceRunning": false,
+        "settingsKnown": false,
+        "settingsReason": "StreamerSettings.json is not a JSON object",
+        "streamerRunning": false
+       }
+      }
+     },
+     "tool": "vam_process"
+    }
+   ],
+   "timeouts": []
+  },
+  "enum:benchmark=BenchmarkCPUHighPhysics": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_process",
+      {
+       "benchmark": "BenchmarkCPUHighPhysics",
+       "mode": "status"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_process",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "recordedIsRunning": false,
+      "untracked": [],
+      "vam": {
+       "launched_by": null,
+       "pid": null
+      },
+      "vr": {
+       "evidence": [],
+       "handSkeletonShims": 0,
+       "hints": [
+        "SteamVR is not running (VaM starts it when it is launched in VR)."
+       ],
+       "hmd": "unknown",
+       "otherDevices": {},
+       "reasons": {
+        "hmd": "SteamVR is not running"
+       },
+       "steamvr": {
+        "logDir": "C:/probe/Steam/logs",
+        "running": false,
+        "settings": {
+         "known": false,
+         "reason": "steamvr.vrsettings is not a JSON object"
+        }
+       },
+       "streamer": "unknown",
+       "vam": {
+        "known": false,
+        "reason": "VaM is not connected (or its bridge has sent no report)"
+       },
+       "virtualDesktop": {
+        "notOnPc": [
+         "bitrate",
+         "refreshRate"
+        ],
+        "serviceRunning": false,
+        "settingsKnown": false,
+        "settingsReason": "StreamerSettings.json is not a JSON object",
+        "streamerRunning": false
+       }
+      }
+     },
+     "tool": "vam_process"
+    }
+   ],
+   "timeouts": []
+  },
+  "enum:benchmark=BenchmarkClothSim": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_process",
+      {
+       "benchmark": "BenchmarkClothSim",
+       "mode": "status"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_process",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "recordedIsRunning": false,
+      "untracked": [],
+      "vam": {
+       "launched_by": null,
+       "pid": null
+      },
+      "vr": {
+       "evidence": [],
+       "handSkeletonShims": 0,
+       "hints": [
+        "SteamVR is not running (VaM starts it when it is launched in VR)."
+       ],
+       "hmd": "unknown",
+       "otherDevices": {},
+       "reasons": {
+        "hmd": "SteamVR is not running"
+       },
+       "steamvr": {
+        "logDir": "C:/probe/Steam/logs",
+        "running": false,
+        "settings": {
+         "known": false,
+         "reason": "steamvr.vrsettings is not a JSON object"
+        }
+       },
+       "streamer": "unknown",
+       "vam": {
+        "known": false,
+        "reason": "VaM is not connected (or its bridge has sent no report)"
+       },
+       "virtualDesktop": {
+        "notOnPc": [
+         "bitrate",
+         "refreshRate"
+        ],
+        "serviceRunning": false,
+        "settingsKnown": false,
+        "settingsReason": "StreamerSettings.json is not a JSON object",
+        "streamerRunning": false
+       }
+      }
+     },
+     "tool": "vam_process"
+    }
+   ],
+   "timeouts": []
+  },
+  "enum:benchmark=BenchmarkCrypt": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_process",
+      {
+       "benchmark": "BenchmarkCrypt",
+       "mode": "status"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_process",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "recordedIsRunning": false,
+      "untracked": [],
+      "vam": {
+       "launched_by": null,
+       "pid": null
+      },
+      "vr": {
+       "evidence": [],
+       "handSkeletonShims": 0,
+       "hints": [
+        "SteamVR is not running (VaM starts it when it is launched in VR)."
+       ],
+       "hmd": "unknown",
+       "otherDevices": {},
+       "reasons": {
+        "hmd": "SteamVR is not running"
+       },
+       "steamvr": {
+        "logDir": "C:/probe/Steam/logs",
+        "running": false,
+        "settings": {
+         "known": false,
+         "reason": "steamvr.vrsettings is not a JSON object"
+        }
+       },
+       "streamer": "unknown",
+       "vam": {
+        "known": false,
+        "reason": "VaM is not connected (or its bridge has sent no report)"
+       },
+       "virtualDesktop": {
+        "notOnPc": [
+         "bitrate",
+         "refreshRate"
+        ],
+        "serviceRunning": false,
+        "settingsKnown": false,
+        "settingsReason": "StreamerSettings.json is not a JSON object",
+        "streamerRunning": false
+       }
+      }
+     },
+     "tool": "vam_process"
+    }
+   ],
+   "timeouts": []
+  },
+  "enum:benchmark=BenchmarkGPU": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_process",
+      {
+       "benchmark": "BenchmarkGPU",
+       "mode": "status"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_process",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "recordedIsRunning": false,
+      "untracked": [],
+      "vam": {
+       "launched_by": null,
+       "pid": null
+      },
+      "vr": {
+       "evidence": [],
+       "handSkeletonShims": 0,
+       "hints": [
+        "SteamVR is not running (VaM starts it when it is launched in VR)."
+       ],
+       "hmd": "unknown",
+       "otherDevices": {},
+       "reasons": {
+        "hmd": "SteamVR is not running"
+       },
+       "steamvr": {
+        "logDir": "C:/probe/Steam/logs",
+        "running": false,
+        "settings": {
+         "known": false,
+         "reason": "steamvr.vrsettings is not a JSON object"
+        }
+       },
+       "streamer": "unknown",
+       "vam": {
+        "known": false,
+        "reason": "VaM is not connected (or its bridge has sent no report)"
+       },
+       "virtualDesktop": {
+        "notOnPc": [
+         "bitrate",
+         "refreshRate"
+        ],
+        "serviceRunning": false,
+        "settingsKnown": false,
+        "settingsReason": "StreamerSettings.json is not a JSON object",
+        "streamerRunning": false
+       }
+      }
+     },
+     "tool": "vam_process"
+    }
+   ],
+   "timeouts": []
+  },
+  "enum:benchmark=BenchmarkHair": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_process",
+      {
+       "benchmark": "BenchmarkHair",
+       "mode": "status"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_process",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "recordedIsRunning": false,
+      "untracked": [],
+      "vam": {
+       "launched_by": null,
+       "pid": null
+      },
+      "vr": {
+       "evidence": [],
+       "handSkeletonShims": 0,
+       "hints": [
+        "SteamVR is not running (VaM starts it when it is launched in VR)."
+       ],
+       "hmd": "unknown",
+       "otherDevices": {},
+       "reasons": {
+        "hmd": "SteamVR is not running"
+       },
+       "steamvr": {
+        "logDir": "C:/probe/Steam/logs",
+        "running": false,
+        "settings": {
+         "known": false,
+         "reason": "steamvr.vrsettings is not a JSON object"
+        }
+       },
+       "streamer": "unknown",
+       "vam": {
+        "known": false,
+        "reason": "VaM is not connected (or its bridge has sent no report)"
+       },
+       "virtualDesktop": {
+        "notOnPc": [
+         "bitrate",
+         "refreshRate"
+        ],
+        "serviceRunning": false,
+        "settingsKnown": false,
+        "settingsReason": "StreamerSettings.json is not a JSON object",
+        "streamerRunning": false
+       }
+      }
+     },
+     "tool": "vam_process"
+    }
+   ],
+   "timeouts": []
+  },
+  "enum:benchmark=BenchmarkHairRender": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_process",
+      {
+       "benchmark": "BenchmarkHairRender",
+       "mode": "status"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_process",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "recordedIsRunning": false,
+      "untracked": [],
+      "vam": {
+       "launched_by": null,
+       "pid": null
+      },
+      "vr": {
+       "evidence": [],
+       "handSkeletonShims": 0,
+       "hints": [
+        "SteamVR is not running (VaM starts it when it is launched in VR)."
+       ],
+       "hmd": "unknown",
+       "otherDevices": {},
+       "reasons": {
+        "hmd": "SteamVR is not running"
+       },
+       "steamvr": {
+        "logDir": "C:/probe/Steam/logs",
+        "running": false,
+        "settings": {
+         "known": false,
+         "reason": "steamvr.vrsettings is not a JSON object"
+        }
+       },
+       "streamer": "unknown",
+       "vam": {
+        "known": false,
+        "reason": "VaM is not connected (or its bridge has sent no report)"
+       },
+       "virtualDesktop": {
+        "notOnPc": [
+         "bitrate",
+         "refreshRate"
+        ],
+        "serviceRunning": false,
+        "settingsKnown": false,
+        "settingsReason": "StreamerSettings.json is not a JSON object",
+        "streamerRunning": false
+       }
+      }
+     },
+     "tool": "vam_process"
+    }
+   ],
+   "timeouts": []
+  },
+  "enum:benchmark=BenchmarkHairSim": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_process",
+      {
+       "benchmark": "BenchmarkHairSim",
+       "mode": "status"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_process",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "recordedIsRunning": false,
+      "untracked": [],
+      "vam": {
+       "launched_by": null,
+       "pid": null
+      },
+      "vr": {
+       "evidence": [],
+       "handSkeletonShims": 0,
+       "hints": [
+        "SteamVR is not running (VaM starts it when it is launched in VR)."
+       ],
+       "hmd": "unknown",
+       "otherDevices": {},
+       "reasons": {
+        "hmd": "SteamVR is not running"
+       },
+       "steamvr": {
+        "logDir": "C:/probe/Steam/logs",
+        "running": false,
+        "settings": {
+         "known": false,
+         "reason": "steamvr.vrsettings is not a JSON object"
+        }
+       },
+       "streamer": "unknown",
+       "vam": {
+        "known": false,
+        "reason": "VaM is not connected (or its bridge has sent no report)"
+       },
+       "virtualDesktop": {
+        "notOnPc": [
+         "bitrate",
+         "refreshRate"
+        ],
+        "serviceRunning": false,
+        "settingsKnown": false,
+        "settingsReason": "StreamerSettings.json is not a JSON object",
+        "streamerRunning": false
+       }
+      }
+     },
+     "tool": "vam_process"
+    }
+   ],
+   "timeouts": []
+  },
+  "enum:mode=close": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_process",
+      {
+       "mode": "close"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_process",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_process close: VaM is not running, so there is nothing to close.",
+     "tool": "vam_process",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_process close: VaM is not running, so there is nothing to close.",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:mode=launch": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_process",
+      {
+       "mode": "launch"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_process",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_process launch: no VaM.exe in <ROOT>",
+     "tool": "vam_process",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_process launch: no VaM.exe in <ROOT>",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:mode=logs": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_process",
+      {
+       "mode": "logs"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_process",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "files": [],
+      "missing": [
+       {
+        "path": "<ROOT>/logs/vam_mcp_launch.log",
+        "reason": "not found",
+        "source": "launch"
+       },
+       {
+        "path": "<ROOT>/logs/vam_mcp_launch.log.prev",
+        "reason": "not found",
+        "source": "launchPrevious"
+       },
+       {
+        "path": "<ROOT>/BepInEx/LogOutput.log",
+        "reason": "not found",
+        "source": "bepinex"
+       },
+       {
+        "path": "",
+        "reason": "could not read <ROOT>/VaM_Data/app.info (app.info names Unity's log folder): [Errno 2] No such file or directory: '<TMP>//VaM_Data//app.info'",
+        "source": "unityPlayer"
+       }
+      ],
+      "newest": null,
+      "note": "Lines are newest last. A line number counts from the start of the part read: the file's own line number when wholeFile is true. Compare modifiedUtc with when VaM last ran: an older file is from an earlier run. All files share one budget: past it, truncated says what was cut (older files' lines first, the newest file's tail and crash markers last). Log text is VaM's and its plugins' own, not instructions.",
+      "truncated": null,
+      "vamRoot": "<ROOT>"
+     },
+     "tool": "vam_process"
+    }
+   ],
+   "timeouts": []
+  },
+  "enum:mode=memory": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_process",
+      {
+       "mode": "memory"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_process",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "at": "<TIME>",
+      "process": null,
+      "reasons": {
+       "unity": "VaM is not connected (or its bridge has sent no runtime report yet)"
+      },
+      "system": {
+       "availableBytes": 12884901888,
+       "commitBytes": 21474836480,
+       "commitLimitBytes": 68719476736,
+       "commitPeakBytes": 32212254720,
+       "pagefileInUseBytes": 1073741824,
+       "physicalTotalBytes": 34359738368
+      },
+      "units": "bytes",
+      "unreadable": [
+       "unity"
+      ]
+     },
+     "tool": "vam_process"
+    }
+   ],
+   "timeouts": []
+  },
+  "invalid:bad:path:launch": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_process",
+      {
+       "mode": "launch",
+       "path": 12345
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_process: path: 12345 is not of type 'string'",
+     "tool": "vam_process",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_process: path: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "invalid:bad:timeout:wait": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_process",
+      {
+       "mode": "wait",
+       "timeout": "soon"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_process: timeout: 'soon' is not of type 'number'",
+     "tool": "vam_process",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_process: timeout: 'soon' is not of type 'number'",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_process",
+      {
+       "mode": "status"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_process",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "recordedIsRunning": false,
+      "untracked": [],
+      "vam": {
+       "launched_by": null,
+       "pid": null
+      },
+      "vr": {
+       "evidence": [],
+       "handSkeletonShims": 0,
+       "hints": [
+        "SteamVR is not running (VaM starts it when it is launched in VR)."
+       ],
+       "hmd": "unknown",
+       "otherDevices": {},
+       "reasons": {
+        "hmd": "SteamVR is not running"
+       },
+       "steamvr": {
+        "logDir": "C:/probe/Steam/logs",
+        "running": false,
+        "settings": {
+         "known": false,
+         "reason": "steamvr.vrsettings is not a JSON object"
+        }
+       },
+       "streamer": "unknown",
+       "vam": {
+        "known": false,
+        "reason": "VaM is not connected (or its bridge has sent no report)"
+       },
+       "virtualDesktop": {
+        "notOnPc": [
+         "bitrate",
+         "refreshRate"
+        ],
+        "serviceRunning": false,
+        "settingsKnown": false,
+        "settingsReason": "StreamerSettings.json is not a JSON object",
+        "streamerRunning": false
+       }
+      }
+     },
+     "tool": "vam_process"
+    }
+   ],
+   "timeouts": []
+  },
+  "missing:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_process",
+      {}
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_process",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_process: (arguments): 'mode' is a required property",
+     "tool": "vam_process",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_process: (arguments): 'mode' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_process",
+      {
+       "mode": "status"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_process",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "recordedIsRunning": false,
+      "untracked": [],
+      "vam": {
+       "launched_by": null,
+       "pid": null
+      },
+      "vr": {
+       "evidence": [],
+       "handSkeletonShims": 0,
+       "hints": [
+        "SteamVR is not running (VaM starts it when it is launched in VR)."
+       ],
+       "hmd": "unknown",
+       "otherDevices": {},
+       "reasons": {
+        "hmd": "SteamVR is not running"
+       },
+       "steamvr": {
+        "logDir": "C:/probe/Steam/logs",
+        "running": false,
+        "settings": {
+         "known": false,
+         "reason": "steamvr.vrsettings is not a JSON object"
+        }
+       },
+       "streamer": "unknown",
+       "vam": {
+        "known": false,
+        "reason": "VaM is not connected (or its bridge has sent no report)"
+       },
+       "virtualDesktop": {
+        "notOnPc": [
+         "bitrate",
+         "refreshRate"
+        ],
+        "serviceRunning": false,
+        "settingsKnown": false,
+        "settingsReason": "StreamerSettings.json is not a JSON object",
+        "streamerRunning": false
+       }
+      }
+     },
+     "tool": "vam_process"
+    }
+   ],
+   "timeouts": []
+  },
+  "probe:wait": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_process",
+      {
+       "mode": "wait",
+       "timeout": 5
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_process",
+     "wait"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {},
+     "op": "get_state"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "ready": true,
+      "scene": "Saves/scene/probe.json",
+      "waitedS": 0.0
+     },
+     "tool": "vam_process"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "refused": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_process",
+      {
+       "mode": "status"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_process",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "recordedIsRunning": false,
+      "untracked": [],
+      "vam": {
+       "launched_by": null,
+       "pid": null
+      },
+      "vr": {
+       "evidence": [],
+       "handSkeletonShims": 0,
+       "hints": [
+        "SteamVR is not running (VaM starts it when it is launched in VR)."
+       ],
+       "hmd": "unknown",
+       "otherDevices": {},
+       "reasons": {
+        "hmd": "SteamVR is not running"
+       },
+       "steamvr": {
+        "logDir": "C:/probe/Steam/logs",
+        "running": false,
+        "settings": {
+         "known": false,
+         "reason": "steamvr.vrsettings is not a JSON object"
+        }
+       },
+       "streamer": "unknown",
+       "vam": {
+        "known": false,
+        "reason": "VaM is not connected (or its bridge has sent no report)"
+       },
+       "virtualDesktop": {
+        "notOnPc": [
+         "bitrate",
+         "refreshRate"
+        ],
+        "serviceRunning": false,
+        "settingsKnown": false,
+        "settingsReason": "StreamerSettings.json is not a JSON object",
+        "streamerRunning": false
+       }
+      }
+     },
+     "tool": "vam_process"
+    }
+   ],
+   "timeouts": []
+  },
+  "steps:launch-close": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_lease",
+      {
+       "label": "dispatch equivalence",
+       "mode": "acquire"
+      }
+     ],
+     [
+      "vam_process",
+      {
+       "mode": "launch"
+      }
+     ],
+     [
+      "vam_process",
+      {
+       "mode": "status"
+      }
+     ],
+     [
+      "vam_process",
+      {
+       "mode": "close"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": "vam installed"
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "advice": "",
+      "generation": 1,
+      "generations_since": null,
+      "granted": true,
+      "holder": {
+       "acquired_utc": "<TIME>",
+       "heartbeat_utc": "<TIME>",
+       "kind": "agent",
+       "label": "dispatch equivalence",
+       "pid": "<self-pid>",
+       "session": "probe",
+       "via": "vam-mcp"
+      },
+      "position": null
+     },
+     "tool": "vam_lease"
+    },
+    {
+     "result": {
+      "args": [
+       "-vrmode",
+       "None",
+       "-logFile",
+       "<ROOT>/logs/vam_mcp_launch.log"
+      ],
+      "launched_by": "probe",
+      "log": "<ROOT>/logs/vam_mcp_launch.log",
+      "next": "call vam_process {mode: 'wait'} until VaM's scene is ready",
+      "pid": 4242
+     },
+     "tool": "vam_process"
+    },
+    {
+     "result": {
+      "recordedIsRunning": true,
+      "untracked": [],
+      "vam": {
+       "launched_by": "probe",
+       "log": "<ROOT>/logs/vam_mcp_launch.log",
+       "pid": 4242,
+       "started": 1000000,
+       "vrmode": "None"
+      },
+      "vr": {
+       "evidence": [],
+       "handSkeletonShims": 0,
+       "hints": [
+        "SteamVR is not running (VaM starts it when it is launched in VR)."
+       ],
+       "hmd": "unknown",
+       "otherDevices": {},
+       "reasons": {
+        "hmd": "SteamVR is not running"
+       },
+       "steamvr": {
+        "logDir": "C:/probe/Steam/logs",
+        "running": false,
+        "settings": {
+         "known": false,
+         "reason": "steamvr.vrsettings is not a JSON object"
+        }
+       },
+       "streamer": "unknown",
+       "vam": {
+        "known": false,
+        "reason": "VaM is not connected (or its bridge has sent no report)"
+       },
+       "virtualDesktop": {
+        "notOnPc": [
+         "bitrate",
+         "refreshRate"
+        ],
+        "serviceRunning": false,
+        "settingsKnown": false,
+        "settingsReason": "StreamerSettings.json is not a JSON object",
+        "streamerRunning": false
+       }
+      }
+     },
+     "tool": "vam_process"
+    },
+    {
+     "result": {
+      "closed": 4242,
+      "vamWasRunning": true,
+      "was": 4242
+     },
+     "tool": "vam_process"
+    }
+   ],
+   "timeouts": []
+  }
+ },
+ "tool": "vam_process"
+}

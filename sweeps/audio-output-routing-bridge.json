@@ -1,0 +1,134 @@
+{
+  "why": "Bridge half of the audio label guards (ui click/set, bindings): they apply when the hub sends blockAudioOutput:true (read with _TruthyOr, never AsBool) -- which since D-048 the hub ALWAYS does, as a pointer to vam_core_audio_output -- and a caller without the flag (bypassing the hub) gets none.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--nologo",
+    "-v",
+    "q",
+    "--filter",
+    "FullyQualifiedName~UiActTests|FullyQualifiedName~BindingOpsTests|FullyQualifiedName~UiAudioLabelPatternPinTests|FullyQualifiedName~UiSetUnlabelledPopupTests"
+  ],
+  "mutations": [
+    {
+      "name": "the ui guard ignores the flag (always blocks)",
+      "file": "bepinex/UiOps.cs",
+      "find": "            string audioMatch = blockAudio ? UiAudioStateMatch(expectedLabel) : null;",
+      "replace": "            string audioMatch = UiAudioStateMatch(expectedLabel);",
+      "within": "ValidateUiActionTarget"
+    },
+    {
+      "name": "the ui guard never applies",
+      "file": "bepinex/UiOps.cs",
+      "find": "            string audioMatch = blockAudio ? UiAudioStateMatch(expectedLabel) : null;",
+      "replace": "            string audioMatch = null;",
+      "within": "ValidateUiActionTarget"
+    },
+    {
+      "name": "the flag is read with AsBool, so \"0\"/\"no\" block",
+      "file": "bepinex/UiOps.cs",
+      "find": "            JSONNode guardErr = ValidateUiActionTarget(\"click\", refId, expectedLabel,\n                _TruthyOr(args[\"blockAudioOutput\"], false), out widget, popupValue, popupRow,\n                requireAudio);",
+      "replace": "            JSONNode guardErr = ValidateUiActionTarget(\"click\", refId, expectedLabel,\n                args[\"blockAudioOutput\"] != null && args[\"blockAudioOutput\"].Value != \"\" && args[\"blockAudioOutput\"].AsBool, out widget, popupValue, popupRow,\n                requireAudio);",
+      "within": "UiClick"
+    },
+    {
+      "name": "ui set never passes the flag",
+      "file": "bepinex/UiOps.cs",
+      "find": "            bool blockAudio = _TruthyOr(args[\"blockAudioOutput\"], false);\n            string popupRow = argObj",
+      "replace": "            bool blockAudio = false;\n            string popupRow = argObj",
+      "within": "UiSet"
+    },
+    {
+      "name": "the bindings guard ignores the flag (always blocks)",
+      "file": "bepinex/BindingOps.cs",
+      "find": "            if (!string.IsNullOrEmpty(name) && _TruthyOr(args[\"blockAudioOutput\"], false))",
+      "replace": "            if (!string.IsNullOrEmpty(name))",
+      "within": "BindingsOp"
+    },
+    {
+      "name": "the bindings guard never applies",
+      "file": "bepinex/BindingOps.cs",
+      "find": "            if (!string.IsNullOrEmpty(name) && _TruthyOr(args[\"blockAudioOutput\"], false))",
+      "replace": "            if (false)",
+      "within": "BindingsOp"
+    },
+    {
+      "name": "a body-part volume reads as sound (phase 4, #49)",
+      "file": "bepinex/UiOps.cs",
+      "find": "                    if (!body)\n",
+      "replace": "                    if (true)\n",
+      "within": "UiAudioStateMatch"
+    },
+    {
+      "name": "commute is a mute (phase 4, #49)",
+      "file": "bepinex/UiOps.cs",
+      "find": "            foreach (string not in UiNotMute)\n                if (w.IndexOf(not, StringComparison.Ordinal) >= 0) return false;\n",
+      "replace": "",
+      "within": "UiIsMuteWord"
+    },
+    {
+      "name": "camelCase is one word (phase 4, #49)",
+      "file": "bepinex/UiOps.cs",
+      "find": "                if (!alnum || (upper && prevLowerOrDigit))\n",
+      "replace": "                if (!alnum)\n",
+      "within": "UiAudioWords"
+    },
+    {
+      "name": "a plural phrase is not the phrase (phase 4, #49)",
+      "file": "bepinex/UiOps.cs",
+      "find": "                        if (words[i] == first && (words[i + 1] == last || words[i + 1] == last + \"s\"))\n",
+      "replace": "                        if (words[i] == first && words[i + 1] == last)\n",
+      "within": "UiAudioStateMatch"
+    },
+    {
+      "name": "volumetric is a volume (phase 4, #49)",
+      "file": "bepinex/UiOps.cs",
+      "find": "                                    && w.IndexOf(\"volumetric\", StringComparison.Ordinal) < 0)\n",
+      "replace": "                                    && true)\n",
+      "within": "UiAudioStateMatch"
+    },
+    {
+      "name": "loudness is not a volume (phase 4, #49)",
+      "file": "bepinex/UiOps.cs",
+      "find": "                                || w.IndexOf(\"loudness\", StringComparison.Ordinal) >= 0)\n",
+      "replace": "                                || false)\n",
+      "within": "UiAudioStateMatch"
+    },
+    {
+      "name": "a speaker must be its own word (phase 4, #49)",
+      "file": "bepinex/UiOps.cs",
+      "find": "                        if (w.IndexOf(pattern, StringComparison.Ordinal) >= 0) return pattern;\n",
+      "replace": "                        if (w == pattern) return pattern;\n",
+      "within": "UiAudioStateMatch"
+    },
+    {
+      "name": "muting is not a mute (phase 4, #49)",
+      "file": "bepinex/UiOps.cs",
+      "find": "                || w.IndexOf(\"muting\", StringComparison.Ordinal) >= 0;\n",
+      "replace": "                || false;\n",
+      "within": "UiIsMuteWord"
+    },
+    {
+      "name": "requireAudioOutput ignores a labelled control (phase 4b review I1)",
+      "file": "bepinex/UiOps.cs",
+      "find": "            if (requireAudio && !string.IsNullOrEmpty(expectedLabel)\n                && UiAudioStateMatch(expectedLabel) == null)\n",
+      "replace": "            if (false)\n",
+      "within": "ValidateUiActionTarget"
+    },
+    {
+      "name": "requireAudioOutput ignores an unlabelled dropdown (phase 4b review I3)",
+      "file": "bepinex/UiOps.cs",
+      "find": "                if (requireAudio && PopupAudioStateMatch(unlabelledPopup, guardText) == null\n",
+      "replace": "                if (false && PopupAudioStateMatch(unlabelledPopup, guardText) == null\n",
+      "within": "UiSet"
+    },
+    {
+      "name": "the set path never reads requireAudioOutput (phase 4b)",
+      "file": "bepinex/UiOps.cs",
+      "find": "            bool requireAudio = _TruthyOr(args[\"requireAudioOutput\"], false);\n            JSONNode guardErr = ValidateUiActionTarget(\"set\"",
+      "replace": "            bool requireAudio = false;\n            JSONNode guardErr = ValidateUiActionTarget(\"set\"",
+      "within": "UiSet"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "why": "The checkpoint-order review: a restore's auto-checkpoint must protect the checkpoint being restored.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_auto_checkpoint.py"
+  ],
+  "mutations": [
+    {
+      "name": "a restore's auto-checkpoint protects nothing",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            if spec.wire_tool == \"restore\" and isinstance(target, str) and target:",
+      "replace": "            if False:",
+      "within": "_commit_irreversible"
+    }
+  ]
+}

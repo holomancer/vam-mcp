@@ -1,0 +1,561 @@
+{
+  "why": "D-071 (G-052): an install or a sound import copied vam-mcp's own private files -- the link token among them -- into the VaM folder. One mutant per lane (the check on the path, and the check on the open file), per private place and per spelling defence. Security review of #302 (I1): a live link token in any file an install would place, after decompression and inside a .var, from each source of a live token. Re-review: a file the scan cannot read is a clean refusal, a package that declares too much is refused before it is unpacked, and a named private file that is a link still protects its target.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_private_files.py"
+  ],
+  "mutations": [
+    {
+      "name": "the archive and folder lanes do not check the source's path",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "    private.check(source)\n    if source.is_dir():\n",
+      "replace": "    if source.is_dir():\n",
+      "within": "read_source"
+    },
+    {
+      "name": "the archive lane opens the file unchecked",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "    with private.open(source) as stream:\n",
+      "replace": "    with source.open(\"rb\") as stream:\n",
+      "within": "read_source"
+    },
+    {
+      "name": "a folder's entries are not checked",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "                    if st.st_nlink != 1:\n",
+      "replace": "                    if False:\n",
+      "within": "_read_folder"
+    },
+    {
+      "name": "a folder's entry of unknown link count is not checked",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "                    if st.st_nlink != 1:\n",
+      "replace": "                    if st.st_nlink > 1:\n",
+      "within": "_read_folder"
+    },
+    {
+      "name": "a folder's entry is opened unchecked",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "        return self.private.open(self.path, self.what)\n",
+      "replace": "        return self.path.open(\"rb\")\n",
+      "within": "__call__"
+    },
+    {
+      "name": "the .var lane does not check the path",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    private.check(source)\n    filename = _safe_filename(source.name, from_hub=False)\n",
+      "replace": "    filename = _safe_filename(source.name, from_hub=False)\n",
+      "within": "install_local_var"
+    },
+    {
+      "name": "the .var lane opens the file unchecked",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    with private.open(source) as handle:\n        st = os.fstat",
+      "replace": "    with source.open(\"rb\") as handle:\n        st = os.fstat",
+      "within": "install_local_var"
+    },
+    {
+      "name": "the renamed .var lane does not check the path",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    private.check(source)\n    if not source.is_file():\n",
+      "replace": "    if not source.is_file():\n",
+      "within": "install_renamed_var"
+    },
+    {
+      "name": "the renamed .var lane opens the file unchecked",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    with private.open(source) as handle:\n        if not stat",
+      "replace": "    with source.open(\"rb\") as handle:\n        if not stat",
+      "within": "install_renamed_var"
+    },
+    {
+      "name": "a renamed .var's name is read from an unchecked file",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "with private.open(source) as stream, zipfile",
+      "replace": "with source.open(\"rb\") as stream, zipfile",
+      "within": "renamed_var_base"
+    },
+    {
+      "name": "the audio lane does not check the path",
+      "file": "src/vam_mcp/audio_import.py",
+      "find": "    private.check(source)\n",
+      "replace": "",
+      "within": "place_audio_file"
+    },
+    {
+      "name": "the audio lane opens the file unchecked",
+      "file": "src/vam_mcp/audio_import.py",
+      "find": "    with private.open(source) as handle:\n",
+      "replace": "    with source.open(\"rb\") as handle:\n",
+      "within": "_read_source"
+    },
+    {
+      "name": "claude_mcp is not private",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "        _Place(\"the link token's folder, claude_mcp in the VaM folder\", hub_store_dir(vam_root)),\n",
+      "replace": "",
+      "within": "_places"
+    },
+    {
+      "name": "the plugin's config is not private",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "        _Place(\"the plugin's config, BepInEx/config/vam.mcp.bridge.cfg\", cfg.parent, cfg.name),\n",
+      "replace": "",
+      "within": "_places"
+    },
+    {
+      "name": "the named state folder is not private",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "        _Place(state, shared_hub.state_dir(env)),\n",
+      "replace": "",
+      "within": "_places"
+    },
+    {
+      "name": "the default state folder is not private",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "        _Place(state, shared_hub.default_state_dir(env)),\n",
+      "replace": "",
+      "within": "_places"
+    },
+    {
+      "name": "the trust file is not private",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "        _Place(\"the trust file\", trust.parent, trust.name),\n",
+      "replace": "",
+      "within": "_places"
+    },
+    {
+      "name": "the pending list is not private",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "        _Place(\"the trust file\", trust.parent, PENDING_FILE_NAME),\n",
+      "replace": "",
+      "within": "_places"
+    },
+    {
+      "name": "the config file is not private",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "        _Place(\"the hub's config file\", config.parent, config.name),\n",
+      "replace": "",
+      "within": "_places"
+    },
+    {
+      "name": "the client's config is not private",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "        places.append(_Place(\"the MCP client's config\", client.parent, client.name))\n",
+      "replace": "        del client\n",
+      "within": "_places"
+    },
+    {
+      "name": "a private file's temp and lock are not private",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "low == own or low.startswith(own + \".\")",
+      "replace": "low == own",
+      "within": "takes"
+    },
+    {
+      "name": "a private file itself is not private",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "low == own or low.startswith(own + \".\")",
+      "replace": "low.startswith(own + \".\")",
+      "within": "takes"
+    },
+    {
+      "name": "a file that only starts like a private one is refused",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "low.startswith(own + \".\")",
+      "replace": "low.startswith(own)",
+      "within": "takes"
+    },
+    {
+      "name": "a private file takes its whole folder",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "return low == own or low.startswith(own + \".\")",
+      "replace": "return True",
+      "within": "takes"
+    },
+    {
+      "name": "links, short names and subst drives are not resolved",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "    return os.path.realpath(path, strict=True)\n",
+      "replace": "    os.stat(path)\n    return os.path.abspath(path)\n",
+      "within": "_real"
+    },
+    {
+      "name": "case is part of a spelling",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "    return os.path.normcase(real)\n",
+      "replace": "    return real\n",
+      "within": "_plain"
+    },
+    {
+      "name": "the long-path prefix is part of a spelling",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "        real = real[4:]\n",
+      "replace": "        pass\n",
+      "within": "_plain"
+    },
+    {
+      "name": "the long-path prefix of a share is part of a spelling",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "        real = \"\\\\\\\\\" + real[8:]\n",
+      "replace": "        pass\n",
+      "within": "_plain"
+    },
+    {
+      "name": "a folder that only starts like a private one is refused",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "path.startswith(folder.rstrip(\"\\\\\") + \"\\\\\")",
+      "replace": "path.startswith(folder)",
+      "within": "_under"
+    },
+    {
+      "name": "the private folder itself is not inside it",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "return path == folder or path.startswith",
+      "replace": "return path.startswith",
+      "within": "_under"
+    },
+    {
+      "name": "a path inside a private folder is not refused by path",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "                if _under(text, known.real):\n",
+      "replace": "                if False:\n",
+      "within": "_judge"
+    },
+    {
+      "name": "a private file is not refused by path",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "            elif is_file and folder == known.real and known.place.takes(name):\n",
+      "replace": "            elif False:\n",
+      "within": "_judge"
+    },
+    {
+      "name": "a folder above a private place is not refused by path",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "            if _under(inside, text):\n",
+      "replace": "            if False:\n",
+      "within": "_judge"
+    },
+    {
+      "name": "a private folder made after the check began is missed",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "                    self._known.append(_Known(place, _plain(missing), None))\n",
+      "replace": "",
+      "within": "__init__"
+    },
+    {
+      "name": "a hard link is not known by its file's identity",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "        if own is not None and own in self._files:\n",
+      "replace": "        if False:\n",
+      "within": "_judge"
+    },
+    {
+      "name": "a folder above a private place is not refused by identity",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "        if own is not None and own in self._above:\n",
+      "replace": "        if False:\n",
+      "within": "_judge"
+    },
+    {
+      "name": "a private folder's own identity is not compared",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "known.identity in (own, *parents)",
+      "replace": "known.identity in parents",
+      "within": "_judge"
+    },
+    {
+      "name": "the folders above a file are not compared",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "known.identity in (own, *parents)",
+      "replace": "known.identity == own",
+      "within": "_judge"
+    },
+    {
+      "name": "a private file is not known by its folder's identity",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "            elif is_file and known.identity == parents[0] and known.place.takes(name):\n",
+      "replace": "            elif False:\n",
+      "within": "_judge"
+    },
+    {
+      "name": "a private file in a deeper folder of the place is not listed",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "                        pending.append(Path(item.path))\n",
+      "replace": "                        pass\n",
+      "within": "_listing"
+    },
+    {
+      "name": "two files with no identity are the same file",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "(st.st_dev, st.st_ino) if st.st_ino else None",
+      "replace": "(st.st_dev, st.st_ino)",
+      "within": "_identity"
+    },
+    {
+      "name": "a folder named after a private file is refused by path",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "elif is_file and folder == known.real",
+      "replace": "elif folder == known.real",
+      "within": "_judge"
+    },
+    {
+      "name": "a folder named after a private file is refused by identity",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "elif is_file and known.identity == parents[0]",
+      "replace": "elif known.identity == parents[0]",
+      "within": "_judge"
+    },
+    {
+      "name": "the open file is not judged",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "                self._judge(_final_path(stream.fileno()), os.fstat(stream.fileno()), what)\n",
+      "replace": "                pass\n",
+      "within": "open"
+    },
+    {
+      "name": "the open file is judged by the path it was asked for",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "_judge(_final_path(stream.fileno())",
+      "replace": "_judge(os.path.abspath(path)",
+      "within": "open"
+    },
+    {
+      "name": "a refused file stays open",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "            stream.close()\n",
+      "replace": "            pass\n",
+      "within": "open"
+    },
+    {
+      "name": "an open file with no path passes",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "    if not 0 < size < len(buf):\n",
+      "replace": "    if False:\n",
+      "within": "_final_path"
+    },
+    {
+      "name": "a source that cannot be resolved passes",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "            except FileNotFoundError:\n                return\n",
+      "replace": "            except OSError:\n                return\n",
+      "within": "check"
+    },
+    {
+      "name": "a source that is not there is refused, not reported missing",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "            except FileNotFoundError:\n                return\n",
+      "replace": "            except KeyError:\n                return\n",
+      "within": "check"
+    },
+    {
+      "name": "a private place that cannot be resolved counts as missing",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "                except FileNotFoundError:\n                    # Not there yet",
+      "replace": "                except OSError:\n                    # Not there yet",
+      "within": "__init__"
+    },
+    {
+      "name": "a private folder that cannot be listed counts as empty",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "        except FileNotFoundError:\n            continue\n",
+      "replace": "        except OSError:\n            continue\n",
+      "within": "_listing"
+    },
+    {
+      "name": "a check that fails is not a refusal",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "        except (OSError, ValueError) as exc:\n",
+      "replace": "        except KeyError as exc:\n",
+      "within": "_fail_closed"
+    },
+    {
+      "name": "the default state folder is found from another variable",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "base = (source.get(\"LOCALAPPDATA\") or \"\").strip()",
+      "replace": "base = (source.get(\"APPDATA\") or \"\").strip()",
+      "within": "default_state_dir"
+    },
+    {
+      "name": "a placed file of an archive or folder is not read for a token",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "            private.scan_entry(entry.open, f\"{entry.name!r} in that source\", entry.size)\n",
+      "replace": "            pass\n",
+      "within": "place"
+    },
+    {
+      "name": "a .var inside an archive is not read for a token",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "            private.scan_package(data, f\"{var_name} in that source\")\n",
+      "replace": "            pass\n",
+      "within": "place"
+    },
+    {
+      "name": "the renamed .var lane is not read for a token",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "(no meta.json naming one)\")\n    private.scan_package(data, \"that source\")\n",
+      "replace": "(no meta.json naming one)\")\n",
+      "within": "install_renamed_var"
+    },
+    {
+      "name": "the .var lane is not read for a token",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "if len(data) <= MAX_DOWNLOAD_BYTES:\n        private.scan_package(data, \"that source\")\n",
+      "replace": "if len(data) <= MAX_DOWNLOAD_BYTES:\n        pass\n",
+      "within": "install_local_var"
+    },
+    {
+      "name": "a sound is not read for a token",
+      "file": "src/vam_mcp/audio_import.py",
+      "find": "    private.scan(io.BytesIO(data), \"that source\")\n",
+      "replace": "",
+      "within": "place_audio_file"
+    },
+    {
+      "name": "a .var's files are not read after decompression",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "                self.scan_entry(\n",
+      "replace": "                (lambda *_a: None)(\n",
+      "within": "scan_package"
+    },
+    {
+      "name": "a token across two reads is missed",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "            tail = window[-keep:]\n",
+      "replace": "            tail = b\"\"\n",
+      "within": "scan"
+    },
+    {
+      "name": "a token written as UTF-16 is missed",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "(t.encode(\"utf-8\"), t.encode(\"utf-16-le\"))",
+      "replace": "(t.encode(\"utf-8\"),)",
+      "within": "_live_tokens"
+    },
+    {
+      "name": "the carrier's token is not live",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "found = [_provisioned_token(vam_root), _cfg_token",
+      "replace": "found = [_cfg_token",
+      "within": "_live_tokens"
+    },
+    {
+      "name": "the plugin config's token is not live",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "_cfg_token(vam_root), token_from_env(env)]",
+      "replace": "token_from_env(env)]",
+      "within": "_live_tokens"
+    },
+    {
+      "name": "the pinned token in the environment is not live",
+      "file": "src/vam_mcp/private_files.py",
+      "find": ", token_from_env(env)]",
+      "replace": "]",
+      "within": "_live_tokens"
+    },
+    {
+      "name": "a hub's attach token is not live",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "                found.append(state.token if state is not None else None)\n",
+      "replace": "                pass\n",
+      "within": "_live_tokens"
+    },
+    {
+      "name": "the default state folder's hubs are not read",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "{shared_hub.state_dir(env), shared_hub.default_state_dir(env)}",
+      "replace": "{shared_hub.state_dir(env)}",
+      "within": "_live_tokens"
+    },
+    {
+      "name": "a short token is searched for",
+      "file": "src/vam_mcp/private_files.py",
+      "find": ">= MIN_TOKEN_CHARS}",
+      "replace": ">= 1}",
+      "within": "_live_tokens"
+    },
+    {
+      "name": "no token is long enough to search for",
+      "file": "src/vam_mcp/private_files.py",
+      "find": ">= MIN_TOKEN_CHARS}",
+      "replace": ">= 1000}",
+      "within": "_live_tokens"
+    },
+    {
+      "name": "a link in a private folder makes its target private",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "                    if place.name is None and is_link(Path(item.path)):\n",
+      "replace": "                    if False:\n",
+      "within": "_listing"
+    },
+    {
+      "name": "a file the scan cannot read raises its own error",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "        except _UNREADABLE as exc:\n",
+      "replace": "        except KeyError as exc:\n",
+      "within": "_readable"
+    },
+    {
+      "name": "an encrypted file is not a clean refusal",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "    zipfile.BadZipFile,\n    RuntimeError,\n",
+      "replace": "    zipfile.BadZipFile,\n",
+      "within": "_UNREADABLE"
+    },
+    {
+      "name": "a bad CRC is not a clean refusal",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "_UNREADABLE = (\n    zipfile.BadZipFile,\n",
+      "replace": "_UNREADABLE = (\n",
+      "within": "_UNREADABLE"
+    },
+    {
+      "name": "a broken deflate stream is not a clean refusal",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "    zlib.error,\n",
+      "replace": "",
+      "within": "_UNREADABLE"
+    },
+    {
+      "name": "a broken LZMA stream is not a clean refusal",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "    lzma.LZMAError,\n",
+      "replace": "",
+      "within": "_UNREADABLE"
+    },
+    {
+      "name": "an archive's file is opened outside the clean refusal",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "private.scan_entry(entry.open, f\"{entry.name!r} in that source\", entry.size)",
+      "replace": "private.scan(entry.open(), f\"{entry.name!r} in that source\", entry.size)",
+      "within": "place"
+    },
+    {
+      "name": "a package is unpacked however far it goes",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "            if total > MAX_UNPACKED_BYTES:  # the first decompression in the .var lanes\n",
+      "replace": "            if False:  # the first decompression in the .var lanes\n",
+      "within": "scan_package"
+    },
+    {
+      "name": "a file is read past the size it declared",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "                if size is not None and seen > size:\n",
+      "replace": "                if False:\n",
+      "within": "scan"
+    },
+    {
+      "name": "a named private file that is a link no longer protects its target",
+      "file": "src/vam_mcp/private_files.py",
+      "find": "                    if place.name is None and is_link(Path(item.path)):\n",
+      "replace": "                    if is_link(Path(item.path)):\n",
+      "within": "_listing"
+    }
+  ]
+}

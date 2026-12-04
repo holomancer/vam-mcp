@@ -1,0 +1,261 @@
+{
+ "cases": {
+  "bad:path": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_repair_scene",
+      {
+       "path": 12345
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_repair_scene",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_repair_scene: path: 12345 is not of type 'string'",
+     "tool": "vam_core_repair_scene",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_repair_scene: path: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:timeout": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_repair_scene",
+      {
+       "path": "Saves/scene/probe.json",
+       "timeout": "not-a-number"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_repair_scene",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_repair_scene: timeout: 'not-a-number' is not of type 'number'",
+     "tool": "vam_core_repair_scene",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_repair_scene: timeout: 'not-a-number' is not of type 'number'",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_repair_scene",
+      {
+       "path": "Saves/scene/probe.json"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_repair_scene",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_repair_scene: VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_repair_scene: VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_repair_scene",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_repair_scene: VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Saves/scene/probe.json",
+      "repair_scene"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_repair_scene",
+      {
+       "path": "Saves/scene/probe.json"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_repair_scene",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "path": "Saves/scene/probe.json"
+     },
+     "op": "repair_scene"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "contentCheck": {
+       "cataloguedNotWorn": "0",
+       "checked": "true",
+       "complete": "true",
+       "intended": "1",
+       "missing": [],
+       "personsInFile": "1",
+       "personsLive": "1",
+       "present": "1"
+      },
+      "contentCheckAfter": {
+       "cataloguedNotWorn": "0",
+       "checked": "true",
+       "complete": "true",
+       "intended": "1",
+       "missing": [],
+       "personsInFile": "1",
+       "personsLive": "1",
+       "present": "1"
+      },
+      "contentFixed": "true",
+      "fixed": "true",
+      "missingAfter": "0",
+      "missingBefore": "0",
+      "pluginCheck": {
+       "atomsNotFound": [],
+       "checked": "true",
+       "complete": "true",
+       "declared": "0"
+      },
+      "plugins": [],
+      "pluginsNotLoaded": [],
+      "repairMeans": "fixed=true means the scene is healthy NOW (the same verdict as diagnose_scene), re-checked after the recovery rather than inferred from it: every item the scene file declares is rendering, every plugin it declares has an entry, and no plugin is listed-but-not-running. contentFixed is the part repair can fix. Items under 'contentCheckAfter.missing' could not be recovered -- usually the package is not installed. A plugin under 'plugins' is not something repair can start: see its 'scope' (a session plugin is not part of this scene), and re-check with diagnose_scene after a moment -- a plugin that is still compiling also shows there; its 'reason' says whether its file is missing (usually a package that is not installed). A plugin under 'pluginsNotLoaded' is one the scene file declares that has no entry now -- removed after load, or refused by VaM.",
+      "repaired": "0",
+      "scene": "Saves/scene/probe.json"
+     },
+     "tool": "vam_core_repair_scene"
+    }
+   ],
+   "timeouts": [
+    180.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Saves/scene/probe.json",
+      "repair_scene"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_repair_scene",
+      {
+       "path": "Saves/scene/probe.json"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_repair_scene",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_repair_scene: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_repair_scene",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "path": "Saves/scene/probe.json"
+     },
+     "op": "repair_scene"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_repair_scene: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    180.0
+   ]
+  }
+ },
+ "tool": "vam_core_repair_scene"
+}

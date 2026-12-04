@@ -1,0 +1,396 @@
+{
+  "why": "Pre-release cleanup A, Task 3 (spec D4, D5, D6). The direct-token handshake, the identity-less attach, the stand-in `hub:<principal>` identity and `holds` were deleted; each mutation re-opens one of them, or loses a guard that shared their branch: a token or a nonce-less proof accepted, a replay or a stale frame accepted, a token riding a refusal, a non-ASCII attach token crashing on_client, an attach with no (or the human's) identity bound, a refusal swallowed so the proxy spawns a hub that loses the port, ping_hub refused, the stop notice withheld, a departed or never-bound principal acting as a made-up session, and a motion or frames run started as its session left that no release hook stops. Final fix wave: a pid past 32 bits accepted as an identity or raising out of pid_alive (M1, which failed every other session's lease check), and a refusal that says what did not happen -- a never-bound undo told its session left, a call that starts after its session left told a lease was taken and given back, or a waiting acquire that loses the reason it stopped for (M2).",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_attach_identity.py",
+    "tests/test_auth.py",
+    "tests/test_hub_restart_hold.py",
+    "tests/test_lease_gate.py"
+  ],
+  "mutations": [
+    {
+      "name": "a plaintext token alone is a credential again",
+      "file": "src/vam_mcp/auth.py",
+      "find": "    if proof is None and nonce is None and ts is None:\n        return HandshakeResult(False, \"no valid credential (proof required)\")\n",
+      "replace": "    if proof is None and nonce is None and ts is None:\n        tok = payload.get(\"token\")\n        if isinstance(tok, str) and tok == expected_token:\n            return HandshakeResult(True, None, role)\n        return HandshakeResult(False, \"no valid credential (proof required)\")\n",
+      "within": "verify_handshake"
+    },
+    {
+      "name": "a proof missing its nonce or ts is not refused as malformed",
+      "file": "src/vam_mcp/auth.py",
+      "find": "    if not (isinstance(proof, str) and isinstance(nonce, str) and isinstance(ts, str)):\n",
+      "replace": "    if not isinstance(proof, str):\n",
+      "within": "verify_handshake"
+    },
+    {
+      "name": "a replayed nonce is accepted",
+      "file": "src/vam_mcp/auth.py",
+      "find": "        if nonce in self._seen:\n",
+      "replace": "        if False:\n",
+      "within": "verify"
+    },
+    {
+      "name": "a stale timestamp is accepted",
+      "file": "src/vam_mcp/auth.py",
+      "find": "        if not self._fresh(payload.get(\"ts\"), now):\n",
+      "replace": "        if False:\n",
+      "within": "verify"
+    },
+    {
+      "name": "a refusal carries the whole frame, token and all",
+      "file": "src/vam_mcp/net.py",
+      "find": "            payload={k: first.payload[k] for k in _PROOF_FIELDS if k in first.payload},\n",
+      "replace": "            payload=dict(first.payload),\n",
+      "within": "_perform_handshake"
+    },
+    {
+      "name": "a non-ASCII attach token raises inside on_client again",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "        if not presented or not presented.isascii() or not secrets.compare_digest(presented, token):\n",
+      "replace": "        if not presented or not secrets.compare_digest(presented, token):\n",
+      "within": "on_client"
+    },
+    {
+      "name": "an empty session id is an identity",
+      "file": "src/vam_mcp/lease.py",
+      "find": "    if not isinstance(session, str) or not session.strip():\n",
+      "replace": "    if not isinstance(session, str):\n",
+      "within": "identity_refusal"
+    },
+    {
+      "name": "the reserved human session is an identity",
+      "file": "src/vam_mcp/lease.py",
+      "find": "    if session == RESERVED_SESSION:\n",
+      "replace": "    if False:\n",
+      "within": "identity_refusal"
+    },
+    {
+      "name": "a bool pid is an identity",
+      "file": "src/vam_mcp/lease.py",
+      "find": "    if type(pid) is not int or pid <= 0:\n",
+      "replace": "    if not isinstance(pid, int) or pid <= 0:\n",
+      "within": "identity_refusal"
+    },
+    {
+      "name": "a zero or negative pid is an identity",
+      "file": "src/vam_mcp/lease.py",
+      "find": "    if type(pid) is not int or pid <= 0:\n",
+      "replace": "    if type(pid) is not int:\n",
+      "within": "identity_refusal"
+    },
+    {
+      "name": "a pid past 32 bits is an identity (M1)",
+      "file": "src/vam_mcp/lease.py",
+      "find": "    if pid > MAX_PID:\n",
+      "replace": "    if False:\n",
+      "within": "identity_refusal"
+    },
+    {
+      "name": "the widest Windows pid is refused (M1, off by one)",
+      "file": "src/vam_mcp/lease.py",
+      "find": "    if pid > MAX_PID:\n",
+      "replace": "    if pid >= MAX_PID:\n",
+      "within": "identity_refusal"
+    },
+    {
+      "name": "a pid past 32 bits reaches OpenProcess again, masked onto a live pid (M1)",
+      "file": "src/vam_mcp/procs.py",
+      "find": "    if not 0 < pid < 2**32:\n",
+      "replace": "    if pid <= 0:\n",
+      "within": "process_started"
+    },
+    {
+      "name": "the hub attaches a hello with no identity",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "        if isinstance(bound, str):\n",
+      "replace": "        if False:\n",
+      "within": "on_client"
+    },
+    {
+      "name": "the identity is checked before the attach key (a ping is refused)",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "        if ATTACH_KEY not in hello:\n",
+      "replace": "        if ATTACH_KEY not in hello and not isinstance(requester_from_hello(hello), str):\n",
+      "within": "on_client"
+    },
+    {
+      "name": "try_attach swallows a refusal (the proxy spawns a hub that loses the port)",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "        if isinstance(doc, dict) and doc.get(\"attached\") is False and reason != BAD_ATTACH_TOKEN:\n",
+      "replace": "        if False:\n",
+      "within": "try_attach"
+    },
+    {
+      "name": "a stale state file's token refusal no longer starts a hub",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "        if isinstance(doc, dict) and doc.get(\"attached\") is False and reason != BAD_ATTACH_TOKEN:\n",
+      "replace": "        if isinstance(doc, dict) and doc.get(\"attached\") is False:\n",
+      "within": "try_attach"
+    },
+    {
+      "name": "a refused reattach is retried",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "                if isinstance(exc, AttachRefused):\n",
+      "replace": "                if False:\n",
+      "within": "_reattach"
+    },
+    {
+      "name": "the stop notice goes to no session",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "        if gate is not None:\n            tg.start_soon(stop_notice)\n",
+      "replace": "        if False:\n            tg.start_soon(stop_notice)\n",
+      "within": "serve_mcp_over_stream"
+    },
+    {
+      "name": "require acts for a never-bound principal as a stand-in",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "        if who is None:\n            raise NoLeaseIdentity(NO_IDENTITY)\n",
+      "replace": "        if who is None:\n            who = Requester(f\"hub:{principal}\", 1)\n",
+      "within": "require"
+    },
+    {
+      "name": "a label binds a never-bound principal",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "                if who is None:\n                    return refused | {\"advice\": NO_IDENTITY}  # D4: a label binds nobody\n",
+      "replace": "                if who is None:\n                    who = Requester(f\"hub:{principal}\", 1)\n",
+      "within": "tool"
+    },
+    {
+      "name": "a bound principal's label is no longer kept",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "                    self._bound[principal] = who\n",
+      "replace": "                    pass\n",
+      "within": "tool"
+    },
+    {
+      "name": "a departed principal's read refreshes a heartbeat as a stand-in",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "        session = self.identity_of(principal)\n        if self.path is None or session is None:\n",
+      "replace": "        session = self.identity_of(principal) or f\"hub:{principal}\"\n        if self.path is None or session is None:\n",
+      "within": "touch"
+    },
+    {
+      "name": "a departed principal's release releases as a stand-in",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "            if session is None:\n                return {\"released\": False}",
+      "replace": "            if session is None:\n                session = f\"hub:{principal}\"",
+      "within": "tool"
+    },
+    {
+      "name": "give_back with no session gives back as a stand-in",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "            if session is None:\n                return  # no binding: it took nothing as any session (D5)\n",
+      "replace": "            if session is None:\n                session = f\"hub:{principal}\"\n",
+      "within": "give_back"
+    },
+    {
+      "name": "the motion owner is read AFTER the awaited start",
+      "file": "src/vam_mcp/router.py",
+      "find": "                    self._motion_owner = owner\n",
+      "replace": "                    self._motion_owner = self._session_key(principal)\n",
+      "within": "_dispatch"
+    },
+    {
+      "name": "the frames owner is read AFTER the awaited start",
+      "file": "src/vam_mcp/router.py",
+      "find": "                    self._frames_owner = owner\n",
+      "replace": "                    self._frames_owner = self._session_key(principal)\n",
+      "within": "_dispatch"
+    },
+    {
+      "name": "a motion run started as its session left is never stopped",
+      "file": "src/vam_mcp/router.py",
+      "find": "                    self._stop_if_released_meanwhile(caller)\n                elif mode == \"stop\":\n",
+      "replace": "                    pass\n                elif mode == \"stop\":\n",
+      "within": "_dispatch"
+    },
+    {
+      "name": "a frames run started as its session left is never stopped",
+      "file": "src/vam_mcp/router.py",
+      "find": "                    self._stop_if_released_meanwhile(caller)\n                elif arguments.get(\"mode\") == \"stop\":\n",
+      "replace": "                    pass\n                elif arguments.get(\"mode\") == \"stop\":\n",
+      "within": "_dispatch"
+    },
+    {
+      "name": "the end check reads whether the session is carried NOW, not what was released",
+      "file": "src/vam_mcp/router.py",
+      "find": "            and self.lease.releases_of(owner) != caller.releases\n",
+      "replace": "            and not self.lease._reattached(owner)\n",
+      "within": "_stop_if_released_meanwhile"
+    },
+    {
+      "name": "a departed undo runs on no stack",
+      "file": "src/vam_mcp/router.py",
+      "find": "            if owner is None:\n                # No session identity, so no stack",
+      "replace": "            if False:\n                # No session identity, so no stack",
+      "within": "_dispatch"
+    },
+    {
+      "name": "a never-bound undo is told its session's last connection closed (M2)",
+      "file": "src/vam_mcp/router.py",
+      "find": "                left = self.lease is not None and self.lease.has_left(principal)\n",
+      "replace": "                left = True\n",
+      "within": "_dispatch"
+    },
+    {
+      "name": "a departed undo is told it was never bound (M2)",
+      "file": "src/vam_mcp/router.py",
+      "find": "                left = self.lease is not None and self.lease.has_left(principal)\n",
+      "replace": "                left = False\n",
+      "within": "_dispatch"
+    },
+    {
+      "name": "has_left says a principal left when it never did (M2)",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "            return principal in self._departed\n",
+      "replace": "            return True\n",
+      "within": "has_left"
+    },
+    {
+      "name": "a departed motion stop restores the start pose",
+      "file": "src/vam_mcp/router.py",
+      "find": "            and (owner is None or owner != self._motion_owner)\n",
+      "replace": "            and owner != self._motion_owner\n",
+      "within": "_dispatch"
+    },
+    {
+      "name": "a waiting acquire with no identity polls to its deadline",
+      "file": "src/vam_mcp/router.py",
+      "find": "                if result.get(\"advice\") in (LEFT_BEFORE_CALL, LEFT_DURING_ACQUIRE, NO_IDENTITY):\n",
+      "replace": "                if result.get(\"advice\") in (LEFT_BEFORE_CALL, LEFT_DURING_ACQUIRE):\n",
+      "within": "_lease_tool"
+    },
+    {
+      "name": "a waiting acquire whose session left before it polls to its deadline (M2)",
+      "file": "src/vam_mcp/router.py",
+      "find": "                if result.get(\"advice\") in (LEFT_BEFORE_CALL, LEFT_DURING_ACQUIRE, NO_IDENTITY):\n",
+      "replace": "                if result.get(\"advice\") in (LEFT_DURING_ACQUIRE, NO_IDENTITY):\n",
+      "within": "_lease_tool"
+    },
+    {
+      "name": "a waiting acquire whose session left DURING it polls again (M2: the next poll's reason)",
+      "file": "src/vam_mcp/router.py",
+      "find": "                if result.get(\"advice\") in (LEFT_BEFORE_CALL, LEFT_DURING_ACQUIRE, NO_IDENTITY):\n",
+      "replace": "                if result.get(\"advice\") in (LEFT_BEFORE_CALL, NO_IDENTITY):\n",
+      "within": "_lease_tool"
+    },
+    {
+      "name": "a write that starts after its session left is told a lease was taken and given back (M2)",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "            raise SessionLeft(LEFT_BEFORE_CALL)\n",
+      "replace": "            raise SessionLeft(LEFT_DURING_ACQUIRE)\n",
+      "within": "require"
+    },
+    {
+      "name": "a write that starts after its session left is lease_held, retriable (G-060)",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "            raise SessionLeft(LEFT_BEFORE_CALL)\n",
+      "replace": "            raise LeaseHeld(LEFT_BEFORE_CALL, {\"retriable\": True})\n",
+      "within": "require"
+    },
+    {
+      "name": "a write whose session left during the acquire is lease_held, retriable (G-060)",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "            raise SessionLeft(LEFT_DURING_ACQUIRE)\n",
+      "replace": "            raise LeaseHeld(LEFT_DURING_ACQUIRE, {\"retriable\": True})\n",
+      "within": "require"
+    },
+    {
+      "name": "an acquire that starts after its session left is told a lease was taken and given back (M2)",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "                    return refused | {\"advice\": LEFT_BEFORE_CALL}  # nothing taken (M2)\n",
+      "replace": "                    return refused\n",
+      "within": "tool"
+    },
+    {
+      "name": "the owner is read when the call reaches the dispatch, not on entry",
+      "file": "src/vam_mcp/router.py",
+      "find": "            await self._dispatch(principal, client_id, name, arguments, caller=caller), name\n",
+      "replace": "            await self._dispatch(principal, client_id, name, arguments, caller=self._caller_of(principal)), name\n",
+      "within": "_route_raw"
+    },
+    {
+      "name": "the attach hello's identity is not validated",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "    refused = identity_refusal(session, pid)\n    if refused is not None:\n",
+      "replace": "    refused = identity_refusal(session, pid)\n    if False:\n",
+      "within": "requester_from_hello"
+    },
+    {
+      "name": "the proxy spawns a hub for an identity every hub refuses",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "    refused = identity_refusal(*identity)\n    if refused is not None:\n",
+      "replace": "    refused = identity_refusal(*identity)\n    if False:\n",
+      "within": "connect_or_spawn"
+    },
+    {
+      "name": "the stdio hub binds an identity every hub refuses",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "    refused = identity_refusal(session, pid)\n    if refused is not None:\n",
+      "replace": "    refused = identity_refusal(session, pid)\n    if False:\n",
+      "within": "run_hub"
+    },
+    {
+      "name": "the stdio hub's refusal escapes the CLI as a traceback",
+      "file": "src/vam_mcp/cli.py",
+      "find": "        except IdentityRefused as exc:\n",
+      "replace": "        except ZeroDivisionError as exc:\n",
+      "within": "_run_hub"
+    },
+    {
+      "name": "a release is never counted",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "            self._releases[session] = self._releases.get(session, 0) + 1\n",
+      "replace": "            pass\n",
+      "within": "_released"
+    },
+    {
+      "name": "_dispatch's caller has a default again",
+      "file": "src/vam_mcp/router.py",
+      "find": "        caller: _Caller,\n    ) -> VamResponse:\n",
+      "replace": "        caller: _Caller = _Caller(None, 0),\n    ) -> VamResponse:\n",
+      "within": "_dispatch"
+    },
+    {
+      "name": "a never-bound write is lease_held again",
+      "file": "src/vam_mcp/router.py",
+      "find": "                    raise HubToolError(str(exc), D011Category.PRECONDITION_FAILED.value) from exc\n",
+      "replace": "                    raise HubToolError(str(exc), LEASE_HELD) from exc\n",
+      "within": "_route_raw"
+    },
+    {
+      "name": "nested brackets in a hello raise inside on_client",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "        except (UnicodeDecodeError, ValueError, RecursionError):\n",
+      "replace": "        except (UnicodeDecodeError, ValueError):\n",
+      "within": "on_client"
+    },
+    {
+      "name": "nested brackets in an attach reply crash try_attach",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "\n        reply = _recv_line(sock)\n        doc = json.loads(reply.decode(\"utf-8\")) if reply else {}\n    except (OSError, ValueError, UnicodeDecodeError, RecursionError):\n",
+      "replace": "\n        reply = _recv_line(sock)\n        doc = json.loads(reply.decode(\"utf-8\")) if reply else {}\n    except (OSError, ValueError, UnicodeDecodeError):\n",
+      "within": "try_attach"
+    },
+    {
+      "name": "nested brackets in a ping reply crash ping_hub",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "            reply = _recv_line(sock)\n        doc = json.loads(reply.decode(\"utf-8\")) if reply else {}\n    except (OSError, ValueError, UnicodeDecodeError, RecursionError):\n",
+      "replace": "            reply = _recv_line(sock)\n        doc = json.loads(reply.decode(\"utf-8\")) if reply else {}\n    except (OSError, ValueError, UnicodeDecodeError):\n",
+      "within": "ping_hub"
+    },
+    {
+      "name": "nested brackets in a stop reply crash stop_daemon",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "            doc = json.loads(_recv_line(sock).decode(\"utf-8\") or \"{}\")\n    except (OSError, ValueError, UnicodeDecodeError, RecursionError):\n",
+      "replace": "            doc = json.loads(_recv_line(sock).decode(\"utf-8\") or \"{}\")\n    except (OSError, ValueError, UnicodeDecodeError):\n",
+      "within": "_control"
+    }
+  ]
+}

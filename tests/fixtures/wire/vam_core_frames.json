@@ -1,0 +1,55 @@
+{
+  "kind": "tool",
+  "name": "vam_core_frames",
+  "probes": [
+    {
+      "arguments": {
+        "hitchMs": 50.0,
+        "maxSeconds": 10.0,
+        "mode": "start"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "hitchMs": 50.0,
+            "maxSeconds": 10.0,
+            "mode": "start"
+          },
+          "op": "frames"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {
+        "mode": "status"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "mode": "status"
+          },
+          "op": "frames"
+        }
+      ],
+      "label": "status",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {
+        "mode": "stop"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "mode": "stop"
+          },
+          "op": "frames"
+        }
+      ],
+      "label": "stop",
+      "outcome": "ok"
+    }
+  ]
+}

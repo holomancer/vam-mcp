@@ -1,0 +1,145 @@
+{
+  "why": "P8-03: link_controller wraps VaM's link setters; every refusal happens before the first VaM call, unlink clears via SetLinkToRigidbody(\"\"), and success is VaM's read-back. Review fixes: the state choosers follow the field; VaM's state lock is honoured; a controller cannot link to its own kinematic rigidbody; a link needs a link state; unlink and lookat write only what they are about. (The chooser/lock mutants moved to controller-state-choosers.json with the shared helper.)",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~LinkController"
+  ],
+  "mutations": [
+    {
+      "name": "an unresolved rigidbody is not refused",
+      "file": "bepinex/TransformOps.cs",
+      "find": "            if (body == null)\n                return Err(\"not_found\", \"no rigidbody '\"",
+      "replace": "            if (false)\n                return Err(\"not_found\", \"no rigidbody '\"",
+      "within": "LinkControllerOp"
+    },
+    {
+      "name": "VaM is called before the target resolves",
+      "file": "bepinex/TransformOps.cs",
+      "find": "            Rigidbody body = sc.RigidbodyNameToRigidbody(to);\n",
+      "replace": "            fc.SetLinkToAtom(toAtom);\n            Rigidbody body = sc.RigidbodyNameToRigidbody(to);\n",
+      "within": "LinkControllerOp"
+    },
+    {
+      "name": "unlink the reference's way (SetLinkToAtom + RigidbodyObject)",
+      "file": "bepinex/TransformOps.cs",
+      "find": "                fc.SetLinkToRigidbody(\"\");\n",
+      "replace": "                fc.SetLinkToAtom(\"\");\n                fc.SetLinkToRigidbodyObject(\"\");\n",
+      "within": "LinkControllerOp"
+    },
+    {
+      "name": "the read-back is not checked",
+      "file": "bepinex/TransformOps.cs",
+      "find": "            if (fc.linkToRB != wanted || gotPs != ps || gotRs != rs\n",
+      "replace": "            if (false\n",
+      "within": "LinkReadBack"
+    },
+    {
+      "name": "the body it drives is a target",
+      "file": "bepinex/TransformOps.cs",
+      "find": "            if (body == fc.followWhenOffRB || body.gameObject",
+      "replace": "            if (body.gameObject",
+      "within": "LinkControllerOp"
+    },
+    {
+      "name": "the CameraRig reason is lost",
+      "file": "bepinex/TransformOps.cs",
+      "find": "            if (sc.GetAtomByUid(toAtom) == null)\n                return Err(\"not_found\", toAtom == \"[CameraRig]\"",
+      "replace": "            if (sc.GetAtomByUid(toAtom) == null)\n                return Err(\"not_found\", false",
+      "within": "LinkControllerOp"
+    },
+    {
+      "name": "a position state is not validated",
+      "file": "bepinex/TransformOps.cs",
+      "find": "            if (!KnownState(ps, PositionStateNames))\n",
+      "replace": "            if (false)\n",
+      "within": "LinkControllerOp"
+    },
+    {
+      "name": "a rotation state is not validated",
+      "file": "bepinex/TransformOps.cs",
+      "find": "            if (!KnownState(rs, RotationStateNames))\n",
+      "replace": "            if (false)\n",
+      "within": "LinkControllerOp"
+    },
+    {
+      "name": "unlink accepts a target",
+      "file": "bepinex/TransformOps.cs",
+      "find": "                if (to != \"\")\n                    return Err(\"bad_request\", \"unlink takes no 'to'\");",
+      "replace": "                if (false)\n                    return Err(\"bad_request\", \"unlink takes no 'to'\");",
+      "within": "LinkControllerOp"
+    },
+    {
+      "name": "unlink accepts a state that needs a target",
+      "file": "bepinex/TransformOps.cs",
+      "find": "                if (NeedsTarget(ps) || NeedsTarget(rs))\n",
+      "replace": "                if (false)\n",
+      "within": "LinkControllerOp"
+    },
+    {
+      "name": "LookAt does not need a target",
+      "file": "bepinex/TransformOps.cs",
+      "find": "            return state == \"ParentLink\" || state == \"PhysicsLink\" || state == \"LookAt\";",
+      "replace": "            return state == \"ParentLink\" || state == \"PhysicsLink\";",
+      "within": "NeedsTarget"
+    },
+    {
+      "name": "lookat sets the wrong rotation state",
+      "file": "bepinex/TransformOps.cs",
+      "find": "                case \"lookat\": ps = curPs; rs = \"LookAt\"; break;",
+      "replace": "                case \"lookat\": ps = curPs; rs = \"On\"; break;",
+      "within": "LinkControllerOp"
+    },
+    {
+      "name": "a target without a rigidbody goes through",
+      "file": "bepinex/TransformOps.cs",
+      "find": "            if (toRb == \"\")\n",
+      "replace": "            if (false)\n",
+      "within": "LinkControllerOp"
+    },
+    {
+      "name": "the reply's linkTo is the request, not VaM's body",
+      "file": "bepinex/TransformOps.cs",
+      "find": "                : (fc.linkToRB == wanted ? toAtom + \":\" + fc.linkToRB.name : fc.linkToRB.name);",
+      "replace": "                : toAtom + \":\" + (wanted == null ? \"\" : wanted.name);",
+      "within": "LinkReadBack"
+    },
+    {
+      "name": "a controller's own kinematic rigidbody is a target",
+      "file": "bepinex/TransformOps.cs",
+      "find": "            if (body == fc.followWhenOffRB || body.gameObject.GetComponent<FreeControllerV3>() == fc)\n",
+      "replace": "            if (body == fc.followWhenOffRB)\n",
+      "within": "LinkControllerOp"
+    },
+    {
+      "name": "a link that links nothing goes through",
+      "file": "bepinex/TransformOps.cs",
+      "find": "            if (!NeedsTarget(ps) && !NeedsTarget(rs))\n",
+      "replace": "            if (false)\n",
+      "within": "LinkControllerOp"
+    },
+    {
+      "name": "unlink forces position On",
+      "file": "bepinex/TransformOps.cs",
+      "find": "                    ps = NeedsTarget(curPs) ? \"On\" : curPs;\n",
+      "replace": "                    ps = \"On\";\n",
+      "within": "LinkControllerOp"
+    },
+    {
+      "name": "unlink forces rotation On",
+      "file": "bepinex/TransformOps.cs",
+      "find": "                    rs = NeedsTarget(curRs) ? \"On\" : curRs;\n",
+      "replace": "                    rs = \"On\";\n",
+      "within": "LinkControllerOp"
+    },
+    {
+      "name": "lookat forces position On",
+      "file": "bepinex/TransformOps.cs",
+      "find": "                case \"lookat\": ps = curPs; rs = \"LookAt\"; break;",
+      "replace": "                case \"lookat\": ps = \"On\"; rs = \"LookAt\"; break;",
+      "within": "LinkControllerOp"
+    }
+  ]
+}

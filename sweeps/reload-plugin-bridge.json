@@ -1,0 +1,75 @@
+{
+  "why": "P8-04: reload_plugin wraps VaM's ReloadPluginWithUID and reports success only on NEW script controllers; an unknown uid is refused without calling VaM. Review fixes: the default reload wait ends inside the hub's deadline, and a NaN timeout falls back to the default for reload AND add. P8-08: add_plugin shares the 5 s default.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~PluginManagement"
+  ],
+  "mutations": [
+    {
+      "name": "an unknown uid is not refused",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            if (target == null)\n            {\n                // REFUSE rather than call into VaM",
+      "replace": "            if (false)\n            {\n                // REFUSE rather than call into VaM",
+      "within": "ReloadPluginOp"
+    },
+    {
+      "name": "old controllers count as reloaded",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                        if (before.Contains(c)) { fresh = false; break; }\n",
+      "replace": "",
+      "within": "ReloadPluginCo"
+    },
+    {
+      "name": "no controllers counts as reloaded",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                if (controllers > 0)\n                {\n                    bool fresh = true;",
+      "replace": "                if (true)\n                {\n                    bool fresh = true;",
+      "within": "ReloadPluginCo"
+    },
+    {
+      "name": "VaM is never asked to reload",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            try { pm.ReloadPluginWithUID(uid); }",
+      "replace": "            try { }",
+      "within": "ReloadPluginOp"
+    },
+    {
+      "name": "the reply never says reloaded",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            content[\"reloaded\"].AsBool = reloaded;",
+      "replace": "            content[\"reloaded\"].AsBool = false;",
+      "within": "ReloadPluginCo"
+    },
+    {
+      "name": "the reload default waits as long as the hub",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "        const float PluginDefaultTimeoutSec = 5f;",
+      "replace": "        const float PluginDefaultTimeoutSec = 30f;",
+      "within": "RepairSceneCo"
+    },
+    {
+      "name": "a NaN timeout is passed through",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            if (float.IsNaN(raw)) return dflt;\n",
+      "replace": "",
+      "within": "PluginTimeout"
+    },
+    {
+      "name": "reload uses the 30 s ceiling as its default",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            float timeout = PluginTimeout(args, PluginDefaultTimeoutSec);\n\n            string url = target.pluginURLJSON",
+      "replace": "            float timeout = PluginTimeout(args, PluginLoadTimeoutSec);\n\n            string url = target.pluginURLJSON",
+      "within": "ReloadPluginOp"
+    },
+    {
+      "name": "add uses the 30 s ceiling as its default",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            float timeout = PluginTimeout(args, PluginDefaultTimeoutSec);\n\n            // G-037 item 3 (P-01)",
+      "replace": "            float timeout = PluginTimeout(args, PluginLoadTimeoutSec);\n\n            // G-037 item 3 (P-01)",
+      "within": "AddPluginOp"
+    }
+  ]
+}

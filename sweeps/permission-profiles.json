@@ -1,0 +1,107 @@
+{
+  "why": "PM-5: the careful profile must ask for every destructive or open-world tool, the client-gated decisions, VPB tagging and vam_invoke, list every published tool, and never drift from the code -- JSON and page alike; the agent guide must say a refusal is the user's decision.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_permission_profiles.py",
+    "tests/test_instructions.py"
+  ],
+  "mutations": [
+    {
+      "name": "destructive tools are allowed in careful",
+      "file": "scripts/permission_profiles.py",
+      "find": "    return bool(hints.destructive_hint) or bool(hints.open_world_hint)",
+      "replace": "    return bool(hints.open_world_hint)",
+      "within": "_risky"
+    },
+    {
+      "name": "open-world tools are allowed in careful",
+      "file": "scripts/permission_profiles.py",
+      "find": "    return bool(hints.destructive_hint) or bool(hints.open_world_hint)",
+      "replace": "    return bool(hints.destructive_hint)",
+      "within": "_risky"
+    },
+    {
+      "name": "the decision tools are allowed in careful",
+      "file": "scripts/permission_profiles.py",
+      "find": "    return _risky(tool, published) or tool.name in ALWAYS_ASK",
+      "replace": "    return _risky(tool, published)",
+      "within": "_asks"
+    },
+    {
+      "name": "vam_invoke is not on the always-ask list",
+      "file": "scripts/permission_profiles.py",
+      "find": "ALWAYS_ASK = CLIENT_GATED_TOOLS | frozenset({\"vam_invoke\", \"vam_core_mount_package\"})",
+      "replace": "ALWAYS_ASK = CLIENT_GATED_TOOLS | frozenset({\"vam_core_mount_package\"})",
+      "within": "ALWAYS_ASK"
+    },
+    {
+      "name": "D-080: the reversible VPB tag_edit asks again in careful",
+      "file": "scripts/permission_profiles.py",
+      "find": "ALWAYS_ASK = CLIENT_GATED_TOOLS | frozenset({\"vam_invoke\", \"vam_core_mount_package\"})",
+      "replace": "ALWAYS_ASK = CLIENT_GATED_TOOLS | frozenset({\"vam_invoke\", \"vam_adapter_vpb_tag_edit\", \"vam_core_mount_package\"})",
+      "within": "ALWAYS_ASK"
+    },
+    {
+      "name": "the client-gated tools are not derived",
+      "file": "scripts/permission_profiles.py",
+      "find": "ALWAYS_ASK = CLIENT_GATED_TOOLS | frozenset(",
+      "replace": "ALWAYS_ASK = frozenset(",
+      "within": "ALWAYS_ASK"
+    },
+    {
+      "name": "careful allows the whole server",
+      "file": "scripts/permission_profiles.py",
+      "find": "        \"careful\": {\"permissions\": {\"allow\": allow, \"ask\": ask}},",
+      "replace": "        \"careful\": {\"permissions\": {\"allow\": [SERVER_RULE], \"ask\": ask}},",
+      "within": "profiles"
+    },
+    {
+      "name": "adapter tools are left out",
+      "file": "scripts/permission_profiles.py",
+      "find": "    return [*hub_tool_definitions(), *adapter_tool_definitions()]",
+      "replace": "    return [*hub_tool_definitions()]",
+      "within": "published_tools"
+    },
+    {
+      "name": "the drift check never fails",
+      "file": "scripts/permission_profiles.py",
+      "find": "        if current != _render(profile):",
+      "replace": "        if False:",
+      "within": "stale"
+    },
+    {
+      "name": "the page list skips the always-ask tools",
+      "file": "scripts/permission_profiles.py",
+      "find": "        if not _asks(tool, published):\n            continue",
+      "replace": "        if not _risky(tool, published):\n            continue",
+      "within": "ask_reasons"
+    },
+    {
+      "name": "the page drift check never fails",
+      "file": "scripts/permission_profiles.py",
+      "find": "    return text != _with_block(text, page_block(published_tools()))",
+      "replace": "    return False",
+      "within": "stale_page"
+    },
+    {
+      "name": "the guide no longer warns against routing around a refusal",
+      "file": "src/vam_mcp/server.py",
+      "find": "        \"refused or the user declined is their decision: never route it around through \"\n        \"vam_invoke or another tool. vam_invoke refuses the tools a client gates by name: \"",
+      "replace": "        \"refused is fine. vam_invoke refuses the tools a client gates by name: \"",
+      "within": "build_instructions"
+    },
+    {
+      "name": "tag_edit's specific ask reason is lost",
+      "file": "scripts/permission_profiles.py",
+      "find": "        if tool.name in ALWAYS_ASK_WHY:\n            why = ALWAYS_ASK_WHY[tool.name]\n        elif tool.name in ALWAYS_ASK and not risky:\n",
+      "replace": "        if tool.name in ALWAYS_ASK and not risky:\n",
+      "within": "ask_reasons"
+    }
+  ]
+}

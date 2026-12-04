@@ -1,0 +1,58 @@
+{
+  "why": "G-040, the hub: an exact move's noClearShot hint names avoid, includePhysical reaches save_look and overwrite_look, and every documented recipe path passes the capture guard.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_camera_g040.py",
+    "tests/test_recipe_paths.py"
+  ],
+  "mutations": [
+    {
+      "name": "an exact move gets the pull-in hint",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    if \"avoid\" in content and not _truthy(content.get(\"avoid\")):",
+      "replace": "    if False:",
+      "within": "_suggest_another_angle"
+    },
+    {
+      "name": "every move gets the exact-move hint",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    if \"avoid\" in content and not _truthy(content.get(\"avoid\")):",
+      "replace": "    if True:",
+      "within": "_suggest_another_angle"
+    },
+    {
+      "name": "save_look does not send includePhysical",
+      "file": "src/vam_mcp/tools/scene.py",
+      "find": "            \"liftLighting\",\n            \"includePhysical\",\n        ),\n        slow_read=True,",
+      "replace": "            \"liftLighting\",\n        ),\n        slow_read=True,",
+      "within": "records"
+    },
+    {
+      "name": "overwrite_look does not send includePhysical",
+      "file": "src/vam_mcp/tools/scene.py",
+      "find": "            \"liftLighting\",\n            \"includePhysical\",\n        ),\n        arg_schema={",
+      "replace": "            \"liftLighting\",\n        ),\n        arg_schema={",
+      "within": "two_call_records"
+    },
+    {
+      "name": "the recipe check reads no path",
+      "file": "tests/test_recipe_paths.py",
+      "find": "_PATH_RE = re.compile(r'\"path\"\\s*:\\s*\"([^\"]+)\"')",
+      "replace": "_PATH_RE = re.compile(r'\"nopath\"\\s*:\\s*\"([^\"]+)\"')",
+      "within": "_PATH_RE"
+    },
+    {
+      "name": "a framed save hides its camera's adjustments",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    \"adjusted\",\n    \"adjustments\",\n)",
+      "replace": ")",
+      "within": "LOOK_FRAMING_REPORT_KEYS"
+    }
+  ]
+}

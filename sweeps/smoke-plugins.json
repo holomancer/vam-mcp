@@ -1,0 +1,275 @@
+{
+  "why": "Pre-launch spec 8, plugins family: the harness's own fixture plugin on the smoke Cube, judged by its own params via get_param (a build-named param proves a recompile), its Keybindings command by the count it bumps; everything removed and the folder deleted.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_live_smoke_plugins.py",
+    "tests/test_smoke_coverage.py"
+  ],
+  "mutations": [
+    {
+      "name": "a folder with other files counts as ours",
+      "find": "    return folder.is_dir() and all(p.name == file_name for p in folder.iterdir())\n",
+      "replace": "    return True\n",
+      "within": "_folder_ours",
+      "file": "scripts/live_smoke.py"
+    },
+    {
+      "name": "our folder is left behind",
+      "find": "    if folder.is_dir():\n        folder.rmdir()\n",
+      "replace": "",
+      "within": "_remove_owned_dir",
+      "file": "scripts/live_smoke.py"
+    },
+    {
+      "name": "a folder that is not ours is emptied",
+      "find": "    if not _folder_ours(ctx, folder_rel, file_name):\n        return\n",
+      "replace": "",
+      "within": "_remove_owned_dir",
+      "file": "scripts/live_smoke.py"
+    },
+    {
+      "name": "the build number is not filled in",
+      "file": "scripts/live_smoke.py",
+      "find": "    return _write_plugin_text(ctx, source.replace(BUILD_LINE, f\"const int Build = {build};\"))\n",
+      "replace": "    return _write_plugin_text(ctx, source)\n",
+      "within": "_write_plugin"
+    },
+    {
+      "name": "a fixture without exactly one build line is used",
+      "file": "scripts/live_smoke.py",
+      "find": "    if source.count(BUILD_LINE) != 1:\n        return False\n",
+      "replace": "",
+      "within": "_write_plugin"
+    },
+    {
+      "name": "a missing fixture is written anyway",
+      "file": "scripts/live_smoke.py",
+      "find": "    except OSError:\n        return False\n    if source.count(BUILD_LINE)",
+      "replace": "    except OSError:\n        source = BUILD_LINE\n    if source.count(BUILD_LINE)",
+      "within": "_write_plugin"
+    },
+    {
+      "name": "the broken source is written beside someone else's file",
+      "file": "scripts/live_smoke.py",
+      "find": "def _write_plugin_text(ctx: dict[str, Any], text: str) -> bool:\n    if not _plugin_folder_ours(ctx):\n        return False\n",
+      "replace": "def _write_plugin_text(ctx: dict[str, Any], text: str) -> bool:\n",
+      "within": "_write_plugin_text"
+    },
+    {
+      "name": "a plugin already there is a before-state",
+      "file": "scripts/live_smoke.py",
+      "find": "    if before is None or any(r.get(\"url\") == PLUGIN_URL for r in before):\n",
+      "replace": "    if before is None:\n",
+      "within": "check_add_plugin"
+    },
+    {
+      "name": "add ignores a folder that is not ours",
+      "file": "scripts/live_smoke.py",
+      "find": "    if not _plugin_folder_ours(ctx):\n        return _check(\n",
+      "replace": "    if False:\n        return _check(\n",
+      "within": "check_add_plugin"
+    },
+    {
+      "name": "a failed add's entry is not found for cleanup",
+      "file": "scripts/live_smoke.py",
+      "find": "    cleanup_uid = uid or (str(ours[0].get(\"uid\") or \"\") if len(ours) == 1 else \"\")\n",
+      "replace": "    cleanup_uid = uid\n",
+      "within": "check_add_plugin"
+    },
+    {
+      "name": "a row with our uid but another url counts",
+      "file": "scripts/live_smoke.py",
+      "find": "    row = next((r for r in after or [] if r.get(\"uid\") == uid and r.get(\"url\") == PLUGIN_URL), None)\n",
+      "replace": "    row = next((r for r in after or [] if r.get(\"uid\") == uid), None)\n",
+      "within": "check_add_plugin"
+    },
+    {
+      "name": "add ignores running",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = bool(uid) and running and listed and not build_err and _same(build, 1)\n",
+      "replace": "    passed = bool(uid) and listed and not build_err and _same(build, 1)\n",
+      "within": "check_add_plugin"
+    },
+    {
+      "name": "add ignores the storable listing",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = bool(uid) and running and listed and not build_err and _same(build, 1)\n",
+      "replace": "    passed = bool(uid) and running and not build_err and _same(build, 1)\n",
+      "within": "check_add_plugin"
+    },
+    {
+      "name": "add ignores the build param",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = bool(uid) and running and listed and not build_err and _same(build, 1)\n",
+      "replace": "    passed = bool(uid) and running and listed\n",
+      "within": "check_add_plugin"
+    },
+    {
+      "name": "bindings ignores the listing",
+      "file": "scripts/live_smoke.py",
+      "find": "        PLUGIN_COMMAND in commands and not inv_err and bumped\n",
+      "replace": "        not inv_err and bumped\n",
+      "within": "check_bindings"
+    },
+    {
+      "name": "bindings ignores the invoke error",
+      "file": "scripts/live_smoke.py",
+      "find": "        PLUGIN_COMMAND in commands and not inv_err and bumped\n",
+      "replace": "        PLUGIN_COMMAND in commands and bumped\n",
+      "within": "check_bindings"
+    },
+    {
+      "name": "bindings ignores the count after",
+      "file": "scripts/live_smoke.py",
+      "find": "        PLUGIN_COMMAND in commands and not inv_err and bumped\n",
+      "replace": "        PLUGIN_COMMAND in commands and not inv_err\n",
+      "within": "check_bindings"
+    },
+    {
+      "name": "any count change is a bump",
+      "file": "scripts/live_smoke.py",
+      "find": "        bumped = float(after) == float(count) + 1\n",
+      "replace": "        bumped = float(after) != float(count)\n",
+      "within": "check_bindings"
+    },
+    {
+      "name": "reload goes on when nothing was written",
+      "file": "scripts/live_smoke.py",
+      "find": "    if not _write_plugin(ctx, 2):\n        return _check(\n",
+      "replace": "    if False:\n        return _check(\n",
+      "within": "check_reload_plugin"
+    },
+    {
+      "name": "the broken reload waits as long as a good one",
+      "file": "scripts/live_smoke.py",
+      "find": "{**reload, \"timeout\": BROKEN_RELOAD_TIMEOUT_S})\n",
+      "replace": "{**reload, \"timeout\": RELOAD_TIMEOUT_S})\n",
+      "within": "check_reload_plugin"
+    },
+    {
+      "name": "reload ignores errors",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _same(got[\"build1Before\"], 1)  # the write alone did not swap it\n        and \"[not_found\" in str(got[\"build2Before\"])\n        and _flag(reload2.get(\"reloaded\"))\n        and _same(got[\"build2\"], 2)\n        and \"[not_found\" in str(got[\"build1Gone\"])  # the old build's param is gone\n        # Only an error reply carries a \"[category\" prefix: this is also \"it was refused\".\n        and \"[provider_error\" in str(got[\"broken\"])\n        and \"[item_missing\" in str(got[\"brokenStorable\"])  # and no script left running\n        and _same(got[\"build3\"], 3)\n",
+      "replace": "    passed = (\n        _same(got[\"build1Before\"], 1)  # the write alone did not swap it\n        and \"[not_found\" in str(got[\"build2Before\"])\n        and _flag(reload2.get(\"reloaded\"))\n        and _same(got[\"build2\"], 2)\n        and \"[not_found\" in str(got[\"build1Gone\"])  # the old build's param is gone\n        # Only an error reply carries a \"[category\" prefix: this is also \"it was refused\".\n        and \"[provider_error\" in str(got[\"broken\"])\n        and \"[item_missing\" in str(got[\"brokenStorable\"])  # and no script left running\n        and _same(got[\"build3\"], 3)\n",
+      "within": "check_reload_plugin"
+    },
+    {
+      "name": "reload ignores the old build before",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _same(got[\"build1Before\"], 1)  # the write alone did not swap it\n        and \"[not_found\" in str(got[\"build2Before\"])\n        and _flag(reload2.get(\"reloaded\"))\n        and _same(got[\"build2\"], 2)\n        and \"[not_found\" in str(got[\"build1Gone\"])  # the old build's param is gone\n        # Only an error reply carries a \"[category\" prefix: this is also \"it was refused\".\n        and \"[provider_error\" in str(got[\"broken\"])\n        and \"[item_missing\" in str(got[\"brokenStorable\"])  # and no script left running\n        and _same(got[\"build3\"], 3)\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and \"[not_found\" in str(got[\"build2Before\"])\n        and _flag(reload2.get(\"reloaded\"))\n        and _same(got[\"build2\"], 2)\n        and \"[not_found\" in str(got[\"build1Gone\"])  # the old build's param is gone\n        # Only an error reply carries a \"[category\" prefix: this is also \"it was refused\".\n        and \"[provider_error\" in str(got[\"broken\"])\n        and \"[item_missing\" in str(got[\"brokenStorable\"])  # and no script left running\n        and _same(got[\"build3\"], 3)\n",
+      "within": "check_reload_plugin"
+    },
+    {
+      "name": "reload ignores the new build already there",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _same(got[\"build1Before\"], 1)  # the write alone did not swap it\n        and \"[not_found\" in str(got[\"build2Before\"])\n        and _flag(reload2.get(\"reloaded\"))\n        and _same(got[\"build2\"], 2)\n        and \"[not_found\" in str(got[\"build1Gone\"])  # the old build's param is gone\n        # Only an error reply carries a \"[category\" prefix: this is also \"it was refused\".\n        and \"[provider_error\" in str(got[\"broken\"])\n        and \"[item_missing\" in str(got[\"brokenStorable\"])  # and no script left running\n        and _same(got[\"build3\"], 3)\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and _same(got[\"build1Before\"], 1)  # the write alone did not swap it\n        and _flag(reload2.get(\"reloaded\"))\n        and _same(got[\"build2\"], 2)\n        and \"[not_found\" in str(got[\"build1Gone\"])  # the old build's param is gone\n        # Only an error reply carries a \"[category\" prefix: this is also \"it was refused\".\n        and \"[provider_error\" in str(got[\"broken\"])\n        and \"[item_missing\" in str(got[\"brokenStorable\"])  # and no script left running\n        and _same(got[\"build3\"], 3)\n",
+      "within": "check_reload_plugin"
+    },
+    {
+      "name": "reload ignores reloaded",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _same(got[\"build1Before\"], 1)  # the write alone did not swap it\n        and \"[not_found\" in str(got[\"build2Before\"])\n        and _flag(reload2.get(\"reloaded\"))\n        and _same(got[\"build2\"], 2)\n        and \"[not_found\" in str(got[\"build1Gone\"])  # the old build's param is gone\n        # Only an error reply carries a \"[category\" prefix: this is also \"it was refused\".\n        and \"[provider_error\" in str(got[\"broken\"])\n        and \"[item_missing\" in str(got[\"brokenStorable\"])  # and no script left running\n        and _same(got[\"build3\"], 3)\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and _same(got[\"build1Before\"], 1)  # the write alone did not swap it\n        and \"[not_found\" in str(got[\"build2Before\"])\n        and _same(got[\"build2\"], 2)\n        and \"[not_found\" in str(got[\"build1Gone\"])  # the old build's param is gone\n        # Only an error reply carries a \"[category\" prefix: this is also \"it was refused\".\n        and \"[provider_error\" in str(got[\"broken\"])\n        and \"[item_missing\" in str(got[\"brokenStorable\"])  # and no script left running\n        and _same(got[\"build3\"], 3)\n",
+      "within": "check_reload_plugin"
+    },
+    {
+      "name": "reload ignores the new build",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _same(got[\"build1Before\"], 1)  # the write alone did not swap it\n        and \"[not_found\" in str(got[\"build2Before\"])\n        and _flag(reload2.get(\"reloaded\"))\n        and _same(got[\"build2\"], 2)\n        and \"[not_found\" in str(got[\"build1Gone\"])  # the old build's param is gone\n        # Only an error reply carries a \"[category\" prefix: this is also \"it was refused\".\n        and \"[provider_error\" in str(got[\"broken\"])\n        and \"[item_missing\" in str(got[\"brokenStorable\"])  # and no script left running\n        and _same(got[\"build3\"], 3)\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and _same(got[\"build1Before\"], 1)  # the write alone did not swap it\n        and \"[not_found\" in str(got[\"build2Before\"])\n        and _flag(reload2.get(\"reloaded\"))\n        and \"[not_found\" in str(got[\"build1Gone\"])  # the old build's param is gone\n        # Only an error reply carries a \"[category\" prefix: this is also \"it was refused\".\n        and \"[provider_error\" in str(got[\"broken\"])\n        and \"[item_missing\" in str(got[\"brokenStorable\"])  # and no script left running\n        and _same(got[\"build3\"], 3)\n",
+      "within": "check_reload_plugin"
+    },
+    {
+      "name": "reload ignores the old build lingering",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _same(got[\"build1Before\"], 1)  # the write alone did not swap it\n        and \"[not_found\" in str(got[\"build2Before\"])\n        and _flag(reload2.get(\"reloaded\"))\n        and _same(got[\"build2\"], 2)\n        and \"[not_found\" in str(got[\"build1Gone\"])  # the old build's param is gone\n        # Only an error reply carries a \"[category\" prefix: this is also \"it was refused\".\n        and \"[provider_error\" in str(got[\"broken\"])\n        and \"[item_missing\" in str(got[\"brokenStorable\"])  # and no script left running\n        and _same(got[\"build3\"], 3)\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and _same(got[\"build1Before\"], 1)  # the write alone did not swap it\n        and \"[not_found\" in str(got[\"build2Before\"])\n        and _flag(reload2.get(\"reloaded\"))\n        and _same(got[\"build2\"], 2)\n        # Only an error reply carries a \"[category\" prefix: this is also \"it was refused\".\n        and \"[provider_error\" in str(got[\"broken\"])\n        and \"[item_missing\" in str(got[\"brokenStorable\"])  # and no script left running\n        and _same(got[\"build3\"], 3)\n",
+      "within": "check_reload_plugin"
+    },
+    {
+      "name": "reload accepts any refusal for a broken source",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _same(got[\"build1Before\"], 1)  # the write alone did not swap it\n        and \"[not_found\" in str(got[\"build2Before\"])\n        and _flag(reload2.get(\"reloaded\"))\n        and _same(got[\"build2\"], 2)\n        and \"[not_found\" in str(got[\"build1Gone\"])  # the old build's param is gone\n        # Only an error reply carries a \"[category\" prefix: this is also \"it was refused\".\n        and \"[provider_error\" in str(got[\"broken\"])\n        and \"[item_missing\" in str(got[\"brokenStorable\"])  # and no script left running\n        and _same(got[\"build3\"], 3)\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and _same(got[\"build1Before\"], 1)  # the write alone did not swap it\n        and \"[not_found\" in str(got[\"build2Before\"])\n        and _flag(reload2.get(\"reloaded\"))\n        and _same(got[\"build2\"], 2)\n        and \"[not_found\" in str(got[\"build1Gone\"])  # the old build's param is gone\n        # Only an error reply carries a \"[category\" prefix: this is also \"it was refused\".\n        and \"[item_missing\" in str(got[\"brokenStorable\"])  # and no script left running\n        and _same(got[\"build3\"], 3)\n",
+      "within": "check_reload_plugin"
+    },
+    {
+      "name": "reload ignores a broken script still running",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _same(got[\"build1Before\"], 1)  # the write alone did not swap it\n        and \"[not_found\" in str(got[\"build2Before\"])\n        and _flag(reload2.get(\"reloaded\"))\n        and _same(got[\"build2\"], 2)\n        and \"[not_found\" in str(got[\"build1Gone\"])  # the old build's param is gone\n        # Only an error reply carries a \"[category\" prefix: this is also \"it was refused\".\n        and \"[provider_error\" in str(got[\"broken\"])\n        and \"[item_missing\" in str(got[\"brokenStorable\"])  # and no script left running\n        and _same(got[\"build3\"], 3)\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and _same(got[\"build1Before\"], 1)  # the write alone did not swap it\n        and \"[not_found\" in str(got[\"build2Before\"])\n        and _flag(reload2.get(\"reloaded\"))\n        and _same(got[\"build2\"], 2)\n        and \"[not_found\" in str(got[\"build1Gone\"])  # the old build's param is gone\n        # Only an error reply carries a \"[category\" prefix: this is also \"it was refused\".\n        and \"[provider_error\" in str(got[\"broken\"])\n        and _same(got[\"build3\"], 3)\n",
+      "within": "check_reload_plugin"
+    },
+    {
+      "name": "reload ignores coming back",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _same(got[\"build1Before\"], 1)  # the write alone did not swap it\n        and \"[not_found\" in str(got[\"build2Before\"])\n        and _flag(reload2.get(\"reloaded\"))\n        and _same(got[\"build2\"], 2)\n        and \"[not_found\" in str(got[\"build1Gone\"])  # the old build's param is gone\n        # Only an error reply carries a \"[category\" prefix: this is also \"it was refused\".\n        and \"[provider_error\" in str(got[\"broken\"])\n        and \"[item_missing\" in str(got[\"brokenStorable\"])  # and no script left running\n        and _same(got[\"build3\"], 3)\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and _same(got[\"build1Before\"], 1)  # the write alone did not swap it\n        and \"[not_found\" in str(got[\"build2Before\"])\n        and _flag(reload2.get(\"reloaded\"))\n        and _same(got[\"build2\"], 2)\n        and \"[not_found\" in str(got[\"build1Gone\"])  # the old build's param is gone\n        # Only an error reply carries a \"[category\" prefix: this is also \"it was refused\".\n        and \"[provider_error\" in str(got[\"broken\"])\n        and \"[item_missing\" in str(got[\"brokenStorable\"])  # and no script left running\n",
+      "within": "check_reload_plugin"
+    },
+    {
+      "name": "the source is never broken",
+      "file": "scripts/live_smoke.py",
+      "find": "    _write_plugin_text(ctx, BROKEN_SOURCE)\n",
+      "replace": "",
+      "within": "check_reload_plugin"
+    },
+    {
+      "name": "remove keeps our folder",
+      "file": "scripts/live_smoke.py",
+      "find": "    finally:\n        _remove_plugin_dir(ctx)\n",
+      "replace": "    finally:\n        pass\n",
+      "within": "check_remove_plugin"
+    },
+    {
+      "name": "remove ignores whether it was listed",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        listed  # a listing that never showed it cannot show it gone\n        and not err\n        and rows is not None\n        and not any(r.get(\"uid\") == uid for r in rows or [])\n        and \"[item_missing\" in str(param)  # its storable went with it\n        and \"[not_found\" in str(again)  # a refusal, of the right kind\n",
+      "replace": "    passed = (\n        not err\n        and rows is not None\n        and not any(r.get(\"uid\") == uid for r in rows or [])\n        and \"[item_missing\" in str(param)  # its storable went with it\n        and \"[not_found\" in str(again)  # a refusal, of the right kind\n",
+      "within": "check_remove_plugin"
+    },
+    {
+      "name": "remove ignores its error",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        listed  # a listing that never showed it cannot show it gone\n        and not err\n        and rows is not None\n        and not any(r.get(\"uid\") == uid for r in rows or [])\n        and \"[item_missing\" in str(param)  # its storable went with it\n        and \"[not_found\" in str(again)  # a refusal, of the right kind\n",
+      "replace": "    passed = (\n        listed  # a listing that never showed it cannot show it gone\n        and rows is not None\n        and not any(r.get(\"uid\") == uid for r in rows or [])\n        and \"[item_missing\" in str(param)  # its storable went with it\n        and \"[not_found\" in str(again)  # a refusal, of the right kind\n",
+      "within": "check_remove_plugin"
+    },
+    {
+      "name": "remove accepts an unreadable listing after",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        listed  # a listing that never showed it cannot show it gone\n        and not err\n        and rows is not None\n        and not any(r.get(\"uid\") == uid for r in rows or [])\n        and \"[item_missing\" in str(param)  # its storable went with it\n        and \"[not_found\" in str(again)  # a refusal, of the right kind\n",
+      "replace": "    passed = (\n        listed  # a listing that never showed it cannot show it gone\n        and not err\n        and not any(r.get(\"uid\") == uid for r in rows or [])\n        and \"[item_missing\" in str(param)  # its storable went with it\n        and \"[not_found\" in str(again)  # a refusal, of the right kind\n",
+      "within": "check_remove_plugin"
+    },
+    {
+      "name": "remove ignores the listing after",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        listed  # a listing that never showed it cannot show it gone\n        and not err\n        and rows is not None\n        and not any(r.get(\"uid\") == uid for r in rows or [])\n        and \"[item_missing\" in str(param)  # its storable went with it\n        and \"[not_found\" in str(again)  # a refusal, of the right kind\n",
+      "replace": "    passed = (\n        listed  # a listing that never showed it cannot show it gone\n        and not err\n        and rows is not None\n        and \"[item_missing\" in str(param)  # its storable went with it\n        and \"[not_found\" in str(again)  # a refusal, of the right kind\n",
+      "within": "check_remove_plugin"
+    },
+    {
+      "name": "remove ignores the storable",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        listed  # a listing that never showed it cannot show it gone\n        and not err\n        and rows is not None\n        and not any(r.get(\"uid\") == uid for r in rows or [])\n        and \"[item_missing\" in str(param)  # its storable went with it\n        and \"[not_found\" in str(again)  # a refusal, of the right kind\n",
+      "replace": "    passed = (\n        listed  # a listing that never showed it cannot show it gone\n        and not err\n        and rows is not None\n        and not any(r.get(\"uid\") == uid for r in rows or [])\n        and \"[not_found\" in str(again)  # a refusal, of the right kind\n",
+      "within": "check_remove_plugin"
+    },
+    {
+      "name": "remove accepts any second reply",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        listed  # a listing that never showed it cannot show it gone\n        and not err\n        and rows is not None\n        and not any(r.get(\"uid\") == uid for r in rows or [])\n        and \"[item_missing\" in str(param)  # its storable went with it\n        and \"[not_found\" in str(again)  # a refusal, of the right kind\n",
+      "replace": "    passed = (\n        listed  # a listing that never showed it cannot show it gone\n        and not err\n        and rows is not None\n        and not any(r.get(\"uid\") == uid for r in rows or [])\n        and \"[item_missing\" in str(param)  # its storable went with it\n",
+      "within": "check_remove_plugin"
+    }
+  ]
+}

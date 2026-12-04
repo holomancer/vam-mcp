@@ -1,0 +1,231 @@
+{
+ "cases": {
+  "bad:path": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_diagnose_scene",
+      {
+       "path": 12345
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_diagnose_scene",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_diagnose_scene: path: 12345 is not of type 'string'",
+     "tool": "vam_core_diagnose_scene",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_diagnose_scene: path: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_diagnose_scene",
+      {
+       "path": "Saves/scene/probe.json"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_diagnose_scene",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "path": "Saves/scene/probe.json"
+     },
+     "op": "diagnose_scene"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "contentCheck": {
+       "cataloguedNotWorn": "0",
+       "checked": "true",
+       "complete": "true",
+       "intended": "1",
+       "missing": [],
+       "personsInFile": "1",
+       "personsLive": "1",
+       "present": "1"
+      },
+      "diagnosisMeans": "healthy=true means: every clothing/hair item the SCENE FILE declares is actually rendering, every plugin it declares has an entry (pluginsNotLoaded: declared but gone now -- removed after load, or refused by VaM), and no plugin is listed-but-not-running ('plugins': each row's reason says whether its file does not exist -- usually a package that is not installed -- or it did not compile). It says nothing about whether the scene looks how you want it -- take a screenshot for that.",
+      "frozen": "false",
+      "healthy": "true",
+      "pluginCheck": {
+       "atomsNotFound": [],
+       "checked": "true",
+       "complete": "true",
+       "declared": "0"
+      },
+      "plugins": [],
+      "pluginsNotLoaded": [],
+      "scene": "Saves/scene/probe.json"
+     },
+     "tool": "vam_core_diagnose_scene"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_diagnose_scene",
+      {
+       "path": "Saves/scene/probe.json"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_diagnose_scene",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "path": "Saves/scene/probe.json"
+     },
+     "op": "diagnose_scene"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "contentCheck": {
+       "cataloguedNotWorn": "0",
+       "checked": "true",
+       "complete": "true",
+       "intended": "1",
+       "missing": [],
+       "personsInFile": "1",
+       "personsLive": "1",
+       "present": "1"
+      },
+      "diagnosisMeans": "healthy=true means: every clothing/hair item the SCENE FILE declares is actually rendering, every plugin it declares has an entry (pluginsNotLoaded: declared but gone now -- removed after load, or refused by VaM), and no plugin is listed-but-not-running ('plugins': each row's reason says whether its file does not exist -- usually a package that is not installed -- or it did not compile). It says nothing about whether the scene looks how you want it -- take a screenshot for that.",
+      "frozen": "false",
+      "healthy": "true",
+      "pluginCheck": {
+       "atomsNotFound": [],
+       "checked": "true",
+       "complete": "true",
+       "declared": "0"
+      },
+      "plugins": [],
+      "pluginsNotLoaded": [],
+      "scene": "Saves/scene/probe.json"
+     },
+     "tool": "vam_core_diagnose_scene"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_diagnose_scene",
+      {
+       "path": "Saves/scene/probe.json"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_diagnose_scene",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_diagnose_scene: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_diagnose_scene",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "path": "Saves/scene/probe.json"
+     },
+     "op": "diagnose_scene"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_diagnose_scene: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    5.0
+   ]
+  }
+ },
+ "tool": "vam_core_diagnose_scene"
+}

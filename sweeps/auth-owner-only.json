@@ -1,0 +1,34 @@
+{
+  "why": "G-049 / D-072: the token store's owner-only access, Windows only now (the POSIX chmod and its mode sweep went with Linux and Mac support). `_restrict` cuts inheritance and grants the current user alone, the folder's grant inherited by what is made inside it. Each mutation gives the plaintext token one more reader, or leaves a file made in the folder without the owner's grant.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "tests/test_auth.py"
+  ],
+  "mutations": [
+    {
+      "name": "inheritance is kept (the Users group a folder outside the profile grants reads the token)",
+      "file": "src/vam_mcp/auth.py",
+      "find": "            [\"icacls\", str(path), \"/inheritance:r\", \"/grant:r\", perm],",
+      "replace": "            [\"icacls\", str(path), \"/grant:r\", perm],",
+      "within": "_restrict"
+    },
+    {
+      "name": "the folder's grant is not inherited by what is made inside it",
+      "file": "src/vam_mcp/auth.py",
+      "find": "    perm = f\"{user}:(OI)(CI)F\" if path.is_dir() else f\"{user}:F\"",
+      "replace": "    perm = f\"{user}:F\"",
+      "within": "_restrict"
+    },
+    {
+      "name": "nothing is restricted at all",
+      "file": "src/vam_mcp/auth.py",
+      "find": "    user = os.environ.get(\"USERNAME\")\n    if not user:\n        return\n",
+      "replace": "    user = os.environ.get(\"USERNAME\")\n    if True:\n        return\n",
+      "within": "_restrict"
+    }
+  ]
+}

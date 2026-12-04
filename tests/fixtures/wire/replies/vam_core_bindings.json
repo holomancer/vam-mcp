@@ -1,0 +1,43 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "storable": "plugin#0_Probe"
+          },
+          "op": "bindings",
+          "reply": {
+            "content": {
+              "atom": "Person",
+              "probed": "1",
+              "providers": [
+                {
+                  "commands": [
+                    "Probe Command",
+                    "Probe Toggle Mute"
+                  ],
+                  "storable": "plugin#0_Probe"
+                }
+              ],
+              "providersMeans": "Commands published via the Keybindings actions-provider protocol -- SEPARATE from vam_core_invoke_action's registered actions, and usually far more numerous. 'probed' counts storables asked; only those that ANSWERED are listed, so a storable's absence means it does not speak this protocol, not that it has no commands. The list is rebuilt by the plugin on each request, so it can change with the plugin's state."
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.atom",
+            "content.probed",
+            "content.providers",
+            "content.providersMeans",
+            "content.providers[].commands",
+            "content.providers[].storable",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

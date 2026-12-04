@@ -1,0 +1,143 @@
+{
+  "why": "P7-13: one vector shape ({x,y,z} objects) across the published tool surface; the hub validates and converts to the wire's list form for markers/pixel_probe/zoom_shot/watch_hold; a list or malformed vector is refused with the shape to use; a drift guard scans every published schema. Review of P7-13: watch_hold's expected must match its target (controller -> {x,y,z}, param -> finite number) and tolerance is finite > 0; non-finite values are refused; malformed points and targets are refused by the hub; one prep function (_prepare_call) serves dispatch AND the batch path; markers/pixel_probe/zoom_shot outputs come back as {x,y,z}.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_vector_shapes.py",
+    "tests/test_verification_tools.py",
+    "tests/test_pose_apply.py"
+  ],
+  "mutations": [
+    {
+      "name": "the conversion hook is not called",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    return spec, _vector_wire_args(name, arguments)",
+      "replace": "    return spec, arguments",
+      "within": "_prepare_call"
+    },
+    {
+      "name": "a list is accepted as a second dialect",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    if (\n        not isinstance(raw, dict)\n        or set(raw) != {\"x\", \"y\", \"z\"}",
+      "replace": "    if isinstance(raw, list) and len(raw) == 3:\n        raw = dict(zip(\"xyz\", raw))\n    if (\n        not isinstance(raw, dict)\n        or set(raw) != {\"x\", \"y\", \"z\"}",
+      "within": "_require_xyz"
+    },
+    {
+      "name": "an extra key is tolerated",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        or set(raw) != {\"x\", \"y\", \"z\"}",
+      "replace": "        or not {\"x\", \"y\", \"z\"} <= set(raw)",
+      "within": "_require_xyz"
+    },
+    {
+      "name": "zoom_shot's target is not converted",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    if name == ZOOM_SHOT_TOOL and \"target\" in arguments:",
+      "replace": "    if False:",
+      "within": "_vector_wire_args"
+    },
+    {
+      "name": "pixel_probe is left out",
+      "file": "src/vam_mcp/tools/capture.py",
+      "find": "        permission=PermissionClass.READ,\n        provider_id=CORE_PROVIDER_ID,\n        kind=ProviderKind.CORE,\n    )\n    out.append(ToolRecord(spec, definition, tables=frozenset({POINT_LIST})))\n",
+      "replace": "        permission=PermissionClass.READ,\n        provider_id=CORE_PROVIDER_ID,\n        kind=ProviderKind.CORE,\n    )\n    out.append(ToolRecord(spec, definition, tables=frozenset()))\n",
+      "within": "records"
+    },
+    {
+      "name": "the point schema goes back to a list",
+      "file": "src/vam_mcp/tools/capture.py",
+      "find": "        \"world\": _VEC3,\n",
+      "replace": "        \"world\": {\"type\": \"array\", \"items\": {\"type\": \"number\"}, \"minItems\": 3, \"maxItems\": 3},\n",
+      "within": "_POINT_SCHEMA"
+    },
+    {
+      "name": "REVIEW a NaN/inf value passes",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)",
+      "replace": "    return isinstance(v, (int, float)) and not isinstance(v, bool)",
+      "within": "_finite_number"
+    },
+    {
+      "name": "REVIEW a bool passes as a number",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)",
+      "replace": "    return isinstance(v, (int, float)) and math.isfinite(v)",
+      "within": "_finite_number"
+    },
+    {
+      "name": "REVIEW a controller accepts a number",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if \"controller\" in arguments:\n            return {**arguments, \"expected\": _xyz_list(name, \"expected\", expected)}",
+      "replace": "        if \"controller\" in arguments and not isinstance(expected, (int, float)):\n            return {**arguments, \"expected\": _xyz_list(name, \"expected\", expected)}\n        if \"controller\" in arguments:\n            return arguments",
+      "within": "_vector_wire_args"
+    },
+    {
+      "name": "REVIEW a param accepts a vector",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if not _finite_number(expected):\n            raise CoreToolError(\n                f\"{name}: a param's 'expected' must be a finite number",
+      "replace": "        if False:\n            raise CoreToolError(\n                f\"{name}: a param's 'expected' must be a finite number",
+      "within": "_vector_wire_args"
+    },
+    {
+      "name": "REVIEW a NaN tolerance passes",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if not _finite_number(tolerance) or tolerance <= 0:",
+      "replace": "        if False:",
+      "within": "_vector_wire_args"
+    },
+    {
+      "name": "REVIEW a dict-shaped points is forwarded",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if not isinstance(points, list):\n            raise CoreToolError(f\"{name}: 'points' must be a list of points\")",
+      "replace": "        if not isinstance(points, list):\n            return arguments",
+      "within": "_vector_wire_args"
+    },
+    {
+      "name": "REVIEW a non-object point is forwarded",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    if not isinstance(point, dict):\n        raise CoreToolError(f\"{tool}: {where} must be an object: {shapes}\")",
+      "replace": "    if not isinstance(point, dict):\n        return point",
+      "within": "_point_wire"
+    },
+    {
+      "name": "REVIEW markers accept a screen point",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        screen_ok = name == \"vam_core_pixel_probe\"",
+      "replace": "        screen_ok = True",
+      "within": "_vector_wire_args"
+    },
+    {
+      "name": "REVIEW the batch path skips the shared prep",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            spec, arguments = _prepare_call(name, arguments)\n            # P4-26",
+      "replace": "            spec = validate_args(name, arguments)\n            # P4-26",
+      "within": "_dispatch_chunk"
+    },
+    {
+      "name": "REVIEW outputs stay lists",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        return _vector_outputs(name, resp)",
+      "replace": "        return resp",
+      "within": "dispatch"
+    },
+    {
+      "name": "REVIEW an unparseable output vector is guessed",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    except (TypeError, ValueError):\n        return v\n    return {\"x\": x, \"y\": y, \"z\": z}",
+      "replace": "    except (TypeError, ValueError):\n        return {\"x\": 0.0, \"y\": 0.0, \"z\": 0.0}\n    return {\"x\": x, \"y\": y, \"z\": z}",
+      "within": "_vec_out"
+    },
+    {
+      "name": "B1 watch_hold's lastValue stays a list",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        out[\"lastValue\"] = _vec_out(out[\"lastValue\"])",
+      "replace": "        pass",
+      "within": "_vector_outputs"
+    }
+  ]
+}

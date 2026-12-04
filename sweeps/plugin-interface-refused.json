@@ -1,0 +1,80 @@
+{
+  "why": "Pre-launch Task 5b: the generic core tools refuse a plugin's MCP tool interface (vamMcpManifest, vamMcpArgs, vamMcpInvoke, vamMcpResult), so an unapproved plugin's tools cannot be called around the approval and its own text cannot be read unscanned. Each mutation removes one refusal route.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_plugin_interface_refused.py",
+    "tests/test_policy.py",
+    "tests/test_core_tools.py"
+  ],
+  "mutations": [
+    {
+      "name": "the deny list lets the interface names through",
+      "file": "src/vam_mcp/policy.py",
+      "find": "        return plugin_interface_denial(target.param)",
+      "replace": "        return None",
+      "within": "denies"
+    },
+    {
+      "name": "the result name is not refused",
+      "file": "src/vam_mcp/policy.py",
+      "find": "    {\"vammcpmanifest\", \"vammcpargs\", \"vammcpinvoke\", \"vammcpresult\"}",
+      "replace": "    {\"vammcpmanifest\", \"vammcpargs\", \"vammcpinvoke\"}",
+      "within": "PLUGIN_INTERFACE_NAMES"
+    },
+    {
+      "name": "a single read of the manifest is allowed",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        read_denial = _plugin_interface_read_denial(name, arguments)\n        if read_denial is not None:\n            return read_denial",
+      "replace": "        read_denial = None",
+      "within": "dispatch"
+    },
+    {
+      "name": "a batched read of the manifest is allowed",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            if denial is None:\n                denial = _plugin_interface_read_denial(name, arguments)",
+      "replace": "            if False:\n                denial = _plugin_interface_read_denial(name, arguments)",
+      "within": "_dispatch_chunk"
+    },
+    {
+      "name": "a storable_json get returns the interface keys",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            resp = _withhold_plugin_interface(resp)",
+      "replace": "            pass",
+      "within": "dispatch"
+    },
+    {
+      "name": "a restored trigger may aim at the interface",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        for receiver, target in _trigger_receivers(payload):\n            interface = plugin_interface_denial(target)\n            if interface is not None:",
+      "replace": "        for receiver, target in _trigger_receivers(payload):\n            interface = plugin_interface_denial(target)\n            if False:",
+      "within": "_authorize_storable_json"
+    },
+    {
+      "name": "ui_set may choose the interface",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if name == \"vam_core_ui_set\":\n            for field_name in (\"label\", \"value\", \"current\", \"row\"):\n                interface = plugin_interface_denial(_opt_param(arguments.get(field_name)))\n                if interface is not None:",
+      "replace": "        if name == \"vam_core_ui_set\":\n            for field_name in (\"label\", \"value\", \"current\", \"row\"):\n                interface = plugin_interface_denial(_opt_param(arguments.get(field_name)))\n                if False:",
+      "within": "dispatch"
+    },
+    {
+      "name": "a padded name slips through",
+      "file": "src/vam_mcp/policy.py",
+      "find": "    if name is None or name.strip().lower() not in PLUGIN_INTERFACE_NAMES:",
+      "replace": "    if name is None or name.lower() not in PLUGIN_INTERFACE_NAMES:",
+      "within": "plugin_interface_denial"
+    },
+    {
+      "name": "the interface names are matched case-sensitively",
+      "file": "src/vam_mcp/policy.py",
+      "find": "    if name is None or name.strip().lower() not in PLUGIN_INTERFACE_NAMES:",
+      "replace": "    if name is None or name.strip() not in PLUGIN_INTERFACE_NAMES:",
+      "within": "plugin_interface_denial"
+    }
+  ]
+}

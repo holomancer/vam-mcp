@@ -1,0 +1,37 @@
+{
+  "why": "Spec 2026-11-20 UI gaps, hub half: ui_tree publishes includeText (a boolean) and hierarchy and forwards them; a Text row's text is scanned as prose (stripped, capped, flagged) while labels stay identifiers.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_ui_tools.py",
+    "tests/test_untrusted_scan.py"
+  ],
+  "mutations": [
+    {
+      "name": "a Text row is not scanned as prose",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "    \"vam_core_ui_tree\": _id(UI, \"text\"),",
+      "replace": "    \"vam_core_ui_tree\": _id(UI),",
+      "within": "TOOL_TEXT"
+    },
+    {
+      "name": "includeText and hierarchy never reach the wire",
+      "file": "src/vam_mcp/tools/ui.py",
+      "find": "        optional=(\"keyword\", \"limit\", \"scope\", \"atom\", \"storable\", \"includeText\", \"hierarchy\"),",
+      "replace": "        optional=(\"keyword\", \"limit\", \"scope\", \"atom\", \"storable\"),",
+      "within": "records"
+    },
+    {
+      "name": "includeText takes any type",
+      "file": "src/vam_mcp/tools/ui.py",
+      "find": "        \"includeText\": {\n            \"type\": \"boolean\",",
+      "replace": "        \"includeText\": {",
+      "within": "_UI_TREE_SCHEMA"
+    }
+  ]
+}

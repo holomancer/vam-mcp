@@ -1,0 +1,212 @@
+{
+  "why": "P3-4: setup must never damage what it does not own. Merge-not-clobber of the client config and the BepInEx cfg, fail-closed VaM detection, the non-positive-port refusal, owner-only token files, the plugin-DLL checks (PE header, size floor, BepInEx present, backup, read-back), dry runs that write nothing, and an uninstall that removes only ours. Server key, legacy keys and VAM_MCP_VAM_ROOT resolution are in connect.json/mcpb.json.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_configure.py",
+    "tests/test_token_hygiene.py"
+  ],
+  "mutations": [
+    {
+      "name": "merge drops unrelated top-level keys",
+      "file": "src/vam_mcp/configure.py",
+      "find": "    merged: dict[str, object] = dict(existing or {})",
+      "replace": "    merged: dict[str, object] = {}",
+      "within": "merge_client_config"
+    },
+    {
+      "name": "merge drops the other MCP servers",
+      "file": "src/vam_mcp/configure.py",
+      "find": "    servers: dict[str, object] = dict(servers_raw) if isinstance(servers_raw, Mapping) else {}",
+      "replace": "    servers: dict[str, object] = {}",
+      "within": "merge_client_config"
+    },
+    {
+      "name": "a malformed client config reads as empty (then gets clobbered)",
+      "file": "src/vam_mcp/configure.py",
+      "find": "    except (OSError, ValueError) as exc:\n        raise ConfigureError(\n            f\"{path} exists but is not readable JSON",
+      "replace": "    except (OSError, ValueError) as exc:\n        return {}\n        raise ConfigureError(\n            f\"{path} exists but is not readable JSON",
+      "within": "read_client_config"
+    },
+    {
+      "name": "a non-object client config reads as empty (then gets clobbered)",
+      "file": "src/vam_mcp/configure.py",
+      "find": "    if not isinstance(loaded, dict):\n        raise ConfigureError(",
+      "replace": "    if not isinstance(loaded, dict):\n        return {}\n        raise ConfigureError(",
+      "within": "read_client_config"
+    },
+    {
+      "name": "two VaM installs: the first is picked",
+      "file": "src/vam_mcp/configure.py",
+      "find": "    if len(found) > 1:",
+      "replace": "    if False:",
+      "within": "detect_vam_root"
+    },
+    {
+      "name": "VaM.exe alone counts as a VaM root",
+      "file": "src/vam_mcp/configure.py",
+      "find": "    return all((path / marker).exists() for marker in VAM_ROOT_MARKERS)",
+      "replace": "    return any((path / marker).exists() for marker in VAM_ROOT_MARKERS)",
+      "within": "looks_like_vam_root"
+    },
+    {
+      "name": "--vam-root is taken without checking it is VaM",
+      "file": "src/vam_mcp/cli.py",
+      "find": "        if not looks_like_vam_root(root):\n            raise ConfigureError(\n                f\"{root} does not look like a VaM install",
+      "replace": "        if False:\n            raise ConfigureError(\n                f\"{root} does not look like a VaM install",
+      "within": "_resolve_vam_root"
+    },
+    {
+      "name": "port 0 is provisioned",
+      "file": "src/vam_mcp/configure.py",
+      "find": "    if port <= 0:",
+      "replace": "    if port < 0:",
+      "within": "self_provision"
+    },
+    {
+      "name": "self-provisioning rewrites an identical file on every start",
+      "file": "src/vam_mcp/configure.py",
+      "find": "    if existing is not None and merged == existing:",
+      "replace": "    if False:",
+      "within": "self_provision"
+    },
+    {
+      "name": "bridge cfg merge drops every line it does not own",
+      "file": "src/vam_mcp/configure.py",
+      "find": "        out.append(line)\n    if in_bridge:\n        out.extend(f\"{k} = {v}\" for k, v in wanted.items() if k not in seen)\n    elif",
+      "replace": "    if in_bridge:\n        out.extend(f\"{k} = {v}\" for k, v in wanted.items() if k not in seen)\n    elif",
+      "within": "merge_bridge_cfg"
+    },
+    {
+      "name": "bridge cfg merge rewrites token/port in OTHER sections",
+      "file": "src/vam_mcp/configure.py",
+      "find": "        if in_bridge and \"=\" in stripped and not stripped.startswith((\"#\", \";\")):\n            key = stripped.split(\"=\", 1)[0].strip()\n            if key in wanted:",
+      "replace": "        if \"=\" in stripped and not stripped.startswith((\"#\", \";\")):\n            key = stripped.split(\"=\", 1)[0].strip()\n            if key in wanted:",
+      "within": "merge_bridge_cfg"
+    },
+    {
+      "name": "a key missing from a NON-last [bridge] section is never added",
+      "file": "src/vam_mcp/configure.py",
+      "find": "            if in_bridge:  # leaving [bridge]: add any key it never had",
+      "replace": "            if False:  # leaving [bridge]: add any key it never had",
+      "within": "merge_bridge_cfg"
+    },
+    {
+      "name": "a cfg without a [bridge] section gets no token at all",
+      "file": "src/vam_mcp/configure.py",
+      "find": "    elif not had_bridge:",
+      "replace": "    elif False:",
+      "within": "merge_bridge_cfg"
+    },
+    {
+      "name": "the cfg temp is locked only AFTER the token lands in it",
+      "file": "src/vam_mcp/configure.py",
+      "find": "    tmp.write_text(\"\", encoding=\"utf-8\")\n    restrict_to_owner(tmp)\n    tmp.write_text(text, encoding=\"utf-8\")",
+      "replace": "    tmp.write_text(text, encoding=\"utf-8\")\n    restrict_to_owner(tmp)",
+      "within": "write_bridge_cfg"
+    },
+    {
+      "name": "the final cfg is not restricted to the owner",
+      "file": "src/vam_mcp/configure.py",
+      "find": "    restrict_to_owner(path)\n\n\ndef install_plugin_dll",
+      "replace": "\n\ndef install_plugin_dll",
+      "within": "write_bridge_cfg"
+    },
+    {
+      "name": "a non-PE file is accepted as the plugin DLL",
+      "file": "src/vam_mcp/configure.py",
+      "find": "    if not data.startswith(PE_MAGIC):",
+      "replace": "    if False:",
+      "within": "check_plugin_source"
+    },
+    {
+      "name": "the minimum plugin DLL size drops to 1 KB",
+      "file": "src/vam_mcp/configure.py",
+      "find": "    if len(data) < MIN_PLUGIN_DLL_BYTES:",
+      "replace": "    if len(data) < 1024:",
+      "within": "check_plugin_source"
+    },
+    {
+      "name": "the DLL is installed with no BepInEx/plugins dir",
+      "file": "src/vam_mcp/configure.py",
+      "find": "    if not exists(target.parent):",
+      "replace": "    if False:",
+      "within": "plugin_install_plan"
+    },
+    {
+      "name": "an identical DLL is replaced (and backed up) anyway",
+      "file": "src/vam_mcp/configure.py",
+      "find": "    if current == source_bytes:",
+      "replace": "    if False:",
+      "within": "plugin_install_plan"
+    },
+    {
+      "name": "a dry-run DLL install writes",
+      "file": "src/vam_mcp/configure.py",
+      "find": "    if dry_run or plan.action == \"current\":",
+      "replace": "    if plan.action == \"current\":",
+      "within": "install_plugin_dll"
+    },
+    {
+      "name": "the previous DLL is not backed up before replacing",
+      "file": "src/vam_mcp/configure.py",
+      "find": "        if plan.backup is not None and not plan.backup.exists():",
+      "replace": "        if False:",
+      "within": "install_plugin_dll"
+    },
+    {
+      "name": "the DLL write is not verified by reading it back",
+      "file": "src/vam_mcp/configure.py",
+      "find": "    if written != data:",
+      "replace": "    if False:",
+      "within": "install_plugin_dll"
+    },
+    {
+      "name": "uninstall removes every MCP server",
+      "file": "src/vam_mcp/configure.py",
+      "find": "    servers.pop(SERVER_KEY, None)\n",
+      "replace": "    servers.clear()\n",
+      "within": "remove_server_entry"
+    },
+    {
+      "name": "uninstall blanks a token in OTHER sections",
+      "file": "src/vam_mcp/configure.py",
+      "find": "        if in_bridge and \"=\" in stripped and not stripped.startswith((\"#\", \";\")):\n            key = stripped.split(\"=\", 1)[0].strip()\n            if key == \"token\":",
+      "replace": "        if \"=\" in stripped and not stripped.startswith((\"#\", \";\")):\n            key = stripped.split(\"=\", 1)[0].strip()\n            if key == \"token\":",
+      "within": "clear_bridge_token"
+    },
+    {
+      "name": "configure --dry-run writes",
+      "file": "src/vam_mcp/cli.py",
+      "find": "    if args.dry_run:\n        print(\"dry run: nothing written\")\n        return 0\n\n    write_client_config(config_path, merged)",
+      "replace": "    if False:\n        print(\"dry run: nothing written\")\n        return 0\n\n    write_client_config(config_path, merged)",
+      "within": "_run_configure"
+    },
+    {
+      "name": "uninstall --dry-run writes",
+      "file": "src/vam_mcp/cli.py",
+      "find": "    if args.dry_run:\n        print(\"dry run: nothing written\")\n        return 0\n\n    if had_entry:",
+      "replace": "    if False:\n        print(\"dry run: nothing written\")\n        return 0\n\n    if had_entry:",
+      "within": "_run_uninstall"
+    },
+    {
+      "name": "a bad --plugin-dll is only found AFTER the configs are written",
+      "file": "src/vam_mcp/cli.py",
+      "find": "            check_plugin_source(source)\n            plugin_plan = install_plugin_dll(source, root, dry_run=True)",
+      "replace": "            plugin_plan = None",
+      "within": "_run_configure"
+    },
+    {
+      "name": "a [bridge] in a comment counts as the section",
+      "file": "src/vam_mcp/configure.py",
+      "find": "    elif not had_bridge:",
+      "replace": "    elif \"[bridge]\" not in existing.lower():",
+      "within": "merge_bridge_cfg"
+    }
+  ]
+}

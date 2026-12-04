@@ -1,0 +1,170 @@
+{
+  "why": "G-084 (D-077): vam_process mode logs reads the last run's log files with VaM closed or crashed: before the lease gate (no bridge, no lease, not even a heartbeat), a READ mode, a plain refusal with no VaM root, the files opened with delete sharing, only the last bytes read and only up to the size at open, the cut first line dropped, lines counted at CRLF, LF and a lone CR only (G-085) and the cut judged by the same rule, crash markers kept before the spam, the app.info folder names checked, and log text scanned as prose.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_vam_logs.py",
+    "tests/test_vam_process_tool.py"
+  ],
+  "mutations": [
+    {
+      "name": "logs routed through the lease gate",
+      "file": "src/vam_mcp/router.py",
+      "find": "        if name == \"vam_process\" and arguments.get(\"mode\") == \"logs\":\n",
+      "replace": "        if False:\n",
+      "within": "_route_raw"
+    },
+    {
+      "name": "logs is not a read mode",
+      "file": "src/vam_mcp/router.py",
+      "find": "    \"vam_process\": (frozenset({\"status\", \"wait\", \"memory\", \"logs\"}), \"status\"),\n",
+      "replace": "    \"vam_process\": (frozenset({\"status\", \"wait\", \"memory\"}), \"status\"),\n",
+      "within": "READ_MODES"
+    },
+    {
+      "name": "no VaM root reads a default folder",
+      "file": "src/vam_mcp/router.py",
+      "find": "        scope = self.dispatcher.write_scope\n        if scope is None:\n            raise HubToolError(\n                \"vam_process logs:",
+      "replace": "        scope = self.dispatcher.write_scope\n        if False:\n            raise HubToolError(\n                \"vam_process logs:",
+      "within": "_logs_tool"
+    },
+    {
+      "name": "the log files are opened without delete sharing",
+      "file": "src/vam_mcp/vam_logs.py",
+      "find": "        _FILE_SHARE_ALL,\n",
+      "replace": "        0x1 | 0x2,\n",
+      "within": "open_shared"
+    },
+    {
+      "name": "the whole file is read",
+      "file": "src/vam_mcp/vam_logs.py",
+      "find": "        start = max(0, st.st_size - tail_bytes)\n",
+      "replace": "        start = 0\n",
+      "within": "_read_tail"
+    },
+    {
+      "name": "the read runs past the size at open",
+      "file": "src/vam_mcp/vam_logs.py",
+      "find": "            chunk = fh.read(want)\n",
+      "replace": "            chunk = fh.read()\n",
+      "within": "_read_tail"
+    },
+    {
+      "name": "the cut first line is kept",
+      "file": "src/vam_mcp/vam_logs.py",
+      "find": "        lines = lines[1:]  # the cut, partial first line\n",
+      "replace": "        pass\n",
+      "within": "_one_file"
+    },
+    {
+      "name": "a whole first line at the cut is dropped",
+      "file": "src/vam_mcp/vam_logs.py",
+      "find": "            start == 0 or data[:1] == b\"\\n\" or (data[:1] == b\"\\r\" and data[1:2] != b\"\\n\")\n",
+      "replace": "            start == 0\n",
+      "within": "_read_tail"
+    },
+    {
+      "name": "a lone CR before the cut is not a line start",
+      "file": "src/vam_mcp/vam_logs.py",
+      "find": "            start == 0 or data[:1] == b\"\\n\" or (data[:1] == b\"\\r\" and data[1:2] != b\"\\n\")\n",
+      "replace": "            start == 0 or data[:1] == b\"\\n\"\n",
+      "within": "_read_tail"
+    },
+    {
+      "name": "the CR of a CRLF cut in two counts as a line start",
+      "file": "src/vam_mcp/vam_logs.py",
+      "find": "            start == 0 or data[:1] == b\"\\n\" or (data[:1] == b\"\\r\" and data[1:2] != b\"\\n\")\n",
+      "replace": "            start == 0 or data[:1] in (b\"\\n\", b\"\\r\")\n",
+      "within": "_read_tail"
+    },
+    {
+      "name": "a lone CR is not a line break",
+      "file": "src/vam_mcp/vam_logs.py",
+      "find": "    lines = _BREAK.split(text)\n",
+      "replace": "    lines = [x.removesuffix(\"\\r\") for x in text.split(\"\\n\")]\n",
+      "within": "_split_lines"
+    },
+    {
+      "name": "lines split at every separator",
+      "file": "src/vam_mcp/vam_logs.py",
+      "find": "    lines = _BREAK.split(text)\n",
+      "replace": "    lines = text.splitlines() + [\"\"]\n",
+      "within": "_split_lines"
+    },
+    {
+      "name": "crash markers lose to the newest spam",
+      "file": "src/vam_mcp/vam_logs.py",
+      "find": "    kept = crashes + (others[-room:] if room > 0 else [])\n",
+      "replace": "    kept = found[-MAX_MARKERS:]\n",
+      "within": "_markers"
+    },
+    {
+      "name": "app.info names are followed unchecked",
+      "file": "src/vam_mcp/vam_logs.py",
+      "find": "    return bool(name) and name not in (\".\", \"..\") and not _BAD_NAME.search(name)\n",
+      "replace": "    return True\n",
+      "within": "_safe_name"
+    },
+    {
+      "name": "log lines are scanned as identifiers",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "    \"vam_process\": _id(PEERS + \"; \" + FILES + \"; \" + LOG_FILES, \"text\"),\n",
+      "replace": "    \"vam_process\": _id(PEERS + \"; \" + FILES + \"; \" + LOG_FILES),\n",
+      "within": "TOOL_TEXT"
+    },
+    {
+      "name": "a player folder that denies traversal fails the call",
+      "file": "src/vam_mcp/vam_logs.py",
+      "find": "            except OSError as exc:\n                unknown = True\n",
+      "replace": "            except KeyError as exc:\n                unknown = True\n",
+      "within": "read_logs"
+    },
+    {
+      "name": "a BOM stays on line 1",
+      "file": "src/vam_mcp/vam_logs.py",
+      "find": "    if start == 0 and lines and lines[0].startswith(_BOM):\n",
+      "replace": "    if False:\n",
+      "within": "_one_file"
+    },
+    {
+      "name": "no output budget",
+      "file": "src/vam_mcp/vam_logs.py",
+      "find": "    if total <= budget:\n        return None\n",
+      "replace": "    if True:\n        return None\n",
+      "within": "_apply_budget"
+    },
+    {
+      "name": "the budget cuts the newest file first",
+      "file": "src/vam_mcp/vam_logs.py",
+      "find": "    by_age = sorted(files, key=lambda f: f[\"_mtime_ns\"])\n",
+      "replace": "    by_age = sorted(files, key=lambda f: f[\"_mtime_ns\"], reverse=True)\n",
+      "within": "_apply_budget"
+    },
+    {
+      "name": "crash markers go before the others",
+      "file": "src/vam_mcp/vam_logs.py",
+      "find": "    cut_markers(crash=False)\n    cut_lines(by_age[-1])\n    cut_markers(crash=True)\n",
+      "replace": "    cut_markers(crash=True)\n    cut_lines(by_age[-1])\n    cut_markers(crash=False)\n",
+      "within": "_apply_budget"
+    },
+    {
+      "name": "the newest file's lines go before the markers",
+      "file": "src/vam_mcp/vam_logs.py",
+      "find": "    for f in by_age[:-1]:\n        cut_lines(f)\n",
+      "replace": "    for f in by_age:\n        cut_lines(f)\n",
+      "within": "_apply_budget"
+    },
+    {
+      "name": "the budget's cuts are not counted",
+      "file": "src/vam_mcp/vam_logs.py",
+      "find": "        f[\"linesOmitted\"] += drop\n",
+      "replace": "        pass\n",
+      "within": "cut_lines"
+    }
+  ]
+}

@@ -1,0 +1,457 @@
+{
+ "cases": {
+  "bad:autoCheckpoint": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_load_scene",
+      {
+       "autoCheckpoint": "not-a-boolean",
+       "path": "Saves/scene/probe.json"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_load_scene",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_load_scene: autoCheckpoint: 'not-a-boolean' is not of type 'boolean'",
+     "tool": "vam_core_load_scene",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_load_scene: autoCheckpoint: 'not-a-boolean' is not of type 'boolean'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:path": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_load_scene",
+      {
+       "path": 12345
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_load_scene",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_load_scene: path: 12345 is not of type 'string'",
+     "tool": "vam_core_load_scene",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_load_scene: path: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:timeout": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_load_scene",
+      {
+       "path": "Saves/scene/probe.json",
+       "timeout": "not-a-number"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_load_scene",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_load_scene: timeout: 'not-a-number' is not of type 'number'",
+     "tool": "vam_core_load_scene",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_load_scene: timeout: 'not-a-number' is not of type 'number'",
+   "results": [],
+   "timeouts": []
+  },
+  "invalid:nan-timeout": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_load_scene",
+      {
+       "path": "Saves/scene/probe.json",
+       "timeout": NaN
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": null,
+     "details": null,
+     "message": "vam_core_load_scene: 'timeout' must be a finite number of seconds",
+     "tool": "vam_core_load_scene",
+     "type": "CoreToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "CoreToolError: vam_core_load_scene: 'timeout' must be a finite number of seconds",
+   "results": [],
+   "timeouts": []
+  },
+  "invalid:neither-scene-nor-new": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_load_scene",
+      {}
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": null,
+     "details": null,
+     "message": "vam_core_load_scene: give exactly one of ['path', 'new'] (got none)",
+     "tool": "vam_core_load_scene",
+     "type": "CoreToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "CoreToolError: vam_core_load_scene: give exactly one of ['path', 'new'] (got none)",
+   "results": [],
+   "timeouts": []
+  },
+  "invalid:scene-and-new": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_load_scene",
+      {
+       "new": true,
+       "path": "Saves/scene/probe.json"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": null,
+     "details": null,
+     "message": "vam_core_load_scene: give exactly one of ['path', 'new'] (got ['path', 'new'])",
+     "tool": "vam_core_load_scene",
+     "type": "CoreToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "CoreToolError: vam_core_load_scene: give exactly one of ['path', 'new'] (got ['path', 'new'])",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_load_scene",
+      {
+       "path": "Saves/scene/probe.json"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_load_scene",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_load_scene: VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_load_scene: VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_load_scene",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_load_scene: VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    },
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "destructive",
+     "denied": null,
+     "effective": "destructive",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_load_scene",
+      {
+       "path": "Saves/scene/probe.json"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_load_scene",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "path": "Saves/scene/probe.json"
+     },
+     "op": "file_exists"
+    },
+    {
+     "arguments": {},
+     "op": "list_atoms"
+    },
+    {
+     "arguments": {
+      "path": "Saves/scene/probe.json"
+     },
+     "op": "file_exists"
+    },
+    {
+     "arguments": {
+      "label": "auto-before-load_scene"
+     },
+     "op": "checkpoint"
+    },
+    {
+     "arguments": {},
+     "op": "list_atoms"
+    },
+    {
+     "arguments": {
+      "loadId": "load-probe",
+      "path": "Saves/scene/probe.json"
+     },
+     "op": "load_scene"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "arguments": {
+       "path": "Saves/scene/probe.json"
+      },
+      "commit_token": "<token>",
+      "note": "commit within the token TTL",
+      "op": "vam_core_load_scene",
+      "scene_hash": "be352ab244072bb5c622bfeff8281946333ef7ce83f18800146cd12e01923b91"
+     },
+     "tool": "vam_core_load_scene"
+    },
+    {
+     "result": {
+      "autoCheckpoint": "Saves/vam_mcp/checkpoints/auto-before-load_scene_20261120_173701_106.json",
+      "contentCheck": {
+       "cataloguedNotWorn": "0",
+       "checked": "true",
+       "complete": "true",
+       "intended": "1",
+       "missing": [],
+       "personsInFile": "1",
+       "personsLive": "1",
+       "present": "1"
+      },
+      "loaded": "Saves/scene/probe.json",
+      "ready": "true",
+      "recoveryNotRun": "nothing was missing",
+      "recoverySec": "0",
+      "sceneName": "Saves/scene/probe.json",
+      "uidSamples": "3",
+      "uidSettleSec": "0.9833334",
+      "uidStable": "true",
+      "waitedSec": "0"
+     },
+     "tool": "vam_core_load_scene_commit"
+    }
+   ],
+   "timeouts": [
+    5.0,
+    15.0,
+    5.0,
+    30.0,
+    15.0,
+    3840.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_load_scene",
+      {
+       "path": "Saves/scene/probe.json"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_load_scene",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_core_load_scene_commit: could not checkpoint the open scene first ([not_found; not retriable] dispatch equivalence: the probe world refuses this), so nothing was changed. Retry, or preview again with autoCheckpoint:false to proceed without an undo point.",
+     "tool": "vam_core_load_scene_commit",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "path": "Saves/scene/probe.json"
+     },
+     "op": "file_exists"
+    },
+    {
+     "arguments": {},
+     "op": "list_atoms"
+    },
+    {
+     "arguments": {
+      "path": "Saves/scene/probe.json"
+     },
+     "op": "file_exists"
+    },
+    {
+     "arguments": {
+      "label": "auto-before-load_scene"
+     },
+     "op": "checkpoint"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_load_scene_commit: could not checkpoint the open scene first ([not_found; not retriable] dispatch equivalence: the probe world refuses th",
+   "results": [
+    {
+     "result": {
+      "arguments": {
+       "path": "Saves/scene/probe.json"
+      },
+      "commit_token": "<token>",
+      "note": "commit within the token TTL",
+      "op": "vam_core_load_scene",
+      "scene_hash": "unreadable-scene:00000000000000000000000000000001"
+     },
+     "tool": "vam_core_load_scene"
+    }
+   ],
+   "timeouts": [
+    5.0,
+    15.0,
+    5.0,
+    30.0
+   ]
+  }
+ },
+ "tool": "vam_core_load_scene"
+}

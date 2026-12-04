@@ -1,0 +1,290 @@
+{
+  "why": "G-030 (2026-11-16): a refused VaM was logged once per 30 s dial for 50 minutes, and no line said which token it had proved. The hub now names the token source a refused proof matches (carrier, BepInEx config, neither -- files only, never a token) with advice for that cause, logs a refusal once per cause and then at most every ten minutes with a count, says when VaM gets through again, carries the explanation into vam_health, runs the explanation off the event loop, and resolves the install only for a foreign proof. A non-ASCII proof is refused instead of crashing the accept path.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "-x",
+    "tests/test_refusal_logging.py",
+    "tests/test_runtime_auth.py",
+    "tests/test_refused_dial_in.py"
+  ],
+  "mutations": [
+    {
+      "name": "the runtime hands serve_vam no explainer",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "        explain_refusal=explain_refusal,\n",
+      "replace": "",
+      "within": "running_hub"
+    },
+    {
+      "name": "the runtime resolves the install for every refusal",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "        if not has_usable_proof(payload) or proves_token(payload, token):\n            return \"\"\n",
+      "replace": "",
+      "within": "explain_refusal"
+    },
+    {
+      "name": "every repeat is logged",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "        if state is not None and now - state.logged_at < self._repeat_s:\n",
+      "replace": "        if False:\n",
+      "within": "record"
+    },
+    {
+      "name": "a repeat exactly at the window is suppressed",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "        if state is not None and now - state.logged_at < self._repeat_s:\n",
+      "replace": "        if state is not None and now - state.logged_at <= self._repeat_s:\n",
+      "within": "record"
+    },
+    {
+      "name": "the count leaves out the refusal being logged",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "        since = state.unlogged + 1\n",
+      "replace": "        since = state.unlogged\n",
+      "within": "record"
+    },
+    {
+      "name": "a repeat after the window does not restart its count",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "        state.logged_at, state.unlogged = now, 0\n",
+      "replace": "        state.logged_at = now\n",
+      "within": "record"
+    },
+    {
+      "name": "only the last cause is remembered",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "        if state is None:\n            if len(self._causes) >= REFUSAL_CAUSES_KEPT:\n",
+      "replace": "        if state is None:\n            self._causes.clear()\n            if len(self._causes) >= REFUSAL_CAUSES_KEPT:\n",
+      "within": "record"
+    },
+    {
+      "name": "the cause table grows without bound",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "            if len(self._causes) >= REFUSAL_CAUSES_KEPT:\n",
+      "replace": "            if False:\n",
+      "within": "record"
+    },
+    {
+      "name": "the detail is not part of the cause",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "        cause = (reason, detail)\n",
+      "replace": "        cause = (reason, \"\")\n",
+      "within": "record"
+    },
+    {
+      "name": "a success reports no refusals",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "        refused = self._since_success\n",
+      "replace": "        refused = 0\n",
+      "within": "clear"
+    },
+    {
+      "name": "a success keeps the causes, so the next episode starts silent",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "        self._causes.clear()\n        self._since_success = 0\n",
+      "replace": "        self._since_success = 0\n",
+      "within": "clear"
+    },
+    {
+      "name": "the record drops the detail",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "        self._last = RefusalRecord(reason=reason, peer_protocol=peer_protocol, detail=detail)\n",
+      "replace": "        self._last = RefusalRecord(reason=reason, peer_protocol=peer_protocol)\n",
+      "within": "record"
+    },
+    {
+      "name": "vam_health ignores the detail",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "    elif refusal.detail:\n",
+      "replace": "    elif False:\n",
+      "within": "_refusal_action"
+    },
+    {
+      "name": "vam_health adds the generic advice to the detail",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "        fix = f\" {refusal.detail}\"\n",
+      "replace": "        fix = f\" ({refusal.detail}) Restarting the hub re-issues one.\"\n",
+      "within": "_refusal_action"
+    },
+    {
+      "name": "a proof made with the carrier's token is not named",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "        if proves_token(payload, carrier_token):\n",
+      "replace": "        if False:\n",
+      "within": "explain_refused_proof"
+    },
+    {
+      "name": "a carrier and config with the same token name only the carrier",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "                if cfg_token == carrier_token\n",
+      "replace": "                if False\n",
+      "within": "explain_refused_proof"
+    },
+    {
+      "name": "a proof made with the config token is not named",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "    if proves_token(payload, cfg_token):\n",
+      "replace": "    if False:\n",
+      "within": "explain_refused_proof"
+    },
+    {
+      "name": "a proof that is this hub's is explained anyway",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "    if vam_root is None or not has_usable_proof(payload) or proves_token(payload, hub_token):\n",
+      "replace": "    if vam_root is None or not has_usable_proof(payload):\n",
+      "within": "explain_refused_proof"
+    },
+    {
+      "name": "a payload with a mistyped proof counts as usable",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "    return all(isinstance(payload.get(k), str) for k in (\"proof\", \"nonce\", \"ts\"))\n",
+      "replace": "    return all(payload.get(k) is not None for k in (\"proof\", \"nonce\", \"ts\"))\n",
+      "within": "has_usable_proof"
+    },
+    {
+      "name": "the carrier's pid is never named",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "        pid if isinstance(pid, int) and not isinstance(pid, bool) else None,\n",
+      "replace": "        None,\n",
+      "within": "_read_carrier"
+    },
+    {
+      "name": "a missing carrier is not said to be missing",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "        carrier_state = \"does not exist\" if not carrier.exists() else \"has no readable token\"\n",
+      "replace": "        carrier_state = \"has no readable token\"\n",
+      "within": "explain_refused_proof"
+    },
+    {
+      "name": "the log line drops the explanation",
+      "file": "src/vam_mcp/net.py",
+      "find": "    explained = f\" -- {detail.removesuffix('.')}\" if detail else \"\"\n",
+      "replace": "    explained = \"\"\n",
+      "within": "_note_refusal"
+    },
+    {
+      "name": "a repeat is logged with the first line's wording",
+      "file": "src/vam_mcp/net.py",
+      "find": "    if since == 0:\n",
+      "replace": "    if since <= 1:\n",
+      "within": "_note_refusal"
+    },
+    {
+      "name": "the recovery is not logged",
+      "file": "src/vam_mcp/net.py",
+      "find": "            if refused:\n",
+      "replace": "            if False:\n",
+      "within": "_serve_connection"
+    },
+    {
+      "name": "an explainer that raises breaks the refusal",
+      "file": "src/vam_mcp/net.py",
+      "find": "    except Exception:  # noqa: BLE001 - the refusal itself must still be recorded and logged\n",
+      "replace": "    except ValueError:  # noqa: BLE001 - the refusal itself must still be recorded and logged\n",
+      "within": "_explain"
+    },
+    {
+      "name": "the explainer runs on the event loop",
+      "file": "src/vam_mcp/net.py",
+      "find": "                    detail = await asyncio.to_thread(_explain, explain_refusal, exc.payload)\n",
+      "replace": "                    detail = _explain(explain_refusal, exc.payload)\n",
+      "within": "_serve_connection"
+    },
+    {
+      "name": "the verifier's refusal carries no payload",
+      "file": "src/vam_mcp/net.py",
+      "find": "            payload={k: first.payload[k] for k in _PROOF_FIELDS if k in first.payload},\n",
+      "replace": "",
+      "within": "_perform_handshake"
+    },
+    {
+      "name": "the verifier's refusal carries the whole first frame",
+      "file": "src/vam_mcp/net.py",
+      "find": "            payload={k: first.payload[k] for k in _PROOF_FIELDS if k in first.payload},\n",
+      "replace": "            payload=first.payload,\n",
+      "within": "_perform_handshake"
+    },
+    {
+      "name": "a non-ASCII proof reaches compare_digest",
+      "file": "src/vam_mcp/auth.py",
+      "find": "    if not proof or not proof.isascii() or not challenge.isascii():\n",
+      "replace": "    if not proof or not challenge.isascii():\n",
+      "within": "verify_proof"
+    },
+    {
+      "name": "the ignored-carrier advice is given when there was no carrier",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "        if carrier_token is not None:\n",
+      "replace": "        if True:\n",
+      "within": "explain_refused_proof"
+    },
+    {
+      "name": "the ignored-carrier advice is never given",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "        if carrier_token is not None:\n",
+      "replace": "        if False:\n",
+      "within": "explain_refused_proof"
+    },
+    {
+      "name": "a foreign carrier beside a config proof gets no restart advice",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "                if carrier_token == hub_token\n",
+      "replace": "                if True\n",
+      "within": "explain_refused_proof"
+    },
+    {
+      "name": "this hub's own carrier gets restart advice it does not need",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "                if carrier_token == hub_token\n",
+      "replace": "                if False\n",
+      "within": "explain_refused_proof"
+    },
+    {
+      "name": "a refusal overtaken by a success is still recorded",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "        if generation is not None and generation != self.generation:\n",
+      "replace": "        if False:\n",
+      "within": "record"
+    },
+    {
+      "name": "a success does not start a new generation",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "        self.generation += 1\n",
+      "replace": "",
+      "within": "clear"
+    },
+    {
+      "name": "the server does not pass the generation the refusal began in",
+      "file": "src/vam_mcp/net.py",
+      "find": "                _note_refusal(exc, detail, protocol, generation)\n",
+      "replace": "                _note_refusal(exc, detail, protocol)\n",
+      "within": "_serve_connection"
+    },
+    {
+      "name": "a non-ASCII challenge reaches prove_token",
+      "file": "src/vam_mcp/auth.py",
+      "find": "    if not proof or not proof.isascii() or not challenge.isascii():\n",
+      "replace": "    if not proof or not proof.isascii():\n",
+      "within": "verify_proof"
+    },
+    {
+      "name": "a refusal overtaken by a success leaves no trace",
+      "file": "src/vam_mcp/net.py",
+      "find": "        logger.debug(\"not recording a VaM refusal overtaken by a success: %s\", reason)\n",
+      "replace": "",
+      "within": "_note_refusal"
+    },
+    {
+      "name": "the server records a refusal a success overtook",
+      "file": "src/vam_mcp/net.py",
+      "find": "    if generation is not None and generation != REFUSALS.generation:\n",
+      "replace": "    if False:\n",
+      "within": "_note_refusal"
+    }
+  ]
+}

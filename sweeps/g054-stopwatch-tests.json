@@ -1,0 +1,94 @@
+{
+  "why": "G-054 (2026-12-02): the lease tests proved 'the short best-effort wait, not the long default' with a 0.3 s stopwatch, which a slow file write on a CI runner overran (0.375 s, Windows py3.12). They now raise the LONG default to 60 s and bound the call at 10 s (20 s for the hub stop and the waiting acquire), so the long path is unmistakable and the short one has seconds of room. Each mutation here makes the code take the long wait (or the long drain) again; every one must be killed by the rewritten tests, or the loosened bound has stopped discriminating. A killed mutant costs up to a minute (it really waits out the long default): that is the point.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:randomly",
+    "tests/test_lease_transient_reads_hub.py",
+    "tests/test_lease_gate.py",
+    "tests/test_hub_stop_drain.py"
+  ],
+  "mutations": [
+    {
+      "name": "unbind reads with the full read window",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "                read_timeout=BEST_EFFORT_TIMEOUT_S,\n                lock_timeout=BEST_EFFORT_TIMEOUT_S,\n                replace_timeout=BEST_EFFORT_TIMEOUT_S,\n",
+      "replace": "                lock_timeout=BEST_EFFORT_TIMEOUT_S,\n                replace_timeout=BEST_EFFORT_TIMEOUT_S,\n",
+      "within": "unbind"
+    },
+    {
+      "name": "unbind waits the full lock timeout",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "                read_timeout=BEST_EFFORT_TIMEOUT_S,\n                lock_timeout=BEST_EFFORT_TIMEOUT_S,\n                replace_timeout=BEST_EFFORT_TIMEOUT_S,\n",
+      "replace": "                read_timeout=BEST_EFFORT_TIMEOUT_S,\n                replace_timeout=BEST_EFFORT_TIMEOUT_S,\n",
+      "within": "unbind"
+    },
+    {
+      "name": "unbind waits the full replace timeout",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "                read_timeout=BEST_EFFORT_TIMEOUT_S,\n                lock_timeout=BEST_EFFORT_TIMEOUT_S,\n                replace_timeout=BEST_EFFORT_TIMEOUT_S,\n",
+      "replace": "                read_timeout=BEST_EFFORT_TIMEOUT_S,\n                lock_timeout=BEST_EFFORT_TIMEOUT_S,\n",
+      "within": "unbind"
+    },
+    {
+      "name": "touch reads with the full read window",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "                now=self.now,\n                read_timeout=BEST_EFFORT_TIMEOUT_S,\n",
+      "replace": "                now=self.now,\n",
+      "within": "touch"
+    },
+    {
+      "name": "touch waits the full lock timeout",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "                lock_timeout=BEST_EFFORT_TIMEOUT_S,  # re-review M3: awaited before every READ\n",
+      "replace": "",
+      "within": "touch"
+    },
+    {
+      "name": "touch waits the full replace timeout",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "                lock_timeout=BEST_EFFORT_TIMEOUT_S,  # re-review M3: awaited before every READ\n                replace_timeout=BEST_EFFORT_TIMEOUT_S,\n",
+      "replace": "                lock_timeout=BEST_EFFORT_TIMEOUT_S,  # re-review M3: awaited before every READ\n",
+      "within": "touch"
+    },
+    {
+      "name": "a waiting acquire keeps polling after its session left",
+      "file": "src/vam_mcp/router.py",
+      "find": "                if result.get(\"advice\") in (LEFT_BEFORE_CALL, LEFT_DURING_ACQUIRE, NO_IDENTITY):\n",
+      "replace": "                if False:\n",
+      "within": "_lease_tool"
+    },
+    {
+      "name": "a waiting acquire ignores the hub's wait cap",
+      "file": "src/vam_mcp/router.py",
+      "find": "min(float(wait), LEASE_MAX_WAIT_S)",
+      "replace": "float(wait)",
+      "within": "_lease_tool"
+    },
+    {
+      "name": "a waiting acquire runs far past the wait_s it asked for",
+      "file": "src/vam_mcp/router.py",
+      "find": "min(float(wait), LEASE_MAX_WAIT_S)",
+      "replace": "min(float(wait) * 100, LEASE_MAX_WAIT_S)",
+      "within": "_lease_tool"
+    },
+    {
+      "name": "every request is counted by the stop drain (the G-043 bug)",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "                        and message.method not in OPEN_ENDED_METHODS\n",
+      "replace": "                        and True\n",
+      "within": "socket_reader"
+    },
+    {
+      "name": "the stop always waits out the whole drain",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "        drained = await stop_gate.drain(DRAIN_S)\n",
+      "replace": "        await asyncio.sleep(DRAIN_S)\n        drained = True\n",
+      "within": "_serve_sessions"
+    }
+  ]
+}

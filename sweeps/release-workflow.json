@@ -1,0 +1,309 @@
+{
+  "why": "Task 14a (pre-launch spec 9): the release workflow runs only on a manual trigger, publishes nothing, attests both the plugin and the Python packages with only the permissions attestation needs, builds the plugin with the reproducible default (D-081: on a hosted runner against the stand-in, with the SDK it was proven with, checked against the manifest and the stand-in record before it is attested), and attests exactly the packages it checked. Final review (2026-11-18): every job runs only from main or a tag, and both build jobs need a test job that runs pytest, the C# tests and release_check. On a tag the tag must be v + the version, the CHANGELOG section cut (release_check --release) and the commit already on main.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_release_workflow.py",
+    "tests/test_release_check.py"
+  ],
+  "mutations": [
+    {
+      "name": "a tag run does not check the tag",
+      "file": ".github/workflows/release.yml",
+      "find": "        run: python scripts/release_check.py --release --tag \"$TAG\"\n",
+      "replace": "        run: python scripts/release_check.py --release\n",
+      "within": "<file>"
+    },
+    {
+      "name": "a tag run does not require the cut section",
+      "file": ".github/workflows/release.yml",
+      "find": "        run: python scripts/release_check.py --release --tag \"$TAG\"\n",
+      "replace": "        run: python scripts/release_check.py --tag \"$TAG\"\n",
+      "within": "<file>"
+    },
+    {
+      "name": "the tag checked is the commit sha",
+      "file": ".github/workflows/release.yml",
+      "find": "          TAG: ${{ github.ref_name }}\n",
+      "replace": "          TAG: ${{ github.sha }}\n",
+      "within": "<file>"
+    },
+    {
+      "name": "the tag check never runs",
+      "file": ".github/workflows/release.yml",
+      "find": "        if: github.ref_type == 'tag'\n        env:\n",
+      "replace": "        if: github.ref_type == 'branch'\n        env:\n",
+      "within": "<file>"
+    },
+    {
+      "name": "the ancestor check does nothing",
+      "file": ".github/workflows/release.yml",
+      "find": "        run: git merge-base --is-ancestor HEAD origin/main\n",
+      "replace": "        run: git log -1\n",
+      "within": "<file>"
+    },
+    {
+      "name": "the ancestor check skips tags",
+      "file": ".github/workflows/release.yml",
+      "find": "        if: github.ref_type == 'tag'\n        run: git merge-base",
+      "replace": "        if: github.ref_type != 'tag'\n        run: git merge-base",
+      "within": "<file>"
+    },
+    {
+      "name": "a shallow checkout has no origin/main",
+      "file": ".github/workflows/release.yml",
+      "find": "          persist-credentials: false\n          fetch-depth: 0\n",
+      "replace": "          persist-credentials: false\n",
+      "within": "<file>"
+    },
+    {
+      "name": "the bridge's C# tests do not run",
+      "file": ".github/workflows/release.yml",
+      "find": "        run: dotnet test tests/csharp/VamMcp.Bridge.Tests.csproj -v q --nologo\n",
+      "replace": "        run: dotnet --info\n",
+      "within": "<file>"
+    },
+    {
+      "name": "the sample's C# tests do not run",
+      "file": ".github/workflows/release.yml",
+      "find": "        run: dotnet test tests/csharp-plugin/McpToolsSample.Tests.csproj -v q --nologo\n",
+      "replace": "        run: dotnet --info\n",
+      "within": "<file>"
+    },
+    {
+      "name": "release mode accepts [Unreleased]",
+      "file": "scripts/release_check.py",
+      "find": "        (f\"## [{declared}]\",) if release else (f\"## [{declared}]\", \"## [Unreleased]\")\n",
+      "replace": "        (f\"## [{declared}]\", \"## [Unreleased]\")\n",
+      "within": "check_changelog_section"
+    },
+    {
+      "name": "any tag passes",
+      "file": "scripts/release_check.py",
+      "find": "    ok = tag == expected\n",
+      "replace": "    ok = tag.startswith(\"v\")\n",
+      "within": "check_tag"
+    },
+    {
+      "name": "the release run keeps the lenient CHANGELOG check",
+      "file": "scripts/release_check.py",
+      "find": "        checks.append(lambda: check_changelog_section(release=True))\n",
+      "replace": "        checks.append(check_changelog_section)\n",
+      "within": "main"
+    },
+    {
+      "name": "it also runs on push",
+      "file": ".github/workflows/release.yml",
+      "find": "on:\n  workflow_dispatch:\n",
+      "replace": "on:\n  workflow_dispatch:\n  push:\n    branches: [main]\n",
+      "within": "<file>"
+    },
+    {
+      "name": "it publishes to PyPI",
+      "file": ".github/workflows/release.yml",
+      "find": "      - uses: actions/upload-artifact@v7\n        with:\n          name: python-packages\n",
+      "replace": "      - uses: pypa/gh-action-pypi-publish@release/v1\n      - uses: actions/upload-artifact@v7\n        with:\n          name: python-packages\n",
+      "within": "<file>"
+    },
+    {
+      "name": "the plugin is not attested",
+      "file": ".github/workflows/release.yml",
+      "find": "          subject-path: |\n            dist/VamMcpBridge.dll\n            dist/VamMcpBridge.dll.buildinfo.json\n",
+      "replace": "          subject-path: dist/VamMcpBridge.dll.buildinfo.json\n",
+      "within": "<file>"
+    },
+    {
+      "name": "the packages are not attested",
+      "file": ".github/workflows/release.yml",
+      "find": "          subject-path: dist/vam_mcp-*\n",
+      "replace": "          subject-path: dist/VamMcpBridge.dll\n",
+      "within": "<file>"
+    },
+    {
+      "name": "write access to contents",
+      "file": ".github/workflows/release.yml",
+      "find": "permissions:\n  contents: read\n\njobs:",
+      "replace": "permissions:\n  contents: write\n\njobs:",
+      "within": "<file>"
+    },
+    {
+      "name": "D-081: the plugin is built against a VaM, not the stand-in",
+      "file": ".github/workflows/release.yml",
+      "find": "        run: python scripts/build_plugin.py --stand-in dist/VamMcpBridge.dll bepinex/*.cs\n",
+      "replace": "        run: python scripts/build_plugin.py dist/VamMcpBridge.dll bepinex/*.cs\n",
+      "within": "<file>"
+    },
+    {
+      "name": "D-081: the manifest check does nothing",
+      "file": ".github/workflows/release.yml",
+      "find": "        run: python scripts/plugin_refs.py check dist/VamMcpBridge.dll\n",
+      "replace": "        run: echo checked\n",
+      "within": "<file>"
+    },
+    {
+      "name": "D-081 review I2: the plugin job takes whatever 10.0 SDK is newest",
+      "file": ".github/workflows/release.yml",
+      "find": "          dotnet-version: \"10.0.302\"\n",
+      "replace": "          dotnet-version: \"10.0.x\"\n",
+      "within": "<file>"
+    },
+    {
+      "name": "the build record is not uploaded",
+      "file": ".github/workflows/release.yml",
+      "find": "          name: vam-plugin\n          path: |\n            dist/VamMcpBridge.dll\n            dist/VamMcpBridge.dll.buildinfo.json\n",
+      "replace": "          name: vam-plugin\n          path: |\n            dist/VamMcpBridge.dll\n",
+      "within": "<file>"
+    },
+    {
+      "name": "a second build is attested",
+      "file": ".github/workflows/release.yml",
+      "find": "        run: python scripts/package_check.py --install --keep dist\n",
+      "replace": "        run: python scripts/package_check.py --install && uv build --out-dir dist/\n",
+      "within": "<file>"
+    },
+    {
+      "name": "D-081: the plugin builds on a self-hosted runner again",
+      "file": ".github/workflows/release.yml",
+      "find": "    name: VaM plugin (attested, reproducible)\n    needs: test\n    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')\n    runs-on: windows-latest\n",
+      "replace": "    name: VaM plugin (attested, reproducible)\n    needs: test\n    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')\n    runs-on: [self-hosted, windows, vam]\n",
+      "within": "<file>"
+    },
+    {
+      "name": "a job holds write-all",
+      "file": ".github/workflows/release.yml",
+      "find": "    name: Python packages (attested)\n    needs: test\n    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')\n    runs-on: windows-latest\n    permissions:\n      contents: read\n",
+      "replace": "    name: Python packages (attested)\n    needs: test\n    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')\n    runs-on: windows-latest\n    permissions:\n      contents: read\n      actions: write\n",
+      "within": "<file>"
+    },
+    {
+      "name": "the verify step does nothing",
+      "file": ".github/workflows/release.yml",
+      "find": "        run: python scripts/build_plugin.py --verify dist/VamMcpBridge.dll.buildinfo.json\n",
+      "replace": "        run: echo verified\n",
+      "within": "<file>"
+    },
+    {
+      "name": "only the wheel is attested",
+      "file": ".github/workflows/release.yml",
+      "find": "          subject-path: dist/vam_mcp-*\n",
+      "replace": "          subject-path: dist/vam_mcp-*.whl\n",
+      "within": "<file>"
+    },
+    {
+      "name": "it publishes with hatch",
+      "file": ".github/workflows/release.yml",
+      "find": "        run: python scripts/package_check.py --install --keep dist\n",
+      "replace": "        run: python scripts/package_check.py --install --keep dist\n      - run: uvx hatch publish\n",
+      "within": "<file>"
+    },
+    {
+      "name": "a checkout keeps its credentials",
+      "file": ".github/workflows/release.yml",
+      "find": "      - uses: actions/checkout@v7\n        with:\n          persist-credentials: false\n      - uses: actions/setup-python@v7\n        with:\n          python-version: \"3.12\"\n      - name: Install uv\n        run: python -m pip install \"uv==0.13.8\"\n      # ONE build",
+      "replace": "      - uses: actions/checkout@v7\n      - uses: actions/setup-python@v7\n        with:\n          python-version: \"3.12\"\n      - name: Install uv\n        run: python -m pip install \"uv==0.13.8\"\n      # ONE build",
+      "within": "<file>"
+    },
+    {
+      "name": "artifacts never expire",
+      "file": ".github/workflows/release.yml",
+      "find": "          name: python-packages\n          path: dist/vam_mcp-*\n          if-no-files-found: error\n          retention-days: 7\n",
+      "replace": "          name: python-packages\n          path: dist/vam_mcp-*\n          if-no-files-found: error\n",
+      "within": "<file>"
+    },
+    {
+      "name": "a third-party action",
+      "file": ".github/workflows/release.yml",
+      "find": "      - uses: actions/attest-build-provenance@v4\n        with:\n          subject-path: dist/vam_mcp-*\n",
+      "replace": "      - uses: someone/attest@v1\n        with:\n          subject-path: dist/vam_mcp-*\n",
+      "within": "<file>"
+    },
+    {
+      "name": "the test job runs from any branch",
+      "file": ".github/workflows/release.yml",
+      "find": "    name: Tests and the release checklist\n    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')\n",
+      "replace": "    name: Tests and the release checklist\n",
+      "within": "<file>"
+    },
+    {
+      "name": "the python build runs from any branch",
+      "file": ".github/workflows/release.yml",
+      "find": "    name: Python packages (attested)\n    needs: test\n    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')\n",
+      "replace": "    name: Python packages (attested)\n    needs: test\n",
+      "within": "<file>"
+    },
+    {
+      "name": "the plugin build runs from any branch",
+      "file": ".github/workflows/release.yml",
+      "find": "    name: VaM plugin (attested, reproducible)\n    needs: test\n    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')\n",
+      "replace": "    name: VaM plugin (attested, reproducible)\n    needs: test\n",
+      "within": "<file>"
+    },
+    {
+      "name": "the guard admits every branch",
+      "file": ".github/workflows/release.yml",
+      "find": "    name: VaM plugin (attested, reproducible)\n    needs: test\n    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')\n",
+      "replace": "    name: VaM plugin (attested, reproducible)\n    needs: test\n    if: startsWith(github.ref, 'refs/heads/') || startsWith(github.ref, 'refs/tags/')\n",
+      "within": "<file>"
+    },
+    {
+      "name": "the python build does not wait for the tests",
+      "file": ".github/workflows/release.yml",
+      "find": "    name: Python packages (attested)\n    needs: test\n",
+      "replace": "    name: Python packages (attested)\n",
+      "within": "<file>"
+    },
+    {
+      "name": "the plugin build does not wait for the tests",
+      "file": ".github/workflows/release.yml",
+      "find": "    name: VaM plugin (attested, reproducible)\n    needs: test\n",
+      "replace": "    name: VaM plugin (attested, reproducible)\n",
+      "within": "<file>"
+    },
+    {
+      "name": "the tests do not run",
+      "file": ".github/workflows/release.yml",
+      "find": "        run: python -m pytest\n",
+      "replace": "        run: python --version\n",
+      "within": "<file>"
+    },
+    {
+      "name": "the release checklist does not run",
+      "file": ".github/workflows/release.yml",
+      "find": "        run: python scripts/release_check.py\n",
+      "replace": "        run: python --version\n",
+      "within": "<file>"
+    },
+    {
+      "name": "the test job can write",
+      "file": ".github/workflows/release.yml",
+      "find": "    runs-on: windows-latest\n    permissions:\n      contents: read\n    steps:\n",
+      "replace": "    runs-on: windows-latest\n    permissions:\n      contents: write\n    steps:\n",
+      "within": "<file>"
+    },
+    {
+      "name": "G-049: the test job runs on ubuntu, where vam-mcp refuses to start",
+      "file": ".github/workflows/release.yml",
+      "find": "    # Windows, as ci.yml: vam-mcp runs on Windows only and refuses to start elsewhere (D-072).\n    runs-on: windows-latest\n",
+      "replace": "    # Windows, as ci.yml: vam-mcp runs on Windows only and refuses to start elsewhere (D-072).\n    runs-on: ubuntu-latest\n",
+      "within": "<file>"
+    },
+    {
+      "name": "G-049: the python build runs on ubuntu",
+      "file": ".github/workflows/release.yml",
+      "find": "    name: Python packages (attested)\n    needs: test\n    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')\n    runs-on: windows-latest\n",
+      "replace": "    name: Python packages (attested)\n    needs: test\n    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')\n    runs-on: ubuntu-latest\n",
+      "within": "<file>"
+    },
+    {
+      "name": "G-049: the tag step runs in PowerShell, where \"$TAG\" is empty",
+      "file": ".github/workflows/release.yml",
+      "find": "        shell: bash\n        run: python scripts/release_check.py --release --tag \"$TAG\"\n",
+      "replace": "        run: python scripts/release_check.py --release --tag \"$TAG\"\n",
+      "within": "<file>"
+    }
+  ]
+}

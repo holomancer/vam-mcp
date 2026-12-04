@@ -1,0 +1,52 @@
+{
+  "why": "Pre-release cleanup A, D1: guards that stand in two places, and the end-to-end lease rule, each mutated alone and run against ONLY the tests that hold the other place out of the way. In unpublished-names.json another test can kill the same mutant first.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_unpublished_names.py",
+    "-k",
+    "test_at_the_door or test_at_the_branch or test_a_write_mode_waits"
+  ],
+  "mutations": [
+    {
+      "name": "DOOR: the target is not refused before the lease",
+      "file": "src/vam_mcp/router.py",
+      "find": "        self._refuse_invoke_target(target)\n        inner = ",
+      "replace": "        inner = ",
+      "within": "_check_invoke_target"
+    },
+    {
+      "name": "DOOR: the target is refused only when its arguments are well formed",
+      "file": "src/vam_mcp/router.py",
+      "find": "        self._refuse_invoke_target(target)\n        inner = ",
+      "replace": "        if not isinstance(arguments.get(\"arguments\", {}), Mapping):\n            return\n        self._refuse_invoke_target(target)\n        inner = ",
+      "within": "_check_invoke_target"
+    },
+    {
+      "name": "BRANCH: the target is not refused where it executes",
+      "file": "src/vam_mcp/router.py",
+      "find": "            self._refuse_invoke_target(target)\n",
+      "replace": "",
+      "within": "_route_raw"
+    },
+    {
+      "name": "LEASE, end to end: _needs_lease answers False for a resolved member",
+      "file": "src/vam_mcp/router.py",
+      "find": "        if name in READ_MODES:\n            # P1-9",
+      "replace": "        if _merges.member_of(name):\n            return False\n        if name in READ_MODES:\n            # P1-9",
+      "within": "_needs_lease"
+    },
+    {
+      "name": "BRANCH: an adapter's arguments are not checked where the call executes",
+      "file": "src/vam_mcp/router.py",
+      "find": "            self._check_registry_tool(target, inner)\n",
+      "replace": "",
+      "within": "_route_raw"
+    }
+  ]
+}

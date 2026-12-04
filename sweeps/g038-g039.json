@@ -1,0 +1,138 @@
+{
+  "why": "G-038/G-039 (spec 2026-11-28-g038-g039-maintenance-design.md): every hub process appends to the hub log at the OS level (FILE_APPEND_DATA without FILE_WRITE_DATA on Windows), so a start race never overwrites a line; a hand-started hub also logs to that file, once, including why it stopped; the daemon's stderr is UTF-8 unless the operator chose otherwise; the refused-handshake line drops exactly one duplicated full stop; the p2 exit driver opts in through the real approval tools and checks the grant against D-042; the undo stack is keyed by the Claude session, so a vam-mcp call shares it. The append mutants only die on Windows (POSIX O_APPEND already travels to the child).",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "-x",
+    "tests/test_hub_log_append.py",
+    "tests/test_refusal_punctuation.py",
+    "tests/test_p2_exit_live_driver.py",
+    "tests/test_undo.py",
+    "tests/test_lease.py"
+  ],
+  "mutations": [
+    {
+      "name": "the log handle may write anywhere (FILE_WRITE_DATA instead of append-only)",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "        _FILE_APPEND_DATA | _SYNCHRONIZE,\n",
+      "replace": "        0x0002 | _SYNCHRONIZE,\n",
+      "within": "open_append_only"
+    },
+    {
+      "name": "the spawner goes back to C-runtime append",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "    fd = open_append_only(log)\n",
+      "replace": "    fd = os.open(log, os.O_WRONLY | os.O_CREAT | os.O_APPEND)\n",
+      "within": "spawn_detached"
+    },
+    {
+      "name": "a hand-started hub logs only to stderr",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "    _attach_hub_log(env)\n",
+      "replace": "    pass\n",
+      "within": "serve_daemon_main"
+    },
+    {
+      "name": "a spawned hub gets the file handler too (each line twice)",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "    if not _same_file(sys.stderr, log):\n",
+      "replace": "    if True:\n",
+      "within": "_attach_hub_log"
+    },
+    {
+      "name": "a log that cannot be opened stops the hub",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "        except OSError as exc:\n            print(\n",
+      "replace": "        except ValueError as exc:\n            print(\n",
+      "within": "_attach_hub_log"
+    },
+    {
+      "name": "a held port is printed, not logged",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "        logger.error(\"%s\", exc)\n",
+      "replace": "        print(str(exc), file=sys.stderr, flush=True)\n",
+      "within": "serve_daemon_main"
+    },
+    {
+      "name": "a crash is not logged",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "    except Exception:\n        logger.exception(\"the hub daemon stopped on an unexpected error\")\n        return 1\n",
+      "replace": "",
+      "within": "serve_daemon_main"
+    },
+    {
+      "name": "the daemon's stderr encoding is not set",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "    child_env = {\"PYTHONIOENCODING\": \"utf-8\", **env}\n",
+      "replace": "    child_env = dict(env)\n",
+      "within": "spawn_daemon"
+    },
+    {
+      "name": "the operator's encoding is overridden",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "    child_env = {\"PYTHONIOENCODING\": \"utf-8\", **env}\n",
+      "replace": "    child_env = {**env, \"PYTHONIOENCODING\": \"utf-8\"}\n",
+      "within": "spawn_daemon"
+    },
+    {
+      "name": "the duplicated full stop stays",
+      "file": "src/vam_mcp/net.py",
+      "find": "    explained = f\" -- {detail.removesuffix('.')}\" if detail else \"\"\n",
+      "replace": "    explained = f\" -- {detail}\" if detail else \"\"\n",
+      "within": "_note_refusal"
+    },
+    {
+      "name": "every trailing full stop goes (an ellipsis loses all three)",
+      "file": "src/vam_mcp/net.py",
+      "find": "    explained = f\" -- {detail.removesuffix('.')}\" if detail else \"\"\n",
+      "replace": "    explained = f\" -- {detail.rstrip('.')}\" if detail else \"\"\n",
+      "within": "_note_refusal"
+    },
+    {
+      "name": "the driver opts in behind the approval tools' back",
+      "file": "scripts/p2_exit_live.py",
+      "find": "            approval = await _approve(client, local_name)\n",
+      "replace": "            hub.trust.opt_in(subject, digest)\n            approval = {}\n",
+      "within": "run"
+    },
+    {
+      "name": "the driver expects every withdrawal to keep the grant",
+      "file": "scripts/p2_exit_live.py",
+      "find": "                reg.get_tool(tool_name) is None and kept is identified,\n",
+      "replace": "                reg.get_tool(tool_name) is None and kept,\n",
+      "within": "run"
+    },
+    {
+      "name": "the driver expects every withdrawal to purge the grant (P2-17, before D-042)",
+      "file": "scripts/p2_exit_live.py",
+      "find": "                reg.get_tool(tool_name) is None and kept is identified,\n",
+      "replace": "                reg.get_tool(tool_name) is None and not kept,\n",
+      "within": "run"
+    },
+    {
+      "name": "the driver approves with the wrong fingerprint",
+      "file": "scripts/p2_exit_live.py",
+      "find": "    arguments: dict[str, Any] = {\"mode\": \"approve\", \"fingerprint\": entry[\"fingerprint\"]}\n",
+      "replace": "    arguments: dict[str, Any] = {\"mode\": \"approve\", \"fingerprint\": \"0\" * 16}\n",
+      "within": "_approve"
+    },
+    {
+      "name": "the driver's hub reads the operator's environment",
+      "file": "scripts/p2_exit_live.py",
+      "find": "    hub = build_hub(vam, env=HUB_ENV, plugin_routes={prov.provider_id: prov.route})\n",
+      "replace": "    hub = build_hub(vam, env=None, plugin_routes={prov.provider_id: prov.route})\n",
+      "within": "run"
+    },
+    {
+      "name": "undo is keyed by the connection, not the Claude session",
+      "file": "src/vam_mcp/router.py",
+      "find": "            return self.lease.identity_of(principal)\n        return principal\n",
+      "replace": "            pass\n        return principal\n",
+      "within": "_session_key"
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "why": "Perf request G, perf-review ruling 1: the heartbeat's xr block -- sampled with the window on the main thread, each read guarded alone, sent only with fresh numbers.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--nologo",
+    "-v",
+    "q",
+    "--filter",
+    "FullyQualifiedName~RuntimeClockTests"
+  ],
+  "mutations": [
+    {
+      "name": "the xr block is never sent",
+      "file": "bepinex/RuntimeClockOps.cs",
+      "find": "                if (_rcXr != null) p[\"xr\"] = _rcXr;\n",
+      "replace": "",
+      "within": "RuntimeStatusPayload"
+    },
+    {
+      "name": "one throwing read loses the whole block",
+      "file": "bepinex/RuntimeClockOps.cs",
+      "find": "            try { x[key] = FloatNode(read()); }\n            catch (Exception) { }\n",
+      "replace": "            x[key] = FloatNode(read());\n",
+      "within": "XrFloat"
+    },
+    {
+      "name": "the stale withhold no longer covers xr",
+      "file": "bepinex/RuntimeClockOps.cs",
+      "find": "                if (ago > RuntimeClockStaleWindows * RuntimeClockWindowSec) return p;\n",
+      "replace": "                if (ago > RuntimeClockStaleWindows * RuntimeClockWindowSec) { if (_rcXr != null) p[\"xr\"] = _rcXr; return p; }\n",
+      "within": "RuntimeStatusPayload"
+    },
+    {
+      "name": "presence is not read",
+      "file": "bepinex/RuntimeClockOps.cs",
+      "find": "            XrText(x, \"userPresence\", () => UnityEngine.XR.XRDevice.userPresence.ToString());\n",
+      "replace": "",
+      "within": "XrSnapshot"
+    },
+    {
+      "name": "a bool reads as its opposite",
+      "file": "bepinex/RuntimeClockOps.cs",
+      "find": "            try { x[key] = read() ? \"true\" : \"false\"; }\n",
+      "replace": "            try { x[key] = read() ? \"false\" : \"true\"; }\n",
+      "within": "XrBool"
+    }
+  ]
+}

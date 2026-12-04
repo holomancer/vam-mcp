@@ -1,0 +1,66 @@
+{
+  "kind": "tool",
+  "name": "vam_core_set_mode",
+  "probes": [
+    {
+      "arguments": {
+        "mode": "freeze"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "on": "true"
+          },
+          "op": "freeze"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {
+        "mode": "unfreeze"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "on": "false"
+          },
+          "op": "freeze"
+        }
+      ],
+      "label": "unfreeze",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {
+        "mode": "play_mode"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "mode": "play"
+          },
+          "op": "game_mode"
+        }
+      ],
+      "label": "play_mode",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {
+        "mode": "edit_mode"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "mode": "edit"
+          },
+          "op": "game_mode"
+        }
+      ],
+      "label": "edit_mode",
+      "outcome": "ok"
+    }
+  ]
+}

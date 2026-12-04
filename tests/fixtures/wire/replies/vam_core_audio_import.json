@@ -1,0 +1,42 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "path": "Saves/vam_mcp/audio/probe.wav"
+          },
+          "op": "audio_import",
+          "reply": {
+            "content": {
+              "already": "false",
+              "category": "web",
+              "displayName": "probe.wav",
+              "lengthSeconds": "0.1",
+              "meansWhat": "The clip is in the scene's audio library under 'uid' and VaM decoded it ('lengthSeconds'). Play it on an atom's audio source with vam_core_invoke_action (action PlayNow, value = uid); it is saved with the scene.",
+              "path": "Saves/vam_mcp/audio/probe.wav",
+              "ready": "true",
+              "seconds": "0.016666668",
+              "uid": "probe.wav"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.already",
+            "content.category",
+            "content.displayName",
+            "content.lengthSeconds",
+            "content.meansWhat",
+            "content.path",
+            "content.ready",
+            "content.seconds",
+            "content.uid",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

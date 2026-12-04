@@ -1,0 +1,227 @@
+{
+  "why": "Task 8b: one scan of every external text, by kind; each kind's branch a mutant.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_untrusted_scan.py",
+    "tests/test_plugin_trust_tools.py",
+    "tests/test_router.py"
+  ],
+  "mutations": [
+    {
+      "name": "prose is not stripped",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "        whole = strip_hidden(value)\n",
+      "replace": "        whole = value\n",
+      "within": "_walk"
+    },
+    {
+      "name": "prose is not capped",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "        text = whole[: row.prose_max]\n",
+      "replace": "        text = whole\n",
+      "within": "_walk"
+    },
+    {
+      "name": "prose is never flagged",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "        flagged = instruction_like(text)\n",
+      "replace": "        flagged = False\n",
+      "within": "_walk"
+    },
+    {
+      "name": "an altered prose string gets no row",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "        flagged = instruction_like(text)\n        if flagged or text != value:\n",
+      "replace": "        flagged = instruction_like(text)\n        if flagged:\n",
+      "within": "_walk"
+    },
+    {
+      "name": "prose keys are not prose",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "    if row.kind is Kind.PROSE or key in row.prose:\n",
+      "replace": "    if row.kind is Kind.PROSE:\n",
+      "within": "_walk"
+    },
+    {
+      "name": "an identifier with hidden characters is not flagged",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "    if hidden(value) or instruction_like(value, NAME_TOKENS):\n        rows.append(",
+      "replace": "    if instruction_like(value, NAME_TOKENS):\n        rows.append(",
+      "within": "_walk"
+    },
+    {
+      "name": "an instruction-like identifier is not flagged",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "    if hidden(value) or instruction_like(value, NAME_TOKENS):\n        rows.append(",
+      "replace": "    if hidden(value):\n        rows.append(",
+      "within": "_walk"
+    },
+    {
+      "name": "identifiers are flagged for tool names",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "    if hidden(value) or instruction_like(value, NAME_TOKENS):\n        rows.append(",
+      "replace": "    if hidden(value) or instruction_like(value):\n        rows.append(",
+      "within": "_walk"
+    },
+    {
+      "name": "no escaped copy",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "            {\"path\": path, \"source\": row.source, \"flagged\": True, \"escaped\": escaped(value)}\n",
+      "replace": "            {\"path\": path, \"source\": row.source, \"flagged\": True, \"escaped\": value}\n",
+      "within": "_walk"
+    },
+    {
+      "name": "a document is never flagged",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "                if _flagged_inside(v):\n",
+      "replace": "                if False:\n",
+      "within": "_walk"
+    },
+    {
+      "name": "a document flag ignores hidden characters",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "    return isinstance(value, str) and (hidden(value) or instruction_like(value, NAME_TOKENS))\n",
+      "replace": "    return isinstance(value, str) and instruction_like(value, NAME_TOKENS)\n",
+      "within": "_flagged_inside"
+    },
+    {
+      "name": "a document is walked like any value",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "            if k in row.documents:\n",
+      "replace": "            if False:\n",
+      "within": "_walk"
+    },
+    {
+      "name": "the hub's own fields are skipped",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "            elif row.hub_authored and k in OWN_KEYS:\n                out[k] = _own(v, here, row, rows)\n",
+      "replace": "            elif row.hub_authored and k in OWN_KEYS:\n                out[k] = v\n",
+      "within": "_walk"
+    },
+    {
+      "name": "a plugin gets the own-field allowance",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "            elif row.hub_authored and k in OWN_KEYS:\n",
+      "replace": "            elif k in OWN_KEYS:\n",
+      "within": "_walk"
+    },
+    {
+      "name": "an own field is not stripped",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "    text = strip_hidden(value)\n    flagged = instruction_like(text, NAME_TOKENS)\n",
+      "replace": "    text = value\n    flagged = instruction_like(text, NAME_TOKENS)\n",
+      "within": "_own"
+    },
+    {
+      "name": "the hub's catalogue is flagged as external",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "            if row.catalogue and isinstance(v, dict) and v.get(\"kind\", \"plugin\") != \"plugin\"\n",
+      "replace": "            if False\n",
+      "within": "_walk"
+    },
+    {
+      "name": "a foreign untrusted key is kept as the hub's",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "    if isinstance(content, dict) and \"untrusted\" in content:\n",
+      "replace": "    if False:\n",
+      "within": "scan"
+    },
+    {
+      "name": "a vam_invoke result is rescanned",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "    if tool == INVOKE_TOOL:\n        return Scanned(content)  # already scanned as the invoked tool\n",
+      "replace": "",
+      "within": "scan"
+    },
+    {
+      "name": "attach drops the rows",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "    return {**content, \"untrusted\": [*content.get(\"untrusted\", []), *scanned.untrusted]}\n",
+      "replace": "    return content\n",
+      "within": "attach"
+    },
+    {
+      "name": "attach drops earlier rows",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "    return {**content, \"untrusted\": [*content.get(\"untrusted\", []), *scanned.untrusted]}\n",
+      "replace": "    return {**content, \"untrusted\": [*scanned.untrusted]}\n",
+      "within": "attach"
+    },
+    {
+      "name": "an error is not stripped",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "    text = strip_hidden(message)\n    return text, text != message",
+      "replace": "    text = message\n    return text, text != message",
+      "within": "scan_error"
+    },
+    {
+      "name": "a stripped error is not flagged",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "    return text, text != message or instruction_like(text, NAME_TOKENS)\n",
+      "replace": "    return text, instruction_like(text, NAME_TOKENS)\n",
+      "within": "scan_error"
+    },
+    {
+      "name": "the quarantine does not strip hidden characters",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "    text = strip_hidden(str(value))[:max_len]\n",
+      "replace": "    text = CONTROL_RE.sub(\"\", str(value))[:max_len]\n",
+      "within": "neutralize"
+    },
+    {
+      "name": "a refusal is not scanned",
+      "file": "src/vam_mcp/router.py",
+      "find": "            raise _scanned_error(name, labelled_exc) from exc\n",
+      "replace": "            raise labelled_exc\n",
+      "within": "_route_scanned_resolved"
+    },
+    {
+      "name": "a scanned refusal is rescanned by vam_invoke",
+      "file": "src/vam_mcp/router.py",
+      "find": "            if getattr(exc, \"scanned\", False):\n                raise  # vam_invoke: already scanned (and named) as the tool it invoked\n",
+      "replace": "",
+      "within": "_route_scanned_resolved"
+    },
+    {
+      "name": "a refusal's details are not scanned",
+      "file": "src/vam_mcp/router.py",
+      "find": "    if details is not None:\n        found = scan(tool, details)\n",
+      "replace": "    if False:\n        found = scan(tool, details)\n",
+      "within": "_scanned_error"
+    },
+    {
+      "name": "a plugin tool via vam_invoke is not scanned as itself",
+      "file": "src/vam_mcp/router.py",
+      "find": "            return scan(\n                target,\n",
+      "replace": "            return scan(\n                \"vam_invoke\",\n",
+      "within": "_route_raw"
+    },
+    {
+      "name": "vam_invoke of a hub tool bypasses the scan",
+      "file": "src/vam_mcp/router.py",
+      "find": "                return await self.route_scanned(principal, client_id, target, inner)\n",
+      "replace": "                return await self._route_raw(principal, client_id, target, inner)\n",
+      "within": "_route_raw"
+    },
+    {
+      "name": "a bare value loses its provenance",
+      "file": "src/vam_mcp/server.py",
+      "find": "            structured = {**structured, \"untrusted\": scanned.untrusted}\n",
+      "replace": "            pass\n",
+      "within": "_call_tool"
+    },
+    {
+      "name": "the pending file keeps the plugin text",
+      "file": "src/vam_mcp/app.py",
+      "find": "            {k: v for k, v in e.items() if k not in (\"texts\", \"toolDigests\")}\n",
+      "replace": "            e\n",
+      "within": "write_pending"
+    }
+  ]
+}

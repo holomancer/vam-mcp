@@ -1,0 +1,25 @@
+{
+  "kind": "tool",
+  "name": "vam_core_remove_plugin",
+  "probes": [
+    {
+      "arguments": {
+        "atom": "Person",
+        "scope": "atom",
+        "uid": "plugin#0"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "scope": "atom",
+            "uid": "plugin#0"
+          },
+          "op": "remove_plugin"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

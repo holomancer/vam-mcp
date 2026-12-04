@@ -1,0 +1,66 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "keyword": "Probe"
+          },
+          "op": "find_morphs",
+          "reply": {
+            "content": {
+              "atom": "Person",
+              "capped": "false",
+              "matched": "1",
+              "morphs": [
+                {
+                  "bank": "bank1",
+                  "builtIn": "true",
+                  "displayName": "Probe Morph",
+                  "max": "1",
+                  "min": "-1",
+                  "package": "",
+                  "paramName": "Probe Morph",
+                  "poseControl": "false",
+                  "region": "Body",
+                  "settable": "true",
+                  "uid": "Probe Morph",
+                  "value": "0"
+                }
+              ],
+              "offset": "0",
+              "returned": "1",
+              "storable": "geometry"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.atom",
+            "content.capped",
+            "content.matched",
+            "content.morphs",
+            "content.morphs[].bank",
+            "content.morphs[].builtIn",
+            "content.morphs[].displayName",
+            "content.morphs[].max",
+            "content.morphs[].min",
+            "content.morphs[].package",
+            "content.morphs[].paramName",
+            "content.morphs[].poseControl",
+            "content.morphs[].region",
+            "content.morphs[].settable",
+            "content.morphs[].uid",
+            "content.morphs[].value",
+            "content.offset",
+            "content.returned",
+            "content.storable",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

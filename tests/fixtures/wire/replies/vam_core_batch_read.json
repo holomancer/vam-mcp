@@ -1,0 +1,69 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "ops": [
+              {
+                "arguments": {
+                  "atom": "Person",
+                  "param": "level",
+                  "storable": "Probe"
+                },
+                "tool": "get_param"
+              },
+              {
+                "arguments": {
+                  "atom": "Person",
+                  "param": "label",
+                  "storable": "Probe"
+                },
+                "tool": "get_param"
+              }
+            ]
+          },
+          "op": "batch",
+          "reply": {
+            "content": {
+              "count": "2",
+              "okCount": "2",
+              "ops": [
+                {
+                  "index": "0",
+                  "result": {
+                    "content": "0.5",
+                    "ok": "true"
+                  },
+                  "tool": "get_param"
+                },
+                {
+                  "index": "1",
+                  "result": {
+                    "content": "probe",
+                    "ok": "true"
+                  },
+                  "tool": "get_param"
+                }
+              ]
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.count",
+            "content.okCount",
+            "content.ops",
+            "content.ops[].index",
+            "content.ops[].result",
+            "content.ops[].result.content",
+            "content.ops[].result.ok",
+            "content.ops[].tool",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

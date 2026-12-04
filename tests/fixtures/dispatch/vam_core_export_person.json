@@ -1,0 +1,531 @@
+{
+ "cases": {
+  "bad:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_export_person",
+      {
+       "atom": 12345,
+       "name": "probe-export",
+       "rest": true,
+       "shapes": {
+        "open": {
+         "Probe Morph": 1
+        }
+       }
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_export_person",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_export_person: atom: 12345 is not of type 'string'",
+     "tool": "vam_core_export_person",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_export_person: atom: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:linkedProps": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_export_person",
+      {
+       "atom": "Person",
+       "linkedProps": "not-a-boolean",
+       "name": "probe-export",
+       "rest": true,
+       "shapes": {
+        "open": {
+         "Probe Morph": 1
+        }
+       }
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_export_person",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_export_person: linkedProps: 'not-a-boolean' is not of type 'boolean'",
+     "tool": "vam_core_export_person",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_export_person: linkedProps: 'not-a-boolean' is not of type 'boolean'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:props": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_export_person",
+      {
+       "atom": "Person",
+       "name": "probe-export",
+       "props": "not-a-array",
+       "rest": true,
+       "shapes": {
+        "open": {
+         "Probe Morph": 1
+        }
+       }
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_export_person",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_export_person: props: 'not-a-array' is not of type 'array'",
+     "tool": "vam_core_export_person",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_export_person: props: 'not-a-array' is not of type 'array'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:shapes": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_export_person",
+      {
+       "atom": "Person",
+       "name": "probe-export",
+       "rest": true,
+       "shapes": "not-a-object"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_export_person",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_export_person: shapes: 'not-a-object' is not of type 'object'",
+     "tool": "vam_core_export_person",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_export_person: shapes: 'not-a-object' is not of type 'object'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:timeout": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_export_person",
+      {
+       "atom": "Person",
+       "name": "probe-export",
+       "rest": true,
+       "shapes": {
+        "open": {
+         "Probe Morph": 1
+        }
+       },
+       "timeout": "not-a-number"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_export_person",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_export_person: timeout: 'not-a-number' is not of type 'number'",
+     "tool": "vam_core_export_person",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_export_person: timeout: 'not-a-number' is not of type 'number'",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_export_person",
+      {
+       "atom": "Person",
+       "name": "probe-export",
+       "rest": true,
+       "shapes": {
+        "open": {
+         "Probe Morph": 1
+        }
+       }
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_export_person",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_export_person: VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_export_person: VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_export_person",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_export_person: VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_export_person",
+      {
+       "name": "probe-export",
+       "rest": true,
+       "shapes": {
+        "open": {
+         "Probe Morph": 1
+        }
+       }
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_export_person",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_export_person: (arguments): 'atom' is a required property",
+     "tool": "vam_core_export_person",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_export_person: (arguments): 'atom' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:name": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_export_person",
+      {
+       "atom": "Person",
+       "rest": true,
+       "shapes": {
+        "open": {
+         "Probe Morph": 1
+        }
+       }
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_export_person",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_export_person: (arguments): 'name' is a required property",
+     "tool": "vam_core_export_person",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_export_person: (arguments): 'name' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "geometry",
+      "export"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_export_person",
+      {
+       "atom": "Person",
+       "name": "probe-export",
+       "rest": true,
+       "shapes": {
+        "open": {
+         "Probe Morph": 1
+        }
+       }
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_export_person",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "path": "Saves/vam_mcp/exports/probe-export",
+      "rest": true,
+      "shapes": {
+       "open": {
+        "Probe Morph": 1
+       }
+      }
+     },
+     "op": "export_person"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "absolutePath": "<ROOT>/Saves/vam_mcp/exports/probe-export",
+      "baselineJitterM": "0",
+      "boneRestMaxOffsetM": "1",
+      "bones": "1",
+      "clothing": [],
+      "clothingCount": "0",
+      "driven": [],
+      "drivenCount": "0",
+      "driverScan": "complete",
+      "faceHeld": {
+       "AutoExpressions.enabled": {
+        "held": "false",
+        "why": "no storable"
+       },
+       "AutoJawMouthMorph.enabled": {
+        "held": "false",
+        "why": "no storable"
+       },
+       "EyelidControl.blinkEnabled": {
+        "held": "false",
+        "why": "no storable"
+       }
+      },
+      "files": "5",
+      "longestStepMs": "7.3681",
+      "meansWhat": "A complete export of Person in Saves/vam_mcp/exports/probe-export (export.json lists every file). notHeld non-empty: a morph or face param did not hold, or did not go back a frame after the restore; a zero-list or shape value VaM's own driver overrode is here too, the driver named (what was exported is not what was asked). driven: a `rest` zero or a restore that VaM undid on a morph it writes every frame itself (a soft-body, bone-angle, eyelid or formula driver, named) -- expected, not a failure; vamDrivenMorphs counts the morphs VaM drove, vamDrivenBy its drivers by kind (a morph with two counts twice), driverScan how far that scan got. unresolved: a name that did not resolve (ambiguous names are refused, not guessed). baselineJitterM: how far two snapshots of the unchanged body differ -- shape deltas below it are noise. textures.failed / props[].skipped: what was not written, and why.",
+      "nBase": "3",
+      "nUV": "3",
+      "notHeld": [],
+      "notHeldCount": "0",
+      "path": "Saves/vam_mcp/exports/probe-export",
+      "physicsFrozen": "false",
+      "props": [],
+      "propsCount": "0",
+      "scale": "-1",
+      "seconds": "0.5",
+      "shapes": {
+       "failed": [],
+       "written": "1"
+      },
+      "submeshes": "1",
+      "textures": {
+       "encoder": "none",
+       "failed": [],
+       "managedHeapGrowthBytes": "0",
+       "written": "0"
+      },
+      "totalBytes": "1706",
+      "unresolved": [],
+      "unresolvedCount": "0",
+      "uvToBaseMissing": "0",
+      "vamDrivenBy": {
+       "component": "0",
+       "eyelid": "0",
+       "formula": "0"
+      },
+      "vamDrivenMorphs": "0",
+      "weightNodes": "1",
+      "weightSource": "per-axis mean",
+      "zeroed": "0"
+     },
+     "tool": "vam_core_export_person"
+    }
+   ],
+   "timeouts": [
+    140.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "geometry",
+      "export"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_export_person",
+      {
+       "atom": "Person",
+       "name": "probe-export",
+       "rest": true,
+       "shapes": {
+        "open": {
+         "Probe Morph": 1
+        }
+       }
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_export_person",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_export_person: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_export_person",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "path": "Saves/vam_mcp/exports/probe-export",
+      "rest": true,
+      "shapes": {
+       "open": {
+        "Probe Morph": 1
+       }
+      }
+     },
+     "op": "export_person"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_export_person: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    140.0
+   ]
+  }
+ },
+ "tool": "vam_core_export_person"
+}

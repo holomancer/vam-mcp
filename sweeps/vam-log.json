@@ -1,0 +1,57 @@
+{
+  "why": "vam_log reads VaM's own Message Log / Error Log (owner question, 2026-11-12): both logs with counts, 'which' narrows, 'limit' keeps the NEWEST lines, 'after*Count' returns only what is new.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--nologo",
+    "-v",
+    "q",
+    "--filter",
+    "FullyQualifiedName~VamLogTests"
+  ],
+  "mutations": [
+    {
+      "name": "limit keeps the OLDEST lines",
+      "file": "bepinex/LogOps.cs",
+      "find": "            for (int i = all.Count - want; i < all.Count; i++) lines.Add(new JSONData(all[i]));",
+      "replace": "            for (int i = 0; i < want; i++) lines.Add(new JSONData(all[i]));",
+      "within": "LogSection"
+    },
+    {
+      "name": "afterCount is ignored",
+      "file": "bepinex/LogOps.cs",
+      "find": "                want = newSince < 0 ? 0 : Math.Min(newSince, all.Count);",
+      "replace": "                want = all.Count;",
+      "within": "LogSection"
+    },
+    {
+      "name": "'which' never narrows",
+      "file": "bepinex/LogOps.cs",
+      "find": "            if (which != \"errors\")\n            {",
+      "replace": "            if (true)\n            {",
+      "within": "VamLogOp"
+    },
+    {
+      "name": "an unknown 'which' is accepted",
+      "file": "bepinex/LogOps.cs",
+      "find": "            if (which != \"both\" && which != \"errors\" && which != \"messages\")",
+      "replace": "            if (false)",
+      "within": "VamLogOp"
+    },
+    {
+      "name": "the counts are not reported",
+      "file": "bepinex/LogOps.cs",
+      "find": "            content[\"errorCount\"].AsInt = sc.errorCount;",
+      "replace": "",
+      "within": "VamLogOp"
+    },
+    {
+      "name": "truncation is never reported",
+      "file": "bepinex/LogOps.cs",
+      "find": "            if (want > limit) { want = limit; truncated = true; }",
+      "replace": "            if (want > limit) { want = limit; }",
+      "within": "LogSection"
+    }
+  ]
+}

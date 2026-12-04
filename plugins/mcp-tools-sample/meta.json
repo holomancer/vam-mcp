@@ -1,0 +1,12 @@
+{
+   "licenseType" : "CC BY",
+   "creatorName" : "Holomancer",
+   "packageName" : "MCPToolsSample",
+   "description" : "MCP Tools Sample: the reference plugin for VamMcpTools.cs, the one-file library that lets a VaM plugin publish tools to an AI agent through vam-mcp. It offers count_atoms, nudge_atom, set_note and wait_frames; reset_note is also a Keybindings command.",
+   "credits" : "The code is MIT licensed (see the header of each .cs file): copy VamMcpTools.cs into your own plugin.",
+   "instructions" : "Add Custom/Scripts/Holomancer/MCPToolsSample/MCPToolsSample.cslist to any atom, or as a session plugin. Then ask your AI agent (through vam-mcp) to approve it: your MCP client asks you first. The agent can then call its tools.",
+   "promotionalLink" : "",
+   "dependencies" : { },
+   "customOptions" : { "preloadMorphs" : "false" },
+   "contentList" : [ "Custom/Scripts/Holomancer/MCPToolsSample/" ]
+}

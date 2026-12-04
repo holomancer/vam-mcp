@@ -1,0 +1,21 @@
+{
+  "kind": "tool",
+  "name": "vam_core_press_button",
+  "probes": [
+    {
+      "arguments": {
+        "atom": "Button"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Button"
+          },
+          "op": "press_button"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

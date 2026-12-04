@@ -1,0 +1,409 @@
+{
+  "why": "D-048 (PM-3a): audio OUTPUT state (mute, unmute, volume, an audio device) is written ONLY by vam_core_audio_output, and every other route refuses it with a pointer, so the user's MCP client can gate it on its own. Each mutation breaks one leg: the classifier, the routing in either direction, a route that must refuse (storable_json reset or trigger, batch), or the label guard.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_audio.py",
+    "tests/test_audio_output_tool.py",
+    "tests/test_audio_reachability.py",
+    "tests/test_core_tools.py",
+    "tests/test_motion_tool.py",
+    "tests/test_install_tool.py",
+    "tests/test_operator_config.py",
+    "tests/test_router.py",
+    "tests/test_storable_json_tool.py",
+    "tests/test_pose_apply.py"
+  ],
+  "mutations": [
+    {
+      "name": "a mute WORD is no longer output state on any storable (review I1)",
+      "file": "src/vam_mcp/audio.py",
+      "find": "    if any(_is_mute_word(w) for w in words) or any(w.startswith(\"silen\") for w in words):\n        return True\n",
+      "replace": "",
+      "within": "is_output_state"
+    },
+    {
+      "name": "mute matched as a substring (commute, transmuted)",
+      "file": "src/vam_mcp/audio.py",
+      "find": "    return bool(_MUTE.search(w)) and not any(x in w for x in _NOT_MUTE)",
+      "replace": "    return bool(_MUTE.search(w))",
+      "within": "_is_mute_word"
+    },
+    {
+      "name": "a plugin's volume is not output state (review I2)",
+      "file": "src/vam_mcp/audio.py",
+      "find": "    return \"plugin#\" in s or audio_storable or any(w in _AUDIO_WORDS for w in words)",
+      "replace": "    return audio_storable or any(w in _AUDIO_WORDS for w in words)",
+      "within": "is_output_state"
+    },
+    {
+      "name": "disabling an audio device is not output state",
+      "file": "src/vam_mcp/audio.py",
+      "find": "    if \"device\" in words and (\"audio\" in words or \"audio\" in s):\n        return True\n",
+      "replace": "",
+      "within": "is_output_state"
+    },
+    {
+      "name": "set_param may write output state again",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            if output_state and not audio_output_tool:",
+      "replace": "            if False:",
+      "within": "_authorize_op"
+    },
+    {
+      "name": "the audio tool may write anything",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            if audio_output_tool and not output_state:",
+      "replace": "            if False:",
+      "within": "_authorize_op"
+    },
+    {
+      "name": "the single call never says it is the audio tool",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            audio_output_tool=name in AUDIO_OUTPUT_MEMBERS,\n        )\n        if plugin_target and (resp.ok",
+      "replace": "            audio_output_tool=False,\n        )\n        if plugin_target and (resp.ok",
+      "within": "dispatch"
+    },
+    {
+      "name": "the batch path never says it is the audio tool (review M6)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "                audio_output_tool=name in AUDIO_OUTPUT_MEMBERS,  # review M6: as the single call",
+      "replace": "                audio_output_tool=False,",
+      "within": "_dispatch_chunk"
+    },
+    {
+      "name": "the audio tool skips scope/atom validation (review I3)",
+      "file": "src/vam_mcp/tools/audio.py",
+      "find": "    out.append(ToolRecord(spec, definition, tables=frozenset({SCOPE_CAPABLE})))\n\n    # --- vam_core_audio_action",
+      "replace": "    out.append(ToolRecord(spec, definition, tables=frozenset()))\n\n    # --- vam_core_audio_action",
+      "within": "records"
+    },
+    {
+      "name": "the label guard no longer runs",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if guarded_fields:\n",
+      "replace": "        if False:\n",
+      "within": "dispatch"
+    },
+    {
+      "name": "vam_invoke reaches the client-gated tools (review I-1)",
+      "file": "src/vam_mcp/router.py",
+      "find": "        if target in CLIENT_GATED_TOOLS:",
+      "replace": "        if False:",
+      "within": "_refuse_invoke_target"
+    },
+    {
+      "name": "only the hub's own `true` counts as a reset (review M-8)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        reset_on = str(reset).strip().lower() not in {\"none\", \"false\", \"0\", \"\", \"no\", \"off\"}",
+      "replace": "        reset_on = str(reset).strip().lower() == \"true\"",
+      "within": "_authorize_storable_json"
+    },
+    {
+      "name": "a labelled ui_set's CHOICE is not read (review I-3)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            guarded_fields = (\"label\", \"value\")",
+      "replace": "            guarded_fields = (\"label\",)",
+      "within": "dispatch"
+    },
+    {
+      "name": "a mute spelling inside a word is missed (review M-6)",
+      "file": "src/vam_mcp/audio.py",
+      "find": "    return bool(_MUTE.search(w)) and not any(x in w for x in _NOT_MUTE)",
+      "replace": "    return bool(_MUTE.fullmatch(w))",
+      "within": "_is_mute_word"
+    },
+    {
+      "name": "volumetric counts as a volume (review M-7)",
+      "file": "src/vam_mcp/audio.py",
+      "find": "    return w in (\"volume\", \"volumes\", \"loudness\") or w.endswith(\"volume\")",
+      "replace": "    return \"volume\" in w or w == \"loudness\"",
+      "within": "_is_level_word"
+    },
+    {
+      "name": "a body-part volume counts (review M-7)",
+      "file": "src/vam_mcp/audio.py",
+      "find": "    if not any(_is_level_word(w) for w in words) or _BODY_WORDS & set(words):",
+      "replace": "    if not any(_is_level_word(w) for w in words):",
+      "within": "is_output_state"
+    },
+    {
+      "name": "the trigger walker reads only the top level (review M-10)",
+      "file": "src/vam_mcp/audio.py",
+      "find": "            stack.extend(node.values())",
+      "replace": "            pass",
+      "within": "trigger_output_targets"
+    },
+    {
+      "name": "is_audio_storable never matches (review M-10)",
+      "file": "src/vam_mcp/audio.py",
+      "find": "    return detect_audio_effect(storable, None) is not None or any(\n        token in s for token in _AUDIO_STORABLE_TOKENS\n    )",
+      "replace": "    return False",
+      "within": "is_audio_storable"
+    },
+    {
+      "name": "a pose's params skip the routing (review M-10)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "                target=WriteTarget(storable=str(entry[\"storable\"]), param=str(entry[\"param\"])),\n                audio_gated=True,",
+      "replace": "                target=WriteTarget(storable=str(entry[\"storable\"]), param=str(entry[\"param\"])),\n                audio_gated=False,",
+      "within": "_authorize_pose_targets"
+    },
+    {
+      "name": "an invoke's keyed target skips the routing (review M-10)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        audio_gated = floored is not PermissionClass.READ and target is not None",
+      "replace": "        audio_gated = False",
+      "within": "invoke"
+    },
+    {
+      "name": "a plugin reset is refused whatever it holds (phase 4, #48)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        return any(is_output_state(storable, str(key), value) for key, value in current.items())\n",
+      "replace": "        return True\n",
+      "within": "_holds_output_state"
+    },
+    {
+      "name": "an unreadable plugin reset goes ahead (phase 4, #48)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if not isinstance(current, dict):\n            return True\n",
+      "replace": "        if not isinstance(current, dict):\n            return False\n",
+      "within": "_holds_output_state"
+    },
+    {
+      "name": "audio keys are not taken out of a restore (phase 4, #45)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    if not audio_keys or not others:\n        return arguments, []\n",
+      "replace": "    if True:\n        return arguments, []\n",
+      "within": "_split_audio_output"
+    },
+    {
+      "name": "the skipped keys are not reported (phase 4, #45)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            content[\"skippedAudioOutput\"] = skipped_audio\n",
+      "replace": "",
+      "within": "dispatch"
+    },
+    {
+      "name": "a trigger action targeting output state is allowed (review I5)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if targets and not audio_trigger:\n",
+      "replace": "        if False:\n",
+      "within": "_authorize_storable_json"
+    },
+    {
+      "name": "a resetMissing restore of an audio storable is allowed (review I4)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            split_audio or is_audio_storable(storable) or await self._holds_output_state(arguments)\n",
+      "replace": "            split_audio or await self._holds_output_state(arguments)\n",
+      "within": "_authorize_storable_json"
+    },
+    {
+      "name": "a reset of a storable holding output state is allowed (phase 4, #48)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            split_audio or is_audio_storable(storable) or await self._holds_output_state(arguments)\n",
+      "replace": "            split_audio or is_audio_storable(storable)\n",
+      "within": "_authorize_storable_json"
+    },
+    {
+      "name": "a reset after a split is allowed (phase 4 review I3)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            split_audio or is_audio_storable(storable) or await self._holds_output_state(arguments)\n",
+      "replace": "            is_audio_storable(storable) or await self._holds_output_state(arguments)\n",
+      "within": "_authorize_storable_json"
+    },
+    {
+      "name": "a raising reset check lets the reset through",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        except Exception:  # noqa: BLE001 - unreadable means refuse, never crash the call\n            return True\n",
+      "replace": "        except Exception:  # noqa: BLE001 - unreadable means refuse, never crash the call\n            return False\n",
+      "within": "_holds_output_state"
+    },
+    {
+      "name": "the reset check ignores the scope",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        target: dict[str, Any] = {k: arguments[k] for k in (\"atom\", \"scope\") if k in arguments}\n",
+      "replace": "        target: dict[str, Any] = {k: arguments[k] for k in (\"atom\",) if k in arguments}\n",
+      "within": "_holds_output_state"
+    },
+    {
+      "name": "the skip is reported on a failed call",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if skipped_audio and resp.ok:\n",
+      "replace": "        if skipped_audio:\n",
+      "within": "dispatch"
+    },
+    {
+      "name": "audio params are not taken out of a pose (phase 4, #45)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if not audio or (len(audio) == len(params) and not moves):\n",
+      "replace": "        if True:\n",
+      "within": "_split_audio_output"
+    },
+    {
+      "name": "grounding alone counts as the rest of a pose (phase 4 review)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            moves = bool(arguments.get(\"controllers\"))\n",
+      "replace": "            moves = True\n",
+      "within": "dispatch"
+    },
+    {
+      "name": "a body-part volume label reads as sound (phase 4, #49)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            if not body and any(\n",
+      "replace": "            if any(\n",
+      "within": "_ui_audio_state_match"
+    },
+    {
+      "name": "volumetric is a volume (phase 4, #49)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "                (\"volume\" in w and \"volumetric\" not in w) or \"loudness\" in w for w in words\n",
+      "replace": "                \"volume\" in w or \"loudness\" in w for w in words\n",
+      "within": "_ui_audio_state_match"
+    },
+    {
+      "name": "loudness is not a volume (phase 4, #49)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "                (\"volume\" in w and \"volumetric\" not in w) or \"loudness\" in w for w in words\n",
+      "replace": "                (\"volume\" in w and \"volumetric\" not in w) for w in words\n",
+      "within": "_ui_audio_state_match"
+    },
+    {
+      "name": "a plural phrase is not the phrase (phase 4, #49)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "                words[i] == first and words[i + 1] in (last, last + \"s\")\n",
+      "replace": "                words[i] == first and words[i + 1] == last\n",
+      "within": "_ui_audio_state_match"
+    },
+    {
+      "name": "non-ASCII letters are kept (phase 4 review)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    words = audio_words(re.sub(r\"[^\\x00-\\x7f]\", \" \", label))\n",
+      "replace": "    words = audio_words(label)\n",
+      "within": "_ui_audio_state_match"
+    },
+    {
+      "name": "a speaker must be its own word (phase 4, #49)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        elif any(pattern in w for w in words):  # speaker, Loudspeaker, speakerphone\n",
+      "replace": "        elif pattern in words:  # speaker, Loudspeaker, speakerphone\n",
+      "within": "_ui_audio_state_match"
+    },
+    {
+      "name": "the action mode is not the audio tool (phase 4b)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        \"vam_core_audio_action\",\n        \"vam_core_audio_binding\",\n",
+      "replace": "        \"vam_core_audio_binding\",\n",
+      "within": "AUDIO_OUTPUT_MEMBERS"
+    },
+    {
+      "name": "the refusal names no mode (phase 4b)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        \"invoke_action\": (\"action\", \"vam_core_invoke_action\"),\n",
+      "replace": "",
+      "within": "_AUDIO_MODE_BY_WIRE"
+    },
+    {
+      "name": "a call without a mode is the param mode (pre-release cleanup A, D3)",
+      "file": "src/vam_mcp/tools/merges.py",
+      "find": "    mode = arguments.get(\"mode\")\n",
+      "replace": "    mode = arguments.get(\"mode\")\n    if mode is None and name == C + \"audio_output\":\n        mode = \"param\"\n",
+      "within": "resolve"
+    },
+    {
+      "name": "a merged tool does not require its mode (pre-release cleanup A, D3)",
+      "file": "src/vam_mcp/tools/merges.py",
+      "find": "        \"required\": [\"mode\", *common],\n",
+      "replace": "        \"required\": common,\n",
+      "within": "union_schema"
+    },
+    {
+      "name": "the trigger mode takes a restore with no sound trigger (phase 4b)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if audio_trigger and not targets:\n",
+      "replace": "        if False:\n",
+      "within": "_authorize_storable_json"
+    },
+    {
+      "name": "the trigger mode is not authorized as a restore (phase 4b)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if name == AUDIO_TRIGGER_MEMBER:\n            json_denial = await self._authorize_storable_json(\n",
+      "replace": "        if False:\n            json_denial = await self._authorize_storable_json(\n",
+      "within": "dispatch"
+    },
+    {
+      "name": "a binding name is not matched as a sound word (phase 4b)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "                output_state = output_state or _ui_audio_state_match(target.param) is not None\n",
+      "replace": "                pass\n",
+      "within": "_authorize_op"
+    },
+    {
+      "name": "the ramp refusal names no mode (phase 4b)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        \"motion\": (\"ramp\", \"vam_core_motion\"),\n",
+      "replace": "",
+      "within": "_AUDIO_MODE_BY_WIRE"
+    },
+    {
+      "name": "the binding refusal names no mode (phase 4b)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        \"bindings\": (\"binding\", \"vam_core_invoke_binding\"),\n",
+      "replace": "",
+      "within": "_AUDIO_MODE_BY_WIRE"
+    },
+    {
+      "name": "the ui modes take any label (phase 4b)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            if isinstance(label, str) and label.strip() and _ui_audio_state_match(label) is None:\n",
+      "replace": "            if False:\n",
+      "within": "dispatch"
+    },
+    {
+      "name": "the bridge is not asked to check the control (phase 4b review I1)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            arguments = {**arguments, \"requireAudioOutput\": True}\n",
+      "replace": "",
+      "within": "dispatch"
+    },
+    {
+      "name": "the trigger mode takes any key (phase 4b review I2)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "                if not any(isinstance(v, list) for v in lists):\n",
+      "replace": "                if False:\n",
+      "within": "_authorize_storable_json"
+    },
+    {
+      "name": "the trigger mode counts actions outside its lists (phase 4b review I2)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            targets = trigger_output_targets(actions)\n",
+      "replace": "            targets = trigger_output_targets(payload)\n",
+      "within": "_authorize_storable_json"
+    },
+    {
+      "name": "a ramp puts the volume back by default (phase 4b review)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            arguments = {**arguments, \"restore\": False}\n",
+      "replace": "",
+      "within": "dispatch"
+    },
+    {
+      "name": "the resetMissing refusal names no mode",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "                \"(mode 'param'), and restore the rest without resetMissing. Nothing was changed.\",",
+      "replace": "                \"and restore the rest without resetMissing. Nothing was changed.\",",
+      "within": "_authorize_storable_json"
+    },
+    {
+      "name": "the skipped-audio note names no mode",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "                f\"{AUDIO_OUTPUT_TOOL} (mode 'param'), the one tool your client can gate on its own \"",
+      "replace": "                f\"{AUDIO_OUTPUT_TOOL}, the one tool your client can gate on its own \"",
+      "within": "dispatch"
+    }
+  ]
+}

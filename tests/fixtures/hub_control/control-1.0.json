@@ -1,0 +1,10 @@
+{
+  "stop": {
+    "request": {"vam_mcp_control": "stop", "token": "GOLDEN-TOKEN"},
+    "reply": {"stopping": true}
+  },
+  "restart": {
+    "request": {"vam_mcp_control": "restart", "token": "GOLDEN-TOKEN"},
+    "reply": {"restarting": true}
+  }
+}

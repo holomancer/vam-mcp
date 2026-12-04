@@ -1,0 +1,162 @@
+{
+  "detail_94": {
+    "bytes": 670,
+    "finalUrl": "https://hub.virtamate.com/citizenx/api.php?source=VaM&action=getResourceDetail&resource_id=94",
+    "recorded": "2026-12-03",
+    "status": 200,
+    "stored": "api fields, masked",
+    "url": "https://hub.virtamate.com/citizenx/api.php?source=VaM&action=getResourceDetail&resource_id=94"
+  },
+  "detail_paid": {
+    "bytes": 2255,
+    "finalUrl": "https://hub.virtamate.com/citizenx/api.php?source=VaM&action=getResourceDetail&resource_id=67757",
+    "recorded": "2026-12-03",
+    "status": 200,
+    "stored": "api fields, masked",
+    "url": "https://hub.virtamate.com/citizenx/api.php?source=VaM&action=getResourceDetail&resource_id=67757"
+  },
+  "detail_unknown": {
+    "bytes": 84,
+    "finalUrl": "https://hub.virtamate.com/citizenx/api.php?source=VaM&action=getResourceDetail&resource_id=99999999",
+    "recorded": "2026-12-03",
+    "status": 200,
+    "stored": "api fields, masked",
+    "url": "https://hub.virtamate.com/citizenx/api.php?source=VaM&action=getResourceDetail&resource_id=99999999"
+  },
+  "overview_94": {
+    "bytes": 2827,
+    "finalUrl": "https://hub.virtamate.com/resources/timeline.94/",
+    "recorded": "2026-12-03",
+    "status": 200,
+    "stored": "page, stripped",
+    "url": "https://hub.virtamate.com/resources/94/"
+  },
+  "overview_gate": {
+    "bytes": 277,
+    "finalUrl": "https://hub.virtamate.com/resources/94/",
+    "recorded": "2026-12-03",
+    "status": 200,
+    "stored": "stand-in",
+    "url": "https://hub.virtamate.com/resources/94/"
+  },
+  "overview_spoilers": {
+    "bytes": 84541,
+    "finalUrl": "https://hub.virtamate.com/resources/professional-stage-lighting-for-vam-from-simple-single-moving-heads-to-concert-level-lighting-array.62156/",
+    "recorded": "2026-12-03",
+    "status": 200,
+    "stored": "page, stripped",
+    "url": "https://hub.virtamate.com/resources/62156/"
+  },
+  "overview_unknown": {
+    "bytes": 0,
+    "finalUrl": "https://hub.virtamate.com/resources/99999999/",
+    "recorded": "2026-12-03",
+    "status": 404,
+    "stored": "empty",
+    "url": "https://hub.virtamate.com/resources/99999999/"
+  },
+  "reviews_94": {
+    "bytes": 44516,
+    "finalUrl": "https://hub.virtamate.com/resources/timeline.94/reviews",
+    "recorded": "2026-12-03",
+    "status": 200,
+    "stored": "page, stripped",
+    "url": "https://hub.virtamate.com/resources/94/reviews"
+  },
+  "reviews_94_past_end": {
+    "bytes": 6911,
+    "finalUrl": "https://hub.virtamate.com/resources/timeline.94/reviews?page=9",
+    "recorded": "2026-12-03",
+    "status": 200,
+    "stored": "page, stripped",
+    "url": "https://hub.virtamate.com/resources/94/reviews?page=99"
+  },
+  "reviews_none": {
+    "bytes": 1746,
+    "finalUrl": "https://hub.virtamate.com/resources/fps-limiter.66520/",
+    "recorded": "2026-12-03",
+    "status": 200,
+    "stored": "page, stripped",
+    "url": "https://hub.virtamate.com/resources/66520/reviews"
+  },
+  "search_control_p1": {
+    "bytes": 40495,
+    "finalUrl": "https://hub.virtamate.com/citizenx/api.php?source=VaM&action=getResources&perpage=100&page=1&search=control&type=Plugins+%2B+Scripts&searchall=true",
+    "recorded": "2026-12-03",
+    "status": 200,
+    "stored": "api fields, masked",
+    "url": "https://hub.virtamate.com/citizenx/api.php?source=VaM&action=getResources&perpage=100&page=1&search=control&type=Plugins+%2B+Scripts&searchall=true"
+  },
+  "search_control_p2": {
+    "bytes": 29312,
+    "finalUrl": "https://hub.virtamate.com/citizenx/api.php?source=VaM&action=getResources&perpage=100&page=2&search=control&type=Plugins+%2B+Scripts&searchall=true",
+    "recorded": "2026-12-03",
+    "status": 200,
+    "stored": "api fields, masked",
+    "url": "https://hub.virtamate.com/citizenx/api.php?source=VaM&action=getResources&perpage=100&page=2&search=control&type=Plugins+%2B+Scripts&searchall=true"
+  },
+  "search_control_paid": {
+    "bytes": 5197,
+    "finalUrl": "https://hub.virtamate.com/citizenx/api.php?source=VaM&action=getResources&perpage=100&page=1&search=control&type=Plugins+%2B+Scripts&category=Paid&searchall=true",
+    "recorded": "2026-12-03",
+    "status": 200,
+    "stored": "api fields, masked",
+    "url": "https://hub.virtamate.com/citizenx/api.php?source=VaM&action=getResources&perpage=100&page=1&search=control&type=Plugins+%2B+Scripts&category=Paid&searchall=true"
+  },
+  "search_creator": {
+    "bytes": 8807,
+    "finalUrl": "https://hub.virtamate.com/citizenx/api.php?source=VaM&action=getResources&perpage=100&page=1&type=Plugins+%2B+Scripts&username=Acid+Bubbles",
+    "recorded": "2026-12-03",
+    "status": 200,
+    "stored": "api fields, masked",
+    "url": "https://hub.virtamate.com/citizenx/api.php?source=VaM&action=getResources&perpage=100&page=1&type=Plugins+%2B+Scripts&username=Acid+Bubbles"
+  },
+  "search_nomatch": {
+    "bytes": 176,
+    "finalUrl": "https://hub.virtamate.com/citizenx/api.php?source=VaM&action=getResources&perpage=100&page=1&search=zzqxqzzqx",
+    "recorded": "2026-12-03",
+    "status": 200,
+    "stored": "api fields, masked",
+    "url": "https://hub.virtamate.com/citizenx/api.php?source=VaM&action=getResources&perpage=100&page=1&search=zzqxqzzqx"
+  },
+  "search_timeline": {
+    "bytes": 3186,
+    "finalUrl": "https://hub.virtamate.com/citizenx/api.php?source=VaM&action=getResources&perpage=100&page=1&search=timeline&type=Plugins+%2B+Scripts",
+    "recorded": "2026-12-03",
+    "status": 200,
+    "stored": "api fields, masked",
+    "url": "https://hub.virtamate.com/citizenx/api.php?source=VaM&action=getResources&perpage=100&page=1&search=timeline&type=Plugins+%2B+Scripts"
+  },
+  "search_two_words": {
+    "bytes": 176,
+    "finalUrl": "https://hub.virtamate.com/citizenx/api.php?source=VaM&action=getResources&perpage=100&page=1&search=rim+light",
+    "recorded": "2026-12-03",
+    "status": 200,
+    "stored": "api fields, masked",
+    "url": "https://hub.virtamate.com/citizenx/api.php?source=VaM&action=getResources&perpage=100&page=1&search=rim+light"
+  },
+  "updates_94": {
+    "bytes": 23009,
+    "finalUrl": "https://hub.virtamate.com/resources/timeline.94/updates",
+    "recorded": "2026-12-03",
+    "status": 200,
+    "stored": "page, stripped",
+    "url": "https://hub.virtamate.com/resources/94/updates"
+  },
+  "updates_94_p2": {
+    "bytes": 23999,
+    "finalUrl": "https://hub.virtamate.com/resources/timeline.94/updates?page=2",
+    "recorded": "2026-12-03",
+    "status": 200,
+    "stored": "page, stripped",
+    "url": "https://hub.virtamate.com/resources/94/updates?page=2"
+  },
+  "updates_none": {
+    "bytes": 1746,
+    "finalUrl": "https://hub.virtamate.com/resources/fps-limiter.66520/",
+    "recorded": "2026-12-03",
+    "status": 200,
+    "stored": "page, stripped",
+    "url": "https://hub.virtamate.com/resources/66520/updates"
+  }
+}

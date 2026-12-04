@@ -1,0 +1,22 @@
+{
+  "why": "Perf validation of d60e35bb (minor) and its review: every close that returns -- a VaM closed, or one already gone (closed: None) -- takes its scene-load record with it; a refused close raises first and keeps it (no guard needed, so no mutant for one).",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_vam_process_tool.py"
+  ],
+  "mutations": [
+    {
+      "name": "a close leaves the old load in status",
+      "file": "src/vam_mcp/router.py",
+      "find": "        if mode == \"close\" and self.dispatcher.scene_load is not None:\n",
+      "replace": "        if False:\n",
+      "within": "_process_tool_async"
+    }
+  ]
+}

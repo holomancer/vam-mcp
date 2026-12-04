@@ -1,0 +1,82 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "limit": 100,
+            "offset": 0
+          },
+          "op": "list_atoms",
+          "reply": {
+            "content": {
+              "items": [
+                {
+                  "hidden": "false",
+                  "id": "Button",
+                  "on": "true",
+                  "position": {
+                    "x": "0",
+                    "y": "0",
+                    "z": "0"
+                  },
+                  "type": "UIButton"
+                },
+                {
+                  "hidden": "false",
+                  "id": "Her",
+                  "on": "true",
+                  "position": {
+                    "x": "0",
+                    "y": "0",
+                    "z": "0"
+                  },
+                  "type": "Person"
+                },
+                {
+                  "hidden": "false",
+                  "id": "Man",
+                  "on": "true",
+                  "position": {
+                    "x": "0",
+                    "y": "0",
+                    "z": "0"
+                  },
+                  "type": "Person"
+                },
+                {
+                  "hidden": "false",
+                  "id": "Person",
+                  "on": "true",
+                  "position": {
+                    "x": "0",
+                    "y": "0",
+                    "z": "0"
+                  },
+                  "type": "Person"
+                }
+              ],
+              "total": "4"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.items",
+            "content.items[].hidden",
+            "content.items[].id",
+            "content.items[].on",
+            "content.items[].position",
+            "content.items[].position.x",
+            "content.items[].position.y",
+            "content.items[].position.z",
+            "content.items[].type",
+            "content.total",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

@@ -1,0 +1,602 @@
+{
+ "cases": {
+  "bad:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_set_transform",
+      {
+       "atom": 12345,
+       "controller": "hipControl",
+       "position": {
+        "x": 0.0,
+        "y": 1.1,
+        "z": 0.0
+       }
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_set_transform",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_set_transform: atom: 12345 is not of type 'string'",
+     "tool": "vam_core_set_transform",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_set_transform: atom: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:deltaPosition": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_set_transform",
+      {
+       "atom": "Person",
+       "controller": "hipControl",
+       "deltaPosition": "not-a-object",
+       "position": {
+        "x": 0.0,
+        "y": 1.1,
+        "z": 0.0
+       }
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_set_transform",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_set_transform: deltaPosition: 'not-a-object' is not of type 'object'",
+     "tool": "vam_core_set_transform",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_set_transform: deltaPosition: 'not-a-object' is not of type 'object'",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:deltaSpace=atom": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "hipControl",
+      "transform"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_set_transform",
+      {
+       "atom": "Person",
+       "controller": "hipControl",
+       "deltaSpace": "atom",
+       "position": {
+        "x": 0.0,
+        "y": 1.1,
+        "z": 0.0
+       }
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_set_transform",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "controller": "hipControl",
+      "deltaSpace": "atom",
+      "position": {
+       "x": 0.0,
+       "y": 1.1,
+       "z": 0.0
+      },
+      "undoRecord": true
+     },
+     "op": "transform"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "undo": {
+       "note": "VaM's reply did not carry a usable before-value for this change, so it cannot be undone: vam_core_checkpoint is the net for it",
+       "recorded": false
+      }
+     },
+     "tool": "vam_core_set_transform"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "enum:deltaSpace=controller": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "hipControl",
+      "transform"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_set_transform",
+      {
+       "atom": "Person",
+       "controller": "hipControl",
+       "deltaSpace": "controller",
+       "position": {
+        "x": 0.0,
+        "y": 1.1,
+        "z": 0.0
+       }
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_set_transform",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "controller": "hipControl",
+      "deltaSpace": "controller",
+      "position": {
+       "x": 0.0,
+       "y": 1.1,
+       "z": 0.0
+      },
+      "undoRecord": true
+     },
+     "op": "transform"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "undo": {
+       "note": "VaM's reply did not carry a usable before-value for this change, so it cannot be undone: vam_core_checkpoint is the net for it",
+       "recorded": false
+      }
+     },
+     "tool": "vam_core_set_transform"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "enum:deltaSpace=world": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "hipControl",
+      "transform"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_set_transform",
+      {
+       "atom": "Person",
+       "controller": "hipControl",
+       "deltaSpace": "world",
+       "position": {
+        "x": 0.0,
+        "y": 1.1,
+        "z": 0.0
+       }
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_set_transform",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "controller": "hipControl",
+      "deltaSpace": "world",
+      "position": {
+       "x": 0.0,
+       "y": 1.1,
+       "z": 0.0
+      },
+      "undoRecord": true
+     },
+     "op": "transform"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "undo": {
+       "note": "VaM's reply did not carry a usable before-value for this change, so it cannot be undone: vam_core_checkpoint is the net for it",
+       "recorded": false
+      }
+     },
+     "tool": "vam_core_set_transform"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_set_transform",
+      {
+       "atom": "Person",
+       "controller": "hipControl",
+       "position": {
+        "x": 0.0,
+        "y": 1.1,
+        "z": 0.0
+       }
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_set_transform",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_set_transform: VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_set_transform: VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_set_transform",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_set_transform: VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_set_transform",
+      {
+       "controller": "hipControl",
+       "position": {
+        "x": 0.0,
+        "y": 1.1,
+        "z": 0.0
+       }
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_set_transform",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_set_transform: (arguments): 'atom' is a required property",
+     "tool": "vam_core_set_transform",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_set_transform: (arguments): 'atom' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:controller": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_set_transform",
+      {
+       "atom": "Person",
+       "position": {
+        "x": 0.0,
+        "y": 1.1,
+        "z": 0.0
+       }
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_set_transform",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_set_transform: (arguments): 'controller' is a required property",
+     "tool": "vam_core_set_transform",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_set_transform: (arguments): 'controller' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "hipControl",
+      "transform"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_set_transform",
+      {
+       "atom": "Person",
+       "controller": "hipControl",
+       "position": {
+        "x": 0.0,
+        "y": 1.1,
+        "z": 0.0
+       }
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_set_transform",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "controller": "hipControl",
+      "position": {
+       "x": 0.0,
+       "y": 1.1,
+       "z": 0.0
+      },
+      "undoRecord": true
+     },
+     "op": "transform"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "achieved": {
+       "x": "0",
+       "y": "1.1",
+       "z": "0"
+      },
+      "achievedFraction": "1",
+      "atom": "Person",
+      "before": {
+       "position": {
+        "x": "0",
+        "y": "1",
+        "z": "0"
+       },
+       "rotation": {
+        "x": "0",
+        "y": "0",
+        "z": "0"
+       }
+      },
+      "commandedM": "0.100000024",
+      "controller": "hipControl",
+      "deltaSpace": "world",
+      "driftFromTargetM": "0",
+      "held": "true",
+      "movedFromM": "0.100000024",
+      "physicsFrozen": "false",
+      "positionState": "On",
+      "requested": {
+       "x": "0",
+       "y": "1.1",
+       "z": "0"
+      },
+      "rotation": {
+       "x": "0",
+       "y": "0",
+       "z": "0"
+      },
+      "rotationState": "On",
+      "undo": {
+       "depth": 1,
+       "id": 1,
+       "recorded": true
+      }
+     },
+     "tool": "vam_core_set_transform"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "hipControl",
+      "transform"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_set_transform",
+      {
+       "atom": "Person",
+       "controller": "hipControl",
+       "position": {
+        "x": 0.0,
+        "y": 1.1,
+        "z": 0.0
+       }
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_set_transform",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_set_transform: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_set_transform",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "controller": "hipControl",
+      "position": {
+       "x": 0.0,
+       "y": 1.1,
+       "z": 0.0
+      },
+      "undoRecord": true
+     },
+     "op": "transform"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_set_transform: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    30.0
+   ]
+  }
+ },
+ "tool": "vam_core_set_transform"
+}

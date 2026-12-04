@@ -1,0 +1,457 @@
+{
+  "why": "Pre-launch spec 8, ui family: the repo's UI fixture plugin on the smoke Cube; panels judged by get_state.openPanels, clicks and sets by get_param, the file dialog by get_state.fileBrowserOpen, a scene button by the count its trigger bumps; ui_scroll by its read-back moving across modes; everything removed.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_live_smoke_ui.py",
+    "tests/test_smoke_coverage.py"
+  ],
+  "mutations": [
+    {
+      "name": "a get_state error reads as a listing",
+      "file": "scripts/live_smoke.py",
+      "find": "    panels = state.get(\"openPanels\") if isinstance(state, dict) and not err else None\n",
+      "replace": "    panels = state.get(\"openPanels\") if isinstance(state, dict) else None\n",
+      "within": "_open_panels"
+    },
+    {
+      "name": "an activate error is ignored",
+      "file": "scripts/live_smoke.py",
+      "find": "    if err:\n        return None\n    t_err, tree",
+      "replace": "    t_err, tree",
+      "within": "_ui_open"
+    },
+    {
+      "name": "panel ignores a folder that is not ours",
+      "file": "scripts/live_smoke.py",
+      "find": "    if not _ui_folder_ours(ctx):\n        return _check(\n",
+      "replace": "    if False:\n        return _check(\n",
+      "within": "check_ui_panel"
+    },
+    {
+      "name": "the fixture's uid is not kept for cleanup",
+      "file": "scripts/live_smoke.py",
+      "find": "        ctx[\"ui_uid\"] = uid  # the press check removes it\n",
+      "replace": "        pass\n",
+      "within": "check_ui_panel"
+    },
+    {
+      "name": "an already-open panel is a before-state",
+      "file": "scripts/live_smoke.py",
+      "find": "    if before is None or me in before:\n",
+      "replace": "    if before is None:\n",
+      "within": "check_ui_panel"
+    },
+    {
+      "name": "panel ignores the panel opening",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        me in (opened or [])  # an unreadable listing (None) shows nothing open\n        and owned\n        and prefer.get(\"action\") == \"PingAction\"\n        and prefer.get(\"confidence\") == \"exact\"\n        and not close_err\n        # An unreadable listing counts as still open: \"gone\" must be read, not inferred.\n        and me not in (after if isinstance(after, list) else [me])\n",
+      "replace": "    passed = (\n        owned\n        and prefer.get(\"action\") == \"PingAction\"\n        and prefer.get(\"confidence\") == \"exact\"\n        and not close_err\n        # An unreadable listing counts as still open: \"gone\" must be read, not inferred.\n        and me not in (after if isinstance(after, list) else [me])\n",
+      "within": "check_ui_panel"
+    },
+    {
+      "name": "panel ignores widget ownership",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        me in (opened or [])  # an unreadable listing (None) shows nothing open\n        and owned\n        and prefer.get(\"action\") == \"PingAction\"\n        and prefer.get(\"confidence\") == \"exact\"\n        and not close_err\n        # An unreadable listing counts as still open: \"gone\" must be read, not inferred.\n        and me not in (after if isinstance(after, list) else [me])\n",
+      "replace": "    passed = (\n        me in (opened or [])  # an unreadable listing (None) shows nothing open\n        and prefer.get(\"action\") == \"PingAction\"\n        and prefer.get(\"confidence\") == \"exact\"\n        and not close_err\n        # An unreadable listing counts as still open: \"gone\" must be read, not inferred.\n        and me not in (after if isinstance(after, list) else [me])\n",
+      "within": "check_ui_panel"
+    },
+    {
+      "name": "panel ignores the prefer action",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        me in (opened or [])  # an unreadable listing (None) shows nothing open\n        and owned\n        and prefer.get(\"action\") == \"PingAction\"\n        and prefer.get(\"confidence\") == \"exact\"\n        and not close_err\n        # An unreadable listing counts as still open: \"gone\" must be read, not inferred.\n        and me not in (after if isinstance(after, list) else [me])\n",
+      "replace": "    passed = (\n        me in (opened or [])  # an unreadable listing (None) shows nothing open\n        and owned\n        and prefer.get(\"confidence\") == \"exact\"\n        and not close_err\n        # An unreadable listing counts as still open: \"gone\" must be read, not inferred.\n        and me not in (after if isinstance(after, list) else [me])\n",
+      "within": "check_ui_panel"
+    },
+    {
+      "name": "panel ignores prefer confidence",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        me in (opened or [])  # an unreadable listing (None) shows nothing open\n        and owned\n        and prefer.get(\"action\") == \"PingAction\"\n        and prefer.get(\"confidence\") == \"exact\"\n        and not close_err\n        # An unreadable listing counts as still open: \"gone\" must be read, not inferred.\n        and me not in (after if isinstance(after, list) else [me])\n",
+      "replace": "    passed = (\n        me in (opened or [])  # an unreadable listing (None) shows nothing open\n        and owned\n        and prefer.get(\"action\") == \"PingAction\"\n        and not close_err\n        # An unreadable listing counts as still open: \"gone\" must be read, not inferred.\n        and me not in (after if isinstance(after, list) else [me])\n",
+      "within": "check_ui_panel"
+    },
+    {
+      "name": "panel ignores the close error",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        me in (opened or [])  # an unreadable listing (None) shows nothing open\n        and owned\n        and prefer.get(\"action\") == \"PingAction\"\n        and prefer.get(\"confidence\") == \"exact\"\n        and not close_err\n        # An unreadable listing counts as still open: \"gone\" must be read, not inferred.\n        and me not in (after if isinstance(after, list) else [me])\n",
+      "replace": "    passed = (\n        me in (opened or [])  # an unreadable listing (None) shows nothing open\n        and owned\n        and prefer.get(\"action\") == \"PingAction\"\n        and prefer.get(\"confidence\") == \"exact\"\n        # An unreadable listing counts as still open: \"gone\" must be read, not inferred.\n        and me not in (after if isinstance(after, list) else [me])\n",
+      "within": "check_ui_panel"
+    },
+    {
+      "name": "panel ignores the panel closing",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        me in (opened or [])  # an unreadable listing (None) shows nothing open\n        and owned\n        and prefer.get(\"action\") == \"PingAction\"\n        and prefer.get(\"confidence\") == \"exact\"\n        and not close_err\n        # An unreadable listing counts as still open: \"gone\" must be read, not inferred.\n        and me not in (after if isinstance(after, list) else [me])\n",
+      "replace": "    passed = (\n        me in (opened or [])  # an unreadable listing (None) shows nothing open\n        and owned\n        and prefer.get(\"action\") == \"PingAction\"\n        and prefer.get(\"confidence\") == \"exact\"\n        and not close_err\n        # An unreadable listing counts as still open: \"gone\" must be read, not inferred.\n",
+      "within": "check_ui_panel"
+    },
+    {
+      "name": "an unreadable listing after close reads as closed",
+      "file": "scripts/live_smoke.py",
+      "find": "        and me not in (after if isinstance(after, list) else [me])\n",
+      "replace": "        and me not in (after if isinstance(after, list) else [])\n",
+      "within": "check_ui_panel"
+    },
+    {
+      "name": "an unreadable panel listing before is accepted",
+      "file": "scripts/live_smoke.py",
+      "find": "    if before is None or me in before:\n",
+      "replace": "    if me in (before or []):\n",
+      "within": "check_ui_panel"
+    },
+    {
+      "name": "a failed add's plugin entry is not recovered for cleanup",
+      "file": "scripts/live_smoke.py",
+      "find": "    if not uid:\n        rows = await _plugin_rows(call, atom)\n",
+      "replace": "    if False:\n        rows = None\n",
+      "within": "check_ui_panel"
+    },
+    {
+      "name": "ui_panel close loses its panel scope",
+      "file": "scripts/live_smoke.py",
+      "find": "    close_err, closed = await call(\"vam_core_ui_panel\", {\"mode\": \"close\", **me})\n",
+      "replace": "    close_err, closed = await call(\"vam_core_ui_panel\", {\"mode\": \"close\"})\n",
+      "within": "check_ui_panel"
+    },
+    {
+      "name": "a failed panel check still hands its storable on",
+      "file": "scripts/live_smoke.py",
+      "find": "    if passed:\n        ctx[\"ui_storable\"] = storable\n",
+      "replace": "    ctx[\"ui_storable\"] = storable\n",
+      "within": "check_ui_panel"
+    },
+    {
+      "name": "ui_tree loses its owner scope",
+      "file": "scripts/live_smoke.py",
+      "find": "        \"vam_core_ui_tree\", {\"scope\": \"atom\", \"atom\": atom, \"storable\": storable}\n",
+      "replace": "        \"vam_core_ui_tree\", {}\n",
+      "within": "_ui_open"
+    },
+    {
+      "name": "a wrong-label click that fires counts",
+      "file": "scripts/live_smoke.py",
+      "find": "        bumped = float(count1) == float(count0) + 1 and float(count2) == float(count1)\n",
+      "replace": "        bumped = float(count1) == float(count0) + 1\n",
+      "within": "check_ui_click_set"
+    },
+    {
+      "name": "an unreadable before-value is accepted",
+      "file": "scripts/live_smoke.py",
+      "find": "    if toggle_raw is None or slider0 is None or text0 is None:\n",
+      "replace": "    if False:\n",
+      "within": "check_ui_click_set"
+    },
+    {
+      "name": "the toggle before-state is assumed, not read",
+      "file": "scripts/live_smoke.py",
+      "find": "    toggle0 = _flag(toggle_raw)\n",
+      "replace": "    toggle0 = False\n",
+      "within": "check_ui_click_set"
+    },
+    {
+      "name": "click/set ignores errors",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and bumped\n        and wrong_err  # the mismatched label was refused...\n        and toggle is not None  # an unreadable after-read is not \"off\"\n        and _flag(toggle) == (not toggle0)\n        and not _same(slider0, 0.75)  # a value already at its target proves no set\n        and _same(slider, 0.75)\n        # No `text0 != text`: the text field's widget LABEL is its text, so a field already\n        # holding `text` is not found under \"TestText\" and the check stops unreadable above.\n        and got_text == text\n",
+      "replace": "    passed = (\n        bumped\n        and wrong_err  # the mismatched label was refused...\n        and toggle is not None  # an unreadable after-read is not \"off\"\n        and _flag(toggle) == (not toggle0)\n        and not _same(slider0, 0.75)  # a value already at its target proves no set\n        and _same(slider, 0.75)\n        # No `text0 != text`: the text field's widget LABEL is its text, so a field already\n        # holding `text` is not found under \"TestText\" and the check stops unreadable above.\n        and got_text == text\n",
+      "within": "check_ui_click_set"
+    },
+    {
+      "name": "click/set ignores the bump",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and bumped\n        and wrong_err  # the mismatched label was refused...\n        and toggle is not None  # an unreadable after-read is not \"off\"\n        and _flag(toggle) == (not toggle0)\n        and not _same(slider0, 0.75)  # a value already at its target proves no set\n        and _same(slider, 0.75)\n        # No `text0 != text`: the text field's widget LABEL is its text, so a field already\n        # holding `text` is not found under \"TestText\" and the check stops unreadable above.\n        and got_text == text\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and wrong_err  # the mismatched label was refused...\n        and toggle is not None  # an unreadable after-read is not \"off\"\n        and _flag(toggle) == (not toggle0)\n        and not _same(slider0, 0.75)  # a value already at its target proves no set\n        and _same(slider, 0.75)\n        # No `text0 != text`: the text field's widget LABEL is its text, so a field already\n        # holding `text` is not found under \"TestText\" and the check stops unreadable above.\n        and got_text == text\n",
+      "within": "check_ui_click_set"
+    },
+    {
+      "name": "click/set accepts a wrong-label click",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and bumped\n        and wrong_err  # the mismatched label was refused...\n        and toggle is not None  # an unreadable after-read is not \"off\"\n        and _flag(toggle) == (not toggle0)\n        and not _same(slider0, 0.75)  # a value already at its target proves no set\n        and _same(slider, 0.75)\n        # No `text0 != text`: the text field's widget LABEL is its text, so a field already\n        # holding `text` is not found under \"TestText\" and the check stops unreadable above.\n        and got_text == text\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and bumped\n        and toggle is not None  # an unreadable after-read is not \"off\"\n        and _flag(toggle) == (not toggle0)\n        and not _same(slider0, 0.75)  # a value already at its target proves no set\n        and _same(slider, 0.75)\n        # No `text0 != text`: the text field's widget LABEL is its text, so a field already\n        # holding `text` is not found under \"TestText\" and the check stops unreadable above.\n        and got_text == text\n",
+      "within": "check_ui_click_set"
+    },
+    {
+      "name": "click/set reads an unreadable toggle as off",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and bumped\n        and wrong_err  # the mismatched label was refused...\n        and toggle is not None  # an unreadable after-read is not \"off\"\n        and _flag(toggle) == (not toggle0)\n        and not _same(slider0, 0.75)  # a value already at its target proves no set\n        and _same(slider, 0.75)\n        # No `text0 != text`: the text field's widget LABEL is its text, so a field already\n        # holding `text` is not found under \"TestText\" and the check stops unreadable above.\n        and got_text == text\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and bumped\n        and wrong_err  # the mismatched label was refused...\n        and _flag(toggle) == (not toggle0)\n        and not _same(slider0, 0.75)  # a value already at its target proves no set\n        and _same(slider, 0.75)\n        # No `text0 != text`: the text field's widget LABEL is its text, so a field already\n        # holding `text` is not found under \"TestText\" and the check stops unreadable above.\n        and got_text == text\n",
+      "within": "check_ui_click_set"
+    },
+    {
+      "name": "click/set ignores the toggle",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and bumped\n        and wrong_err  # the mismatched label was refused...\n        and toggle is not None  # an unreadable after-read is not \"off\"\n        and _flag(toggle) == (not toggle0)\n        and not _same(slider0, 0.75)  # a value already at its target proves no set\n        and _same(slider, 0.75)\n        # No `text0 != text`: the text field's widget LABEL is its text, so a field already\n        # holding `text` is not found under \"TestText\" and the check stops unreadable above.\n        and got_text == text\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and bumped\n        and wrong_err  # the mismatched label was refused...\n        and toggle is not None  # an unreadable after-read is not \"off\"\n        and not _same(slider0, 0.75)  # a value already at its target proves no set\n        and _same(slider, 0.75)\n        # No `text0 != text`: the text field's widget LABEL is its text, so a field already\n        # holding `text` is not found under \"TestText\" and the check stops unreadable above.\n        and got_text == text\n",
+      "within": "check_ui_click_set"
+    },
+    {
+      "name": "click/set accepts a slider already at its target",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and bumped\n        and wrong_err  # the mismatched label was refused...\n        and toggle is not None  # an unreadable after-read is not \"off\"\n        and _flag(toggle) == (not toggle0)\n        and not _same(slider0, 0.75)  # a value already at its target proves no set\n        and _same(slider, 0.75)\n        # No `text0 != text`: the text field's widget LABEL is its text, so a field already\n        # holding `text` is not found under \"TestText\" and the check stops unreadable above.\n        and got_text == text\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and bumped\n        and wrong_err  # the mismatched label was refused...\n        and toggle is not None  # an unreadable after-read is not \"off\"\n        and _flag(toggle) == (not toggle0)\n        and _same(slider, 0.75)\n        # No `text0 != text`: the text field's widget LABEL is its text, so a field already\n        # holding `text` is not found under \"TestText\" and the check stops unreadable above.\n        and got_text == text\n",
+      "within": "check_ui_click_set"
+    },
+    {
+      "name": "click/set ignores the slider",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and bumped\n        and wrong_err  # the mismatched label was refused...\n        and toggle is not None  # an unreadable after-read is not \"off\"\n        and _flag(toggle) == (not toggle0)\n        and not _same(slider0, 0.75)  # a value already at its target proves no set\n        and _same(slider, 0.75)\n        # No `text0 != text`: the text field's widget LABEL is its text, so a field already\n        # holding `text` is not found under \"TestText\" and the check stops unreadable above.\n        and got_text == text\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and bumped\n        and wrong_err  # the mismatched label was refused...\n        and toggle is not None  # an unreadable after-read is not \"off\"\n        and _flag(toggle) == (not toggle0)\n        and not _same(slider0, 0.75)  # a value already at its target proves no set\n        # No `text0 != text`: the text field's widget LABEL is its text, so a field already\n        # holding `text` is not found under \"TestText\" and the check stops unreadable above.\n        and got_text == text\n",
+      "within": "check_ui_click_set"
+    },
+    {
+      "name": "click/set ignores the text",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and bumped\n        and wrong_err  # the mismatched label was refused...\n        and toggle is not None  # an unreadable after-read is not \"off\"\n        and _flag(toggle) == (not toggle0)\n        and not _same(slider0, 0.75)  # a value already at its target proves no set\n        and _same(slider, 0.75)\n        # No `text0 != text`: the text field's widget LABEL is its text, so a field already\n        # holding `text` is not found under \"TestText\" and the check stops unreadable above.\n        and got_text == text\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and bumped\n        and wrong_err  # the mismatched label was refused...\n        and toggle is not None  # an unreadable after-read is not \"off\"\n        and _flag(toggle) == (not toggle0)\n        and not _same(slider0, 0.75)  # a value already at its target proves no set\n        and _same(slider, 0.75)\n        # No `text0 != text`: the text field's widget LABEL is its text, so a field already\n        # holding `text` is not found under \"TestText\" and the check stops unreadable above.\n",
+      "within": "check_ui_click_set"
+    },
+    {
+      "name": "ui_scroll bottom loses its panel",
+      "file": "scripts/live_smoke.py",
+      "find": "await call(\"vam_core_ui_scroll\", {**panel, \"to\": \"bottom\"})",
+      "replace": "await call(\"vam_core_ui_scroll\", {\"to\": \"bottom\"})",
+      "within": "check_ui_scroll"
+    },
+    {
+      "name": "scroll ignores errors",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _flag(bottom.get(\"scrollable\"))\n        and low is not None\n        and low <= 0.01\n        and _said_false(ref_bottom.get(\"widgetInView\"))\n        and _flag(to_ref.get(\"widgetInView\"))\n        and mid is not None\n        and mid >= 0.9  # PingAction sits near the top of the panel\n        and high is not None\n        and high > mid  # above PingAction's own spot: the very top\n",
+      "replace": "    passed = (\n        _flag(bottom.get(\"scrollable\"))\n        and low is not None\n        and low <= 0.01\n        and _said_false(ref_bottom.get(\"widgetInView\"))\n        and _flag(to_ref.get(\"widgetInView\"))\n        and mid is not None\n        and mid >= 0.9  # PingAction sits near the top of the panel\n        and high is not None\n        and high > mid  # above PingAction's own spot: the very top\n",
+      "within": "check_ui_scroll"
+    },
+    {
+      "name": "scroll ignores scrollable",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _flag(bottom.get(\"scrollable\"))\n        and low is not None\n        and low <= 0.01\n        and _said_false(ref_bottom.get(\"widgetInView\"))\n        and _flag(to_ref.get(\"widgetInView\"))\n        and mid is not None\n        and mid >= 0.9  # PingAction sits near the top of the panel\n        and high is not None\n        and high > mid  # above PingAction's own spot: the very top\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and low is not None\n        and low <= 0.01\n        and _said_false(ref_bottom.get(\"widgetInView\"))\n        and _flag(to_ref.get(\"widgetInView\"))\n        and mid is not None\n        and mid >= 0.9  # PingAction sits near the top of the panel\n        and high is not None\n        and high > mid  # above PingAction's own spot: the very top\n",
+      "within": "check_ui_scroll"
+    },
+    {
+      "name": "scroll ignores the bottom",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _flag(bottom.get(\"scrollable\"))\n        and low is not None\n        and low <= 0.01\n        and _said_false(ref_bottom.get(\"widgetInView\"))\n        and _flag(to_ref.get(\"widgetInView\"))\n        and mid is not None\n        and mid >= 0.9  # PingAction sits near the top of the panel\n        and high is not None\n        and high > mid  # above PingAction's own spot: the very top\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and _flag(bottom.get(\"scrollable\"))\n        and low is not None\n        and _said_false(ref_bottom.get(\"widgetInView\"))\n        and _flag(to_ref.get(\"widgetInView\"))\n        and mid is not None\n        and mid >= 0.9  # PingAction sits near the top of the panel\n        and high is not None\n        and high > mid  # above PingAction's own spot: the very top\n",
+      "within": "check_ui_scroll"
+    },
+    {
+      "name": "scroll ignores widgetInView at the bottom",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _flag(bottom.get(\"scrollable\"))\n        and low is not None\n        and low <= 0.01\n        and _said_false(ref_bottom.get(\"widgetInView\"))\n        and _flag(to_ref.get(\"widgetInView\"))\n        and mid is not None\n        and mid >= 0.9  # PingAction sits near the top of the panel\n        and high is not None\n        and high > mid  # above PingAction's own spot: the very top\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and _flag(bottom.get(\"scrollable\"))\n        and low is not None\n        and low <= 0.01\n        and _flag(to_ref.get(\"widgetInView\"))\n        and mid is not None\n        and mid >= 0.9  # PingAction sits near the top of the panel\n        and high is not None\n        and high > mid  # above PingAction's own spot: the very top\n",
+      "within": "check_ui_scroll"
+    },
+    {
+      "name": "scroll ignores widgetInView",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _flag(bottom.get(\"scrollable\"))\n        and low is not None\n        and low <= 0.01\n        and _said_false(ref_bottom.get(\"widgetInView\"))\n        and _flag(to_ref.get(\"widgetInView\"))\n        and mid is not None\n        and mid >= 0.9  # PingAction sits near the top of the panel\n        and high is not None\n        and high > mid  # above PingAction's own spot: the very top\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and _flag(bottom.get(\"scrollable\"))\n        and low is not None\n        and low <= 0.01\n        and _said_false(ref_bottom.get(\"widgetInView\"))\n        and mid is not None\n        and mid >= 0.9  # PingAction sits near the top of the panel\n        and high is not None\n        and high > mid  # above PingAction's own spot: the very top\n",
+      "within": "check_ui_scroll"
+    },
+    {
+      "name": "scroll ignores the ref position",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _flag(bottom.get(\"scrollable\"))\n        and low is not None\n        and low <= 0.01\n        and _said_false(ref_bottom.get(\"widgetInView\"))\n        and _flag(to_ref.get(\"widgetInView\"))\n        and mid is not None\n        and mid >= 0.9  # PingAction sits near the top of the panel\n        and high is not None\n        and high > mid  # above PingAction's own spot: the very top\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and _flag(bottom.get(\"scrollable\"))\n        and low is not None\n        and low <= 0.01\n        and _said_false(ref_bottom.get(\"widgetInView\"))\n        and _flag(to_ref.get(\"widgetInView\"))\n        and mid is not None\n        and high is not None\n        and high > mid  # above PingAction's own spot: the very top\n",
+      "within": "check_ui_scroll"
+    },
+    {
+      "name": "scroll ignores the top",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _flag(bottom.get(\"scrollable\"))\n        and low is not None\n        and low <= 0.01\n        and _said_false(ref_bottom.get(\"widgetInView\"))\n        and _flag(to_ref.get(\"widgetInView\"))\n        and mid is not None\n        and mid >= 0.9  # PingAction sits near the top of the panel\n        and high is not None\n        and high > mid  # above PingAction's own spot: the very top\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and _flag(bottom.get(\"scrollable\"))\n        and low is not None\n        and low <= 0.01\n        and _said_false(ref_bottom.get(\"widgetInView\"))\n        and _flag(to_ref.get(\"widgetInView\"))\n        and mid is not None\n        and mid >= 0.9  # PingAction sits near the top of the panel\n        and high is not None\n",
+      "within": "check_ui_scroll"
+    },
+    {
+      "name": "a user's open file dialog is not a before-state",
+      "file": "scripts/live_smoke.py",
+      "find": "    if _flag(state.get(\"fileBrowserOpen\")):\n",
+      "replace": "    if False:\n",
+      "within": "check_ui_file"
+    },
+    {
+      "name": "the dialog is not cancelled after a raise",
+      "file": "scripts/live_smoke.py",
+      "find": "        errors[\"cancel\"], got[\"cancel\"] = await call(\"vam_core_ui_file\", {\"mode\": \"cancel\"})\n",
+      "replace": "        errors[\"cancel\"], got[\"cancel\"] = False, None\n",
+      "within": "check_ui_file"
+    },
+    {
+      "name": "the goto aims where the dialog already is",
+      "file": "scripts/live_smoke.py",
+      "find": "        target = UI_FILE_GOTO if start != UI_FILE_GOTO else UI_FILE_GOTO_ELSE\n",
+      "replace": "        target = UI_FILE_GOTO\n",
+      "within": "check_ui_file"
+    },
+    {
+      "name": "the open-click error is ignored",
+      "file": "scripts/live_smoke.py",
+      "find": "        errors[\"open\"], _ = await call(\n",
+      "replace": "        _, _ = await call(\n",
+      "within": "check_ui_file"
+    },
+    {
+      "name": "file ignores errors",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and isinstance(opened, dict)\n        and _flag(opened.get(\"fileBrowserOpen\"))\n        and start != \"\"  # where it started was read\n        and _ui_path(got[\"state\"]) == target\n        and isinstance(closed_state, dict)\n        and closed_state.get(\"fileBrowserOpen\") is not None\n        and not _flag(closed_state.get(\"fileBrowserOpen\"))\n",
+      "replace": "    passed = (\n        isinstance(opened, dict)\n        and _flag(opened.get(\"fileBrowserOpen\"))\n        and start != \"\"  # where it started was read\n        and _ui_path(got[\"state\"]) == target\n        and isinstance(closed_state, dict)\n        and closed_state.get(\"fileBrowserOpen\") is not None\n        and not _flag(closed_state.get(\"fileBrowserOpen\"))\n",
+      "within": "check_ui_file"
+    },
+    {
+      "name": "file ignores the dialog opening",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and isinstance(opened, dict)\n        and _flag(opened.get(\"fileBrowserOpen\"))\n        and start != \"\"  # where it started was read\n        and _ui_path(got[\"state\"]) == target\n        and isinstance(closed_state, dict)\n        and closed_state.get(\"fileBrowserOpen\") is not None\n        and not _flag(closed_state.get(\"fileBrowserOpen\"))\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and isinstance(opened, dict)\n        and start != \"\"  # where it started was read\n        and _ui_path(got[\"state\"]) == target\n        and isinstance(closed_state, dict)\n        and closed_state.get(\"fileBrowserOpen\") is not None\n        and not _flag(closed_state.get(\"fileBrowserOpen\"))\n",
+      "within": "check_ui_file"
+    },
+    {
+      "name": "file ignores where it started",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and isinstance(opened, dict)\n        and _flag(opened.get(\"fileBrowserOpen\"))\n        and start != \"\"  # where it started was read\n        and _ui_path(got[\"state\"]) == target\n        and isinstance(closed_state, dict)\n        and closed_state.get(\"fileBrowserOpen\") is not None\n        and not _flag(closed_state.get(\"fileBrowserOpen\"))\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and isinstance(opened, dict)\n        and _flag(opened.get(\"fileBrowserOpen\"))\n        and _ui_path(got[\"state\"]) == target\n        and isinstance(closed_state, dict)\n        and closed_state.get(\"fileBrowserOpen\") is not None\n        and not _flag(closed_state.get(\"fileBrowserOpen\"))\n",
+      "within": "check_ui_file"
+    },
+    {
+      "name": "file ignores the goto",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and isinstance(opened, dict)\n        and _flag(opened.get(\"fileBrowserOpen\"))\n        and start != \"\"  # where it started was read\n        and _ui_path(got[\"state\"]) == target\n        and isinstance(closed_state, dict)\n        and closed_state.get(\"fileBrowserOpen\") is not None\n        and not _flag(closed_state.get(\"fileBrowserOpen\"))\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and isinstance(opened, dict)\n        and _flag(opened.get(\"fileBrowserOpen\"))\n        and start != \"\"  # where it started was read\n        and isinstance(closed_state, dict)\n        and closed_state.get(\"fileBrowserOpen\") is not None\n        and not _flag(closed_state.get(\"fileBrowserOpen\"))\n",
+      "within": "check_ui_file"
+    },
+    {
+      "name": "file reads a missing closed flag as closed",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and isinstance(opened, dict)\n        and _flag(opened.get(\"fileBrowserOpen\"))\n        and start != \"\"  # where it started was read\n        and _ui_path(got[\"state\"]) == target\n        and isinstance(closed_state, dict)\n        and closed_state.get(\"fileBrowserOpen\") is not None\n        and not _flag(closed_state.get(\"fileBrowserOpen\"))\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and isinstance(opened, dict)\n        and _flag(opened.get(\"fileBrowserOpen\"))\n        and start != \"\"  # where it started was read\n        and _ui_path(got[\"state\"]) == target\n        and isinstance(closed_state, dict)\n        and not _flag(closed_state.get(\"fileBrowserOpen\"))\n",
+      "within": "check_ui_file"
+    },
+    {
+      "name": "file ignores the dialog closing",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and isinstance(opened, dict)\n        and _flag(opened.get(\"fileBrowserOpen\"))\n        and start != \"\"  # where it started was read\n        and _ui_path(got[\"state\"]) == target\n        and isinstance(closed_state, dict)\n        and closed_state.get(\"fileBrowserOpen\") is not None\n        and not _flag(closed_state.get(\"fileBrowserOpen\"))\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and isinstance(opened, dict)\n        and _flag(opened.get(\"fileBrowserOpen\"))\n        and start != \"\"  # where it started was read\n        and _ui_path(got[\"state\"]) == target\n        and isinstance(closed_state, dict)\n        and closed_state.get(\"fileBrowserOpen\") is not None\n",
+      "within": "check_ui_file"
+    },
+    {
+      "name": "a ui_file path is not normalised",
+      "file": "scripts/live_smoke.py",
+      "find": "    return str(path).replace(\"\\\\\", \"/\").rstrip(\"/\") if isinstance(path, str) else \"\"\n",
+      "replace": "    return str(path) if isinstance(path, str) else \"\"\n",
+      "within": "_ui_path"
+    },
+    {
+      "name": "press ignores the authored trigger",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = wired and not press_err and bumped and not any(cleanup.values()) and not left\n",
+      "replace": "    passed = not press_err and bumped and not any(cleanup.values()) and not left\n",
+      "within": "check_press_button"
+    },
+    {
+      "name": "press ignores its error",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = wired and not press_err and bumped and not any(cleanup.values()) and not left\n",
+      "replace": "    passed = wired and bumped and not any(cleanup.values()) and not left\n",
+      "within": "check_press_button"
+    },
+    {
+      "name": "press ignores the bump",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = wired and not press_err and bumped and not any(cleanup.values()) and not left\n",
+      "replace": "    passed = wired and not press_err and not any(cleanup.values()) and not left\n",
+      "within": "check_press_button"
+    },
+    {
+      "name": "press ignores cleanup errors",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = wired and not press_err and bumped and not any(cleanup.values()) and not left\n",
+      "replace": "    passed = wired and not press_err and bumped and not left\n",
+      "within": "check_press_button"
+    },
+    {
+      "name": "press ignores what was left behind",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = wired and not press_err and bumped and not any(cleanup.values()) and not left\n",
+      "replace": "    passed = wired and not press_err and bumped and not any(cleanup.values())\n",
+      "within": "check_press_button"
+    },
+    {
+      "name": "a SmokeButton already in the scene is ours to use",
+      "file": "scripts/live_smoke.py",
+      "find": "        if UI_BUTTON in listed:\n",
+      "replace": "        if False:\n",
+      "within": "check_press_button"
+    },
+    {
+      "name": "the trigger restore error is ignored",
+      "file": "scripts/live_smoke.py",
+      "find": "        wired = not restore_err and any(\n",
+      "replace": "        wired = any(\n",
+      "within": "check_press_button"
+    },
+    {
+      "name": "the trigger read error is ignored",
+      "file": "scripts/live_smoke.py",
+      "find": "            if isinstance(read, dict) and not read_err\n",
+      "replace": "            if isinstance(read, dict)\n",
+      "within": "check_press_button"
+    },
+    {
+      "name": "the press check reads no before-count",
+      "file": "scripts/live_smoke.py",
+      "find": "        bumped = float(count1) == float(count0) + 1\n    except",
+      "replace": "        bumped = float(count1) >= 1\n    except",
+      "within": "check_press_button"
+    },
+    {
+      "name": "the button is left behind",
+      "file": "scripts/live_smoke.py",
+      "find": "                cleanup[\"removeButton\"], _ = await call(\n                    \"vam_core_remove_atom_commit\", {\"atom\": button, \"commit_token\": token}\n                )\n",
+      "replace": "                cleanup[\"removeButton\"] = False\n",
+      "within": "check_press_button"
+    },
+    {
+      "name": "the fixture plugin is left behind",
+      "file": "scripts/live_smoke.py",
+      "find": "            cleanup[\"removePlugin\"], _ = await call(\n                \"vam_core_remove_plugin\", {\"scope\": \"atom\", \"atom\": atom, \"uid\": uid}\n            )\n",
+      "replace": "            cleanup[\"removePlugin\"] = False\n",
+      "within": "check_press_button"
+    },
+    {
+      "name": "a listed button is not counted as left",
+      "file": "scripts/live_smoke.py",
+      "find": "    if still is None or button in still:",
+      "replace": "    if still is None:",
+      "within": "check_press_button"
+    },
+    {
+      "name": "an unreadable atom listing is not counted as left",
+      "file": "scripts/live_smoke.py",
+      "find": "    if still is None or button in still:",
+      "replace": "    if button in (still or {}):",
+      "within": "check_press_button"
+    },
+    {
+      "name": "a listed plugin is not counted as left",
+      "file": "scripts/live_smoke.py",
+      "find": "    if rows is None or any(r.get(\"uid\") == uid for r in rows):\n",
+      "replace": "    if rows is None:\n",
+      "within": "check_press_button"
+    },
+    {
+      "name": "the fixture folder is left behind",
+      "file": "scripts/live_smoke.py",
+      "find": "        _remove_ui_dir(ctx)\n    # What was taken",
+      "replace": "        pass\n    # What was taken",
+      "within": "check_press_button"
+    },
+    {
+      "name": "the panel check opens with mode close",
+      "file": "scripts/live_smoke.py",
+      "find": "        \"vam_core_ui_panel\", {\"mode\": \"open\", \"scope\": \"atom\", \"atom\": atom, \"storable\": storable}\n",
+      "replace": "        \"vam_core_ui_panel\", {\"mode\": \"close\", \"scope\": \"atom\", \"atom\": atom, \"storable\": storable}\n",
+      "within": "_ui_open"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Button"
+          },
+          "op": "press_button",
+          "reply": {
+            "content": {
+              "atom": "Button",
+              "meansWhat": "onClick ran, so the button's authored trigger fired. What the trigger DOES is the scene author's: verify its effect by reading what it changes.",
+              "pressed": "true"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.atom",
+            "content.meansWhat",
+            "content.pressed",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

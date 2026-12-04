@@ -1,0 +1,386 @@
+{
+  "why": "Pre-release cleanup A, D1 and D2: a name the hub does not publish runs nothing, by any of the four routes (direct, vam_invoke, batch_read, CoreDispatcher.invoke), is refused before the lease, and a vam_invoke target's arguments are checked before the lease. The lease classifier stays fail-closed (it is asked about the RESOLVED member), and the tables keyed on a member's name stay live. No refusal or hint names a member, an argument a tool does not have is refused before the lease, and a merged tool requires its mode (D3).",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_unpublished_names.py"
+  ],
+  "mutations": [
+    {
+      "name": "DIRECT: an unpublished name is not refused",
+      "file": "src/vam_mcp/router.py",
+      "find": "            self._refuse_unpublished(name)\n",
+      "replace": "",
+      "within": "route_scanned"
+    },
+    {
+      "name": "VAM_INVOKE: no target is checked before the lease",
+      "file": "src/vam_mcp/router.py",
+      "find": "            if name == \"vam_invoke\":\n                self._check",
+      "replace": "            if False:\n                self._check",
+      "within": "route_scanned"
+    },
+    {
+      "name": "VAM_INVOKE: an unpublished target is not refused",
+      "file": "src/vam_mcp/router.py",
+      "find": "        self._refuse_unpublished(target)\n",
+      "replace": "",
+      "within": "_refuse_invoke_target"
+    },
+    {
+      "name": "G-060 DIRECT: an unapproved plugin tool takes the lease before its trust denial",
+      "file": "src/vam_mcp/router.py",
+      "find": "            self._refuse_untrusted(name)\n",
+      "replace": "",
+      "within": "route_scanned"
+    },
+    {
+      "name": "G-060 VAM_INVOKE: an unapproved plugin target takes the lease before its trust denial",
+      "file": "src/vam_mcp/router.py",
+      "find": "        self._refuse_untrusted(target)\n",
+      "replace": "",
+      "within": "_refuse_invoke_target"
+    },
+    {
+      "name": "BATCH: a member an agent names is not refused",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            if name in _merges.member_names():\n                raise CoreToolError(",
+      "replace": "            if False:\n                raise CoreToolError(",
+      "within": "dispatch_batch_read"
+    },
+    {
+      "name": "DISPATCHER: invoke runs a member when the router is bypassed",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if name in _merges.member_names():\n            raise UnknownToolError(",
+      "replace": "        if False:\n            raise UnknownToolError(",
+      "within": "invoke"
+    },
+    {
+      "name": "ROUTER LAYER: any core record passes, members included",
+      "file": "src/vam_mcp/router.py",
+      "find": "        if name not in _hub_tool_names() and self.registry.get_tool(name) is None:\n",
+      "replace": "        if name not in _hub_tool_names() and self.registry.get_tool(name) is None and name not in CORE_TOOLS:\n",
+      "within": "_refuse_unpublished"
+    },
+    {
+      "name": "ROUTER LAYER: only core-looking names are checked",
+      "file": "src/vam_mcp/router.py",
+      "find": "        if name not in _hub_tool_names() and self.registry.get_tool(name) is None:\n",
+      "replace": "        if name.startswith(\"vam_core_\") and name not in _hub_tool_names():\n",
+      "within": "_refuse_unpublished"
+    },
+    {
+      "name": "ROUTER LAYER: the registry is not asked (a plugin tool is never found)",
+      "file": "src/vam_mcp/router.py",
+      "find": "        if name not in _hub_tool_names() and self.registry.get_tool(name) is None:\n",
+      "replace": "        if name not in _hub_tool_names():\n",
+      "within": "_refuse_unpublished"
+    },
+    {
+      "name": "ROUTER LAYER: the PUBLISHED list is asked (an unapproved plugin loses its trust denial)",
+      "file": "src/vam_mcp/router.py",
+      "find": "        if name not in _hub_tool_names() and self.registry.get_tool(name) is None:\n",
+      "replace": "        if name not in {t.name for t in self.published_tools()}:\n",
+      "within": "_refuse_unpublished"
+    },
+    {
+      "name": "ROUTER LAYER: the refusal loses its category",
+      "file": "src/vam_mcp/router.py",
+      "find": "            raise HubToolError(unpublished_refusal(name), D011Category.NOT_FOUND.value)\n",
+      "replace": "            raise HubToolError(unpublished_refusal(name))\n",
+      "within": "_refuse_unpublished"
+    },
+    {
+      "name": "DISPATCHER: the refusal is not not_found",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            raise UnknownToolError(unpublished_refusal(name))\n",
+      "replace": "            raise CoreToolError(unpublished_refusal(name))\n",
+      "within": "invoke"
+    },
+    {
+      "name": "the one refusal every route gives says something else",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    return f\"no published tool named {name!r}; vam_list_tools lists them\"\n",
+      "replace": "    return f\"no such tool: {name!r}; vam_list_tools lists them\"\n",
+      "within": "unpublished_refusal"
+    },
+    {
+      "name": "LEASE: the classifier answers False for a member, so a merged write runs without the lease",
+      "file": "src/vam_mcp/router.py",
+      "find": "        spec = CORE_TOOLS.get(name) if _merges.member_of(name) else None\n",
+      "replace": "        if _merges.member_of(name):\n            return False\n        spec = None\n",
+      "within": "_needs_lease"
+    },
+    {
+      "name": "LEASE: the classifier answers False for an unknown name",
+      "file": "src/vam_mcp/router.py",
+      "find": "        return spec is None or spec.declared is not PermissionClass.READ\n",
+      "replace": "        return spec is not None and spec.declared is not PermissionClass.READ\n",
+      "within": "_needs_lease"
+    },
+    {
+      "name": "LEASE: a write member that is READ for permission skips the lease",
+      "file": "src/vam_mcp/router.py",
+      "find": "        if name in STATE_CHANGING_READS:\n            return True\n",
+      "replace": "",
+      "within": "_needs_lease"
+    },
+    {
+      "name": "a client-gated target's arguments are checked first",
+      "file": "src/vam_mcp/router.py",
+      "find": "        self._refuse_invoke_target(target)\n        inner = ",
+      "replace": "        self._check_target_arguments(target, arguments.get(\"arguments\") or {})\n        self._refuse_invoke_target(target)\n        inner = ",
+      "within": "_check_invoke_target"
+    },
+    {
+      "name": "a client-gated target is not refused",
+      "file": "src/vam_mcp/router.py",
+      "find": "        if target in CLIENT_GATED_TOOLS:\n",
+      "replace": "        if False:\n",
+      "within": "_refuse_invoke_target"
+    },
+    {
+      "name": "an unbound VPB target loses its own refusal",
+      "file": "src/vam_mcp/router.py",
+      "find": "        self._refuse_unbound_vpb(target)\n",
+      "replace": "",
+      "within": "_refuse_invoke_target"
+    },
+    {
+      "name": "an unbound VPB tool called directly loses its own refusal",
+      "file": "src/vam_mcp/router.py",
+      "find": "            self._refuse_unbound_vpb(name)\n",
+      "replace": "",
+      "within": "route_scanned"
+    },
+    {
+      "name": "SCHEMA: a target's arguments are not checked before the lease",
+      "file": "src/vam_mcp/router.py",
+      "find": "            self._check_target_arguments(target, inner)\n",
+      "replace": "            pass\n",
+      "within": "_check_invoke_target"
+    },
+    {
+      "name": "SCHEMA: an unmerged target's arguments are not checked",
+      "file": "src/vam_mcp/router.py",
+      "find": "            error = hub_argument_error(target, arguments)\n",
+      "replace": "            error = None\n",
+      "within": "_check_target_arguments"
+    },
+    {
+      "name": "SCHEMA: a merged target's arguments are not checked by its member",
+      "file": "src/vam_mcp/router.py",
+      "find": "            error = hub_argument_error(resolved.member, resolved.arguments)\n",
+      "replace": "            error = None\n",
+      "within": "_check_target_arguments"
+    },
+    {
+      "name": "SCHEMA: a merged target's refusal names the member",
+      "file": "src/vam_mcp/router.py",
+      "find": "                error = labelled(error, *called_as(target, arguments), resolved.member)\n",
+      "replace": "                pass\n",
+      "within": "_check_target_arguments"
+    },
+    {
+      "name": "SCHEMA: a merged target's bad mode is not a bad request",
+      "file": "src/vam_mcp/router.py",
+      "find": "            raise HubToolError(str(exc), D011Category.BAD_REQUEST.value) from exc\n        if resolved is None:\n",
+      "replace": "            raise HubToolError(str(exc)) from exc\n        if resolved is None:\n",
+      "within": "_check_target_arguments"
+    },
+    {
+      "name": "SCHEMA: an adapter target's arguments are not checked before the lease",
+      "file": "src/vam_mcp/router.py",
+      "find": "        self._check_registry_tool(target, arguments)\n",
+      "replace": "",
+      "within": "_check_target_arguments"
+    },
+    {
+      "name": "SCAN: no refusal before dispatch is scanned",
+      "file": "src/vam_mcp/router.py",
+      "find": "        except HubToolError as exc:\n            raise _scanned_error(name, exc) from exc\n        # D-073",
+      "replace": "        except HubToolError as exc:\n            raise exc\n        # D-073",
+      "within": "route_scanned"
+    },
+    {
+      "name": "vam_invoke's own malformed arguments crash the target check",
+      "file": "src/vam_mcp/router.py",
+      "find": "        if isinstance(inner, Mapping):\n            self._check_target",
+      "replace": "        if True:\n            self._check_target",
+      "within": "_check_invoke_target"
+    },
+    {
+      "name": "TABLE: an audio output member is missing its row",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        \"vam_core_audio_click\",\n        \"vam_core_audio_ramp\",\n",
+      "replace": "        \"vam_core_audio_ramp\",\n",
+      "within": "AUDIO_OUTPUT_MEMBERS"
+    },
+    {
+      "name": "TABLE: an audio output row names no live tool",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        \"vam_core_audio_click\",\n        \"vam_core_audio_ramp\",\n",
+      "replace": "        \"vam_core_audio_clack\",\n        \"vam_core_audio_ramp\",\n",
+      "within": "AUDIO_OUTPUT_MEMBERS"
+    },
+    {
+      "name": "TABLE: an audio widget mode is missing its label row",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        \"vam_core_audio_click\": (\"click\", \"vam_core_ui_click\"),\n",
+      "replace": "",
+      "within": "_AUDIO_LABEL_MEMBERS"
+    },
+    {
+      "name": "TABLE: the audio trigger member is another mode's",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "AUDIO_TRIGGER_MEMBER = \"vam_core_audio_trigger\"\n",
+      "replace": "AUDIO_TRIGGER_MEMBER = \"vam_core_audio_ramp\"\n",
+      "within": "AUDIO_TRIGGER_MEMBER"
+    },
+    {
+      "name": "TABLE: a state-changing read names no live tool",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        \"vam_core_save_look\",\n        \"vam_core_checkpoint\",\n",
+      "replace": "        \"vam_core_save_a_look\",\n        \"vam_core_checkpoint\",\n",
+      "within": "STATE_CHANGING_READS"
+    },
+    {
+      "name": "TABLE: a plugin-changing tool names no live tool",
+      "file": "src/vam_mcp/router.py",
+      "find": "    {\"vam_core_add_plugin\", \"vam_core_remove_plugin\", \"vam_core_reload_plugin\"}\n",
+      "replace": "    {\"vam_core_add_plugin\", \"vam_core_unload_plugin\", \"vam_core_reload_plugin\"}\n",
+      "within": "PLUGIN_CHANGING_TOOLS"
+    },
+    {
+      "name": "TABLE: an auto-checkpoint op names no live op",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "frozenset({\"load_scene\", \"restore\"})\n",
+      "replace": "frozenset({\"load_scene\", \"restore_checkpoint\"})\n",
+      "within": "AUTO_CHECKPOINT_OPS"
+    },
+    {
+      "name": "TABLE: an image tool is missing its row",
+      "file": "src/vam_mcp/server.py",
+      "find": "frozenset({\"vam_core_screenshot\", \"vam_core_zoom_shot\"})\n",
+      "replace": "frozenset({\"vam_core_screenshot\"})\n",
+      "within": "IMAGE_TOOLS"
+    },
+    {
+      "name": "vam_invoke's own malformed name crashes the target check",
+      "file": "src/vam_mcp/router.py",
+      "find": "        if not isinstance(target, str):\n            return\n",
+      "replace": "",
+      "within": "_check_invoke_target"
+    },
+    {
+      "name": "VAM_INVOKE: naming itself is not refused",
+      "file": "src/vam_mcp/router.py",
+      "find": "        if target == \"vam_invoke\":\n            raise",
+      "replace": "        if False:\n            raise",
+      "within": "_refuse_invoke_target"
+    },
+    {
+      "name": "DISPATCHER: invoke does not delegate a published core tool",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if name in CORE_TOOLS:\n            return await self.dispatch(",
+      "replace": "        if False:\n            return await self.dispatch(",
+      "within": "invoke"
+    },
+    {
+      "name": "SCAN: only vam_invoke's refusals are scanned, not a direct call's",
+      "file": "src/vam_mcp/router.py",
+      "find": "        except HubToolError as exc:\n            raise _scanned_error(name, exc) from exc\n        # D-073",
+      "replace": "        except HubToolError as exc:\n            if name != \"vam_invoke\":\n                raise\n            raise _scanned_error(name, exc) from exc\n        # D-073",
+      "within": "route_scanned"
+    },
+    {
+      "name": "SCAN: a merged tool's bad mode is not scanned",
+      "file": "src/vam_mcp/router.py",
+      "find": "            raise _scanned_error(name, bad_mode) from exc\n",
+      "replace": "            raise bad_mode from exc\n",
+      "within": "route_scanned"
+    },
+    {
+      "name": "VAM_LIST_TOOLS: its refusal (live_smoke reads it) is not the one every route gives",
+      "file": "src/vam_mcp/router.py",
+      "find": "                    raise HubToolError(unpublished_refusal(one))\n",
+      "replace": "                    raise HubToolError(f\"no such tool: {one!r}; vam_list_tools lists them\")\n",
+      "within": "_route_raw"
+    },
+    {
+      "name": "LEASE: vam_invoke naming a member is answered False",
+      "file": "src/vam_mcp/router.py",
+      "find": "            inner = arguments.get(\"arguments\")\n            # `!=",
+      "replace": "            inner = arguments.get(\"arguments\")\n            if _merges.member_of(str(target)):\n                return False\n            # `!=",
+      "within": "_needs_lease"
+    },
+    {
+      "name": "LEASE: vam_invoke naming a name nothing publishes is answered False",
+      "file": "src/vam_mcp/router.py",
+      "find": "            inner = arguments.get(\"arguments\")\n            # `!=",
+      "replace": "            inner = arguments.get(\"arguments\")\n            if target not in _hub_tool_names() and self.registry.get_tool(str(target)) is None:\n                return False\n            # `!=",
+      "within": "_needs_lease"
+    },
+    {
+      "name": "LEASE: an old spelling of a motion stop is answered False",
+      "file": "src/vam_mcp/router.py",
+      "find": "            inner = arguments.get(\"arguments\")\n            # `!=",
+      "replace": "            inner = arguments.get(\"arguments\")\n            if isinstance(inner, Mapping) and \"action\" in inner:\n                return False\n            # `!=",
+      "within": "_needs_lease"
+    },
+    {
+      "name": "LEASE: vam_invoke naming itself is classed by what it carries",
+      "file": "src/vam_mcp/router.py",
+      "find": "            if isinstance(target, str) and target != \"vam_invoke\":\n",
+      "replace": "            if isinstance(target, str):\n",
+      "within": "_needs_lease"
+    },
+    {
+      "name": "SCHEMA: vam_lease drops an argument name it does not have, so a release reads as status",
+      "file": "src/vam_mcp/router.py",
+      "find": "        _check_hub_arguments(name, arguments)\n",
+      "replace": "        if name == \"vam_lease\":\n            arguments = {k: v for k, v in arguments.items() if k != \"action\"}\n        _check_hub_arguments(name, arguments)\n",
+      "within": "_route_raw"
+    },
+    {
+      "name": "SCHEMA: a batch op's argument names are not checked",
+      "file": "src/vam_mcp/router.py",
+      "find": "check_arguments=hub_argument_error\n",
+      "replace": "check_arguments=None\n",
+      "within": "_dispatch"
+    },
+    {
+      "name": "MODE: a merged tool without a mode takes its first one",
+      "file": "src/vam_mcp/tools/merges.py",
+      "find": "    mode = arguments.get(\"mode\")\n",
+      "replace": "    mode = arguments.get(\"mode\") or next(iter(merge.modes))\n",
+      "within": "resolve"
+    },
+    {
+      "name": "MODE: only the audio tool still has a default",
+      "file": "src/vam_mcp/tools/merges.py",
+      "find": "    mode = arguments.get(\"mode\")\n",
+      "replace": "    mode = arguments.get(\"mode\")\n    if mode is None and name == C + \"audio_output\":\n        mode = \"param\"\n",
+      "within": "resolve"
+    },
+    {
+      "name": "MODE: the published schema does not require it",
+      "file": "src/vam_mcp/tools/merges.py",
+      "find": "        \"required\": [\"mode\", *common],\n",
+      "replace": "        \"required\": common,\n",
+      "within": "union_schema"
+    },
+    {
+      "name": "MODE: a VPB tool without a mode takes its first one",
+      "file": "src/vam_mcp/vpb_adapter.py",
+      "find": "    mode = arguments.get(\"mode\")\n    if not isinstance(mode, str) or mode not in modes:\n",
+      "replace": "    mode = arguments.get(\"mode\") or next(iter(modes))\n    if not isinstance(mode, str) or mode not in modes:\n",
+      "within": "resolve"
+    }
+  ]
+}

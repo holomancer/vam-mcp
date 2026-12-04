@@ -1,0 +1,19 @@
+{
+  "sdk": "10.0.302",
+  "sources": {
+    "Assembly-CSharp.cs": "b33c76dfc434cd2ed65c5cb7962e7a901d5982a2c405d2eeed85f91b9c998b90",
+    "BepInEx.cs": "4f32ecde6b062479cc0026e6706a95a6c0cc332a80e472dc79b353ed609ef289",
+    "System.Core.cs": "705ff973517cc5ab075ef1a7bb69eb6deee57de18688e0a6ef90c9fdef2274c6",
+    "System.cs": "4ac2187d37ae81776e8bc1debe7b230d6b60afc74a2eba61ac291618fc58589f",
+    "UnityEngine.AudioModule.cs": "084897be02dce37dfa2050dbbff1532214c5920568b7a2289e98c2a2e8caeda4",
+    "UnityEngine.CoreModule.cs": "38f7f9267a786bd4a17de30eaff3b3f46e4dfb5cbc744ac9f5ad47e8c93301ad",
+    "UnityEngine.IMGUIModule.cs": "a11d0fbc28c0bfc7964015b5b38867051610550b40887a351b785935acbdc144",
+    "UnityEngine.ImageConversionModule.cs": "f4d42951219e873ab9a6df2ad2fc17e53bb7afdd38f419e48f5ae12a72899944",
+    "UnityEngine.PhysicsModule.cs": "e10850968e272112100e7cfd0deeef518f90688dfe0e0b6cc9647826923e15e2",
+    "UnityEngine.TextRenderingModule.cs": "2b275dfc1c19f2c83ed6ba9dbd286f4f0a5c7c7e14e871766488a336556024cf",
+    "UnityEngine.UI.cs": "b8bd6403da37f0d9859b0fb6a173573e56b0e72a6a8b2b75778d743c1a87e11b",
+    "UnityEngine.UIModule.cs": "5e5f83b8cb21b268cbf6b9c16c88e3fd9b6f741b985534998430f0fb17789289",
+    "UnityEngine.VRModule.cs": "1d4188c174273273a1062a28fb412f325638b22b7be0ecd800778d67dc0b6622",
+    "mscorlib.cs": "fe712707a09d615dd8569331600767f3609db94ac90090190512f18c940c04f3"
+  }
+}

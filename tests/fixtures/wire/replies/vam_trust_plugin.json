@@ -1,0 +1,30 @@
+{
+  "probes": [
+    {
+      "entries": [],
+      "label": "default"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {},
+          "op": "plugin_unquarantine",
+          "reply": {
+            "content": {
+              "cleared": [],
+              "count": "0"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.cleared",
+            "content.count",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "clear"
+    }
+  ]
+}

@@ -1,0 +1,649 @@
+{
+ "cases": {
+  "bad:ops": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_batch_read",
+      {
+       "ops": "not-a-array"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_batch_read",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_batch_read: ops: 'not-a-array' is not of type 'array'",
+     "tool": "vam_core_batch_read",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_batch_read: ops: 'not-a-array' is not of type 'array'",
+   "results": [],
+   "timeouts": []
+  },
+  "excluded:vam_core_bindings": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_batch_read",
+      {
+       "ops": [
+        {
+         "arguments": {
+          "atom": "Person",
+          "storable": "plugin#0_Probe"
+         },
+         "tool": "vam_core_bindings"
+        }
+       ]
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": null,
+     "details": null,
+     "message": "vam_core_batch_read: 'vam_core_bindings' is not batchable -- its wire op 'bindings' is shared with vam_core_invoke_binding, so admitting it to a batch would admit a call that INVOKES a plugin command. (The listing runs plugin code too -- it asks each provider to build its list -- but building a list is bounded and side-effect free by the protocol's contract, where an invoke is arbitrary.) Call it on its own. Batchable core reads: vam_core_audio_info, vam_core_describe_atom, vam_core_diagnose_scene, vam_core_find_morphs, vam_core_get_param, vam_core_get_state, vam_core_joint_limits, vam_core_list_atoms, vam_core_list_body_parts, vam_core_list_plugins, vam_core_pose_snapshot, vam_core_vam_log, vam_core_worn_items.",
+     "tool": "vam_core_batch_read",
+     "type": "CoreToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "CoreToolError: vam_core_batch_read: 'vam_core_bindings' is not batchable -- its wire op 'bindings' is shared with vam_core_invoke_binding, so admitting it to a ",
+   "results": [],
+   "timeouts": []
+  },
+  "excluded:vam_core_get_transform": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_batch_read",
+      {
+       "ops": [
+        {
+         "arguments": {
+          "atom": "Person",
+          "controller": "hipControl"
+         },
+         "tool": "vam_core_get_transform"
+        }
+       ]
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": null,
+     "details": null,
+     "message": "vam_core_batch_read: 'vam_core_get_transform' is not batchable -- its wire op 'transform' is shared with the multi-frame set_transform, so it cannot be admitted to a batch without also admitting an async write. Use 'vam_core_list_body_parts', which is the right instrument for contact work anyway: a control handle sits at a joint centre, not on the body it drives. Batchable core reads: vam_core_audio_info, vam_core_describe_atom, vam_core_diagnose_scene, vam_core_find_morphs, vam_core_get_param, vam_core_get_state, vam_core_joint_limits, vam_core_list_atoms, vam_core_list_body_parts, vam_core_list_plugins, vam_core_pose_snapshot, vam_core_vam_log, vam_core_worn_items.",
+     "tool": "vam_core_batch_read",
+     "type": "CoreToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "CoreToolError: vam_core_batch_read: 'vam_core_get_transform' is not batchable -- its wire op 'transform' is shared with the multi-frame set_transform, so it can",
+   "results": [],
+   "timeouts": []
+  },
+  "excluded:vam_core_ui_panel": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_batch_read",
+      {
+       "ops": [
+        {
+         "arguments": {
+          "atom": "Person",
+          "mode": "open",
+          "scope": "atom",
+          "storable": "plugin#0_Probe"
+         },
+         "tool": "vam_core_ui_panel"
+        }
+       ]
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": null,
+     "details": null,
+     "message": "vam_core_batch_read: vam_core_ui_panel (mode 'open') is not batchable -- 'ui' is not on the bridge's batch allow-list, and opening a panel changes what is ON SCREEN rather than reading a value -- a batch's point is several DIFFERENT readings at one instant, and an action has no reading to contribute. Batchable core reads: vam_core_audio_info, vam_core_describe_atom, vam_core_diagnose_scene, vam_core_find_morphs, vam_core_get_param, vam_core_get_state, vam_core_joint_limits, vam_core_list_atoms, vam_core_list_body_parts, vam_core_list_plugins, vam_core_pose_snapshot, vam_core_vam_log, vam_core_worn_items.",
+     "tool": "vam_core_batch_read",
+     "type": "CoreToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "CoreToolError: vam_core_batch_read: vam_core_ui_panel (mode 'open') is not batchable -- 'ui' is not on the bridge's batch allow-list, and opening a panel change",
+   "results": [],
+   "timeouts": []
+  },
+  "excluded:vam_core_ui_panel:close": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_batch_read",
+      {
+       "ops": [
+        {
+         "arguments": {
+          "atom": "Person",
+          "mode": "close",
+          "scope": "atom",
+          "storable": "plugin#0_Probe"
+         },
+         "tool": "vam_core_ui_panel"
+        }
+       ]
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": null,
+     "details": null,
+     "message": "vam_core_batch_read: vam_core_ui_panel (mode 'close') is not batchable -- 'ui' is not on the bridge's batch allow-list, and closing a panel changes what is on screen rather than reading a value. Batchable core reads: vam_core_audio_info, vam_core_describe_atom, vam_core_diagnose_scene, vam_core_find_morphs, vam_core_get_param, vam_core_get_state, vam_core_joint_limits, vam_core_list_atoms, vam_core_list_body_parts, vam_core_list_plugins, vam_core_pose_snapshot, vam_core_vam_log, vam_core_worn_items.",
+     "tool": "vam_core_batch_read",
+     "type": "CoreToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "CoreToolError: vam_core_batch_read: vam_core_ui_panel (mode 'close') is not batchable -- 'ui' is not on the bridge's batch allow-list, and closing a panel chang",
+   "results": [],
+   "timeouts": []
+  },
+  "excluded:vam_core_ui_scroll": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_batch_read",
+      {
+       "ops": [
+        {
+         "arguments": {
+          "atom": "Person",
+          "scope": "atom",
+          "storable": "plugin#0_Probe",
+          "to": "bottom"
+         },
+         "tool": "vam_core_ui_scroll"
+        }
+       ]
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": null,
+     "details": null,
+     "message": "vam_core_batch_read: 'vam_core_ui_scroll' is not batchable -- 'ui' is not on the bridge's batch allow-list, and scrolling a panel changes what is on screen rather than reading a value. Batchable core reads: vam_core_audio_info, vam_core_describe_atom, vam_core_diagnose_scene, vam_core_find_morphs, vam_core_get_param, vam_core_get_state, vam_core_joint_limits, vam_core_list_atoms, vam_core_list_body_parts, vam_core_list_plugins, vam_core_pose_snapshot, vam_core_vam_log, vam_core_worn_items.",
+     "tool": "vam_core_batch_read",
+     "type": "CoreToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "CoreToolError: vam_core_batch_read: 'vam_core_ui_scroll' is not batchable -- 'ui' is not on the bridge's batch allow-list, and scrolling a panel changes what is",
+   "results": [],
+   "timeouts": []
+  },
+  "excluded:vam_core_ui_tree": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_batch_read",
+      {
+       "ops": [
+        {
+         "arguments": {
+          "atom": "Person",
+          "scope": "atom",
+          "storable": "plugin#0_Probe"
+         },
+         "tool": "vam_core_ui_tree"
+        }
+       ]
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": null,
+     "details": null,
+     "message": "vam_core_batch_read: 'vam_core_ui_tree' is not batchable -- its wire op 'ui' is not on the bridge's own batch allow-list, so a batched call would come back 'not_batchable' from the bridge itself rather than running -- call it on its own; each call is already a single bounded, capped scan. Batchable core reads: vam_core_audio_info, vam_core_describe_atom, vam_core_diagnose_scene, vam_core_find_morphs, vam_core_get_param, vam_core_get_state, vam_core_joint_limits, vam_core_list_atoms, vam_core_list_body_parts, vam_core_list_plugins, vam_core_pose_snapshot, vam_core_vam_log, vam_core_worn_items.",
+     "tool": "vam_core_batch_read",
+     "type": "CoreToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "CoreToolError: vam_core_batch_read: 'vam_core_ui_tree' is not batchable -- its wire op 'ui' is not on the bridge's own batch allow-list, so a batched call would",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    },
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_batch_read",
+      {
+       "ops": [
+        {
+         "arguments": {
+          "atom": "Person",
+          "param": "level",
+          "storable": "Probe"
+         },
+         "tool": "vam_core_get_param"
+        },
+        {
+         "arguments": {
+          "atom": "Person",
+          "param": "label",
+          "storable": "Probe"
+         },
+         "tool": "vam_core_get_param"
+        }
+       ]
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_batch_read",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "ops": [
+       {
+        "arguments": {
+         "atom": "Person",
+         "param": "level",
+         "storable": "Probe"
+        },
+        "tool": "get_param"
+       },
+       {
+        "arguments": {
+         "atom": "Person",
+         "param": "label",
+         "storable": "Probe"
+        },
+        "tool": "get_param"
+       }
+      ]
+     },
+     "op": "batch"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "failed": 0,
+      "requested": 2,
+      "results": [
+       {
+        "category": null,
+        "content": "0.5",
+        "error": null,
+        "ok": true,
+        "tool": "vam_core_get_param"
+       },
+       {
+        "category": null,
+        "content": "probe",
+        "error": null,
+        "ok": true,
+        "tool": "vam_core_get_param"
+       }
+      ]
+     },
+     "tool": "vam_core_batch_read"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "missing:ops": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_batch_read",
+      {}
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_batch_read",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_batch_read: (arguments): 'ops' is a required property",
+     "tool": "vam_core_batch_read",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_batch_read: (arguments): 'ops' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    },
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_batch_read",
+      {
+       "ops": [
+        {
+         "arguments": {
+          "atom": "Person",
+          "param": "level",
+          "storable": "Probe"
+         },
+         "tool": "vam_core_get_param"
+        },
+        {
+         "arguments": {
+          "atom": "Person",
+          "param": "label",
+          "storable": "Probe"
+         },
+         "tool": "vam_core_get_param"
+        }
+       ]
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_batch_read",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "ops": [
+       {
+        "arguments": {
+         "atom": "Person",
+         "param": "level",
+         "storable": "Probe"
+        },
+        "tool": "get_param"
+       },
+       {
+        "arguments": {
+         "atom": "Person",
+         "param": "label",
+         "storable": "Probe"
+        },
+        "tool": "get_param"
+       }
+      ]
+     },
+     "op": "batch"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "failed": 0,
+      "requested": 2,
+      "results": [
+       {
+        "category": null,
+        "content": "0.5",
+        "error": null,
+        "ok": true,
+        "tool": "vam_core_get_param"
+       },
+       {
+        "category": null,
+        "content": "probe",
+        "error": null,
+        "ok": true,
+        "tool": "vam_core_get_param"
+       }
+      ]
+     },
+     "tool": "vam_core_batch_read"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    },
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_batch_read",
+      {
+       "ops": [
+        {
+         "arguments": {
+          "atom": "Person",
+          "param": "level",
+          "storable": "Probe"
+         },
+         "tool": "vam_core_get_param"
+        },
+        {
+         "arguments": {
+          "atom": "Person",
+          "param": "label",
+          "storable": "Probe"
+         },
+         "tool": "vam_core_get_param"
+        }
+       ]
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_batch_read",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "ops": [
+       {
+        "arguments": {
+         "atom": "Person",
+         "param": "level",
+         "storable": "Probe"
+        },
+        "tool": "get_param"
+       },
+       {
+        "arguments": {
+         "atom": "Person",
+         "param": "label",
+         "storable": "Probe"
+        },
+        "tool": "get_param"
+       }
+      ]
+     },
+     "op": "batch"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "failed": 2,
+      "requested": 2,
+      "results": [
+       {
+        "category": "not_found",
+        "content": null,
+        "error": "vam_core_get_param: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+        "ok": false,
+        "tool": "vam_core_get_param"
+       },
+       {
+        "category": "not_found",
+        "content": null,
+        "error": "vam_core_get_param: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+        "ok": false,
+        "tool": "vam_core_get_param"
+       }
+      ]
+     },
+     "tool": "vam_core_batch_read"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  }
+ },
+ "tool": "vam_core_batch_read"
+}

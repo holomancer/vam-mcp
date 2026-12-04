@@ -1,0 +1,72 @@
+{
+  "why": "The schema move (owner 2026-11-19, 'hard to maintain, move'): every tool schema lives in the record module that publishes it; core_tools defines no schema or schema fragment, hands no record a schema dict or schema builder, and owns no published schema object; schema_parts is a leaf; one scope vocabulary feeds both enums and the validator; each record module builds its records when imported first.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_schema_homes.py",
+    "tests/test_surface_snapshot.py"
+  ],
+  "mutations": [
+    {
+      "name": "a schema fragment is defined in core_tools again",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "_SCOPE_VALUES: frozenset[str] = frozenset(SCOPE_VALUES)\n",
+      "replace": "_SCOPE_VALUES: frozenset[str] = frozenset(SCOPE_VALUES)\n_LEFT_BEHIND_ARG: dict[str, Any] = {\"type\": \"boolean\"}\n",
+      "within": "_SCOPE_VALUES"
+    },
+    {
+      "name": "core_tools holds a published schema object",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "_SCOPE_VALUES: frozenset[str] = frozenset(SCOPE_VALUES)\n",
+      "replace": "_SCOPE_VALUES: frozenset[str] = frozenset(SCOPE_VALUES)\nfrom vam_mcp.tools.scene import _NO_ARGS_SCHEMA as _HELD  # noqa: E402\n",
+      "within": "_SCOPE_VALUES"
+    },
+    {
+      "name": "a record takes a function (a schema builder) from core_tools",
+      "file": "src/vam_mcp/tools/scene.py",
+      "find": "    from vam_mcp.core_tools import (\n        CORE_PROVIDER_ID,\n        CoreToolSpec,\n    )\n",
+      "replace": "    from vam_mcp.core_tools import (\n        CORE_PROVIDER_ID,\n        CoreToolSpec,\n        validate_args,\n    )\n",
+      "within": "records"
+    },
+    {
+      "name": "a record takes a dict from core_tools",
+      "file": "src/vam_mcp/tools/scene.py",
+      "find": "    from vam_mcp.core_tools import (\n        CORE_PROVIDER_ID,\n        CoreToolSpec,\n    )\n",
+      "replace": "    from vam_mcp.core_tools import (\n        CORE_PROVIDER_ID,\n        CORE_TOOLS,\n        CoreToolSpec,\n    )\n",
+      "within": "records"
+    },
+    {
+      "name": "a record's lazy import breaks when the module is imported first",
+      "file": "src/vam_mcp/tools/scene.py",
+      "find": "    from vam_mcp.core_tools import (\n        CORE_PROVIDER_ID,\n        CoreToolSpec,\n    )\n",
+      "replace": "    from vam_mcp.core_tools import (\n        CORE_PROVIDER_ID,\n        CoreToolSpec,\n        _NO_SUCH_NAME,\n    )\n",
+      "within": "records"
+    },
+    {
+      "name": "schema_parts stops being a leaf",
+      "file": "src/vam_mcp/tools/schema_parts.py",
+      "find": "from typing import Any\n",
+      "replace": "from typing import Any\n\nimport vam_mcp.errors\n",
+      "within": "<module>"
+    },
+    {
+      "name": "the plugin scope enum drifts from the vocabulary",
+      "file": "src/vam_mcp/tools/plugins.py",
+      "find": "    \"enum\": list(SCOPE_VALUES),\n",
+      "replace": "    \"enum\": [\"atom\", \"scene\"],\n",
+      "within": "_PLUGIN_SCOPE_PROP"
+    },
+    {
+      "name": "the audio modes lose their shared confirm wording",
+      "file": "src/vam_mcp/tools/audio.py",
+      "find": "        props[\"confirm\"] = _AUDIO_CONFIRM_PROP\n",
+      "replace": "        pass\n",
+      "within": "_audio_variant"
+    }
+  ]
+}

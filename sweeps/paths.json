@@ -1,0 +1,251 @@
+{
+  "why": "P3-4: the agent-write boundary. WriteScope/ContentScope's lexical refusals, the Saves-only and install-root confinement, the hard exclusions, symlink/junction resolution, and every caller that must route a path through them (fail closed when unconfigured, image-only capture paths, preview AND commit for overwrite).",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_paths.py",
+    "tests/test_core_tools.py",
+    "tests/test_save_scene.py",
+    "tests/test_ui_tools.py",
+    "tests/test_camera_vr_gate.py",
+    "tests/test_image_content.py"
+  ],
+  "mutations": [
+    {
+      "name": "UNC/device paths are no longer refused lexically (resolve() may dial the share)",
+      "file": "src/vam_mcp/paths.py",
+      "find": "    if raw.startswith((\"\\\\\\\\\", \"//\")):",
+      "replace": "    if False:",
+      "within": "_reject_dangerous_form"
+    },
+    {
+      "name": "an alternate data stream colon is allowed",
+      "file": "src/vam_mcp/paths.py",
+      "find": "    if \":\" in after_drive:",
+      "replace": "    if False:",
+      "within": "_reject_dangerous_form"
+    },
+    {
+      "name": "a drive-relative path (C:foo) is allowed",
+      "file": "src/vam_mcp/paths.py",
+      "find": "    if drive and len(raw) > 2 and raw[2] not in \"\\\\/\":",
+      "replace": "    if False:",
+      "within": "_reject_dangerous_form"
+    },
+    {
+      "name": "explicit .. is left to resolve() (the raw string is what is forwarded)",
+      "file": "src/vam_mcp/paths.py",
+      "find": "        if seg == \"..\":\n            raise PathScopeError(f\"parent traversal not allowed: {raw!r}\")",
+      "replace": "        if False:\n            raise PathScopeError(f\"parent traversal not allowed: {raw!r}\")",
+      "within": "_reject_dangerous_form"
+    },
+    {
+      "name": "an 8.3 short-name component is allowed",
+      "file": "src/vam_mcp/paths.py",
+      "find": "        if _SHORT_NAME_RE.search(seg) and not short_ok:",
+      "replace": "        if False:",
+      "within": "_reject_dangerous_form"
+    },
+    {
+      "name": "a DOS device name with an extension (CON.json) is allowed",
+      "file": "src/vam_mcp/paths.py",
+      "find": "        if seg.split(\".\", 1)[0].strip().rstrip(\".\").lower() in _RESERVED_DOS_NAMES:",
+      "replace": "        if seg.strip().rstrip(\".\").lower() in _RESERVED_DOS_NAMES:",
+      "within": "_reject_dangerous_form"
+    },
+    {
+      "name": "a DOS device name padded with a space (CON .json) is allowed",
+      "file": "src/vam_mcp/paths.py",
+      "find": "        if seg.split(\".\", 1)[0].strip().rstrip(\".\").lower() in _RESERVED_DOS_NAMES:",
+      "replace": "        if seg.split(\".\", 1)[0].rstrip(\".\").lower() in _RESERVED_DOS_NAMES:",
+      "within": "_reject_dangerous_form"
+    },
+    {
+      "name": "a drive letter parses as a package ref (C:/Users/... skips confinement)",
+      "file": "src/vam_mcp/paths.py",
+      "find": "    if len(head) == 1 and head.isalpha():\n        return False",
+      "replace": "    if False:\n        return False",
+      "within": "_is_package_ref"
+    },
+    {
+      "name": "a head containing a directory separator parses as a package ref",
+      "file": "src/vam_mcp/paths.py",
+      "find": "    return \"/\" not in head and \"\\\\\" not in head",
+      "replace": "    return True",
+      "within": "_is_package_ref"
+    },
+    {
+      "name": "traversal inside a package ref is allowed",
+      "file": "src/vam_mcp/paths.py",
+      "find": "                if seg == \"..\":\n                    raise PathScopeError(f\"parent traversal not allowed in a package ref",
+      "replace": "                if False:\n                    raise PathScopeError(f\"parent traversal not allowed in a package ref",
+      "within": "validate"
+    },
+    {
+      "name": "a package ref with no package uid is allowed",
+      "file": "src/vam_mcp/paths.py",
+      "find": "            if not package.strip():",
+      "replace": "            if False:",
+      "within": "validate"
+    },
+    {
+      "name": "a content read may escape the install root",
+      "file": "src/vam_mcp/paths.py",
+      "find": "        if not target.startswith(root + os.sep):\n            # Refusal audit phase 2 (#26, KEEP)",
+      "replace": "        if False:\n            # Refusal audit phase 2 (#26, KEEP)",
+      "within": "validate"
+    },
+    {
+      "name": "the write scope prefix-matches without a separator (Saves itself / Saves2)",
+      "file": "src/vam_mcp/paths.py",
+      "find": "        if not target.startswith(root + os.sep):\n            raise PathScopeError(\n                f\"path escapes the writable scope",
+      "replace": "        if not target.startswith(root):\n            raise PathScopeError(\n                f\"path escapes the writable scope",
+      "within": "_check_scope"
+    },
+    {
+      "name": "a hard-excluded dir hit is not refused",
+      "file": "src/vam_mcp/paths.py",
+      "find": "        segments = {s.lower() for s in _SEP_SPLIT.split(str(resolved))}\n        hit = segments & excluded\n        if hit:",
+      "replace": "        segments = {s.lower() for s in _SEP_SPLIT.split(str(resolved))}\n        hit = segments & excluded\n        if False:",
+      "within": "_check_excluded"
+    },
+    {
+      "name": "the exclusion is case-sensitive (BEPINEX slips past)",
+      "file": "src/vam_mcp/paths.py",
+      "find": "        segments = {s.lower() for s in _SEP_SPLIT.split(str(resolved))}",
+      "replace": "        segments = set(_SEP_SPLIT.split(str(resolved)))",
+      "within": "_check_excluded"
+    },
+    {
+      "name": "BepInEx drops out of the default exclusions",
+      "file": "src/vam_mcp/paths.py",
+      "find": "DEFAULT_EXCLUDED_DIRS: tuple[str, ...] = (\"addonpackages\", \"bepinex\")",
+      "replace": "DEFAULT_EXCLUDED_DIRS: tuple[str, ...] = (\"addonpackages\",)",
+      "within": "DEFAULT_EXCLUDED_DIRS"
+    },
+    {
+      "name": "the hub store (token/audit) moves under Saves",
+      "file": "src/vam_mcp/paths.py",
+      "find": "    return (vam_root / \"claude_mcp\").resolve()",
+      "replace": "    return (vam_root / \"Saves\" / \"claude_mcp\").resolve()",
+      "within": "hub_store_dir"
+    },
+    {
+      "name": "resolution stops following symlinks/junctions (abspath, not resolve)",
+      "file": "src/vam_mcp/paths.py",
+      "find": "    target = p if p.is_absolute() else (vam_root / p)\n    return target.resolve()",
+      "replace": "    target = p if p.is_absolute() else (vam_root / p)\n    return Path(os.path.abspath(target))",
+      "within": "_resolve_against"
+    },
+    {
+      "name": "an unconfigured write scope fails OPEN",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if self.write_scope is None:\n            return _deny(\n                D011Category.PERMISSION_DENIED,\n                f\"{name}: no write scope configured",
+      "replace": "        if self.write_scope is None:\n            return None\n            return _deny(\n                D011Category.PERMISSION_DENIED,\n                f\"{name}: no write scope configured",
+      "within": "_scope_path"
+    },
+    {
+      "name": "_scope_path never validates the path",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            self.write_scope.validate(str(arguments[\"path\"]), hub_owned=hub_chosen)\n        except PathScopeError as exc:\n            return _deny(D011Category.PERMISSION_DENIED, f\"{name}: {exc}\")\n        if name in _CAPTURE",
+      "replace": "            pass\n        except PathScopeError as exc:\n            return _deny(D011Category.PERMISSION_DENIED, f\"{name}: {exc}\")\n        if name in _CAPTURE",
+      "within": "_scope_path"
+    },
+    {
+      "name": "a capture may write a non-image (a screenshot over a scene .json)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if name in _CAPTURE_PATH_TOOLS and not str(arguments[\"path\"]).lower().endswith(",
+      "replace": "        if False and not str(arguments[\"path\"]).lower().endswith(",
+      "within": "_scope_path"
+    },
+    {
+      "name": "a view-set capture is not held to image suffixes",
+      "file": "src/vam_mcp/tools/capture.py",
+      "find": "    # `camera()` calls `_scope_path` itself -- membership here alone would guard nothing.\n    out.append(ToolRecord(None, definition, tables=frozenset({CAPTURE_PATH, PATH_SCOPED})))\n",
+      "replace": "    # `camera()` calls `_scope_path` itself -- membership here alone would guard nothing.\n    out.append(ToolRecord(None, definition, tables=frozenset({PATH_SCOPED})))\n",
+      "within": "records"
+    },
+    {
+      "name": "save_scene's path is not scoped",
+      "file": "src/vam_mcp/tools/scene.py",
+      "find": "    out.append(ToolRecord(spec, definition, tables=frozenset({PATH_SCOPED})))\n",
+      "replace": "    out.append(ToolRecord(spec, definition, tables=frozenset()))\n",
+      "within": "records"
+    },
+    {
+      "name": "overwrite_scene's path is not scoped",
+      "file": "src/vam_mcp/tools/scene.py",
+      "find": "    out.append(TwoCallRecord(spec, effect, tables=frozenset({PATH_SCOPED})))\n",
+      "replace": "    out.append(TwoCallRecord(spec, effect))\n",
+      "within": "two_call_records"
+    },
+    {
+      "name": "ui_file goto is not scoped",
+      "file": "src/vam_mcp/tools/ui.py",
+      "find": "    out.append(ToolRecord(spec, definition, tables=frozenset({CONTENT_SCOPED})))\n    return out",
+      "replace": "    out.append(ToolRecord(spec, definition, tables=frozenset()))\n    return out",
+      "within": "records"
+    },
+    {
+      "name": "the camera route skips the scope check",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            denial = self._scope_path(tool, arguments)\n            if denial is not None:\n                return denial",
+      "replace": "            denial = None",
+      "within": "camera"
+    },
+    {
+      "name": "an out-of-scope overwrite still gets a commit token",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        # that is certain to be refused teaches a caller the wrong thing about what it may do.\n        denial = self._scope_path(name, arguments)\n        if denial is not None:\n            return denial",
+      "replace": "        # that is certain to be refused teaches a caller the wrong thing about what it may do.",
+      "within": "preview_irreversible"
+    },
+    {
+      "name": "the commit does not re-run the scope check",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        # and the check that runs immediately before the write is the one that governs.\n        denial = self._scope_path(name, arguments)\n        if denial is not None:\n            return denial",
+      "replace": "        # and the check that runs immediately before the write is the one that governs.",
+      "within": "_commit_irreversible"
+    },
+    {
+      "name": "apply_preset's read path is not confined",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if name in _CONTENT_SCOPED and arguments.get(\"path\") is not None:",
+      "replace": "        if False:",
+      "within": "dispatch"
+    },
+    {
+      "name": "a capture reply's image is read without the scope",
+      "file": "src/vam_mcp/server.py",
+      "find": "        path = scope.validate(rel, hub_owned=True)",
+      "replace": "        path = (scope.vam_root / rel).resolve()",
+      "within": "_capture_images"
+    },
+    {
+      "name": "the console device names are allowed",
+      "file": "src/vam_mcp/paths.py",
+      "find": "    {\"con\", \"prn\", \"aux\", \"nul\", \"conin$\", \"conout$\"}",
+      "replace": "    {\"con\", \"prn\", \"aux\", \"nul\"}",
+      "within": "_RESERVED_DOS_NAMES"
+    },
+    {
+      "name": "the superscript COM names are allowed",
+      "file": "src/vam_mcp/paths.py",
+      "find": "    | {f\"com{d}\" for d in _SUPERSCRIPT_DIGITS}\n",
+      "replace": "",
+      "within": "_RESERVED_DOS_NAMES"
+    },
+    {
+      "name": "the superscript LPT names are allowed",
+      "file": "src/vam_mcp/paths.py",
+      "find": "    | {f\"lpt{d}\" for d in _SUPERSCRIPT_DIGITS}\n",
+      "replace": "",
+      "within": "_RESERVED_DOS_NAMES"
+    }
+  ]
+}

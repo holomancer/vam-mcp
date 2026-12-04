@@ -1,0 +1,48 @@
+{
+  "why": "PR #15 code review, hub side: stale or untrustworthy runtime status never reads as current.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_client.py",
+    "tests/test_router.py"
+  ],
+  "mutations": [
+    {
+      "name": "a stalled-bridge heartbeat is ignored",
+      "file": "src/vam_mcp/client.py",
+      "find": "return {\"mainThreadStalled\": True, \"measuredAgoSec\": ago}",
+      "replace": "return None",
+      "within": "_runtime_status"
+    },
+    {
+      "name": "an absurd physics speed is accepted",
+      "file": "src/vam_mcp/client.py",
+      "find": " or speed > MAX_PHYSICS_SPEED:",
+      "replace": ":",
+      "within": "_runtime_status"
+    },
+    {
+      "name": "an unknown focus is reported as not focused",
+      "file": "src/vam_mcp/client.py",
+      "find": "if focused in (\"true\", \"false\"):",
+      "replace": "if True:",
+      "within": "_runtime_status"
+    },
+    {
+      "name": "an old report is shown as current",
+      "file": "src/vam_mcp/router.py",
+      "find": "    if isinstance(age, (int, float)) and age > RUNTIME_STALE_AFTER_S:",
+      "replace": "    if isinstance(age, (int, float)) and age > 1e9:",
+      "within": "_runtime_view"
+    },
+    {
+      "name": "a stalled main thread is shown as current",
+      "file": "src/vam_mcp/router.py",
+      "find": "    if status.get(\"mainThreadStalled\"):\n        return {\n",
+      "replace": "    if False:\n        return {\n",
+      "within": "_runtime_view"
+    }
+  ]
+}

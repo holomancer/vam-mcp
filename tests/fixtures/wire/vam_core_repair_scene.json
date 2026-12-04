@@ -1,0 +1,21 @@
+{
+  "kind": "tool",
+  "name": "vam_core_repair_scene",
+  "probes": [
+    {
+      "arguments": {
+        "path": "Saves/scene/probe.json"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "path": "Saves/scene/probe.json"
+          },
+          "op": "repair_scene"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

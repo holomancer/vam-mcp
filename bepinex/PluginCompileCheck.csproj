@@ -1,0 +1,32 @@
+<!-- P1-12 hosted-CI compile tier: compiles the in-VaM plugin sources against stubs/VamApiStub.cs so
+     a runner with NO VaM/BepInEx DLLs still gets per-push syntax + type coverage of the C# half.
+     The local tier (scripts/build_plugin.py) compiles the SAME sources against VaM's REAL
+     assemblies with VaM's own csc: stronger (it also checks the .NET 3.5 API surface).
+     LangVersion is 5 (P05-7, audit 2026-11-12): VaM's toolchain is C# 5, so C# 6+ syntax fails HERE,
+     on every push, not only on a machine with VaM installed.
+     Build: dotnet build bepinex/PluginCompileCheck.csproj -->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <!-- The plugin targets VaM's Mono-2.0/.NET-3.5 runtime; this tier only type-checks shapes. -->
+    <LangVersion>5</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>VamMcpBridge.CompileCheck</AssemblyName>
+    <RootNamespace>VamMcp</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <!-- Unused stub parameters/fields are expected; do not fail the check on them. -->
+    <NoWarn>$(NoWarn);CS0649;CS0169;CS0067;CS0414</NoWarn>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="stubs/VamApiStub.cs" />
+    <!-- GLOB, not a hand-kept list. build_plugin.py already globs bepinex/*.cs, so an explicit list
+         here could silently diverge from what actually ships: adding a new op file and forgetting
+         this line would leave the compile tier green while never compiling the new source at all.
+         The glob cannot drift. -->
+    <Compile Include="*.cs" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,113 @@
+{
+  "why": "P3-4 packaging check: the wheel must be the whole committed package and nothing else, and the sdist must never carry internal material (it once shipped docs/evidence and the tests).",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_package_check.py"
+  ],
+  "mutations": [
+    {
+      "name": "a missing package file passes",
+      "file": "scripts/package_check.py",
+      "find": "        for name in sorted(expected - names):\n",
+      "replace": "        for name in sorted(set()):\n",
+      "within": "check_wheel"
+    },
+    {
+      "name": "a stray wheel file passes",
+      "file": "scripts/package_check.py",
+      "find": "            if not name.startswith(dist) or name[len(dist) :] not in _DIST_INFO_FILES:",
+      "replace": "            if False:",
+      "within": "check_wheel"
+    },
+    {
+      "name": "the wheel version is not checked",
+      "file": "scripts/package_check.py",
+      "find": "        if _norm_version(found) != version:",
+      "replace": "        if False:",
+      "within": "check_wheel"
+    },
+    {
+      "name": "the console script is not checked",
+      "file": "scripts/package_check.py",
+      "find": "        if _ENTRY_POINT not in [ln.strip() for ln in points.splitlines()]:",
+      "replace": "        if False:",
+      "within": "check_wheel"
+    },
+    {
+      "name": "an sdist may carry anything",
+      "file": "scripts/package_check.py",
+      "find": "        if not any(name == a or (a.endswith(\"/\") and name.startswith(a)) for a in SDIST_ALLOWED):",
+      "replace": "        if False:",
+      "within": "check_sdist"
+    },
+    {
+      "name": "an allowed folder prefix matches siblings",
+      "file": "scripts/package_check.py",
+      "find": "(a.endswith(\"/\") and name.startswith(a))",
+      "replace": "name.startswith(a.rstrip(\"/\"))",
+      "within": "check_sdist"
+    },
+    {
+      "name": "an sdist that cannot build passes",
+      "file": "scripts/package_check.py",
+      "find": "        if name not in members:",
+      "replace": "        if False:",
+      "within": "check_sdist"
+    },
+    {
+      "name": "the sdist include list is gone",
+      "file": "pyproject.toml",
+      "find": "[tool.hatch.build.targets.sdist]\ninclude = [\"/src/vam_mcp\", \"/README.md\", \"/LICENSE\", \"/CHANGELOG.md\", \"/SECURITY.md\"]",
+      "replace": "",
+      "within": "<file>"
+    },
+    {
+      "name": "the include list is unanchored",
+      "file": "pyproject.toml",
+      "find": "include = [\"/src/vam_mcp\", \"/README.md\",",
+      "replace": "include = [\"/src/vam_mcp\", \"README.md\",",
+      "within": "<file>"
+    },
+    {
+      "name": "a stale lock passes (no pip check)",
+      "file": "scripts/package_check.py",
+      "find": "        [uv, \"pip\", \"check\", \"--python\", str(py)],\n",
+      "replace": "",
+      "within": "install_check"
+    },
+    {
+      "name": "the schema file is never read",
+      "file": "scripts/package_check.py",
+      "find": "    \"vam_mcp.manifest.load_manifest_schema()\"",
+      "replace": "    \"pass\"",
+      "within": "_SMOKE"
+    },
+    {
+      "name": "any dist-info file passes",
+      "file": "scripts/package_check.py",
+      "find": "            if not name.startswith(dist) or name[len(dist) :] not in _DIST_INFO_FILES:",
+      "replace": "            if not name.startswith(dist):",
+      "within": "check_wheel"
+    },
+    {
+      "name": "an sdist link passes",
+      "file": "scripts/package_check.py",
+      "find": "            if not m.isfile():  # a symlink or hardlink",
+      "replace": "            if False:  # a symlink or hardlink",
+      "within": "check_sdist"
+    },
+    {
+      "name": "a root-level sdist file is skipped silently",
+      "file": "scripts/package_check.py",
+      "find": "                problems.append(f\"the sdist carries {m.name} outside its top folder\")\n",
+      "replace": "",
+      "within": "check_sdist"
+    }
+  ]
+}

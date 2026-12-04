@@ -1,0 +1,90 @@
+{
+  "why": "The harness on itself. A mutation tool that reports KILLED for mutations it never applied is worse than none, because a green sweep is exactly the evidence someone quotes to justify shipping -- so every rule in its own docstring is broken here on purpose, and something must notice. `command` names the venv interpreter explicitly, as every CI gate in this repo does; a bare `python` on this machine is a system 3.14 without the test dependencies.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "tests/test_mutate.py"
+  ],
+  "mutations": [
+    {
+      "name": "rule 1: the clean-baseline gate is removed",
+      "file": "scripts/mutate.py",
+      "find": "    if runner(spec) != 0:\n        raise HarnessError(",
+      "replace": "    if False:\n        raise HarnessError(",
+      "within": "run_sweep"
+    },
+    {
+      "name": "rule 2: every occurrence is replaced, not just the first",
+      "file": "scripts/mutate.py",
+      "find": "mutated = original.replace(mutation.find, mutation.replace, 1)",
+      "replace": "mutated = original.replace(mutation.find, mutation.replace)",
+      "within": "run_sweep"
+    },
+    {
+      "name": "rule 3: a missing anchor becomes a silent skip",
+      "file": "scripts/mutate.py",
+      "find": "        if mutation.find not in original:\n            outcome.errors.append(mutation.name)",
+      "replace": "        if mutation.find not in original:\n            outcome.killed.append(mutation.name)",
+      "within": "run_sweep"
+    },
+    {
+      "name": "rule 4: a no-op mutation is accepted",
+      "file": "scripts/mutate.py",
+      "find": "        if mutated == original:",
+      "replace": "        if False:",
+      "within": "run_sweep"
+    },
+    {
+      "name": "rule 5: the restore leaves the `finally`",
+      "file": "scripts/mutate.py",
+      "find": "        finally:\n            # Rule 5. Production source on the user's disk -- restored whatever happened above,\n            # including a KeyboardInterrupt.\n            _write(target, original)",
+      "replace": "        except BaseException:\n            failed = True\n        _write(target, original)",
+      "within": "run_sweep"
+    },
+    {
+      "name": "the restore check is asserted rather than measured",
+      "file": "scripts/mutate.py",
+      "find": "    outcome.restored_clean = runner(spec) == 0",
+      "replace": "    outcome.restored_clean = True",
+      "within": "run_sweep"
+    },
+    {
+      "name": "a survivor no longer fails the sweep",
+      "file": "scripts/mutate.py",
+      "find": "        return not self.survived and not self.errors and self.restored_clean",
+      "replace": "        return not self.errors and self.restored_clean",
+      "within": "ok"
+    },
+    {
+      "name": "an unanswerable mutation no longer fails the sweep",
+      "file": "scripts/mutate.py",
+      "find": "        return not self.survived and not self.errors and self.restored_clean",
+      "replace": "        return not self.survived and self.restored_clean",
+      "within": "ok"
+    },
+    {
+      "name": "a spec with no mutations is accepted (sweeps nothing, exits 0)",
+      "file": "scripts/mutate.py",
+      "find": "    if not isinstance(entries, list) or not entries:",
+      "replace": "    if not isinstance(entries, list):",
+      "within": "load_spec"
+    },
+    {
+      "name": "a missing file is treated as a kill",
+      "file": "scripts/mutate.py",
+      "find": "        except OSError:\n            outcome.errors.append(mutation.name)",
+      "replace": "        except OSError:\n            outcome.killed.append(mutation.name)",
+      "within": "run_sweep"
+    },
+    {
+      "name": "the baseline is re-run for every mutation",
+      "file": "scripts/mutate.py",
+      "find": "    outcome = Outcome()\n    for mutation in spec.mutations:",
+      "replace": "    outcome = Outcome()\n    for mutation in spec.mutations:\n        runner(spec)",
+      "within": "run_sweep"
+    }
+  ]
+}

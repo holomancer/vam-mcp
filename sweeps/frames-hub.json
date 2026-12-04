@@ -1,0 +1,51 @@
+{
+  "why": "Spec 2026-11-20 frame-stats, hub: status is a read, any session may stop a run, the starter's lease release stops it, and a run already stopped is not stopped again.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_frames_tool.py",
+    "tests/test_motion_lease.py"
+  ],
+  "mutations": [
+    {
+      "name": "frames status needs the lease",
+      "file": "src/vam_mcp/router.py",
+      "within": "READ_MODES",
+      "find": "    \"vam_core_frames\": (frozenset({\"status\"}), \"\"),\n",
+      "replace": ""
+    },
+    {
+      "name": "another session cannot stop a run",
+      "file": "src/vam_mcp/router.py",
+      "within": "_needs_lease",
+      "find": "                name in (\"vam_core_motion\", \"vam_core_frames\") and arguments.get(\"mode\") == \"stop\"",
+      "replace": "                name in (\"vam_core_motion\",) and arguments.get(\"mode\") == \"stop\""
+    },
+    {
+      "name": "a lease release leaves the run going",
+      "file": "src/vam_mcp/router.py",
+      "within": "_on_lease_released",
+      "find": "            stops.append(\"frames\")\n",
+      "replace": ""
+    },
+    {
+      "name": "the frames owner is never recorded",
+      "file": "src/vam_mcp/router.py",
+      "find": "                    self._frames_owner = owner\n",
+      "replace": "                    pass\n",
+      "within": "_dispatch"
+    },
+    {
+      "name": "a stopped run is still stopped again on release",
+      "file": "src/vam_mcp/router.py",
+      "within": "_dispatch",
+      "find": "                elif arguments.get(\"mode\") == \"stop\":\n                    self._frames_owner = None",
+      "replace": "                elif arguments.get(\"mode\") == \"stop\":\n                    pass"
+    }
+  ]
+}

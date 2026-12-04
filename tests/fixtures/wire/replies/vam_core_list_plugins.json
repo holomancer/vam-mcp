@@ -1,0 +1,50 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "scope": "atom"
+          },
+          "op": "list_plugins",
+          "reply": {
+            "content": {
+              "atom": "Person",
+              "plugins": [
+                {
+                  "scriptControllers": "1",
+                  "storables": [
+                    "plugin#0_Probe"
+                  ],
+                  "uid": "plugin#0",
+                  "url": "Probe.Pack.1:/Custom/Scripts/Probe/Probe.cslist"
+                },
+                {
+                  "scriptControllers": "2",
+                  "storables": [
+                    "plugin#1_Echo"
+                  ],
+                  "uid": "plugin#1",
+                  "url": "Probe.Pack.1:/Custom/Scripts/Probe/Echo.cslist"
+                }
+              ]
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.atom",
+            "content.plugins",
+            "content.plugins[].scriptControllers",
+            "content.plugins[].storables",
+            "content.plugins[].uid",
+            "content.plugins[].url",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

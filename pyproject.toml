@@ -1,0 +1,79 @@
+[build-system]
+# 1.27: the PEP 639 `license-files` field below.
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "vam-mcp"
+version = "1.0.0"
+description = "MCP server exposing Virt-A-Mate's live control surface to AI agents"
+readme = "README.md"
+requires-python = ">=3.11"
+# PEP 639: an SPDX expression and the file it names (no "License ::" classifier with it). The
+# vam-mcp Licence is not on SPDX's list, so it is a `LicenseRef-` (D-068).
+license = "LicenseRef-vam-mcp-1.0"
+license-files = ["LICENSE"]
+keywords = ["mcp", "model-context-protocol", "virt-a-mate", "vam", "ai-agents", "bepinex"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Games/Entertainment",
+    "Typing :: Typed",
+]
+# FastMCP lineage locked by D-016: the bundled `mcp` SDK (low-level mcp.server.Server), not
+# Prefect `fastmcp`. Hash-pinned in requirements.lock; CI runs pip-audit (Risk-11).
+dependencies = ["mcp>=2.3,<3", "jsonschema>=4.18"]
+
+# Absolute links for PyPI, where the README's relative links do not resolve (P3-4 review).
+[project.urls]
+Homepage = "https://github.com/holomancer/vam-mcp"
+Source = "https://github.com/holomancer/vam-mcp"
+Issues = "https://github.com/holomancer/vam-mcp/issues"
+Changelog = "https://github.com/holomancer/vam-mcp/blob/main/CHANGELOG.md"
+Security = "https://github.com/holomancer/vam-mcp/blob/main/SECURITY.md"
+
+# P4-06: the hub is startable as `vam-mcp` or `python -m vam_mcp`. Both exist on purpose -- an MCP
+# client config usually names a command, while `python -m` works from a checkout with no install.
+[project.scripts]
+vam-mcp = "vam_mcp.runtime:main"
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.6", "mypy>=1.11", "uv>=0.5", "pip-audit>=2.7", "types-jsonschema>=4.18"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/vam_mcp"]
+
+# P3-4: an EXPLICIT list. Hatch's default ships every git-tracked file, which put docs/evidence,
+# docs/audit, archive/, BACKLOG.md and the tests in the sdist (internal material, P3-2).
+# scripts/package_check.py refuses anything outside this.
+[tool.hatch.build.targets.sdist]
+include = ["/src/vam_mcp", "/README.md", "/LICENSE", "/CHANGELOG.md", "/SECURITY.md"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+# G-049 / D-072: the Windows-only refusal runs before every other import.
+"src/vam_mcp/runtime.py" = ["E402"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+files = ["src", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+asyncio_mode = "auto"
+# Repo root on the path so tests can import the dev-only `scripts` namespace (e.g. source_lint).
+pythonpath = ["."]

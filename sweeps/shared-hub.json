@@ -1,0 +1,140 @@
+{
+  "why": "G-005 / D-010 (2026-10-08): one shared hub daemon, every session a thin proxy. The first mutation IS the old shape -- the entry point binding the VaM port in-process -- so the sweep proves the two-session test fails on the code that produced the bug, not merely passes on the fix. The rest are the ways the new shape could quietly regress: sessions sharing one principal (one session's arm authorising another's calls), the attach token not checked, a dead daemon leaving calls hanging or a replacement serving an uninitialised session, a daemon that never exits, a successor's attach file deleted, the port owner mis-parsed or never named. ADDED 2026-10-08: CI caught a start race on 2 of 4 Windows runs -- a losing proxy gave the winner a fixed 2 s to advertise and reported the shared hub itself as foreign; the fix waits on a LIVE CLAIM instead, and these mutations pin it.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "tests/test_shared_hub.py",
+    "tests/test_runtime.py"
+  ],
+  "mutations": [
+    {
+      "name": "the entry point goes back to binding the VaM port itself (the G-005 bug)",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "        return run_proxy()",
+      "replace": "        logging.basicConfig(level=logging.INFO)\n        asyncio.run(run_hub())\n        return 0",
+      "within": "main"
+    },
+    {
+      "name": "every session shares the default principal",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "            server = build_gated_server(\n                router, principal=principal, client_id=principal, list_changed=list_changed\n            )",
+      "replace": "            server = build_gated_server(router, list_changed=list_changed)",
+      "within": "on_client"
+    },
+    {
+      "name": "the attach token is not checked",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "        if not presented or not presented.isascii() or not secrets.compare_digest(presented, token):\n",
+      "replace": "        if False:\n",
+      "within": "on_client"
+    },
+    {
+      "name": "calls in flight when the daemon dies are left hanging",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "            self._fail_outstanding()\n",
+      "replace": "\n",
+      "within": "_socket_loop"
+    },
+    {
+      "name": "answered calls are not cleared, so a later drop fails them a second time",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "                    with self._outstanding_lock:\n                        self._outstanding.pop(key, None)\n                        self._requests.pop(key, None)",
+      "replace": "                    with self._outstanding_lock:\n                        self._requests.pop(key, None)",
+      "within": "_socket_loop"
+    },
+    {
+      "name": "the replacement daemon is never sent notifications/initialized",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "                    if self._initialized is not None:",
+      "replace": "                    if False:",
+      "within": "_reattach"
+    },
+    {
+      "name": "the client is not told the tool list may have changed",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "            self._emit_doc({\"jsonrpc\": \"2.0\", \"method\": \"notifications/tools/list_changed\"})",
+      "replace": "            pass",
+      "within": "_reattach"
+    },
+    {
+      "name": "the daemon never exits after the linger",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "                if self.active == 0 and self.holds == 0:\n                    return",
+      "replace": "                if self.active == 0 and self.holds == 0:\n                    continue",
+      "within": "wait_until_idle_too_long"
+    },
+    {
+      "name": "clear_state deletes a SUCCESSOR's attach file",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "    if current is not None and current.pid == pid:",
+      "replace": "    if current is not None:",
+      "within": "clear_state"
+    },
+    {
+      "name": "the attach file is keyed by the BOUND port, which no proxy knows",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "    path = state_path(env, key_port)",
+      "replace": "    path = state_path(env, running.vam_port)",
+      "within": "_serve_sessions"
+    },
+    {
+      "name": "netstat matches the port as a SUFFIX (18760 is taken for 8760)",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "        if m and int(m.group(2)) == port:",
+      "replace": "        if m and m.group(2).endswith(str(port)):",
+      "within": "parse_netstat_listener"
+    },
+    {
+      "name": "the port owner is never looked up on Windows",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "    pid = parse_netstat_listener(_run([\"netstat\", \"-ano\", \"-p\", \"TCP\"]), port)",
+      "replace": "    pid = None",
+      "within": "port_owner"
+    },
+    {
+      "name": "the degraded session's instructions drop the reason",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "        instructions=f\"VaM TOOLS ARE UNAVAILABLE IN THIS SESSION. {reason}\",",
+      "replace": "        instructions=\"VaM TOOLS ARE UNAVAILABLE IN THIS SESSION.\",",
+      "within": "build_degraded_server"
+    },
+    {
+      "name": "a daemon never claims the port it races for (the CI start race returns)",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "    marker.write_text(str(os.getpid()), encoding=\"utf-8\")",
+      "replace": "    pass",
+      "within": "run_daemon"
+    },
+    {
+      "name": "a losing proxy ignores live claims and gives the winner only the grace",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "                if not live_claims(env, vam_port) and time.monotonic() >= grace_until:",
+      "replace": "                if time.monotonic() >= grace_until:",
+      "within": "connect_or_spawn"
+    },
+    {
+      "name": "cancelling the idle wait leaves its helper waits pending",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "                finally:\n                    # Also when WE are cancelled (Ctrl-C with sessions attached): otherwise both\n                    # helper waits are left pending for the life of the loop.\n                    stop_wait.cancel()\n                    change_wait.cancel()",
+      "replace": "                finally:\n                    pass",
+      "within": "wait_until_idle_too_long"
+    },
+    {
+      "name": "shutdown does not close attached sessions (stop hangs with sessions attached)",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "        sessions.close_all()\n",
+      "replace": "\n",
+      "within": "_serve_sessions"
+    },
+    {
+      "name": "a state file without a fingerprint is attached to",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "            fingerprint=str(doc[\"fingerprint\"]),\n",
+      "replace": "            fingerprint=str(doc.get(\"fingerprint\", \"\")),\n",
+      "within": "read_state"
+    }
+  ]
+}

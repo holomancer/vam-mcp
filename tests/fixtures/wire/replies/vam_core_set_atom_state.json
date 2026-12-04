@@ -1,0 +1,31 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Button",
+            "on": false
+          },
+          "op": "set_atom_state",
+          "reply": {
+            "content": {
+              "atom": "Button",
+              "hidden": "false",
+              "on": "false"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.atom",
+            "content.hidden",
+            "content.on",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

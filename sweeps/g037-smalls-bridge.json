@@ -1,0 +1,390 @@
+{
+  "why": "G-037 smalls, the bridge: set_param range/morph honesty, worn_items character, audio_info time, physicsPaused, wear built-ins, plugin pinning, the batch mount.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~SetParamRangeTests|FullyQualifiedName~CharacterInfoTests|FullyQualifiedName~AudioInfoTests|FullyQualifiedName~PhysicsPausedTests|FullyQualifiedName~WearBuiltInTests|FullyQualifiedName~PluginPinTests|FullyQualifiedName~MountBatchTests|FullyQualifiedName~CuaPreflightTests|FullyQualifiedName~ReadBackTests"
+  ],
+  "mutations": [
+    {
+      "name": "non-finite floats are written",
+      "file": "bepinex/ParamRangeOps.cs",
+      "find": "if (float.IsNaN(wantF) || float.IsInfinity(wantF))",
+      "replace": "if (false)",
+      "within": "SetFloatParam"
+    },
+    {
+      "name": "a widening is not reported",
+      "file": "bepinex/ParamRangeOps.cs",
+      "find": "bool widened = !constrained && outside && landed;",
+      "replace": "bool widened = false;",
+      "within": "SetFloatParam"
+    },
+    {
+      "name": "a clamp is judged against either bound",
+      "file": "bepinex/ParamRangeOps.cs",
+      "find": "NearlyEqual(afterF, wantF > origMax ? origMax : origMin);",
+      "replace": "(NearlyEqual(afterF, origMax) || NearlyEqual(afterF, origMin));",
+      "within": "SetFloatParam"
+    },
+    {
+      "name": "a clamp at the held bound is no effect again",
+      "file": "bepinex/ParamRangeOps.cs",
+      "find": "            if (!clamped\n                && JudgeReadBack",
+      "replace": "            if (true\n                && JudgeReadBack",
+      "within": "SetFloatParam"
+    },
+    {
+      "name": "a widened non-morph float keeps the bare reply",
+      "file": "bepinex/ParamRangeOps.cs",
+      "find": "if (!widened && !clamped && morph == null) return Ok(FloatNode(afterF));",
+      "replace": "if (morph == null) return Ok(FloatNode(afterF));",
+      "within": "SetFloatParam"
+    },
+    {
+      "name": "before reports the after value",
+      "file": "bepinex/ParamRangeOps.cs",
+      "find": "o[\"before\"] = FloatNode(beforeF);",
+      "replace": "o[\"before\"] = FloatNode(afterF);",
+      "within": "SetFloatParam"
+    },
+    {
+      "name": "origMax reports the widened max",
+      "file": "bepinex/ParamRangeOps.cs",
+      "find": "o[\"origMax\"] = FloatNode(origMax);",
+      "replace": "o[\"origMax\"] = FloatNode(f.max);",
+      "within": "SetFloatParam"
+    },
+    {
+      "name": "the other-gender name lookup asks every bank",
+      "file": "bepinex/ParamRangeOps.cs",
+      "find": "if (name.StartsWith(\"morphOtherGender: \", StringComparison.Ordinal)) { from = 3; to = 3; }",
+      "replace": "if (name.StartsWith(\"morphOtherGender: \", StringComparison.Ordinal)) { from = 0; to = 3; }",
+      "within": "MorphOfControl"
+    },
+    {
+      "name": "the male warning ignores gender",
+      "file": "bepinex/ParamRangeOps.cs",
+      "find": "if (dcs.gender != DAZCharacterSelector.Gender.Female) return null;",
+      "replace": "if (false) return null;",
+      "within": "MaleMorphWarning"
+    },
+    {
+      "name": "the male warning matches female folders",
+      "file": "bepinex/ParamRangeOps.cs",
+      "find": "if (uid.IndexOf(\"/male/\", StringComparison.OrdinalIgnoreCase) < 0) return null;",
+      "replace": "if (uid.IndexOf(\"male/\", StringComparison.OrdinalIgnoreCase) < 0) return null;",
+      "within": "MaleMorphWarning"
+    },
+    {
+      "name": "the male warning ignores the setting",
+      "file": "bepinex/ParamRangeOps.cs",
+      "find": "if (umm == null || umm.val) return null;",
+      "replace": "if (umm == null) return null;",
+      "within": "MaleMorphWarning"
+    },
+    {
+      "name": "uvName reports the display name",
+      "file": "bepinex/ContentOps.cs",
+      "find": "ch[\"uvName\"] = c.UVname ?? \"\";",
+      "replace": "ch[\"uvName\"] = c.displayName ?? \"\";",
+      "within": "CharacterNode"
+    },
+    {
+      "name": "an unread male setting reads false",
+      "file": "bepinex/ContentOps.cs",
+      "find": "if (umm != null) ch[\"useMaleMorphsOnFemale\"].AsBool = umm.val;",
+      "replace": "ch[\"useMaleMorphsOnFemale\"].AsBool = umm != null && umm.val;",
+      "within": "CharacterNode"
+    },
+    {
+      "name": "gender is not reported",
+      "file": "bepinex/ContentOps.cs",
+      "find": "try { ch[\"gender\"] = dcs.gender.ToString().ToLowerInvariant(); }",
+      "replace": "try { ch[\"gender\"] = \"\"; }",
+      "within": "CharacterNode"
+    },
+    {
+      "name": "time reads 0",
+      "file": "bepinex/AudioOps.cs",
+      "find": "n[\"time\"] = FloatNode(src.time);",
+      "replace": "n[\"time\"] = FloatNode(0f);",
+      "within": "AudioSources"
+    },
+    {
+      "name": "clipLength reads the time",
+      "file": "bepinex/AudioOps.cs",
+      "find": "n[\"clipLength\"] = FloatNode(src.clip.length);",
+      "replace": "n[\"clipLength\"] = FloatNode(src.time);",
+      "within": "AudioSources"
+    },
+    {
+      "name": "the world UI is never named",
+      "file": "bepinex/PhysicsPausedOps.cs",
+      "find": "            if (worldUi)\n",
+      "replace": "            if (false)\n",
+      "within": "PhysicsPausedNode"
+    },
+    {
+      "name": "the pause setting is never named",
+      "file": "bepinex/PhysicsPausedOps.cs",
+      "find": "            else if (setting)\n",
+      "replace": "            else if (false)\n",
+      "within": "PhysicsPausedNode"
+    },
+    {
+      "name": "running physics carries a hint",
+      "file": "bepinex/PhysicsPausedOps.cs",
+      "find": "if (sc == null || sc.autoSimulation) return null;",
+      "replace": "if (sc == null) return null;",
+      "within": "PhysicsPausedNode"
+    },
+    {
+      "name": "a second holder is hidden",
+      "file": "bepinex/PhysicsPausedOps.cs",
+      "find": "                if (setting)\n                    n[\"also\"]",
+      "replace": "                if (false)\n                    n[\"also\"]",
+      "within": "PhysicsPausedNode"
+    },
+    {
+      "name": "freeze holders omit the world UI",
+      "file": "bepinex/AtomOps.cs",
+      "find": "holders[\"worldUiActive\"].AsBool = sc.worldUIActivated;",
+      "replace": "holders[\"worldUiActive\"].AsBool = false;",
+      "within": "FreezeOp"
+    },
+    {
+      "name": "freeze omits the hint",
+      "file": "bepinex/AtomOps.cs",
+      "find": "if (paused != null) content[\"physicsPaused\"] = paused;",
+      "replace": "if (false) content[\"physicsPaused\"] = paused;",
+      "within": "FreezeOp"
+    },
+    {
+      "name": "get_state omits the hint",
+      "file": "bepinex/StateOps.cs",
+      "find": "if (paused != null) content[\"physicsPaused\"] = paused;",
+      "replace": "if (false) content[\"physicsPaused\"] = paused;",
+      "within": "GetStateOp"
+    },
+    {
+      "name": "game_mode omits the hint",
+      "file": "bepinex/UiOps.cs",
+      "find": "if (paused != null) content[\"physicsPaused\"] = paused;",
+      "replace": "if (false) content[\"physicsPaused\"] = paused;",
+      "within": "GameModeOp"
+    },
+    {
+      "name": "a hair toggle is not a toggle",
+      "file": "bepinex/ContentOps.cs",
+      "find": "&& !item.StartsWith(\"hair:/\", StringComparison.Ordinal)) return \"hair\";",
+      "replace": "&& !item.StartsWith(\"hair:/\", StringComparison.Ordinal)) return null;",
+      "within": "BuiltInToggleKind"
+    },
+    {
+      "name": "a clothing toggle before a path is not a toggle",
+      "file": "bepinex/ContentOps.cs",
+      "find": "            if (item.StartsWith(\"clothing:\", StringComparison.OrdinalIgnoreCase)\n",
+      "replace": "            if (item.IndexOf(\":/\") < 0 && item.StartsWith(\"clothing:\", StringComparison.OrdinalIgnoreCase)\n",
+      "within": "BuiltInToggleKind"
+    },
+    {
+      "name": "a contradicting kind is accepted",
+      "file": "bepinex/ContentOps.cs",
+      "find": "if (kind != \"\" && kind != toggleKind)",
+      "replace": "if (false)",
+      "within": "WearItemOp"
+    },
+    {
+      "name": "the toggle prefix stays on",
+      "file": "bepinex/ContentOps.cs",
+      "find": "item = item.Substring(toggleKind.Length + 1);",
+      "replace": "item = item.Substring(0);",
+      "within": "WearItemOp"
+    },
+    {
+      "name": "no candidates",
+      "file": "bepinex/ContentOps.cs",
+      "find": "content[\"candidates\"] = CatalogCandidates(dcs, wantHair, item);",
+      "replace": "content[\"candidates\"] = new JSONArray();",
+      "within": "WearItemCo"
+    },
+    {
+      "name": "a floating url is not pinned",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            url = ConcretePackageRef(url);\n            // Review M8",
+      "replace": "            url = url + \"\";\n            // Review M8",
+      "within": "AddPluginOp"
+    },
+    {
+      "name": "no pin warning",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            if (IsFloatingRef(url))\n                pinWarning",
+      "replace": "            if (false)\n                pinWarning",
+      "within": "AddPluginOp"
+    },
+    {
+      "name": "pinnedFrom always set",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "bool pinned = IsFloatingRef(asked) && !IsFloatingRef(url);",
+      "replace": "bool pinned = true;",
+      "within": "AddPluginOp"
+    },
+    {
+      "name": "minted storables are not listed",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                        minted.Add(new JSONData(ctl.script.storeId));",
+      "replace": "                        minted.Add(new JSONData(\"\"));",
+      "within": "AddPluginCo"
+    },
+    {
+      "name": "the CUA advice names no package",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "names.Add(\"\\\"\" + risky[i][\"package\"].Value + \"\\\"\");",
+      "replace": "names.Add(\"x\");",
+      "within": "PreflightCuaPackages"
+    },
+    {
+      "name": "package and packages together are accepted",
+      "file": "bepinex/MountBatchOps.cs",
+      "find": "if (!string.IsNullOrEmpty(args[\"package\"].Value))",
+      "replace": "if (false)",
+      "within": "MountBatchList"
+    },
+    {
+      "name": "verifyItem is accepted on a batch",
+      "file": "bepinex/MountBatchOps.cs",
+      "find": "if (!string.IsNullOrEmpty(args[\"verifyItem\"].Value) || !string.IsNullOrEmpty(args[\"kind\"].Value))",
+      "replace": "if (false)",
+      "within": "MountBatchList"
+    },
+    {
+      "name": "a long batch is accepted",
+      "file": "bepinex/MountBatchOps.cs",
+      "find": "if (arr.Count > MaxMountBatch)",
+      "replace": "if (false)",
+      "within": "MountBatchList"
+    },
+    {
+      "name": "duplicates are kept",
+      "file": "bepinex/MountBatchOps.cs",
+      "find": "if (!list.Contains(uid)) list.Add(uid);",
+      "replace": "list.Add(uid);",
+      "within": "MountBatchList"
+    },
+    {
+      "name": "a content path is not trimmed",
+      "file": "bepinex/MountBatchOps.cs",
+      "find": "                if (sep > 0) uid = uid.Substring(0, sep);   // a content path names its package",
+      "replace": "                if (false) uid = uid.Substring(0, sep);   // a content path names its package",
+      "within": "MountBatchList"
+    },
+    {
+      "name": "a busy lane does not refuse",
+      "file": "bepinex/MountBatchOps.cs",
+      "find": "                if (MountLaneBusy(pkgs[i]))",
+      "replace": "                if (false)",
+      "within": "MountBatchOp"
+    },
+    {
+      "name": "lanes are not released",
+      "file": "bepinex/MountBatchOps.cs",
+      "find": "                for (int i = 0; i < pkgs.Count; i++) _mountsInFlight.Remove(LaneKey(pkgs[i]));\n                reply.Send(Err(\"internal\", \"the batch ended",
+      "replace": "                reply.Send(Err(\"internal\", \"the batch ended",
+      "within": "MountBatchCo"
+    },
+    {
+      "name": "user-disabled are not first",
+      "file": "bepinex/MountBatchOps.cs",
+      "find": "(userDisabled ? first : rest).Add(pkgs[i]);",
+      "replace": "rest.Add(pkgs[i]);",
+      "within": "MountOrder"
+    },
+    {
+      "name": "a user-disabled package is polled",
+      "file": "bepinex/MountBatchOps.cs",
+      "find": "if (userDisabled && !enable)",
+      "replace": "if (false)",
+      "within": "MountBatchCo"
+    },
+    {
+      "name": "a package gets the whole remainder",
+      "file": "bepinex/MountBatchOps.cs",
+      "find": "float share = Mathf.Min(remaining, Mathf.Max(MountTimeoutSec, remaining / left));",
+      "replace": "float share = remaining;",
+      "within": "MountBatchCo"
+    },
+    {
+      "name": "a timeout reads not_found",
+      "file": "bepinex/MountBatchOps.cs",
+      "find": ": (outcome.TimedOut ? \"timed_out\" : \"not_found\"));",
+      "replace": ": \"not_found\");",
+      "within": "MountBatchCo"
+    },
+    {
+      "name": "an unknown package is polled",
+      "file": "bepinex/MountBatchOps.cs",
+      "find": "var outcome = new MountOutcome { EnableUserDisabled = enable, FailFastIfUnknown = true };",
+      "replace": "var outcome = new MountOutcome { EnableUserDisabled = enable, FailFastIfUnknown = false };",
+      "within": "MountBatchCo"
+    },
+    {
+      "name": "each package rebuilds the catalogs",
+      "file": "bepinex/MountBatchOps.cs",
+      "find": "failures, outcome, false, false));",
+      "replace": "failures, outcome, false, true));",
+      "within": "MountBatchCo"
+    },
+    {
+      "name": "a dropped package counts as mounted",
+      "file": "bepinex/MountBatchOps.cs",
+      "find": "if (entries > 0) { mounted++; continue; }",
+      "replace": "{ mounted++; continue; }",
+      "within": "MountBatchCo"
+    },
+    {
+      "name": "never retryable",
+      "file": "bepinex/MountBatchOps.cs",
+      "find": "if (st == \"not_attempted\" || st == \"timed_out\") retryable = true;",
+      "replace": ";",
+      "within": "MountBatchCo"
+    },
+    {
+      "name": "a failed resync reads resynced",
+      "file": "bepinex/MountBatchOps.cs",
+      "find": "? (resyncFailures.Count == 0 ? \"resynced\" : \"partial\")",
+      "replace": "? \"resynced\"",
+      "within": "MountBatchCo"
+    },
+    {
+      "name": "all failed is ok",
+      "file": "bepinex/MountBatchOps.cs",
+      "find": "if (pkgs.Count > 0 && mounted == 0)",
+      "replace": "if (false)",
+      "within": "MountBatchCo"
+    },
+    {
+      "name": "latest is mounted as written",
+      "file": "bepinex/MountBatchOps.cs",
+      "find": "string pkg = MountPackageFor(asked + \":/x\");",
+      "replace": "string pkg = asked;",
+      "within": "MountBatchCo"
+    },
+    {
+      "name": "an exhausted deadline still mounts",
+      "file": "bepinex/MountBatchOps.cs",
+      "find": "if (remaining <= 0f)",
+      "replace": "if (false)",
+      "within": "MountBatchCo"
+    },
+    {
+      "name": "the batch never runs",
+      "file": "bepinex/ContentOps.cs",
+      "find": "if (batch != null) return MountBatchOp(batch, args, requestId);",
+      "replace": ";",
+      "within": "MountPackageOp"
+    }
+  ]
+}

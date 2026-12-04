@@ -1,0 +1,48 @@
+{
+  "kind": "tool",
+  "name": "vam_core_load_scene",
+  "probes": [
+    {
+      "arguments": {
+        "path": "Saves/scene/probe.json"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "path": "Saves/scene/probe.json"
+          },
+          "op": "file_exists"
+        },
+        {
+          "arguments": {},
+          "op": "list_atoms"
+        },
+        {
+          "arguments": {
+            "path": "Saves/scene/probe.json"
+          },
+          "op": "file_exists"
+        },
+        {
+          "arguments": {
+            "label": "auto-before-load_scene"
+          },
+          "op": "checkpoint"
+        },
+        {
+          "arguments": {},
+          "op": "list_atoms"
+        },
+        {
+          "arguments": {
+            "loadId": "load-probe",
+            "path": "Saves/scene/probe.json"
+          },
+          "op": "load_scene"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

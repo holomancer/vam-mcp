@@ -1,0 +1,57 @@
+{
+  "why": "P8-05: the camera route scopes a capture path itself (it bypasses dispatch) and refuses a path on any mode but view-set, before the view moves.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_camera_vr_gate.py"
+  ],
+  "mutations": [
+    {
+      "name": "the camera route skips the scope check",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            denial = self._scope_path(tool, arguments)\n",
+      "replace": "            denial = None\n",
+      "within": "camera"
+    },
+    {
+      "name": "the camera is not path-scoped",
+      "file": "src/vam_mcp/tools/capture.py",
+      "find": "    # `camera()` calls `_scope_path` itself -- membership here alone would guard nothing.\n    out.append(ToolRecord(None, definition, tables=frozenset({CAPTURE_PATH, PATH_SCOPED})))\n",
+      "replace": "    # `camera()` calls `_scope_path` itself -- membership here alone would guard nothing.\n    out.append(ToolRecord(None, definition, tables=frozenset({CAPTURE_PATH})))\n",
+      "within": "records"
+    },
+    {
+      "name": "a path on get or reset reaches VaM",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            if str(arguments.get(\"mode\", \"place\")) in (\"get\", \"reset\"):\n",
+      "replace": "            if False:\n",
+      "within": "camera"
+    },
+    {
+      "name": "a capture is allowed in VR",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if \"path\" in arguments and vr_active:\n",
+      "replace": "        if False:\n",
+      "within": "camera"
+    },
+    {
+      "name": "camera_vr is not path-scoped",
+      "file": "src/vam_mcp/tools/capture.py",
+      "find": "    )\n    out.append(ToolRecord(None, definition, tables=frozenset({CAPTURE_PATH, PATH_SCOPED})))\n",
+      "replace": "    )\n    out.append(ToolRecord(None, definition, tables=frozenset({CAPTURE_PATH})))\n",
+      "within": "records"
+    },
+    {
+      "name": "camera_vr may write a non-image capture",
+      "file": "src/vam_mcp/tools/capture.py",
+      "find": "    )\n    out.append(ToolRecord(None, definition, tables=frozenset({CAPTURE_PATH, PATH_SCOPED})))\n",
+      "replace": "    )\n    out.append(ToolRecord(None, definition, tables=frozenset({PATH_SCOPED})))\n",
+      "within": "records"
+    }
+  ]
+}

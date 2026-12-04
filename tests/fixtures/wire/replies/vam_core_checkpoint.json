@@ -1,0 +1,30 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "label": "probe"
+          },
+          "op": "checkpoint",
+          "reply": {
+            "content": {
+              "atoms": "2",
+              "bytes": "195",
+              "checkpoint": "Saves/vam_mcp/checkpoints/probe_20261120_123456_964.json"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.atoms",
+            "content.bytes",
+            "content.checkpoint",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

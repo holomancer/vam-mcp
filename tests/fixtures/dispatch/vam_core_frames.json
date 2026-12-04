@@ -1,0 +1,422 @@
+{
+ "cases": {
+  "bad:hitchMs": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_frames",
+      {
+       "hitchMs": "not-a-number",
+       "maxSeconds": 10.0,
+       "mode": "start"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_frames",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_frames: hitchMs: 'not-a-number' is not of type 'number'",
+     "tool": "vam_core_frames",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_frames: hitchMs: 'not-a-number' is not of type 'number'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_frames",
+      {
+       "hitchMs": 50.0,
+       "maxSeconds": 10.0,
+       "mode": 12345
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_frames",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_frames: mode: 12345 is not of type 'string'",
+     "tool": "vam_core_frames",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_frames: mode: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:segments": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_frames",
+      {
+       "hitchMs": 50.0,
+       "maxSeconds": 10.0,
+       "mode": "start",
+       "segments": "not-a-object"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_frames",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_frames: segments: 'not-a-object' is not of type 'object'",
+     "tool": "vam_core_frames",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_frames: segments: 'not-a-object' is not of type 'object'",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_frames",
+      {
+       "hitchMs": 50.0,
+       "maxSeconds": 10.0,
+       "mode": "start"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_frames",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_frames: VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_frames: VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_frames",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_frames: VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_frames",
+      {
+       "hitchMs": 50.0,
+       "maxSeconds": 10.0
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_frames",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_frames: (arguments): 'mode' is a required property",
+     "tool": "vam_core_frames",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_frames: (arguments): 'mode' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "frames",
+      "collector"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_frames",
+      {
+       "hitchMs": 50.0,
+       "maxSeconds": 10.0,
+       "mode": "start"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_frames",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "hitchMs": 50.0,
+      "maxSeconds": 10.0,
+      "mode": "start"
+     },
+     "op": "frames"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "capacity": "5500",
+      "hitchMs": "50",
+      "maxSeconds": "10",
+      "meansWhat": "collecting one sample per rendered frame (wall clock between frames, the PerfMon times, a GC flag) until stop, maxSeconds, a full buffer or a lost hub link; status while running gives the cheap figures, stop gives percentiles and the worst frames",
+      "started": "true"
+     },
+     "tool": "vam_core_frames"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "probe:status": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "frames",
+      "collector"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_frames",
+      {
+       "mode": "status"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_frames",
+     "status"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "mode": "status"
+     },
+     "op": "frames"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "noRun": "true",
+      "running": "false"
+     },
+     "tool": "vam_core_frames"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "probe:stop": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "frames",
+      "collector"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_frames",
+      {
+       "mode": "stop"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_frames",
+     "stop"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "mode": "stop"
+     },
+     "op": "frames"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "noRun": "true",
+      "running": "false"
+     },
+     "tool": "vam_core_frames"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "frames",
+      "collector"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_frames",
+      {
+       "hitchMs": 50.0,
+       "maxSeconds": 10.0,
+       "mode": "start"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_frames",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_frames: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_frames",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "hitchMs": 50.0,
+      "maxSeconds": 10.0,
+      "mode": "start"
+     },
+     "op": "frames"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_frames: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    10.0
+   ]
+  }
+ },
+ "tool": "vam_core_frames"
+}

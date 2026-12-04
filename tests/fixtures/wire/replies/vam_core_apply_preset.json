@@ -1,0 +1,42 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "kind": "appearance",
+            "path": "Probe.Pack.1:/Custom/Atom/Person/Appearance/Preset_Probe.vap"
+          },
+          "op": "apply_preset",
+          "reply": {
+            "content": {
+              "action": "LoadPresetWithPath",
+              "applied": "true",
+              "appliedMeans": "VaM accepted the preset path; it does NOT confirm the preset rendered. A preset loads over several frames -- verify with a screenshot, and LIGHT THE SCENE first: an unlit Person renders as a black silhouette that looks like a failed load but is not.",
+              "atom": "Person",
+              "carriesRootPlacement": "unknown",
+              "kind": "appearance",
+              "path": "Probe.Pack.1:/Custom/Atom/Person/Appearance/Preset_Probe.vap",
+              "storable": "AppearancePresets"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.action",
+            "content.applied",
+            "content.appliedMeans",
+            "content.atom",
+            "content.carriesRootPlacement",
+            "content.kind",
+            "content.path",
+            "content.storable",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

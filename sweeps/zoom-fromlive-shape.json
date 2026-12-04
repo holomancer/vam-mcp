@@ -1,0 +1,37 @@
+{
+  "why": "Live 2026-11-19: the zoom reply's fromLive is shaped like from ({x,y,z}), not a list of strings.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "-x",
+    "tests/test_vector_shapes.py",
+    "tests/test_live_smoke_capture.py"
+  ],
+  "mutations": [
+    {
+      "name": "fromLive stays a list of strings",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "ZOOM_VECTOR_KEYS: tuple[str, ...] = (\"from\", \"fromLive\", \"target\")",
+      "replace": "ZOOM_VECTOR_KEYS: tuple[str, ...] = (\"from\", \"target\")",
+      "within": "ZOOM_VECTOR_KEYS"
+    },
+    {
+      "name": "a refused reply keeps its lists",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "for its aim carries from/target), and one tool must not answer in two shapes.\"\"\"\n    content = resp.content\n    if not isinstance(content, dict):\n",
+      "replace": "for its aim carries from/target), and one tool must not answer in two shapes.\"\"\"\n    content = resp.content\n    if not resp.ok or not isinstance(content, dict):\n",
+      "within": "_vector_outputs"
+    },
+    {
+      "name": "the smoke accepts list vectors",
+      "file": "scripts/live_smoke.py",
+      "find": "        and shaped\n",
+      "replace": "",
+      "within": "check_zoom_shot"
+    }
+  ]
+}

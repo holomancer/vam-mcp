@@ -1,0 +1,648 @@
+{
+  "why": "G-044 live-smoke judges: check_invoke reads set_param's reply as the object it has been since G-034 (`value`, never a bare value or get_param's {result}); the trace period is measured on the SIMULATED clock st (vam_core_motion's), the run lasts until the motion's own elapsed reaches 4 simulated seconds (20 s wall cap), the wall-clock period, physicsSpeed and simSeconds are reported, every unreadable figure is None, st must never step back, a motion that stops early fails (its last status kept), the trace's simulated span must agree with the motion's last readable elapsed both ways (no more than 0.2 s short, and no longer than 0.2 s plus the wall time the harness measured outside that reading, scaled by a physicsSpeed above 1), the trace's own cap (60 s) leaves the harness's stop to end it, a trace that ended itself (stopReason not stopped, or lost) fails, and only a run the wall cap cut short of 2.25 periods of the motion's own elapsed with nothing else it could judge wrong is CANNOT GRADE (a period that was read and is wrong still fails; under 0.75 periods the peak-to-peak is held to what the sine must have shown: at least the amplitude past the crest, never over twice it), which is gradeable false: named on the console and in the evidence, not a failure of the run or its exit code (AGENTS evidence rule 8); the harness opens VaM's New scene right after the user's copy, judged by a marker the load removes and that never outlives the check, refuses a copy holding a leftover marker, names the copy (absolute) at once and puts the user's scene back even when the run is aborted or cancelled, saying whether it did (and why, when the put-back itself raised, without masking the abort); the marker's removal is judged by a listing.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_live_smoke_meta.py",
+    "tests/test_live_smoke_trace.py",
+    "tests/test_live_smoke_scene.py",
+    "tests/test_smoke_coverage.py"
+  ],
+  "mutations": [
+    {
+      "name": "the set_param reader takes a bare value",
+      "file": "scripts/live_smoke.py",
+      "find": "    if not isinstance(reply, dict) or reply.get(\"value\") is None:\n        return None\n",
+      "replace": "    if not isinstance(reply, dict):\n        return None if reply is None else str(reply)\n    if reply.get(\"value\") is None:\n        return None\n",
+      "within": "_set_value"
+    },
+    {
+      "name": "the set_param reader turns a null value into text",
+      "file": "scripts/live_smoke.py",
+      "find": "    if not isinstance(reply, dict) or reply.get(\"value\") is None:\n        return None\n",
+      "replace": "    if not isinstance(reply, dict) or \"value\" not in reply:\n        return None\n",
+      "within": "_set_value"
+    },
+    {
+      "name": "the set_param reader spells a bool as Python does",
+      "file": "scripts/live_smoke.py",
+      "find": "    if isinstance(value, bool):\n        return \"true\" if value else \"false\"\n    return str(value)\n",
+      "replace": "    return str(value)\n",
+      "within": "_set_value"
+    },
+    {
+      "name": "invoke reads its reply as get_param's (the G-044 bug)",
+      "file": "scripts/live_smoke.py",
+      "find": "        and _same(_set_value(action), target)\n",
+      "replace": "        and _same(_result(action), target)\n",
+      "within": "check_invoke"
+    },
+    {
+      "name": "the period is measured on the wall clock (the G-044 bug)",
+      "file": "scripts/live_smoke.py",
+      "find": "    out[\"periodS\"] = _period(st, sx, centre)\n",
+      "replace": "    out[\"periodS\"] = _period(t, sx, centre)\n",
+      "within": "trace_csv_summary"
+    },
+    {
+      "name": "the wall-clock period is measured on the sim clock",
+      "file": "scripts/live_smoke.py",
+      "find": "    out[\"periodWallS\"] = _period(t, sx, centre)\n",
+      "replace": "    out[\"periodWallS\"] = _period(st, sx, centre)\n",
+      "within": "trace_csv_summary"
+    },
+    {
+      "name": "the mid-line is the trough",
+      "file": "scripts/live_smoke.py",
+      "find": "    centre = (lo + hi) / 2.0\n",
+      "replace": "    centre = lo\n",
+      "within": "trace_csv_summary"
+    },
+    {
+      "name": "stAdvances reads the wall clock",
+      "file": "scripts/live_smoke.py",
+      "find": "    out[\"stAdvances\"] = _advances(st)\n",
+      "replace": "    out[\"stAdvances\"] = _advances(t)\n",
+      "within": "trace_csv_summary"
+    },
+    {
+      "name": "tRises reads the sim clock",
+      "file": "scripts/live_smoke.py",
+      "find": "    out[\"tRises\"] = _rises(t)\n",
+      "replace": "    out[\"tRises\"] = _rises(st)\n",
+      "within": "trace_csv_summary"
+    },
+    {
+      "name": "a wall clock that holds still counts as rising",
+      "file": "scripts/live_smoke.py",
+      "find": "    return all(clock[i] > clock[i - 1] for i in range(1, len(clock)))\n",
+      "replace": "    return all(clock[i] >= clock[i - 1] for i in range(1, len(clock)))\n",
+      "within": "_rises"
+    },
+    {
+      "name": "a sim clock that steps back still advances",
+      "file": "scripts/live_smoke.py",
+      "find": "    steady = all(clock[i] >= clock[i - 1] for i in range(1, len(clock)))\n",
+      "replace": "    steady = True\n",
+      "within": "_advances"
+    },
+    {
+      "name": "a sim clock that holds for a row does not advance",
+      "file": "scripts/live_smoke.py",
+      "find": "    steady = all(clock[i] >= clock[i - 1] for i in range(1, len(clock)))\n",
+      "replace": "    steady = all(clock[i] > clock[i - 1] for i in range(1, len(clock)))\n",
+      "within": "_advances"
+    },
+    {
+      "name": "a sim clock that never moves advances",
+      "file": "scripts/live_smoke.py",
+      "find": "    return steady and clock[-1] > clock[0]\n",
+      "replace": "    return steady\n",
+      "within": "_advances"
+    },
+    {
+      "name": "physicsSpeed is upside down",
+      "file": "scripts/live_smoke.py",
+      "find": "        out[\"physicsSpeed\"] = out[\"simSeconds\"] / wall\n",
+      "replace": "        out[\"physicsSpeed\"] = wall / out[\"simSeconds\"]\n",
+      "within": "trace_csv_summary"
+    },
+    {
+      "name": "a run that took no wall time divides by it",
+      "file": "scripts/live_smoke.py",
+      "find": "    if wall > 0.0:\n",
+      "replace": "    if wall >= 0.0:\n",
+      "within": "trace_csv_summary"
+    },
+    {
+      "name": "an unreadable physicsSpeed reads 0",
+      "file": "scripts/live_smoke.py",
+      "find": "        \"physicsSpeed\": None,\n",
+      "replace": "        \"physicsSpeed\": 0.0,\n",
+      "within": "trace_csv_summary"
+    },
+    {
+      "name": "an unreadable simSeconds reads 0",
+      "file": "scripts/live_smoke.py",
+      "find": "        \"simSeconds\": None,\n",
+      "replace": "        \"simSeconds\": 0.0,\n",
+      "within": "trace_csv_summary"
+    },
+    {
+      "name": "an unreadable wall-clock period reads 0",
+      "file": "scripts/live_smoke.py",
+      "find": "        \"periodWallS\": None,\n",
+      "replace": "        \"periodWallS\": 0.0,\n",
+      "within": "trace_csv_summary"
+    },
+    {
+      "name": "an unreadable stAdvances reads False",
+      "file": "scripts/live_smoke.py",
+      "find": "        \"stAdvances\": None,\n",
+      "replace": "        \"stAdvances\": False,\n",
+      "within": "trace_csv_summary"
+    },
+    {
+      "name": "a file without st falls back to t",
+      "file": "scripts/live_smoke.py",
+      "find": "        st = [float(r[\"st\"]) for r in rows]\n",
+      "replace": "        st = [float(r.get(\"st\") or r[\"t\"]) for r in rows]\n",
+      "within": "trace_csv_summary"
+    },
+    {
+      "name": "the trace check ignores a sim clock that steps back",
+      "file": "scripts/live_smoke.py",
+      "find": "        and summary.get(\"stAdvances\") is True\n",
+      "replace": "",
+      "within": "check_frames_trace"
+    },
+    {
+      "name": "the trace check ignores a wall clock that steps back",
+      "file": "scripts/live_smoke.py",
+      "find": "        and summary.get(\"tRises\") is True\n",
+      "replace": "",
+      "within": "check_frames_trace"
+    },
+    {
+      "name": "a run too short to grade is graded",
+      "file": "scripts/live_smoke.py",
+      "find": "    if motion_elapsed is None or motion_elapsed >= need:\n",
+      "replace": "    if True:\n",
+      "within": "_trace_cannot_grade"
+    },
+    {
+      "name": "the period's need is judged on the trace's span, not the motion's run",
+      "file": "scripts/live_smoke.py",
+      "find": "    if motion_elapsed is None or motion_elapsed >= need:\n",
+      "replace": "    if motion_elapsed is None or (summary.get(\"simSeconds\") or 0.0) >= need:\n",
+      "within": "_trace_cannot_grade"
+    },
+    {
+      "name": "two periods of motion are enough for the period",
+      "file": "scripts/live_smoke.py",
+      "find": "TRACE_MIN_PERIODS = 2.25\n",
+      "replace": "TRACE_MIN_PERIODS = 2.0\n",
+      "within": "TRACE_MIN_PERIODS"
+    },
+    {
+      "name": "the peak-to-peak is judged on a motion too short to show it",
+      "file": "scripts/live_smoke.py",
+      "find": "    if ran_periods >= TRACE_P2P_PERIODS:\n",
+      "replace": "    if True:\n",
+      "within": "_p2p_judged"
+    },
+    {
+      "name": "the peak-to-peak is never judged",
+      "file": "scripts/live_smoke.py",
+      "find": "        and _p2p_judged(p2p, ran)\n",
+      "replace": "",
+      "within": "check_frames_trace"
+    },
+    {
+      "name": "the trough is taken to show at half a period",
+      "file": "scripts/live_smoke.py",
+      "find": "TRACE_P2P_PERIODS = 0.75\n",
+      "replace": "TRACE_P2P_PERIODS = 0.5\n",
+      "within": "TRACE_P2P_PERIODS"
+    },
+    {
+      "name": "a short run's source may be flat",
+      "file": "scripts/live_smoke.py",
+      "find": "    floor = amp if ran_periods >= TRACE_CREST_PERIODS else 0.0\n",
+      "replace": "    floor = 0.0\n",
+      "within": "_p2p_judged"
+    },
+    {
+      "name": "a short run's source may be oversized",
+      "file": "scripts/live_smoke.py",
+      "find": "    return floor - TRACE_P2P_TOL_M < p2p < 2.0 * amp + TRACE_P2P_TOL_M\n",
+      "replace": "    return floor - TRACE_P2P_TOL_M < p2p\n",
+      "within": "_p2p_judged"
+    },
+    {
+      "name": "the crest is taken to show only at 0.7 periods",
+      "file": "scripts/live_smoke.py",
+      "find": "TRACE_CREST_PERIODS = 0.25\n",
+      "replace": "TRACE_CREST_PERIODS = 0.7\n",
+      "within": "TRACE_CREST_PERIODS"
+    },
+    {
+      "name": "a trace that ended itself passes",
+      "file": "scripts/live_smoke.py",
+      "find": "        and str(stopped.get(\"stopReason\", \"\")) == \"stopped\"\n        and \"lost\" not in trace\n",
+      "replace": "        and \"lost\" not in trace\n",
+      "within": "check_frames_trace"
+    },
+    {
+      "name": "a trace that lost an endpoint passes",
+      "file": "scripts/live_smoke.py",
+      "find": "        and \"lost\" not in trace\n",
+      "replace": "",
+      "within": "check_frames_trace"
+    },
+    {
+      "name": "a run that cannot be graded passes",
+      "file": "scripts/live_smoke.py",
+      "find": "        passed and cannot_grade is None,\n",
+      "replace": "        passed,\n",
+      "within": "check_frames_trace"
+    },
+    {
+      "name": "the run ends on the caps only, not on the motion's simulated time",
+      "file": "scripts/live_smoke.py",
+      "find": "            if elapsed is not None and elapsed >= TRACE_SIM_S:\n                end = END_REACHED\n                break\n",
+      "replace": "",
+      "within": "check_frames_trace"
+    },
+    {
+      "name": "the run waits on a motion that stopped",
+      "file": "scripts/live_smoke.py",
+      "find": "            if isinstance(motion, dict) and motion.get(\"running\") is False:\n                end = END_STOPPED\n                break\n",
+      "replace": "",
+      "within": "check_frames_trace"
+    },
+    {
+      "name": "the motion's elapsed is never read",
+      "file": "scripts/live_smoke.py",
+      "find": "            elapsed = _num(motion, \"elapsed\")\n",
+      "replace": "            elapsed = None\n",
+      "within": "check_frames_trace"
+    },
+    {
+      "name": "a status poll that errs forgets the last reading",
+      "file": "scripts/live_smoke.py",
+      "find": "            if elapsed is not None:\n                motion_elapsed = elapsed\n",
+      "replace": "            if True:\n                motion_elapsed = elapsed\n",
+      "within": "check_frames_trace"
+    },
+    {
+      "name": "the motion's last status is not kept",
+      "file": "scripts/live_smoke.py",
+      "find": "                last_motion = motion\n",
+      "replace": "                pass\n",
+      "within": "check_frames_trace"
+    },
+    {
+      "name": "a motion that stopped early still passes",
+      "file": "scripts/live_smoke.py",
+      "find": "        and end != END_STOPPED\n",
+      "replace": "",
+      "within": "check_frames_trace"
+    },
+    {
+      "name": "the trace is not checked against the motion's elapsed",
+      "file": "scripts/live_smoke.py",
+      "find": "        and span >= motion_elapsed - TRACE_SIM_AGREES_S\n",
+      "replace": "",
+      "within": "check_frames_trace"
+    },
+    {
+      "name": "a motion whose elapsed never read agrees with any trace",
+      "file": "scripts/live_smoke.py",
+      "find": "        motion_elapsed is not None\n        and span is not None\n        and span >= motion_elapsed - TRACE_SIM_AGREES_S\n",
+      "replace": "        motion_elapsed is None\n        or span is not None\n        and span >= motion_elapsed - TRACE_SIM_AGREES_S\n",
+      "within": "check_frames_trace"
+    },
+    {
+      "name": "the trace may fall a second short of the motion",
+      "file": "scripts/live_smoke.py",
+      "find": "TRACE_SIM_AGREES_S = 0.2\n",
+      "replace": "TRACE_SIM_AGREES_S = 1.5\n",
+      "within": "TRACE_SIM_AGREES_S"
+    },
+    {
+      "name": "the trace may outrun the motion's elapsed",
+      "file": "scripts/live_smoke.py",
+      "find": "        and span <= motion_elapsed + TRACE_SIM_AGREES_S + beyond\n",
+      "replace": "",
+      "within": "check_frames_trace"
+    },
+    {
+      "name": "the time outside the polls is not allowed for",
+      "file": "scripts/live_smoke.py",
+      "find": "    beyond = outside * max(1.0, speed if speed is not None else 1.0)\n",
+      "replace": "    beyond = 0.0\n",
+      "within": "check_frames_trace"
+    },
+    {
+      "name": "the outside time ignores a VaM faster than real time",
+      "file": "scripts/live_smoke.py",
+      "find": "    beyond = outside * max(1.0, speed if speed is not None else 1.0)\n",
+      "replace": "    beyond = outside\n",
+      "within": "check_frames_trace"
+    },
+    {
+      "name": "the tail is measured from the motion's start, not the kept reading",
+      "file": "scripts/live_smoke.py",
+      "find": "                t_read = now\n",
+      "replace": "                pass\n",
+      "within": "check_frames_trace"
+    },
+    {
+      "name": "the tail is measured from the last poll, not the kept reading",
+      "file": "scripts/live_smoke.py",
+      "find": "            await sleep(TRACE_POLL_S)\n            polls += 1\n",
+      "replace": "            t_read = now\n            await sleep(TRACE_POLL_S)\n            polls += 1\n",
+      "within": "check_frames_trace"
+    },
+    {
+      "name": "the motion's start round trip is not measured",
+      "file": "scripts/live_smoke.py",
+      "find": "        t_motion = t_read = clock()\n",
+      "replace": "        t_read = clock()\n",
+      "within": "check_frames_trace"
+    },
+    {
+      "name": "the wall cap counts from the motion's start",
+      "file": "scripts/live_smoke.py",
+      "find": "        t_motion = t_read = clock()\n",
+      "replace": "        t_motion = t_read = clock()\n        deadline = t_motion + TRACE_MAX_WALL_S\n",
+      "within": "check_frames_trace"
+    },
+    {
+      "name": "a cannot-grade result reads as gradeable",
+      "file": "scripts/live_smoke.py",
+      "find": "    result[\"gradeable\"] = cannot_grade is None\n",
+      "replace": "    result[\"gradeable\"] = True\n",
+      "within": "check_frames_trace"
+    },
+    {
+      "name": "the wall cap is ten times longer",
+      "file": "scripts/live_smoke.py",
+      "find": "    deadline = t_start + TRACE_MAX_WALL_S\n",
+      "replace": "    deadline = t_start + 10 * TRACE_MAX_WALL_S\n",
+      "within": "check_frames_trace"
+    },
+    {
+      "name": "the poll count does not cap the run",
+      "file": "scripts/live_smoke.py",
+      "find": "        while not m_err and polls < TRACE_MAX_POLLS:\n",
+      "replace": "        while not m_err:\n",
+      "within": "check_frames_trace"
+    },
+    {
+      "name": "the trace's own cap has no headroom",
+      "file": "scripts/live_smoke.py",
+      "find": "                \"maxSeconds\": math.ceil(TRACE_MAX_WALL_S) + TRACE_MAX_HEADROOM_S,\n",
+      "replace": "                \"maxSeconds\": math.ceil(TRACE_MAX_WALL_S),\n",
+      "within": "check_frames_trace"
+    },
+    {
+      "name": "a few seconds of headroom are enough",
+      "file": "scripts/live_smoke.py",
+      "find": "TRACE_MAX_HEADROOM_S = 40\n",
+      "replace": "TRACE_MAX_HEADROOM_S = 5\n",
+      "within": "TRACE_MAX_HEADROOM_S"
+    },
+    {
+      "name": "a capped run is not recorded as one",
+      "file": "scripts/live_smoke.py",
+      "find": "            end = END_CAP  # unless a poll below says otherwise\n",
+      "replace": "            pass\n",
+      "within": "check_frames_trace"
+    },
+    {
+      "name": "simSeconds is the wall clock's span",
+      "file": "scripts/live_smoke.py",
+      "find": "    out[\"simSeconds\"] = st[-1] - st[0]\n",
+      "replace": "    out[\"simSeconds\"] = t[-1] - t[0]\n",
+      "within": "trace_csv_summary"
+    },
+    {
+      "name": "CANNOT GRADE hides a real failure",
+      "file": "scripts/live_smoke.py",
+      "find": "        if others and period_unjudged and end == END_CAP\n",
+      "replace": "        if period_unjudged and end == END_CAP\n",
+      "within": "check_frames_trace"
+    },
+    {
+      "name": "a wrong period from a short run reads CANNOT GRADE",
+      "file": "scripts/live_smoke.py",
+      "find": "        if others and period_unjudged and end == END_CAP\n",
+      "replace": "        if others and end == END_CAP\n",
+      "within": "check_frames_trace"
+    },
+    {
+      "name": "the console line hides CANNOT GRADE",
+      "file": "scripts/live_smoke.py",
+      "find": "    if r.get(\"gradeable\", True) is False:\n",
+      "replace": "    if False:\n",
+      "within": "result_line"
+    },
+    {
+      "name": "the console line drops why it could not grade",
+      "file": "scripts/live_smoke.py",
+      "find": "        return f\"CANNOT GRADE {r['check']} -- {why}\" if why else f\"CANNOT GRADE {r['check']}\"\n",
+      "replace": "        return f\"CANNOT GRADE {r['check']}\"\n",
+      "within": "result_line"
+    },
+    {
+      "name": "a cannot-grade fails the run",
+      "file": "scripts/live_smoke.py",
+      "find": "    graded = [r for r in results if r.get(\"gradeable\", True)]\n",
+      "replace": "    graded = list(results)\n",
+      "within": "run_verdict"
+    },
+    {
+      "name": "a cannot-grade is not named in the verdict",
+      "file": "scripts/live_smoke.py",
+      "find": "        \"cannotGradeChecks\": [r[\"check\"] for r in results if not r.get(\"gradeable\", True)],\n",
+      "replace": "        \"cannotGradeChecks\": [],\n",
+      "within": "run_verdict"
+    },
+    {
+      "name": "the evidence ignores the verdict",
+      "file": "scripts/live_smoke.py",
+      "find": "        \"passed\": verdict[\"passed\"],\n",
+      "replace": "        \"passed\": all(r[\"passed\"] for r in results),\n",
+      "within": "main"
+    },
+    {
+      "name": "the console does not count what could not be graded",
+      "file": "scripts/live_smoke.py",
+      "find": "    if short:\n",
+      "replace": "    if False:\n",
+      "within": "main"
+    },
+    {
+      "name": "the user's copy takes a leftover marker",
+      "file": "scripts/live_smoke.py",
+      "find": "    leftover = sorted({SCENE_CUBE, NEW_SCENE_MARKER} & set(atoms))\n",
+      "replace": "    leftover = sorted({SCENE_CUBE} & set(atoms))\n",
+      "within": "check_user_scene_saved"
+    },
+    {
+      "name": "the New scene opens without the user's copy",
+      "file": "scripts/live_smoke.py",
+      "find": "    if not _user_scene(ctx):\n        return _no_user_scene(name)\n    before = await _atoms_listing(call, NEW_SCENE_MARKER)\n",
+      "replace": "    before = await _atoms_listing(call, NEW_SCENE_MARKER)\n",
+      "within": "check_new_scene_first"
+    },
+    {
+      "name": "the New scene ignores a marker from an earlier run",
+      "file": "scripts/live_smoke.py",
+      "find": "    if before is None or NEW_SCENE_MARKER in before:\n",
+      "replace": "    if before is None:\n",
+      "within": "check_new_scene_first"
+    },
+    {
+      "name": "the New scene does not arm the put-back",
+      "file": "scripts/live_smoke.py",
+      "find": "    ctx[\"scene_touched\"] = True  # set BEFORE the first change: the put-back must run\n    add_err, added, marked, loaded, after = True, None, None, None, None\n",
+      "replace": "    add_err, added, marked, loaded, after = True, None, None, None, None\n",
+      "within": "check_new_scene_first"
+    },
+    {
+      "name": "the New scene check loads the user's scene again",
+      "file": "scripts/live_smoke.py",
+      "find": "            call, \"vam_core_load_scene\", {\"new\": True, \"autoCheckpoint\": False}\n        )\n        _, got = await call(\"vam_core_get_state\", {})\n",
+      "replace": "            call, \"vam_core_load_scene\", {\"path\": _user_scene(ctx), \"autoCheckpoint\": False}\n        )\n        _, got = await call(\"vam_core_get_state\", {})\n",
+      "within": "check_new_scene_first"
+    },
+    {
+      "name": "the marker outlives a failed load",
+      "file": "scripts/live_smoke.py",
+      "find": "            await _remove_atom_two_call(call, NEW_SCENE_MARKER)\n",
+      "replace": "            pass\n",
+      "within": "check_new_scene_first"
+    },
+    {
+      "name": "the removal is judged by its own reply",
+      "file": "scripts/live_smoke.py",
+      "find": "            gone = await _atoms_listing(call, NEW_SCENE_MARKER)\n",
+      "replace": "            gone = {}\n",
+      "within": "check_new_scene_first"
+    },
+    {
+      "name": "an unlisted removal claims success",
+      "file": "scripts/live_smoke.py",
+      "find": "                removed = \"unknown\"\n",
+      "replace": "                removed = \"removed\"\n",
+      "within": "check_new_scene_first"
+    },
+    {
+      "name": "a marker already gone is removed anyway",
+      "file": "scripts/live_smoke.py",
+      "find": "        if left is None or NEW_SCENE_MARKER in left:\n",
+      "replace": "        if True:\n",
+      "within": "check_new_scene_first"
+    },
+    {
+      "name": "the New scene ignores the marker's add error",
+      "file": "scripts/live_smoke.py",
+      "find": "        not add_err\n        and marked is not None\n",
+      "replace": "        marked is not None\n",
+      "within": "check_new_scene_first"
+    },
+    {
+      "name": "the New scene never saw the marker listed",
+      "file": "scripts/live_smoke.py",
+      "find": "        and NEW_SCENE_MARKER in marked\n",
+      "replace": "",
+      "within": "check_new_scene_first"
+    },
+    {
+      "name": "the New scene ignores the commit's error",
+      "file": "scripts/live_smoke.py",
+      "find": "        and not err\n        and _load_finished(loaded)\n",
+      "replace": "        and _load_finished(loaded)\n",
+      "within": "check_new_scene_first"
+    },
+    {
+      "name": "the New scene ignores a load that did not finish",
+      "file": "scripts/live_smoke.py",
+      "find": "        and _load_finished(loaded)\n        and \"scene\" in state\n",
+      "replace": "        and \"scene\" in state\n",
+      "within": "check_new_scene_first"
+    },
+    {
+      "name": "the New scene takes an unreadable state",
+      "file": "scripts/live_smoke.py",
+      "find": "        and \"scene\" in state\n",
+      "replace": "",
+      "within": "check_new_scene_first"
+    },
+    {
+      "name": "the New scene ignores a load in progress",
+      "file": "scripts/live_smoke.py",
+      "find": "        and not _flag(state.get(\"loading\"))\n        and str(state.get(\"scene\") or \"\") == \"\"\n",
+      "replace": "        and str(state.get(\"scene\") or \"\") == \"\"\n",
+      "within": "check_new_scene_first"
+    },
+    {
+      "name": "the New scene takes a scene with a file name",
+      "file": "scripts/live_smoke.py",
+      "find": "        and str(state.get(\"scene\") or \"\") == \"\"\n        and after is not None\n",
+      "replace": "        and after is not None\n",
+      "within": "check_new_scene_first"
+    },
+    {
+      "name": "the New scene ignores the marker still being there",
+      "file": "scripts/live_smoke.py",
+      "find": "        and NEW_SCENE_MARKER not in after\n",
+      "replace": "",
+      "within": "check_new_scene_first"
+    },
+    {
+      "name": "the New scene is not in the setup",
+      "file": "scripts/live_smoke.py",
+      "find": "SCENE_SETUP = [check_user_scene_saved, check_new_scene_first]\n",
+      "replace": "SCENE_SETUP = [check_user_scene_saved]\n",
+      "within": "SCENE_SETUP"
+    },
+    {
+      "name": "an aborted run is not put back",
+      "file": "scripts/live_smoke.py",
+      "find": "        if put_back.__name__ not in ran and ctx.get(\"scene_touched\"):\n",
+      "replace": "        if False:\n",
+      "within": "run_checks"
+    },
+    {
+      "name": "a finished run is put back twice",
+      "file": "scripts/live_smoke.py",
+      "find": "        if put_back.__name__ not in ran and ctx.get(\"scene_touched\"):\n",
+      "replace": "        if ctx.get(\"scene_touched\"):\n",
+      "within": "run_checks"
+    },
+    {
+      "name": "a failed put-back after an abort reads PASS",
+      "file": "scripts/live_smoke.py",
+      "find": "                failure = None if back[\"passed\"] else \"\"\n",
+      "replace": "                failure = None\n",
+      "within": "run_checks"
+    },
+    {
+      "name": "a put-back that raises replaces the abort's own error",
+      "file": "scripts/live_smoke.py",
+      "find": "            except Exception as exc:  # noqa: BLE001 -- report, then let the abort propagate\n",
+      "replace": "            except ZeroDivisionError as exc:  # noqa: BLE001\n",
+      "within": "run_checks"
+    },
+    {
+      "name": "a put-back that raised does not say why",
+      "file": "scripts/live_smoke.py",
+      "find": "                failure = f\" ({exc!r})\"\n",
+      "replace": "                failure = \"\"\n",
+      "within": "run_checks"
+    },
+    {
+      "name": "the copy's path is not said until the end",
+      "file": "scripts/live_smoke.py",
+      "find": "                print(f\"the open scene is saved at {_user_copy_path(ctx)}\", file=sys.stderr)\n",
+      "replace": "                pass\n",
+      "within": "run_checks"
+    },
+    {
+      "name": "the copy's path is said relative to VaM's root",
+      "file": "scripts/live_smoke.py",
+      "find": "    return _file(ctx, _user_scene(ctx))\n",
+      "replace": "    return Path(_user_scene(ctx))\n",
+      "within": "_user_copy_path"
+    }
+  ]
+}

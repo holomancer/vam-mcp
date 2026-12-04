@@ -1,0 +1,48 @@
+{
+  "why": "P7-05 hub side: the heartbeat's runtime status reaches vam_health, untrusted values are refused, and a slow sim is said.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_client.py",
+    "tests/test_router.py"
+  ],
+  "mutations": [
+    {
+      "name": "the client drops the heartbeat's status",
+      "file": "src/vam_mcp/client.py",
+      "find": "                self._runtime, self._runtime_at = status, self._clock()",
+      "replace": "                pass",
+      "within": "_route"
+    },
+    {
+      "name": "a malformed heartbeat value is trusted",
+      "file": "src/vam_mcp/client.py",
+      "find": "    return number if math.isfinite(number) else None",
+      "replace": "    return number",
+      "within": "_finite"
+    },
+    {
+      "name": "the link hides the inner client's status",
+      "file": "src/vam_mcp/link.py",
+      "find": "        return status if isinstance(status, dict) else None",
+      "replace": "        return None",
+      "within": "runtime_status"
+    },
+    {
+      "name": "vam_health never warns about a slow sim",
+      "file": "src/vam_mcp/router.py",
+      "find": "    if isinstance(speed, float) and speed < SLOW_SIM_SPEED:",
+      "replace": "    if False:",
+      "within": "_runtime_view"
+    },
+    {
+      "name": "vam_health reports nothing when the bridge sent no status",
+      "file": "src/vam_mcp/router.py",
+      "find": "            \"available\": False,",
+      "replace": "            \"availableX\": False,",
+      "within": "_runtime_view"
+    }
+  ]
+}

@@ -1,0 +1,166 @@
+{
+  "why": "Smoke content review 2026-11-16 + bridge review: B1 -- mount_package never re-registers a package for an item its own (current, packed) file list shows it lacks, and judges only what that list can say; B2 -- wear_item's timeout says when an item is ON but has registered no material storable.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~MountPackageTests|FullyQualifiedName~WearItemTests|FullyQualifiedName~SceneRecoveryTests"
+  ],
+  "mutations": [
+    {
+      "name": "B1 gate removed: a package is rebuilt for an item it lacks",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                    if (verifying && PackageListsPath(GetPackageSafe(pkg), verifyItem) == false)\n",
+      "replace": "                    if (false)\n",
+      "within": "MountCoreCo"
+    },
+    {
+      "name": "B1 refusal waits out the timeout",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                            + \"the exact path inside the .var\" + OtherVersionsNote(pkg, verifyItem));\n                        break;\n",
+      "replace": "                            + \"the exact path inside the .var\" + OtherVersionsNote(pkg, verifyItem));\n                        yield return new WaitForEndOfFrame();\n",
+      "within": "MountCoreCo"
+    },
+    {
+      "name": "B1 refusal drops the round's own failures",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                        failures.AddRange(roundFailures);\n                        failures.Add(\"'\" + pkg + \"' does not contain '\"",
+      "replace": "                        failures.Add(\"'\" + pkg + \"' does not contain '\"",
+      "within": "MountCoreCo"
+    },
+    {
+      "name": "B1 notInPackage is not set on every reply",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                content[\"notInPackage\"].AsBool = false;\n",
+      "replace": "",
+      "within": "MountCoreCo"
+    },
+    {
+      "name": "B1 the generic 'probably not installed' line is added too",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                if (!mounted && !content[\"notInPackage\"].AsBool)\n",
+      "replace": "                if (!mounted)\n",
+      "within": "MountPackageCo"
+    },
+    {
+      "name": "B1 wear adds the generic cause list too",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                    else if (!content[\"notInPackage\"].AsBool)\n                        failures.Add(\"item '\"",
+      "replace": "                    else if (true)\n                        failures.Add(\"item '\"",
+      "within": "WearItemCo"
+    },
+    {
+      "name": "B1 load_scene recovery hides the reason",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                bool lacks = stepContent[\"notInPackage\"].AsBool;\n",
+      "replace": "                bool lacks = false;\n",
+      "within": "RecoverItemCo"
+    },
+    {
+      "name": "B1 an item for another package is judged",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                    if (named == null || !ReferenceEquals(named, vp)) return null;\n",
+      "replace": "",
+      "within": "PackageListsPath"
+    },
+    {
+      "name": "B1 a registered uid is judged as a path",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                if (slash < 0 || file.IndexOf('.') <= 0) return null;   // not a file path\n",
+      "replace": "",
+      "within": "PackageListsPath"
+    },
+    {
+      "name": "B1 an unpacked package's list is trusted",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                if (vp.IsSimulated) return null;\n",
+      "replace": "",
+      "within": "PackageListsPath"
+    },
+    {
+      "name": "B1 a .var changed since its scan is trusted",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                if (!string.IsNullOrEmpty(varPath) && System.IO.File.Exists(varPath)\n",
+      "replace": "                if (false\n",
+      "within": "PackageListsPath"
+    },
+    {
+      "name": "B1 a missing list reads as absent",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                if (vp.FileEntries == null) return null;\n",
+      "replace": "                if (vp.FileEntries == null) return false;\n",
+      "within": "PackageListsPath"
+    },
+    {
+      "name": "B1 an unreadable list reads as absent",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                return anyKnown ? (bool?)false : null;\n            }\n            catch (Exception) { return null; }\n",
+      "replace": "                return anyKnown ? (bool?)false : null;\n            }\n            catch (Exception) { return false; }\n",
+      "within": "PackageListsPath"
+    },
+    {
+      "name": "B1 a list without the path says unknown",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                return anyKnown ? (bool?)false : null;\n",
+      "replace": "                return null;\n",
+      "within": "PackageListsPath"
+    },
+    {
+      "name": "B1 entries without a path count as known",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                    if (string.IsNullOrEmpty(path)) continue;\n",
+      "replace": "                    if (string.IsNullOrEmpty(path)) { anyKnown = true; continue; }\n",
+      "within": "PackageListsPath"
+    },
+    {
+      "name": "B1 backslash entries are not normalised",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                    path = path.Replace('\\\\', '/').TrimStart('/');\n",
+      "replace": "                    path = path.TrimStart('/');\n",
+      "within": "PackageListsPath"
+    },
+    {
+      "name": "B1 the file name match is case-sensitive",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                    if (string.Equals(path, inner, StringComparison.OrdinalIgnoreCase))\n",
+      "replace": "                    if (string.Equals(path, inner, StringComparison.Ordinal))\n",
+      "within": "PackageListsPath"
+    },
+    {
+      "name": "B2 the hint ignores whether the item is on",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                bool activeWithoutMaterials = worn && !settled && !droppedAfterApply && lastActive\n                    && subs.Count == 0;\n",
+      "replace": "                bool activeWithoutMaterials = worn && !settled && !droppedAfterApply\n                    && subs.Count == 0;\n",
+      "within": "WearItemCo"
+    },
+    {
+      "name": "B2 the hint is given after a drop",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                bool activeWithoutMaterials = worn && !settled && !droppedAfterApply && lastActive\n                    && subs.Count == 0;\n",
+      "replace": "                bool activeWithoutMaterials = worn && !settled && lastActive\n                    && subs.Count == 0;\n",
+      "within": "WearItemCo"
+    },
+    {
+      "name": "B2 the hint is given on a removal",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                bool activeWithoutMaterials = worn && !settled && !droppedAfterApply && lastActive\n                    && subs.Count == 0;\n",
+      "replace": "                bool activeWithoutMaterials = !settled && !droppedAfterApply && lastActive\n                    && subs.Count == 0;\n",
+      "within": "WearItemCo"
+    },
+    {
+      "name": "B2 the hint is never given",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                bool activeWithoutMaterials = worn && !settled && !droppedAfterApply && lastActive\n                    && subs.Count == 0;\n",
+      "replace": "                bool activeWithoutMaterials = false;\n",
+      "within": "WearItemCo"
+    },
+    {
+      "name": "B2 the last on/off is never recorded",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                        lastActive = active;\n",
+      "replace": "",
+      "within": "WearItemCo"
+    }
+  ]
+}

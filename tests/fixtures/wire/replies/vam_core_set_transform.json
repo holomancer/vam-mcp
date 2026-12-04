@@ -1,0 +1,105 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "controller": "hipControl",
+            "position": {
+              "x": 0.0,
+              "y": 1.1,
+              "z": 0.0
+            },
+            "undoRecord": true
+          },
+          "op": "transform",
+          "reply": {
+            "content": {
+              "achieved": {
+                "x": "0",
+                "y": "1.1",
+                "z": "0"
+              },
+              "achievedFraction": "1",
+              "atom": "Person",
+              "before": {
+                "position": {
+                  "x": "0",
+                  "y": "1",
+                  "z": "0"
+                },
+                "rotation": {
+                  "x": "0",
+                  "y": "0",
+                  "z": "0"
+                }
+              },
+              "commandedM": "0.100000024",
+              "controller": "hipControl",
+              "deltaSpace": "world",
+              "driftFromTargetM": "0",
+              "held": "true",
+              "movedFromM": "0.100000024",
+              "physicsFrozen": "false",
+              "positionState": "On",
+              "requested": {
+                "x": "0",
+                "y": "1.1",
+                "z": "0"
+              },
+              "rotation": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "rotationState": "On",
+              "undoAtomEpoch": "1.0",
+              "undoSceneEpoch": "8b0247bc36dd.0"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.achieved",
+            "content.achieved.x",
+            "content.achieved.y",
+            "content.achieved.z",
+            "content.achievedFraction",
+            "content.atom",
+            "content.before",
+            "content.before.position",
+            "content.before.position.x",
+            "content.before.position.y",
+            "content.before.position.z",
+            "content.before.rotation",
+            "content.before.rotation.x",
+            "content.before.rotation.y",
+            "content.before.rotation.z",
+            "content.commandedM",
+            "content.controller",
+            "content.deltaSpace",
+            "content.driftFromTargetM",
+            "content.held",
+            "content.movedFromM",
+            "content.physicsFrozen",
+            "content.positionState",
+            "content.requested",
+            "content.requested.x",
+            "content.requested.y",
+            "content.requested.z",
+            "content.rotation",
+            "content.rotation.x",
+            "content.rotation.y",
+            "content.rotation.z",
+            "content.rotationState",
+            "content.undoAtomEpoch",
+            "content.undoSceneEpoch",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "why": "ui_tree's atom filter also matches a plain row built under that atom (its hostAtom), found in validation 2026-11-20: atom 'BenchmarkCtrl' returned 0 rows while the rows said hostAtom 'BenchmarkCtrl'. A storable filter, a non-atom scope, or a scope alone still needs a plugin owner.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--nologo",
+    "-v",
+    "q",
+    "--filter",
+    "FullyQualifiedName~UiPlainButtonTests|FullyQualifiedName~UiTextTests|FullyQualifiedName~UiTreeTests"
+  ],
+  "mutations": [
+    {
+      "name": "the host atom never matches",
+      "file": "bepinex/UiOps.cs",
+      "find": "            return HostAtomUid(c) == wantAtom;",
+      "replace": "            return false;",
+      "within": "InOwnerFilter"
+    },
+    {
+      "name": "a storable filter matches a plain row",
+      "file": "bepinex/UiOps.cs",
+      "find": "            if (string.IsNullOrEmpty(wantAtom) || !string.IsNullOrEmpty(wantStorable)) return false;",
+      "replace": "            if (string.IsNullOrEmpty(wantAtom)) return false;",
+      "within": "InOwnerFilter"
+    },
+    {
+      "name": "any scope matches a plain row",
+      "file": "bepinex/UiOps.cs",
+      "find": "            if (!string.IsNullOrEmpty(wantScope) && wantScope != \"atom\") return false;",
+      "replace": "",
+      "within": "InOwnerFilter"
+    }
+  ]
+}

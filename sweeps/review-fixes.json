@@ -1,0 +1,82 @@
+{
+  "why": "PR #15 code review (2026-10-09): four outputs still claimed what they had not checked -- targetStored under a freeze, a window that could never be judged reported NEVER SETTLED, a 0% SLOW SIM from a first-frame exit, and stale runtime numbers shown as current.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~SamplingTests|FullyQualifiedName~TransformWriteTests|FullyQualifiedName~RuntimeClockTests"
+  ],
+  "mutations": [
+    {
+      "name": "targetStored claimed without checking (review #1)",
+      "file": "bepinex/TransformOps.cs",
+      "find": "if (frozen) content[\"targetStored\"].AsBool = held;",
+      "replace": "if (frozen) content[\"targetStored\"].AsBool = true;",
+      "within": "TransformCo"
+    },
+    {
+      "name": "the link/Off cause is lost under a freeze",
+      "file": "bepinex/TransformOps.cs",
+      "find": "if (frozen && !held)\n",
+      "replace": "if (false)\n",
+      "within": "TransformCo"
+    },
+    {
+      "name": "an unjudgeable explicit window is accepted (review #2)",
+      "file": "bepinex/SamplingOps.cs",
+      "find": "if (windowGiven && tolerance > 0f)",
+      "replace": "if (false)",
+      "within": "SampleOp"
+    },
+    {
+      "name": "a defaulted window is clamped to the run again",
+      "file": "bepinex/SamplingOps.cs",
+      "find": "window = seconds * 0.5f;",
+      "replace": "window = seconds;",
+      "within": "SampleOp"
+    },
+    {
+      "name": "an unwatched window is reported NEVER SETTLED",
+      "file": "bepinex/SamplingOps.cs",
+      "find": "if (untilStable && !becameStable && !judged)",
+      "replace": "if (false)",
+      "within": "SampleCo"
+    },
+    {
+      "name": "the real-time cap is not named when it ended a wait",
+      "file": "bepinex/SamplingOps.cs",
+      "find": "string stopped = realCapReached",
+      "replace": "string stopped = false",
+      "within": "SampleCo"
+    },
+    {
+      "name": "a first-frame exit claims a sim speed (review #3)",
+      "file": "bepinex/SamplingOps.cs",
+      "find": "bool rated = frames >= 2;",
+      "replace": "bool rated = true;",
+      "within": "AppendRunRate"
+    },
+    {
+      "name": "a stale bridge measurement is sent as current (review #4)",
+      "file": "bepinex/RuntimeClockOps.cs",
+      "find": "if (ago > RuntimeClockStaleWindows * RuntimeClockWindowSec) return p;",
+      "replace": "",
+      "within": "RuntimeStatusPayload"
+    },
+    {
+      "name": "the publish time is never stamped",
+      "file": "bepinex/RuntimeClockOps.cs",
+      "find": "_rcPublishedAt = _rcNow();",
+      "replace": "_rcPublishedAt = 0;",
+      "within": "TickRuntimeClock"
+    },
+    {
+      "name": "a tiny swing prints as 0.0000",
+      "file": "bepinex/SamplingOps.cs",
+      "find": "still swings \" + range.ToString(\"G4\")",
+      "replace": "still swings \" + range.ToString(\"F4\")",
+      "within": "SampleCo"
+    }
+  ]
+}

@@ -1,0 +1,1118 @@
+{
+ "cases": {
+  "bad:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_plugin",
+      {
+       "atom": 12345,
+       "mode": "add",
+       "scope": "atom",
+       "url": "Probe.Pack.1:/Custom/Scripts/Probe/Second.cslist"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_plugin",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_plugin (mode 'add'): atom: 12345 is not of type 'string'",
+     "tool": "vam_core_plugin",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_plugin (mode 'add'): atom: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:atom:reload": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_plugin",
+      {
+       "atom": 12345,
+       "mode": "reload",
+       "scope": "atom",
+       "uid": "plugin#0"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_plugin",
+     "reload"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_plugin (mode 'reload'): atom: 12345 is not of type 'string'",
+     "tool": "vam_core_plugin",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_plugin (mode 'reload'): atom: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_plugin",
+      {
+       "atom": "Person",
+       "mode": 12345,
+       "scope": "atom",
+       "url": "Probe.Pack.1:/Custom/Scripts/Probe/Second.cslist"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_plugin",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_plugin: 'mode' must be one of: add, reload (got 12345)",
+     "tool": "vam_core_plugin",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_plugin: 'mode' must be one of: add, reload (got 12345)",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:timeout": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_plugin",
+      {
+       "atom": "Person",
+       "mode": "add",
+       "scope": "atom",
+       "timeout": "not-a-number",
+       "url": "Probe.Pack.1:/Custom/Scripts/Probe/Second.cslist"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_plugin",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_plugin (mode 'add'): timeout: 'not-a-number' is not of type 'number'",
+     "tool": "vam_core_plugin",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_plugin (mode 'add'): timeout: 'not-a-number' is not of type 'number'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:timeout:reload": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_plugin",
+      {
+       "atom": "Person",
+       "mode": "reload",
+       "scope": "atom",
+       "timeout": "not-a-number",
+       "uid": "plugin#0"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_plugin",
+     "reload"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_plugin (mode 'reload'): timeout: 'not-a-number' is not of type 'number'",
+     "tool": "vam_core_plugin",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_plugin (mode 'reload'): timeout: 'not-a-number' is not of type 'number'",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:scope=scene": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Probe.Pack.1:/Custom/Scripts/Probe/Second.cslist",
+      "add_plugin"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_plugin",
+      {
+       "mode": "add",
+       "scope": "scene",
+       "url": "Probe.Pack.1:/Custom/Scripts/Probe/Second.cslist"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_plugin",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "scope": "scene"
+     },
+     "op": "list_plugins"
+    },
+    {
+     "arguments": {
+      "scope": "session"
+     },
+     "op": "list_plugins"
+    },
+    {
+     "arguments": {
+      "scope": "scene",
+      "url": "Probe.Pack.1:/Custom/Scripts/Probe/Second.cslist"
+     },
+     "op": "add_plugin"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "conflictCheck": "skipped: could not read any plugin list (scene: the reply held no plugin list; session: no SessionPluginManager atom in this session)",
+      "conflicts": []
+     },
+     "tool": "vam_core_plugin"
+    }
+   ],
+   "timeouts": [
+    5.0,
+    5.0,
+    30.0
+   ]
+  },
+  "enum:scope=scene:reload": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "plugin#0",
+      "reload_plugin"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_plugin",
+      {
+       "mode": "reload",
+       "scope": "scene",
+       "uid": "plugin#0"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_plugin",
+     "reload"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "scope": "scene",
+      "uid": "plugin#0"
+     },
+     "op": "reload_plugin"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_plugin"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "enum:scope=session": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Probe.Pack.1:/Custom/Scripts/Probe/Second.cslist",
+      "add_plugin"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_plugin",
+      {
+       "mode": "add",
+       "scope": "session",
+       "url": "Probe.Pack.1:/Custom/Scripts/Probe/Second.cslist"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_plugin",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "scope": "session"
+     },
+     "op": "list_plugins"
+    },
+    {
+     "arguments": {
+      "scope": "scene"
+     },
+     "op": "list_plugins"
+    },
+    {
+     "arguments": {
+      "scope": "session",
+      "url": "Probe.Pack.1:/Custom/Scripts/Probe/Second.cslist"
+     },
+     "op": "add_plugin"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "conflictCheck": "skipped: could not read any plugin list (session: the reply held no plugin list; scene: the reply held no plugin list)",
+      "conflicts": []
+     },
+     "tool": "vam_core_plugin"
+    }
+   ],
+   "timeouts": [
+    5.0,
+    5.0,
+    30.0
+   ]
+  },
+  "enum:scope=session:reload": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "plugin#0",
+      "reload_plugin"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_plugin",
+      {
+       "mode": "reload",
+       "scope": "session",
+       "uid": "plugin#0"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_plugin",
+     "reload"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "scope": "session",
+      "uid": "plugin#0"
+     },
+     "op": "reload_plugin"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_plugin"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "invalid:atom-and-scope": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_plugin",
+      {
+       "atom": "Person",
+       "mode": "add",
+       "scope": "session",
+       "url": "Probe.Pack.1:/Custom/Scripts/Probe/Second.cslist"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": null,
+     "details": null,
+     "message": "vam_core_plugin (mode 'add'): 'atom' ('Person') and scope='session' were both given. scope='session' selects the host atom itself, so naming an atom uid at the same time is ambiguous -- omit 'atom' when using scope='session'.",
+     "tool": "vam_core_plugin",
+     "type": "CoreToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "CoreToolError: vam_core_plugin (mode 'add'): 'atom' ('Person') and scope='session' were both given. scope='session' selects the host atom itself, so naming an a",
+   "results": [],
+   "timeouts": []
+  },
+  "invalid:atom-and-scope:reload": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_plugin",
+      {
+       "atom": "Person",
+       "mode": "reload",
+       "scope": "session",
+       "uid": "plugin#0"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": null,
+     "details": null,
+     "message": "vam_core_plugin (mode 'reload'): 'atom' ('Person') and scope='session' were both given. scope='session' selects the host atom itself, so naming an atom uid at the same time is ambiguous -- omit 'atom' when using scope='session'.",
+     "tool": "vam_core_plugin",
+     "type": "CoreToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "CoreToolError: vam_core_plugin (mode 'reload'): 'atom' ('Person') and scope='session' were both given. scope='session' selects the host atom itself, so naming a",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_plugin",
+      {
+       "atom": "Person",
+       "mode": "add",
+       "scope": "atom",
+       "url": "Probe.Pack.1:/Custom/Scripts/Probe/Second.cslist"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_plugin",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_plugin (mode 'add'): VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_plugin (mode 'add'): VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_plugin",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_plugin (mode 'add'): VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held:reload": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_plugin",
+      {
+       "atom": "Person",
+       "mode": "reload",
+       "scope": "atom",
+       "uid": "plugin#0"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_plugin",
+     "reload"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_plugin (mode 'reload'): VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_plugin (mode 'reload'): VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_plugin",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_plugin (mode 'reload'): VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_plugin",
+      {
+       "atom": "Person",
+       "scope": "atom",
+       "url": "Probe.Pack.1:/Custom/Scripts/Probe/Second.cslist"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_plugin",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_plugin: 'mode' must be one of: add, reload (got None)",
+     "tool": "vam_core_plugin",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_plugin: 'mode' must be one of: add, reload (got None)",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:scope": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_plugin",
+      {
+       "atom": "Person",
+       "mode": "add",
+       "url": "Probe.Pack.1:/Custom/Scripts/Probe/Second.cslist"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_plugin",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_plugin (mode 'add'): (arguments): 'scope' is a required property",
+     "tool": "vam_core_plugin",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_plugin (mode 'add'): (arguments): 'scope' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:scope:reload": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_plugin",
+      {
+       "atom": "Person",
+       "mode": "reload",
+       "uid": "plugin#0"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_plugin",
+     "reload"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_plugin (mode 'reload'): (arguments): 'scope' is a required property",
+     "tool": "vam_core_plugin",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_plugin (mode 'reload'): (arguments): 'scope' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:uid:reload": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_plugin",
+      {
+       "atom": "Person",
+       "mode": "reload",
+       "scope": "atom"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_plugin",
+     "reload"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_plugin (mode 'reload'): (arguments): 'uid' is a required property",
+     "tool": "vam_core_plugin",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_plugin (mode 'reload'): (arguments): 'uid' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:url": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_plugin",
+      {
+       "atom": "Person",
+       "mode": "add",
+       "scope": "atom"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_plugin",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_plugin (mode 'add'): (arguments): 'url' is a required property",
+     "tool": "vam_core_plugin",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_plugin (mode 'add'): (arguments): 'url' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Probe.Pack.1:/Custom/Scripts/Probe/Second.cslist",
+      "add_plugin"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_plugin",
+      {
+       "atom": "Person",
+       "mode": "add",
+       "scope": "atom",
+       "url": "Probe.Pack.1:/Custom/Scripts/Probe/Second.cslist"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_plugin",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "scope": "atom"
+     },
+     "op": "list_plugins"
+    },
+    {
+     "arguments": {
+      "scope": "session"
+     },
+     "op": "list_plugins"
+    },
+    {
+     "arguments": {
+      "scope": "scene"
+     },
+     "op": "list_plugins"
+    },
+    {
+     "arguments": {
+      "atom": "Person",
+      "scope": "atom",
+      "url": "Probe.Pack.1:/Custom/Scripts/Probe/Second.cslist"
+     },
+     "op": "add_plugin"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "atom": "Person",
+      "conflictCheck": "partial: could not read the session, scene plugins (session: no SessionPluginManager atom in this session; scene: no CoreControl atom (scene scope unavailable))",
+      "conflicts": [],
+      "loaded": "true",
+      "loadedMeans": "VaM created the plugin entry AND at least one script controller appeared, which is VaM's own evidence the script compiled and is running. It does NOT mean the plugin's own configuration is correct.",
+      "plugins": [
+       {
+        "scriptControllers": "1",
+        "storables": [
+         "plugin#0_Probe"
+        ],
+        "uid": "plugin#0",
+        "url": "Probe.Pack.1:/Custom/Scripts/Probe/Probe.cslist"
+       },
+       {
+        "scriptControllers": "2",
+        "storables": [
+         "plugin#1_Echo"
+        ],
+        "uid": "plugin#1",
+        "url": "Probe.Pack.1:/Custom/Scripts/Probe/Echo.cslist"
+       },
+       {
+        "scriptControllers": "1",
+        "storables": [],
+        "uid": "plugin#2",
+        "url": "Probe.Pack.1:/Custom/Scripts/Probe/Second.cslist"
+       }
+      ],
+      "scriptControllers": "1",
+      "storables": [],
+      "uid": "plugin#2",
+      "url": "Probe.Pack.1:/Custom/Scripts/Probe/Second.cslist",
+      "waitedSec": "0"
+     },
+     "tool": "vam_core_plugin"
+    }
+   ],
+   "timeouts": [
+    5.0,
+    5.0,
+    5.0,
+    30.0
+   ]
+  },
+  "probe:reload": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "plugin#0",
+      "reload_plugin"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_plugin",
+      {
+       "atom": "Person",
+       "mode": "reload",
+       "scope": "atom",
+       "uid": "plugin#0"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_plugin",
+     "reload"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "scope": "atom",
+      "uid": "plugin#0"
+     },
+     "op": "reload_plugin"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "atom": "Person",
+      "plugins": [
+       {
+        "scriptControllers": "1",
+        "storables": [],
+        "uid": "plugin#0",
+        "url": "Probe.Pack.1:/Custom/Scripts/Probe/Probe.cslist"
+       },
+       {
+        "scriptControllers": "2",
+        "storables": [
+         "plugin#1_Echo"
+        ],
+        "uid": "plugin#1",
+        "url": "Probe.Pack.1:/Custom/Scripts/Probe/Echo.cslist"
+       }
+      ],
+      "reloaded": "true",
+      "scriptControllers": "1",
+      "uid": "plugin#0",
+      "url": "Probe.Pack.1:/Custom/Scripts/Probe/Probe.cslist",
+      "waitedSec": "0"
+     },
+     "tool": "vam_core_plugin"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Probe.Pack.1:/Custom/Scripts/Probe/Second.cslist",
+      "add_plugin"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_plugin",
+      {
+       "atom": "Person",
+       "mode": "add",
+       "scope": "atom",
+       "url": "Probe.Pack.1:/Custom/Scripts/Probe/Second.cslist"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_plugin",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_plugin (mode 'add'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_plugin",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "scope": "atom"
+     },
+     "op": "list_plugins"
+    },
+    {
+     "arguments": {
+      "scope": "session"
+     },
+     "op": "list_plugins"
+    },
+    {
+     "arguments": {
+      "scope": "scene"
+     },
+     "op": "list_plugins"
+    },
+    {
+     "arguments": {
+      "atom": "Person",
+      "scope": "atom",
+      "url": "Probe.Pack.1:/Custom/Scripts/Probe/Second.cslist"
+     },
+     "op": "add_plugin"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_plugin (mode 'add'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    5.0,
+    5.0,
+    5.0,
+    30.0
+   ]
+  },
+  "refused:reload": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "plugin#0",
+      "reload_plugin"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_plugin",
+      {
+       "atom": "Person",
+       "mode": "reload",
+       "scope": "atom",
+       "uid": "plugin#0"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_plugin",
+     "reload"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_plugin (mode 'reload'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_plugin",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "scope": "atom",
+      "uid": "plugin#0"
+     },
+     "op": "reload_plugin"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_plugin (mode 'reload'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    30.0
+   ]
+  }
+ },
+ "tool": "vam_core_plugin"
+}

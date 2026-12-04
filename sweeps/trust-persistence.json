@@ -1,0 +1,131 @@
+{
+  "why": "P3-4: trust persistence and the human channel. A corrupt or unknown trust file must fail loud (never start empty); saves are atomic under an exclusive lock; the CLI is the only grant route and honours the flag acknowledgement; the hub's merge with the file keeps its revocations and flags and never overwrites a broken file.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_trust_persistence.py",
+    "tests/test_trust_live.py",
+    "tests/test_cli_trust.py",
+    "tests/test_app.py",
+    "tests/test_runtime_events.py"
+  ],
+  "mutations": [
+    {
+      "name": "invalid JSON starts an empty store instead of failing loud",
+      "file": "src/vam_mcp/trust_persistence.py",
+      "find": "    except ValueError as exc:\n        raise TrustPersistenceError(f\"trust file {target} is not valid JSON: {exc}\") from exc",
+      "replace": "    except ValueError:\n        return TrustStore()",
+      "within": "load_trust"
+    },
+    {
+      "name": "an unknown file version is interpreted under today's rules",
+      "file": "src/vam_mcp/trust_persistence.py",
+      "find": "    if version != TRUST_FILE_VERSION:",
+      "replace": "    if False:",
+      "within": "load_trust"
+    },
+    {
+      "name": "a non-object JSON file is not refused as a trust error",
+      "file": "src/vam_mcp/trust_persistence.py",
+      "find": "    if not isinstance(data, dict):",
+      "replace": "    if False:",
+      "within": "load_trust"
+    },
+    {
+      "name": "a malformed entry starts an empty store instead of failing loud",
+      "file": "src/vam_mcp/trust_persistence.py",
+      "find": "    except TrustError as exc:\n        raise TrustPersistenceError(f\"trust file {target} is malformed: {exc}\") from exc",
+      "replace": "    except TrustError:\n        return TrustStore()",
+      "within": "load_trust"
+    },
+    {
+      "name": "save writes the trust file in place (not atomic)",
+      "file": "src/vam_mcp/trust_persistence.py",
+      "find": "    tmp = target.with_name(f\"{target.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp\")",
+      "replace": "    tmp = target",
+      "within": "save_trust"
+    },
+    {
+      "name": "every writer shares one temp file name",
+      "file": "src/vam_mcp/trust_persistence.py",
+      "find": "    tmp = target.with_name(f\"{target.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp\")",
+      "replace": "    tmp = target.with_name(target.name + \".tmp\")",
+      "within": "save_trust"
+    },
+    {
+      "name": "the lock is not exclusive",
+      "file": "src/vam_mcp/trust_persistence.py",
+      "find": "os.O_CREAT | os.O_EXCL | os.O_WRONLY",
+      "replace": "os.O_CREAT | os.O_WRONLY",
+      "within": "trust_file_lock"
+    },
+    {
+      "name": "a live lock is broken as if stale",
+      "file": "src/vam_mcp/trust_persistence.py",
+      "find": "            if age > TRUST_LOCK_STALE_SEC:",
+      "replace": "            if True:",
+      "within": "trust_file_lock"
+    },
+    {
+      "name": "the CLI starts empty over a corrupt trust file",
+      "file": "src/vam_mcp/cli.py",
+      "find": "        raise SystemExit(f\"refusing to continue: {exc}\") from exc",
+      "replace": "        return TrustStore()",
+      "within": "_load"
+    },
+    {
+      "name": "the CLI always acknowledges the injection flag",
+      "file": "src/vam_mcp/cli.py",
+      "find": "acknowledge_quarantined=args.acknowledge_flagged",
+      "replace": "acknowledge_quarantined=True",
+      "within": "run_cli"
+    },
+    {
+      "name": "trust list hides the flag of an opted-in plugin",
+      "file": "src/vam_mcp/cli.py",
+      "find": "        for provider, tools in sorted(flagged.items()):",
+      "replace": "        for provider, tools in sorted((p, t) for p, t in flagged.items() if p not in opted):",
+      "within": "run_cli"
+    },
+    {
+      "name": "the CLI opt-out does not revoke",
+      "file": "src/vam_mcp/cli.py",
+      "find": "                store.opt_out(args.provider)\n",
+      "replace": "                pass\n",
+      "within": "run_cli"
+    },
+    {
+      "name": "the hub merge ignores its own revocations (a stall's purge is undone by the file)",
+      "file": "src/vam_mcp/app.py",
+      "find": "        opted = {s: h for s, h in disk[\"optedIn\"].items() if s not in revoked}",
+      "replace": "        opted = dict(disk[\"optedIn\"])",
+      "within": "_merge_with_file"
+    },
+    {
+      "name": "the hub merge drops the hub's injection flags",
+      "file": "src/vam_mcp/app.py",
+      "find": "            \"quarantined\": {**disk[\"quarantined\"], **before[\"quarantined\"]},",
+      "replace": "            \"quarantined\": dict(disk[\"quarantined\"]),",
+      "within": "_merge_with_file"
+    },
+    {
+      "name": "the hub overwrites a corrupt trust file with its own state",
+      "file": "src/vam_mcp/app.py",
+      "find": "            logger.warning(\"trust file unreadable, keeping current grants: %s\", exc)\n            return False",
+      "replace": "            on_disk = TrustStore()",
+      "within": "_merge_with_file"
+    },
+    {
+      "name": "the hub's journal is taken before the save lands (a failed save loses the revocation)",
+      "file": "src/vam_mcp/app.py",
+      "find": "        granted, revoked = self.trust.peek_changes()",
+      "replace": "        granted, revoked = self.trust.take_changes()",
+      "within": "_merge_with_file"
+    }
+  ]
+}

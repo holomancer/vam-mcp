@@ -1,0 +1,23 @@
+{
+  "kind": "tool",
+  "name": "vam_core_set_atom_state",
+  "probes": [
+    {
+      "arguments": {
+        "atom": "Button",
+        "on": false
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Button",
+            "on": false
+          },
+          "op": "set_atom_state"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

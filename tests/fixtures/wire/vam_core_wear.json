@@ -1,0 +1,44 @@
+{
+  "kind": "tool",
+  "name": "vam_core_wear",
+  "probes": [
+    {
+      "arguments": {
+        "atom": "Person",
+        "item": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam",
+        "kind": "clothing",
+        "mode": "item"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "item": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam",
+            "kind": "clothing"
+          },
+          "op": "wear_item"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {
+        "atom": "Person",
+        "kind": "both",
+        "mode": "remove_all"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "kind": "both"
+          },
+          "op": "remove_all_worn"
+        }
+      ],
+      "label": "remove_all",
+      "outcome": "ok"
+    }
+  ]
+}

@@ -1,0 +1,1290 @@
+{
+ "cases": {
+  "bad:category": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_hub_resources",
+      {
+       "category": 12345,
+       "mode": "detail",
+       "resource": "94"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_hub_resources",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_hub_resources: category: 12345 is not of type 'string'",
+     "tool": "vam_hub_resources",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_hub_resources: category: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:everywhere": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_hub_resources",
+      {
+       "everywhere": "not-a-boolean",
+       "mode": "detail",
+       "resource": "94"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_hub_resources",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_hub_resources: everywhere: 'not-a-boolean' is not of type 'boolean'",
+     "tool": "vam_hub_resources",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_hub_resources: everywhere: 'not-a-boolean' is not of type 'boolean'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:limit": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_hub_resources",
+      {
+       "limit": "not-a-integer",
+       "mode": "detail",
+       "resource": "94"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_hub_resources",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_hub_resources: limit: 'not-a-integer' is not of type 'integer'",
+     "tool": "vam_hub_resources",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_hub_resources: limit: 'not-a-integer' is not of type 'integer'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_hub_resources",
+      {
+       "mode": 12345,
+       "resource": "94"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_hub_resources",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_hub_resources: mode: 12345 is not of type 'string'",
+     "tool": "vam_hub_resources",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_hub_resources: mode: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:category=early_access": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_hub_resources",
+      {
+       "category": "early_access",
+       "mode": "detail",
+       "resource": "94"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_hub_resources",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_hub_resources: this hub was started without a Hub reader",
+     "tool": "vam_hub_resources",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:category=free": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_hub_resources",
+      {
+       "category": "free",
+       "mode": "detail",
+       "resource": "94"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_hub_resources",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_hub_resources: this hub was started without a Hub reader",
+     "tool": "vam_hub_resources",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:category=paid": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_hub_resources",
+      {
+       "category": "paid",
+       "mode": "detail",
+       "resource": "94"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_hub_resources",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_hub_resources: this hub was started without a Hub reader",
+     "tool": "vam_hub_resources",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:kind=animation": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_hub_resources",
+      {
+       "kind": "animation",
+       "mode": "detail",
+       "resource": "94"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_hub_resources",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_hub_resources: this hub was started without a Hub reader",
+     "tool": "vam_hub_resources",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:kind=asset": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_hub_resources",
+      {
+       "kind": "asset",
+       "mode": "detail",
+       "resource": "94"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_hub_resources",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_hub_resources: this hub was started without a Hub reader",
+     "tool": "vam_hub_resources",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:kind=audio": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_hub_resources",
+      {
+       "kind": "audio",
+       "mode": "detail",
+       "resource": "94"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_hub_resources",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_hub_resources: this hub was started without a Hub reader",
+     "tool": "vam_hub_resources",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:kind=clothing": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_hub_resources",
+      {
+       "kind": "clothing",
+       "mode": "detail",
+       "resource": "94"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_hub_resources",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_hub_resources: this hub was started without a Hub reader",
+     "tool": "vam_hub_resources",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:kind=comic": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_hub_resources",
+      {
+       "kind": "comic",
+       "mode": "detail",
+       "resource": "94"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_hub_resources",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_hub_resources: this hub was started without a Hub reader",
+     "tool": "vam_hub_resources",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:kind=demo": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_hub_resources",
+      {
+       "kind": "demo",
+       "mode": "detail",
+       "resource": "94"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_hub_resources",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_hub_resources: this hub was started without a Hub reader",
+     "tool": "vam_hub_resources",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:kind=environment": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_hub_resources",
+      {
+       "kind": "environment",
+       "mode": "detail",
+       "resource": "94"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_hub_resources",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_hub_resources: this hub was started without a Hub reader",
+     "tool": "vam_hub_resources",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:kind=guide": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_hub_resources",
+      {
+       "kind": "guide",
+       "mode": "detail",
+       "resource": "94"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_hub_resources",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_hub_resources: this hub was started without a Hub reader",
+     "tool": "vam_hub_resources",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:kind=hair": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_hub_resources",
+      {
+       "kind": "hair",
+       "mode": "detail",
+       "resource": "94"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_hub_resources",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_hub_resources: this hub was started without a Hub reader",
+     "tool": "vam_hub_resources",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:kind=lighting": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_hub_resources",
+      {
+       "kind": "lighting",
+       "mode": "detail",
+       "resource": "94"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_hub_resources",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_hub_resources: this hub was started without a Hub reader",
+     "tool": "vam_hub_resources",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:kind=look": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_hub_resources",
+      {
+       "kind": "look",
+       "mode": "detail",
+       "resource": "94"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_hub_resources",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_hub_resources: this hub was started without a Hub reader",
+     "tool": "vam_hub_resources",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:kind=morph": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_hub_resources",
+      {
+       "kind": "morph",
+       "mode": "detail",
+       "resource": "94"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_hub_resources",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_hub_resources: this hub was started without a Hub reader",
+     "tool": "vam_hub_resources",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:kind=other": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_hub_resources",
+      {
+       "kind": "other",
+       "mode": "detail",
+       "resource": "94"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_hub_resources",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_hub_resources: this hub was started without a Hub reader",
+     "tool": "vam_hub_resources",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:kind=plugin": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_hub_resources",
+      {
+       "kind": "plugin",
+       "mode": "detail",
+       "resource": "94"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_hub_resources",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_hub_resources: this hub was started without a Hub reader",
+     "tool": "vam_hub_resources",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:kind=pose": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_hub_resources",
+      {
+       "kind": "pose",
+       "mode": "detail",
+       "resource": "94"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_hub_resources",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_hub_resources: this hub was started without a Hub reader",
+     "tool": "vam_hub_resources",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:kind=scene": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_hub_resources",
+      {
+       "kind": "scene",
+       "mode": "detail",
+       "resource": "94"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_hub_resources",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_hub_resources: this hub was started without a Hub reader",
+     "tool": "vam_hub_resources",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:kind=texture": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_hub_resources",
+      {
+       "kind": "texture",
+       "mode": "detail",
+       "resource": "94"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_hub_resources",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_hub_resources: this hub was started without a Hub reader",
+     "tool": "vam_hub_resources",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:kind=toolkit": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_hub_resources",
+      {
+       "kind": "toolkit",
+       "mode": "detail",
+       "resource": "94"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_hub_resources",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_hub_resources: this hub was started without a Hub reader",
+     "tool": "vam_hub_resources",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:kind=voxta": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_hub_resources",
+      {
+       "kind": "voxta",
+       "mode": "detail",
+       "resource": "94"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_hub_resources",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_hub_resources: this hub was started without a Hub reader",
+     "tool": "vam_hub_resources",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:mode=overview": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_hub_resources",
+      {
+       "mode": "overview",
+       "resource": "94"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_hub_resources",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_hub_resources: this hub was started without a Hub reader",
+     "tool": "vam_hub_resources",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:mode=reviews": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_hub_resources",
+      {
+       "mode": "reviews",
+       "resource": "94"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_hub_resources",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_hub_resources: this hub was started without a Hub reader",
+     "tool": "vam_hub_resources",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:mode=search": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_hub_resources",
+      {
+       "mode": "search",
+       "resource": "94"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_hub_resources",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_hub_resources: this hub was started without a Hub reader",
+     "tool": "vam_hub_resources",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:mode=updates": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_hub_resources",
+      {
+       "mode": "updates",
+       "resource": "94"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_hub_resources",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_hub_resources: this hub was started without a Hub reader",
+     "tool": "vam_hub_resources",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:sort=downloads": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_hub_resources",
+      {
+       "mode": "detail",
+       "resource": "94",
+       "sort": "downloads"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_hub_resources",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_hub_resources: this hub was started without a Hub reader",
+     "tool": "vam_hub_resources",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:sort=rating": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_hub_resources",
+      {
+       "mode": "detail",
+       "resource": "94",
+       "sort": "rating"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_hub_resources",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_hub_resources: this hub was started without a Hub reader",
+     "tool": "vam_hub_resources",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:sort=updated": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_hub_resources",
+      {
+       "mode": "detail",
+       "resource": "94",
+       "sort": "updated"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_hub_resources",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_hub_resources: this hub was started without a Hub reader",
+     "tool": "vam_hub_resources",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_hub_resources",
+      {
+       "mode": "detail",
+       "resource": "94"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_hub_resources",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_hub_resources: this hub was started without a Hub reader",
+     "tool": "vam_hub_resources",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_hub_resources",
+      {
+       "resource": "94"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_hub_resources",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_hub_resources: (arguments): 'mode' is a required property",
+     "tool": "vam_hub_resources",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_hub_resources: (arguments): 'mode' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_hub_resources",
+      {
+       "mode": "detail",
+       "resource": "94"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_hub_resources",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_hub_resources: this hub was started without a Hub reader",
+     "tool": "vam_hub_resources",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
+   "results": [],
+   "timeouts": []
+  },
+  "refused": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_hub_resources",
+      {
+       "mode": "detail",
+       "resource": "94"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_hub_resources",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": null,
+     "message": "vam_hub_resources: this hub was started without a Hub reader",
+     "tool": "vam_hub_resources",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
+   "results": [],
+   "timeouts": []
+  }
+ },
+ "tool": "vam_hub_resources"
+}

@@ -1,0 +1,134 @@
+{
+  "why": "G-015: VaM's own plain Buttons are listed and pressable through the SAME guard chain as plugin widgets, are not listed twice when they belong to a UIDynamic, and a click reports what appeared/disappeared on screen (a UI change IS an observed change).",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--nologo",
+    "-v",
+    "q",
+    "--filter",
+    "FullyQualifiedName~UiPlainButtonTests|FullyQualifiedName~UiActTests|FullyQualifiedName~UiTreeTests|FullyQualifiedName~UiTabTests"
+  ],
+  "mutations": [
+    {
+      "name": "the tab re-assert ignores what the selector shows",
+      "file": "bepinex/UiOps.cs",
+      "find": "                if (sel.activeTabName != tab)\n                {",
+      "replace": "                if (false)\n                {",
+      "within": "UiReassertTabCo"
+    },
+    {
+      "name": "the tab re-assert never stops early once the tab holds",
+      "file": "bepinex/UiOps.cs",
+      "find": "                else if (Time.realtimeSinceStartup - heldSince >= UiReassertHoldSec)",
+      "replace": "                else if (false)",
+      "within": "UiReassertTabCo"
+    },
+    {
+      "name": "a hidden main HUD is left hidden",
+      "file": "bepinex/UiOps.cs",
+      "find": "                sc.ShowMainHUDMonitor();\n                hudShown = true;",
+      "replace": "                hudShown = true;",
+      "within": "EnsureHudVisible"
+    },
+    {
+      "name": "a hidden monitor UI is left hidden",
+      "file": "bepinex/UiOps.cs",
+      "find": "                sc.ShowMonitorUI();\n                monitorUiShown = true;",
+      "replace": "                monitorUiShown = true;",
+      "within": "EnsureHudVisible"
+    },
+    {
+      "name": "Quit no longer needs confirm",
+      "file": "bepinex/UiOps.cs",
+      "find": "            \"quit\", \"exit\", \"new scene\", \"new empty\", \"load\",",
+      "replace": "            \"exit\", \"new scene\", \"new empty\", \"load\",",
+      "within": "UiDiffEntry"
+    },
+    {
+      "name": "Load no longer needs confirm",
+      "file": "bepinex/UiOps.cs",
+      "find": "            \"quit\", \"exit\", \"new scene\", \"new empty\", \"load\",",
+      "replace": "            \"quit\", \"exit\", \"new scene\", \"new empty\",",
+      "within": "UiDiffEntry"
+    },
+    {
+      "name": "a row's context is not reported",
+      "file": "bepinex/UiOps.cs",
+      "find": "            string context = UiContextOf(d);\n            if (context != null) n[\"context\"] = context;",
+      "replace": "",
+      "within": "UiRow"
+    },
+    {
+      "name": "a mismatched context is pressed anyway",
+      "file": "bepinex/UiOps.cs",
+      "find": "                if (nowContext != wantContext)\n                    return Err(\"stale_ref\",",
+      "replace": "                if (false)\n                    return Err(\"stale_ref\",",
+      "within": "UiClick"
+    },
+    {
+      "name": "plain Buttons are never scanned",
+      "file": "bepinex/UiOps.cs",
+      "find": "            foreach (var b in Resources.FindObjectsOfTypeAll<UnityEngine.UI.Button>())",
+      "replace": "            foreach (var b in new UnityEngine.UI.Button[0])",
+      "within": "ActiveUiWidgets"
+    },
+    {
+      "name": "a UIDynamic's own Button is listed twice",
+      "file": "bepinex/UiOps.cs",
+      "find": "                if (b == null || b.GetComponentInParent<UIDynamic>() != null) continue;",
+      "replace": "                if (b == null) continue;",
+      "within": "ActiveUiWidgets"
+    },
+    {
+      "name": "inactive plain Buttons are listed",
+      "file": "bepinex/UiOps.cs",
+      "find": "                if (!b.gameObject.activeInHierarchy) { inactiveSkipped++; continue; }",
+      "replace": "",
+      "within": "ActiveUiWidgets"
+    },
+    {
+      "name": "a plain Button's caption is not read",
+      "file": "bepinex/UiOps.cs",
+      "find": "            if (plain != null) return PlainButtonLabel(plain);",
+      "replace": "            if (plain != null) return \"Button\";",
+      "within": "UiLabelOf"
+    },
+    {
+      "name": "a non-interactable plain Button counts as interactable",
+      "file": "bepinex/UiOps.cs",
+      "find": "            if (plain != null) return plain.interactable;",
+      "replace": "            if (plain != null) return true;",
+      "within": "UiInteractable"
+    },
+    {
+      "name": "click cannot press a plain Button",
+      "file": "bepinex/UiOps.cs",
+      "find": "                                                                : widget as UnityEngine.UI.Button;",
+      "replace": "                                                                : null;",
+      "within": "UiClick"
+    },
+    {
+      "name": "the click reports no UI change",
+      "file": "bepinex/UiOps.cs",
+      "find": "            Dictionary<int, Component> uiAfter = SnapshotUi();",
+      "replace": "            Dictionary<int, Component> uiAfter = uiBefore;",
+      "within": "UiClick"
+    },
+    {
+      "name": "a UI change is left out of observedChange",
+      "file": "bepinex/UiOps.cs",
+      "find": "            if (appeared > 0 || disappeared > 0)\n                parts.Add(",
+      "replace": "            if (false)\n                parts.Add(",
+      "within": "UiClick"
+    },
+    {
+      "name": "an unowned click with no UI change reads as a plain 'none'",
+      "file": "bepinex/UiOps.cs",
+      "find": "                : \"none on screen; no owning plugin, so no params to compare\";",
+      "replace": "                : \"none\";",
+      "within": "UiClick"
+    }
+  ]
+}

@@ -1,0 +1,983 @@
+{
+ "cases": {
+  "bad:burst": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_capture",
+      {
+       "burst": "not-a-integer",
+       "mode": "view",
+       "path": "Saves/probe-shot.jpg"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_capture",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_capture (mode 'view'): burst: 'not-a-integer' is not of type 'integer'",
+     "tool": "vam_core_capture",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_capture (mode 'view'): burst: 'not-a-integer' is not of type 'integer'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:fov:zoom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_capture",
+      {
+       "fov": "not-a-number",
+       "mode": "zoom",
+       "path": "Saves/probe.png",
+       "target": {
+        "atom": "Person",
+        "bodyPart": "head"
+       }
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_capture",
+     "zoom"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_capture (mode 'zoom'): fov: 'not-a-number' is not of type 'number'",
+     "tool": "vam_core_capture",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_capture (mode 'zoom'): fov: 'not-a-number' is not of type 'number'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:includeUi": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_capture",
+      {
+       "includeUi": "not-a-boolean",
+       "mode": "view",
+       "path": "Saves/probe-shot.jpg"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_capture",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_capture (mode 'view'): includeUi: 'not-a-boolean' is not of type 'boolean'",
+     "tool": "vam_core_capture",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_capture (mode 'view'): includeUi: 'not-a-boolean' is not of type 'boolean'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_capture",
+      {
+       "mode": 12345,
+       "path": "Saves/probe-shot.jpg"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_capture",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_capture: 'mode' must be one of: view, zoom (got 12345)",
+     "tool": "vam_core_capture",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_capture: 'mode' must be one of: view, zoom (got 12345)",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:path": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_capture",
+      {
+       "mode": "view",
+       "path": 12345
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_capture",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_capture (mode 'view'): path: 12345 is not of type 'string'",
+     "tool": "vam_core_capture",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_capture (mode 'view'): path: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:path:zoom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_capture",
+      {
+       "mode": "zoom",
+       "path": 12345,
+       "target": {
+        "atom": "Person",
+        "bodyPart": "head"
+       }
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_capture",
+     "zoom"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_capture (mode 'zoom'): path: 12345 is not of type 'string'",
+     "tool": "vam_core_capture",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_capture (mode 'zoom'): path: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:quality:zoom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_capture",
+      {
+       "mode": "zoom",
+       "path": "Saves/probe.png",
+       "quality": "not-a-integer",
+       "target": {
+        "atom": "Person",
+        "bodyPart": "head"
+       }
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_capture",
+     "zoom"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_capture (mode 'zoom'): quality: 'not-a-integer' is not of type 'integer'",
+     "tool": "vam_core_capture",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_capture (mode 'zoom'): quality: 'not-a-integer' is not of type 'integer'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:scale": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_capture",
+      {
+       "mode": "view",
+       "path": "Saves/probe-shot.jpg",
+       "scale": "not-a-number"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_capture",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_capture (mode 'view'): scale: 'not-a-number' is not of type 'number'",
+     "tool": "vam_core_capture",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_capture (mode 'view'): scale: 'not-a-number' is not of type 'number'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:target:zoom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_capture",
+      {
+       "mode": "zoom",
+       "path": "Saves/probe.png",
+       "target": "not-a-object"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_capture",
+     "zoom"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_capture (mode 'zoom'): target: 'not-a-object' is not of type 'object'",
+     "tool": "vam_core_capture",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_capture (mode 'zoom'): target: 'not-a-object' is not of type 'object'",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_capture",
+      {
+       "mode": "view",
+       "path": "Saves/probe-shot.jpg"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_capture",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "path": "Saves/probe-shot.jpg"
+     },
+     "op": "screenshot"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "absolutePath": "<ROOT>/Saves/probe-shot.jpg",
+      "blankFrame": "false",
+      "bytes": "256",
+      "format": "jpg",
+      "h": "360",
+      "monitorRigOffsetNormalized": "0",
+      "path": "Saves/probe-shot.jpg",
+      "preview": "true",
+      "quality": "55",
+      "scale": "0.5",
+      "uiHidden": "false",
+      "w": "640"
+     },
+     "tool": "vam_core_capture"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "lease_held:zoom": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_capture",
+      {
+       "mode": "zoom",
+       "path": "Saves/probe.png",
+       "target": {
+        "atom": "Person",
+        "bodyPart": "head"
+       }
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_capture",
+     "zoom"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "path": "Saves/probe.png",
+      "target": {
+       "atom": "Person",
+       "bodyPart": "head"
+      }
+     },
+     "op": "offscreen_capture"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "absolutePath": "<ROOT>/Saves/probe.png",
+      "aimErrorDeg": "0",
+      "camera": "hiResScreenshotCamera",
+      "centerLuminance": "0.3760941",
+      "format": "png",
+      "fov": "15",
+      "frameLuminance": "0.4082714",
+      "from": {
+       "x": 0.0,
+       "y": 1.4,
+       "z": 2.5
+      },
+      "fromLive": {
+       "x": 0.0,
+       "y": 1.4,
+       "z": 2.5
+      },
+      "h": "768",
+      "hudOffsetMeters": "0",
+      "monitorRigOffsetNormalized": "0",
+      "path": "Saves/probe.png",
+      "target": {
+       "x": 0.0,
+       "y": 1.6,
+       "z": 0.0
+      },
+      "w": "768"
+     },
+     "tool": "vam_core_capture"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "missing:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_capture",
+      {
+       "path": "Saves/probe-shot.jpg"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_capture",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_capture: 'mode' must be one of: view, zoom (got None)",
+     "tool": "vam_core_capture",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_capture: 'mode' must be one of: view, zoom (got None)",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:path:zoom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_capture",
+      {
+       "mode": "zoom",
+       "target": {
+        "atom": "Person",
+        "bodyPart": "head"
+       }
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_capture",
+     "zoom"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_capture (mode 'zoom'): (arguments): 'path' is a required property",
+     "tool": "vam_core_capture",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_capture (mode 'zoom'): (arguments): 'path' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:target:zoom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_capture",
+      {
+       "mode": "zoom",
+       "path": "Saves/probe.png"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_capture",
+     "zoom"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_capture (mode 'zoom'): (arguments): 'target' is a required property",
+     "tool": "vam_core_capture",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_capture (mode 'zoom'): (arguments): 'target' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "path:not-an-image": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_capture",
+      {
+       "mode": "view",
+       "path": "Saves/scene/probe.json"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "permission_denied",
+     "details": null,
+     "message": "vam_core_capture (mode 'view'): a capture path must name an image file (.png, .jpg or .jpeg), not 'Saves/scene/probe.json' -- it is written over whatever is there",
+     "tool": "vam_core_capture",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_capture (mode 'view'): a capture path must name an image file (.png, .jpg or .jpeg), not 'Saves/scene/probe.json' -- it is written over w",
+   "results": [],
+   "timeouts": []
+  },
+  "path:not-an-image:zoom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_capture",
+      {
+       "mode": "zoom",
+       "path": "Saves/scene/probe.json",
+       "target": {
+        "atom": "Person",
+        "bodyPart": "head"
+       }
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "permission_denied",
+     "details": null,
+     "message": "vam_core_capture (mode 'zoom'): a capture path must name an image file (.png, .jpg or .jpeg), not 'Saves/scene/probe.json' -- it is written over whatever is there",
+     "tool": "vam_core_capture",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_capture (mode 'zoom'): a capture path must name an image file (.png, .jpg or .jpeg), not 'Saves/scene/probe.json' -- it is written over w",
+   "results": [],
+   "timeouts": []
+  },
+  "path:outside-saves": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_capture",
+      {
+       "mode": "view",
+       "path": "../outside.png"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "permission_denied",
+     "details": null,
+     "message": "vam_core_capture (mode 'view'): parent traversal not allowed: '../outside.png'",
+     "tool": "vam_core_capture",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_capture (mode 'view'): parent traversal not allowed: '../outside.png'",
+   "results": [],
+   "timeouts": []
+  },
+  "path:outside-saves:zoom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_capture",
+      {
+       "mode": "zoom",
+       "path": "../outside.png",
+       "target": {
+        "atom": "Person",
+        "bodyPart": "head"
+       }
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "permission_denied",
+     "details": null,
+     "message": "vam_core_capture (mode 'zoom'): parent traversal not allowed: '../outside.png'",
+     "tool": "vam_core_capture",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_capture (mode 'zoom'): parent traversal not allowed: '../outside.png'",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_capture",
+      {
+       "mode": "view",
+       "path": "Saves/probe-shot.jpg"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_capture",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "path": "Saves/probe-shot.jpg"
+     },
+     "op": "screenshot"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "absolutePath": "<ROOT>/Saves/probe-shot.jpg",
+      "blankFrame": "false",
+      "bytes": "256",
+      "format": "jpg",
+      "h": "360",
+      "monitorRigOffsetNormalized": "0",
+      "path": "Saves/probe-shot.jpg",
+      "preview": "true",
+      "quality": "55",
+      "scale": "0.5",
+      "uiHidden": "false",
+      "w": "640"
+     },
+     "tool": "vam_core_capture"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "probe:zoom": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_capture",
+      {
+       "mode": "zoom",
+       "path": "Saves/probe.png",
+       "target": {
+        "atom": "Person",
+        "bodyPart": "head"
+       }
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_capture",
+     "zoom"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "path": "Saves/probe.png",
+      "target": {
+       "atom": "Person",
+       "bodyPart": "head"
+      }
+     },
+     "op": "offscreen_capture"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "absolutePath": "<ROOT>/Saves/probe.png",
+      "aimErrorDeg": "0",
+      "camera": "hiResScreenshotCamera",
+      "centerLuminance": "0.3760941",
+      "format": "png",
+      "fov": "15",
+      "frameLuminance": "0.4082714",
+      "from": {
+       "x": 0.0,
+       "y": 1.4,
+       "z": 2.5
+      },
+      "fromLive": {
+       "x": 0.0,
+       "y": 1.4,
+       "z": 2.5
+      },
+      "h": "768",
+      "hudOffsetMeters": "0",
+      "monitorRigOffsetNormalized": "0",
+      "path": "Saves/probe.png",
+      "target": {
+       "x": 0.0,
+       "y": 1.6,
+       "z": 0.0
+      },
+      "w": "768"
+     },
+     "tool": "vam_core_capture"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_capture",
+      {
+       "mode": "view",
+       "path": "Saves/probe-shot.jpg"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_capture",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_capture (mode 'view'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_capture",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "path": "Saves/probe-shot.jpg"
+     },
+     "op": "screenshot"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_capture (mode 'view'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "refused:zoom": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_capture",
+      {
+       "mode": "zoom",
+       "path": "Saves/probe.png",
+       "target": {
+        "atom": "Person",
+        "bodyPart": "head"
+       }
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_capture",
+     "zoom"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_capture (mode 'zoom'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_capture",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "path": "Saves/probe.png",
+      "target": {
+       "atom": "Person",
+       "bodyPart": "head"
+      }
+     },
+     "op": "offscreen_capture"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_capture (mode 'zoom'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    30.0
+   ]
+  }
+ },
+ "tool": "vam_core_capture"
+}

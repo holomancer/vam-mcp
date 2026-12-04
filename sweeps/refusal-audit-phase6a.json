@@ -1,0 +1,174 @@
+{
+  "why": "Refusal audit phase 6a (D-053): seven single-tool refusals became informs or gates -- a 15-minute commit token, describe_atom listing storables without a filter, package text at the index cap with every cut reported, removed settings in vam_health, the exact bridgeToken rule, camera_vr's auto_reset:false in VR, and a recorded desktop launch as evidence when the VR probe gives no answer.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "-x",
+    "tests/test_commit_token.py",
+    "tests/test_core_tools.py",
+    "tests/test_batch_read.py",
+    "tests/test_untrusted_scan.py",
+    "tests/test_lease_gate.py",
+    "tests/test_doctor.py",
+    "tests/test_policy.py",
+    "tests/test_vr_gate.py",
+    "tests/test_camera_vr_gate.py",
+    "tests/test_vr_and_human_lease_tools.py",
+    "tests/test_vam_process.py",
+    "tests/test_vam_process_tool.py",
+    "tests/test_descriptions.py"
+  ],
+  "mutations": [
+    {
+      "name": "the commit token lives 2 minutes again",
+      "file": "src/vam_mcp/commit_token.py",
+      "find": "DEFAULT_COMMIT_TTL = 900.0  # 15 minutes",
+      "replace": "DEFAULT_COMMIT_TTL = 120.0  # 15 minutes",
+      "within": "DEFAULT_COMMIT_TTL"
+    },
+    {
+      "name": "the TTL ceiling is 5 minutes again",
+      "file": "src/vam_mcp/commit_token.py",
+      "find": "MAX_COMMIT_TTL = 900.0  # 15 minutes",
+      "replace": "MAX_COMMIT_TTL = 300.0  # 15 minutes",
+      "within": "MAX_COMMIT_TTL"
+    },
+    {
+      "name": "describe_atom refuses without a filter again",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    # Refusal audit phase 6a (#64): no filter is no longer refused.",
+      "replace": "    if not narrowing:\n        raise CoreToolError('describe_atom requires a narrowing filter')\n    # Refusal audit phase 6a (#64): no filter is no longer refused.",
+      "within": "_describe_atom_wire_args"
+    },
+    {
+      "name": "an unfiltered describe_atom does not say what it listed",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        page.content[\"listed\"] = DESCRIBE_UNFILTERED_NOTE",
+      "replace": "        pass",
+      "within": "_describe_page"
+    },
+    {
+      "name": "package text is cut at 1024 again",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "    \"vam_describe_package\": _id(PACKAGES, \"title\", prose_max=PACKAGE_PROSE_MAX_LEN),",
+      "replace": "    \"vam_describe_package\": _id(PACKAGES, \"title\"),",
+      "within": "TOOL_TEXT"
+    },
+    {
+      "name": "a cut does not say where it was cut",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "                entry[\"truncatedAt\"] = row.prose_max",
+      "replace": "                pass",
+      "within": "_walk"
+    },
+    {
+      "name": "the bridge-token rule blocks the user's ClaudeBridge plugin again",
+      "file": "src/vam_mcp/policy.py",
+      "find": "        if name == \"bridgetoken\":",
+      "replace": "        if name == \"bridgetoken\" or \"claudebridge\" in target.storable.lower():",
+      "within": "denies"
+    },
+    {
+      "name": "the bridge token is writable",
+      "file": "src/vam_mcp/policy.py",
+      "find": "        if name == \"bridgetoken\":",
+      "replace": "        if False:",
+      "within": "denies"
+    },
+    {
+      "name": "camera_vr cannot leave the view moved",
+      "file": "src/vam_mcp/vr_gate.py",
+      "find": "    if not auto_reset and not vr_consent:",
+      "replace": "    if not auto_reset:",
+      "within": "gate_view_op"
+    },
+    {
+      "name": "the plain camera may leave a VR view moved",
+      "file": "src/vam_mcp/vr_gate.py",
+      "find": "    if not auto_reset and not vr_consent:",
+      "replace": "    if False:",
+      "within": "gate_view_op"
+    },
+    {
+      "name": "camera_vr in VR always restores even when asked not to",
+      "file": "src/vam_mcp/vr_gate.py",
+      "find": "    return VrDecision(True, None, f\"{kind.value} allowed in VR\", require_auto_reset=auto_reset)",
+      "replace": "    return VrDecision(True, None, f\"{kind.value} allowed in VR\", require_auto_reset=True)",
+      "within": "gate_view_op"
+    },
+    {
+      "name": "a recorded desktop launch is ignored",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if not vr_detected and desktop_launch is not None:",
+      "replace": "        if False:",
+      "within": "camera"
+    },
+    {
+      "name": "a recorded desktop launch overrides a detected VR state",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if not vr_detected and desktop_launch is not None:",
+      "replace": "        if desktop_launch is not None:",
+      "within": "camera"
+    },
+    {
+      "name": "the reply does not say the launch record decided",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            result.content[\"vrState\"] = vr_state",
+      "replace": "            pass",
+      "within": "camera"
+    },
+    {
+      "name": "a reused pid counts as our launch",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "    return ops.vam_pids() == [pid] and ops.is_vam(pid) and ops.started(pid) == started",
+      "replace": "    return ops.vam_pids() == [pid] and ops.is_vam(pid)",
+      "within": "recorded_desktop_launch"
+    },
+    {
+      "name": "a VR launch counts as desktop",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "    if type(pid) is not int or started is None or vam.get(\"vrmode\") != \"None\":",
+      "replace": "    if type(pid) is not int or started is None:",
+      "within": "recorded_desktop_launch"
+    },
+    {
+      "name": "the launch does not record its mode",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "        record[\"vrmode\"] = args[args.index(\"-vrmode\") + 1]",
+      "replace": "        pass",
+      "within": "launch_vam"
+    },
+    {
+      "name": "the router never asks the launch record",
+      "file": "src/vam_mcp/router.py",
+      "find": "            return recorded_desktop_launch(lease_file, ops)",
+      "replace": "            return False",
+      "within": "_desktop_launch_recorded"
+    },
+    {
+      "name": "a second VaM beside ours counts as desktop evidence",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "    return ops.vam_pids() == [pid] and ops.is_vam(pid) and ops.started(pid) == started",
+      "replace": "    return ops.is_vam(pid) and ops.started(pid) == started",
+      "within": "recorded_desktop_launch"
+    },
+    {
+      "name": "the unfiltered note sends morphs to a category again",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    \"vector3) to list params of one kind; morphs: vam_core_find_morphs.\"",
+      "replace": "    \"vector3, morphs) to list params of one kind.\"",
+      "within": "DESCRIBE_UNFILTERED_NOTE"
+    },
+    {
+      "name": "the camera_vr description says the view is always restored",
+      "file": "src/vam_mcp/tools/capture.py",
+      "find": "            \"the user asked. The view is restored on return unless auto_reset is false, which \"",
+      "replace": "            \"the user asked. The view is always restored on return, whatever auto_reset says \"",
+      "within": "records"
+    }
+  ]
+}

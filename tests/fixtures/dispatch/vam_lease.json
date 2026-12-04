@@ -1,0 +1,315 @@
+{
+ "cases": {
+  "bad:label": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_lease",
+      {
+       "label": 12345,
+       "mode": "status"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_lease",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_lease: label: 12345 is not of type 'string'",
+     "tool": "vam_lease",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_lease: label: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_lease",
+      {
+       "mode": 12345
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_lease",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_lease: mode: 12345 is not of type 'string'",
+     "tool": "vam_lease",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_lease: mode: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:wait_s": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_lease",
+      {
+       "mode": "status",
+       "wait_s": "not-a-number"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_lease",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_lease: wait_s: 'not-a-number' is not of type 'number'",
+     "tool": "vam_lease",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_lease: wait_s: 'not-a-number' is not of type 'number'",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_lease",
+      {
+       "mode": "status"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_lease",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "available": true,
+      "generation": 1,
+      "holder": {
+       "acquired_utc": "<TIME>",
+       "heartbeat_utc": "<TIME>",
+       "kind": "agent",
+       "label": "another session",
+       "pid": "<self-pid>",
+       "session": "other",
+       "via": "vam-mcp"
+      },
+      "path": "<ROOT>/lease.json",
+      "queue": [],
+      "vam": {
+       "launched_by": null,
+       "pid": null
+      },
+      "you": "probe"
+     },
+     "tool": "vam_lease"
+    }
+   ],
+   "timeouts": []
+  },
+  "probe:acquire": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_lease",
+      {
+       "label": "wire probe",
+       "mode": "acquire"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_lease",
+     "acquire"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "advice": "",
+      "generation": 1,
+      "generations_since": null,
+      "granted": true,
+      "holder": {
+       "acquired_utc": "<TIME>",
+       "heartbeat_utc": "<TIME>",
+       "kind": "agent",
+       "label": "wire probe",
+       "pid": "<self-pid>",
+       "session": "probe",
+       "via": "vam-mcp"
+      },
+      "position": null
+     },
+     "tool": "vam_lease"
+    }
+   ],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_lease",
+      {
+       "mode": "status"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_lease",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "available": true,
+      "generation": 0,
+      "holder": null,
+      "path": "<ROOT>/lease.json",
+      "queue": [],
+      "vam": {
+       "launched_by": null,
+       "pid": null
+      },
+      "you": "probe"
+     },
+     "tool": "vam_lease"
+    }
+   ],
+   "timeouts": []
+  },
+  "probe:release": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_lease",
+      {
+       "mode": "release"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_lease",
+     "release"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "released": false
+     },
+     "tool": "vam_lease"
+    }
+   ],
+   "timeouts": []
+  },
+  "refused": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_lease",
+      {
+       "mode": "status"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_lease",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "available": true,
+      "generation": 0,
+      "holder": null,
+      "path": "<ROOT>/lease.json",
+      "queue": [],
+      "vam": {
+       "launched_by": null,
+       "pid": null
+      },
+      "you": "probe"
+     },
+     "tool": "vam_lease"
+    }
+   ],
+   "timeouts": []
+  }
+ },
+ "tool": "vam_lease"
+}

@@ -1,0 +1,109 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "axis": {
+              "x": 0.0,
+              "y": 1.0,
+              "z": 0.0
+            },
+            "controller": "hipControl",
+            "mode": "start",
+            "profile": {
+              "amplitude": 0.05,
+              "hz": 1.0,
+              "kind": "sine"
+            },
+            "seconds": 1.0
+          },
+          "op": "motion",
+          "reply": {
+            "content": {
+              "engagement": "false",
+              "meansWhat": "Running on VaM's physics tick, off the serial lane. Poll action 'status'; it stops by itself at 'seconds', or on a grab/possession of the target, a scene load, the target going away, or the hub disconnecting.",
+              "profile": "sine",
+              "restore": "true",
+              "seconds": "1",
+              "startPosition": {
+                "x": "0",
+                "y": "1",
+                "z": "0"
+              },
+              "started": "true",
+              "target": "Person/hipControl along (0.000, 1.000, 0.000)"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.engagement",
+            "content.meansWhat",
+            "content.profile",
+            "content.restore",
+            "content.seconds",
+            "content.startPosition",
+            "content.startPosition.x",
+            "content.startPosition.y",
+            "content.startPosition.z",
+            "content.started",
+            "content.target",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {
+            "mode": "status"
+          },
+          "op": "motion",
+          "reply": {
+            "content": {
+              "noDriver": "true",
+              "running": "false"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.noDriver",
+            "content.running",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "status"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {
+            "mode": "stop",
+            "reason": "lease-released"
+          },
+          "op": "motion",
+          "reply": {
+            "content": {
+              "noDriver": "true",
+              "running": "false"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.noDriver",
+            "content.running",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "stop"
+    }
+  ]
+}

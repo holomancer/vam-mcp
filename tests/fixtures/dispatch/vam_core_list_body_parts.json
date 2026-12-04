@@ -1,0 +1,470 @@
+{
+ "cases": {
+  "bad:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_list_body_parts",
+      {
+       "atom": 12345,
+       "near": {
+        "x": 0.0,
+        "y": 1.6,
+        "z": 0.0
+       }
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_list_body_parts",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_list_body_parts: atom: 12345 is not of type 'string'",
+     "tool": "vam_core_list_body_parts",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_list_body_parts: atom: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:limit": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_list_body_parts",
+      {
+       "atom": "Person",
+       "limit": "not-a-integer",
+       "near": {
+        "x": 0.0,
+        "y": 1.6,
+        "z": 0.0
+       }
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_list_body_parts",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_list_body_parts: limit: 'not-a-integer' is not of type 'integer'",
+     "tool": "vam_core_list_body_parts",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_list_body_parts: limit: 'not-a-integer' is not of type 'integer'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:near": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_list_body_parts",
+      {
+       "atom": "Person",
+       "near": "not-a-object"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_list_body_parts",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_list_body_parts: near: 'not-a-object' is not of type 'object'",
+     "tool": "vam_core_list_body_parts",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_list_body_parts: near: 'not-a-object' is not of type 'object'",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_list_body_parts",
+      {
+       "atom": "Person",
+       "near": {
+        "x": 0.0,
+        "y": 1.6,
+        "z": 0.0
+       }
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_list_body_parts",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "near": {
+       "x": 0.0,
+       "y": 1.6,
+       "z": 0.0
+      }
+     },
+     "op": "list_body_parts"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "atom": "Person",
+      "meansWhat": "These are ANATOMY positions (VaM rigid bodies), not control handles. A FreeControllerV3 read by the 'transform' op sits at a JOINT CENTRE and can be far from the body part it drives -- the gap grows with atom scale. Measure contact with these; move with 'transform'.",
+      "near": {
+       "x": "0",
+       "y": "1.6",
+       "z": "0"
+      },
+      "parts": [
+       {
+        "distance": "0",
+        "name": "head",
+        "position": {
+         "x": "0",
+         "y": "1.6",
+         "z": "0"
+        },
+        "rotation": {
+         "x": "0",
+         "y": "0",
+         "z": "0"
+        }
+       },
+       {
+        "distance": "0.6",
+        "name": "hip",
+        "position": {
+         "x": "0",
+         "y": "1",
+         "z": "0"
+        },
+        "rotation": {
+         "x": "0",
+         "y": "0",
+         "z": "0"
+        }
+       },
+       {
+        "distance": "0.7211103",
+        "name": "lHand",
+        "position": {
+         "x": "0.4",
+         "y": "1",
+         "z": "0"
+        },
+        "rotation": {
+         "x": "0",
+         "y": "0",
+         "z": "0"
+        }
+       },
+       {
+        "distance": "0.7211103",
+        "name": "rHand",
+        "position": {
+         "x": "-0.4",
+         "y": "1",
+         "z": "0"
+        },
+        "rotation": {
+         "x": "0",
+         "y": "0",
+         "z": "0"
+        }
+       }
+      ],
+      "scanned": "4",
+      "source": "linkableRigidbodies",
+      "total": "4",
+      "type": "Person"
+     },
+     "tool": "vam_core_list_body_parts"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "missing:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_list_body_parts",
+      {
+       "near": {
+        "x": 0.0,
+        "y": 1.6,
+        "z": 0.0
+       }
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_list_body_parts",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_list_body_parts: (arguments): 'atom' is a required property",
+     "tool": "vam_core_list_body_parts",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_list_body_parts: (arguments): 'atom' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_list_body_parts",
+      {
+       "atom": "Person",
+       "near": {
+        "x": 0.0,
+        "y": 1.6,
+        "z": 0.0
+       }
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_list_body_parts",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "near": {
+       "x": 0.0,
+       "y": 1.6,
+       "z": 0.0
+      }
+     },
+     "op": "list_body_parts"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "atom": "Person",
+      "meansWhat": "These are ANATOMY positions (VaM rigid bodies), not control handles. A FreeControllerV3 read by the 'transform' op sits at a JOINT CENTRE and can be far from the body part it drives -- the gap grows with atom scale. Measure contact with these; move with 'transform'.",
+      "near": {
+       "x": "0",
+       "y": "1.6",
+       "z": "0"
+      },
+      "parts": [
+       {
+        "distance": "0",
+        "name": "head",
+        "position": {
+         "x": "0",
+         "y": "1.6",
+         "z": "0"
+        },
+        "rotation": {
+         "x": "0",
+         "y": "0",
+         "z": "0"
+        }
+       },
+       {
+        "distance": "0.6",
+        "name": "hip",
+        "position": {
+         "x": "0",
+         "y": "1",
+         "z": "0"
+        },
+        "rotation": {
+         "x": "0",
+         "y": "0",
+         "z": "0"
+        }
+       },
+       {
+        "distance": "0.7211103",
+        "name": "lHand",
+        "position": {
+         "x": "0.4",
+         "y": "1",
+         "z": "0"
+        },
+        "rotation": {
+         "x": "0",
+         "y": "0",
+         "z": "0"
+        }
+       },
+       {
+        "distance": "0.7211103",
+        "name": "rHand",
+        "position": {
+         "x": "-0.4",
+         "y": "1",
+         "z": "0"
+        },
+        "rotation": {
+         "x": "0",
+         "y": "0",
+         "z": "0"
+        }
+       }
+      ],
+      "scanned": "4",
+      "source": "linkableRigidbodies",
+      "total": "4",
+      "type": "Person"
+     },
+     "tool": "vam_core_list_body_parts"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_list_body_parts",
+      {
+       "atom": "Person",
+       "near": {
+        "x": 0.0,
+        "y": 1.6,
+        "z": 0.0
+       }
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_list_body_parts",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_list_body_parts: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_list_body_parts",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "near": {
+       "x": 0.0,
+       "y": 1.6,
+       "z": 0.0
+      }
+     },
+     "op": "list_body_parts"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_list_body_parts: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    5.0
+   ]
+  }
+ },
+ "tool": "vam_core_list_body_parts"
+}

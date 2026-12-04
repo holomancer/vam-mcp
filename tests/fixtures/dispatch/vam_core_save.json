@@ -1,0 +1,745 @@
+{
+ "cases": {
+  "bad:atom:look": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_save",
+      {
+       "atom": 12345,
+       "kind": "appearance",
+       "mode": "look",
+       "name": "ProbeLook"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_save",
+     "look"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_save (mode 'look'): atom: 12345 is not of type 'string'",
+     "tool": "vam_core_save",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_save (mode 'look'): atom: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:frame:look": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_save",
+      {
+       "atom": "Person",
+       "frame": "not-a-boolean",
+       "kind": "appearance",
+       "mode": "look",
+       "name": "ProbeLook"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_save",
+     "look"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_save (mode 'look'): frame: 'not-a-boolean' is not of type 'boolean'",
+     "tool": "vam_core_save",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_save (mode 'look'): frame: 'not-a-boolean' is not of type 'boolean'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:ignore:look": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_save",
+      {
+       "atom": "Person",
+       "ignore": "not-a-array",
+       "kind": "appearance",
+       "mode": "look",
+       "name": "ProbeLook"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_save",
+     "look"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_save (mode 'look'): ignore: 'not-a-array' is not of type 'array'",
+     "tool": "vam_core_save",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_save (mode 'look'): ignore: 'not-a-array' is not of type 'array'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_save",
+      {
+       "mode": 12345,
+       "path": "Saves/scene/probe-saved.json"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_save",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_save: 'mode' must be one of: scene, look (got 12345)",
+     "tool": "vam_core_save",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_save: 'mode' must be one of: scene, look (got 12345)",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:path": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_save",
+      {
+       "mode": "scene",
+       "path": 12345
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_save",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_save (mode 'scene'): path: 12345 is not of type 'string'",
+     "tool": "vam_core_save",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_save (mode 'scene'): path: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:settle:look": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_save",
+      {
+       "atom": "Person",
+       "kind": "appearance",
+       "mode": "look",
+       "name": "ProbeLook",
+       "settle": "not-a-number"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_save",
+     "look"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_save (mode 'look'): settle: 'not-a-number' is not of type 'number'",
+     "tool": "vam_core_save",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_save (mode 'look'): settle: 'not-a-number' is not of type 'number'",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:scope=session:look": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_save",
+      {
+       "kind": "appearance",
+       "mode": "look",
+       "name": "ProbeLook",
+       "scope": "session"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_save",
+     "look"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "kind": "appearance",
+      "name": "ProbeLook",
+      "scope": "session"
+     },
+     "op": "save_look"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_save"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_save",
+      {
+       "mode": "scene",
+       "path": "Saves/scene/probe-saved.json"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_save",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_save (mode 'scene'): VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_save (mode 'scene'): VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_save",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_save (mode 'scene'): VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held:look": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_save",
+      {
+       "atom": "Person",
+       "kind": "appearance",
+       "mode": "look",
+       "name": "ProbeLook"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_save",
+     "look"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_save (mode 'look'): VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_save (mode 'look'): VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_save",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_save (mode 'look'): VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_save",
+      {
+       "path": "Saves/scene/probe-saved.json"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_save",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_save: 'mode' must be one of: scene, look (got None)",
+     "tool": "vam_core_save",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_save: 'mode' must be one of: scene, look (got None)",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:name:look": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_save",
+      {
+       "atom": "Person",
+       "kind": "appearance",
+       "mode": "look"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_save",
+     "look"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_save (mode 'look'): (arguments): 'name' is a required property",
+     "tool": "vam_core_save",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_save (mode 'look'): (arguments): 'name' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:path": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_save",
+      {
+       "mode": "scene"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_save",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_save (mode 'scene'): (arguments): 'path' is a required property",
+     "tool": "vam_core_save",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_save (mode 'scene'): (arguments): 'path' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "path:outside-saves": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_save",
+      {
+       "mode": "scene",
+       "path": "../outside.png"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "permission_denied",
+     "details": null,
+     "message": "vam_core_save (mode 'scene'): parent traversal not allowed: '../outside.png'",
+     "tool": "vam_core_save",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_save (mode 'scene'): parent traversal not allowed: '../outside.png'",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_save",
+      {
+       "mode": "scene",
+       "path": "Saves/scene/probe-saved.json"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_save",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "path": "Saves/scene/probe-saved.json"
+     },
+     "op": "save_scene"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "atoms": "2",
+      "bytes": "195",
+      "replaced": "false",
+      "saveHooks": {
+       "after": "0",
+       "before": "0"
+      },
+      "scene": "Saves/scene/probe-saved.json"
+     },
+     "tool": "vam_core_save"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "probe:look": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_save",
+      {
+       "atom": "Person",
+       "kind": "appearance",
+       "mode": "look",
+       "name": "ProbeLook"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_save",
+     "look"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "kind": "appearance",
+      "name": "ProbeLook"
+     },
+     "op": "save_look"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "atom": "Person",
+      "blankFrame": "false",
+      "bytes": "256",
+      "format": "jpg",
+      "h": "512",
+      "monitorRigOffsetNormalized": "0",
+      "name": "ProbeLook",
+      "path": "Custom/Atom/Person/Appearance/Preset_ProbeLook.jpg",
+      "preset": "Custom/Atom/Person/Appearance/Preset_ProbeLook.vap",
+      "preview": "false",
+      "provenance": "written",
+      "provenanceResidual": "Provenance is a namespaced 'vam_mcp' key VaM ignores. RE-SAVING this preset from inside VaM DROPS it -- it survives only while this file is the one we wrote.",
+      "quality": "90",
+      "scale": "1",
+      "thumbnailPath": "Custom/Atom/Person/Appearance/Preset_ProbeLook.jpg",
+      "uiHidden": "true",
+      "w": "512"
+     },
+     "tool": "vam_core_save"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_save",
+      {
+       "mode": "scene",
+       "path": "Saves/scene/probe-saved.json"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_save",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_save (mode 'scene'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_save",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "path": "Saves/scene/probe-saved.json"
+     },
+     "op": "save_scene"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_save (mode 'scene'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "refused:look": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_save",
+      {
+       "atom": "Person",
+       "kind": "appearance",
+       "mode": "look",
+       "name": "ProbeLook"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_save",
+     "look"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_save (mode 'look'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_save",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "kind": "appearance",
+      "name": "ProbeLook"
+     },
+     "op": "save_look"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_save (mode 'look'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    30.0
+   ]
+  }
+ },
+ "tool": "vam_core_save"
+}

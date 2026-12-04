@@ -1,0 +1,43 @@
+{
+  "why": "Live repro 2026-11-24 (docs/evidence/recovery-latest-repro-2026-11-24.json) and its Opus review: a '.latest'/'.minN' item address is resolved the way SCENE LOAD resolves it (FileManager.NormalizeID -> NewestEnabledPackage) before it is matched, by the catalog resolver and by content-status; the address as written still matches exactly; a concrete address is left alone; the mount lane is one per package group. Not here: a mutant dropping the '.minN' branch -- the stub does not model '.minN' (its flags are not visible in the IL), said at the stub's NormalizeID. Also not here: which version a .latest picks is VaM's own NormalizeID (wrapped, not chosen), and NormalizeID gives an unknown package back unchanged, never empty, so mutants on either would be equivalent. Dropped after the same-path fix: content-status now goes through FindDynamicItem (its mutants live in same-path-bridge), and a concrete disabled address is widened by rule (a) to the same version NormalizeID would name, so removing ConcretePackageRef's floating-only gate is equivalent.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--nologo",
+    "-v",
+    "q",
+    "--filter",
+    "FullyQualifiedName~LatestRefTests|FullyQualifiedName~SceneContentVerifyTests|FullyQualifiedName~WearItemTests|FullyQualifiedName~MountPackage"
+  ],
+  "mutations": [
+    {
+      "name": "a .latest address is matched as text",
+      "file": "bepinex/ContentOps.cs",
+      "find": "            string asWritten = item;\n            item = ConcretePackageRef(item);\n",
+      "replace": "            string asWritten = item;\n",
+      "within": "FindDynamicItem"
+    },
+    {
+      "name": "resolved with GetPackage (newest even when disabled)",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                string normalized = FileManager.NormalizeID(item);\n",
+      "replace": "                VarPackage vp = GetPackageSafe(pkg);\n                string normalized = vp == null ? null : vp.Uid + item.Substring(sep);\n",
+      "within": "ConcretePackageRef"
+    },
+    {
+      "name": "the address as written no longer matches",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                if (asWritten != item && (di.uid == asWritten || di.internalUid == asWritten\n",
+      "replace": "                if (false && (di.uid == asWritten || di.internalUid == asWritten\n",
+      "within": "FindDynamicItem"
+    },
+    {
+      "name": "the lane is keyed on the package text",
+      "file": "bepinex/ContentOps.cs",
+      "find": "            return second > first + 1 ? pkg.Substring(0, second) : pkg;\n",
+      "replace": "            return pkg;\n",
+      "within": "LaneKey"
+    }
+  ]
+}

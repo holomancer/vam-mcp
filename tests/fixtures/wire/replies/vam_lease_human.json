@@ -1,0 +1,12 @@
+{
+  "probes": [
+    {
+      "entries": [],
+      "label": "default"
+    },
+    {
+      "entries": [],
+      "label": "off"
+    }
+  ]
+}

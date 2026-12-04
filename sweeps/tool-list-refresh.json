@@ -1,0 +1,48 @@
+{
+  "why": "P7-04 (2026-10-09): a session kept a stale catalogue because the hub declared tools.listChanged=false, so clients ignored every tools/list_changed (registry changes AND a reattached proxy's refresh). And the hub cannot see a client's cache, so vam_health always states the live count and the remedy.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_router.py",
+    "tests/test_shared_hub.py::TestTheClientIsAllowedToRefreshItsToolList"
+  ],
+  "mutations": [
+    {
+      "name": "the hub declares its tool list can NEVER change (the SDK default; the live bug)",
+      "file": "src/vam_mcp/server.py",
+      "find": "    return server.create_initialization_options(NotificationOptions(tools_changed=True))",
+      "replace": "    return server.create_initialization_options(NotificationOptions(tools_changed=False))",
+      "within": "initialization_options"
+    },
+    {
+      "name": "vam_health says nothing about the catalogue",
+      "file": "src/vam_mcp/router.py",
+      "find": "            out[\"catalogue\"] = {",
+      "replace": "            out[\"catalogueX\"] = {",
+      "within": "_route_raw"
+    },
+    {
+      "name": "the remedy does not name the live list",
+      "file": "src/vam_mcp/router.py",
+      "find": "vam_list_tools lists the LIVE catalogue",
+      "replace": "the tool lister lists the LIVE catalogue",
+      "within": "STALE_CATALOGUE_REMEDY"
+    },
+    {
+      "name": "the remedy does not name the by-name call",
+      "file": "src/vam_mcp/router.py",
+      "find": "and vam_invoke{name, arguments} calls it by name",
+      "replace": "and calling it{name, arguments} works by name",
+      "within": "STALE_CATALOGUE_REMEDY"
+    },
+    {
+      "name": "the published count is not the live count",
+      "file": "src/vam_mcp/router.py",
+      "find": "            n_published = len(self.published_tools())",
+      "replace": "            n_published = 0",
+      "within": "_route_raw"
+    }
+  ]
+}

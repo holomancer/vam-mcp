@@ -1,0 +1,261 @@
+{
+ "cases": {
+  "bad:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_get_transform",
+      {
+       "atom": 12345,
+       "controller": "hipControl"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_get_transform",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_get_transform: atom: 12345 is not of type 'string'",
+     "tool": "vam_core_get_transform",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_get_transform: atom: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_get_transform",
+      {
+       "atom": "Person",
+       "controller": "hipControl"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_get_transform",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "controller": "hipControl"
+     },
+     "op": "transform"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "atom": "Person",
+      "controller": "hipControl",
+      "freeToMove": "true",
+      "linkTo": "",
+      "position": {
+       "x": "0",
+       "y": "1",
+       "z": "0"
+      },
+      "positionState": "On",
+      "possessed": "false",
+      "rotation": {
+       "x": "0",
+       "y": "0",
+       "z": "0"
+      },
+      "rotationState": "On"
+     },
+     "tool": "vam_core_get_transform"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "missing:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_get_transform",
+      {
+       "controller": "hipControl"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_get_transform",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_get_transform: (arguments): 'atom' is a required property",
+     "tool": "vam_core_get_transform",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_get_transform: (arguments): 'atom' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_get_transform",
+      {
+       "atom": "Person",
+       "controller": "hipControl"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_get_transform",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "controller": "hipControl"
+     },
+     "op": "transform"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "atom": "Person",
+      "controller": "hipControl",
+      "freeToMove": "true",
+      "linkTo": "",
+      "position": {
+       "x": "0",
+       "y": "1",
+       "z": "0"
+      },
+      "positionState": "On",
+      "possessed": "false",
+      "rotation": {
+       "x": "0",
+       "y": "0",
+       "z": "0"
+      },
+      "rotationState": "On"
+     },
+     "tool": "vam_core_get_transform"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_get_transform",
+      {
+       "atom": "Person",
+       "controller": "hipControl"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_get_transform",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_get_transform: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_get_transform",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "controller": "hipControl"
+     },
+     "op": "transform"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_get_transform: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    5.0
+   ]
+  }
+ },
+ "tool": "vam_core_get_transform"
+}

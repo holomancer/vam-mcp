@@ -1,0 +1,66 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "path": "Saves/scene/probe.json"
+          },
+          "op": "diagnose_scene",
+          "reply": {
+            "content": {
+              "contentCheck": {
+                "cataloguedNotWorn": "0",
+                "checked": "true",
+                "complete": "true",
+                "intended": "1",
+                "missing": [],
+                "personsInFile": "1",
+                "personsLive": "1",
+                "present": "1"
+              },
+              "diagnosisMeans": "healthy=true means: every clothing/hair item the SCENE FILE declares is actually rendering, every plugin it declares has an entry (pluginsNotLoaded: declared but gone now -- removed after load, or refused by VaM), and no plugin is listed-but-not-running ('plugins': each row's reason says whether its file does not exist -- usually a package that is not installed -- or it did not compile). It says nothing about whether the scene looks how you want it -- take a screenshot for that.",
+              "frozen": "false",
+              "healthy": "true",
+              "pluginCheck": {
+                "atomsNotFound": [],
+                "checked": "true",
+                "complete": "true",
+                "declared": "0"
+              },
+              "plugins": [],
+              "pluginsNotLoaded": [],
+              "scene": "Saves/scene/probe.json"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.contentCheck",
+            "content.contentCheck.cataloguedNotWorn",
+            "content.contentCheck.checked",
+            "content.contentCheck.complete",
+            "content.contentCheck.intended",
+            "content.contentCheck.missing",
+            "content.contentCheck.personsInFile",
+            "content.contentCheck.personsLive",
+            "content.contentCheck.present",
+            "content.diagnosisMeans",
+            "content.frozen",
+            "content.healthy",
+            "content.pluginCheck",
+            "content.pluginCheck.atomsNotFound",
+            "content.pluginCheck.checked",
+            "content.pluginCheck.complete",
+            "content.pluginCheck.declared",
+            "content.plugins",
+            "content.pluginsNotLoaded",
+            "content.scene",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

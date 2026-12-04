@@ -1,0 +1,40 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "action": "Go",
+            "atom": "Person",
+            "storable": "Probe"
+          },
+          "op": "invoke_action",
+          "reply": {
+            "content": {
+              "action": "Go",
+              "atom": "Person",
+              "invoked": "true",
+              "invokedMeans": "VaM ran the action. It returns void, so this is NOT evidence of what it did -- verify the EFFECT (read the param it changes, or look for the file it writes).",
+              "kinds": [
+                "action"
+              ],
+              "storable": "Probe"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.action",
+            "content.atom",
+            "content.invoked",
+            "content.invokedMeans",
+            "content.kinds",
+            "content.storable",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

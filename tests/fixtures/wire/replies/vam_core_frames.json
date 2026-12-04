@@ -1,0 +1,84 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "hitchMs": 50.0,
+            "maxSeconds": 10.0,
+            "mode": "start"
+          },
+          "op": "frames",
+          "reply": {
+            "content": {
+              "capacity": "5500",
+              "hitchMs": "50",
+              "maxSeconds": "10",
+              "meansWhat": "collecting one sample per rendered frame (wall clock between frames, the PerfMon times, a GC flag) until stop, maxSeconds, a full buffer or a lost hub link; status while running gives the cheap figures, stop gives percentiles and the worst frames",
+              "started": "true"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.capacity",
+            "content.hitchMs",
+            "content.maxSeconds",
+            "content.meansWhat",
+            "content.started",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {
+            "mode": "status"
+          },
+          "op": "frames",
+          "reply": {
+            "content": {
+              "noRun": "true",
+              "running": "false"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.noRun",
+            "content.running",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "status"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {
+            "mode": "stop"
+          },
+          "op": "frames",
+          "reply": {
+            "content": {
+              "noRun": "true",
+              "running": "false"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.noRun",
+            "content.running",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "stop"
+    }
+  ]
+}

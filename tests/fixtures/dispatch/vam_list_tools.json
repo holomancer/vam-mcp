@@ -1,0 +1,252 @@
+{
+ "cases": {
+  "bad:keyword": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_list_tools",
+      {
+       "keyword": 12345,
+       "name": "vam_core_get_param"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_list_tools",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_list_tools: keyword: 12345 is not of type 'string'",
+     "tool": "vam_list_tools",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_list_tools: keyword: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_list_tools",
+      {
+       "name": "vam_core_get_param"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_list_tools",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": [
+      {
+       "description": "Read a JSONStorable param from an atom: float/bool/string/enum/url, a colour (hsv + rgb), or a vector3 as {x,y,z}. To set a KNOWN value, call vam_core_set_param directly: it reads it back itself. One read cannot say whether a physics-driven float has settled or a write held: use vam_core_watch.",
+       "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+         "atom": {
+          "description": "Atom uid, e.g. 'Person'. REQUIRED unless scope is 'session' or 'scene' (which name the host atom themselves); refused if given TOGETHER with either.",
+          "type": "string"
+         },
+         "param": {
+          "description": "Float/bool/string param name",
+          "type": "string"
+         },
+         "scope": {
+          "description": "atom (default) = the storable lives on 'atom'; scene = CoreControl's; session = the SessionPluginManager's -- the ONLY way to reach a session-scope plugin's storable, which has no atom uid to name. Give 'atom' OR scope='session'/'scene', never both.",
+          "enum": [
+           "atom",
+           "scene",
+           "session"
+          ],
+          "type": "string"
+         },
+         "storable": {
+          "description": "JSONStorable id on the atom",
+          "type": "string"
+         }
+        },
+        "required": [
+         "storable",
+         "param"
+        ],
+        "type": "object"
+       },
+       "kind": "core",
+       "name": "vam_core_get_param",
+       "permission": "read",
+       "provider_id": "core",
+       "requires_polling": false,
+       "title": "Get parameter"
+      }
+     ],
+     "tool": "vam_list_tools"
+    }
+   ],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_list_tools",
+      {
+       "name": "vam_core_get_param"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_list_tools",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": [
+      {
+       "description": "Read a JSONStorable param from an atom: float/bool/string/enum/url, a colour (hsv + rgb), or a vector3 as {x,y,z}. To set a KNOWN value, call vam_core_set_param directly: it reads it back itself. One read cannot say whether a physics-driven float has settled or a write held: use vam_core_watch.",
+       "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+         "atom": {
+          "description": "Atom uid, e.g. 'Person'. REQUIRED unless scope is 'session' or 'scene' (which name the host atom themselves); refused if given TOGETHER with either.",
+          "type": "string"
+         },
+         "param": {
+          "description": "Float/bool/string param name",
+          "type": "string"
+         },
+         "scope": {
+          "description": "atom (default) = the storable lives on 'atom'; scene = CoreControl's; session = the SessionPluginManager's -- the ONLY way to reach a session-scope plugin's storable, which has no atom uid to name. Give 'atom' OR scope='session'/'scene', never both.",
+          "enum": [
+           "atom",
+           "scene",
+           "session"
+          ],
+          "type": "string"
+         },
+         "storable": {
+          "description": "JSONStorable id on the atom",
+          "type": "string"
+         }
+        },
+        "required": [
+         "storable",
+         "param"
+        ],
+        "type": "object"
+       },
+       "kind": "core",
+       "name": "vam_core_get_param",
+       "permission": "read",
+       "provider_id": "core",
+       "requires_polling": false,
+       "title": "Get parameter"
+      }
+     ],
+     "tool": "vam_list_tools"
+    }
+   ],
+   "timeouts": []
+  },
+  "refused": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_list_tools",
+      {
+       "name": "vam_core_get_param"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_list_tools",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": [
+      {
+       "description": "Read a JSONStorable param from an atom: float/bool/string/enum/url, a colour (hsv + rgb), or a vector3 as {x,y,z}. To set a KNOWN value, call vam_core_set_param directly: it reads it back itself. One read cannot say whether a physics-driven float has settled or a write held: use vam_core_watch.",
+       "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+         "atom": {
+          "description": "Atom uid, e.g. 'Person'. REQUIRED unless scope is 'session' or 'scene' (which name the host atom themselves); refused if given TOGETHER with either.",
+          "type": "string"
+         },
+         "param": {
+          "description": "Float/bool/string param name",
+          "type": "string"
+         },
+         "scope": {
+          "description": "atom (default) = the storable lives on 'atom'; scene = CoreControl's; session = the SessionPluginManager's -- the ONLY way to reach a session-scope plugin's storable, which has no atom uid to name. Give 'atom' OR scope='session'/'scene', never both.",
+          "enum": [
+           "atom",
+           "scene",
+           "session"
+          ],
+          "type": "string"
+         },
+         "storable": {
+          "description": "JSONStorable id on the atom",
+          "type": "string"
+         }
+        },
+        "required": [
+         "storable",
+         "param"
+        ],
+        "type": "object"
+       },
+       "kind": "core",
+       "name": "vam_core_get_param",
+       "permission": "read",
+       "provider_id": "core",
+       "requires_polling": false,
+       "title": "Get parameter"
+      }
+     ],
+     "tool": "vam_list_tools"
+    }
+   ],
+   "timeouts": []
+  }
+ },
+ "tool": "vam_list_tools"
+}

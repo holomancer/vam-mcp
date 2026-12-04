@@ -1,0 +1,25 @@
+{
+  "kind": "tool",
+  "name": "vam_core_get_param",
+  "probes": [
+    {
+      "arguments": {
+        "atom": "Person",
+        "param": "level",
+        "storable": "Probe"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "param": "level",
+            "storable": "Probe"
+          },
+          "op": "get_param"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

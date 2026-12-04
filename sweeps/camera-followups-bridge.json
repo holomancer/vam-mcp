@@ -1,0 +1,558 @@
+{
+  "why": "G-033 part 2 (spec 2026-11-27-camera-framing-design.md, Part 2 rulings): view-set angles, per-angle autoSearch and fixed distance, the one-row move capture, group shots, controller focus at the listed body, headroom by shot size, thirds, depth of field on the component only, pov, scene-camera, and the reference lessons (in-frame margin, straight-down look, droppedTargets, angle cap, search hint, uiHidden, throughIgnored).",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~Camera|FullyQualifiedName~DockCheck|FullyQualifiedName~ViewSet"
+  ],
+  "mutations": [
+    {
+      "name": "high keeps the call's pitch",
+      "file": "bepinex/CameraOps.cs",
+      "find": "case \"high\": pitch = 22f; return null;",
+      "replace": "case \"high\": return null;",
+      "within": "AngleFor"
+    },
+    {
+      "name": "top is shallow",
+      "file": "bepinex/CameraOps.cs",
+      "find": "case \"top\": pitch = 72f; return null;",
+      "replace": "case \"top\": pitch = 27f; return null;",
+      "within": "AngleFor"
+    },
+    {
+      "name": "low looks down",
+      "file": "bepinex/CameraOps.cs",
+      "find": "case \"low\": pitch = -15f; return null;",
+      "replace": "case \"low\": pitch = 15f; return null;",
+      "within": "AngleFor"
+    },
+    {
+      "name": "a negative pole passes",
+      "file": "bepinex/CameraOps.cs",
+      "find": "if (pitch < -MaxAnglePitch || pitch > MaxAnglePitch) return PoleAngle;",
+      "replace": "if (pitch > MaxAnglePitch) return PoleAngle;",
+      "within": "AngleFor"
+    },
+    {
+      "name": "three numbers parse",
+      "file": "bepinex/CameraOps.cs",
+      "find": "if (parts.Length > 2 || !ParseAngleNumber(parts[0], out yaw))",
+      "replace": "if (!ParseAngleNumber(parts[0], out yaw))",
+      "within": "AngleFor"
+    },
+    {
+      "name": "a NaN angle parses",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                && Finite(v);\n",
+      "replace": "                ;\n",
+      "within": "ParseAngleNumber"
+    },
+    {
+      "name": "a slash stays in the file name",
+      "file": "bepinex/CameraOps.cs",
+      "find": "sb.Append(ok ? ch : '_');",
+      "replace": "sb.Append(ch);",
+      "within": "AngleFileName"
+    },
+    {
+      "name": "view-set never searches",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "if (s.AutoSearch && r[\"ok\"].AsBool && !r[\"allVisible\"].AsBool)",
+      "replace": "if (false)",
+      "within": "ViewSetRow"
+    },
+    {
+      "name": "a fixed distance is not reported",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "else row[\"distance\"].AsFloat = r[\"angleDistance\"].AsFloat;",
+      "replace": "else { }",
+      "within": "ViewSetRow"
+    },
+    {
+      "name": "a fixed distance is fitted anyway",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "d = fit ? FitDistance(s.Keys, s.LookAt, yaw, pitch, s.Fov, s.Margin) : s.Distance;",
+      "replace": "d = FitDistance(s.Keys, s.LookAt, yaw, pitch, s.Fov, s.Margin);",
+      "within": "PlaceViewSetAngle"
+    },
+    {
+      "name": "a subject's fixed distance is fitted anyway",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "            if (!fit) d = fixedDist;\n",
+      "replace": "",
+      "within": "PlaceSubjectShot"
+    },
+    {
+      "name": "distance on frame passes",
+      "file": "bepinex/CameraOps.cs",
+      "find": "if (mode == \"frame\")\n                return Err(\"bad_request\", \"frame FITS",
+      "replace": "if (false)\n                return Err(\"bad_request\", \"frame FITS",
+      "within": "ParseMoveDistance"
+    },
+    {
+      "name": "a zero distance passes",
+      "file": "bepinex/CameraOps.cs",
+      "find": "|| v <= 0f || v > MaxMoveDistanceM)",
+      "replace": "|| v < 0f || v > MaxMoveDistanceM)",
+      "within": "ParseMoveDistance"
+    },
+    {
+      "name": "distance with margin passes",
+      "file": "bepinex/CameraOps.cs",
+      "find": "if (Given(args, \"margin\"))\n                return Err(\"bad_request\", \"mode 'view-set': a fixed",
+      "replace": "if (false)\n                return Err(\"bad_request\", \"mode 'view-set': a fixed",
+      "within": "ParseMoveDistance"
+    },
+    {
+      "name": "autoSearch on place passes",
+      "file": "bepinex/CameraOps.cs",
+      "find": "if (autoSearch && mode == \"place\")",
+      "replace": "if (false)",
+      "within": "CameraOpCore"
+    },
+    {
+      "name": "a move never captures",
+      "file": "bepinex/CameraOps.cs",
+      "find": "if (capture)\n                return BeginMoveCapture",
+      "replace": "if (false)\n                return BeginMoveCapture",
+      "within": "CameraOpCore"
+    },
+    {
+      "name": "a move capture reads the placing frame",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "                    yield return new WaitForEndOfFrame();\n                    JSONClass mc",
+      "replace": "                    JSONClass mc",
+      "within": "ViewSetCaptureCo"
+    },
+    {
+      "name": "a move capture forgets ignore",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "                    ApplySpecRules(s);\n                    try { moved = single(fovBefore); }",
+      "replace": "                    try { moved = single(fovBefore); }",
+      "within": "ViewSetCaptureCo"
+    },
+    {
+      "name": "a move capture hides its image",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "                    mc[\"image\"] = shotRep[\"content\"][\"path\"];\n",
+      "replace": "",
+      "within": "ViewSetCaptureCo"
+    },
+    {
+      "name": "a part focus frames a group",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "bool groupOk = k == \"shot\" || k == \"topFrac\";",
+      "replace": "bool groupOk = true;",
+      "within": "ResolveSubjectArgs"
+    },
+    {
+      "name": "an unknown group atom is skipped",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "if (a == null)\n                    return Err(\"not_found\", \"a group shot",
+      "replace": "if (a == null) continue;\n                if (false)\n                    return Err(\"not_found\", \"a group shot",
+      "within": "ResolveGroupShot"
+    },
+    {
+      "name": "a group's headroom is lost",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "                if (one.HeadroomM > group.HeadroomM) group.HeadroomM = one.HeadroomM;\n",
+      "replace": "",
+      "within": "ResolveGroupShot"
+    },
+    {
+      "name": "group parts are not named by atom",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "group.Names.Add(uid + \":\" + one.Names[k]);",
+      "replace": "group.Names.Add(one.Names[k]);",
+      "within": "ResolveGroupShot"
+    },
+    {
+      "name": "a group is not reported",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "                rep[\"framedSubjects\"] = framed;\n",
+      "replace": "",
+      "within": "ReportSubject"
+    },
+    {
+      "name": "a face takes full headroom",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "case \"face\": return 0.75f;",
+      "replace": "case \"face\": return 1f;",
+      "within": "HeadroomShotFactor"
+    },
+    {
+      "name": "every mode takes a crown",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "ResolveSubjectShot(args, subject, mode == \"frame\" || mode == \"view-set\", out shot)",
+      "replace": "ResolveSubjectShot(args, subject, true, out shot)",
+      "within": "ResolveSubjectArgs"
+    },
+    {
+      "name": "a controller never matches its part",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "const string Suffix = \"Control\";",
+      "replace": "const string Suffix = \"Kontrol\";",
+      "within": "ControllerFocusPoint"
+    },
+    {
+      "name": "a listed driven body says drivenBody",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "                shot.FocusFrom = \"bodyPart\";\n                shot.FocusBody = rb.name;",
+      "replace": "                shot.FocusFrom = \"drivenBody\";\n                shot.FocusBody = rb.name;",
+      "within": "ControllerFocusPoint"
+    },
+    {
+      "name": "an inactive driven body is framed",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "            bool usable = rb != null && Finite(rb.position) && rb.gameObject != null\n                && rb.gameObject.activeInHierarchy;",
+      "replace": "            bool usable = rb != null && Finite(rb.position);",
+      "within": "ControllerFocusPoint"
+    },
+    {
+      "name": "thirds leaves the aim",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "                cU = uHead - half / 3f;\n",
+      "replace": "                cU = uHead;\n",
+      "within": "SubjectFit"
+    },
+    {
+      "name": "thirds never grows the fit",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "                if (room > 1e-3f) half = Mathf.Max(half, (maxU - uHead) / room);\n",
+      "replace": "",
+      "within": "SubjectFit"
+    },
+    {
+      "name": "thirds scores parts below the frame",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "if (Vector3.Dot(pts[kept[k]] - c, up) < cU - half - 1e-4f) kept.RemoveAt(k);",
+      "replace": "if (false) kept.RemoveAt(k);",
+      "within": "SubjectFit"
+    },
+    {
+      "name": "lead room on a front view",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "if (Mathf.Abs(side) > LeadRoomMinAcross)",
+      "replace": "if (true)",
+      "within": "SubjectFit"
+    },
+    {
+      "name": "lead room points the wrong way",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "cR += (side > 0f ? 1f : -1f) * LeadRoomShare",
+      "replace": "cR -= (side > 0f ? 1f : -1f) * LeadRoomShare",
+      "within": "SubjectFit"
+    },
+    {
+      "name": "lead room on a facing fallback",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "if (facing == \"subject\" && !facingFallback)",
+      "replace": "if (facing == \"subject\")",
+      "within": "ResolveThirds"
+    },
+    {
+      "name": "thirds on orbit passes",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "if (mode != \"frame\" && mode != \"view-set\")\n                return Err(\"bad_request\", \"thirds",
+      "replace": "if (false)\n                return Err(\"bad_request\", \"thirds",
+      "within": "ResolveThirds"
+    },
+    {
+      "name": "thirds with lookAt passes",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "if (lookAtGiven)\n                return Err(\"bad_request\", \"thirds",
+      "replace": "if (false)\n                return Err(\"bad_request\", \"thirds",
+      "within": "ResolveThirds"
+    },
+    {
+      "name": "dof keeps the focal transform",
+      "file": "bepinex/CameraVantageOps.cs",
+      "find": "            c.focalTransform = null;\n",
+      "replace": "",
+      "within": "ApplyDof"
+    },
+    {
+      "name": "dof focuses nowhere",
+      "file": "bepinex/CameraVantageOps.cs",
+      "find": "            c.focalLength = d;\n",
+      "replace": "            c.focalLength = 1f;\n",
+      "within": "ApplyDof"
+    },
+    {
+      "name": "the aperture is ignored",
+      "file": "bepinex/CameraVantageOps.cs",
+      "find": "            if (!float.IsNaN(aperture)) c.aperture = aperture;\n",
+      "replace": "",
+      "within": "ApplyDof"
+    },
+    {
+      "name": "a missing dof passes",
+      "file": "bepinex/CameraVantageOps.cs",
+      "find": "if (c == null)\n                return Err(\"precondition_failed\"",
+      "replace": "if (false)\n                return Err(\"precondition_failed\"",
+      "within": "ParseDof"
+    },
+    {
+      "name": "a disabled dof passes",
+      "file": "bepinex/CameraVantageOps.cs",
+      "find": "if (!c.enabled)\n                return Err(\"precondition_failed\"",
+      "replace": "if (false)\n                return Err(\"precondition_failed\"",
+      "within": "ParseDof"
+    },
+    {
+      "name": "aperture without dof passes",
+      "file": "bepinex/CameraVantageOps.cs",
+      "find": "if (!dof)\n                    return Err(\"bad_request\", \"aperture",
+      "replace": "if (false)\n                    return Err(\"bad_request\", \"aperture",
+      "within": "ParseDof"
+    },
+    {
+      "name": "an aperture over 60 passes",
+      "file": "bepinex/CameraVantageOps.cs",
+      "find": "|| v < 0f || v > MaxAperture)",
+      "replace": "|| v < 0f)",
+      "within": "ParseDof"
+    },
+    {
+      "name": "reset overwrites the user's focus",
+      "file": "bepinex/CameraVantageOps.cs",
+      "find": "if (c == null || UserChangedTheDof(c)) return new JSONData(\"false\");",
+      "replace": "if (c == null) return new JSONData(\"false\");",
+      "within": "RestoreDof"
+    },
+    {
+      "name": "a user change keeps the old dof snapshot",
+      "file": "bepinex/CameraVantageOps.cs",
+      "find": "            if (_dofSnapshotTaken && UserChangedTheDof(c)) _dofSnapshotTaken = false;\n",
+      "replace": "",
+      "within": "ApplyDof"
+    },
+    {
+      "name": "every dof move re-snapshots",
+      "file": "bepinex/CameraVantageOps.cs",
+      "find": "            if (!_dofSnapshotTaken)\n            {\n                _dofFocal",
+      "replace": "            if (true)\n            {\n                _dofFocal",
+      "within": "ApplyDof"
+    },
+    {
+      "name": "a part focus focuses the head",
+      "file": "bepinex/CameraVantageOps.cs",
+      "find": "if (shot != null && shot.Focus != null && shot.Points.Count > 0)",
+      "replace": "if (false)",
+      "within": "DofFocus"
+    },
+    {
+      "name": "a flight keeps the dof snapshot",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                _fovSnapshotTaken = false;\n                _dofSnapshotTaken = false;\n",
+      "replace": "                _fovSnapshotTaken = false;\n",
+      "within": "EnsureViewSnapshot"
+    },
+    {
+      "name": "pov ignores the viewer's scale",
+      "file": "bepinex/CameraVantageOps.cs",
+      "find": "camPos = head + dir.normalized * (PovEyeOffsetAtScale1M * scale);",
+      "replace": "camPos = head + dir.normalized * PovEyeOffsetAtScale1M;",
+      "within": "ResolveVantage"
+    },
+    {
+      "name": "the viewer blocks his own view",
+      "file": "bepinex/CameraVantageOps.cs",
+      "find": "                if (!InSubjects(viewer, skip)) skip.Add(viewer);\n",
+      "replace": "",
+      "within": "ResolveVantage"
+    },
+    {
+      "name": "pov never looks at her head",
+      "file": "bepinex/CameraVantageOps.cs",
+      "find": "                    if (hasSubjectHead) { aim = subjectHead; aimSource = \"subjectHead\"; }\n                    else\n                    {\n                        FreeControllerV3 eye",
+      "replace": "                    if (false) { aim = subjectHead; aimSource = \"subjectHead\"; }\n                    else\n                    {\n                        FreeControllerV3 eye",
+      "within": "ResolveVantage"
+    },
+    {
+      "name": "any atom is a scene camera",
+      "file": "bepinex/CameraVantageOps.cs",
+      "find": "if (camAtom.type != \"WindowCamera\")",
+      "replace": "if (false)",
+      "within": "ResolveVantage"
+    },
+    {
+      "name": "a scene camera looks at itself",
+      "file": "bepinex/CameraVantageOps.cs",
+      "find": "aim = camPos + t.forward * 2f;",
+      "replace": "aim = camPos;",
+      "within": "ResolveVantage"
+    },
+    {
+      "name": "autoSearch on a vantage passes",
+      "file": "bepinex/CameraVantageOps.cs",
+      "find": "if (_TruthyOr(args[\"autoSearch\"], false))\n                return Err(\"bad_request\", \"mode '\" + mode + \"': autoSearch",
+      "replace": "if (false)\n                return Err(\"bad_request\", \"mode '\" + mode + \"': autoSearch",
+      "within": "RefuseVantageArgs"
+    },
+    {
+      "name": "viewer on another mode passes",
+      "file": "bepinex/CameraVantageOps.cs",
+      "find": "if (Given(args, \"viewer\"))\n                    return Err(\"bad_request\", \"'viewer' is pov's",
+      "replace": "if (false)\n                    return Err(\"bad_request\", \"'viewer' is pov's",
+      "within": "RefuseVantageArgs"
+    },
+    {
+      "name": "get takes a viewer",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "{ \"thirds\", \"dof\", \"aperture\", \"viewer\", \"sceneCamera\", \"avoid\" };",
+      "replace": "{ \"thirds\", \"dof\", \"aperture\", \"sceneCamera\", \"avoid\" };",
+      "within": "ResolveSubjectShot"
+    },
+    {
+      "name": "the edge counts as in frame",
+      "file": "bepinex/CameraOps.cs",
+      "find": "inFrame = vp.z > 0f && vp.x >= InFrameMargin && vp.x <= 1f - InFrameMargin\n                && vp.y >= InFrameMargin && vp.y <= 1f - InFrameMargin;",
+      "replace": "inFrame = vp.z > 0f && vp.x >= 0f && vp.x <= 1f && vp.y >= 0f && vp.y <= 1f;",
+      "within": "PointVisible"
+    },
+    {
+      "name": "straight down uses world up",
+      "file": "bepinex/CameraOps.cs",
+      "find": "d.x * d.x + d.z * d.z < 1e-6f ? new Vector3(0f, 0f, 1f) : Vector3.up",
+      "replace": "Vector3.up",
+      "within": "PlaceCameraViaRig"
+    },
+    {
+      "name": "an unknown subject is dropped silently",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                    else dropped.Add(new JSONData(subjNode[i].Value));\n",
+      "replace": "",
+      "within": "CameraOpCore"
+    },
+    {
+      "name": "any angle count passes",
+      "file": "bepinex/CameraOps.cs",
+      "find": "if (names.Count > MaxViewSetAngles)",
+      "replace": "if (names.Count > 99)",
+      "within": "CameraOpCore"
+    },
+    {
+      "name": "a failed search gives no hint",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "                if (!r[\"allVisible\"].AsBool)\n                    row[\"searchHint\"]",
+      "replace": "                if (false)\n                    row[\"searchHint\"]",
+      "within": "ViewSetRow"
+    },
+    {
+      "name": "a move capture hides uiHidden",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "new[] { \"w\", \"h\", \"blankFrame\", \"uiHidden\" }",
+      "replace": "new[] { \"w\", \"h\", \"blankFrame\" }",
+      "within": "ViewSetCaptureCo"
+    },
+    {
+      "name": "an ignored blocker is never said",
+      "file": "bepinex/CameraOps.cs",
+      "find": "if (o != null && !InSubjects(o, subjects) && InSubjects(o, _camIgnore))",
+      "replace": "if (false)",
+      "within": "PointVisible"
+    },
+    {
+      "name": "an ignored collider behind her counts",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                if (hits[i].distance >= seenAt) continue;\n",
+      "replace": "",
+      "within": "PointVisible"
+    },
+    {
+      "name": "no ignore hint",
+      "file": "bepinex/CameraOps.cs",
+      "find": "if (throughIgnoredCount > 0)\n                content[\"ignoreHint\"]",
+      "replace": "if (false)\n                content[\"ignoreHint\"]",
+      "within": "PlaceAndReport"
+    },
+    {
+      "name": "a row hides throughIgnored",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "if (r[\"visibleThroughIgnored\"].AsInt > 0)",
+      "replace": "if (false)",
+      "within": "ViewSetRow"
+    },
+    {
+      "name": "view-set never focuses",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "if (s.Dof)\n            {\n                string focusName;",
+      "replace": "if (false)\n            {\n                string focusName;",
+      "within": "ViewSetRow"
+    },
+    {
+      "name": "a path on get or reset is ignored",
+      "file": "bepinex/CameraOps.cs",
+      "find": "if (framingErr == null && Given(args, \"path\"))",
+      "replace": "if (false)",
+      "within": "CameraOpCore"
+    },
+    {
+      "name": "a steep pitch flips the image",
+      "file": "bepinex/CameraOps.cs",
+      "find": "d.x * d.x + d.z * d.z < 1e-6f ? new Vector3(0f, 0f, 1f)",
+      "replace": "Mathf.Abs(d.y) > 0.999f ? new Vector3(0f, 0f, 1f)",
+      "within": "PlaceCameraViaRig"
+    },
+    {
+      "name": "any distance passes",
+      "file": "bepinex/CameraOps.cs",
+      "find": "|| v <= 0f || v > MaxMoveDistanceM)",
+      "replace": "|| v <= 0f)",
+      "within": "ParseMoveDistance"
+    },
+    {
+      "name": "thirds with a distance passes",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "if (Given(args, \"distance\"))\n                return Err(\"bad_request\", \"thirds",
+      "replace": "if (false)\n                return Err(\"bad_request\", \"thirds",
+      "within": "ResolveThirds"
+    },
+    {
+      "name": "a margin of 1 passes",
+      "file": "bepinex/CameraOps.cs",
+      "find": "|| v < MinFitMargin || v > MaxFitMargin)",
+      "replace": "|| v <= 0f || v > MaxFitMargin)",
+      "within": "ParseMargin"
+    },
+    {
+      "name": "a huge margin passes",
+      "file": "bepinex/CameraOps.cs",
+      "find": "|| v < MinFitMargin || v > MaxFitMargin)",
+      "replace": "|| v < MinFitMargin)",
+      "within": "ParseMargin"
+    },
+    {
+      "name": "margin on orbit passes",
+      "file": "bepinex/CameraOps.cs",
+      "find": "if (mode != \"frame\" && mode != \"view-set\")\n                return Err(\"bad_request\", \"'margin'",
+      "replace": "if (false)\n                return Err(\"bad_request\", \"'margin'",
+      "within": "ParseMargin"
+    },
+    {
+      "name": "an aperture of 1 passes",
+      "file": "bepinex/CameraVantageOps.cs",
+      "find": "internal const float MaxAperture = 0.99f;",
+      "replace": "internal const float MaxAperture = 1f;",
+      "within": "VamMcpBridge"
+    },
+    {
+      "name": "the focus is the straight line",
+      "file": "bepinex/CameraVantageOps.cs",
+      "find": ": Vector3.Dot(focus - cam.transform.position, cam.transform.forward);",
+      "replace": ": (focus - cam.transform.position).magnitude;",
+      "within": "ApplyDof"
+    },
+    {
+      "name": "an early reset still moves",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "                    if (_viewSetAbort)\n                    {\n                        // Review minor 9",
+      "replace": "                    if (false)\n                    {\n                        // Review minor 9",
+      "within": "ViewSetCaptureCo"
+    }
+  ]
+}

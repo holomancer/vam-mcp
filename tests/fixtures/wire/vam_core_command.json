@@ -1,0 +1,25 @@
+{
+  "kind": "tool",
+  "name": "vam_core_command",
+  "probes": [
+    {
+      "arguments": {
+        "atom": "Person",
+        "command": "select",
+        "controller": "hipControl"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "command": "select",
+            "controller": "hipControl"
+          },
+          "op": "command"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

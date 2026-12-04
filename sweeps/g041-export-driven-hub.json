@@ -1,0 +1,26 @@
+{
+  "why": "G-041 part 1 (live smoke check): the export must report `driven` (a bridge from before G-041 fails), and the scan must have found driver COMPONENTS on the real smoke Person (a reader that finds none is broken, G-01; the eyelids alone must not satisfy it). A component found implies a morph found, so there is no separate total check to mutate.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_live_smoke_export.py"
+  ],
+  "mutations": [
+    {
+      "name": "a reply without the driven list passes",
+      "file": "scripts/live_smoke.py",
+      "find": "        and isinstance(reply.get(\"driven\"), list)\n        and _num(reply, \"drivenCount\") is not None\n",
+      "replace": "",
+      "within": "check_export_person"
+    },
+    {
+      "name": "no driver component found passes (eyelids alone stand in)",
+      "file": "scripts/live_smoke.py",
+      "find": "        and (_num(reply.get(\"vamDrivenBy\"), \"component\") or 0) > 0\n",
+      "replace": "",
+      "within": "check_export_person"
+    }
+  ]
+}

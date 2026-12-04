@@ -1,0 +1,113 @@
+{
+  "why": "Live 2026-11-19 + review: the per-run carrier (claude_mcp/bridge_info.json, which the plugin reads first) can no longer shadow a newer token. Written whenever the install is known (named, or found by self-provisioning) for a generated or pinned token, with the hub's pid, and removed at stop if still its own; a pinned token with no root writes no token but removes (switch on) or names (off) a stale carrier, never a live other hub's; a failed write removes the stale carrier, and a named root falls back to the config.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "-x",
+    "tests/test_runtime_auth.py"
+  ],
+  "mutations": [
+    {
+      "name": "the install self-provisioning found gets no carrier",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "            root = result.vam_root  # the install it found, written or not\n",
+      "replace": "",
+      "within": "_provision_token"
+    },
+    {
+      "name": "a pinned token never refreshes the carrier",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "    named = vam_root_from_env(env)\n",
+      "replace": "    named = vam_root_from_env(env) if generated else None\n",
+      "within": "_provision_token"
+    },
+    {
+      "name": "a pinned token runs self-provisioning",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "    if root is None and not generated:",
+      "replace": "    if False:",
+      "within": "_provision_token"
+    },
+    {
+      "name": "self-provisioning ignores its switch",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "        if switch_on:\n            result = configure.self_provision(token, port=port)\n",
+      "replace": "        if True:\n            result = configure.self_provision(token, port=port)\n",
+      "within": "_provision_token"
+    },
+    {
+      "name": "the carrier is never written",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "    if root is None:\n        return Provisioning(None, cfg, note)\n",
+      "replace": "    return Provisioning(None, cfg, note)\n",
+      "within": "_provision_token"
+    },
+    {
+      "name": "a pinned token leaves a stale carrier",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "            _retire_stale_carrier(found, token, may_remove=switch_on)\n",
+      "replace": "            pass\n",
+      "within": "_provision_token"
+    },
+    {
+      "name": "a stale carrier is removed with self-provisioning off",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "            _retire_stale_carrier(found, token, may_remove=switch_on)\n",
+      "replace": "            _retire_stale_carrier(found, token, may_remove=True)\n",
+      "within": "_provision_token"
+    },
+    {
+      "name": "a carrier holding this token is removed too",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "    if info is not None and info.token == token:\n        return\n",
+      "replace": "",
+      "within": "_retire_stale_carrier"
+    },
+    {
+      "name": "a live other hub's carrier is removed",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "        and pid_alive(info.pid)\n",
+      "replace": "        and False\n",
+      "within": "_retire_stale_carrier"
+    },
+    {
+      "name": "a failed write leaves the stale carrier",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "        _retire_stale_carrier(root, token, may_remove=True)\n",
+      "replace": "",
+      "within": "_provision_token"
+    },
+    {
+      "name": "a named root loses the config fallback",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "        if generated and named is not None and cfg is None and switch_on:",
+      "replace": "        if False:",
+      "within": "_provision_token"
+    },
+    {
+      "name": "the carrier does not name its hub",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "protocol=PROTOCOL_VERSION, pid=os.getpid()",
+      "replace": "protocol=PROTOCOL_VERSION",
+      "within": "_provision_token"
+    },
+    {
+      "name": "the hub never removes its own carrier",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "        remove_bridge_info(path.parent)\n",
+      "replace": "        pass\n",
+      "within": "_retire_own_carrier"
+    },
+    {
+      "name": "the hub removes a carrier that is no longer its own",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "    if info.token != token or info.pid != os.getpid():",
+      "replace": "    if False:",
+      "within": "_retire_own_carrier"
+    }
+  ]
+}

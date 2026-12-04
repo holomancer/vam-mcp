@@ -1,0 +1,218 @@
+{
+  "why": "Task 9 step 1: dispatch equivalence catches a changed op, argument, class, write target, audio gate, policy deny, path scope, client gate, batch exclusion, validator, error category or message (review 2026-11-16, I1-I4).",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_dispatch_equivalence.py"
+  ],
+  "mutations": [
+    {
+      "name": "a tool sends a different op",
+      "file": "src/vam_mcp/tools/params.py",
+      "find": "        \"vam_core_get_param\",\n        \"get_param\",\n        OpClass.READ,\n",
+      "replace": "        \"vam_core_get_param\",\n        \"get_paramx\",\n        OpClass.READ,\n",
+      "within": "records"
+    },
+    {
+      "name": "an optional argument is no longer forwarded",
+      "file": "src/vam_mcp/tools/params.py",
+      "find": "        required=(\"storable\", \"param\"),\n        optional=(\"atom\", \"scope\"),\n    )\n    definition = ToolDefinition(\n        name=\"vam_core_get_param\",",
+      "replace": "        required=(\"storable\", \"param\"),\n        optional=(\"scope\",),\n    )\n    definition = ToolDefinition(\n        name=\"vam_core_get_param\",",
+      "within": "records"
+    },
+    {
+      "name": "a mutate becomes a read (no lease, no write gate)",
+      "file": "src/vam_mcp/tools/atoms.py",
+      "find": "        \"vam_core_set_atom_state\",\n        \"set_atom_state\",\n        OpClass.MUTATE,\n",
+      "replace": "        \"vam_core_set_atom_state\",\n        \"set_atom_state\",\n        OpClass.READ,\n",
+      "within": "records"
+    },
+    {
+      "name": "invoke_action's audio gate is off",
+      "file": "src/vam_mcp/tools/params.py",
+      "find": "    spec = CoreToolSpec(\n        \"vam_core_invoke_action\",\n        \"invoke_action\",\n        OpClass.MUTATE,\n        PermissionClass.MUTATE,\n        writes=True,\n        audio_gated=True,\n",
+      "replace": "    spec = CoreToolSpec(\n        \"vam_core_invoke_action\",\n        \"invoke_action\",\n        OpClass.MUTATE,\n        PermissionClass.MUTATE,\n        writes=True,\n        audio_gated=False,\n",
+      "within": "records"
+    },
+    {
+      "name": "invoke_binding's target loses its storable",
+      "file": "src/vam_mcp/tools/plugins.py",
+      "find": "        target_storable_literal=\"bindings\",\n",
+      "replace": "",
+      "within": "records"
+    },
+    {
+      "name": "motion loses its target resolver",
+      "file": "src/vam_mcp/tools/posing.py",
+      "find": "        target_resolver=_motion_target,\n",
+      "replace": "",
+      "within": "records"
+    },
+    {
+      "name": "set_transform's target loses its param",
+      "file": "src/vam_mcp/tools/posing.py",
+      "find": "        target_param_literal=\"transform\",\n",
+      "replace": "",
+      "within": "records"
+    },
+    {
+      "name": "the dispatcher never applies the audio gate",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "                audio_gated=spec.audio_gated,\n                declared=spec.declared,\n",
+      "replace": "                audio_gated=False,\n                declared=spec.declared,\n",
+      "within": "_dispatch_chunk"
+    },
+    {
+      "name": "the write target ignores a literal param",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    param: str | None = spec.target_param_literal\n",
+      "replace": "    param: str | None = None\n",
+      "within": "_write_target"
+    },
+    {
+      "name": "no write has a target (no deny at all)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    if not spec.writes:\n        return None\n    if spec.target_resolver is not None:\n",
+      "replace": "    if True:\n        return None\n    if spec.target_resolver is not None:\n",
+      "within": "_write_target"
+    },
+    {
+      "name": "save_scene's path is not scoped",
+      "file": "src/vam_mcp/tools/scene.py",
+      "find": "    out.append(ToolRecord(spec, definition, tables=frozenset({PATH_SCOPED})))\n",
+      "replace": "    out.append(ToolRecord(spec, definition, tables=frozenset()))\n",
+      "within": "records"
+    },
+    {
+      "name": "bindings may be batched",
+      "file": "src/vam_mcp/tools/plugins.py",
+      "find": "            spec, definition, tables=frozenset({SCOPE_CAPABLE}), batch_excluded=batch_excluded\n",
+      "replace": "            spec, definition, tables=frozenset({SCOPE_CAPABLE}), \n",
+      "within": "records"
+    },
+    {
+      "name": "camera_vr may be called through vam_invoke",
+      "file": "src/vam_mcp/router.py",
+      "find": "        \"vam_core_camera_vr\",\n        \"vam_lease_human\",\n        # Refusal audit phase 6c",
+      "replace": "        \"vam_lease_human\",\n        # Refusal audit phase 6c",
+      "within": "CLIENT_GATED_TOOLS"
+    },
+    {
+      "name": "load_scene takes both scene and new",
+      "file": "src/vam_mcp/tools/scene.py",
+      "find": "        exactly_one_of=(\"path\", \"new\"),\n",
+      "replace": "",
+      "within": "two_call_records"
+    },
+    {
+      "name": "no path is ever scope-checked",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        \"\"\"\n        if name not in _PATH_SCOPED:\n            return None\n",
+      "replace": "        \"\"\"\n        if True:\n            return None\n",
+      "within": "_scope_path"
+    },
+    {
+      "name": "a VaM refusal loses its category",
+      "file": "src/vam_mcp/router.py",
+      "find": "            error = HubToolError(resp.error or \"failed\", resp.category, details=resp.content)",
+      "replace": "            error = HubToolError(resp.error or \"failed\", None, details=resp.content)",
+      "within": "_unwrap"
+    },
+    {
+      "name": "a refusal's tail changes past 160 characters",
+      "file": "src/vam_mcp/vr_gate.py",
+      "find": "only when they asked for it",
+      "replace": "only when they asked for that",
+      "within": "gate_view_op"
+    },
+    {
+      "name": "a two-call op forwards a NaN timeout",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    if \"timeout\" in arguments and not _finite_number(arguments.get(\"timeout\")):\n        raise CoreToolError(f\"{name}: 'timeout' must be a finite number of seconds\")\n    return spec\n",
+      "replace": "    return spec\n",
+      "within": "_validate_irreversible"
+    },
+    {
+      "name": "the probe hub reads this machine's process table",
+      "file": "scripts/wire_fixtures.py",
+      "find": "    app.router.process_ops = fake_process_ops()\n",
+      "replace": "",
+      "within": "_run"
+    },
+    {
+      "name": "a recorded probe is dropped",
+      "file": "scripts/wire_fixtures.py",
+      "find": "    \"vam_core_camera\": [(\"get\", {\"mode\": \"get\"})],\n",
+      "replace": "",
+      "within": "MORE_PROBES"
+    },
+    {
+      "name": "camera_vr refusals name vam_core_camera",
+      "file": "src/vam_mcp/router.py",
+      "find": "                vr_viewpoint=True,\n                tool=CAMERA_VR_TOOL,\n",
+      "replace": "                vr_viewpoint=True,\n                tool=CAMERA_TOOL,\n",
+      "within": "_dispatch"
+    },
+    {
+      "name": "a merged tool's member is called by its old name",
+      "file": "scripts/dispatch_equivalence.py",
+      "find": "    found = merges.modes_of(name)\n    if found is None:\n        return name, \"\", _default(name)\n",
+      "replace": "    found = None\n    if found is None:\n        return name, \"\", _default(name)\n",
+      "within": "_call_for"
+    },
+    {
+      "name": "a merged tool's further modes get no enum cases",
+      "file": "scripts/dispatch_equivalence.py",
+      "find": "    if merge is None or prop == \"mode\":  # the merged tool's own mode is what the probes vary\n",
+      "replace": "    if True:\n",
+      "within": "_other_modes_taking"
+    },
+    {
+      "name": "the merged mode itself is varied as an enum",
+      "file": "scripts/dispatch_equivalence.py",
+      "find": "    if merge is None or prop == \"mode\":  # the merged tool's own mode is what the probes vary\n",
+      "replace": "    if merge is None:\n",
+      "within": "_other_modes_taking"
+    },
+    {
+      "name": "the default mode drops its member's required arguments",
+      "file": "scripts/dispatch_equivalence.py",
+      "find": "        required += [arg for arg in own if arg not in required]\n",
+      "replace": "        pass\n",
+      "within": "_tool_cases"
+    },
+    {
+      "name": "the default mode is checked on every mode's arguments",
+      "file": "scripts/dispatch_equivalence.py",
+      "find": "    for prop in sorted(p for p in props if p in mine and p != \"mode\"):\n",
+      "replace": "    for prop in sorted(props):\n",
+      "within": "_tool_cases"
+    },
+    {
+      "name": "a merged tool skips enum values any mode's probe sends",
+      "file": "scripts/dispatch_equivalence.py",
+      "find": "            if tool.name in merges.MERGES and prop != \"mode\"\n",
+      "replace": "            if False\n",
+      "within": "_tool_cases"
+    },
+    {
+      "name": "the selector `mode` takes a one-per-type slot again (it has its own case)",
+      "file": "scripts/dispatch_equivalence.py",
+      "find": "    for prop in sorted(p for p in props if p in mine and p != \"mode\"):\n",
+      "replace": "    for prop in sorted(p for p in props if p in mine | {\"mode\"}):\n",
+      "within": "_tool_cases"
+    },
+    {
+      "name": "an enum case built on another mode's probe is named bare",
+      "file": "scripts/dispatch_equivalence.py",
+      "find": "        suffix = f\":{base_mode}\" if base_mode not in (None, default.get(\"mode\")) else \"\"\n",
+      "replace": "        suffix = \"\"\n",
+      "within": "_tool_cases"
+    }
+  ]
+}

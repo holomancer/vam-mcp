@@ -1,0 +1,25 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "pref": "enableWebBrowser",
+            "value": false
+          },
+          "op": "security_pref",
+          "reply": {
+            "category": "indeterminate",
+            "error": "VaM's preferences are not loaded yet",
+            "ok": "false"
+          },
+          "shape": [
+            "category=indeterminate",
+            "ok=false"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

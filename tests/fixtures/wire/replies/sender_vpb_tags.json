@@ -1,0 +1,1494 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {},
+          "op": "ping",
+          "reply": {
+            "content": {
+              "culture": {
+                "decimalSeparator": ".",
+                "invariant": "false",
+                "name": "en-GB"
+              },
+              "framesSinceLastLoad": "-1",
+              "isLoading": "false",
+              "lastPackageRefreshUtc": "<TIME>",
+              "loadsCompleted": "0",
+              "protocol": "1",
+              "ready": "true",
+              "sawLoadingSinceStart": "false",
+              "scene": "Saves/scene/probe.json",
+              "vpb": {
+                "present": "false",
+                "tags": {
+                  "available": "true",
+                  "missing": []
+                }
+              }
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.culture",
+            "content.culture.decimalSeparator",
+            "content.culture.invariant",
+            "content.culture.name",
+            "content.framesSinceLastLoad",
+            "content.isLoading",
+            "content.lastPackageRefreshUtc",
+            "content.loadsCompleted",
+            "content.protocol",
+            "content.ready",
+            "content.sawLoadingSinceStart",
+            "content.scene",
+            "content.vpb",
+            "content.vpb.present",
+            "content.vpb.tags",
+            "content.vpb.tags.available",
+            "content.vpb.tags.missing",
+            "ok=true"
+          ]
+        },
+        {
+          "arguments": {},
+          "op": "vam_adapter_vpb_list_tags",
+          "reply": {
+            "content": {
+              "categories": [
+                "Scenes",
+                "Appearance"
+              ],
+              "tags": [
+                {
+                  "byCategory": {
+                    "Scenes": "1"
+                  },
+                  "items": "1",
+                  "name": "probe"
+                }
+              ],
+              "totalAssignments": "1",
+              "unparsedRows": "0"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.categories",
+            "content.tags",
+            "content.tags[].byCategory",
+            "content.tags[].byCategory.Scenes",
+            "content.tags[].items",
+            "content.tags[].name",
+            "content.totalAssignments",
+            "content.unparsedRows",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "list_tags"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {},
+          "op": "ping",
+          "reply": {
+            "content": {
+              "culture": {
+                "decimalSeparator": ".",
+                "invariant": "false",
+                "name": "en-GB"
+              },
+              "framesSinceLastLoad": "-1",
+              "isLoading": "false",
+              "lastPackageRefreshUtc": "<TIME>",
+              "loadsCompleted": "0",
+              "protocol": "1",
+              "ready": "true",
+              "sawLoadingSinceStart": "false",
+              "scene": "Saves/scene/probe.json",
+              "vpb": {
+                "present": "false",
+                "tags": {
+                  "available": "true",
+                  "missing": []
+                }
+              }
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.culture",
+            "content.culture.decimalSeparator",
+            "content.culture.invariant",
+            "content.culture.name",
+            "content.framesSinceLastLoad",
+            "content.isLoading",
+            "content.lastPackageRefreshUtc",
+            "content.loadsCompleted",
+            "content.protocol",
+            "content.ready",
+            "content.sawLoadingSinceStart",
+            "content.scene",
+            "content.vpb",
+            "content.vpb.present",
+            "content.vpb.tags",
+            "content.vpb.tags.available",
+            "content.vpb.tags.missing",
+            "ok=true"
+          ]
+        },
+        {
+          "arguments": {
+            "item": "Probe.Pack.1:/Saves/scene/probe.json"
+          },
+          "op": "vam_adapter_vpb_get_item_tags",
+          "reply": {
+            "content": {
+              "item": "Probe.Pack.1:/Saves/scene/probe.json",
+              "package": "Probe.Pack.1",
+              "path": "Saves/scene/probe.json",
+              "tagged": [
+                {
+                  "category": "Scenes",
+                  "tags": [
+                    "probe"
+                  ]
+                }
+              ]
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.item",
+            "content.package",
+            "content.path",
+            "content.tagged",
+            "content.tagged[].category",
+            "content.tagged[].tags",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "get_item_tags"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {},
+          "op": "ping",
+          "reply": {
+            "content": {
+              "culture": {
+                "decimalSeparator": ".",
+                "invariant": "false",
+                "name": "en-GB"
+              },
+              "framesSinceLastLoad": "-1",
+              "isLoading": "false",
+              "lastPackageRefreshUtc": "<TIME>",
+              "loadsCompleted": "0",
+              "protocol": "1",
+              "ready": "true",
+              "sawLoadingSinceStart": "false",
+              "scene": "Saves/scene/probe.json",
+              "vpb": {
+                "present": "false",
+                "tags": {
+                  "available": "true",
+                  "missing": []
+                }
+              }
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.culture",
+            "content.culture.decimalSeparator",
+            "content.culture.invariant",
+            "content.culture.name",
+            "content.framesSinceLastLoad",
+            "content.isLoading",
+            "content.lastPackageRefreshUtc",
+            "content.loadsCompleted",
+            "content.protocol",
+            "content.ready",
+            "content.sawLoadingSinceStart",
+            "content.scene",
+            "content.vpb",
+            "content.vpb.present",
+            "content.vpb.tags",
+            "content.vpb.tags.available",
+            "content.vpb.tags.missing",
+            "ok=true"
+          ]
+        },
+        {
+          "arguments": {
+            "category": "Scenes",
+            "tags": [
+              "probe"
+            ]
+          },
+          "op": "vam_adapter_vpb_find_tagged",
+          "reply": {
+            "content": {
+              "has_more": "false",
+              "items": [
+                {
+                  "category": "Scenes",
+                  "item": "Probe.Pack.1:/Saves/scene/probe.json",
+                  "package": "Probe.Pack.1",
+                  "path": "Saves/scene/probe.json",
+                  "tags": [
+                    "probe"
+                  ]
+                }
+              ],
+              "limit": "25",
+              "offset": "0",
+              "total": "1",
+              "unparsedRows": "0"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.has_more",
+            "content.items",
+            "content.items[].category",
+            "content.items[].item",
+            "content.items[].package",
+            "content.items[].path",
+            "content.items[].tags",
+            "content.limit",
+            "content.offset",
+            "content.total",
+            "content.unparsedRows",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "find_tagged"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {},
+          "op": "ping",
+          "reply": {
+            "content": {
+              "culture": {
+                "decimalSeparator": ".",
+                "invariant": "false",
+                "name": "en-GB"
+              },
+              "framesSinceLastLoad": "-1",
+              "isLoading": "false",
+              "lastPackageRefreshUtc": "<TIME>",
+              "loadsCompleted": "0",
+              "protocol": "1",
+              "ready": "true",
+              "sawLoadingSinceStart": "false",
+              "scene": "Saves/scene/probe.json",
+              "vpb": {
+                "present": "false",
+                "tags": {
+                  "available": "true",
+                  "missing": []
+                }
+              }
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.culture",
+            "content.culture.decimalSeparator",
+            "content.culture.invariant",
+            "content.culture.name",
+            "content.framesSinceLastLoad",
+            "content.isLoading",
+            "content.lastPackageRefreshUtc",
+            "content.loadsCompleted",
+            "content.protocol",
+            "content.ready",
+            "content.sawLoadingSinceStart",
+            "content.scene",
+            "content.vpb",
+            "content.vpb.present",
+            "content.vpb.tags",
+            "content.vpb.tags.available",
+            "content.vpb.tags.missing",
+            "ok=true"
+          ]
+        },
+        {
+          "arguments": {},
+          "op": "vam_adapter_vpb_list_tag_categories",
+          "reply": {
+            "content": {
+              "danglingTags": [],
+              "means": "each VPB tag category (id, name, colour) with the tags in it; uncategorized: tags in none; danglingTags: tags whose category id names no category",
+              "tagCategories": [
+                {
+                  "color": "#4C6B8C",
+                  "id": "1",
+                  "name": "Group",
+                  "tags": []
+                }
+              ],
+              "uncategorized": [
+                "probe"
+              ]
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.danglingTags",
+            "content.means",
+            "content.tagCategories",
+            "content.tagCategories[].color",
+            "content.tagCategories[].id",
+            "content.tagCategories[].name",
+            "content.tagCategories[].tags",
+            "content.uncategorized",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "list_tag_categories"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {},
+          "op": "ping",
+          "reply": {
+            "content": {
+              "culture": {
+                "decimalSeparator": ".",
+                "invariant": "false",
+                "name": "en-GB"
+              },
+              "framesSinceLastLoad": "-1",
+              "isLoading": "false",
+              "lastPackageRefreshUtc": "<TIME>",
+              "loadsCompleted": "0",
+              "protocol": "1",
+              "ready": "true",
+              "sawLoadingSinceStart": "false",
+              "scene": "Saves/scene/probe.json",
+              "vpb": {
+                "present": "false",
+                "tags": {
+                  "available": "true",
+                  "missing": []
+                }
+              }
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.culture",
+            "content.culture.decimalSeparator",
+            "content.culture.invariant",
+            "content.culture.name",
+            "content.framesSinceLastLoad",
+            "content.isLoading",
+            "content.lastPackageRefreshUtc",
+            "content.loadsCompleted",
+            "content.protocol",
+            "content.ready",
+            "content.sawLoadingSinceStart",
+            "content.scene",
+            "content.vpb",
+            "content.vpb.present",
+            "content.vpb.tags",
+            "content.vpb.tags.available",
+            "content.vpb.tags.missing",
+            "ok=true"
+          ]
+        },
+        {
+          "arguments": {
+            "category": "Scenes",
+            "item": "Probe.Pack.1:/Saves/scene/probe.json",
+            "tags": [
+              "new"
+            ]
+          },
+          "op": "vam_adapter_vpb_add_item_tags",
+          "reply": {
+            "content": {
+              "added": [
+                "new"
+              ],
+              "after": [
+                "new",
+                "probe"
+              ],
+              "before": [
+                "probe"
+              ],
+              "category": "Scenes",
+              "item": "Probe.Pack.1:/Saves/scene/probe.json",
+              "knownToVaM": "false",
+              "notApplied": []
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.added",
+            "content.after",
+            "content.before",
+            "content.category",
+            "content.item",
+            "content.knownToVaM",
+            "content.notApplied",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "add_item_tags"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {},
+          "op": "ping",
+          "reply": {
+            "content": {
+              "culture": {
+                "decimalSeparator": ".",
+                "invariant": "false",
+                "name": "en-GB"
+              },
+              "framesSinceLastLoad": "-1",
+              "isLoading": "false",
+              "lastPackageRefreshUtc": "<TIME>",
+              "loadsCompleted": "0",
+              "protocol": "1",
+              "ready": "true",
+              "sawLoadingSinceStart": "false",
+              "scene": "Saves/scene/probe.json",
+              "vpb": {
+                "present": "false",
+                "tags": {
+                  "available": "true",
+                  "missing": []
+                }
+              }
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.culture",
+            "content.culture.decimalSeparator",
+            "content.culture.invariant",
+            "content.culture.name",
+            "content.framesSinceLastLoad",
+            "content.isLoading",
+            "content.lastPackageRefreshUtc",
+            "content.loadsCompleted",
+            "content.protocol",
+            "content.ready",
+            "content.sawLoadingSinceStart",
+            "content.scene",
+            "content.vpb",
+            "content.vpb.present",
+            "content.vpb.tags",
+            "content.vpb.tags.available",
+            "content.vpb.tags.missing",
+            "ok=true"
+          ]
+        },
+        {
+          "arguments": {
+            "category": "Scenes",
+            "item": "Probe.Pack.1:/Saves/scene/probe.json",
+            "tags": [
+              "probe"
+            ]
+          },
+          "op": "vam_adapter_vpb_remove_item_tags",
+          "reply": {
+            "content": {
+              "after": [],
+              "before": [
+                "probe"
+              ],
+              "category": "Scenes",
+              "item": "Probe.Pack.1:/Saves/scene/probe.json",
+              "knownToVaM": "false",
+              "notRemoved": [],
+              "removed": [
+                "probe"
+              ]
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.after",
+            "content.before",
+            "content.category",
+            "content.item",
+            "content.knownToVaM",
+            "content.notRemoved",
+            "content.removed",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "remove_item_tags"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {},
+          "op": "ping",
+          "reply": {
+            "content": {
+              "culture": {
+                "decimalSeparator": ".",
+                "invariant": "false",
+                "name": "en-GB"
+              },
+              "framesSinceLastLoad": "-1",
+              "isLoading": "false",
+              "lastPackageRefreshUtc": "<TIME>",
+              "loadsCompleted": "0",
+              "protocol": "1",
+              "ready": "true",
+              "sawLoadingSinceStart": "false",
+              "scene": "Saves/scene/probe.json",
+              "vpb": {
+                "present": "false",
+                "tags": {
+                  "available": "true",
+                  "missing": []
+                }
+              }
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.culture",
+            "content.culture.decimalSeparator",
+            "content.culture.invariant",
+            "content.culture.name",
+            "content.framesSinceLastLoad",
+            "content.isLoading",
+            "content.lastPackageRefreshUtc",
+            "content.loadsCompleted",
+            "content.protocol",
+            "content.ready",
+            "content.sawLoadingSinceStart",
+            "content.scene",
+            "content.vpb",
+            "content.vpb.present",
+            "content.vpb.tags",
+            "content.vpb.tags.available",
+            "content.vpb.tags.missing",
+            "ok=true"
+          ]
+        },
+        {
+          "arguments": {
+            "newName": "probed",
+            "tag": "probe"
+          },
+          "op": "vam_adapter_vpb_rename_tag",
+          "reply": {
+            "content": {
+              "categoryNotKept": [],
+              "complete": "true",
+              "gallery": {
+                "failedPanels": "0",
+                "refreshedPanels": "0",
+                "skippedInactivePanels": "0",
+                "staleFilters": []
+              },
+              "itemLinksMoved": "1",
+              "means": "renamed: each tag VPB renamed (the tag and its '<tag> ...' children), its item count before and after, and the category it was put back in; vpbCountAgrees: VPB's own count of moved links equals the links read before",
+              "newName": "probed",
+              "notRenamed": [],
+              "renamed": [
+                {
+                  "from": "probe",
+                  "items": "1",
+                  "itemsAfter": "1",
+                  "tagCategory": "",
+                  "to": "probed"
+                }
+              ],
+              "tag": "probe",
+              "undo": "rename_tag with tag 'probed' and newName 'probe'",
+              "vpbCountAgrees": "true"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.categoryNotKept",
+            "content.complete",
+            "content.gallery",
+            "content.gallery.failedPanels",
+            "content.gallery.refreshedPanels",
+            "content.gallery.skippedInactivePanels",
+            "content.gallery.staleFilters",
+            "content.itemLinksMoved",
+            "content.means",
+            "content.newName",
+            "content.notRenamed",
+            "content.renamed",
+            "content.renamed[].from",
+            "content.renamed[].items",
+            "content.renamed[].itemsAfter",
+            "content.renamed[].tagCategory",
+            "content.renamed[].to",
+            "content.tag",
+            "content.undo",
+            "content.vpbCountAgrees",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "rename_tag"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {},
+          "op": "ping",
+          "reply": {
+            "content": {
+              "culture": {
+                "decimalSeparator": ".",
+                "invariant": "false",
+                "name": "en-GB"
+              },
+              "framesSinceLastLoad": "-1",
+              "isLoading": "false",
+              "lastPackageRefreshUtc": "<TIME>",
+              "loadsCompleted": "0",
+              "protocol": "1",
+              "ready": "true",
+              "sawLoadingSinceStart": "false",
+              "scene": "Saves/scene/probe.json",
+              "vpb": {
+                "present": "false",
+                "tags": {
+                  "available": "true",
+                  "missing": []
+                }
+              }
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.culture",
+            "content.culture.decimalSeparator",
+            "content.culture.invariant",
+            "content.culture.name",
+            "content.framesSinceLastLoad",
+            "content.isLoading",
+            "content.lastPackageRefreshUtc",
+            "content.loadsCompleted",
+            "content.protocol",
+            "content.ready",
+            "content.sawLoadingSinceStart",
+            "content.scene",
+            "content.vpb",
+            "content.vpb.present",
+            "content.vpb.tags",
+            "content.vpb.tags.available",
+            "content.vpb.tags.missing",
+            "ok=true"
+          ]
+        },
+        {
+          "arguments": {
+            "color": "#4C6B8C",
+            "tagCategory": "Probe group"
+          },
+          "op": "vam_adapter_vpb_create_tag_category",
+          "reply": {
+            "content": {
+              "categoriesAfter": "2",
+              "categoriesBefore": "1",
+              "created": "true",
+              "gallery": {
+                "failedPanels": "0",
+                "refreshedPanels": "0"
+              },
+              "tagCategory": {
+                "color": "#4C6B8C",
+                "id": "2",
+                "name": "Probe group"
+              }
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.categoriesAfter",
+            "content.categoriesBefore",
+            "content.created",
+            "content.gallery",
+            "content.gallery.failedPanels",
+            "content.gallery.refreshedPanels",
+            "content.tagCategory",
+            "content.tagCategory.color",
+            "content.tagCategory.id",
+            "content.tagCategory.name",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "create_tag_category"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {},
+          "op": "ping",
+          "reply": {
+            "content": {
+              "culture": {
+                "decimalSeparator": ".",
+                "invariant": "false",
+                "name": "en-GB"
+              },
+              "framesSinceLastLoad": "-1",
+              "isLoading": "false",
+              "lastPackageRefreshUtc": "<TIME>",
+              "loadsCompleted": "0",
+              "protocol": "1",
+              "ready": "true",
+              "sawLoadingSinceStart": "false",
+              "scene": "Saves/scene/probe.json",
+              "vpb": {
+                "present": "false",
+                "tags": {
+                  "available": "true",
+                  "missing": []
+                }
+              }
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.culture",
+            "content.culture.decimalSeparator",
+            "content.culture.invariant",
+            "content.culture.name",
+            "content.framesSinceLastLoad",
+            "content.isLoading",
+            "content.lastPackageRefreshUtc",
+            "content.loadsCompleted",
+            "content.protocol",
+            "content.ready",
+            "content.sawLoadingSinceStart",
+            "content.scene",
+            "content.vpb",
+            "content.vpb.present",
+            "content.vpb.tags",
+            "content.vpb.tags.available",
+            "content.vpb.tags.missing",
+            "ok=true"
+          ]
+        },
+        {
+          "arguments": {
+            "newName": "Groups",
+            "tagCategory": "Group"
+          },
+          "op": "vam_adapter_vpb_rename_tag_category",
+          "reply": {
+            "content": {
+              "after": "Groups",
+              "before": "Group",
+              "gallery": {
+                "failedPanels": "0",
+                "refreshedPanels": "0"
+              },
+              "tagCategory": {
+                "color": "#4C6B8C",
+                "id": "1",
+                "name": "Groups"
+              },
+              "undo": "rename_tag_category with tagCategory 'Groups' and newName 'Group'"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.after",
+            "content.before",
+            "content.gallery",
+            "content.gallery.failedPanels",
+            "content.gallery.refreshedPanels",
+            "content.tagCategory",
+            "content.tagCategory.color",
+            "content.tagCategory.id",
+            "content.tagCategory.name",
+            "content.undo",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "rename_tag_category"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {},
+          "op": "ping",
+          "reply": {
+            "content": {
+              "culture": {
+                "decimalSeparator": ".",
+                "invariant": "false",
+                "name": "en-GB"
+              },
+              "framesSinceLastLoad": "-1",
+              "isLoading": "false",
+              "lastPackageRefreshUtc": "<TIME>",
+              "loadsCompleted": "0",
+              "protocol": "1",
+              "ready": "true",
+              "sawLoadingSinceStart": "false",
+              "scene": "Saves/scene/probe.json",
+              "vpb": {
+                "present": "false",
+                "tags": {
+                  "available": "true",
+                  "missing": []
+                }
+              }
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.culture",
+            "content.culture.decimalSeparator",
+            "content.culture.invariant",
+            "content.culture.name",
+            "content.framesSinceLastLoad",
+            "content.isLoading",
+            "content.lastPackageRefreshUtc",
+            "content.loadsCompleted",
+            "content.protocol",
+            "content.ready",
+            "content.sawLoadingSinceStart",
+            "content.scene",
+            "content.vpb",
+            "content.vpb.present",
+            "content.vpb.tags",
+            "content.vpb.tags.available",
+            "content.vpb.tags.missing",
+            "ok=true"
+          ]
+        },
+        {
+          "arguments": {
+            "color": "#112233",
+            "tagCategory": "Group"
+          },
+          "op": "vam_adapter_vpb_set_tag_category_color",
+          "reply": {
+            "content": {
+              "after": "#112233",
+              "before": "#4C6B8C",
+              "gallery": {
+                "failedPanels": "0",
+                "refreshedPanels": "0"
+              },
+              "tagCategory": "Group",
+              "undo": "set_tag_category_color with color '#4C6B8C'"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.after",
+            "content.before",
+            "content.gallery",
+            "content.gallery.failedPanels",
+            "content.gallery.refreshedPanels",
+            "content.tagCategory",
+            "content.undo",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "set_tag_category_color"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {},
+          "op": "ping",
+          "reply": {
+            "content": {
+              "culture": {
+                "decimalSeparator": ".",
+                "invariant": "false",
+                "name": "en-GB"
+              },
+              "framesSinceLastLoad": "-1",
+              "isLoading": "false",
+              "lastPackageRefreshUtc": "<TIME>",
+              "loadsCompleted": "0",
+              "protocol": "1",
+              "ready": "true",
+              "sawLoadingSinceStart": "false",
+              "scene": "Saves/scene/probe.json",
+              "vpb": {
+                "present": "false",
+                "tags": {
+                  "available": "true",
+                  "missing": []
+                }
+              }
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.culture",
+            "content.culture.decimalSeparator",
+            "content.culture.invariant",
+            "content.culture.name",
+            "content.framesSinceLastLoad",
+            "content.isLoading",
+            "content.lastPackageRefreshUtc",
+            "content.loadsCompleted",
+            "content.protocol",
+            "content.ready",
+            "content.sawLoadingSinceStart",
+            "content.scene",
+            "content.vpb",
+            "content.vpb.present",
+            "content.vpb.tags",
+            "content.vpb.tags.available",
+            "content.vpb.tags.missing",
+            "ok=true"
+          ]
+        },
+        {
+          "arguments": {
+            "tagCategory": "Group",
+            "tags": [
+              "probe"
+            ]
+          },
+          "op": "vam_adapter_vpb_set_tag_category",
+          "reply": {
+            "content": {
+              "changed": [
+                "probe"
+              ],
+              "complete": "true",
+              "gallery": {
+                "failedPanels": "0",
+                "refreshedPanels": "0"
+              },
+              "means": "before/after: each tag's category as read from VPB before and after the write; '' = none",
+              "notApplied": [],
+              "tagCategory": {
+                "color": "#4C6B8C",
+                "id": "1",
+                "name": "Group"
+              },
+              "tags": [
+                {
+                  "after": "Group",
+                  "before": "",
+                  "tag": "probe"
+                }
+              ]
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.changed",
+            "content.complete",
+            "content.gallery",
+            "content.gallery.failedPanels",
+            "content.gallery.refreshedPanels",
+            "content.means",
+            "content.notApplied",
+            "content.tagCategory",
+            "content.tagCategory.color",
+            "content.tagCategory.id",
+            "content.tagCategory.name",
+            "content.tags",
+            "content.tags[].after",
+            "content.tags[].before",
+            "content.tags[].tag",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "set_tag_category"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {},
+          "op": "ping",
+          "reply": {
+            "content": {
+              "culture": {
+                "decimalSeparator": ".",
+                "invariant": "false",
+                "name": "en-GB"
+              },
+              "framesSinceLastLoad": "-1",
+              "isLoading": "false",
+              "lastPackageRefreshUtc": "<TIME>",
+              "loadsCompleted": "0",
+              "protocol": "1",
+              "ready": "true",
+              "sawLoadingSinceStart": "false",
+              "scene": "Saves/scene/probe.json",
+              "vpb": {
+                "present": "false",
+                "tags": {
+                  "available": "true",
+                  "missing": []
+                }
+              }
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.culture",
+            "content.culture.decimalSeparator",
+            "content.culture.invariant",
+            "content.culture.name",
+            "content.framesSinceLastLoad",
+            "content.isLoading",
+            "content.lastPackageRefreshUtc",
+            "content.loadsCompleted",
+            "content.protocol",
+            "content.ready",
+            "content.sawLoadingSinceStart",
+            "content.scene",
+            "content.vpb",
+            "content.vpb.present",
+            "content.vpb.tags",
+            "content.vpb.tags.available",
+            "content.vpb.tags.missing",
+            "ok=true"
+          ]
+        },
+        {
+          "arguments": {
+            "tags": [
+              "probe"
+            ]
+          },
+          "op": "vam_adapter_vpb_clear_tag_category",
+          "reply": {
+            "content": {
+              "changed": [],
+              "complete": "true",
+              "gallery": {
+                "failedPanels": "0",
+                "refreshedPanels": "0"
+              },
+              "means": "before/after: each tag's category as read from VPB before and after the write; '' = none",
+              "notApplied": [],
+              "tags": [
+                {
+                  "after": "",
+                  "before": "",
+                  "tag": "probe"
+                }
+              ]
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.changed",
+            "content.complete",
+            "content.gallery",
+            "content.gallery.failedPanels",
+            "content.gallery.refreshedPanels",
+            "content.means",
+            "content.notApplied",
+            "content.tags",
+            "content.tags[].after",
+            "content.tags[].before",
+            "content.tags[].tag",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "clear_tag_category"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {},
+          "op": "ping",
+          "reply": {
+            "content": {
+              "culture": {
+                "decimalSeparator": ".",
+                "invariant": "false",
+                "name": "en-GB"
+              },
+              "framesSinceLastLoad": "-1",
+              "isLoading": "false",
+              "lastPackageRefreshUtc": "<TIME>",
+              "loadsCompleted": "0",
+              "protocol": "1",
+              "ready": "true",
+              "sawLoadingSinceStart": "false",
+              "scene": "Saves/scene/probe.json",
+              "vpb": {
+                "present": "false",
+                "tags": {
+                  "available": "true",
+                  "missing": []
+                }
+              }
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.culture",
+            "content.culture.decimalSeparator",
+            "content.culture.invariant",
+            "content.culture.name",
+            "content.framesSinceLastLoad",
+            "content.isLoading",
+            "content.lastPackageRefreshUtc",
+            "content.loadsCompleted",
+            "content.protocol",
+            "content.ready",
+            "content.sawLoadingSinceStart",
+            "content.scene",
+            "content.vpb",
+            "content.vpb.present",
+            "content.vpb.tags",
+            "content.vpb.tags.available",
+            "content.vpb.tags.missing",
+            "ok=true"
+          ]
+        },
+        {
+          "arguments": {
+            "tag": "probe"
+          },
+          "op": "vam_adapter_vpb_delete_tag",
+          "reply": {
+            "content": {
+              "complete": "true",
+              "gallery": {
+                "failedPanels": "0",
+                "refreshedPanels": "0",
+                "skippedInactivePanels": "0",
+                "staleFilters": []
+              },
+              "itemLinksRemoved": "1",
+              "items": [
+                {
+                  "category": "Scenes",
+                  "item": "Probe.Pack.1:/Saves/scene/probe.json"
+                }
+              ],
+              "itemsNotRestorable": "0",
+              "itemsOmitted": "0",
+              "itemsTotal": "1",
+              "linksLeft": "0",
+              "rebuild": "to undo: add_tags with this tag to each item (category = its gallery tab), then set_tag_category if it had one; items with a note cannot be put back by add_tags",
+              "stillListed": "false",
+              "tag": "probe",
+              "vpbCountAgrees": "true"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.complete",
+            "content.gallery",
+            "content.gallery.failedPanels",
+            "content.gallery.refreshedPanels",
+            "content.gallery.skippedInactivePanels",
+            "content.gallery.staleFilters",
+            "content.itemLinksRemoved",
+            "content.items",
+            "content.itemsNotRestorable",
+            "content.itemsOmitted",
+            "content.itemsTotal",
+            "content.items[].category",
+            "content.items[].item",
+            "content.linksLeft",
+            "content.rebuild",
+            "content.stillListed",
+            "content.tag",
+            "content.vpbCountAgrees",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "delete_tag"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {},
+          "op": "ping",
+          "reply": {
+            "content": {
+              "culture": {
+                "decimalSeparator": ".",
+                "invariant": "false",
+                "name": "en-GB"
+              },
+              "framesSinceLastLoad": "-1",
+              "isLoading": "false",
+              "lastPackageRefreshUtc": "<TIME>",
+              "loadsCompleted": "0",
+              "protocol": "1",
+              "ready": "true",
+              "sawLoadingSinceStart": "false",
+              "scene": "Saves/scene/probe.json",
+              "vpb": {
+                "present": "false",
+                "tags": {
+                  "available": "true",
+                  "missing": []
+                }
+              }
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.culture",
+            "content.culture.decimalSeparator",
+            "content.culture.invariant",
+            "content.culture.name",
+            "content.framesSinceLastLoad",
+            "content.isLoading",
+            "content.lastPackageRefreshUtc",
+            "content.loadsCompleted",
+            "content.protocol",
+            "content.ready",
+            "content.sawLoadingSinceStart",
+            "content.scene",
+            "content.vpb",
+            "content.vpb.present",
+            "content.vpb.tags",
+            "content.vpb.tags.available",
+            "content.vpb.tags.missing",
+            "ok=true"
+          ]
+        },
+        {
+          "arguments": {
+            "tagCategory": "Group"
+          },
+          "op": "vam_adapter_vpb_delete_tag_category",
+          "reply": {
+            "content": {
+              "complete": "true",
+              "deleted": {
+                "color": "#4C6B8C",
+                "id": "1",
+                "name": "Group"
+              },
+              "gallery": {
+                "failedPanels": "0",
+                "refreshedPanels": "0"
+              },
+              "notCleared": [],
+              "rebuild": "to undo: create_tag_category with this name and colour (VPB gives it a new id), then set_tag_category with tagsCleared",
+              "stillListed": "false",
+              "tagsCleared": []
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.complete",
+            "content.deleted",
+            "content.deleted.color",
+            "content.deleted.id",
+            "content.deleted.name",
+            "content.gallery",
+            "content.gallery.failedPanels",
+            "content.gallery.refreshedPanels",
+            "content.notCleared",
+            "content.rebuild",
+            "content.stillListed",
+            "content.tagsCleared",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "delete_tag_category"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {},
+          "op": "ping",
+          "reply": {
+            "content": {
+              "culture": {
+                "decimalSeparator": ".",
+                "invariant": "false",
+                "name": "en-GB"
+              },
+              "framesSinceLastLoad": "-1",
+              "isLoading": "false",
+              "lastPackageRefreshUtc": "<TIME>",
+              "loadsCompleted": "0",
+              "protocol": "1",
+              "ready": "true",
+              "sawLoadingSinceStart": "false",
+              "scene": "Saves/scene/probe.json",
+              "vpb": {
+                "present": "false",
+                "tags": {
+                  "available": "true",
+                  "missing": []
+                }
+              }
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.culture",
+            "content.culture.decimalSeparator",
+            "content.culture.invariant",
+            "content.culture.name",
+            "content.framesSinceLastLoad",
+            "content.isLoading",
+            "content.lastPackageRefreshUtc",
+            "content.loadsCompleted",
+            "content.protocol",
+            "content.ready",
+            "content.sawLoadingSinceStart",
+            "content.scene",
+            "content.vpb",
+            "content.vpb.present",
+            "content.vpb.tags",
+            "content.vpb.tags.available",
+            "content.vpb.tags.missing",
+            "ok=true"
+          ]
+        },
+        {
+          "arguments": {
+            "into": "merged",
+            "tags": [
+              "probe"
+            ]
+          },
+          "op": "vam_adapter_vpb_merge_tags",
+          "reply": {
+            "content": {
+              "complete": "true",
+              "gallery": {
+                "failedPanels": "0",
+                "refreshedPanels": "0",
+                "skippedInactivePanels": "0",
+                "staleFilters": []
+              },
+              "into": "merged",
+              "intoBefore": {
+                "items": [],
+                "itemsNotRestorable": "0",
+                "itemsOmitted": "0",
+                "itemsTotal": "0"
+              },
+              "intoExisted": "false",
+              "intoItemsAfter": "1",
+              "itemLinksMoved": "1",
+              "itemsNotMoved": "0",
+              "notRemoved": [],
+              "rebuild": "to undo: for each source, add_tags to its items and set_tag_category if it had one; then remove_tags of the target from every item not in intoBefore",
+              "sources": [
+                {
+                  "items": [
+                    {
+                      "category": "Scenes",
+                      "item": "Probe.Pack.1:/Saves/scene/probe.json"
+                    }
+                  ],
+                  "itemsNotRestorable": "0",
+                  "itemsOmitted": "0",
+                  "itemsTotal": "1",
+                  "tag": "probe"
+                }
+              ],
+              "vpbCountAgrees": "true"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.complete",
+            "content.gallery",
+            "content.gallery.failedPanels",
+            "content.gallery.refreshedPanels",
+            "content.gallery.skippedInactivePanels",
+            "content.gallery.staleFilters",
+            "content.into",
+            "content.intoBefore",
+            "content.intoBefore.items",
+            "content.intoBefore.itemsNotRestorable",
+            "content.intoBefore.itemsOmitted",
+            "content.intoBefore.itemsTotal",
+            "content.intoExisted",
+            "content.intoItemsAfter",
+            "content.itemLinksMoved",
+            "content.itemsNotMoved",
+            "content.notRemoved",
+            "content.rebuild",
+            "content.sources",
+            "content.sources[].items",
+            "content.sources[].itemsNotRestorable",
+            "content.sources[].itemsOmitted",
+            "content.sources[].itemsTotal",
+            "content.sources[].items[].category",
+            "content.sources[].items[].item",
+            "content.sources[].tag",
+            "content.vpbCountAgrees",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "merge_tags"
+    }
+  ]
+}

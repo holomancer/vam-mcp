@@ -1,0 +1,42 @@
+{
+  "kind": "tool",
+  "name": "vam_core_save",
+  "probes": [
+    {
+      "arguments": {
+        "mode": "scene",
+        "path": "Saves/scene/probe-saved.json"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "path": "Saves/scene/probe-saved.json"
+          },
+          "op": "save_scene"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {
+        "atom": "Person",
+        "kind": "appearance",
+        "mode": "look",
+        "name": "ProbeLook"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "kind": "appearance",
+            "name": "ProbeLook"
+          },
+          "op": "save_look"
+        }
+      ],
+      "label": "look",
+      "outcome": "ok"
+    }
+  ]
+}

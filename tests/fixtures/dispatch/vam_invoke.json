@@ -1,0 +1,639 @@
+{
+ "cases": {
+  "bad:arguments": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_invoke",
+      {
+       "arguments": "not-a-object",
+       "name": "vam_core_get_param"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_invoke",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_invoke: arguments: 'not-a-object' is not of type 'object'",
+     "tool": "vam_invoke",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_invoke: arguments: 'not-a-object' is not of type 'object'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:name": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_invoke",
+      {
+       "arguments": {
+        "atom": "Person",
+        "param": "level",
+        "storable": "Probe"
+       },
+       "name": 12345
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_invoke",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_invoke: name: 12345 is not of type 'string'",
+     "tool": "vam_invoke",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_invoke: name: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "gated:vam_adapter_vpb_tag_delete": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_invoke",
+      {
+       "arguments": {
+        "mode": "delete_tag",
+        "tag": "probe"
+       },
+       "name": "vam_adapter_vpb_tag_delete"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "permission_denied",
+     "details": null,
+     "message": "vam_invoke: vam_adapter_vpb_tag_delete must be called directly, by its own name, so your MCP client's permission setting for it applies (D-048). If your client's tool list lacks it, reconnect the vam server to refresh the list.",
+     "tool": "vam_invoke",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_invoke: vam_adapter_vpb_tag_delete must be called directly, by its own name, so your MCP client's permission setting for it applies (D-048). I",
+   "results": [],
+   "timeouts": []
+  },
+  "gated:vam_core_audio_output": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_invoke",
+      {
+       "arguments": {
+        "atom": "Person",
+        "mode": "param",
+        "param": "volume",
+        "storable": "HeadAudioSource",
+        "value": 0.25
+       },
+       "name": "vam_core_audio_output"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "permission_denied",
+     "details": null,
+     "message": "vam_invoke: vam_core_audio_output must be called directly, by its own name, so your MCP client's permission setting for it applies (D-048). If your client's tool list lacks it, reconnect the vam server to refresh the list.",
+     "tool": "vam_invoke",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_invoke: vam_core_audio_output must be called directly, by its own name, so your MCP client's permission setting for it applies (D-048). If you",
+   "results": [],
+   "timeouts": []
+  },
+  "gated:vam_core_browser": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_invoke",
+      {
+       "arguments": {
+        "atom": "Person",
+        "url": "Person"
+       },
+       "name": "vam_core_browser"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "permission_denied",
+     "details": null,
+     "message": "vam_invoke: vam_core_browser must be called directly, by its own name, so your MCP client's permission setting for it applies (D-048). If your client's tool list lacks it, reconnect the vam server to refresh the list.",
+     "tool": "vam_invoke",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_invoke: vam_core_browser must be called directly, by its own name, so your MCP client's permission setting for it applies (D-048). If your cli",
+   "results": [],
+   "timeouts": []
+  },
+  "gated:vam_core_camera_vr": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_invoke",
+      {
+       "arguments": {
+        "distance": 2.0,
+        "keyPoints": [
+         {
+          "x": 0.0,
+          "y": 1.6,
+          "z": 0.0
+         },
+         {
+          "x": 0.0,
+          "y": 1.0,
+          "z": 0.0
+         }
+        ],
+        "lookAt": {
+         "x": 0.0,
+         "y": 1.3,
+         "z": 0.0
+        },
+        "mode": "orbit",
+        "pitch": 10.0,
+        "subjects": [
+         "Person"
+        ],
+        "yaw": 30.0
+       },
+       "name": "vam_core_camera_vr"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "permission_denied",
+     "details": null,
+     "message": "vam_invoke: vam_core_camera_vr must be called directly, by its own name, so your MCP client's permission setting for it applies (D-048). If your client's tool list lacks it, reconnect the vam server to refresh the list.",
+     "tool": "vam_invoke",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_invoke: vam_core_camera_vr must be called directly, by its own name, so your MCP client's permission setting for it applies (D-048). If your c",
+   "results": [],
+   "timeouts": []
+  },
+  "gated:vam_core_install_package": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_invoke",
+      {
+       "arguments": {
+        "package": "Probe.Pack"
+       },
+       "name": "vam_core_install_package"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "permission_denied",
+     "details": null,
+     "message": "vam_invoke: vam_core_install_package must be called directly, by its own name, so your MCP client's permission setting for it applies (D-048). If your client's tool list lacks it, reconnect the vam server to refresh the list.",
+     "tool": "vam_invoke",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_invoke: vam_core_install_package must be called directly, by its own name, so your MCP client's permission setting for it applies (D-048). If ",
+   "results": [],
+   "timeouts": []
+  },
+  "gated:vam_core_security_pref": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_invoke",
+      {
+       "arguments": {
+        "pref": "enableWebBrowser",
+        "value": false
+       },
+       "name": "vam_core_security_pref"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "permission_denied",
+     "details": null,
+     "message": "vam_invoke: vam_core_security_pref must be called directly, by its own name, so your MCP client's permission setting for it applies (D-048). If your client's tool list lacks it, reconnect the vam server to refresh the list.",
+     "tool": "vam_invoke",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_invoke: vam_core_security_pref must be called directly, by its own name, so your MCP client's permission setting for it applies (D-048). If yo",
+   "results": [],
+   "timeouts": []
+  },
+  "gated:vam_lease_human": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_invoke",
+      {
+       "arguments": {
+        "hours": 1,
+        "label": "wire probe",
+        "state": "on"
+       },
+       "name": "vam_lease_human"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "permission_denied",
+     "details": null,
+     "message": "vam_invoke: vam_lease_human must be called directly, by its own name, so your MCP client's permission setting for it applies (D-048). If your client's tool list lacks it, reconnect the vam server to refresh the list.",
+     "tool": "vam_invoke",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_invoke: vam_lease_human must be called directly, by its own name, so your MCP client's permission setting for it applies (D-048). If your clie",
+   "results": [],
+   "timeouts": []
+  },
+  "gated:vam_mcp_update": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_invoke",
+      {
+       "arguments": {
+        "mode": "check"
+       },
+       "name": "vam_mcp_update"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "permission_denied",
+     "details": null,
+     "message": "vam_invoke: vam_mcp_update must be called directly, by its own name, so your MCP client's permission setting for it applies (D-048). If your client's tool list lacks it, reconnect the vam server to refresh the list.",
+     "tool": "vam_invoke",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_invoke: vam_mcp_update must be called directly, by its own name, so your MCP client's permission setting for it applies (D-048). If your clien",
+   "results": [],
+   "timeouts": []
+  },
+  "gated:vam_trust_plugin": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_invoke",
+      {
+       "arguments": {
+        "fingerprint": "0123456789abcdef",
+        "mode": "approve"
+       },
+       "name": "vam_trust_plugin"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "permission_denied",
+     "details": null,
+     "message": "vam_invoke: vam_trust_plugin must be called directly, by its own name, so your MCP client's permission setting for it applies (D-048). If your client's tool list lacks it, reconnect the vam server to refresh the list.",
+     "tool": "vam_invoke",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_invoke: vam_trust_plugin must be called directly, by its own name, so your MCP client's permission setting for it applies (D-048). If your cli",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_invoke",
+      {
+       "arguments": {
+        "atom": "Person",
+        "param": "level",
+        "storable": "Probe"
+       },
+       "name": "vam_core_get_param"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_invoke",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "param": "level",
+      "storable": "Probe"
+     },
+     "op": "get_param"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": "0.5",
+     "tool": "vam_invoke"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "missing:name": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_invoke",
+      {
+       "arguments": {
+        "atom": "Person",
+        "param": "level",
+        "storable": "Probe"
+       }
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_invoke",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_invoke: (arguments): 'name' is a required property",
+     "tool": "vam_invoke",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_invoke: (arguments): 'name' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_invoke",
+      {
+       "arguments": {
+        "atom": "Person",
+        "param": "level",
+        "storable": "Probe"
+       },
+       "name": "vam_core_get_param"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_invoke",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "param": "level",
+      "storable": "Probe"
+     },
+     "op": "get_param"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": "0.5",
+     "tool": "vam_invoke"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_invoke",
+      {
+       "arguments": {
+        "atom": "Person",
+        "param": "level",
+        "storable": "Probe"
+       },
+       "name": "vam_core_get_param"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_invoke",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_get_param: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_invoke",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "param": "level",
+      "storable": "Probe"
+     },
+     "op": "get_param"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_get_param: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    5.0
+   ]
+  }
+ },
+ "tool": "vam_invoke"
+}

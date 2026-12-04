@@ -1,0 +1,65 @@
+{
+  "why": "G-043 (D-065): a hub stop waits for running CALLS, never for a session's open subscriptions/listen stream; a real call that outlives the drain is still the WARNING; a listen's late answer or cancel never ends a call it did not begin; the shutdown line names its cause.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_hub_stop_drain.py",
+    "tests/test_hub_restart_hold.py"
+  ],
+  "mutations": [
+    {
+      "name": "only the open-ended streams are counted",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "                        and message.method not in OPEN_ENDED_METHODS\n",
+      "replace": "                        and message.method in OPEN_ENDED_METHODS\n",
+      "within": "socket_reader"
+    },
+    {
+      "name": "every request is counted again (the G-043 bug)",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "                        and message.method not in OPEN_ENDED_METHODS\n",
+      "replace": "                        and True\n",
+      "within": "socket_reader"
+    },
+    {
+      "name": "no method is open-ended",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "OPEN_ENDED_METHODS = frozenset({\"subscriptions/listen\"})\n",
+      "replace": "OPEN_ENDED_METHODS = frozenset({\"subscriptions/subscribe\"})\n",
+      "within": "OPEN_ENDED_METHODS"
+    },
+    {
+      "name": "a response ends counting for a request never begun",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "        if gate is not None and key in running:\n",
+      "replace": "        if gate is not None:\n",
+      "within": "_stop_counting"
+    },
+    {
+      "name": "the stop never waits for a running call",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "        drained = await stop_gate.drain(DRAIN_S)\n",
+      "replace": "        drained = True\n",
+      "within": "_serve_sessions"
+    },
+    {
+      "name": "a call that outlived the drain is not warned about",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "        if not drained:\n",
+      "replace": "        if drained:\n",
+      "within": "_serve_sessions"
+    },
+    {
+      "name": "the shutdown line names the wrong cause",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "        if sessions.stop.is_set():\n            logger.info(\"stop requested: shutting down\")\n",
+      "replace": "        if not sessions.stop.is_set():\n            logger.info(\"stop requested: shutting down\")\n",
+      "within": "_serve_sessions"
+    }
+  ]
+}

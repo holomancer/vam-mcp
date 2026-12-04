@@ -1,0 +1,14 @@
+{
+  "kind": "tool",
+  "name": "vam_describe_package",
+  "probes": [
+    {
+      "arguments": {
+        "package": "Probe.Pack.1"
+      },
+      "frames": [],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

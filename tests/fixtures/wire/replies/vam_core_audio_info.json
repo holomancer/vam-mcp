@@ -1,0 +1,89 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "includeClips": true
+          },
+          "op": "audio_info",
+          "reply": {
+            "content": {
+              "atom": "Person",
+              "builtInClips": {
+                "available": "false",
+                "clips": []
+              },
+              "plugins": [],
+              "pluginsMeans": "Plugin storables whose param NAMES look like sound (a keyword heuristic, not a registry -- VaM has none), plus any audio-clip ACTIONS they register. Those action names are listed, never invoked.",
+              "readOnly": "true",
+              "readOnlyMeans": "NOTHING was played, stopped, muted, unmuted or re-volumed. This op has no write path: the plugin's lint gate bans VaM's audio mutators outright, and the hub publishes this as a READ with no write target.",
+              "sceneClips": {
+                "available": "true",
+                "categories": [
+                  "Probe"
+                ],
+                "clipCount": "1",
+                "clips": [
+                  {
+                    "category": "Probe",
+                    "displayName": "Probe Clip",
+                    "uid": "probe_clip"
+                  }
+                ]
+              },
+              "sources": [
+                {
+                  "clipLength": "0",
+                  "clipName": "probe_clip",
+                  "loop": "false",
+                  "muted": "false",
+                  "name": "HeadAudioSource",
+                  "pitch": "1",
+                  "playing": "false",
+                  "sourceVolume": "0.8",
+                  "time": "0",
+                  "volume": "0.5"
+                }
+              ]
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.atom",
+            "content.builtInClips",
+            "content.builtInClips.available",
+            "content.builtInClips.clips",
+            "content.plugins",
+            "content.pluginsMeans",
+            "content.readOnly",
+            "content.readOnlyMeans",
+            "content.sceneClips",
+            "content.sceneClips.available",
+            "content.sceneClips.categories",
+            "content.sceneClips.clipCount",
+            "content.sceneClips.clips",
+            "content.sceneClips.clips[].category",
+            "content.sceneClips.clips[].displayName",
+            "content.sceneClips.clips[].uid",
+            "content.sources",
+            "content.sources[].clipLength",
+            "content.sources[].clipName",
+            "content.sources[].loop",
+            "content.sources[].muted",
+            "content.sources[].name",
+            "content.sources[].pitch",
+            "content.sources[].playing",
+            "content.sources[].sourceVolume",
+            "content.sources[].time",
+            "content.sources[].volume",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

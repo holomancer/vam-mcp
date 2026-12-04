@@ -1,0 +1,206 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "param": "volume",
+            "storable": "HeadAudioSource",
+            "value": 0.25
+          },
+          "op": "set_param",
+          "reply": {
+            "content": "0.25",
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {
+            "action": "Mute",
+            "atom": "Person",
+            "storable": "HeadAudioSource"
+          },
+          "op": "invoke_action",
+          "reply": {
+            "content": {
+              "action": "Mute",
+              "atom": "Person",
+              "invoked": "true",
+              "invokedMeans": "VaM ran the action. It returns void, so this is NOT evidence of what it did -- verify the EFFECT (read the param it changes, or look for the file it writes).",
+              "kinds": [
+                "action"
+              ],
+              "storable": "HeadAudioSource"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.action",
+            "content.atom",
+            "content.invoked",
+            "content.invokedMeans",
+            "content.kinds",
+            "content.storable",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "action"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "name": "Probe Toggle Mute",
+            "storable": "plugin#0_Probe"
+          },
+          "op": "bindings",
+          "reply": {
+            "content": {
+              "atom": "Person",
+              "invoked": "true",
+              "name": "Probe Toggle Mute",
+              "observable": "false",
+              "storable": "plugin#0_Probe",
+              "verifyMeans": "The command ran without throwing; this op did not observe WHAT it did. A binding is a plain delegate with no backing param, so there is nothing to diff -- unlike vam_core_ui_click, which can diff its widget's owning storable. Confirm the effect yourself: vam_core_capture, vam_core_ui_tree, or a get_param on whatever the command was expected to change."
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.atom",
+            "content.invoked",
+            "content.name",
+            "content.observable",
+            "content.storable",
+            "content.verifyMeans",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "binding"
+    },
+    {
+      "entries": [],
+      "label": "ui"
+    },
+    {
+      "entries": [],
+      "label": "click"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "mode": "start",
+            "param": "volume",
+            "profile": {
+              "kind": "keyframes",
+              "points": [
+                {
+                  "t": 0,
+                  "v": 0
+                },
+                {
+                  "t": 1,
+                  "v": -0.1
+                }
+              ]
+            },
+            "restore": false,
+            "seconds": 1.0,
+            "storable": "HeadAudioSource"
+          },
+          "op": "motion",
+          "reply": {
+            "content": {
+              "engagement": "false",
+              "meansWhat": "Running on VaM's physics tick, off the serial lane. Poll action 'status'; it stops by itself at 'seconds', or on a grab/possession of the target, a scene load, the target going away, or the hub disconnecting.",
+              "profile": "keyframes",
+              "restore": "false",
+              "seconds": "1",
+              "startValue": "0.5",
+              "started": "true",
+              "target": "Person/HeadAudioSource/volume"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.engagement",
+            "content.meansWhat",
+            "content.profile",
+            "content.restore",
+            "content.seconds",
+            "content.startValue",
+            "content.started",
+            "content.target",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "ramp"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "json": {
+              "trigger": {
+                "startActions": [
+                  {
+                    "floatValue": "0.2",
+                    "receiver": "HeadAudioSource",
+                    "receiverAtom": "Person",
+                    "receiverTargetName": "volume"
+                  }
+                ]
+              }
+            },
+            "mode": "restore",
+            "storable": "Probe"
+          },
+          "op": "storable_json",
+          "reply": {
+            "content": {
+              "applied": "1",
+              "complete": "true",
+              "notApplied": [],
+              "notCompared": [],
+              "resetMissing": "false",
+              "restored": "1",
+              "storable": "Probe"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.applied",
+            "content.complete",
+            "content.notApplied",
+            "content.notCompared",
+            "content.resetMissing",
+            "content.restored",
+            "content.storable",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "trigger"
+    }
+  ]
+}

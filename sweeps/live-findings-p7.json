@@ -1,0 +1,152 @@
+{
+  "why": "Live findings of the 2026-10-09 P7 run (docs/evidence/p7-live-2026-10-09.json + p7-live-recheck-2026-10-09.json) and their code review. F5: settled = a 1 s simulated quiet window of per-body DISPLACEMENT (position + all three axes), never reported velocity (a finger reports 2.72 deg/s it never acts on); NaN never reads quiet; a rebuilt body gets a whole window; the verdict names the WORST body and what it measured. F6: soles are the 14 OBSERVED foot anatomy bodies, never the controller handles. F3: a plain sample makes no stability claim. F4: an inactive body has no position. F7: the restored animation freeze is labelled as VaM's aggregate.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~PoseApply|FullyQualifiedName~PoseSnapshot|FullyQualifiedName~SamplingTests"
+  ],
+  "mutations": [
+    {
+      "name": "F5 a body's TURN is ignored (only position judged)",
+      "file": "bepinex/PoseOps.cs",
+      "find": "                        deg = Math.Max(Vector3.Angle(rgt0[i], t.right),\n                              Math.Max(Vector3.Angle(up0[i], t.up), Vector3.Angle(fwd0[i], t.forward)));",
+      "replace": "                        deg = 0f;",
+      "within": "SettleCo"
+    },
+    {
+      "name": "F5 a body's DISPLACEMENT is ignored (only turn judged)",
+      "file": "bepinex/PoseOps.cs",
+      "find": "float m = Vector3.Distance(rb.position, pos0[i]);",
+      "replace": "float m = 0f;",
+      "within": "SettleCo"
+    },
+    {
+      "name": "F5 settling is judged on REPORTED velocity again (live: rIndex2 never settles)",
+      "file": "bepinex/PoseOps.cs",
+      "find": "                    float m = Vector3.Distance(rb.position, pos0[i]);",
+      "replace": "                    float m = v * (now - windowStart);",
+      "within": "SettleCo"
+    },
+    {
+      "name": "F5 the window's start is never re-anchored after a body moved",
+      "file": "bepinex/PoseOps.cs",
+      "find": "                    for (int i = 0; i < n; i++) Anchor(rbs, i, watched, pos0, rgt0, up0, fwd0);\n                    windowStart = now;\n                }\n                else if",
+      "replace": "                    windowStart = now;\n                }\n                else if",
+      "within": "SettleCo"
+    },
+    {
+      "name": "F5 the quiet window shrinks to ~3 frames",
+      "file": "bepinex/PoseOps.cs",
+      "find": "const float SettleWindowSimSec = 1f;",
+      "replace": "const float SettleWindowSimSec = 0.05f;",
+      "within": "PoseSnapshotOp"
+    },
+    {
+      "name": "F5 the position limit loosens to 0.1 m per window",
+      "file": "bepinex/PoseOps.cs",
+      "find": "const float SettlePathM = 0.002f;",
+      "replace": "const float SettlePathM = 0.1f;",
+      "within": "PoseSnapshotOp"
+    },
+    {
+      "name": "F5 the turn limit loosens to 10 deg per window",
+      "file": "bepinex/PoseOps.cs",
+      "find": "const float SettlePathDeg = 0.25f;",
+      "replace": "const float SettlePathDeg = 10f;",
+      "within": "PoseSnapshotOp"
+    },
+    {
+      "name": "F5 a settle shorter than the window is accepted",
+      "file": "bepinex/PoseOps.cs",
+      "find": "if (float.IsNaN(s) || s < SettleWindowSimSec || s > PoseOpRealBudgetSec)",
+      "replace": "if (float.IsNaN(s) || s > PoseOpRealBudgetSec)",
+      "within": "PoseApplyOp"
+    },
+    {
+      "name": "F6 the old foot/toe name rule returns (handles match)",
+      "file": "bepinex/PoseOps.cs",
+      "find": "if (Array.IndexOf(SoleBodyNames, rb.name) < 0) continue;",
+      "replace": "if (rb.name.ToLowerInvariant().IndexOf(\"foot\") < 0 && rb.name.ToLowerInvariant().IndexOf(\"toe\") < 0) continue;",
+      "within": "LowestSole"
+    },
+    {
+      "name": "F6 a small toe drops out of the sole list",
+      "file": "bepinex/PoseOps.cs",
+      "find": "\"rSmallToe1\", \"rSmallToe2\", \"rSmallToe3\", \"rSmallToe4\",",
+      "replace": "\"rSmallToe1\", \"rSmallToe2\", \"rSmallToe3\",",
+      "within": "SettleResult"
+    },
+    {
+      "name": "F3 a plain sample claims stable:false again",
+      "file": "bepinex/SamplingOps.cs",
+      "find": "                if (becameStable) content[\"secondsToStable\"]",
+      "replace": "                content[\"stable\"].AsBool = becameStable;\n                if (becameStable) content[\"secondsToStable\"]",
+      "within": "SampleCo"
+    },
+    {
+      "name": "F4 an inactive body is reported as placed",
+      "file": "bepinex/PoseOps.cs",
+      "find": "bool active = body.gameObject != null && body.gameObject.activeInHierarchy;",
+      "replace": "bool active = true;",
+      "within": "ControllerSnapshot"
+    },
+    {
+      "name": "F4 an active body is reported as inactive",
+      "file": "bepinex/PoseOps.cs",
+      "find": "bool active = body.gameObject != null && body.gameObject.activeInHierarchy;",
+      "replace": "bool active = false;",
+      "within": "ControllerSnapshot"
+    },
+    {
+      "name": "F7 the aggregate note is dropped",
+      "file": "bepinex/PoseOps.cs",
+      "find": "            r[\"freezeAnimationIs\"] = ",
+      "replace": "            r[\"x\"] = ",
+      "within": "RestoredView"
+    },
+    {
+      "name": "F5 a not-settled verdict no longer names the moving body",
+      "file": "bepinex/PoseOps.cs",
+      "find": "                    result.MovingBody = rbs[breaker].name;\n",
+      "replace": "",
+      "within": "SettleCo"
+    },
+    {
+      "name": "REVIEW the turn ignores the right axis (sees ~0.71x a diagonal turn)",
+      "file": "bepinex/PoseOps.cs",
+      "find": "                        deg = Math.Max(Vector3.Angle(rgt0[i], t.right),\n                              Math.Max(Vector3.Angle(up0[i], t.up), Vector3.Angle(fwd0[i], t.forward)));",
+      "replace": "                        deg = Math.Max(Vector3.Angle(up0[i], t.up), Vector3.Angle(fwd0[i], t.forward));",
+      "within": "SettleCo"
+    },
+    {
+      "name": "REVIEW a NaN body reads quiet",
+      "file": "bepinex/PoseOps.cs",
+      "find": "                    bool nonFinite = !IsFinite(m) || !IsFinite(deg);",
+      "replace": "                    bool nonFinite = false;",
+      "within": "SettleCo"
+    },
+    {
+      "name": "REVIEW a replaced body is judged over the remainder of a window",
+      "file": "bepinex/PoseOps.cs",
+      "find": "                for (int i = 0; !rebuilt && i < n; i++) rebuilt = rbs[i] != watched[i];\n",
+      "replace": "",
+      "within": "SettleCo"
+    },
+    {
+      "name": "REVIEW the FIRST body over the limit is named, not the worst",
+      "file": "bepinex/PoseOps.cs",
+      "find": "                    if (score > breakScore)\n",
+      "replace": "                    if (score > 1f && breaker < 0)\n",
+      "within": "SettleCo"
+    },
+    {
+      "name": "REVIEW the verdict quotes reported velocity again",
+      "file": "bepinex/PoseOps.cs",
+      "find": "                                       : \"; the last window broke at \"",
+      "replace": "                                       : \"; still moving at \" + settle.MaxSpeed + \" m/s; the last window broke at \"",
+      "within": "PoseApplyCo"
+    }
+  ]
+}

@@ -1,0 +1,208 @@
+{
+  "why": "Follow-ups to perf requests A/B (2026-11-20): a one-shot close gives back a lease it took implicitly and keeps one held before; VPB's settle parentheticals qualify the field before them (percent, k:v, note), a range is from/to, and a lone or stray token stays unparsed. Validation of B: a launch forgets the previous VaM's load (and its hold); the done view splits out uidSettleS; status shows the bridge's phase; a load lost to a watchdog stop during it says so (not one from before it); a missing PERF line is named.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_vam_process_tool.py",
+    "tests/test_vpb_load_stats.py",
+    "tests/test_scene_load.py",
+    "tests/test_scene_load_commit.py",
+    "tests/test_vam_benchmark.py"
+  ],
+  "mutations": [
+    {
+      "name": "a close keeps the lease it took",
+      "file": "src/vam_mcp/router.py",
+      "find": "                        await asyncio.to_thread(self.lease.give_back, principal, session)\n",
+      "replace": "                        pass\n",
+      "within": "_route_raw"
+    },
+    {
+      "name": "every close gives the lease back, even one held before",
+      "file": "src/vam_mcp/router.py",
+      "find": "                if taken and one_shot:\n",
+      "replace": "                if one_shot:\n",
+      "within": "_route_raw"
+    },
+    {
+      "name": "acquire never says it took the lease",
+      "file": "src/vam_mcp/lease.py",
+      "find": "                True, doc[\"generation\"], doc[\"holder\"], generations_since=since, taken=True\n",
+      "replace": "                True, doc[\"generation\"], doc[\"holder\"], generations_since=since, taken=False\n",
+      "within": "acquire"
+    },
+    {
+      "name": "give_back releases nothing",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "        try:\n            released = release(self.path, session)\n",
+      "replace": "        try:\n            released = False\n",
+      "within": "give_back"
+    },
+    {
+      "name": "a percent is not attached",
+      "file": "src/vam_mcp/vpb_load_stats.py",
+      "find": "        target[\"percent\"] = _number(pct[\"n\"])\n",
+      "replace": "        target[\"note\"] = inner\n",
+      "within": "_annotate"
+    },
+    {
+      "name": "a k:v parenthetical is a note",
+      "file": "src/vam_mcp/vpb_load_stats.py",
+      "find": "    elif sep and key and val and key not in _OWN_KEYS:\n",
+      "replace": "    elif False:\n",
+      "within": "_annotate"
+    },
+    {
+      "name": "a parenthetical goes to unparsed again",
+      "file": "src/vam_mcp/vpb_load_stats.py",
+      "find": "                    out[last_key] = _annotate(out[last_key], token[1:-1])\n",
+      "replace": "                    unparsed.append(token)\n",
+      "within": "_kv"
+    },
+    {
+      "name": "a range stays a string",
+      "file": "src/vam_mcp/vpb_load_stats.py",
+      "find": "    if m is not None:\n        return {\"text\": val, \"from\": int(m[\"a\"]), \"to\": int(m[\"b\"])}\n",
+      "replace": "    if False:\n        return {\"text\": val, \"from\": int(m[\"a\"]), \"to\": int(m[\"b\"])}\n",
+      "within": "_field"
+    },
+    {
+      "name": "a stray token keeps the previous field open",
+      "file": "src/vam_mcp/vpb_load_stats.py",
+      "find": "                unparsed.append(token)\n                last_key = None\n",
+      "replace": "                unparsed.append(token)\n",
+      "within": "_kv"
+    },
+    {
+      "name": "a launch keeps the previous VaM's load",
+      "file": "src/vam_mcp/router.py",
+      "find": "            self.dispatcher.scene_load.forget()  # a new VaM: the previous one's load is not its\n",
+      "replace": "            pass\n",
+      "within": "_process_tool_async"
+    },
+    {
+      "name": "forget leaves the record",
+      "file": "src/vam_mcp/scene_load.py",
+      "find": "        self._record = None\n        self._started_utc = None\n",
+      "replace": "        self._started_utc = None\n",
+      "within": "forget"
+    },
+    {
+      "name": "forget keeps the hold",
+      "file": "src/vam_mcp/scene_load.py",
+      "find": "        self._let_go()\n        self._done.set()\n        self._record = None\n",
+      "replace": "        self._done.set()\n        self._record = None\n",
+      "within": "forget"
+    },
+    {
+      "name": "the uid settle is not split out",
+      "file": "src/vam_mcp/scene_load.py",
+      "find": "            if uid is not None:\n                record[\"uidSettleS\"] = uid\n",
+      "replace": "            if False:\n                record[\"uidSettleS\"] = uid\n",
+      "within": "finish"
+    },
+    {
+      "name": "status hides the bridge's phase",
+      "file": "src/vam_mcp/router.py",
+      "find": "                    load[\"bridge\"][\"phase\"] = record[\"phase\"]\n",
+      "replace": "                    pass\n",
+      "within": "_load_view"
+    },
+    {
+      "name": "a watchdog stop is not named",
+      "file": "src/vam_mcp/router.py",
+      "find": "            if note is not None:\n                load[\"reason\"] = f\"{note} ({load.get('reason', '')})\"\n",
+      "replace": "            if False:\n                load[\"reason\"] = f\"{note} ({load.get('reason', '')})\"\n",
+      "within": "_load_view"
+    },
+    {
+      "name": "a watchdog stop before the load is blamed",
+      "file": "src/vam_mcp/router.py",
+      "find": "        if closed is None or closed < started:  # parse_iso: zone-aware, or None\n",
+      "replace": "        if closed is None:\n",
+      "within": "_watchdog_stop_during"
+    },
+    {
+      "name": "a missing PERF line is not named",
+      "file": "src/vam_mcp/vpb_load_stats.py",
+      "find": "    if \"perf\" not in load:\n",
+      "replace": "    if False:\n",
+      "within": "_finish"
+    },
+    {
+      "name": "the hub listens on the old formula",
+      "file": "src/vam_mcp/errors.py",
+      "find": "    return settle + min(settle, UID_SETTLE_BUDGET_S) + min(settle, RECOVERY_BUDGET_S) + 60.0",
+      "replace": "    return 2 * settle + 60.0",
+      "within": "scene_load_transport_s"
+    },
+    {
+      "name": "a watchdog stop long after the loss is blamed",
+      "file": "src/vam_mcp/router.py",
+      "find": "        if lost is not None and (closed - lost).total_seconds() > self.WATCHDOG_LOSS_WINDOW_S:\n",
+      "replace": "        if False:\n",
+      "within": "_watchdog_stop_during"
+    },
+    {
+      "name": "a forgotten load is returned as an empty one",
+      "file": "src/vam_mcp/router.py",
+      "find": "                        if view is not None:  # review M6: forgotten by a launch meanwhile\n                            done[\"load\"] = self._with_second_opinion(view)\n",
+      "replace": "                        done[\"load\"] = self._with_second_opinion(view)\n                        if view is not None:  # review M6: forgotten by a launch meanwhile\n",
+      "within": "_wait_for_vam"
+    },
+    {
+      "name": "the start time ignores the tracker's clock",
+      "file": "src/vam_mcp/scene_load.py",
+      "find": "        self._started_utc = datetime.fromtimestamp(self.now(), UTC)  # one clock (review M5)",
+      "replace": "        self._started_utc = datetime.now(UTC)",
+      "within": "begin"
+    },
+    {
+      "name": "the loss time is not kept",
+      "file": "src/vam_mcp/scene_load.py",
+      "find": "        self._lost_utc = datetime.fromtimestamp(self.now(), UTC)\n",
+      "replace": "",
+      "within": "lose"
+    },
+    {
+      "name": "a parenthetical overwrites a field's own key",
+      "file": "src/vam_mcp/vpb_load_stats.py",
+      "find": "    elif sep and key and val and key not in _OWN_KEYS:\n",
+      "replace": "    elif sep and key and val:\n",
+      "within": "_annotate"
+    },
+    {
+      "name": "a signed number stays a string",
+      "file": "src/vam_mcp/vpb_load_stats.py",
+      "find": "        target[key] = _number(val) if re.fullmatch(r\"-?\\d+(?:\\.\\d+)?\", val) else val\n",
+      "replace": "        target[key] = _number(val) if re.fullmatch(r\"\\d+(?:\\.\\d+)?\", val) else val\n",
+      "within": "_annotate"
+    },
+    {
+      "name": "a recovery that did not run reads as done",
+      "file": "src/vam_mcp/scene_load.py",
+      "find": "            if not_run and not_run != \"nothing was missing\":  # review M5: not an odd figure\n",
+      "replace": "            if False:\n",
+      "within": "finish"
+    },
+    {
+      "name": "the units still say totTime is the frame time minus the wait",
+      "file": "src/vam_mcp/vam_benchmark.py",
+      "find": "    \"main-thread preRender + render time, not the frame time: on a GPU-bound scene fps is far \"\n",
+      "replace": "    \"time, which leaves out the wait for the frame cap: on a GPU-bound scene fps is far \"\n",
+      "within": "UNITS"
+    },
+    {
+      "name": "a healthy load carries a recovery reason",
+      "file": "src/vam_mcp/scene_load.py",
+      "within": "finish",
+      "find": "            if not_run and not_run != \"nothing was missing\":  # review M5: not an odd figure\n",
+      "replace": "            if not_run:\n"
+    }
+  ]
+}

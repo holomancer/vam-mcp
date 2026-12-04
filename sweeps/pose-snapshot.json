@@ -1,0 +1,54 @@
+{
+  "why": "P7-06: one read of a whole pose. Its worst defect is reporting the TARGET as the pose -- the target and the body come apart (springs, freezes) -- or mislabelling the springs that decide it.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~PoseSnapshotTests"
+  ],
+  "mutations": [
+    {
+      "name": "the body is never reported (target read as the pose)",
+      "file": "bepinex/PoseOps.cs",
+      "find": "            if (body != null)\n            {",
+      "replace": "            if (false)\n            {",
+      "within": "ControllerSnapshot"
+    },
+    {
+      "name": "the target-to-body gap is not measured",
+      "file": "bepinex/PoseOps.cs",
+      "find": "if (active) o[\"targetToBodyM\"] = FloatNode(Vector3.Distance(t.position, body.position));",
+      "replace": "if (active) o[\"targetToBodyM\"] = FloatNode(0f);",
+      "within": "ControllerSnapshot"
+    },
+    {
+      "name": "the rotation spring is reported as the position spring",
+      "file": "bepinex/PoseOps.cs",
+      "find": "            hold[\"rotationSpring\"] = FloatNode(fc.RBHoldRotationSpring);",
+      "replace": "            hold[\"rotationSpring\"] = FloatNode(fc.RBHoldPositionSpring);",
+      "within": "ControllerSnapshot"
+    },
+    {
+      "name": "a frozen atom is not flagged",
+      "file": "bepinex/PoseOps.cs",
+      "find": "            content[\"physicsFrozen\"].AsBool = atom.isPhysicsFrozen;",
+      "replace": "            content[\"physicsFrozen\"].AsBool = false;",
+      "within": "PoseSnapshotOp"
+    },
+    {
+      "name": "the controller states are not reported",
+      "file": "bepinex/PoseOps.cs",
+      "find": "            o[\"positionState\"] = fc.currentPositionState.ToString();",
+      "replace": "            o[\"positionState\"] = \"On\";",
+      "within": "ControllerSnapshot"
+    },
+    {
+      "name": "the bridge does not dispatch pose_snapshot",
+      "file": "bepinex/OpRegistry.cs",
+      "find": "            new Op(\"pose_snapshot\", true, (b, a, id) => b.PoseSnapshotOp(a)),\n",
+      "replace": "",
+      "within": "Op"
+    }
+  ]
+}

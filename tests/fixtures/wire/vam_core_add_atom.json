@@ -1,0 +1,33 @@
+{
+  "kind": "tool",
+  "name": "vam_core_add_atom",
+  "probes": [
+    {
+      "arguments": {
+        "id": "ProbeCube",
+        "position": {
+          "x": 1.0,
+          "y": 0.0,
+          "z": 0.0
+        },
+        "type": "Cube"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "id": "ProbeCube",
+            "position": {
+              "x": 1.0,
+              "y": 0.0,
+              "z": 0.0
+            },
+            "type": "Cube"
+          },
+          "op": "add_atom"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

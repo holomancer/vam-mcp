@@ -1,0 +1,39 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "blockAudioOutput": true,
+            "name": "Probe Command",
+            "storable": "plugin#0_Probe"
+          },
+          "op": "bindings",
+          "reply": {
+            "content": {
+              "atom": "Person",
+              "invoked": "true",
+              "name": "Probe Command",
+              "observable": "false",
+              "storable": "plugin#0_Probe",
+              "verifyMeans": "The command ran without throwing; this op did not observe WHAT it did. A binding is a plain delegate with no backing param, so there is nothing to diff -- unlike vam_core_ui_click, which can diff its widget's owning storable. Confirm the effect yourself: vam_core_capture, vam_core_ui_tree, or a get_param on whatever the command was expected to change."
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.atom",
+            "content.invoked",
+            "content.name",
+            "content.observable",
+            "content.storable",
+            "content.verifyMeans",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

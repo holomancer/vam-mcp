@@ -1,0 +1,715 @@
+{
+ "cases": {
+  "bad:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_set_mode",
+      {
+       "mode": 12345
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_set_mode",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_set_mode: 'mode' must be one of: freeze, unfreeze, play_mode, edit_mode (got 12345)",
+     "tool": "vam_core_set_mode",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_set_mode: 'mode' must be one of: freeze, unfreeze, play_mode, edit_mode (got 12345)",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_set_mode",
+      {
+       "mode": "freeze"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_set_mode",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_set_mode (mode 'freeze'): VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_set_mode (mode 'freeze'): VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_set_mode",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_set_mode (mode 'freeze'): VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held:edit_mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_set_mode",
+      {
+       "mode": "edit_mode"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_set_mode",
+     "edit_mode"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_set_mode (mode 'edit_mode'): VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_set_mode (mode 'edit_mode'): VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_set_mode",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_set_mode (mode 'edit_mode'): VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held:play_mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_set_mode",
+      {
+       "mode": "play_mode"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_set_mode",
+     "play_mode"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_set_mode (mode 'play_mode'): VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_set_mode (mode 'play_mode'): VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_set_mode",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_set_mode (mode 'play_mode'): VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held:unfreeze": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_set_mode",
+      {
+       "mode": "unfreeze"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_set_mode",
+     "unfreeze"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_set_mode (mode 'unfreeze'): VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_set_mode (mode 'unfreeze'): VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_set_mode",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_set_mode (mode 'unfreeze'): VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_set_mode",
+      {}
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_set_mode",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_set_mode: 'mode' must be one of: freeze, unfreeze, play_mode, edit_mode (got None)",
+     "tool": "vam_core_set_mode",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_set_mode: 'mode' must be one of: freeze, unfreeze, play_mode, edit_mode (got None)",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "scene",
+      "stop"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_set_mode",
+      {
+       "mode": "freeze"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_set_mode",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "on": "true"
+     },
+     "op": "freeze"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "flagMasked": "false",
+      "frozen": "true",
+      "holders": {
+       "autoSimulationOff": "false",
+       "isLoading": "false",
+       "pauseAutoSimulation": "false",
+       "worldUiActive": "false"
+      },
+      "holdersComplete": "false",
+      "queried": "false"
+     },
+     "tool": "vam_core_set_mode"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "probe:edit_mode": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "scene",
+      "gameMode"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_set_mode",
+      {
+       "mode": "edit_mode"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_set_mode",
+     "edit_mode"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "mode": "edit"
+     },
+     "op": "game_mode"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "autoFreezeOnEditMode": "false",
+      "frozenAfter": "false",
+      "frozenBefore": "false",
+      "mode": "edit",
+      "previous": "edit"
+     },
+     "tool": "vam_core_set_mode"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "probe:play_mode": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "scene",
+      "gameMode"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_set_mode",
+      {
+       "mode": "play_mode"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_set_mode",
+     "play_mode"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "mode": "play"
+     },
+     "op": "game_mode"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "autoFreezeOnEditMode": "false",
+      "frozenAfter": "false",
+      "frozenBefore": "false",
+      "mode": "play",
+      "previous": "edit"
+     },
+     "tool": "vam_core_set_mode"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "probe:unfreeze": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "scene",
+      "play"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_set_mode",
+      {
+       "mode": "unfreeze"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_set_mode",
+     "unfreeze"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "on": "false"
+     },
+     "op": "freeze"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "flagMasked": "false",
+      "frozen": "false",
+      "holders": {
+       "autoSimulationOff": "false",
+       "isLoading": "false",
+       "pauseAutoSimulation": "false",
+       "worldUiActive": "false"
+      },
+      "holdersComplete": "false",
+      "queried": "false"
+     },
+     "tool": "vam_core_set_mode"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "scene",
+      "stop"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_set_mode",
+      {
+       "mode": "freeze"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_set_mode",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_set_mode (mode 'freeze'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_set_mode",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "on": "true"
+     },
+     "op": "freeze"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_set_mode (mode 'freeze'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "refused:edit_mode": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "scene",
+      "gameMode"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_set_mode",
+      {
+       "mode": "edit_mode"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_set_mode",
+     "edit_mode"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_set_mode (mode 'edit_mode'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_set_mode",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "mode": "edit"
+     },
+     "op": "game_mode"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_set_mode (mode 'edit_mode'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "refused:play_mode": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "scene",
+      "gameMode"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_set_mode",
+      {
+       "mode": "play_mode"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_set_mode",
+     "play_mode"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_set_mode (mode 'play_mode'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_set_mode",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "mode": "play"
+     },
+     "op": "game_mode"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_set_mode (mode 'play_mode'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "refused:unfreeze": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "scene",
+      "play"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_set_mode",
+      {
+       "mode": "unfreeze"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_set_mode",
+     "unfreeze"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_set_mode (mode 'unfreeze'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_set_mode",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "on": "false"
+     },
+     "op": "freeze"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_set_mode (mode 'unfreeze'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    10.0
+   ]
+  }
+ },
+ "tool": "vam_core_set_mode"
+}

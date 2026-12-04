@@ -1,0 +1,337 @@
+{
+ "cases": {
+  "bad:afterErrorCount": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_vam_log",
+      {
+       "afterErrorCount": "not-a-integer",
+       "which": "both"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_vam_log",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_vam_log: afterErrorCount: 'not-a-integer' is not of type 'integer'",
+     "tool": "vam_core_vam_log",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_vam_log: afterErrorCount: 'not-a-integer' is not of type 'integer'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:which": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_vam_log",
+      {
+       "which": 12345
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_vam_log",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_vam_log: which: 12345 is not of type 'string'",
+     "tool": "vam_core_vam_log",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_vam_log: which: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:which=errors": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_vam_log",
+      {
+       "which": "errors"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_vam_log",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "which": "errors"
+     },
+     "op": "vam_log"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_vam_log"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "enum:which=messages": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_vam_log",
+      {
+       "which": "messages"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_vam_log",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "which": "messages"
+     },
+     "op": "vam_log"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_vam_log"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "lease_held": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_vam_log",
+      {
+       "which": "both"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_vam_log",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "which": "both"
+     },
+     "op": "vam_log"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "errorCount": "1",
+      "errors": [
+       "probe error"
+      ],
+      "means": "VaM's own Message Log / Error Log text, newest last. The counts are VaM's running totals: pass afterErrorCount / afterMessageCount from an earlier read to get only what was logged since. VaM trims each log to a maximum length, so very old lines can be gone even when the count says they happened.",
+      "messageCount": "1",
+      "messages": [
+       "probe message"
+      ],
+      "truncated": "false"
+     },
+     "tool": "vam_core_vam_log"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_vam_log",
+      {
+       "which": "both"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_vam_log",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "which": "both"
+     },
+     "op": "vam_log"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "errorCount": "1",
+      "errors": [
+       "probe error"
+      ],
+      "means": "VaM's own Message Log / Error Log text, newest last. The counts are VaM's running totals: pass afterErrorCount / afterMessageCount from an earlier read to get only what was logged since. VaM trims each log to a maximum length, so very old lines can be gone even when the count says they happened.",
+      "messageCount": "1",
+      "messages": [
+       "probe message"
+      ],
+      "truncated": "false"
+     },
+     "tool": "vam_core_vam_log"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_vam_log",
+      {
+       "which": "both"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_vam_log",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_vam_log: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_vam_log",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "which": "both"
+     },
+     "op": "vam_log"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_vam_log: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    5.0
+   ]
+  }
+ },
+ "tool": "vam_core_vam_log"
+}

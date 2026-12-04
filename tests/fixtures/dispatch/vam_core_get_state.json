@@ -1,0 +1,216 @@
+{
+ "cases": {
+  "lease_held": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_get_state",
+      {}
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_get_state",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {},
+     "op": "get_state"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "activeUI": "None",
+      "autoSimulation": "true",
+      "fileBrowserOpen": "false",
+      "frozen": "false",
+      "gameMode": "edit",
+      "loading": "false",
+      "mainMenuTab": "",
+      "openPanels": [
+       {
+        "atom": "Person",
+        "scope": "atom",
+        "storable": "plugin#0_Probe"
+       }
+      ],
+      "possession": {
+       "head": "",
+       "leapLeftHand": "",
+       "leapRightHand": "",
+       "leftHand": "",
+       "rightHand": "",
+       "tracker1": "",
+       "tracker2": "",
+       "tracker3": "",
+       "tracker4": "",
+       "tracker5": "",
+       "tracker6": "",
+       "tracker7": "",
+       "tracker8": ""
+      },
+      "ready": "true",
+      "scene": "Saves/scene/probe.json",
+      "selectMode": "Off",
+      "selection": {
+       "atom": "",
+       "controller": ""
+      },
+      "showHiddenAtoms": "false"
+     },
+     "tool": "vam_core_get_state"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_get_state",
+      {}
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_get_state",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {},
+     "op": "get_state"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "activeUI": "None",
+      "autoSimulation": "true",
+      "fileBrowserOpen": "false",
+      "frozen": "false",
+      "gameMode": "edit",
+      "loading": "false",
+      "mainMenuTab": "",
+      "openPanels": [
+       {
+        "atom": "Person",
+        "scope": "atom",
+        "storable": "plugin#0_Probe"
+       }
+      ],
+      "possession": {
+       "head": "",
+       "leapLeftHand": "",
+       "leapRightHand": "",
+       "leftHand": "",
+       "rightHand": "",
+       "tracker1": "",
+       "tracker2": "",
+       "tracker3": "",
+       "tracker4": "",
+       "tracker5": "",
+       "tracker6": "",
+       "tracker7": "",
+       "tracker8": ""
+      },
+      "ready": "true",
+      "scene": "Saves/scene/probe.json",
+      "selectMode": "Off",
+      "selection": {
+       "atom": "",
+       "controller": ""
+      },
+      "showHiddenAtoms": "false"
+     },
+     "tool": "vam_core_get_state"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_get_state",
+      {}
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_get_state",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_get_state: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_get_state",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {},
+     "op": "get_state"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_get_state: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    5.0
+   ]
+  }
+ },
+ "tool": "vam_core_get_state"
+}

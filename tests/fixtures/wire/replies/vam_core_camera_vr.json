@@ -1,0 +1,211 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {},
+          "op": "gpu_info",
+          "reply": {
+            "content": {
+              "graphicsDeviceName": "",
+              "graphicsDeviceType": "Direct3D11",
+              "isMonitorOnly": "true",
+              "screenHeight": "720",
+              "screenWidth": "1280",
+              "supportsAsyncGPUReadback": "false",
+              "supportsComputeShaders": "false",
+              "vrActive": "false"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.graphicsDeviceName",
+            "content.graphicsDeviceType",
+            "content.isMonitorOnly",
+            "content.screenHeight",
+            "content.screenWidth",
+            "content.supportsAsyncGPUReadback",
+            "content.supportsComputeShaders",
+            "content.vrActive",
+            "ok=true"
+          ]
+        },
+        {
+          "arguments": {
+            "distance": 2.0,
+            "keyPoints": [
+              {
+                "x": 0.0,
+                "y": 1.6,
+                "z": 0.0
+              },
+              {
+                "x": 0.0,
+                "y": 1.0,
+                "z": 0.0
+              }
+            ],
+            "lookAt": {
+              "x": 0.0,
+              "y": 1.3,
+              "z": 0.0
+            },
+            "mode": "orbit",
+            "pitch": 10.0,
+            "subjects": [
+              "Person"
+            ],
+            "yaw": 30.0
+          },
+          "op": "camera",
+          "reply": {
+            "content": {
+              "aboveCeiling": "false",
+              "achieved": {
+                "x": "0.9848077",
+                "y": "1.6472963",
+                "z": "1.705737"
+              },
+              "achievedCanonical": {
+                "x": "0.9848077",
+                "y": "1.6472963",
+                "z": "1.705737"
+              },
+              "adjusted": "false",
+              "adjustments": [],
+              "allVisible": "true",
+              "avoid": "true",
+              "castSaturated": "false",
+              "driftMeters": "0",
+              "embedded": "false",
+              "fov": "40",
+              "hudOffsetMeters": "0",
+              "keyPoints": [
+                {
+                  "inFrame": "true",
+                  "point": {
+                    "x": "0",
+                    "y": "1.6",
+                    "z": "0"
+                  },
+                  "visible": "true"
+                },
+                {
+                  "inFrame": "true",
+                  "point": {
+                    "x": "0",
+                    "y": "1",
+                    "z": "0"
+                  },
+                  "visible": "true"
+                }
+              ],
+              "lookAt": {
+                "x": "0",
+                "y": "1.3",
+                "z": "0"
+              },
+              "lookAtSource": "given",
+              "mode": "orbit",
+              "monitorRigOffsetNormalized": "0",
+              "noClearShot": "false",
+              "ok": "true",
+              "placeMethod": "rig",
+              "placed": {
+                "x": "0.9848077",
+                "y": "1.6472963",
+                "z": "1.705737"
+              },
+              "pulledInForOcclusion": "false",
+              "requested": {
+                "x": "0.9848077",
+                "y": "1.6472963",
+                "z": "1.705737"
+              },
+              "totalKeyPoints": "2",
+              "visibleKeyPoints": "2",
+              "visibleThroughIgnored": "0"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.aboveCeiling",
+            "content.achieved",
+            "content.achieved.x",
+            "content.achieved.y",
+            "content.achieved.z",
+            "content.achievedCanonical",
+            "content.achievedCanonical.x",
+            "content.achievedCanonical.y",
+            "content.achievedCanonical.z",
+            "content.adjusted",
+            "content.adjustments",
+            "content.allVisible",
+            "content.avoid",
+            "content.castSaturated",
+            "content.driftMeters",
+            "content.embedded",
+            "content.fov",
+            "content.hudOffsetMeters",
+            "content.keyPoints",
+            "content.keyPoints[].inFrame",
+            "content.keyPoints[].point",
+            "content.keyPoints[].point.x",
+            "content.keyPoints[].point.y",
+            "content.keyPoints[].point.z",
+            "content.keyPoints[].visible",
+            "content.lookAt",
+            "content.lookAt.x",
+            "content.lookAt.y",
+            "content.lookAt.z",
+            "content.lookAtSource",
+            "content.mode",
+            "content.monitorRigOffsetNormalized",
+            "content.noClearShot",
+            "content.ok",
+            "content.placeMethod",
+            "content.placed",
+            "content.placed.x",
+            "content.placed.y",
+            "content.placed.z",
+            "content.pulledInForOcclusion",
+            "content.requested",
+            "content.requested.x",
+            "content.requested.y",
+            "content.requested.z",
+            "content.totalKeyPoints",
+            "content.visibleKeyPoints",
+            "content.visibleThroughIgnored",
+            "ok=true"
+          ]
+        },
+        {
+          "arguments": {
+            "mode": "reset"
+          },
+          "op": "camera",
+          "reply": {
+            "content": {
+              "driftMeters": "0",
+              "fov": "40",
+              "fovRestored": "false",
+              "restored": "true"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.driftMeters",
+            "content.fov",
+            "content.fovRestored",
+            "content.restored",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

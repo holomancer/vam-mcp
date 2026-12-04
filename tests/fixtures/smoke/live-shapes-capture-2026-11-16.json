@@ -1,0 +1,257 @@
+{
+  "_about": "Capture-tool replies as the live smoke HARNESS parsed them (scripts/smoke_probe.py), 2026-11-16, VaM's New scene. Camera placed at (1.5,1,3) looking at L=(1.5,1,1.5), an empty spot (renders pure black); a 0.3 m #FF00FF marker at L reads rgb [1,0,1] (0..1 floats) at L's projection and at the screen centre; cleared, black again. zoom_shot aimed at EMPTY space is refused (all black); aimed at the smoke Person's head it writes the file and leaves the user's camera exactly where it was. mesh_delta#after_near is with the near-region fix (before OR after within radius) deployed.",
+  "vam_core_camera#get": {
+    "position": {
+      "x": "0.1499486",
+      "y": "1.6",
+      "z": "1.503927"
+    },
+    "rotation": {
+      "x": "13.55004",
+      "y": "178.5",
+      "z": "0"
+    },
+    "forward": {
+      "x": "0.02544834",
+      "y": "-0.2342945",
+      "z": "-0.9718328"
+    },
+    "fov": "40"
+  },
+  "vam_core_camera#place": {
+    "ok": "true",
+    "requested": {
+      "x": "1.5",
+      "y": "1",
+      "z": "3"
+    },
+    "placed": {
+      "x": "1.5",
+      "y": "1",
+      "z": "3"
+    },
+    "achieved": {
+      "x": "1.649949",
+      "y": "1",
+      "z": "3.003927"
+    },
+    "driftMeters": "0",
+    "placeMethod": "rig",
+    "pulledInForOcclusion": "false",
+    "noClearShot": "false",
+    "visibleKeyPoints": "0",
+    "totalKeyPoints": "0",
+    "allVisible": "false",
+    "keyPoints": [],
+    "castSaturated": "false",
+    "monitorRigOffsetNormalized": "-0.15",
+    "mode": "place",
+    "lookAt": {
+      "x": "1.5",
+      "y": "1",
+      "z": "1.5"
+    },
+    "lookAtSource": "given"
+  },
+  "vam_core_camera#reset": {
+    "restored": "true",
+    "driftMeters": "0"
+  },
+  "vam_core_pixel_probe#empty": {
+    "points": [
+      {
+        "input": {
+          "u": "0.5",
+          "v": "0.5"
+        },
+        "onScreen": "true",
+        "px": [
+          "1280",
+          "800"
+        ],
+        "rgb": [
+          "0",
+          "0",
+          "0"
+        ],
+        "luminance": "0"
+      },
+      {
+        "input": {
+          "world": {
+            "x": 1.5,
+            "y": 1.0,
+            "z": 1.5
+          }
+        },
+        "onScreen": "true",
+        "px": [
+          "1499",
+          "800"
+        ],
+        "rgb": [
+          "0",
+          "0",
+          "0"
+        ],
+        "luminance": "0"
+      }
+    ],
+    "frame": "62203"
+  },
+  "vam_core_pixel_probe#marker": {
+    "points": [
+      {
+        "input": {
+          "u": "0.5",
+          "v": "0.5"
+        },
+        "onScreen": "true",
+        "px": [
+          "1280",
+          "800"
+        ],
+        "rgb": [
+          "1",
+          "0",
+          "1"
+        ],
+        "luminance": "0.413"
+      },
+      {
+        "input": {
+          "world": {
+            "x": 1.5,
+            "y": 1.0,
+            "z": 1.5
+          }
+        },
+        "onScreen": "true",
+        "px": [
+          "1499",
+          "800"
+        ],
+        "rgb": [
+          "1",
+          "0",
+          "1"
+        ],
+        "luminance": "0.413"
+      }
+    ],
+    "frame": "62205"
+  },
+  "vam_core_pixel_probe#cleared": {
+    "points": [
+      {
+        "input": {
+          "u": "0.5",
+          "v": "0.5"
+        },
+        "onScreen": "true",
+        "px": [
+          "1280",
+          "800"
+        ],
+        "rgb": [
+          "0",
+          "0",
+          "0"
+        ],
+        "luminance": "0"
+      }
+    ],
+    "frame": "62207"
+  },
+  "vam_core_markers#add": {
+    "markers": [
+      {
+        "id": "m1",
+        "position": {
+          "x": 1.5,
+          "y": 1.0,
+          "z": 1.5
+        }
+      }
+    ],
+    "drawsOnTop": "true",
+    "ttl": "60"
+  },
+  "vam_core_markers#clear": {
+    "cleared": "1"
+  },
+  "vam_core_zoom_shot#black": "[indeterminate; not retriable] zoom_shot: the whole frame is black -- the off-screen camera rendered nothing usable. Use vam_core_screenshot. | details: {\"aimErrorDeg\": \"0\", \"camera\": \"hiResScreenshotCamera\", \"centerLuminance\": \"0\", \"fov\": \"15\", \"frameLuminance\": \"0\", \"from\": [\"1.6499486\", \"1\", \"3.00392652\"], \"target\": [\"1.5\", \"1\", \"1.5\"]}",
+  "vam_core_zoom_shot": {
+    "aimErrorDeg": "0",
+    "fov": "15",
+    "from": {
+      "x": 0.149948612,
+      "y": 1.6,
+      "z": 1.50392652
+    },
+    "target": {
+      "x": -1.98723423,
+      "y": 1.59727073,
+      "z": 0.975431144
+    },
+    "centerLuminance": "0.2418096",
+    "frameLuminance": "0.09482938",
+    "camera": "hiResScreenshotCamera",
+    "path": "Saves/vam_mcp_smoke/zoom.jpg",
+    "w": "768",
+    "h": "768",
+    "format": "jpg"
+  },
+  "vam_core_mesh_delta#after_without_before": "[bad_request; not retriable] mesh_delta: no 'before' snapshot for 'SmokePerson' -- take one first; an after-state alone says nothing about what moved.",
+  "vam_core_mesh_delta#before": {
+    "stored": "true",
+    "count": "26471",
+    "frame": "hip"
+  },
+  "vam_core_mesh_delta#after_near": {
+    "count": "999",
+    "frame": "hip",
+    "maxMovement": "0.19266735",
+    "meanMovement": "0.1843833",
+    "maxVertex": "5962",
+    "threshold": "0.001",
+    "movedOver": "999",
+    "mostMoved": [
+      {
+        "vertex": "5962",
+        "movement": "0.19266735"
+      },
+      {
+        "vertex": "5964",
+        "movement": "0.1925153"
+      },
+      {
+        "vertex": "5951",
+        "movement": "0.1924538"
+      }
+    ]
+  },
+  "vam_core_mesh_delta#after_still": {
+    "count": "395",
+    "frame": "hip",
+    "maxMovement": "8.452749E-06",
+    "meanMovement": "7.247937E-06",
+    "maxVertex": "4126",
+    "threshold": "0.001",
+    "movedOver": "0",
+    "mostMoved": [
+      {
+        "vertex": "4126",
+        "movement": "8.452749E-06"
+      },
+      {
+        "vertex": "10252",
+        "movement": "8.424815E-06"
+      },
+      {
+        "vertex": "10249",
+        "movement": "8.424377E-06"
+      }
+    ]
+  }
+}

@@ -1,0 +1,124 @@
+{
+  "why": "storable_json restore verifies nested values (trigger actions, a plugin list) as values VaM holds -- VaM's own extra fields allowed, floats and bool case compared as VaM stores them, SimpleJSON's lazy node treated as missing -- so a restore of only nested keys no longer reports applied:0; a key VaM dropped is notApplied (complete:false), a nested value it stored differently is notCompared with the mismatching path (complete stays true, since VaM omits default values). A trigger's urlValue is a url spot (review C1).",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~StorableJson|FullyQualifiedName~WebAddress"
+  ],
+  "mutations": [
+    {
+      "name": "nested values are skipped again (applied:0)",
+      "file": "bepinex/StorableJsonOps.cs",
+      "find": "                string why = JsonMismatch(after[key], want, key);",
+      "replace": "                string why = (want is JSONClass || want is JSONArray) ? \"skipped\" : JsonMismatch(after[key], want, key);",
+      "within": "StorableJsonOp"
+    },
+    {
+      "name": "a nested mismatch fails complete",
+      "file": "bepinex/StorableJsonOps.cs",
+      "find": "                    notCompared.Add(new JSONData(key));\n                    mismatches[key] = why;\n                }\n                else notApplied.Add(new JSONData(key));",
+      "replace": "                    notApplied.Add(new JSONData(key));\n                    mismatches[key] = why;\n                }\n                else notApplied.Add(new JSONData(key));",
+      "within": "StorableJsonOp"
+    },
+    {
+      "name": "a key VaM dropped is not reported",
+      "file": "bepinex/StorableJsonOps.cs",
+      "find": "                if (after == null || !after.HasKey(key)) { notApplied.Add(new JSONData(key)); continue; }",
+      "replace": "                if (after == null || !after.HasKey(key)) { continue; }",
+      "within": "StorableJsonOp"
+    },
+    {
+      "name": "an object need not hold every sent key",
+      "file": "bepinex/StorableJsonOps.cs",
+      "find": "                    if (!haveObj.HasKey(k)) return path + \".\" + k + \": missing\";\n",
+      "replace": "",
+      "within": "JsonMismatch"
+    },
+    {
+      "name": "an array may lose entries",
+      "file": "bepinex/StorableJsonOps.cs",
+      "find": "                if (haveArr.Count != wantArr.Count)\n",
+      "replace": "                if (false)\n",
+      "within": "JsonMismatch"
+    },
+    {
+      "name": "an object sent where VaM holds text matches",
+      "file": "bepinex/StorableJsonOps.cs",
+      "find": "                if (haveObj == null) return path + \": VaM holds \" + KindOf(have) + \", not an object\";",
+      "replace": "                if (haveObj == null) return null;",
+      "within": "JsonMismatch"
+    },
+    {
+      "name": "a value sent where VaM holds an object matches",
+      "file": "bepinex/StorableJsonOps.cs",
+      "find": "            if (!(have is JSONData)) return path + \": VaM holds \" + KindOf(have) + \", not a value\";",
+      "replace": "",
+      "within": "JsonMismatch"
+    },
+    {
+      "name": "a reformatted float is a mismatch",
+      "file": "bepinex/StorableJsonOps.cs",
+      "find": "            return (float)x == (float)y;",
+      "replace": "            return false;",
+      "within": "ScalarsMatch"
+    },
+    {
+      "name": "integer-shaped text compares as a number",
+      "file": "bepinex/StorableJsonOps.cs",
+      "find": "            if (want.IndexOf('.') < 0 && want.IndexOf('e') < 0 && want.IndexOf('E') < 0) return false;\n",
+      "replace": "",
+      "within": "ScalarsMatch"
+    },
+    {
+      "name": "a bool's case is a mismatch",
+      "file": "bepinex/StorableJsonOps.cs",
+      "find": "            if (bool.TryParse(have, out hb) && bool.TryParse(want, out wb)) return hb == wb;\n",
+      "replace": "",
+      "within": "ScalarsMatch"
+    },
+    {
+      "name": "whitespace around a number is allowed",
+      "file": "bepinex/StorableJsonOps.cs",
+      "find": "            const System.Globalization.NumberStyles Shape = System.Globalization.NumberStyles.AllowLeadingSign",
+      "replace": "            const System.Globalization.NumberStyles Shape = System.Globalization.NumberStyles.Float | System.Globalization.NumberStyles.AllowLeadingSign",
+      "within": "ScalarsMatch"
+    },
+    {
+      "name": "any two scalars match",
+      "file": "bepinex/StorableJsonOps.cs",
+      "find": "            if (have == want) return true;",
+      "replace": "            return true;",
+      "within": "ScalarsMatch"
+    },
+    {
+      "name": "the reply does not say how many were restored",
+      "file": "bepinex/StorableJsonOps.cs",
+      "find": "            content[\"restored\"].AsInt = toApply.Count;\n",
+      "replace": "",
+      "within": "StorableJsonOp"
+    },
+    {
+      "name": "the reply does not name the mismatching path",
+      "file": "bepinex/StorableJsonOps.cs",
+      "find": "                content[\"mismatches\"] = mismatches;\n",
+      "replace": "",
+      "within": "StorableJsonOp"
+    },
+    {
+      "name": "the reply does not say how to look",
+      "file": "bepinex/StorableJsonOps.cs",
+      "find": "                content[\"note\"] = \"VaM stored these nested values differently from what was sent: \"",
+      "replace": "                content[\"unused\"] = \"VaM stored these nested values differently from what was sent: \"",
+      "within": "StorableJsonOp"
+    },
+    {
+      "name": "a trigger's urlValue is not a url spot (C1)",
+      "file": "bepinex/StorableJsonOps.cs",
+      "find": "                    if ((urlAction && k == \"stringValue\") || k == \"urlValue\"",
+      "replace": "                    if ((urlAction && k == \"stringValue\")",
+      "within": "CollectUrlValues"
+    }
+  ]
+}

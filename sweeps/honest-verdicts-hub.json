@@ -1,0 +1,19 @@
+{
+  "why": "P7-02: the sample tool must publish AND forward noiseFloor to the plugin.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_verification_tools.py"
+  ],
+  "mutations": [
+    {
+      "name": "sample does not forward noiseFloor",
+      "file": "src/vam_mcp/tools/sampling.py",
+      "find": "            \"noiseFloor\",\n            \"clock\",\n",
+      "replace": "            \"clock\",\n",
+      "within": "records"
+    }
+  ]
+}

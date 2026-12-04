@@ -1,0 +1,17 @@
+{
+  "kind": "sender",
+  "name": "sender_manifests",
+  "probes": [
+    {
+      "arguments": {},
+      "frames": [
+        {
+          "arguments": {},
+          "op": "manifests"
+        }
+      ],
+      "label": "discovery sweep",
+      "outcome": "ok"
+    }
+  ]
+}

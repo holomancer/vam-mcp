@@ -1,0 +1,59 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "blockAudioOutput": true,
+            "label": "Probe Button",
+            "mode": "click",
+            "ref": "ui_8"
+          },
+          "op": "ui",
+          "reply": {
+            "content": {
+              "label": "Probe Button",
+              "modal": {
+                "activeUI": "None",
+                "fileBrowserOpen": "false",
+                "gameMode": "edit"
+              },
+              "observable": "true",
+              "observedChange": "none",
+              "paramsCompared": "true",
+              "ref": "ui_8",
+              "uiChange": {
+                "appeared": [],
+                "appearedCount": "0",
+                "disappeared": [],
+                "disappearedCount": "0",
+                "measured": "Same frame as the click. A handler that changes the UI on a LATER frame shows as no change here; re-read with vam_core_ui_tree."
+              }
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.label",
+            "content.modal",
+            "content.modal.activeUI",
+            "content.modal.fileBrowserOpen",
+            "content.modal.gameMode",
+            "content.observable",
+            "content.observedChange",
+            "content.paramsCompared",
+            "content.ref",
+            "content.uiChange",
+            "content.uiChange.appeared",
+            "content.uiChange.appearedCount",
+            "content.uiChange.disappeared",
+            "content.uiChange.disappearedCount",
+            "content.uiChange.measured",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

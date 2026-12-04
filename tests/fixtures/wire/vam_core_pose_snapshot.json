@@ -1,0 +1,21 @@
+{
+  "kind": "tool",
+  "name": "vam_core_pose_snapshot",
+  "probes": [
+    {
+      "arguments": {
+        "atom": "Person"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person"
+          },
+          "op": "pose_snapshot"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

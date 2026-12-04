@@ -1,0 +1,29 @@
+{
+  "kind": "tool",
+  "name": "vam_core_overwrite_scene",
+  "probes": [
+    {
+      "arguments": {
+        "path": "Saves/scene/probe.json"
+      },
+      "frames": [
+        {
+          "arguments": {},
+          "op": "list_atoms"
+        },
+        {
+          "arguments": {},
+          "op": "list_atoms"
+        },
+        {
+          "arguments": {
+            "path": "Saves/scene/probe.json"
+          },
+          "op": "overwrite_scene"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

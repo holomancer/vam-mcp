@@ -1,0 +1,25 @@
+{
+  "kind": "tool",
+  "name": "vam_core_describe_atom",
+  "probes": [
+    {
+      "arguments": {
+        "atom": "Person",
+        "storable": "Probe"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "limit": 50,
+            "offset": 0,
+            "storable": "Probe"
+          },
+          "op": "describe_atom"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

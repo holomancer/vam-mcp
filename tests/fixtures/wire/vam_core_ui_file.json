@@ -1,0 +1,23 @@
+{
+  "kind": "tool",
+  "name": "vam_core_ui_file",
+  "probes": [
+    {
+      "arguments": {
+        "mode": "goto",
+        "path": "Saves/scene"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "mode": "goto",
+            "path": "Saves/scene"
+          },
+          "op": "ui_file"
+        }
+      ],
+      "label": "default",
+      "outcome": "HubToolError: vam_core_ui_file: no file browser is open -- vam_core_ui_file drives VaM's own file dialog and there is nothing open to drive right now. Call it w"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+<!-- C# UNIT tier for the PLUGIN side (pre-launch Task 12): the helper library authors copy
+     (VamMcpTools.cs) and the "MCP Tools Sample" plugin, run on the same stubs the bridge's tier uses.
+     The REAL sources are compiled, never a copy. That the code also compiles under VaM's own C#5
+     compiler against the real DLLs is the job of scripts/build_plugin.py in its check mode, not this one's.
+     Run: dotnet test tests/csharp-plugin/McpToolsSample.Tests.csproj -->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <AssemblyName>McpToolsSample.Tests</AssemblyName>
+    <RootNamespace>McpToolsSample.Tests</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NoWarn>$(NoWarn);CS0649;CS0169;CS0067;CS0414</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\bepinex\stubs\VamApiStub.cs" />
+    <Compile Include="..\..\plugins\mcp-tools-sample\Custom\Scripts\Holomancer\MCPToolsSample\*.cs" />
+    <Compile Include="..\..\plugins\mcp-tools-sample\fixtures\*.cs" />
+    <Compile Include="*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,96 @@
+{
+  "why": "P8-06: find_morphs exact matches the whole name or uid and says whether it is unique; mount_package verifies a package morph in the Person's rebuilt morph banks.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~FindMorphs|FullyQualifiedName~MountPackage"
+  ],
+  "mutations": [
+    {
+      "name": "exact matches a substring",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                        if (lower != query && morphUid.ToLowerInvariant() != query) continue;\n",
+      "replace": "                        if (lower.IndexOf(query) < 0 && morphUid.ToLowerInvariant().IndexOf(query) < 0) continue;\n",
+      "within": "FindMorphsOp"
+    },
+    {
+      "name": "exact ignores the uid",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                        if (lower != query && morphUid.ToLowerInvariant() != query) continue;\n",
+      "replace": "                        if (lower != query) continue;\n",
+      "within": "FindMorphsOp"
+    },
+    {
+      "name": "unique is not reported",
+      "file": "bepinex/ContentOps.cs",
+      "find": "            if (exact) content[\"unique\"].AsBool = matched == 1;\n",
+      "replace": "",
+      "within": "FindMorphsOp"
+    },
+    {
+      "name": "a substring search claims uniqueness",
+      "file": "bepinex/ContentOps.cs",
+      "find": "            if (exact) content[\"unique\"].AsBool = matched == 1;\n",
+      "replace": "            content[\"unique\"].AsBool = matched == 1;\n",
+      "within": "FindMorphsOp"
+    },
+    {
+      "name": "kind morph is refused",
+      "file": "bepinex/ContentOps.cs",
+      "find": "            if (kind != \"clothing\" && kind != \"hair\" && kind != \"morph\")\n",
+      "replace": "            if (kind != \"clothing\" && kind != \"hair\")\n",
+      "within": "MountPackageOp"
+    },
+    {
+      "name": "a morph is looked for in the clothing catalog",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                    if (verifying && wantMorph)\n",
+      "replace": "                    if (false)\n",
+      "within": "MountCoreCo"
+    },
+    {
+      "name": "the morph's paramName is not reported",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                        content[\"paramName\"] = outcome.Morph.jsonFloat != null\n                            ? (outcome.Morph.jsonFloat.name ?? \"\") : \"\";\n",
+      "replace": "",
+      "within": "MountPackageCo"
+    },
+    {
+      "name": "a morph mount reports the clothing kind",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                    content[\"itemKind\"] = wantMorph ? \"morph\" : (wantHair ? \"hair\" : \"clothing\");\n",
+      "replace": "                    content[\"itemKind\"] = wantHair ? \"hair\" : \"clothing\";\n",
+      "within": "MountPackageCo"
+    },
+    {
+      "name": "verify does not ask VaM's own lookup",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                    m = banks[b].GetMorphByUid(item);\n",
+      "replace": "                    m = null;\n",
+      "within": "FindPackageMorph"
+    },
+    {
+      "name": "a backslash path is not normalised",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                    if (m == null && slashed != item) m = banks[b].GetMorphByUid(slashed);\n",
+      "replace": "",
+      "within": "FindPackageMorph"
+    },
+    {
+      "name": "exact drops the uid lookup's return value",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                    if (byUid != null && !pool.Contains(byUid)) pool.Add(byUid);\n",
+      "replace": "",
+      "within": "FindMorphsOp"
+    },
+    {
+      "name": "exact drops the name lookup's return value",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                    if (byName != null && !pool.Contains(byName)) pool.Add(byName);\n",
+      "replace": "",
+      "within": "FindMorphsOp"
+    }
+  ]
+}

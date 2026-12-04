@@ -1,0 +1,886 @@
+{
+ "cases": {
+  "bad:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_panel",
+      {
+       "atom": 12345,
+       "mode": "open",
+       "scope": "atom",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_panel",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_ui_panel (mode 'open'): atom: 12345 is not of type 'string'",
+     "tool": "vam_core_ui_panel",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_ui_panel (mode 'open'): atom: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:atom:close": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_panel",
+      {
+       "atom": 12345,
+       "mode": "close",
+       "scope": "atom",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_panel",
+     "close"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_ui_panel (mode 'close'): atom: 12345 is not of type 'string'",
+     "tool": "vam_core_ui_panel",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_ui_panel (mode 'close'): atom: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_panel",
+      {
+       "atom": "Person",
+       "mode": 12345,
+       "scope": "atom",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_panel",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_ui_panel: 'mode' must be one of: open, close (got 12345)",
+     "tool": "vam_core_ui_panel",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_ui_panel: 'mode' must be one of: open, close (got 12345)",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:scope=menu": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_panel",
+      {
+       "mode": "open",
+       "scope": "menu",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_panel",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "mode": "activate",
+      "scope": "menu",
+      "storable": "plugin#0_Probe"
+     },
+     "op": "ui"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_ui_panel"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "enum:scope=menu:close": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_panel",
+      {
+       "mode": "close",
+       "scope": "menu",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_panel",
+     "close"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "mode": "close",
+      "scope": "menu",
+      "storable": "plugin#0_Probe"
+     },
+     "op": "ui"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_ui_panel"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "enum:scope=scene": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_panel",
+      {
+       "mode": "open",
+       "scope": "scene",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_panel",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "mode": "activate",
+      "scope": "scene",
+      "storable": "plugin#0_Probe"
+     },
+     "op": "ui"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_ui_panel"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "enum:scope=scene:close": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_panel",
+      {
+       "mode": "close",
+       "scope": "scene",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_panel",
+     "close"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "mode": "close",
+      "scope": "scene",
+      "storable": "plugin#0_Probe"
+     },
+     "op": "ui"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_ui_panel"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "enum:scope=session": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_panel",
+      {
+       "mode": "open",
+       "scope": "session",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_panel",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "mode": "activate",
+      "scope": "session",
+      "storable": "plugin#0_Probe"
+     },
+     "op": "ui"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_ui_panel"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "enum:scope=session:close": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_panel",
+      {
+       "mode": "close",
+       "scope": "session",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_panel",
+     "close"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "mode": "close",
+      "scope": "session",
+      "storable": "plugin#0_Probe"
+     },
+     "op": "ui"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_ui_panel"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_panel",
+      {
+       "atom": "Person",
+       "mode": "open",
+       "scope": "atom",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_panel",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_ui_panel (mode 'open'): VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_ui_panel (mode 'open'): VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_ui_panel",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_ui_panel (mode 'open'): VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held:close": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_panel",
+      {
+       "atom": "Person",
+       "mode": "close",
+       "scope": "atom",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_panel",
+     "close"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_ui_panel (mode 'close'): VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_ui_panel (mode 'close'): VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_ui_panel",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_ui_panel (mode 'close'): VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_panel",
+      {
+       "atom": "Person",
+       "scope": "atom",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_panel",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_ui_panel: 'mode' must be one of: open, close (got None)",
+     "tool": "vam_core_ui_panel",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_ui_panel: 'mode' must be one of: open, close (got None)",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:scope": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_panel",
+      {
+       "atom": "Person",
+       "mode": "open",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_panel",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_ui_panel (mode 'open'): (arguments): 'scope' is a required property",
+     "tool": "vam_core_ui_panel",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_ui_panel (mode 'open'): (arguments): 'scope' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:scope:close": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_panel",
+      {
+       "atom": "Person",
+       "mode": "close",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_panel",
+     "close"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_ui_panel (mode 'close'): (arguments): 'scope' is a required property",
+     "tool": "vam_core_ui_panel",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_ui_panel (mode 'close'): (arguments): 'scope' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:close": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_panel",
+      {
+       "atom": "Person",
+       "mode": "close",
+       "scope": "atom",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_panel",
+     "close"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "mode": "close",
+      "scope": "atom",
+      "storable": "plugin#0_Probe"
+     },
+     "op": "ui"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "atom": "Person",
+      "closed": [
+       "plugin#0_Probe"
+      ],
+      "modal": {
+       "activeUI": "None",
+       "fileBrowserOpen": "false",
+       "gameMode": "edit"
+      },
+      "scope": "atom",
+      "storable": "plugin#0_Probe"
+     },
+     "tool": "vam_core_ui_panel"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_panel",
+      {
+       "atom": "Person",
+       "mode": "open",
+       "scope": "atom",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_panel",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "mode": "activate",
+      "scope": "atom",
+      "storable": "plugin#0_Probe"
+     },
+     "op": "ui"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "activeTab": "Plugins",
+      "atom": "Person",
+      "hudShown": "false",
+      "modal": {
+       "activeUI": "SelectedOptions",
+       "fileBrowserOpen": "false",
+       "gameMode": "edit"
+      },
+      "monitorUiShown": "false",
+      "panel": "plugin",
+      "previousUI": "None",
+      "scope": "atom",
+      "storable": "plugin#0_Probe",
+      "tabReasserts": "0",
+      "tabs": [
+       "Clothing",
+       "Plugins"
+      ],
+      "waitedFrames": "4"
+     },
+     "tool": "vam_core_ui_panel"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_panel",
+      {
+       "atom": "Person",
+       "mode": "open",
+       "scope": "atom",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_ui_panel",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_ui_panel (mode 'open'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_ui_panel",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "mode": "activate",
+      "scope": "atom",
+      "storable": "plugin#0_Probe"
+     },
+     "op": "ui"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_ui_panel (mode 'open'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "refused:close": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_panel",
+      {
+       "atom": "Person",
+       "mode": "close",
+       "scope": "atom",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_ui_panel",
+     "close"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_ui_panel (mode 'close'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_ui_panel",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "mode": "close",
+      "scope": "atom",
+      "storable": "plugin#0_Probe"
+     },
+     "op": "ui"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_ui_panel (mode 'close'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    5.0
+   ]
+  }
+ },
+ "tool": "vam_core_ui_panel"
+}

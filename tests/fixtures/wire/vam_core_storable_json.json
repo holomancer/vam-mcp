@@ -1,0 +1,50 @@
+{
+  "kind": "tool",
+  "name": "vam_core_storable_json",
+  "probes": [
+    {
+      "arguments": {
+        "atom": "Person",
+        "mode": "get",
+        "storable": "Probe"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "mode": "get",
+            "storable": "Probe"
+          },
+          "op": "storable_json"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {
+        "atom": "Person",
+        "json": {
+          "level": "0.6"
+        },
+        "mode": "restore",
+        "storable": "Probe"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "json": {
+              "level": "0.6"
+            },
+            "mode": "restore",
+            "storable": "Probe"
+          },
+          "op": "storable_json"
+        }
+      ],
+      "label": "restore",
+      "outcome": "ok"
+    }
+  ]
+}

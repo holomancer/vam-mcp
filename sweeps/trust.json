@@ -1,0 +1,280 @@
+{
+  "why": "P3-4: the third-party trust boundary (D-042). A plugin's tools stay invisible and uncallable until a human opts in at the exact content hash; the grant lapses on any change to the declared surface, and (D-082) survives a version bump that changes none of it; a flagged tool needs an explicit acknowledgement; plugin tools always floor to destructive and open-world. Each mutation breaks one of those guards the way a real bug would.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_trust.py",
+    "tests/test_trust_persistence.py",
+    "tests/test_plugin_trust.py",
+    "tests/test_content_hash_resolver.py",
+    "tests/test_cli_trust.py",
+    "tests/test_quarantine_chain.py",
+    "tests/test_hub_events.py",
+    "tests/test_router.py",
+    "tests/test_tool_annotations.py",
+    "tests/test_annotation_audit.py",
+    "tests/test_trust_live.py",
+    "tests/test_models.py",
+    "tests/test_plugin_identity.py",
+    "tests/test_grant_surface.py"
+  ],
+  "mutations": [
+    {
+      "name": "an empty content hash counts as a grant",
+      "file": "src/vam_mcp/trust.py",
+      "find": "        if not content_hash:  # an empty/absent hash",
+      "replace": "        if False:  # an empty/absent hash",
+      "within": "is_opted_in"
+    },
+    {
+      "name": "a grant ignores the hash, so an update keeps it (no lapse)",
+      "file": "src/vam_mcp/trust.py",
+      "find": "        return self._opted.get(provider_id) == content_hash",
+      "replace": "        return provider_id in self._opted",
+      "within": "is_opted_in"
+    },
+    {
+      "name": "a flagged plugin opts in without the acknowledgement",
+      "file": "src/vam_mcp/trust.py",
+      "find": "        if flagged and not acknowledge_quarantined:",
+      "replace": "        if False:",
+      "within": "opt_in"
+    },
+    {
+      "name": "injection flags are never recorded, so nothing asks for acknowledgement",
+      "file": "src/vam_mcp/trust.py",
+      "find": "        if names:\n            self._flagged[provider_id] = names",
+      "replace": "        if False:\n            self._flagged[provider_id] = names",
+      "within": "note_quarantined"
+    },
+    {
+      "name": "opt-out leaves the grant in place",
+      "file": "src/vam_mcp/trust.py",
+      "find": "        had_grant = self._opted.pop(provider_id, None) is not None",
+      "replace": "        had_grant = self._opted.get(provider_id) is not None",
+      "within": "opt_out"
+    },
+    {
+      "name": "opt-out is not journalled, so a file sync resurrects the grant",
+      "file": "src/vam_mcp/trust.py",
+      "find": "            self._revoked_since_sync.add(provider_id)",
+      "replace": "            pass",
+      "within": "opt_out"
+    },
+    {
+      "name": "restore merges into the old grants instead of replacing them",
+      "file": "src/vam_mcp/trust.py",
+      "find": "        self._opted = opted\n",
+      "replace": "        self._opted.update(opted)\n",
+      "within": "restore"
+    },
+    {
+      "name": "restore accepts an empty digest as a grant entry",
+      "file": "src/vam_mcp/trust.py",
+      "find": "not isinstance(digest, str) or not digest:",
+      "replace": "not isinstance(digest, str):",
+      "within": "restore"
+    },
+    {
+      "name": "restore accepts a non-string digest",
+      "file": "src/vam_mcp/trust.py",
+      "find": "            if not isinstance(provider, str) or not isinstance(digest, str) or not digest:",
+      "replace": "            if not isinstance(provider, str) or not digest:",
+      "within": "restore"
+    },
+    {
+      "name": "authorize_provider trusts PLUGIN like first-party",
+      "file": "src/vam_mcp/trust.py",
+      "find": "    if kind in (ProviderKind.CORE, ProviderKind.ADAPTER):",
+      "replace": "    if kind in (ProviderKind.CORE, ProviderKind.ADAPTER, ProviderKind.PLUGIN):",
+      "within": "authorize_provider"
+    },
+    {
+      "name": "authorize_provider grants on the name alone, ignoring the hash",
+      "file": "src/vam_mcp/trust.py",
+      "find": "    if store.is_opted_in(provider_id, content_hash):",
+      "replace": "    if provider_id in store.snapshot()[\"optedIn\"]:",
+      "within": "authorize_provider"
+    },
+    {
+      "name": "the surface hash omits the permission class (a raised class keeps the grant)",
+      "file": "src/vam_mcp/trust.py",
+      "find": "        str(getattr(permission, \"value\", \"\")),",
+      "replace": "                \"\",",
+      "within": "_declaration_fields"
+    },
+    {
+      "name": "the surface hash omits the description (changed injection text keeps the grant)",
+      "file": "src/vam_mcp/trust.py",
+      "find": "        str(getattr(declaration, \"description\", \"\")),",
+      "replace": "                \"\",",
+      "within": "_declaration_fields"
+    },
+    {
+      "name": "the surface hash reads only ToolDeclaration.local_name (production ToolDefinition renames hash alike)",
+      "file": "src/vam_mcp/trust.py",
+      "find": "name = getattr(declaration, \"local_name\", None) or getattr(declaration, \"name\", \"\")",
+      "replace": "name = getattr(declaration, \"local_name\", \"\")",
+      "within": "_declaration_fields"
+    },
+    {
+      "name": "an empty surface hashes to a real digest instead of no grant",
+      "file": "src/vam_mcp/trust.py",
+      "find": "    if not fields:\n        return \"\"",
+      "replace": "    if False:\n        return \"\"",
+      "within": "declarations_content_hash"
+    },
+    {
+      "name": "D-082: the hub's hash still binds the package version (every release re-asks)",
+      "file": "src/vam_mcp/app.py",
+      "find": "        return declarations_content_hash(local_tools(registry, provider_id))",
+      "replace": "        return legacy_grant_hash(registry.version_of(provider_id), declarations_content_hash(local_tools(registry, provider_id)))",
+      "within": "resolve_hash"
+    },
+    {
+      "name": "D-082: rekey moves ANY grant of the subject, not only the exact old hash",
+      "file": "src/vam_mcp/trust.py",
+      "find": "        if not old or not new or self._opted.get(provider_id) != old:",
+      "replace": "        if not old or not new or provider_id not in self._opted:",
+      "within": "rekey"
+    },
+    {
+      "name": "D-082: a tool record is written for a grant it does not describe",
+      "file": "src/vam_mcp/trust.py",
+      "find": "        if self._opted.get(provider_id) != content_hash or self._tools.get(provider_id) == tools:",
+      "replace": "        if self._tools.get(provider_id) == tools:",
+      "within": "record_tools"
+    },
+    {
+      "name": "D-082: a tool record with no grant survives a restore",
+      "file": "src/vam_mcp/trust.py",
+      "find": "            if provider in opted:\n                records[provider] = dict(record)",
+      "replace": "            if True:\n                records[provider] = dict(record)",
+      "within": "restore"
+    },
+    {
+      "name": "D-082: a new grant without tools keeps the stale record",
+      "file": "src/vam_mcp/trust.py",
+      "find": "        elif changed:\n            self._tools.pop(provider_id, None)",
+      "replace": "        elif False:\n            self._tools.pop(provider_id, None)",
+      "within": "opt_in"
+    },
+    {
+      "name": "D-082: an old version-bound grant is never re-keyed",
+      "file": "src/vam_mcp/app.py",
+      "find": "            if legacy != surface and self.trust.rekey(subject, legacy, surface, tools):",
+      "replace": "            if False:",
+      "within": "reconcile_grants"
+    },
+    {
+      "name": "D-082 review M3: the merge carries this hub's stale record over a CLI re-grant",
+      "file": "src/vam_mcp/app.py",
+      "find": "        records.update({s: t for s, t in before[\"approvedTools\"].items() if s in granted})\n",
+      "replace": "        records.update(before[\"approvedTools\"])\n",
+      "within": "_merge_with_file"
+    },
+    {
+      "name": "D-082 review M4: a re-key inside a merge tells clients twice",
+      "file": "src/vam_mcp/app.py",
+      "find": "        notify, self.trust.on_change = self.trust.on_change, None\n",
+      "replace": "        notify = self.trust.on_change\n",
+      "within": "_merge_with_file"
+    },
+    {
+      "name": "D-082 review I1: a re-key or tool record is applied over a CLI revoke or re-grant",
+      "file": "src/vam_mcp/app.py",
+      "find": "            if opted.get(s) == derived_from:\n",
+      "replace": "            if True:\n",
+      "within": "_merge_with_file"
+    },
+    {
+      "name": "D-082 review I1: a re-key is journaled as the person's decision",
+      "file": "src/vam_mcp/trust.py",
+      "find": "        self._reconciled[provider_id] = (old, new, dict(tools))\n",
+      "replace": "        self._granted_since_sync[provider_id] = new\n",
+      "within": "rekey"
+    },
+    {
+      "name": "D-082 review I1: a tool record is journaled as the person's decision",
+      "file": "src/vam_mcp/trust.py",
+      "find": "        self._reconciled[provider_id] = (content_hash, content_hash, dict(tools))\n",
+      "replace": "        self._granted_since_sync[provider_id] = content_hash\n",
+      "within": "record_tools"
+    },
+    {
+      "name": "D-082 review I1: a registration save locked out never reconciles, losing the proof",
+      "file": "src/vam_mcp/app.py",
+      "find": "        self.reconcile_grants()\n        return self._sync_trust(save=True)\n",
+      "replace": "        return self._sync_trust(save=True)\n",
+      "within": "persist_trust"
+    },
+    {
+      "name": "an un-opted-in plugin tool is listed",
+      "file": "src/vam_mcp/router.py",
+      "find": "        if tool.kind is not ProviderKind.PLUGIN:\n            return True  # first-party is always visible",
+      "replace": "        if True:\n            return True  # first-party is always visible",
+      "within": "is_tool_visible"
+    },
+    {
+      "name": "no trust store means every plugin tool is listed",
+      "file": "src/vam_mcp/router.py",
+      "find": "            return False  # no trust store configured => nothing third-party is trusted",
+      "replace": "            return True  # no trust store configured => nothing third-party is trusted",
+      "within": "is_tool_visible"
+    },
+    {
+      "name": "invoke ignores a refused trust verdict",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if not verdict.allowed:\n            return _deny(verdict.category, verdict.reason)",
+      "replace": "        if False:\n            return _deny(verdict.category, verdict.reason)",
+      "within": "trust_denial"
+    },
+    {
+      "name": "an approved plugin is kept off the slow tier it declares (refusal audit 6c, #9)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        wants_slow = target_def.requires_polling\n",
+      "replace": "        wants_slow = target_def.requires_polling and kind is not ProviderKind.PLUGIN\n",
+      "within": "invoke"
+    },
+    {
+      "name": "a plugin keeps its self-declared (weaker) permission class",
+      "file": "src/vam_mcp/models.py",
+      "find": "            raise ValueError(\"third-party plugins may not declare the core-only 'unsafe' class\")\n        return PermissionClass.DESTRUCTIVE",
+      "replace": "            raise ValueError(\"third-party plugins may not declare the core-only 'unsafe' class\")\n        return declared",
+      "within": "effective_permission"
+    },
+    {
+      "name": "a plugin tool is not annotated open-world",
+      "file": "src/vam_mcp/annotations.py",
+      "find": "    open_world = (\n        third_party\n        or",
+      "replace": "    open_world = (\n        False\n        or",
+      "within": "derived_hints"
+    },
+    {
+      "name": "a plugin tool is not annotated destructive",
+      "file": "src/vam_mcp/annotations.py",
+      "find": "    destructive = tool.permission is PermissionClass.DESTRUCTIVE or third_party",
+      "replace": "    destructive = tool.permission is PermissionClass.DESTRUCTIVE",
+      "within": "derived_hints"
+    },
+    {
+      "name": "a plugin tool with a _commit sibling is annotated read-only as a preview",
+      "file": "src/vam_mcp/annotations.py",
+      "find": "    if is_preview and not third_party:",
+      "replace": "    if is_preview:",
+      "within": "derived_hints"
+    },
+    {
+      "name": "opt-out washes out the injection flags",
+      "file": "src/vam_mcp/trust.py",
+      "find": "        # The injection flags STAY (P3-4 sweep)",
+      "replace": "        self._flagged.pop(provider_id, None)\n        # The injection flags STAY (P3-4 sweep)",
+      "within": "opt_out"
+    }
+  ]
+}

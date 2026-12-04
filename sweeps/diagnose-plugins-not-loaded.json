@@ -1,0 +1,89 @@
+{
+  "why": "Task 13 note + review of eba1268: a stalled plugin row says why (VaM's own FileExists: file missing -> usually not installed, else did not compile); a plugin the scene file declares that has no entry now is pluginsNotLoaded (slot match, then url once per instance; renamed Persons paired by order); an atom not found makes the check incomplete; both count against healthy/fixed.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~DiagnoseRepair"
+  ],
+  "mutations": [
+    {
+      "name": "a declared plugin with no entry keeps the scene healthy",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                && pluginsNotLoaded.Count == 0;",
+      "replace": "                && true;",
+      "within": "SceneHealthy"
+    },
+    {
+      "name": "an unfinished plugin check is healthy",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                && pluginCheck[\"complete\"].AsBool\n",
+      "replace": "",
+      "within": "SceneHealthy"
+    },
+    {
+      "name": "a loaded slot is not recognised",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                    if (slots.Contains(slot))\n                    {",
+      "replace": "                    if (false)\n                    {",
+      "within": "PluginsNotLoaded"
+    },
+    {
+      "name": "a merge-renumbered plugin is reported as not loaded",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                    if (url.Length > 0 && urls.TryGetValue(url, out n) && n > 0)",
+      "replace": "                    if (false)",
+      "within": "PluginsNotLoaded"
+    },
+    {
+      "name": "one live instance answers for two declared ones",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                        urls[url] = n - 1;\n                        continue;",
+      "replace": "                        continue;",
+      "within": "PluginsNotLoaded"
+    },
+    {
+      "name": "a renamed Person is not paired by order",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                if (atom == null && isPerson && personIndex < livePersons.Count)",
+      "replace": "                if (false)",
+      "within": "PluginsNotLoaded"
+    },
+    {
+      "name": "an absent atom is not counted",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                if (atom == null) { atomsNotFound.Add(new JSONData(id)); continue; }",
+      "replace": "                if (atom == null) { continue; }",
+      "within": "PluginsNotLoaded"
+    },
+    {
+      "name": "the check claims it ran on an unreadable file",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            bool canRead = atoms != null && PluginsField != null;",
+      "replace": "            bool canRead = true;",
+      "within": "PluginsNotLoaded"
+    },
+    {
+      "name": "a missing file reads as a compile failure",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            return exists\n",
+      "replace": "            return true\n",
+      "within": "StalledReason"
+    },
+    {
+      "name": "a stalled row says no reason",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                    row[\"reason\"] = StalledReason(url);\n",
+      "replace": "",
+      "within": "StalledPlugins"
+    },
+    {
+      "name": "repair ignores plugins with no entry",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                                                   notLoadedAfter);",
+      "replace": "                                                   new JSONArray());",
+      "within": "RepairSceneCo"
+    }
+  ]
+}

@@ -1,0 +1,306 @@
+{
+  "why": "G-034 (spec 2026-11-28-undo-design.md, D-059), hub side: only a published set_param or MOVING set_transform is recorded, on the caller's SESSION, with the hub-only epochs stripped; a revert sends the absolute before-state with the scene/atom/morph/changed-since guards (force drops only the last) and the range to restore; it pops only on a guarded, verified read-back (value per kind, range, held, position, rotation across the wrap); a stale scene or atom drops exactly what can never succeed; list and discard need no lease; the stack is bounded per session and per hub.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_undo.py"
+  ],
+  "mutations": [
+    {
+      "name": "a transform read is recorded",
+      "file": "src/vam_mcp/undo.py",
+      "find": "    return tool == SET_TRANSFORM_TOOL and is_move(arguments)",
+      "replace": "    return tool == SET_TRANSFORM_TOOL",
+      "within": "records"
+    },
+    {
+      "name": "the internal epochs reach the published reply",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            content = strip_internal(resp.content)",
+      "replace": "            content = dict(resp.content)",
+      "within": "_with_undo_record"
+    },
+    {
+      "name": "an internal hub write is recorded",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        recording = undo_owner is not None and undo_records(name, arguments)",
+      "replace": "        recording = undo_records(name, arguments)",
+      "within": "dispatch"
+    },
+    {
+      "name": "the owner is the proxy, not the session",
+      "file": "src/vam_mcp/router.py",
+      "find": "                principal, client_id, name, arguments, undo_owner=owner\n",
+      "replace": "                principal, client_id, name, arguments, undo_owner=principal\n",
+      "within": "_dispatch"
+    },
+    {
+      "name": "the per-session cap keeps one too many",
+      "file": "src/vam_mcp/undo.py",
+      "find": "        if len(stack) > MAX_ENTRIES_PER_OWNER:",
+      "replace": "        if len(stack) > MAX_ENTRIES_PER_OWNER + 1:",
+      "within": "record"
+    },
+    {
+      "name": "the owner cap never drops a stack",
+      "file": "src/vam_mcp/undo.py",
+      "find": "            while len(self._stacks) > MAX_OWNERS:",
+      "replace": "            while len(self._stacks) > MAX_OWNERS + 1:",
+      "within": "_stack"
+    },
+    {
+      "name": "a used stack is not refreshed in the owner order",
+      "file": "src/vam_mcp/undo.py",
+      "find": "        self._stacks.move_to_end(owner)",
+      "replace": "        pass",
+      "within": "_stack"
+    },
+    {
+      "name": "an unreadable atom epoch is recorded",
+      "file": "src/vam_mcp/undo.py",
+      "find": "            or not atom_epoch\n",
+      "replace": "            or False\n",
+      "within": "record"
+    },
+    {
+      "name": "an unreadable before-pose is recorded as is",
+      "file": "src/vam_mcp/undo.py",
+      "find": "            before = _pose(before)",
+      "replace": "            pass",
+      "within": "record"
+    },
+    {
+      "name": "force drops the scene guard too",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        args, guards = revert_request(entry, force=force)",
+      "replace": "        args, guards = revert_request(entry, force=force)\n        if force:\n            guards = {}",
+      "within": "_undo_locked"
+    },
+    {
+      "name": "force does not drop the changed-since guard",
+      "file": "src/vam_mcp/undo.py",
+      "find": "        if not force and entry.after is not None:",
+      "replace": "        if entry.after is not None:",
+      "within": "revert_request"
+    },
+    {
+      "name": "the morph guard is not sent",
+      "file": "src/vam_mcp/undo.py",
+      "find": "            guards[\"undoExpectMorph\"] = entry.morph",
+      "replace": "            pass",
+      "within": "revert_request"
+    },
+    {
+      "name": "the widened range is not restored",
+      "file": "src/vam_mcp/undo.py",
+      "find": "            guards[\"undoRestoreMin\"], guards[\"undoRestoreMax\"] = entry.orig_range",
+      "replace": "            pass",
+      "within": "revert_request"
+    },
+    {
+      "name": "a transform reverts by the recorded delta, not to the absolute pose",
+      "file": "src/vam_mcp/undo.py",
+      "find": "        \"position\": dict(entry.before[\"position\"]),",
+      "replace": "        \"deltaPosition\": dict(entry.before[\"position\"]),",
+      "within": "revert_request"
+    },
+    {
+      "name": "an unguarded reply pops",
+      "file": "src/vam_mcp/undo.py",
+      "find": "    if not _truthy(content.get(\"undoGuarded\")):",
+      "replace": "    if False:",
+      "within": "verify_revert"
+    },
+    {
+      "name": "a number read back is always the before-value",
+      "file": "src/vam_mcp/undo.py",
+      "find": "        return _near(bf, rf)",
+      "replace": "        return True",
+      "within": "same_value"
+    },
+    {
+      "name": "a colour ignores its hue even with saturation",
+      "file": "src/vam_mcp/undo.py",
+      "find": "            return (b[1] <= 1e-4 and r[1] <= 1e-4) or _near(b[0], r[0])",
+      "replace": "            return True",
+      "within": "same_value"
+    },
+    {
+      "name": "a grey colour compares its hue",
+      "file": "src/vam_mcp/undo.py",
+      "find": "            return (b[1] <= 1e-4 and r[1] <= 1e-4) or _near(b[0], r[0])",
+      "replace": "            return _near(b[0], r[0])",
+      "within": "same_value"
+    },
+    {
+      "name": "a vector ignores its components",
+      "file": "src/vam_mcp/undo.py",
+      "find": "            return rx is not None and all(_near(bx[k], rx[k]) for k in \"xyz\")",
+      "replace": "            return rx is not None",
+      "within": "same_value"
+    },
+    {
+      "name": "a bool read back is compared case-sensitively",
+      "file": "src/vam_mcp/undo.py",
+      "find": "        return str(before).strip().lower() == str(read).strip().lower()",
+      "replace": "        return str(before) == str(read)",
+      "within": "same_value"
+    },
+    {
+      "name": "text read back is compared case-blind",
+      "file": "src/vam_mcp/undo.py",
+      "find": "    return str(before) == str(read)",
+      "replace": "    return str(before).lower() == str(read).lower()",
+      "within": "same_value"
+    },
+    {
+      "name": "a range that did not come back passes",
+      "file": "src/vam_mcp/undo.py",
+      "find": "        and _near(got_hi, hi)",
+      "replace": "        and True",
+      "within": "_verify_param"
+    },
+    {
+      "name": "a move that did not hold passes",
+      "file": "src/vam_mcp/undo.py",
+      "find": "    if not stayed:",
+      "replace": "    if False:",
+      "within": "verify_revert"
+    },
+    {
+      "name": "a frozen revert needs held instead of targetStored",
+      "file": "src/vam_mcp/undo.py",
+      "find": "    stayed = _truthy(content.get(\"targetStored\")) if frozen else _truthy(content.get(\"held\"))",
+      "replace": "    stayed = _truthy(content.get(\"held\"))",
+      "within": "verify_revert"
+    },
+    {
+      "name": "a revert held elsewhere passes",
+      "file": "src/vam_mcp/undo.py",
+      "find": "    if off > POSITION_TOL_M:",
+      "replace": "    if off > 10 * POSITION_TOL_M * 100:",
+      "within": "verify_revert"
+    },
+    {
+      "name": "a rotation that did not come back passes",
+      "file": "src/vam_mcp/undo.py",
+      "find": "    if not all(_angle_near(rotation[k], want[\"rotation\"][k], ROTATION_TOL_DEG) for k in \"xyz\"):",
+      "replace": "    if False:",
+      "within": "verify_revert"
+    },
+    {
+      "name": "the rotation compare does not wrap",
+      "file": "src/vam_mcp/undo.py",
+      "find": "    if d >= 180.0:\n        d -= 360.0",
+      "replace": "    if d >= 1000.0:\n        d -= 360.0",
+      "within": "_angle_near"
+    },
+    {
+      "name": "a verified revert is not popped",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        self.undo_ledger.pop(owner, entry.id)\n        out: dict[str, Any] = {",
+      "replace": "        out: dict[str, Any] = {",
+      "within": "_undo_locked"
+    },
+    {
+      "name": "a stale refusal drops nothing",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            if stale in (\"scene\", \"atom\"):",
+      "replace": "            if False:",
+      "within": "_undo_locked"
+    },
+    {
+      "name": "a stale scene drops only the top entry",
+      "file": "src/vam_mcp/undo.py",
+      "find": "                return e.scene_epoch != current if current else e.scene_epoch == entry.scene_epoch",
+      "replace": "                return e.id == entry.id",
+      "within": "gone"
+    },
+    {
+      "name": "a stale atom drops every atom's entries",
+      "file": "src/vam_mcp/undo.py",
+      "find": "            if _host(e) != _host(entry):",
+      "replace": "            if False:",
+      "within": "gone"
+    },
+    {
+      "name": "a frozen revert claims it is complete",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            out[\"complete\"] = False",
+      "replace": "            out[\"complete\"] = True",
+      "within": "_undo_locked"
+    },
+    {
+      "name": "force is accepted with list",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if force is not False and mode != \"revert\":",
+      "replace": "        if False:",
+      "within": "undo"
+    },
+    {
+      "name": "discard needs the lease",
+      "file": "src/vam_mcp/router.py",
+      "find": "    \"vam_core_undo\": (frozenset({\"list\", \"discard\"}), \"revert\"),",
+      "replace": "    \"vam_core_undo\": (frozenset({\"list\"}), \"revert\"),",
+      "within": "READ_MODES"
+    },
+    {
+      "name": "revert needs no lease",
+      "file": "src/vam_mcp/router.py",
+      "find": "    \"vam_core_undo\": (frozenset({\"list\", \"discard\"}), \"revert\"),",
+      "replace": "    \"vam_core_undo\": (frozenset({\"list\", \"discard\", \"revert\"}), \"revert\"),",
+      "within": "READ_MODES"
+    },
+    {
+      "name": "undo runs without the session's lock",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        async with self._undo_lock(owner):",
+      "replace": "        if True:",
+      "within": "undo"
+    },
+    {
+      "name": "a stale scene drops only that scene's entries",
+      "file": "src/vam_mcp/undo.py",
+      "find": "                return e.scene_epoch != current if current else e.scene_epoch == entry.scene_epoch",
+      "replace": "                return e.scene_epoch == entry.scene_epoch",
+      "within": "gone"
+    },
+    {
+      "name": "a stale atom drops the atom's current entries too",
+      "file": "src/vam_mcp/undo.py",
+      "find": "            return e.atom_epoch != current if current else e.atom_epoch == entry.atom_epoch",
+      "replace": "            return True",
+      "within": "gone"
+    },
+    {
+      "name": "a stale drop creates a stack for an unknown owner",
+      "file": "src/vam_mcp/undo.py",
+      "find": "        stack = self._stacks.get(owner)\n        if not stack:\n            return 0",
+      "replace": "        stack = self._stacks.setdefault(owner, [])",
+      "within": "drop_stale"
+    },
+    {
+      "name": "scope targets share one host",
+      "file": "src/vam_mcp/undo.py",
+      "find": "    return atom if atom else (\"scope\", entry.target.get(\"scope\"))",
+      "replace": "    return atom",
+      "within": "_host"
+    },
+    {
+      "name": "a reply that is not an object loses the value it carried",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            content = {\"value\": resp.content}\n",
+      "replace": "            content = {}\n",
+      "within": "_with_undo_record"
+    },
+    {
+      "name": "a failed revert write pops the entry",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            else:\n                note = KEPT_NOTE\n",
+      "replace": "            else:\n                self.undo_ledger.pop(owner, entry.id)\n                note = KEPT_NOTE\n",
+      "within": "_undo_locked"
+    }
+  ]
+}

@@ -1,0 +1,116 @@
+{
+  "why": "Pre-launch argument rename (owner 2026-11-19): the selector is `mode`, a file is `path`, a name substring is `keyword`, end to end. Every hub guard that branches on one of these must read the NEW name (an old-name read turns the guard off silently), the hub's own wire calls send the new name, and a name the tool does not have is refused at every validation point (router chokepoint, core validate_args, two-call validation).",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_arg_names.py",
+    "tests/test_lease_gate.py",
+    "tests/test_motion_lease.py",
+    "tests/test_plugin_trust_tools.py",
+    "tests/test_load_scene_missing.py",
+    "tests/test_storable_json_tool.py",
+    "tests/test_plugin_interface_refused.py",
+    "tests/test_vam_process_tool.py",
+    "tests/test_router_discovery.py",
+    "tests/test_core_tools.py",
+    "tests/test_permission_profiles.py"
+  ],
+  "mutations": [
+    {
+      "name": "the router chokepoint takes an argument the tool does not have",
+      "file": "src/vam_mcp/router.py",
+      "find": "        _check_hub_arguments(name, arguments)\n",
+      "replace": "",
+      "within": "_route_raw"
+    },
+    {
+      "name": "core validate_args takes an argument the tool does not have",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    if extra:\n        raise CoreToolError(f\"{name}: unexpected",
+      "replace": "    if False:\n        raise CoreToolError(f\"{name}: unexpected",
+      "within": "validate_args"
+    },
+    {
+      "name": "the two-call validation takes an argument the tool does not have",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    if unknown:\n        raise CoreToolError(f\"{name}: unknown argument",
+      "replace": "    if False:\n        raise CoreToolError(f\"{name}: unknown argument",
+      "within": "_validate_irreversible"
+    },
+    {
+      "name": "the read/write split reads the old selector",
+      "file": "src/vam_mcp/router.py",
+      "find": "    return str(arguments.get(\"mode\", default)) in reads\n",
+      "replace": "    return str(arguments.get(\"action\", default)) in reads\n",
+      "within": "is_read_call"
+    },
+    {
+      "name": "clear_quarantine reads the old selector",
+      "file": "src/vam_mcp/router.py",
+      "find": "        if name == PLUGIN_TRUST_TOOL and arguments.get(\"mode\") == \"clear_quarantine\":",
+      "replace": "        if name == PLUGIN_TRUST_TOOL and arguments.get(\"action\") == \"clear_quarantine\":",
+      "within": "_route_raw"
+    },
+    {
+      "name": "the motion stop's lease exemption reads the old selector",
+      "file": "src/vam_mcp/router.py",
+      "find": "                name in (\"vam_core_motion\", \"vam_core_frames\") and arguments.get(\"mode\") == \"stop\"",
+      "replace": "                name in (\"vam_core_motion\", \"vam_core_frames\") and arguments.get(\"action\") == \"stop\"",
+      "within": "_needs_lease"
+    },
+    {
+      "name": "the stop on lease release sends the old selector",
+      "file": "src/vam_mcp/router.py",
+      "find": "                op, {\"mode\": \"stop\", \"reason\": \"lease-released\"}, timeout=5.0\n",
+      "replace": "                op, {\"action\": \"stop\", \"reason\": \"lease-released\"}, timeout=5.0\n",
+      "within": "_stop_for_lease"
+    },
+    {
+      "name": "the vam_lease tool reads the old selector",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "        mode = arguments.get(\"mode\", \"status\")\n",
+      "replace": "        mode = arguments.get(\"action\", \"status\")\n",
+      "within": "tool"
+    },
+    {
+      "name": "load_scene's missing-file check reads the old name",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        scene = arguments.get(\"path\")  # absent for new:true",
+      "replace": "        scene = arguments.get(\"scene\")  # absent for new:true",
+      "within": "_missing_scene"
+    },
+    {
+      "name": "repair_scene's write target reads the old name",
+      "file": "src/vam_mcp/tools/scene.py",
+      "find": "        target_storable_arg=\"path\",\n",
+      "replace": "        target_storable_arg=\"scene\",\n",
+      "within": "records"
+    },
+    {
+      "name": "find_content reads the old substring name",
+      "file": "src/vam_mcp/router.py",
+      "find": "            match=_opt_str(arguments.get(\"keyword\")) or \"\",",
+      "replace": "            match=_opt_str(arguments.get(\"match\")) or \"\",",
+      "within": "_find_content"
+    },
+    {
+      "name": "a storable_json get no longer withholds the plugin interface",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if name == \"vam_core_storable_json\" and arguments.get(\"mode\") == \"get\":",
+      "replace": "        if name == \"vam_core_storable_json\" and arguments.get(\"action\") == \"get\":",
+      "within": "dispatch"
+    },
+    {
+      "name": "the hub and the bridge protocol drift apart",
+      "file": "src/vam_mcp/auth.py",
+      "find": "WIRE_PROTOCOL = \"1\"\n",
+      "replace": "WIRE_PROTOCOL = \"2\"\n",
+      "within": "WIRE_PROTOCOL"
+    }
+  ]
+}

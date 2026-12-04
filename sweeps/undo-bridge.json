@@ -1,0 +1,194 @@
+{
+  "why": "G-034 (spec 2026-11-28-undo-design.md, D-059), bridge side: a flagged set_param / move reports the value or ABSOLUTE pose it replaced and the scene and atom epochs (the scene generation moves on a load's start and completion, the atom epoch on a removal); a revert's guards -- same scene, same atom object, same morph, the value or pose the change left (per kind; 0.02 m / 2 degrees wrapped) -- run before anything is written; a widened range is put back after the value, only around a value inside it; a colour sets exactly from get's {h,s,v}.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~Undo"
+  ],
+  "mutations": [
+    {
+      "name": "a completed load does not move the scene epoch",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            BumpSceneGeneration();   // G-034: an undo recorded before this load is stale",
+      "replace": "",
+      "within": "OnSceneLoaded"
+    },
+    {
+      "name": "a load seen starting does not move the scene epoch",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                if (!_loadPending) BumpSceneGeneration();   // G-034: a load STARTED\n                _loadPending = true;   // the gate: one is underway RIGHT NOW",
+      "replace": "                _loadPending = true;   // the gate: one is underway RIGHT NOW",
+      "within": "ObserveFrame"
+    },
+    {
+      "name": "a stale scene epoch passes",
+      "file": "bepinex/UndoOps.cs",
+      "find": "            if (HasNode(scene) && scene.Value != UndoSceneEpoch())",
+      "replace": "            if (false)",
+      "within": "UndoStaleRefusal"
+    },
+    {
+      "name": "a stale atom epoch passes",
+      "file": "bepinex/UndoOps.cs",
+      "find": "            if (HasNode(atomEpoch) && atomEpoch.Value",
+      "replace": "            if (false && atomEpoch.Value",
+      "within": "UndoStaleRefusal"
+    },
+    {
+      "name": "the atom epoch ignores removals",
+      "file": "bepinex/UndoOps.cs",
+      "find": "                + RemovalsOf(atom).ToString(CultureInfo.InvariantCulture);",
+      "replace": "                + \"0\";",
+      "within": "UndoAtomEpoch"
+    },
+    {
+      "name": "the morph guard passes any morph",
+      "file": "bepinex/UndoOps.cs",
+      "find": "                if (morph == null || (morph.uid ?? \"\") != morphUid.Value)",
+      "replace": "                if (morph == null)",
+      "within": "UndoParamRefusal"
+    },
+    {
+      "name": "a param changed since passes",
+      "file": "bepinex/UndoOps.cs",
+      "find": "                if (!UndoValueMatches(st, param, expect, out current))",
+      "replace": "                UndoValueMatches(st, param, expect, out current);\n                if (false)",
+      "within": "UndoParamRefusal"
+    },
+    {
+      "name": "a float compares as always equal",
+      "file": "bepinex/UndoOps.cs",
+      "find": "                                      out e) && NearlyEqual(f.val, e);",
+      "replace": "                                      out e);",
+      "within": "UndoValueMatches"
+    },
+    {
+      "name": "a bool compares as always equal",
+      "file": "bepinex/UndoOps.cs",
+      "find": "                return (e == \"true\" || e == \"false\") && (e == \"true\") == b.val;",
+      "replace": "                return (e == \"true\" || e == \"false\");",
+      "within": "UndoValueMatches"
+    },
+    {
+      "name": "a colour compares as always equal",
+      "file": "bepinex/UndoOps.cs",
+      "find": "                return TryParseColorNode(expect, out e, out why)\n                    && HsvNearlyEqual(st.GetColorParamValue(param), e);",
+      "replace": "                return TryParseColorNode(expect, out e, out why);",
+      "within": "UndoValueMatches"
+    },
+    {
+      "name": "a vector compares as always equal",
+      "file": "bepinex/UndoOps.cs",
+      "find": "                return TryParamVec3(expect, out e, out why)\n                    && Vec3NearlyEqual(st.GetVector3ParamValue(param), e);",
+      "replace": "                return TryParamVec3(expect, out e, out why);",
+      "within": "UndoValueMatches"
+    },
+    {
+      "name": "text compares as always equal",
+      "file": "bepinex/UndoOps.cs",
+      "find": "            return current.Value == (expect.Value ?? \"\");",
+      "replace": "            return true;",
+      "within": "UndoValueMatches"
+    },
+    {
+      "name": "a flagged set reports no before-value",
+      "file": "bepinex/UndoOps.cs",
+      "find": "                if (!content.HasKey(\"before\") && before != null) content[\"before\"] = before;",
+      "replace": "",
+      "within": "SetParam"
+    },
+    {
+      "name": "the before-value is read after the write",
+      "file": "bepinex/UndoOps.cs",
+      "find": "            JSONNode before = record ? ParamNow(st, param) : null;\n\n            JSONNode r = SetParamCore(args);",
+      "replace": "            JSONNode r = SetParamCore(args);\n            JSONNode before = record ? ParamNow(st, param) : null;",
+      "within": "SetParam"
+    },
+    {
+      "name": "a guarded set does not say it checked",
+      "file": "bepinex/UndoOps.cs",
+      "find": "                RestoreUndoRange(args, st, param, content);\n                MarkUndoGuarded(content);",
+      "replace": "                RestoreUndoRange(args, st, param, content);",
+      "within": "SetParam"
+    },
+    {
+      "name": "the range max is not restored",
+      "file": "bepinex/UndoOps.cs",
+      "find": "            f.max = hi;",
+      "replace": "",
+      "within": "RestoreUndoRange"
+    },
+    {
+      "name": "a range is restored around a value outside it",
+      "file": "bepinex/UndoOps.cs",
+      "find": "            if (!inside)",
+      "replace": "            if (false)",
+      "within": "RestoreUndoRange"
+    },
+    {
+      "name": "a colour from {h,s,v} drops its hue",
+      "file": "bepinex/UndoOps.cs",
+      "find": "                hsv.H = h;",
+      "replace": "                hsv.H = 0f;",
+      "within": "TryParseColorNode"
+    },
+    {
+      "name": "the Euler compare does not wrap",
+      "file": "bepinex/UndoOps.cs",
+      "find": "            if (d >= 180.0) d -= 360.0;",
+      "replace": "",
+      "within": "AngleNear"
+    },
+    {
+      "name": "a pose changed since passes",
+      "file": "bepinex/UndoOps.cs",
+      "find": "                || Vector3.Distance(t.position, wantPos) <= UndoPositionToleranceM;",
+      "replace": "                || Vector3.Distance(t.position, wantPos) <= 10f;",
+      "within": "UndoTransformRefusal"
+    },
+    {
+      "name": "a malformed expected pose is ignored",
+      "file": "bepinex/UndoOps.cs",
+      "find": "            if (HasNode(rawPos) && !TryParamVec3(rawPos, out wantPos, out why))\n                return Err(\"bad_request\", \"undoExpectPosition: \" + why);",
+      "replace": "            if (HasNode(rawPos)) TryParamVec3(rawPos, out wantPos, out why);",
+      "within": "UndoTransformRefusal"
+    },
+    {
+      "name": "a transform revert skips its guards",
+      "file": "bepinex/TransformOps.cs",
+      "find": "                JSONNode refusal = UndoTransformRefusal(args, atom, fc);\n                if (refusal != null) return refusal;",
+      "replace": "",
+      "within": "TransformOp"
+    },
+    {
+      "name": "a move records where it went, not where it was",
+      "file": "bepinex/TransformOps.cs",
+      "find": "                if (undoRecord) AddUndoPose(content, before, rotBefore, sceneEpoch, atomEpoch);",
+      "replace": "                if (undoRecord) AddUndoPose(content, t.position, rotBefore, sceneEpoch, atomEpoch);",
+      "within": "TransformCo"
+    },
+    {
+      "name": "a guarded move does not say it checked",
+      "file": "bepinex/TransformOps.cs",
+      "find": "                if (undoGuarded) MarkUndoGuarded(content);",
+      "replace": "",
+      "within": "TransformCo"
+    },
+    {
+      "name": "a new atom object takes the old serial",
+      "file": "bepinex/UndoOps.cs",
+      "find": "                serial = _nextUndoAtomSerial++;",
+      "replace": "                serial = 1;",
+      "within": "UndoAtomEpoch"
+    },
+    {
+      "name": "a stale refusal names no current epochs",
+      "file": "bepinex/UndoOps.cs",
+      "find": "            c[\"undoStale\"] = stale;\n            AddUndoEpochs(c, atom);",
+      "replace": "            c[\"undoStale\"] = stale;",
+      "within": "UndoRefusal"
+    }
+  ]
+}

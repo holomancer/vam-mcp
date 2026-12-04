@@ -1,0 +1,203 @@
+vam-mcp Licence 1.0
+
+SPDX identifier: LicenseRef-vam-mcp-1.0
+Copyright (c) 2026 Holomancer
+
+In short (the numbered terms below are what count): you may use vam-mcp for anything, personal
+or business, commercial use included. You may change it for yourself or inside your own
+organisation, but you may not share a changed copy with anyone else; send your change to the
+author instead. Anyone may share unchanged copies, free of charge. One file, the helper plugin authors copy into
+their own plugins, is under the MIT licence instead (term 11).
+
+
+1. Acceptance
+
+You get the licences in these terms only if you accept the terms. Each term is both an
+obligation you take on and a condition of every licence you have under them.
+
+
+2. Using the software
+
+The author grants you a licence to do everything with the software that would otherwise
+infringe the author's copyright in it, for any purpose, personal or business, commercial use
+included. Making changes and new works is covered by term 3 instead, and copying the software to
+other people by term 4; this term grants neither.
+
+
+3. Changing the software
+
+The author grants you an additional licence to make changes to the software and new works based
+on it, and to use them as term 2 allows, but only for your own use or your organisation's
+internal use. You may give a modified copy to people in your organisation for that use.
+
+You may not give, sell, lend, publish, upload or otherwise make a modified copy, or any part of
+one, available to anyone outside your organisation, in source or compiled form, not even
+privately to one person. The one exception is term 6: offering your change to the author.
+
+
+4. Sharing unmodified copies
+
+The author grants you a licence to copy and distribute unmodified copies of the software, to
+anyone, by any means, free of charge. A copy is unmodified when it is, byte for byte, a file or a
+set of files the author published: a release archive, a single file the author published on its
+own (such as the plugin DLL attached to a release), a Python package (wheel or source
+distribution), a Claude Desktop extension, the ZIP the author uploads to the VaM Hub, or the
+source tree at a commit the author published. Unpacking or installing an unmodified copy, and the
+files the software writes for itself as it runs (its settings, tokens, logs and caches), do not
+make it modified.
+
+This covers, for example, package indexes such as PyPI, and their mirrors and caches, storing
+and serving the author's packages; re-uploading the same ZIP to the VaM Hub; and keeping an
+unmodified copy in your own archive or on your own server.
+
+You may not charge for a copy or for access to one, or include a copy as part of something you
+sell. What a host, mirror or internet provider charges for its general service, rather than for
+the software, does not count as charging for a copy. Paid work you do with the software is term 2,
+and this doesn't limit it.
+
+Each copy you share must keep this licence and the copyright notice with it, as the author's own
+copies do. You may not say or suggest that the author made or endorses a copy you changed, or
+that a copy you share is anything other than the author's.
+
+
+5. Changes on request
+
+If the author asks you in writing for a modified version of the software that you or your
+organisation use, you must send the author, within 30 days and at no charge, the source code of
+your changes, in a form the author can read and build. What you send comes under term 6.
+
+
+6. What you send to the author
+
+Anything you send or submit to the author about the software, such as a pull request, patch,
+code, documentation, bug report, idea or message, including anything you send under term 5, is
+a contribution. For each contribution you grant the author a perpetual, worldwide,
+non-exclusive, royalty-free, irrevocable licence to use, copy, change, distribute, sublicense
+and relicense it, under any terms the author chooses, including future versions of this licence
+and other licences. You also grant the author a matching patent licence for any patent claims
+you can license that your contribution, or the software with it, would infringe.
+
+You confirm that you have the right to grant these licences: the contribution is your own work,
+or you have permission to send it on these terms. You keep your copyright. The author does not
+have to use what you send.
+
+To offer a change as a pull request, you may push it to a public fork on the service where the
+author publishes the software, and keep it there while the pull request is open. That fork is
+for offering the change to the author only. Don't point other people to it as a version to use.
+
+
+7. What you make with the software
+
+These terms don't cover what you make with the software: your scenes, images, videos and other
+content, and your own plugins and programs that talk to it. They are yours. A plugin that
+includes the helper file from term 11 follows that file's MIT licence for that file, and your
+own licence for the rest.
+
+
+8. Patent licence
+
+The author grants you a patent licence for the software that covers patent claims the author
+can license, now or later, that you would infringe by using the software as these terms allow.
+
+
+9. Fair use
+
+You may have "fair use" rights, or similar exceptions, under the law. These terms don't limit
+them.
+
+
+10. No other rights
+
+These terms don't let you sublicense or transfer any of your licences to anyone else. Someone
+who gets an unmodified copy from you gets their licence from the author, on these terms, not from
+you. These terms don't stop the author from licensing the software to anyone on other terms, and
+they don't imply any licence beyond what they say.
+
+
+11. Files under other licences
+
+A file whose first lines say "SPDX-License-Identifier: MIT" is licensed under the MIT licence
+printed at the end of this file, not under these terms. That includes VamMcpTools.cs, the helper
+that plugin authors copy into their own plugins, and the template and sample plugin that use it.
+
+The software works with other software that has its own licence, such as the Python packages it
+depends on, BepInEx, VaM and VPB. These terms don't license any of them.
+
+
+12. Patent defence
+
+If you make any written claim that the software infringes or contributes to infringing any
+patent, your patent licence for the software ends immediately. If your organisation makes such a
+claim, your patent licence ends immediately for work on its behalf.
+
+
+13. Violations
+
+The first time the author tells you in writing that you have broken these terms, or done
+something with the software that your licences don't cover, your licences continue if, within
+32 days of that notice, you come into full compliance and take practical steps to correct past
+violations, for example by withdrawing a modified copy you shared. Otherwise all your licences
+end immediately. This second chance applies only to the first notice.
+
+
+14. No liability
+
+As far as the law allows, the software comes as is, without any warranty or condition, and the
+author will not be liable to you for any damages arising out of these terms or the use or nature
+of the software, under any kind of legal claim.
+
+
+15. If a term can't be enforced
+
+If a court decides that any part of these terms can't be enforced, that part applies as far as
+the law allows, and the rest of these terms still apply.
+
+
+16. Definitions
+
+The author is Holomancer, the creator who publishes the software at
+https://github.com/holomancer/vam-mcp, and anyone the author transfers the copyright to.
+
+The software is vam-mcp as the author makes it available under these terms: its source code,
+its documentation, and the packages and files built from them, such as the Python package, the
+Claude Desktop extension, the VamMcpBridge plugin for BepInEx and the download on the VaM Hub.
+
+You are the individual or legal entity agreeing to these terms.
+
+Your organisation is you alone, if you use the software only for yourself. If you use it for
+work, it is also the company, partnership, sole proprietorship, non-profit or other legal entity
+you work for, together with every organisation that has control over it, is under its control,
+or is under common control with it. An informal group or an online community is not an
+organisation.
+
+Control means owning substantially all the assets of an entity, or having the power to direct
+its management and policies by vote, contract or otherwise. Control can be direct or indirect.
+
+A modified copy is any copy of the software, or of part of it, that is not unmodified in the
+sense of term 4, and any new work based on the software.
+
+Your licences are all the licences granted to you for the software under these terms.
+
+Use means anything you do with the software that requires one of your licences.
+
+
+----------------------------------------------------------------------------------------------
+
+The MIT licence (for the files term 11 names)
+
+Copyright (c) 2026 Holomancer
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software
+and associated documentation files (the "Software"), to deal in the Software without
+restriction, including without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or
+substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING
+BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

@@ -1,0 +1,16 @@
+{
+  "probes": [
+    {
+      "entries": [],
+      "label": "default"
+    },
+    {
+      "entries": [],
+      "label": "acquire"
+    },
+    {
+      "entries": [],
+      "label": "release"
+    }
+  ]
+}

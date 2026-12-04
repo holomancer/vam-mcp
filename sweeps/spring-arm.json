@@ -1,0 +1,166 @@
+{
+  "why": "P7-14 (live, docs/evidence/p7-11-live-2026-10-09.json): the occlusion pull-in cast from the CAMERA and parked it on the near face of the obstacle nearest the camera -- outside the locker-room wall, in front of a cube before the subject, still 0/4 both times. Now a spring-arm: cast FROM the focus OUT, the first obstacle met is the one nearest the subject, the camera stops on the subject's side of it; the subject's own colliders around the focus are passed through; too close for a camera to fit = noClearShot, said. Review of dca7ab6: a too-close obstacle is noClearShot with NO pull-in (parked at the minimum it straddled the obstacle and the escape pushed it out the far side); the outward embedded-escape never follows a pull-in; a non-subject the sphere STARTS in is resolved by a radius-0 ray along the arm (ahead = obstacle, behind = none), a nearer sweep hit still wins, and subjects/ignored atoms cost no ray; the sweep stops a radius short of the camera; noClearShot is withdrawn when the shot sees the subject anyway; view-set rows carry both verdicts. Second review: the arm ray's origin, direction and length are pinned (the stub now records every ray -- a camera-origin ray had passed all 951 tests), and a ray hit is converted from surface to sweep-centre distance so both keep 2r clearance.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~Camera|FullyQualifiedName~SpringArm"
+  ],
+  "mutations": [
+    {
+      "name": "the cast starts at the camera",
+      "file": "bepinex/CameraOps.cs",
+      "find": "CastAll(true, focus, radius, dir, sweep, out n);",
+      "replace": "CastAll(true, camPos, radius, dir, sweep, out n);",
+      "within": "SpringArm"
+    },
+    {
+      "name": "the cast points at the focus",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            Vector3 delta = camPos - focus;",
+      "replace": "            Vector3 delta = focus - camPos;",
+      "within": "SpringArm"
+    },
+    {
+      "name": "the subject's own body is an obstacle on the way out",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                if (outward && subject) continue;\n",
+      "replace": "",
+      "within": "NearestCounted"
+    },
+    {
+      "name": "the clear distance is measured from the camera",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            clearDistFromFocus = hitDist;",
+      "replace": "            clearDistFromFocus = dist - hitDist;",
+      "within": "SpringArm"
+    },
+    {
+      "name": "no clear shot is never flagged",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                    noClearShot = true;\n                }\n                else if (len > 1e-4f)",
+      "replace": "                }\n                else if (len > 1e-4f)",
+      "within": "PlaceAndReport"
+    },
+    {
+      "name": "no clear shot is not reported",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            content[\"noClearShot\"].AsBool = noClearShot;\n",
+      "replace": "",
+      "within": "PlaceAndReport"
+    },
+    {
+      "name": "the camera is parked ON the obstacle",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                float want = clearFromFocus - radius;",
+      "replace": "                float want = clearFromFocus;",
+      "within": "PlaceAndReport"
+    },
+    {
+      "name": "a too-close obstacle still pulls the camera in",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                else if (len > 1e-4f)",
+      "replace": "                if (len > 1e-4f)",
+      "within": "PlaceAndReport"
+    },
+    {
+      "name": "the escape follows a pull-in",
+      "file": "bepinex/CameraOps.cs",
+      "find": "if (_camAvoid && !pulledIn && EmbeddedAt(finalPos, radius, subjects, out inAtom, out inCollider))",
+      "replace": "if (_camAvoid && EmbeddedAt(finalPos, radius, subjects, out inAtom, out inCollider))",
+      "within": "PlaceAndReport"
+    },
+    {
+      "name": "the sweep runs the full distance",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            float sweep = dist > radius ? dist - radius : dist;",
+      "replace": "            float sweep = dist;",
+      "within": "SpringArm"
+    },
+    {
+      "name": "a start-overlap obstacle is never resolved",
+      "file": "bepinex/CameraOps.cs",
+      "find": "if (!InSubjects(o, subjects) && !InSubjects(o, _camIgnore)) startsInObstacle = true;",
+      "replace": "if (!InSubjects(o, subjects) && !InSubjects(o, _camIgnore)) startsInObstacle = false;",
+      "within": "SpringArm"
+    },
+    {
+      "name": "a subject's start overlap costs a ray",
+      "file": "bepinex/CameraOps.cs",
+      "find": "if (!InSubjects(o, subjects) && !InSubjects(o, _camIgnore)) startsInObstacle = true;",
+      "replace": "if (!InSubjects(o, _camIgnore)) startsInObstacle = true;",
+      "within": "SpringArm"
+    },
+    {
+      "name": "an ignored start overlap costs a ray",
+      "file": "bepinex/CameraOps.cs",
+      "find": "if (!InSubjects(o, subjects) && !InSubjects(o, _camIgnore)) startsInObstacle = true;",
+      "replace": "if (!InSubjects(o, subjects)) startsInObstacle = true;",
+      "within": "SpringArm"
+    },
+    {
+      "name": "a farther ray hit replaces a nearer sweep hit",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                if (rk >= 0 && rayAsSweep < hitDist)",
+      "replace": "                if (rk >= 0)",
+      "within": "SpringArm"
+    },
+    {
+      "name": "noClearShot is never withdrawn",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            if (noClearShot && visible > 0) noClearShot = false;\n",
+      "replace": "",
+      "within": "PlaceAndReport"
+    },
+    {
+      "name": "view-set rows drop noClearShot",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "            row[\"noClearShot\"].AsBool = r[\"noClearShot\"].AsBool;\n",
+      "replace": "",
+      "within": "ViewSetRow"
+    },
+    {
+      "name": "view-set rows drop the pull-in",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "            row[\"pulledInForOcclusion\"].AsBool = r[\"pulledInForOcclusion\"].AsBool;\n",
+      "replace": "",
+      "within": "ViewSetRow"
+    },
+    {
+      "name": "the arm ray starts at the camera",
+      "file": "bepinex/CameraOps.cs",
+      "find": "RaycastHit[] ray = CastAll(false, focus, 0f, dir, dist, out rn);",
+      "replace": "RaycastHit[] ray = CastAll(false, camPos, 0f, dir, dist, out rn);",
+      "within": "SpringArm"
+    },
+    {
+      "name": "the arm ray points at the focus",
+      "file": "bepinex/CameraOps.cs",
+      "find": "RaycastHit[] ray = CastAll(false, focus, 0f, dir, dist, out rn);",
+      "replace": "RaycastHit[] ray = CastAll(false, focus, 0f, dir * -1f, dist, out rn);",
+      "within": "SpringArm"
+    },
+    {
+      "name": "the arm ray is the original bug (camera origin, toward the focus)",
+      "file": "bepinex/CameraOps.cs",
+      "find": "RaycastHit[] ray = CastAll(false, focus, 0f, dir, dist, out rn);",
+      "replace": "RaycastHit[] ray = CastAll(false, camPos, 0f, dir * -1f, dist, out rn);",
+      "within": "SpringArm"
+    },
+    {
+      "name": "the arm ray stops halfway",
+      "file": "bepinex/CameraOps.cs",
+      "find": "RaycastHit[] ray = CastAll(false, focus, 0f, dir, dist, out rn);",
+      "replace": "RaycastHit[] ray = CastAll(false, focus, 0f, dir, dist * 0.5f, out rn);",
+      "within": "SpringArm"
+    },
+    {
+      "name": "a ray hit is read as a sweep-centre distance",
+      "file": "bepinex/CameraOps.cs",
+      "find": "float rayAsSweep = rk >= 0 ? ray[rk].distance - radius : float.MaxValue;",
+      "replace": "float rayAsSweep = rk >= 0 ? ray[rk].distance : float.MaxValue;",
+      "within": "SpringArm"
+    }
+  ]
+}

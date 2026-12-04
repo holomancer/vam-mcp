@@ -1,0 +1,53 @@
+# Scratch / local
+scratchpad/
+.superpowers/
+*.tmp
+*.log
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+
+# Node (in case the server ends up JS/TS)
+node_modules/
+*.tsbuildinfo
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Build outputs
+*.dll
+*.pdb
+
+# Secrets / credentials (never commit)
+.env
+.env.*
+*.pat
+*.token
+*_token
+*.pem
+*.key
+secrets/
+.gh-token
+
+# .NET build artifacts (the P1-12 stub compile-check project)
+bepinex/bin/
+bepinex/obj/
+tests/csharp/bin/
+tests/csharp/obj/
+scripts/reflection_names_tool/bin/
+scripts/reflection_names_tool/obj/
+scripts/plugin_refs_tool/bin/
+scripts/plugin_refs_tool/obj/
+
+# Task 12: the plugin-side C# test project's build output
+tests/csharp-plugin/bin/
+tests/csharp-plugin/obj/

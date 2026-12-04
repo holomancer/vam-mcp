@@ -1,0 +1,25 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "param": "level",
+            "storable": "Probe"
+          },
+          "op": "get_param",
+          "reply": {
+            "content": "0.5",
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

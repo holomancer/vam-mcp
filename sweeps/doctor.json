@@ -1,0 +1,242 @@
+{
+  "why": "P3-6 doctor: each check must report the real state, a failure must fail the exit code, and the fix must reach the person.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_doctor.py",
+    "tests/test_shared_hub.py::TestThePingThatOpensNoSession",
+    "tests/test_runtime_auth.py",
+    "tests/test_no_arm.py"
+  ],
+  "mutations": [
+    {
+      "name": "a failure does not fail the exit code",
+      "file": "src/vam_mcp/doctor.py",
+      "find": "    return 1 if any(c.status == \"fail\" for c in checks) else 0",
+      "replace": "    return 0",
+      "within": "exit_code"
+    },
+    {
+      "name": "the port setting is not checked",
+      "file": "src/vam_mcp/doctor.py",
+      "find": "        port_from_env(env)\n",
+      "replace": "",
+      "within": "_settings"
+    },
+    {
+      "name": "a missing VaM folder passes",
+      "file": "src/vam_mcp/doctor.py",
+      "find": "                \"VaM folder\",\n                \"fail\",",
+      "replace": "                \"VaM folder\",\n                \"ok\",",
+      "within": "run_checks"
+    },
+    {
+      "name": "missing BepInEx passes",
+      "file": "src/vam_mcp/doctor.py",
+      "find": "                Check(\"BepInEx\", \"fail\", \"not installed\"",
+      "replace": "                Check(\"BepInEx\", \"ok\", \"not installed\"",
+      "within": "run_checks"
+    },
+    {
+      "name": "a missing plugin passes",
+      "file": "src/vam_mcp/doctor.py",
+      "find": "        return Check(\"plugin\", \"fail\", f\"{dll} is missing\"",
+      "replace": "        return Check(\"plugin\", \"ok\", f\"{dll} is missing\"",
+      "within": "_plugin_check"
+    },
+    {
+      "name": "a truncated plugin passes",
+      "file": "src/vam_mcp/doctor.py",
+      "find": "    if size < MIN_PLUGIN_DLL_BYTES:",
+      "replace": "    if False:",
+      "within": "_plugin_check"
+    },
+    {
+      "name": "a token mismatch passes",
+      "file": "src/vam_mcp/doctor.py",
+      "find": "    if hub_token and hub_token != plugin_token:",
+      "replace": "    if False:",
+      "within": "_token_check"
+    },
+    {
+      "name": "no token is only a warning even without self-provisioning",
+      "file": "src/vam_mcp/doctor.py",
+      "find": "        if provisions:",
+      "replace": "        if True:",
+      "within": "_token_check"
+    },
+    {
+      "name": "a blocked port is only info",
+      "file": "src/vam_mcp/doctor.py",
+      "find": "                \"shared hub\",\n                \"fail\",",
+      "replace": "                \"shared hub\",\n                \"info\",",
+      "within": "_hub_check"
+    },
+    {
+      "name": "the lease holder is not named",
+      "file": "src/vam_mcp/doctor.py",
+      "find": "    who = holder.get(\"session\")",
+      "replace": "    who = None",
+      "within": "_lease_check"
+    },
+    {
+      "name": "the fix is not rendered",
+      "file": "src/vam_mcp/doctor.py",
+      "find": "            lines.append(f\"         fix: {c.fix}\")",
+      "replace": "            pass",
+      "within": "render"
+    },
+    {
+      "name": "the VaM folder ignores the setting",
+      "file": "src/vam_mcp/doctor.py",
+      "find": "    found = resolve_vam_root(source)",
+      "replace": "    found = resolve_vam_root({})",
+      "within": "run_checks"
+    },
+    {
+      "name": "C1: the hub probe re-parses the port unguarded",
+      "file": "src/vam_mcp/doctor.py",
+      "find": "    except ValueError as exc:  # the settings check reports it; never crash the report (review C1)\n        return HubProbe(\"unknown\", f\"cannot look for the hub: {exc}\")",
+      "replace": "    except KeyError as exc:\n        return HubProbe(\"unknown\", f\"cannot look for the hub: {exc}\")",
+      "within": "_hub_probe"
+    },
+    {
+      "name": "C2: only an explicit trust file is checked",
+      "file": "src/vam_mcp/doctor.py",
+      "find": "        load_trust(resolve_trust_path(env))",
+      "replace": "        pass",
+      "within": "_settings"
+    },
+    {
+      "name": "the linger setting is not checked",
+      "file": "src/vam_mcp/doctor.py",
+      "find": "        linger_from_env(env)\n",
+      "replace": "",
+      "within": "_settings"
+    },
+    {
+      "name": "the self-provision setting is not checked",
+      "file": "src/vam_mcp/doctor.py",
+      "find": "        operator_config.load_self_provision(env)\n",
+      "replace": "",
+      "within": "_settings"
+    },
+    {
+      "name": "I1: the cfg token is read before bridge_info",
+      "file": "src/vam_mcp/doctor.py",
+      "find": "    if provisioned is not None:\n        return provisioned, \"the hub-provisioned bridge_info.json\"",
+      "replace": "    if False:\n        return provisioned, \"the hub-provisioned bridge_info.json\"",
+      "within": "_plugin_token"
+    },
+    {
+      "name": "I2: a hub with other settings is not flagged",
+      "file": "src/vam_mcp/doctor.py",
+      "find": "        if probe.fingerprint and probe.fingerprint != config_fingerprint(env):",
+      "replace": "        if False:",
+      "within": "_hub_check"
+    },
+    {
+      "name": "I3: the hub probe attaches",
+      "file": "src/vam_mcp/doctor.py",
+      "find": "        answer = shared_hub.ping_hub(state)",
+      "replace": "        answer = \"alive\" if shared_hub.try_attach(state) else \"no answer\"",
+      "within": "_hub_probe"
+    },
+    {
+      "name": "I4: our own silent hub is called foreign",
+      "file": "src/vam_mcp/doctor.py",
+      "find": "        if owner is None or owner.pid == state.pid:",
+      "replace": "        if owner is None:",
+      "within": "_hub_probe"
+    },
+    {
+      "name": "a silent hub is reported as running",
+      "file": "src/vam_mcp/doctor.py",
+      "find": "                \"shared hub\",\n                \"warn\",\n                probe.detail,",
+      "replace": "                \"shared hub\",\n                \"ok\",\n                probe.detail,",
+      "within": "_hub_check"
+    },
+    {
+      "name": "a stale lease claim reads as held",
+      "file": "src/vam_mcp/doctor.py",
+      "find": "    if not holder_valid(holder, datetime.now(UTC), pid_alive):",
+      "replace": "    if False:",
+      "within": "_lease_check"
+    },
+    {
+      "name": "an odd lease holder prints raw",
+      "file": "src/vam_mcp/doctor.py",
+      "find": "    name = (who if isinstance(who, str) else \"an unnamed session\") + (",
+      "replace": "    name = str(who) + str(label) + (",
+      "within": "_lease_check"
+    },
+    {
+      "name": "a non-assembly DLL passes",
+      "file": "src/vam_mcp/doctor.py",
+      "find": "    if head != PE_MAGIC:",
+      "replace": "    if False:",
+      "within": "_plugin_check"
+    },
+    {
+      "name": "the process-table reason is dropped",
+      "file": "src/vam_mcp/doctor.py",
+      "find": "        checks.append(Check(\"VaM\", \"info\", probe.vam_reason))",
+      "replace": "        checks.append(Check(\"VaM\", \"info\", \"cannot tell whether VaM is running on this OS\"))",
+      "within": "run_checks"
+    },
+    {
+      "name": "an out-of-range port is accepted",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "    if not 0 <= port <= 65535:",
+      "replace": "    if False:",
+      "within": "port_from_env"
+    },
+    {
+      "name": "ping_hub calls a refusal alive",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "    return \"alive\" if doc.get(\"reason\") == \"unknown request\" else \"refused\"",
+      "replace": "    return \"alive\"",
+      "within": "ping_hub"
+    },
+    {
+      "name": "ping_hub opens a session",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "            sock.sendall((json.dumps({\"token\": state.token}) + \"\\n\").encode(\"utf-8\"))",
+      "replace": "            sock.sendall((json.dumps({\"token\": state.token, ATTACH_KEY: 1}) + \"\\n\").encode(\"utf-8\"))",
+      "within": "ping_hub"
+    },
+    {
+      "name": "a leftover unknown setting is not reported",
+      "file": "src/vam_mcp/doctor.py",
+      "find": "    names = operator_config.unknown_settings(env)\n",
+      "replace": "    names: list[str] = []\n",
+      "within": "_unknown_settings"
+    },
+    {
+      "name": "the unknown-settings check is never run",
+      "file": "src/vam_mcp/doctor.py",
+      "find": "        _unknown_settings(source),\n",
+      "replace": "",
+      "within": "run_checks"
+    },
+    {
+      "name": "an unknown setting is only info",
+      "file": "src/vam_mcp/doctor.py",
+      "find": "        \"unknown settings\",\n        \"warn\",\n",
+      "replace": "        \"unknown settings\",\n        \"info\",\n",
+      "within": "_unknown_settings"
+    },
+    {
+      "name": "an unknown setting's value is printed",
+      "file": "src/vam_mcp/doctor.py",
+      "find": "        f\"{', '.join(names)} {'is' if len(names) == 1 else 'are'} not read by VaM MCP, so \"",
+      "replace": "        f\"{', '.join(n + '=' + env[n] for n in names)} {'is' if len(names) == 1 else 'are'} not read by VaM MCP, so \"",
+      "within": "_unknown_settings"
+    }
+  ]
+}

@@ -1,0 +1,1803 @@
+{
+ "cases": {
+  "bad:aim": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_add_light_rig",
+      {
+       "aim": "not-a-object",
+       "preset": "three_point"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_add_light_rig",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_add_light_rig: aim: 'not-a-object' is not of type 'object'",
+     "tool": "vam_core_add_light_rig",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_add_light_rig: aim: 'not-a-object' is not of type 'object'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:idPrefix": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_add_light_rig",
+      {
+       "aim": {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       },
+       "idPrefix": 12345,
+       "preset": "three_point"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_add_light_rig",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_add_light_rig: idPrefix: 12345 is not of type 'string'",
+     "tool": "vam_core_add_light_rig",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_add_light_rig: idPrefix: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:scale": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_add_light_rig",
+      {
+       "aim": {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       },
+       "preset": "three_point",
+       "scale": "not-a-number"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_add_light_rig",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_add_light_rig: scale: 'not-a-number' is not of type 'number'",
+     "tool": "vam_core_add_light_rig",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_add_light_rig: scale: 'not-a-number' is not of type 'number'",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:preset=key_fill": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "InvisibleLight",
+      "add_atom"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "type"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "intensity"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "range"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "shadowStrength"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "shadowResolution"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "renderType"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "spotAngle"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "color"
+     ]
+    },
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "control",
+      "transform"
+     ]
+    },
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "InvisibleLight",
+      "add_atom"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "type"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "intensity"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "range"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "shadowStrength"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "shadowResolution"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "renderType"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "spotAngle"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "color"
+     ]
+    },
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "control",
+      "transform"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_add_light_rig",
+      {
+       "aim": {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       },
+       "preset": "key_fill"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_add_light_rig",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "id": "McpLightKey",
+      "position": {
+       "x": 1.2,
+       "y": 1.35,
+       "z": 1.6
+      },
+      "type": "InvisibleLight"
+     },
+     "op": "add_atom"
+    },
+    {
+     "arguments": {
+      "ops": [
+       {
+        "arguments": {
+         "atom": "McpLightKey",
+         "param": "type",
+         "storable": "Light",
+         "value": "Spot"
+        },
+        "tool": "set_param"
+       },
+       {
+        "arguments": {
+         "atom": "McpLightKey",
+         "param": "intensity",
+         "storable": "Light",
+         "value": 1.3
+        },
+        "tool": "set_param"
+       },
+       {
+        "arguments": {
+         "atom": "McpLightKey",
+         "param": "range",
+         "storable": "Light",
+         "value": 8.0
+        },
+        "tool": "set_param"
+       },
+       {
+        "arguments": {
+         "atom": "McpLightKey",
+         "param": "shadowStrength",
+         "storable": "Light",
+         "value": 0.5
+        },
+        "tool": "set_param"
+       },
+       {
+        "arguments": {
+         "atom": "McpLightKey",
+         "param": "shadowResolution",
+         "storable": "Light",
+         "value": "High"
+        },
+        "tool": "set_param"
+       },
+       {
+        "arguments": {
+         "atom": "McpLightKey",
+         "param": "renderType",
+         "storable": "Light",
+         "value": "ForcePixel"
+        },
+        "tool": "set_param"
+       },
+       {
+        "arguments": {
+         "atom": "McpLightKey",
+         "param": "spotAngle",
+         "storable": "Light",
+         "value": 60.0
+        },
+        "tool": "set_param"
+       },
+       {
+        "arguments": {
+         "atom": "McpLightKey",
+         "param": "color",
+         "storable": "Light",
+         "value": "#FFEFE0"
+        },
+        "tool": "set_param"
+       }
+      ]
+     },
+     "op": "batch"
+    },
+    {
+     "arguments": {
+      "atom": "McpLightKey",
+      "controller": "control",
+      "rotation": {
+       "x": 9.926245506651709,
+       "y": -143.13010235415598,
+       "z": 0.0
+      }
+     },
+     "op": "transform"
+    },
+    {
+     "arguments": {
+      "id": "McpLightFill",
+      "position": {
+       "x": -1.4,
+       "y": 1.15,
+       "z": 1.3
+      },
+      "type": "InvisibleLight"
+     },
+     "op": "add_atom"
+    },
+    {
+     "arguments": {
+      "ops": [
+       {
+        "arguments": {
+         "atom": "McpLightFill",
+         "param": "type",
+         "storable": "Light",
+         "value": "Spot"
+        },
+        "tool": "set_param"
+       },
+       {
+        "arguments": {
+         "atom": "McpLightFill",
+         "param": "intensity",
+         "storable": "Light",
+         "value": 0.55
+        },
+        "tool": "set_param"
+       },
+       {
+        "arguments": {
+         "atom": "McpLightFill",
+         "param": "range",
+         "storable": "Light",
+         "value": 8.0
+        },
+        "tool": "set_param"
+       },
+       {
+        "arguments": {
+         "atom": "McpLightFill",
+         "param": "shadowStrength",
+         "storable": "Light",
+         "value": 0.0
+        },
+        "tool": "set_param"
+       },
+       {
+        "arguments": {
+         "atom": "McpLightFill",
+         "param": "shadowResolution",
+         "storable": "Light",
+         "value": "High"
+        },
+        "tool": "set_param"
+       },
+       {
+        "arguments": {
+         "atom": "McpLightFill",
+         "param": "renderType",
+         "storable": "Light",
+         "value": "ForcePixel"
+        },
+        "tool": "set_param"
+       },
+       {
+        "arguments": {
+         "atom": "McpLightFill",
+         "param": "spotAngle",
+         "storable": "Light",
+         "value": 80.0
+        },
+        "tool": "set_param"
+       },
+       {
+        "arguments": {
+         "atom": "McpLightFill",
+         "param": "color",
+         "storable": "Light",
+         "value": "#F2F7FF"
+        },
+        "tool": "set_param"
+       }
+      ]
+     },
+     "op": "batch"
+    },
+    {
+     "arguments": {
+      "atom": "McpLightFill",
+      "controller": "control",
+      "rotation": {
+       "x": 4.489287800016345,
+       "y": 132.87890360333856,
+       "z": 0.0
+      }
+     },
+     "op": "transform"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "aim": {
+       "x": 0.0,
+       "y": 1.0,
+       "z": 0.0
+      },
+      "colorApplied": true,
+      "complete": false,
+      "created": [
+       "McpLightKey",
+       "McpLightFill"
+      ],
+      "failures": [
+       {
+        "error": "no storable 'Light' on atom 'McpLightKey'",
+        "light": "Key",
+        "stage": "param:type",
+        "uid": "McpLightKey"
+       },
+       {
+        "error": "no storable 'Light' on atom 'McpLightKey'",
+        "light": "Key",
+        "stage": "param:intensity",
+        "uid": "McpLightKey"
+       },
+       {
+        "error": "no storable 'Light' on atom 'McpLightKey'",
+        "light": "Key",
+        "stage": "param:range",
+        "uid": "McpLightKey"
+       },
+       {
+        "error": "no storable 'Light' on atom 'McpLightKey'",
+        "light": "Key",
+        "stage": "param:shadowStrength",
+        "uid": "McpLightKey"
+       },
+       {
+        "error": "no storable 'Light' on atom 'McpLightKey'",
+        "light": "Key",
+        "stage": "param:shadowResolution",
+        "uid": "McpLightKey"
+       },
+       {
+        "error": "no storable 'Light' on atom 'McpLightKey'",
+        "light": "Key",
+        "stage": "param:renderType",
+        "uid": "McpLightKey"
+       },
+       {
+        "error": "no storable 'Light' on atom 'McpLightKey'",
+        "light": "Key",
+        "stage": "param:spotAngle",
+        "uid": "McpLightKey"
+       },
+       {
+        "error": "no storable 'Light' on atom 'McpLightKey'",
+        "light": "Key",
+        "stage": "param:color",
+        "uid": "McpLightKey"
+       },
+       {
+        "error": "no controller 'control' on atom 'McpLightKey'",
+        "light": "Key",
+        "stage": "aim",
+        "uid": "McpLightKey"
+       },
+       {
+        "error": "no storable 'Light' on atom 'McpLightFill'",
+        "light": "Fill",
+        "stage": "param:type",
+        "uid": "McpLightFill"
+       },
+       {
+        "error": "no storable 'Light' on atom 'McpLightFill'",
+        "light": "Fill",
+        "stage": "param:intensity",
+        "uid": "McpLightFill"
+       },
+       {
+        "error": "no storable 'Light' on atom 'McpLightFill'",
+        "light": "Fill",
+        "stage": "param:range",
+        "uid": "McpLightFill"
+       },
+       {
+        "error": "no storable 'Light' on atom 'McpLightFill'",
+        "light": "Fill",
+        "stage": "param:shadowStrength",
+        "uid": "McpLightFill"
+       },
+       {
+        "error": "no storable 'Light' on atom 'McpLightFill'",
+        "light": "Fill",
+        "stage": "param:shadowResolution",
+        "uid": "McpLightFill"
+       },
+       {
+        "error": "no storable 'Light' on atom 'McpLightFill'",
+        "light": "Fill",
+        "stage": "param:renderType",
+        "uid": "McpLightFill"
+       },
+       {
+        "error": "no storable 'Light' on atom 'McpLightFill'",
+        "light": "Fill",
+        "stage": "param:spotAngle",
+        "uid": "McpLightFill"
+       },
+       {
+        "error": "no storable 'Light' on atom 'McpLightFill'",
+        "light": "Fill",
+        "stage": "param:color",
+        "uid": "McpLightFill"
+       },
+       {
+        "error": "no controller 'control' on atom 'McpLightFill'",
+        "light": "Fill",
+        "stage": "aim",
+        "uid": "McpLightFill"
+       }
+      ],
+      "lightsRequested": 2,
+      "preset": "key_fill"
+     },
+     "tool": "vam_core_add_light_rig"
+    }
+   ],
+   "timeouts": [
+    30.0,
+    80.0,
+    30.0,
+    30.0,
+    80.0,
+    30.0
+   ]
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_add_light_rig",
+      {
+       "aim": {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       },
+       "preset": "three_point"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_add_light_rig",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_add_light_rig: VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_add_light_rig: VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_add_light_rig",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_add_light_rig: VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:aim": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_add_light_rig",
+      {
+       "preset": "three_point"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_add_light_rig",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_add_light_rig: (arguments): 'aim' is a required property",
+     "tool": "vam_core_add_light_rig",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_add_light_rig: (arguments): 'aim' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "InvisibleLight",
+      "add_atom"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "type"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "intensity"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "range"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "shadowStrength"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "shadowResolution"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "renderType"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "spotAngle"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "color"
+     ]
+    },
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "control",
+      "transform"
+     ]
+    },
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "InvisibleLight",
+      "add_atom"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "type"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "intensity"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "range"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "shadowStrength"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "shadowResolution"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "renderType"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "spotAngle"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "color"
+     ]
+    },
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "control",
+      "transform"
+     ]
+    },
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "InvisibleLight",
+      "add_atom"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "type"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "intensity"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "range"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "shadowStrength"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "shadowResolution"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "renderType"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "spotAngle"
+     ]
+    },
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Light",
+      "color"
+     ]
+    },
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "control",
+      "transform"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_add_light_rig",
+      {
+       "aim": {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       },
+       "preset": "three_point"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_add_light_rig",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "id": "McpLightKey",
+      "position": {
+       "x": 1.2,
+       "y": 1.35,
+       "z": 1.6
+      },
+      "type": "InvisibleLight"
+     },
+     "op": "add_atom"
+    },
+    {
+     "arguments": {
+      "ops": [
+       {
+        "arguments": {
+         "atom": "McpLightKey",
+         "param": "type",
+         "storable": "Light",
+         "value": "Spot"
+        },
+        "tool": "set_param"
+       },
+       {
+        "arguments": {
+         "atom": "McpLightKey",
+         "param": "intensity",
+         "storable": "Light",
+         "value": 1.3
+        },
+        "tool": "set_param"
+       },
+       {
+        "arguments": {
+         "atom": "McpLightKey",
+         "param": "range",
+         "storable": "Light",
+         "value": 8.0
+        },
+        "tool": "set_param"
+       },
+       {
+        "arguments": {
+         "atom": "McpLightKey",
+         "param": "shadowStrength",
+         "storable": "Light",
+         "value": 0.5
+        },
+        "tool": "set_param"
+       },
+       {
+        "arguments": {
+         "atom": "McpLightKey",
+         "param": "shadowResolution",
+         "storable": "Light",
+         "value": "High"
+        },
+        "tool": "set_param"
+       },
+       {
+        "arguments": {
+         "atom": "McpLightKey",
+         "param": "renderType",
+         "storable": "Light",
+         "value": "ForcePixel"
+        },
+        "tool": "set_param"
+       },
+       {
+        "arguments": {
+         "atom": "McpLightKey",
+         "param": "spotAngle",
+         "storable": "Light",
+         "value": 60.0
+        },
+        "tool": "set_param"
+       },
+       {
+        "arguments": {
+         "atom": "McpLightKey",
+         "param": "color",
+         "storable": "Light",
+         "value": "#FFEFE0"
+        },
+        "tool": "set_param"
+       }
+      ]
+     },
+     "op": "batch"
+    },
+    {
+     "arguments": {
+      "atom": "McpLightKey",
+      "controller": "control",
+      "rotation": {
+       "x": 9.926245506651709,
+       "y": -143.13010235415598,
+       "z": 0.0
+      }
+     },
+     "op": "transform"
+    },
+    {
+     "arguments": {
+      "id": "McpLightFill",
+      "position": {
+       "x": -1.4,
+       "y": 1.15,
+       "z": 1.3
+      },
+      "type": "InvisibleLight"
+     },
+     "op": "add_atom"
+    },
+    {
+     "arguments": {
+      "ops": [
+       {
+        "arguments": {
+         "atom": "McpLightFill",
+         "param": "type",
+         "storable": "Light",
+         "value": "Spot"
+        },
+        "tool": "set_param"
+       },
+       {
+        "arguments": {
+         "atom": "McpLightFill",
+         "param": "intensity",
+         "storable": "Light",
+         "value": 0.55
+        },
+        "tool": "set_param"
+       },
+       {
+        "arguments": {
+         "atom": "McpLightFill",
+         "param": "range",
+         "storable": "Light",
+         "value": 8.0
+        },
+        "tool": "set_param"
+       },
+       {
+        "arguments": {
+         "atom": "McpLightFill",
+         "param": "shadowStrength",
+         "storable": "Light",
+         "value": 0.0
+        },
+        "tool": "set_param"
+       },
+       {
+        "arguments": {
+         "atom": "McpLightFill",
+         "param": "shadowResolution",
+         "storable": "Light",
+         "value": "High"
+        },
+        "tool": "set_param"
+       },
+       {
+        "arguments": {
+         "atom": "McpLightFill",
+         "param": "renderType",
+         "storable": "Light",
+         "value": "ForcePixel"
+        },
+        "tool": "set_param"
+       },
+       {
+        "arguments": {
+         "atom": "McpLightFill",
+         "param": "spotAngle",
+         "storable": "Light",
+         "value": 80.0
+        },
+        "tool": "set_param"
+       },
+       {
+        "arguments": {
+         "atom": "McpLightFill",
+         "param": "color",
+         "storable": "Light",
+         "value": "#F2F7FF"
+        },
+        "tool": "set_param"
+       }
+      ]
+     },
+     "op": "batch"
+    },
+    {
+     "arguments": {
+      "atom": "McpLightFill",
+      "controller": "control",
+      "rotation": {
+       "x": 4.489287800016345,
+       "y": 132.87890360333856,
+       "z": 0.0
+      }
+     },
+     "op": "transform"
+    },
+    {
+     "arguments": {
+      "id": "McpLightRim",
+      "position": {
+       "x": -0.4,
+       "y": 1.65,
+       "z": -1.5
+      },
+      "type": "InvisibleLight"
+     },
+     "op": "add_atom"
+    },
+    {
+     "arguments": {
+      "ops": [
+       {
+        "arguments": {
+         "atom": "McpLightRim",
+         "param": "type",
+         "storable": "Light",
+         "value": "Spot"
+        },
+        "tool": "set_param"
+       },
+       {
+        "arguments": {
+         "atom": "McpLightRim",
+         "param": "intensity",
+         "storable": "Light",
+         "value": 1.3
+        },
+        "tool": "set_param"
+       },
+       {
+        "arguments": {
+         "atom": "McpLightRim",
+         "param": "range",
+         "storable": "Light",
+         "value": 6.0
+        },
+        "tool": "set_param"
+       },
+       {
+        "arguments": {
+         "atom": "McpLightRim",
+         "param": "shadowStrength",
+         "storable": "Light",
+         "value": 0.0
+        },
+        "tool": "set_param"
+       },
+       {
+        "arguments": {
+         "atom": "McpLightRim",
+         "param": "shadowResolution",
+         "storable": "Light",
+         "value": "High"
+        },
+        "tool": "set_param"
+       },
+       {
+        "arguments": {
+         "atom": "McpLightRim",
+         "param": "renderType",
+         "storable": "Light",
+         "value": "ForcePixel"
+        },
+        "tool": "set_param"
+       },
+       {
+        "arguments": {
+         "atom": "McpLightRim",
+         "param": "spotAngle",
+         "storable": "Light",
+         "value": 55.0
+        },
+        "tool": "set_param"
+       },
+       {
+        "arguments": {
+         "atom": "McpLightRim",
+         "param": "color",
+         "storable": "Light",
+         "value": "#F0F8FF"
+        },
+        "tool": "set_param"
+       }
+      ]
+     },
+     "op": "batch"
+    },
+    {
+     "arguments": {
+      "atom": "McpLightRim",
+      "controller": "control",
+      "rotation": {
+       "x": 22.719148818942056,
+       "y": 14.931417178137554,
+       "z": 0.0
+      }
+     },
+     "op": "transform"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "aim": {
+       "x": 0.0,
+       "y": 1.0,
+       "z": 0.0
+      },
+      "colorApplied": true,
+      "complete": false,
+      "created": [
+       "McpLightKey",
+       "McpLightFill",
+       "McpLightRim"
+      ],
+      "failures": [
+       {
+        "error": "no storable 'Light' on atom 'McpLightKey'",
+        "light": "Key",
+        "stage": "param:type",
+        "uid": "McpLightKey"
+       },
+       {
+        "error": "no storable 'Light' on atom 'McpLightKey'",
+        "light": "Key",
+        "stage": "param:intensity",
+        "uid": "McpLightKey"
+       },
+       {
+        "error": "no storable 'Light' on atom 'McpLightKey'",
+        "light": "Key",
+        "stage": "param:range",
+        "uid": "McpLightKey"
+       },
+       {
+        "error": "no storable 'Light' on atom 'McpLightKey'",
+        "light": "Key",
+        "stage": "param:shadowStrength",
+        "uid": "McpLightKey"
+       },
+       {
+        "error": "no storable 'Light' on atom 'McpLightKey'",
+        "light": "Key",
+        "stage": "param:shadowResolution",
+        "uid": "McpLightKey"
+       },
+       {
+        "error": "no storable 'Light' on atom 'McpLightKey'",
+        "light": "Key",
+        "stage": "param:renderType",
+        "uid": "McpLightKey"
+       },
+       {
+        "error": "no storable 'Light' on atom 'McpLightKey'",
+        "light": "Key",
+        "stage": "param:spotAngle",
+        "uid": "McpLightKey"
+       },
+       {
+        "error": "no storable 'Light' on atom 'McpLightKey'",
+        "light": "Key",
+        "stage": "param:color",
+        "uid": "McpLightKey"
+       },
+       {
+        "error": "no controller 'control' on atom 'McpLightKey'",
+        "light": "Key",
+        "stage": "aim",
+        "uid": "McpLightKey"
+       },
+       {
+        "error": "no storable 'Light' on atom 'McpLightFill'",
+        "light": "Fill",
+        "stage": "param:type",
+        "uid": "McpLightFill"
+       },
+       {
+        "error": "no storable 'Light' on atom 'McpLightFill'",
+        "light": "Fill",
+        "stage": "param:intensity",
+        "uid": "McpLightFill"
+       },
+       {
+        "error": "no storable 'Light' on atom 'McpLightFill'",
+        "light": "Fill",
+        "stage": "param:range",
+        "uid": "McpLightFill"
+       },
+       {
+        "error": "no storable 'Light' on atom 'McpLightFill'",
+        "light": "Fill",
+        "stage": "param:shadowStrength",
+        "uid": "McpLightFill"
+       },
+       {
+        "error": "no storable 'Light' on atom 'McpLightFill'",
+        "light": "Fill",
+        "stage": "param:shadowResolution",
+        "uid": "McpLightFill"
+       },
+       {
+        "error": "no storable 'Light' on atom 'McpLightFill'",
+        "light": "Fill",
+        "stage": "param:renderType",
+        "uid": "McpLightFill"
+       },
+       {
+        "error": "no storable 'Light' on atom 'McpLightFill'",
+        "light": "Fill",
+        "stage": "param:spotAngle",
+        "uid": "McpLightFill"
+       },
+       {
+        "error": "no storable 'Light' on atom 'McpLightFill'",
+        "light": "Fill",
+        "stage": "param:color",
+        "uid": "McpLightFill"
+       },
+       {
+        "error": "no controller 'control' on atom 'McpLightFill'",
+        "light": "Fill",
+        "stage": "aim",
+        "uid": "McpLightFill"
+       },
+       {
+        "error": "no storable 'Light' on atom 'McpLightRim'",
+        "light": "Rim",
+        "stage": "param:type",
+        "uid": "McpLightRim"
+       },
+       {
+        "error": "no storable 'Light' on atom 'McpLightRim'",
+        "light": "Rim",
+        "stage": "param:intensity",
+        "uid": "McpLightRim"
+       },
+       {
+        "error": "no storable 'Light' on atom 'McpLightRim'",
+        "light": "Rim",
+        "stage": "param:range",
+        "uid": "McpLightRim"
+       },
+       {
+        "error": "no storable 'Light' on atom 'McpLightRim'",
+        "light": "Rim",
+        "stage": "param:shadowStrength",
+        "uid": "McpLightRim"
+       },
+       {
+        "error": "no storable 'Light' on atom 'McpLightRim'",
+        "light": "Rim",
+        "stage": "param:shadowResolution",
+        "uid": "McpLightRim"
+       },
+       {
+        "error": "no storable 'Light' on atom 'McpLightRim'",
+        "light": "Rim",
+        "stage": "param:renderType",
+        "uid": "McpLightRim"
+       },
+       {
+        "error": "no storable 'Light' on atom 'McpLightRim'",
+        "light": "Rim",
+        "stage": "param:spotAngle",
+        "uid": "McpLightRim"
+       },
+       {
+        "error": "no storable 'Light' on atom 'McpLightRim'",
+        "light": "Rim",
+        "stage": "param:color",
+        "uid": "McpLightRim"
+       },
+       {
+        "error": "no controller 'control' on atom 'McpLightRim'",
+        "light": "Rim",
+        "stage": "aim",
+        "uid": "McpLightRim"
+       }
+      ],
+      "lightsRequested": 3,
+      "preset": "three_point"
+     },
+     "tool": "vam_core_add_light_rig"
+    }
+   ],
+   "timeouts": [
+    30.0,
+    80.0,
+    30.0,
+    30.0,
+    80.0,
+    30.0,
+    30.0,
+    80.0,
+    30.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "InvisibleLight",
+      "add_atom"
+     ]
+    },
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "InvisibleLight",
+      "add_atom"
+     ]
+    },
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "InvisibleLight",
+      "add_atom"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_add_light_rig",
+      {
+       "aim": {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       },
+       "preset": "three_point"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_add_light_rig",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "internal",
+     "details": {
+      "aim": {
+       "x": 0.0,
+       "y": 1.0,
+       "z": 0.0
+      },
+      "colorApplied": true,
+      "complete": false,
+      "created": [],
+      "failures": [
+       {
+        "error": "[not_found; not retriable] dispatch equivalence: the probe world refuses this",
+        "light": "Key",
+        "stage": "add"
+       },
+       {
+        "error": "[not_found; not retriable] dispatch equivalence: the probe world refuses this",
+        "light": "Fill",
+        "stage": "add"
+       },
+       {
+        "error": "[not_found; not retriable] dispatch equivalence: the probe world refuses this",
+        "light": "Rim",
+        "stage": "add"
+       }
+      ],
+      "lightsRequested": 3,
+      "preset": "three_point"
+     },
+     "message": "vam_core_add_light_rig: no lights were created",
+     "tool": "vam_core_add_light_rig",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "id": "McpLightKey",
+      "position": {
+       "x": 1.2,
+       "y": 1.35,
+       "z": 1.6
+      },
+      "type": "InvisibleLight"
+     },
+     "op": "add_atom"
+    },
+    {
+     "arguments": {
+      "id": "McpLightFill",
+      "position": {
+       "x": -1.4,
+       "y": 1.15,
+       "z": 1.3
+      },
+      "type": "InvisibleLight"
+     },
+     "op": "add_atom"
+    },
+    {
+     "arguments": {
+      "id": "McpLightRim",
+      "position": {
+       "x": -0.4,
+       "y": 1.65,
+       "z": -1.5
+      },
+      "type": "InvisibleLight"
+     },
+     "op": "add_atom"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_add_light_rig: no lights were created",
+   "results": [],
+   "timeouts": [
+    30.0,
+    30.0,
+    30.0
+   ]
+  }
+ },
+ "tool": "vam_core_add_light_rig"
+}

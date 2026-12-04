@@ -1,0 +1,78 @@
+{
+  "kind": "tool",
+  "name": "vam_core_motion",
+  "probes": [
+    {
+      "arguments": {
+        "atom": "Person",
+        "axis": {
+          "x": 0.0,
+          "y": 1.0,
+          "z": 0.0
+        },
+        "controller": "hipControl",
+        "mode": "start",
+        "profile": {
+          "amplitude": 0.05,
+          "hz": 1.0,
+          "kind": "sine"
+        },
+        "seconds": 1.0
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "axis": {
+              "x": 0.0,
+              "y": 1.0,
+              "z": 0.0
+            },
+            "controller": "hipControl",
+            "mode": "start",
+            "profile": {
+              "amplitude": 0.05,
+              "hz": 1.0,
+              "kind": "sine"
+            },
+            "seconds": 1.0
+          },
+          "op": "motion"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {
+        "mode": "status"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "mode": "status"
+          },
+          "op": "motion"
+        }
+      ],
+      "label": "status",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {
+        "mode": "stop"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "mode": "stop",
+            "reason": "lease-released"
+          },
+          "op": "motion"
+        }
+      ],
+      "label": "stop",
+      "outcome": "ok"
+    }
+  ]
+}

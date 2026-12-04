@@ -1,0 +1,31 @@
+{
+  "kind": "tool",
+  "name": "vam_lease",
+  "probes": [
+    {
+      "arguments": {
+        "mode": "status"
+      },
+      "frames": [],
+      "label": "default",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {
+        "label": "wire probe",
+        "mode": "acquire"
+      },
+      "frames": [],
+      "label": "acquire",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {
+        "mode": "release"
+      },
+      "frames": [],
+      "label": "release",
+      "outcome": "ok"
+    }
+  ]
+}

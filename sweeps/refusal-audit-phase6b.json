@@ -1,0 +1,153 @@
+{
+  "why": "Refusal audit phase 6b (D-053), hub side: vam_process close with force (only when nobody else uses VaM and one VaM runs; a stale record is never named), launch with vr, and the informs S2 (pruned screenshots), S6 (cut items), S7 (a clamped limit, single and batched), S9 (another session's motion stop leaves the pose); enable reaches mount/wear. The bridge side is pinned by its C# tests and the live evidence.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "-x",
+    "tests/test_vam_process.py",
+    "tests/test_vam_process_tool.py",
+    "tests/test_core_tools.py",
+    "tests/test_batch_read.py",
+    "tests/test_motion_lease.py",
+    "tests/test_permission_profiles.py"
+  ],
+  "mutations": [
+    {
+      "name": "force is ignored",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "        if force and (\n",
+      "replace": "        if False and (\n",
+      "within": "_close_locked"
+    },
+    {
+      "name": "force closes under another session's lease",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "    busy = _others_using(doc, session, now, alive)\n    if busy:\n        raise VamProcessError(f\"not closing, even with force: {busy}\")",
+      "replace": "    busy = _others_using(doc, session, now, alive)\n    if False:\n        raise VamProcessError(f\"not closing, even with force: {busy}\")",
+      "within": "_force_close"
+    },
+    {
+      "name": "force picks one of two running VaMs",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "    if len(running) > 1:",
+      "replace": "    if len(running) > 2:",
+      "within": "_force_close"
+    },
+    {
+      "name": "a stale record is named as the launcher",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "        by if recorded and isinstance(by, str) else \"not recorded (started outside VaM MCP)\"",
+      "replace": "        by if isinstance(by, str) else \"not recorded (started outside VaM MCP)\"",
+      "within": "_force_close"
+    },
+    {
+      "name": "the plain refusal does not name force",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "\"anyway, resend with force: true (only when no other session holds or queues \"",
+      "replace": "\"anyway, close it in VaM (only when no other session holds or queues \"",
+      "within": "_close_locked"
+    },
+    {
+      "name": "the router drops force",
+      "file": "src/vam_mcp/router.py",
+      "find": "                force=arguments.get(\"force\") is True,",
+      "replace": "                force=False,",
+      "within": "_process_tool"
+    },
+    {
+      "name": "vr launches in desktop mode",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "        args = [\"-vrmode\", \"OpenVR\" if vr else \"None\", \"-logFile\", str(log_path)]",
+      "replace": "        args = [\"-vrmode\", \"None\", \"-logFile\", str(log_path)]",
+      "within": "launch_vam"
+    },
+    {
+      "name": "the router drops vr",
+      "file": "src/vam_mcp/router.py",
+      "find": "                    vr=arguments.get(\"vr\") is True,",
+      "replace": "                    vr=False,",
+      "within": "_process_tool"
+    },
+    {
+      "name": "pruned screenshots are not said",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if pruned_shots and resp.ok:",
+      "replace": "        if False:",
+      "within": "dispatch"
+    },
+    {
+      "name": "cut items are not said",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    if cut:\n        page[\"cutItems\"] = {",
+      "replace": "    if False:\n        page[\"cutItems\"] = {",
+      "within": "_bound_describe_page"
+    },
+    {
+      "name": "a clamped limit is not said",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        resp.content[\"limitClamped\"] = {\"asked\": requested, \"max\": given}",
+      "replace": "        pass",
+      "within": "_note_clamped_limit"
+    },
+    {
+      "name": "the batch path does not say a clamped limit",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "                result = _note_clamped_limit(paged.shape(result, wire_args), asked, wire_args)",
+      "replace": "                result = paged.shape(result, wire_args)",
+      "within": "_dispatch_chunk"
+    },
+    {
+      "name": "another session's stop does not say the pose stayed",
+      "file": "src/vam_mcp/router.py",
+      "find": "                content[\"restored\"] = False",
+      "replace": "                pass",
+      "within": "_dispatch"
+    },
+    {
+      "name": "mount_package does not take enable",
+      "file": "src/vam_mcp/tools/content.py",
+      "find": "        optional=(\"package\", \"packages\", \"atom\", \"verifyItem\", \"kind\", \"timeout\", \"enable\"),",
+      "replace": "        optional=(\"package\", \"packages\", \"atom\", \"verifyItem\", \"kind\", \"timeout\"),",
+      "within": "records"
+    },
+    {
+      "name": "wear_item does not take enable",
+      "file": "src/vam_mcp/tools/content.py",
+      "find": "        optional=(\"kind\", \"worn\", \"timeout\", \"enable\"),",
+      "replace": "        optional=(\"kind\", \"worn\", \"timeout\"),",
+      "within": "records"
+    },
+    {
+      "name": "our own stale record still counts as ours",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "    if not ops.is_vam(pid) or (recorded_start is not None and ops.started(pid) != recorded_start):\n        return False",
+      "replace": "    if False:\n        return False",
+      "within": "_launched_here"
+    },
+    {
+      "name": "a failed screenshot hides what it pruned",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if pruned_shots and not resp.ok:",
+      "replace": "        if False:",
+      "within": "dispatch"
+    },
+    {
+      "name": "an idle stop claims a pose was left",
+      "file": "src/vam_mcp/router.py",
+      "find": "                if str(content.get(\"noDriver\", \"\")).lower() == \"true\":",
+      "replace": "                if False:",
+      "within": "_dispatch"
+    },
+    {
+      "name": "careful allows mount_package again",
+      "file": "scripts/permission_profiles.py",
+      "find": "ALWAYS_ASK = CLIENT_GATED_TOOLS | frozenset({\"vam_invoke\", \"vam_core_mount_package\"})",
+      "replace": "ALWAYS_ASK = CLIENT_GATED_TOOLS | frozenset({\"vam_invoke\"})",
+      "within": "ALWAYS_ASK"
+    }
+  ]
+}

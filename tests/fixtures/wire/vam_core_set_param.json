@@ -1,0 +1,28 @@
+{
+  "kind": "tool",
+  "name": "vam_core_set_param",
+  "probes": [
+    {
+      "arguments": {
+        "atom": "Person",
+        "param": "level",
+        "storable": "Probe",
+        "value": 0.75
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "param": "level",
+            "storable": "Probe",
+            "undoRecord": true,
+            "value": 0.75
+          },
+          "op": "set_param"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "why": "Task 13 item 3: a commit takes the preview's other arguments from its token -- never another principal's, a used or expired token's -- except an option that changes what is approved (autoCheckpoint off, merge on), which the commit must state; a given argument that differs from the preview is still refused. (No mutant swaps the merge order: the lent set never holds a key the commit gave, so the order is not observable.)",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_commit_from_token.py",
+    "tests/test_commit_token.py",
+    "tests/test_irreversible_optional_args.py"
+  ],
+  "mutations": [
+    {
+      "name": "the preview's arguments are not kept",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            arguments=arguments,\n        )\n        return VamResponse(",
+      "replace": "            arguments=None,\n        )\n        return VamResponse(",
+      "within": "preview_irreversible"
+    },
+    {
+      "name": "a hidden no-undo or merge is lent silently",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if hidden:\n            return _deny(",
+      "replace": "        if False:\n            return _deny(",
+      "within": "_commit_irreversible"
+    },
+    {
+      "name": "an option at its safe default is refused too",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            if k in _SHOWN_ON_COMMIT and v != _SHOWN_ON_COMMIT[k]\n",
+      "replace": "            if k in _SHOWN_ON_COMMIT\n",
+      "within": "_commit_irreversible"
+    },
+    {
+      "name": "merge is not an option the commit must show",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "_SHOWN_ON_COMMIT: dict[str, Any] = {\"autoCheckpoint\": True, \"merge\": False}\n",
+      "replace": "_SHOWN_ON_COMMIT: dict[str, Any] = {\"autoCheckpoint\": True}\n",
+      "within": "_SHOWN_ON_COMMIT"
+    },
+    {
+      "name": "the reply does not say what was lent",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if lent and isinstance(result.content, dict):\n            result.content[\"argumentsFromPreview\"] = sorted(lent)\n        return result\n\n    async def _drain_pending",
+      "replace": "        return result\n\n    async def _drain_pending",
+      "within": "_commit_irreversible"
+    },
+    {
+      "name": "another principal's arguments are lent",
+      "file": "src/vam_mcp/commit_token.py",
+      "find": "            or record.principal != principal\n",
+      "replace": "",
+      "within": "preview_arguments"
+    },
+    {
+      "name": "a used token's arguments are lent",
+      "file": "src/vam_mcp/commit_token.py",
+      "find": "            or record.consumed\n",
+      "replace": "",
+      "within": "preview_arguments"
+    },
+    {
+      "name": "an expired token's arguments are lent",
+      "file": "src/vam_mcp/commit_token.py",
+      "find": "            or now >= record.expires_at\n",
+      "replace": "",
+      "within": "preview_arguments"
+    },
+    {
+      "name": "the caller gets the token's own dict",
+      "file": "src/vam_mcp/commit_token.py",
+      "find": "        return dict(record.arguments)\n",
+      "replace": "        return record.arguments\n",
+      "within": "preview_arguments"
+    },
+    {
+      "name": "the store keeps the caller's dict",
+      "file": "src/vam_mcp/commit_token.py",
+      "find": "arguments=dict(arguments or {})",
+      "replace": "arguments=arguments or {}",
+      "within": "issue"
+    },
+    {
+      "name": "the wrong_op hint asks for every argument again",
+      "file": "src/vam_mcp/commit_token.py",
+      "find": "        \"again, and leave out or repeat the other arguments exactly ('timeout' may differ)\"\n",
+      "replace": "        \"again, with exactly the preview's arguments ('timeout' may differ)\"\n",
+      "within": "_DENIAL_HINTS"
+    },
+    {
+      "name": "the commit descriptions do not say it",
+      "file": "src/vam_mcp/router.py",
+      "find": " Name the target again; options you \"\n                \"leave out are the preview's (state autoCheckpoint:false or merge:true).\",",
+      "replace": "\",",
+      "within": "hub_tool_definitions"
+    },
+    {
+      "name": "the server instructions do not say it",
+      "file": "src/vam_mcp/server.py",
+      "find": "\"names the target again; other options default to the preview's, except \"\n",
+      "replace": "\"names nothing; other options default to the preview's, except \"\n",
+      "within": "build_instructions"
+    }
+  ]
+}

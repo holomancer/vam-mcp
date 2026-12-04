@@ -1,0 +1,3849 @@
+{
+ "cases": {
+  "audio:not-output-state": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": true,
+     "declared": "mutate",
+     "denied": {
+      "category": "bad_request",
+      "error": "vam_core_audio_output (mode 'param'): Probe.level is not audio output state (a mute, volume or audio device) -- use vam_core_set_param"
+     },
+     "effective": "mutate",
+     "target": [
+      "Probe",
+      "level"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "mode": "param",
+       "param": "level",
+       "storable": "Probe",
+       "value": 0.2
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'param'): Probe.level is not audio output state (a mute, volume or audio device) -- use vam_core_set_param",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'param'): Probe.level is not audio output state (a mute, volume or audio device) -- use vam_core_set_param",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:action:action": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "action": 12345,
+       "atom": "Person",
+       "mode": "action",
+       "storable": "HeadAudioSource"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "action"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'action'): action: 12345 is not of type 'string'",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'action'): action: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": 12345,
+       "mode": "param",
+       "param": "volume",
+       "storable": "HeadAudioSource",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'param'): atom: 12345 is not of type 'string'",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'param'): atom: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:atom:binding": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": 12345,
+       "mode": "binding",
+       "name": "Probe Toggle Mute",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "binding"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'binding'): atom: 12345 is not of type 'string'",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'binding'): atom: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:atom:ramp": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": 12345,
+       "mode": "ramp",
+       "param": "volume",
+       "profile": {
+        "kind": "keyframes",
+        "points": [
+         {
+          "t": 0,
+          "v": 0
+         },
+         {
+          "t": 1,
+          "v": -0.1
+         }
+        ]
+       },
+       "seconds": 1.0,
+       "storable": "HeadAudioSource"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "ramp"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'ramp'): atom: 12345 is not of type 'string'",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'ramp'): atom: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:atom:trigger": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": 12345,
+       "json": {
+        "trigger": {
+         "startActions": [
+          {
+           "floatValue": "0.2",
+           "receiver": "HeadAudioSource",
+           "receiverAtom": "Person",
+           "receiverTargetName": "volume"
+          }
+         ]
+        }
+       },
+       "mode": "trigger",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "trigger"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'trigger'): atom: 12345 is not of type 'string'",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'trigger'): atom: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:confirm:binding": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "confirm": "not-a-boolean",
+       "mode": "binding",
+       "name": "Probe Toggle Mute",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "binding"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'binding'): confirm: 'not-a-boolean' is not of type 'boolean'",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'binding'): confirm: 'not-a-boolean' is not of type 'boolean'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:confirm:click": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "confirm": "not-a-boolean",
+       "label": "Probe Button",
+       "mode": "click",
+       "ref": "ui_8"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "click"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'click'): confirm: 'not-a-boolean' is not of type 'boolean'",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'click'): confirm: 'not-a-boolean' is not of type 'boolean'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:confirm:ui": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "confirm": "not-a-boolean",
+       "label": "Probe Slider",
+       "mode": "ui",
+       "ref": "ui_13",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "ui"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'ui'): confirm: 'not-a-boolean' is not of type 'boolean'",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'ui'): confirm: 'not-a-boolean' is not of type 'boolean'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:context:click": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "context": 12345,
+       "label": "Probe Button",
+       "mode": "click",
+       "ref": "ui_8"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "click"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'click'): context: 12345 is not of type 'string'",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'click'): context: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:current:ui": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "current": 12345,
+       "label": "Probe Slider",
+       "mode": "ui",
+       "ref": "ui_13",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "ui"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'ui'): current: 12345 is not of type 'string'",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'ui'): current: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:json:trigger": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "json": "not-a-object",
+       "mode": "trigger",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "trigger"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'trigger'): json: 'not-a-object' is not of type 'object'",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'trigger'): json: 'not-a-object' is not of type 'object'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "mode": 12345,
+       "param": "volume",
+       "storable": "HeadAudioSource",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output: 'mode' must be one of: param, action, binding, ui, click, ramp, trigger (got 12345)",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output: 'mode' must be one of: param, action, binding, ui, click, ramp, trigger (got 12345)",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:profile:ramp": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "mode": "ramp",
+       "param": "volume",
+       "profile": "not-a-object",
+       "seconds": 1.0,
+       "storable": "HeadAudioSource"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "ramp"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'ramp'): profile: 'not-a-object' is not of type 'object'",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'ramp'): profile: 'not-a-object' is not of type 'object'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:restore:ramp": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "mode": "ramp",
+       "param": "volume",
+       "profile": {
+        "kind": "keyframes",
+        "points": [
+         {
+          "t": 0,
+          "v": 0
+         },
+         {
+          "t": 1,
+          "v": -0.1
+         }
+        ]
+       },
+       "restore": "not-a-boolean",
+       "seconds": 1.0,
+       "storable": "HeadAudioSource"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "ramp"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'ramp'): restore: 'not-a-boolean' is not of type 'boolean'",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'ramp'): restore: 'not-a-boolean' is not of type 'boolean'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:seconds:ramp": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "mode": "ramp",
+       "param": "volume",
+       "profile": {
+        "kind": "keyframes",
+        "points": [
+         {
+          "t": 0,
+          "v": 0
+         },
+         {
+          "t": 1,
+          "v": -0.1
+         }
+        ]
+       },
+       "seconds": "not-a-number",
+       "storable": "HeadAudioSource"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "ramp"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'ramp'): seconds: 'not-a-number' is not of type 'number'",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'ramp'): seconds: 'not-a-number' is not of type 'number'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:value": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": true,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "HeadAudioSource",
+      "volume"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "mode": "param",
+       "param": "volume",
+       "storable": "HeadAudioSource",
+       "value": "not-a-value"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "param": "volume",
+      "storable": "HeadAudioSource",
+      "value": "not-a-value"
+     },
+     "op": "set_param"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_audio_output"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "bad:value:action": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": true,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "HeadAudioSource",
+      "Mute"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "action": "Mute",
+       "atom": "Person",
+       "mode": "action",
+       "storable": "HeadAudioSource",
+       "value": "not-a-value"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "action"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "action": "Mute",
+      "atom": "Person",
+      "storable": "HeadAudioSource",
+      "value": "not-a-value"
+     },
+     "op": "invoke_action"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_audio_output"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "bad:value:ui": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "label": "Probe Slider",
+       "mode": "ui",
+       "ref": "ui_13",
+       "value": "not-a-value"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "ui"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'ui'): 'Probe Slider' does not name a sound control (mute/volume/speaker/audio device) -- use vam_core_ui_set",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'ui'): 'Probe Slider' does not name a sound control (mute/volume/speaker/audio device) -- use vam_core_ui_set",
+   "results": [],
+   "timeouts": []
+  },
+  "denied:param": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": true,
+     "declared": "mutate",
+     "denied": {
+      "category": "bad_request",
+      "error": "vam_core_audio_output (mode 'param'): HeadAudioSource.vamMcpInvoke is not audio output state (a mute, volume or audio device) -- use vam_core_set_param"
+     },
+     "effective": "mutate",
+     "target": [
+      "HeadAudioSource",
+      "vamMcpInvoke"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "mode": "param",
+       "param": "vamMcpInvoke",
+       "storable": "HeadAudioSource",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'param'): HeadAudioSource.vamMcpInvoke is not audio output state (a mute, volume or audio device) -- use vam_core_set_param",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'param'): HeadAudioSource.vamMcpInvoke is not audio output state (a mute, volume or audio device) -- use vam_core_set_",
+   "results": [],
+   "timeouts": []
+  },
+  "denied:param:action": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": true,
+     "declared": "mutate",
+     "denied": {
+      "category": "bad_request",
+      "error": "vam_core_audio_output (mode 'action'): HeadAudioSource.vamMcpInvoke is not audio output state (a mute, volume or audio device) -- use vam_core_invoke_action"
+     },
+     "effective": "mutate",
+     "target": [
+      "HeadAudioSource",
+      "vamMcpInvoke"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "action": "vamMcpInvoke",
+       "atom": "Person",
+       "mode": "action",
+       "storable": "HeadAudioSource"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'action'): HeadAudioSource.vamMcpInvoke is not audio output state (a mute, volume or audio device) -- use vam_core_invoke_action",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'action'): HeadAudioSource.vamMcpInvoke is not audio output state (a mute, volume or audio device) -- use vam_core_inv",
+   "results": [],
+   "timeouts": []
+  },
+  "denied:param:binding": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": true,
+     "declared": "mutate",
+     "denied": {
+      "category": "bad_request",
+      "error": "vam_core_audio_output (mode 'binding'): bindings.vamMcpInvoke is not audio output state (a mute, volume or audio device) -- use vam_core_invoke_binding"
+     },
+     "effective": "mutate",
+     "target": [
+      "bindings",
+      "vamMcpInvoke"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "mode": "binding",
+       "name": "vamMcpInvoke",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'binding'): bindings.vamMcpInvoke is not audio output state (a mute, volume or audio device) -- use vam_core_invoke_binding",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'binding'): bindings.vamMcpInvoke is not audio output state (a mute, volume or audio device) -- use vam_core_invoke_bi",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:scope=atom": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": true,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "HeadAudioSource",
+      "volume"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "mode": "param",
+       "param": "volume",
+       "scope": "atom",
+       "storable": "HeadAudioSource",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "param": "volume",
+      "scope": "atom",
+      "storable": "HeadAudioSource",
+      "value": 0.25
+     },
+     "op": "set_param"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_audio_output"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "enum:scope=atom:action": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": true,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "HeadAudioSource",
+      "Mute"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "action": "Mute",
+       "atom": "Person",
+       "mode": "action",
+       "scope": "atom",
+       "storable": "HeadAudioSource"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "action"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "action": "Mute",
+      "atom": "Person",
+      "scope": "atom",
+      "storable": "HeadAudioSource"
+     },
+     "op": "invoke_action"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_audio_output"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "enum:scope=atom:binding": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": true,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "bindings",
+      "Probe Toggle Mute"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "mode": "binding",
+       "name": "Probe Toggle Mute",
+       "scope": "atom",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "binding"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "name": "Probe Toggle Mute",
+      "scope": "atom",
+      "storable": "plugin#0_Probe"
+     },
+     "op": "bindings"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_audio_output"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "enum:scope=atom:trigger": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Probe",
+      "trigger"
+     ]
+    },
+    {
+     "audio_gated": false,
+     "audio_output_tool": true,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Probe",
+      "__json__"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "json": {
+        "trigger": {
+         "startActions": [
+          {
+           "floatValue": "0.2",
+           "receiver": "HeadAudioSource",
+           "receiverAtom": "Person",
+           "receiverTargetName": "volume"
+          }
+         ]
+        }
+       },
+       "mode": "trigger",
+       "scope": "atom",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "trigger"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "json": {
+       "trigger": {
+        "startActions": [
+         {
+          "floatValue": "0.2",
+          "receiver": "HeadAudioSource",
+          "receiverAtom": "Person",
+          "receiverTargetName": "volume"
+         }
+        ]
+       }
+      },
+      "mode": "restore",
+      "scope": "atom",
+      "storable": "Probe"
+     },
+     "op": "storable_json"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_audio_output"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "enum:scope=scene": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": true,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "HeadAudioSource",
+      "volume"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "mode": "param",
+       "param": "volume",
+       "scope": "scene",
+       "storable": "HeadAudioSource",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "param": "volume",
+      "scope": "scene",
+      "storable": "HeadAudioSource",
+      "value": 0.25
+     },
+     "op": "set_param"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_audio_output"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "enum:scope=scene:action": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": true,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "HeadAudioSource",
+      "Mute"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "action": "Mute",
+       "mode": "action",
+       "scope": "scene",
+       "storable": "HeadAudioSource"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "action"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "action": "Mute",
+      "scope": "scene",
+      "storable": "HeadAudioSource"
+     },
+     "op": "invoke_action"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_audio_output"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "enum:scope=scene:binding": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": true,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "bindings",
+      "Probe Toggle Mute"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "mode": "binding",
+       "name": "Probe Toggle Mute",
+       "scope": "scene",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "binding"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "name": "Probe Toggle Mute",
+      "scope": "scene",
+      "storable": "plugin#0_Probe"
+     },
+     "op": "bindings"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_audio_output"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "enum:scope=scene:trigger": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Probe",
+      "trigger"
+     ]
+    },
+    {
+     "audio_gated": false,
+     "audio_output_tool": true,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Probe",
+      "__json__"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "json": {
+        "trigger": {
+         "startActions": [
+          {
+           "floatValue": "0.2",
+           "receiver": "HeadAudioSource",
+           "receiverAtom": "Person",
+           "receiverTargetName": "volume"
+          }
+         ]
+        }
+       },
+       "mode": "trigger",
+       "scope": "scene",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "trigger"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "json": {
+       "trigger": {
+        "startActions": [
+         {
+          "floatValue": "0.2",
+          "receiver": "HeadAudioSource",
+          "receiverAtom": "Person",
+          "receiverTargetName": "volume"
+         }
+        ]
+       }
+      },
+      "mode": "restore",
+      "scope": "scene",
+      "storable": "Probe"
+     },
+     "op": "storable_json"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_audio_output"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "enum:scope=session": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": true,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "HeadAudioSource",
+      "volume"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "mode": "param",
+       "param": "volume",
+       "scope": "session",
+       "storable": "HeadAudioSource",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "param": "volume",
+      "scope": "session",
+      "storable": "HeadAudioSource",
+      "value": 0.25
+     },
+     "op": "set_param"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_audio_output"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "enum:scope=session:action": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": true,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "HeadAudioSource",
+      "Mute"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "action": "Mute",
+       "mode": "action",
+       "scope": "session",
+       "storable": "HeadAudioSource"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "action"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "action": "Mute",
+      "scope": "session",
+      "storable": "HeadAudioSource"
+     },
+     "op": "invoke_action"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_audio_output"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "enum:scope=session:binding": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": true,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "bindings",
+      "Probe Toggle Mute"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "mode": "binding",
+       "name": "Probe Toggle Mute",
+       "scope": "session",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "binding"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "name": "Probe Toggle Mute",
+      "scope": "session",
+      "storable": "plugin#0_Probe"
+     },
+     "op": "bindings"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_audio_output"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "enum:scope=session:trigger": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Probe",
+      "trigger"
+     ]
+    },
+    {
+     "audio_gated": false,
+     "audio_output_tool": true,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Probe",
+      "__json__"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "json": {
+        "trigger": {
+         "startActions": [
+          {
+           "floatValue": "0.2",
+           "receiver": "HeadAudioSource",
+           "receiverAtom": "Person",
+           "receiverTargetName": "volume"
+          }
+         ]
+        }
+       },
+       "mode": "trigger",
+       "scope": "session",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "trigger"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "json": {
+       "trigger": {
+        "startActions": [
+         {
+          "floatValue": "0.2",
+          "receiver": "HeadAudioSource",
+          "receiverAtom": "Person",
+          "receiverTargetName": "volume"
+         }
+        ]
+       }
+      },
+      "mode": "restore",
+      "scope": "session",
+      "storable": "Probe"
+     },
+     "op": "storable_json"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_audio_output"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "invalid:atom-and-scope": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "mode": "param",
+       "param": "volume",
+       "scope": "session",
+       "storable": "HeadAudioSource",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": null,
+     "details": null,
+     "message": "vam_core_audio_output (mode 'param'): 'atom' ('Person') and scope='session' were both given. scope='session' selects the host atom itself, so naming an atom uid at the same time is ambiguous -- omit 'atom' when using scope='session'.",
+     "tool": "vam_core_audio_output",
+     "type": "CoreToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "CoreToolError: vam_core_audio_output (mode 'param'): 'atom' ('Person') and scope='session' were both given. scope='session' selects the host atom itself, so nam",
+   "results": [],
+   "timeouts": []
+  },
+  "invalid:atom-and-scope:action": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "action": "Mute",
+       "atom": "Person",
+       "mode": "action",
+       "scope": "session",
+       "storable": "HeadAudioSource"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": null,
+     "details": null,
+     "message": "vam_core_audio_output (mode 'action'): 'atom' ('Person') and scope='session' were both given. scope='session' selects the host atom itself, so naming an atom uid at the same time is ambiguous -- omit 'atom' when using scope='session'.",
+     "tool": "vam_core_audio_output",
+     "type": "CoreToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "CoreToolError: vam_core_audio_output (mode 'action'): 'atom' ('Person') and scope='session' were both given. scope='session' selects the host atom itself, so na",
+   "results": [],
+   "timeouts": []
+  },
+  "invalid:atom-and-scope:binding": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "mode": "binding",
+       "name": "Probe Toggle Mute",
+       "scope": "session",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": null,
+     "details": null,
+     "message": "vam_core_audio_output (mode 'binding'): 'atom' ('Person') and scope='session' were both given. scope='session' selects the host atom itself, so naming an atom uid at the same time is ambiguous -- omit 'atom' when using scope='session'.",
+     "tool": "vam_core_audio_output",
+     "type": "CoreToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "CoreToolError: vam_core_audio_output (mode 'binding'): 'atom' ('Person') and scope='session' were both given. scope='session' selects the host atom itself, so n",
+   "results": [],
+   "timeouts": []
+  },
+  "invalid:atom-and-scope:trigger": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "json": {
+        "trigger": {
+         "startActions": [
+          {
+           "floatValue": "0.2",
+           "receiver": "HeadAudioSource",
+           "receiverAtom": "Person",
+           "receiverTargetName": "volume"
+          }
+         ]
+        }
+       },
+       "mode": "trigger",
+       "scope": "session",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": null,
+     "details": null,
+     "message": "vam_core_audio_output (mode 'trigger'): 'atom' ('Person') and scope='session' were both given. scope='session' selects the host atom itself, so naming an atom uid at the same time is ambiguous -- omit 'atom' when using scope='session'.",
+     "tool": "vam_core_audio_output",
+     "type": "CoreToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "CoreToolError: vam_core_audio_output (mode 'trigger'): 'atom' ('Person') and scope='session' were both given. scope='session' selects the host atom itself, so n",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "mode": "param",
+       "param": "volume",
+       "storable": "HeadAudioSource",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_audio_output (mode 'param'): VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_audio_output (mode 'param'): VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'param'): VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held:action": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "action": "Mute",
+       "atom": "Person",
+       "mode": "action",
+       "storable": "HeadAudioSource"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "action"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_audio_output (mode 'action'): VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_audio_output (mode 'action'): VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'action'): VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held:binding": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "mode": "binding",
+       "name": "Probe Toggle Mute",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "binding"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_audio_output (mode 'binding'): VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_audio_output (mode 'binding'): VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'binding'): VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held:click": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "label": "Probe Button",
+       "mode": "click",
+       "ref": "ui_8"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "click"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_audio_output (mode 'click'): VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_audio_output (mode 'click'): VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'click'): VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held:ramp": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "mode": "ramp",
+       "param": "volume",
+       "profile": {
+        "kind": "keyframes",
+        "points": [
+         {
+          "t": 0,
+          "v": 0
+         },
+         {
+          "t": 1,
+          "v": -0.1
+         }
+        ]
+       },
+       "seconds": 1.0,
+       "storable": "HeadAudioSource"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "ramp"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_audio_output (mode 'ramp'): VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_audio_output (mode 'ramp'): VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'ramp'): VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held:trigger": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "json": {
+        "trigger": {
+         "startActions": [
+          {
+           "floatValue": "0.2",
+           "receiver": "HeadAudioSource",
+           "receiverAtom": "Person",
+           "receiverTargetName": "volume"
+          }
+         ]
+        }
+       },
+       "mode": "trigger",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "trigger"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_audio_output (mode 'trigger'): VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_audio_output (mode 'trigger'): VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'trigger'): VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held:ui": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "label": "Probe Slider",
+       "mode": "ui",
+       "ref": "ui_13",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "ui"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_audio_output (mode 'ui'): VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_audio_output (mode 'ui'): VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'ui'): VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:action:action": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "mode": "action",
+       "storable": "HeadAudioSource"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "action"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'action'): (arguments): 'action' is a required property",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'action'): (arguments): 'action' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:json:trigger": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "mode": "trigger",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "trigger"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'trigger'): (arguments): 'json' is a required property",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'trigger'): (arguments): 'json' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:label:click": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "mode": "click",
+       "ref": "ui_8"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "click"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'click'): (arguments): 'label' is a required property",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'click'): (arguments): 'label' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:label:ui": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "mode": "ui",
+       "ref": "ui_13",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "ui"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'ui'): (arguments): 'label' is a required property",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'ui'): (arguments): 'label' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "param": "volume",
+       "storable": "HeadAudioSource",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output: 'mode' must be one of: param, action, binding, ui, click, ramp, trigger (got None)",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output: 'mode' must be one of: param, action, binding, ui, click, ramp, trigger (got None)",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:name:binding": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "mode": "binding",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "binding"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'binding'): (arguments): 'name' is a required property",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'binding'): (arguments): 'name' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:param": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "mode": "param",
+       "storable": "HeadAudioSource",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'param'): (arguments): 'param' is a required property",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'param'): (arguments): 'param' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:param:ramp": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "mode": "ramp",
+       "profile": {
+        "kind": "keyframes",
+        "points": [
+         {
+          "t": 0,
+          "v": 0
+         },
+         {
+          "t": 1,
+          "v": -0.1
+         }
+        ]
+       },
+       "seconds": 1.0,
+       "storable": "HeadAudioSource"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "ramp"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'ramp'): (arguments): 'param' is a required property",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'ramp'): (arguments): 'param' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:profile:ramp": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "mode": "ramp",
+       "param": "volume",
+       "seconds": 1.0,
+       "storable": "HeadAudioSource"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "ramp"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'ramp'): (arguments): 'profile' is a required property",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'ramp'): (arguments): 'profile' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:ref:click": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "label": "Probe Button",
+       "mode": "click"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "click"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'click'): (arguments): 'ref' is a required property",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'click'): (arguments): 'ref' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:ref:ui": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "label": "Probe Slider",
+       "mode": "ui",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "ui"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'ui'): (arguments): 'ref' is a required property",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'ui'): (arguments): 'ref' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:storable": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "mode": "param",
+       "param": "volume",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'param'): (arguments): 'storable' is a required property",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'param'): (arguments): 'storable' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:storable:action": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "action": "Mute",
+       "atom": "Person",
+       "mode": "action"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "action"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'action'): (arguments): 'storable' is a required property",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'action'): (arguments): 'storable' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:storable:binding": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "mode": "binding",
+       "name": "Probe Toggle Mute"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "binding"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'binding'): (arguments): 'storable' is a required property",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'binding'): (arguments): 'storable' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:storable:ramp": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "mode": "ramp",
+       "param": "volume",
+       "profile": {
+        "kind": "keyframes",
+        "points": [
+         {
+          "t": 0,
+          "v": 0
+         },
+         {
+          "t": 1,
+          "v": -0.1
+         }
+        ]
+       },
+       "seconds": 1.0
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "ramp"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'ramp'): (arguments): 'storable' is a required property",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'ramp'): (arguments): 'storable' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:storable:trigger": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "json": {
+        "trigger": {
+         "startActions": [
+          {
+           "floatValue": "0.2",
+           "receiver": "HeadAudioSource",
+           "receiverAtom": "Person",
+           "receiverTargetName": "volume"
+          }
+         ]
+        }
+       },
+       "mode": "trigger"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "trigger"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'trigger'): (arguments): 'storable' is a required property",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'trigger'): (arguments): 'storable' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:value": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "mode": "param",
+       "param": "volume",
+       "storable": "HeadAudioSource"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'param'): (arguments): 'value' is a required property",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'param'): (arguments): 'value' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:value:ui": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "label": "Probe Slider",
+       "mode": "ui",
+       "ref": "ui_13"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "ui"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'ui'): (arguments): 'value' is a required property",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'ui'): (arguments): 'value' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:action": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": true,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "HeadAudioSource",
+      "Mute"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "action": "Mute",
+       "atom": "Person",
+       "mode": "action",
+       "storable": "HeadAudioSource"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "action"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "action": "Mute",
+      "atom": "Person",
+      "storable": "HeadAudioSource"
+     },
+     "op": "invoke_action"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "action": "Mute",
+      "atom": "Person",
+      "invoked": "true",
+      "invokedMeans": "VaM ran the action. It returns void, so this is NOT evidence of what it did -- verify the EFFECT (read the param it changes, or look for the file it writes).",
+      "kinds": [
+       "action"
+      ],
+      "storable": "HeadAudioSource"
+     },
+     "tool": "vam_core_audio_output"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "probe:binding": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": true,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "bindings",
+      "Probe Toggle Mute"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "mode": "binding",
+       "name": "Probe Toggle Mute",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "binding"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "name": "Probe Toggle Mute",
+      "storable": "plugin#0_Probe"
+     },
+     "op": "bindings"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "atom": "Person",
+      "invoked": "true",
+      "name": "Probe Toggle Mute",
+      "observable": "false",
+      "storable": "plugin#0_Probe",
+      "verifyMeans": "The command ran without throwing; this op did not observe WHAT it did. A binding is a plain delegate with no backing param, so there is nothing to diff -- unlike vam_core_ui_click, which can diff its widget's owning storable. Confirm the effect yourself: vam_core_capture, vam_core_ui_tree, or a get_param on whatever the command was expected to change."
+     },
+     "tool": "vam_core_audio_output"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "probe:click": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "label": "Probe Button",
+       "mode": "click",
+       "ref": "ui_8"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "click"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'click'): 'Probe Button' does not name a sound control (mute/volume/speaker/audio device) -- use vam_core_ui_click",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'click'): 'Probe Button' does not name a sound control (mute/volume/speaker/audio device) -- use vam_core_ui_click",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": true,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "HeadAudioSource",
+      "volume"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "mode": "param",
+       "param": "volume",
+       "storable": "HeadAudioSource",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "param": "volume",
+      "storable": "HeadAudioSource",
+      "value": 0.25
+     },
+     "op": "set_param"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": "0.25",
+     "tool": "vam_core_audio_output"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "probe:ramp": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": true,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "HeadAudioSource",
+      "volume"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "mode": "ramp",
+       "param": "volume",
+       "profile": {
+        "kind": "keyframes",
+        "points": [
+         {
+          "t": 0,
+          "v": 0
+         },
+         {
+          "t": 1,
+          "v": -0.1
+         }
+        ]
+       },
+       "seconds": 1.0,
+       "storable": "HeadAudioSource"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "ramp"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "mode": "start",
+      "param": "volume",
+      "profile": {
+       "kind": "keyframes",
+       "points": [
+        {
+         "t": 0,
+         "v": 0
+        },
+        {
+         "t": 1,
+         "v": -0.1
+        }
+       ]
+      },
+      "restore": false,
+      "seconds": 1.0,
+      "storable": "HeadAudioSource"
+     },
+     "op": "motion"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "engagement": "false",
+      "meansWhat": "Running on VaM's physics tick, off the serial lane. Poll action 'status'; it stops by itself at 'seconds', or on a grab/possession of the target, a scene load, the target going away, or the hub disconnecting.",
+      "profile": "keyframes",
+      "restore": "false",
+      "seconds": "1",
+      "startValue": "0.5",
+      "started": "true",
+      "target": "Person/HeadAudioSource/volume"
+     },
+     "tool": "vam_core_audio_output"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "probe:trigger": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Probe",
+      "trigger"
+     ]
+    },
+    {
+     "audio_gated": false,
+     "audio_output_tool": true,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Probe",
+      "__json__"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "json": {
+        "trigger": {
+         "startActions": [
+          {
+           "floatValue": "0.2",
+           "receiver": "HeadAudioSource",
+           "receiverAtom": "Person",
+           "receiverTargetName": "volume"
+          }
+         ]
+        }
+       },
+       "mode": "trigger",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "trigger"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "json": {
+       "trigger": {
+        "startActions": [
+         {
+          "floatValue": "0.2",
+          "receiver": "HeadAudioSource",
+          "receiverAtom": "Person",
+          "receiverTargetName": "volume"
+         }
+        ]
+       }
+      },
+      "mode": "restore",
+      "storable": "Probe"
+     },
+     "op": "storable_json"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "applied": "1",
+      "complete": "true",
+      "notApplied": [],
+      "notCompared": [],
+      "resetMissing": "false",
+      "restored": "1",
+      "storable": "Probe"
+     },
+     "tool": "vam_core_audio_output"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "probe:ui": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "label": "Probe Slider",
+       "mode": "ui",
+       "ref": "ui_13",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_output",
+     "ui"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'ui'): 'Probe Slider' does not name a sound control (mute/volume/speaker/audio device) -- use vam_core_ui_set",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'ui'): 'Probe Slider' does not name a sound control (mute/volume/speaker/audio device) -- use vam_core_ui_set",
+   "results": [],
+   "timeouts": []
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": true,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "HeadAudioSource",
+      "volume"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "mode": "param",
+       "param": "volume",
+       "storable": "HeadAudioSource",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_audio_output",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'param'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "param": "volume",
+      "storable": "HeadAudioSource",
+      "value": 0.25
+     },
+     "op": "set_param"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'param'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "refused:action": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": true,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "HeadAudioSource",
+      "Mute"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "action": "Mute",
+       "atom": "Person",
+       "mode": "action",
+       "storable": "HeadAudioSource"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_audio_output",
+     "action"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'action'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "action": "Mute",
+      "atom": "Person",
+      "storable": "HeadAudioSource"
+     },
+     "op": "invoke_action"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'action'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "refused:binding": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": true,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "bindings",
+      "Probe Toggle Mute"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "mode": "binding",
+       "name": "Probe Toggle Mute",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_audio_output",
+     "binding"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'binding'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "name": "Probe Toggle Mute",
+      "storable": "plugin#0_Probe"
+     },
+     "op": "bindings"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'binding'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "refused:click": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "label": "Probe Button",
+       "mode": "click",
+       "ref": "ui_8"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_audio_output",
+     "click"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'click'): 'Probe Button' does not name a sound control (mute/volume/speaker/audio device) -- use vam_core_ui_click",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'click'): 'Probe Button' does not name a sound control (mute/volume/speaker/audio device) -- use vam_core_ui_click",
+   "results": [],
+   "timeouts": []
+  },
+  "refused:ramp": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": true,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "HeadAudioSource",
+      "volume"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "mode": "ramp",
+       "param": "volume",
+       "profile": {
+        "kind": "keyframes",
+        "points": [
+         {
+          "t": 0,
+          "v": 0
+         },
+         {
+          "t": 1,
+          "v": -0.1
+         }
+        ]
+       },
+       "seconds": 1.0,
+       "storable": "HeadAudioSource"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_audio_output",
+     "ramp"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'ramp'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "mode": "start",
+      "param": "volume",
+      "profile": {
+       "kind": "keyframes",
+       "points": [
+        {
+         "t": 0,
+         "v": 0
+        },
+        {
+         "t": 1,
+         "v": -0.1
+        }
+       ]
+      },
+      "restore": false,
+      "seconds": 1.0,
+      "storable": "HeadAudioSource"
+     },
+     "op": "motion"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'ramp'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "refused:trigger": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Probe",
+      "trigger"
+     ]
+    },
+    {
+     "audio_gated": false,
+     "audio_output_tool": true,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Probe",
+      "__json__"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "atom": "Person",
+       "json": {
+        "trigger": {
+         "startActions": [
+          {
+           "floatValue": "0.2",
+           "receiver": "HeadAudioSource",
+           "receiverAtom": "Person",
+           "receiverTargetName": "volume"
+          }
+         ]
+        }
+       },
+       "mode": "trigger",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_audio_output",
+     "trigger"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'trigger'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "json": {
+       "trigger": {
+        "startActions": [
+         {
+          "floatValue": "0.2",
+          "receiver": "HeadAudioSource",
+          "receiverAtom": "Person",
+          "receiverTargetName": "volume"
+         }
+        ]
+       }
+      },
+      "mode": "restore",
+      "storable": "Probe"
+     },
+     "op": "storable_json"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'trigger'): [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "refused:ui": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_output",
+      {
+       "label": "Probe Slider",
+       "mode": "ui",
+       "ref": "ui_13",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_audio_output",
+     "ui"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_output (mode 'ui'): 'Probe Slider' does not name a sound control (mute/volume/speaker/audio device) -- use vam_core_ui_set",
+     "tool": "vam_core_audio_output",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_output (mode 'ui'): 'Probe Slider' does not name a sound control (mute/volume/speaker/audio device) -- use vam_core_ui_set",
+   "results": [],
+   "timeouts": []
+  }
+ },
+ "tool": "vam_core_audio_output"
+}

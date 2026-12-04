@@ -1,0 +1,107 @@
+{
+  "why": "P4-26's PAGED_READS (and the guards P4-29 left in the same file). NOTE the command includes tests/test_ui_tools.py: the first version of this sweep did not, and the audio-name-guard mutation SURVIVED for that reason alone -- the test protecting it lives there. A mis-scoped command reports a hole that is not there. P4-26's PAGED_READS: the argument prep and page bounding that `list_atoms` and `describe_atom` used to do in bespoke dispatch methods, now shared by every path. The whole risk of that change was LOSING a guard on one path while keeping it on another, so each mutation here removes exactly one half from exactly one path -- and something must notice, whichever path it was.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "tests/test_batch_read.py",
+    "tests/test_batch_read_errors.py",
+    "tests/test_core_tools.py",
+    "tests/test_ui_tools.py"
+  ],
+  "mutations": [
+    {
+      "name": "the BATCH stops preparing arguments (raw caller args reach the wire)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            paged = PAGED_READS.get(name)\n            if paged is not None:\n                asked = arguments.get(\"limit\")\n                arguments = paged.prepare(arguments)",
+      "replace": "            paged = None\n            if paged is not None:\n                asked = arguments.get(\"limit\")\n                arguments = paged.prepare(arguments)",
+      "within": "_dispatch_chunk"
+    },
+    {
+      "name": "the BATCH stops shaping results (VaM's raw page reaches the agent)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            shaping = shapes.get(chunk_index)\n            if shaping is not None and result.ok:",
+      "replace": "            shaping = None\n            if shaping is not None and result.ok:",
+      "within": "_dispatch_chunk"
+    },
+    {
+      "name": "the SINGLE call stops preparing arguments",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if paged is not None:\n            arguments = paged.prepare(arguments)\n        plugin_target",
+      "replace": "        if False:\n            arguments = paged.prepare(arguments)\n        plugin_target",
+      "within": "dispatch"
+    },
+    {
+      "name": "the SINGLE call stops shaping results",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if paged is not None and resp.ok:\n            return _note_clamped_limit(",
+      "replace": "        if False and resp.ok:\n            return _note_clamped_limit(",
+      "within": "dispatch"
+    },
+    {
+      "name": "list_atoms stops converting positions to numbers",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            shape=lambda resp, wire: _numeric_positions(_page(resp, wire)),",
+      "replace": "            shape=lambda resp, wire: _page(resp, wire),",
+      "within": "PAGED_READS"
+    },
+    {
+      "name": "the offset floor goes (a negative offset reaches VaM)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        \"offset\": max(_as_int(arguments.get(\"offset\", 0), 0), 0),\n        \"limit\": min(\n            max(_as_int(arguments.get(\"limit\", LIST_ATOMS_DEFAULT_PAGE), 1), 1),",
+      "replace": "        \"offset\": _as_int(arguments.get(\"offset\", 0), 0),\n        \"limit\": min(\n            max(_as_int(arguments.get(\"limit\", LIST_ATOMS_DEFAULT_PAGE), 1), 1),",
+      "within": "_list_atoms_wire_args"
+    },
+    {
+      "name": "a blank filter is forwarded as an empty string",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if isinstance(value, str) and value.strip():\n            wire[key] = value",
+      "replace": "        if isinstance(value, str):\n            wire[key] = value",
+      "within": "_list_atoms_wire_args"
+    },
+    {
+      "name": "describe_atom sends BOTH atom and scope, leaving the bridge to pick",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        wire[\"scope\"] = scope\n    else:\n        wire[\"atom\"] = arguments.get(\"atom\")",
+      "replace": "        wire[\"scope\"] = scope\n    wire[\"atom\"] = arguments.get(\"atom\")",
+      "within": "_describe_atom_wire_args"
+    },
+    {
+      "name": "describe_atom skips the shared scope/atom validator",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    _validate_scope_and_atom(\"describe_atom\", arguments)",
+      "replace": "    pass",
+      "within": "_describe_atom_wire_args"
+    },
+    {
+      "name": "vam_invoke stops delegating core tools to the gated dispatch",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if name in CORE_TOOLS:\n            return await self.dispatch(principal, client_id, name, arguments, timeout=timeout)",
+      "replace": "        if False:\n            return await self.dispatch(principal, client_id, name, arguments, timeout=timeout)",
+      "within": "invoke"
+    },
+    {
+      "name": "vam_core_bindings leaves the scope-capable set (ambiguity reaches the wire)",
+      "file": "src/vam_mcp/tools/plugins.py",
+      "find": "            spec, definition, tables=frozenset({SCOPE_CAPABLE}), batch_excluded=batch_excluded\n",
+      "replace": "            spec, definition, tables=frozenset(), batch_excluded=batch_excluded\n",
+      "within": "records"
+    },
+    {
+      "name": "vam_core_list_plugins leaves the scope-capable set (atom silently ignored again)",
+      "file": "src/vam_mcp/tools/plugins.py",
+      "find": "    # atom\" half of the rule only ever fires for scope='atom' -- exactly as before.\n    out.append(ToolRecord(spec, definition, tables=frozenset({SCOPE_CAPABLE})))\n",
+      "replace": "    # atom\" half of the rule only ever fires for scope='atom' -- exactly as before.\n    out.append(ToolRecord(spec, definition, tables=frozenset()))\n",
+      "within": "records"
+    },
+    {
+      "name": "the audio name guard stops running on invoke_binding",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        \"vam_core_invoke_binding\": \"name\",",
+      "replace": "",
+      "within": "_UI_AUDIO_GUARDED_TOOLS"
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VaM MCP plugin manifest",
+  "description": "What a VaM plugin publishes on its vamMcpManifest storable so the VaM MCP hub can offer its tools to an agent. Check a manifest with `vam-mcp plugin check <file>`. The hub's parser is the authority; this schema and the parser are kept in agreement by tests/test_author_kit.py.",
+  "type": "object",
+  "required": [
+    "vam_mcp_manifest",
+    "tools"
+  ],
+  "properties": {
+    "vam_mcp_manifest": {
+      "anyOf": [
+        {
+          "const": true
+        },
+        {
+          "type": "string",
+          "pattern": "^[Tt][Rr][Uu][Ee]$"
+        }
+      ],
+      "description": "The marker: true (or \"true\", as VaM's SimpleJSON writes it). Without it the hub never enumerates the storable."
+    },
+    "abiVersion": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "1"
+          ]
+        }
+      ],
+      "description": "The ABI this plugin speaks: 1 (or \"1\", as SimpleJSON writes an int). Absent means 1. The hub skips a version it does not support, with a reason."
+    },
+    "tools": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "$ref": "#/$defs/tool"
+      }
+    }
+  },
+  "$defs": {
+    "tool": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+$",
+          "maxLength": 64,
+          "description": "Local tool name. The hub publishes it as vam_plugin_<id>_<name>, which must fit 100 characters: keep the name to 47 characters or fewer and it fits wherever it is installed.",
+          "not": {
+            "pattern": "[\\r\\n]"
+          }
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1024,
+          "description": "Plain descriptive text. Imperative, cross-tool or safety-sounding text is flagged, and a human must acknowledge it before opting in."
+        },
+        "permissionClass": {
+          "type": "string",
+          "description": "Honest self-declaration: read, mutate, destructive, audio or network-egress. Every plugin tool is floored to destructive regardless; an unknown value is treated as destructive."
+        },
+        "inputSchema": {
+          "type": "object"
+        },
+        "outputSchema": {
+          "type": "object"
+        },
+        "requiresPolling": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "string",
+              "enum": [
+                "true",
+                "false",
+                "True",
+                "False"
+              ]
+            }
+          ],
+          "description": "True if the tool may answer {\"status\": \"pending\"}; the hub then polls the result."
+        }
+      }
+    }
+  },
+  "$comment": "The hub's parser is the authority. It also enforces what a JSON Schema cannot express or is not worth expressing here: a 64 KiB size cap, a 1000-node and 64-deep limit on each tool's inputSchema/outputSchema, case-insensitive duplicate tool names, injection-flagging of text, and coercion of non-string titles/descriptions (truncated, never refused). Run `vam-mcp plugin check` for the full verdict."
+}

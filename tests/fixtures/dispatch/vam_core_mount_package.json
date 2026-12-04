@@ -1,0 +1,469 @@
+{
+ "cases": {
+  "bad:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_mount_package",
+      {
+       "atom": 12345,
+       "kind": "clothing",
+       "package": "Probe.Pack.1",
+       "verifyItem": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_mount_package",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_mount_package: atom: 12345 is not of type 'string'",
+     "tool": "vam_core_mount_package",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_mount_package: atom: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:enable": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_mount_package",
+      {
+       "atom": "Person",
+       "enable": "not-a-boolean",
+       "kind": "clothing",
+       "package": "Probe.Pack.1",
+       "verifyItem": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_mount_package",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_mount_package: enable: 'not-a-boolean' is not of type 'boolean'",
+     "tool": "vam_core_mount_package",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_mount_package: enable: 'not-a-boolean' is not of type 'boolean'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:packages": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_mount_package",
+      {
+       "atom": "Person",
+       "kind": "clothing",
+       "package": "Probe.Pack.1",
+       "packages": "not-a-array",
+       "verifyItem": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_mount_package",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_mount_package: packages: 'not-a-array' is not of type 'array'",
+     "tool": "vam_core_mount_package",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_mount_package: packages: 'not-a-array' is not of type 'array'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:timeout": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_mount_package",
+      {
+       "atom": "Person",
+       "kind": "clothing",
+       "package": "Probe.Pack.1",
+       "timeout": "not-a-number",
+       "verifyItem": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_mount_package",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_mount_package: timeout: 'not-a-number' is not of type 'number'",
+     "tool": "vam_core_mount_package",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_mount_package: timeout: 'not-a-number' is not of type 'number'",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:kind=hair": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Probe.Pack.1",
+      "mount_package"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_mount_package",
+      {
+       "atom": "Person",
+       "kind": "hair",
+       "package": "Probe.Pack.1",
+       "verifyItem": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_mount_package",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "kind": "hair",
+      "package": "Probe.Pack.1",
+      "verifyItem": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam"
+     },
+     "op": "mount_package"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_mount_package"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "enum:kind=morph": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Probe.Pack.1",
+      "mount_package"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_mount_package",
+      {
+       "atom": "Person",
+       "kind": "morph",
+       "package": "Probe.Pack.1",
+       "verifyItem": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_mount_package",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "kind": "morph",
+      "package": "Probe.Pack.1",
+      "verifyItem": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam"
+     },
+     "op": "mount_package"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_mount_package"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_mount_package",
+      {
+       "atom": "Person",
+       "kind": "clothing",
+       "package": "Probe.Pack.1",
+       "verifyItem": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_mount_package",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_mount_package: VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_mount_package: VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_mount_package",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_mount_package: VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Probe.Pack.1",
+      "mount_package"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_mount_package",
+      {
+       "atom": "Person",
+       "kind": "clothing",
+       "package": "Probe.Pack.1",
+       "verifyItem": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_mount_package",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "kind": "clothing",
+      "package": "Probe.Pack.1",
+      "verifyItem": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam"
+     },
+     "op": "mount_package"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "complete": "true",
+      "entriesBeforeRecovery": "4",
+      "entryCount": "4",
+      "failures": [],
+      "item": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam",
+      "itemKind": "clothing",
+      "loadPath": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam",
+      "mounted": "true",
+      "notInPackage": "false",
+      "nowEnabled": "true",
+      "package": "Probe.Pack.1",
+      "personCount": "1",
+      "persons": [
+       {
+        "atom": "Person",
+        "clothes": "true",
+        "hair": "true",
+        "packageMorphs": "true",
+        "runtimeMorphs": "true"
+       }
+      ],
+      "recoveryAttempted": "false",
+      "registered": "true",
+      "resolvedPackage": "Probe.Pack.1",
+      "resolvedUid": "Probe:Probe",
+      "retryable": "false",
+      "rounds": "1",
+      "scope": "item-level: a matching item resolved on a Person's catalog",
+      "status": "mounted",
+      "usedVpb": "false",
+      "userDisabled": "false",
+      "verifiedByItem": "true",
+      "waitedSec": "0.03333333",
+      "wasEnabled": "true"
+     },
+     "tool": "vam_core_mount_package"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Probe.Pack.1",
+      "mount_package"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_mount_package",
+      {
+       "atom": "Person",
+       "kind": "clothing",
+       "package": "Probe.Pack.1",
+       "verifyItem": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_mount_package",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_mount_package: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_mount_package",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "kind": "clothing",
+      "package": "Probe.Pack.1",
+      "verifyItem": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam"
+     },
+     "op": "mount_package"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_mount_package: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    30.0
+   ]
+  }
+ },
+ "tool": "vam_core_mount_package"
+}

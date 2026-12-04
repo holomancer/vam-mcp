@@ -1,0 +1,90 @@
+{
+  "why": "Refusal audit phase 6c (D-053), hub side: vam_trust_plugin clear_quarantine reaches the bridge; approve/revoke still need a fingerprint; vam_core_security_pref is client-gated (vam_invoke refuses it); the generic deny matches VaM's security pref names EXACTLY and names the route. #9 (an approved plugin's slow tier) is pinned in sweeps/trust.json.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "-x",
+    "tests/test_plugin_trust_tools.py",
+    "tests/test_security_pref_tool.py",
+    "tests/test_policy.py",
+    "tests/test_router.py",
+    "tests/test_instructions.py",
+    "tests/test_trust.py"
+  ],
+  "mutations": [
+    {
+      "name": "clear_quarantine is ignored",
+      "file": "src/vam_mcp/router.py",
+      "find": "        if name == PLUGIN_TRUST_TOOL and arguments.get(\"mode\") == \"clear_quarantine\":",
+      "replace": "        if False:",
+      "within": "_route_raw"
+    },
+    {
+      "name": "approve needs no fingerprint",
+      "file": "src/vam_mcp/router.py",
+      "find": "            if mode in (\"approve\", \"revoke\") and not print_:",
+      "replace": "            if False:",
+      "within": "_plugin_trust_tool"
+    },
+    {
+      "name": "the security tool is reachable through vam_invoke",
+      "file": "src/vam_mcp/router.py",
+      "find": "        # Refusal audit phase 6c (#12, #13): VaM's own security settings.\n        \"vam_core_security_pref\",\n",
+      "replace": "",
+      "within": "CLIENT_GATED_TOOLS"
+    },
+    {
+      "name": "a plugin's own similar param is refused again",
+      "file": "src/vam_mcp/policy.py",
+      "find": "        if name in _ROOT_OF_TRUST_NAMES:",
+      "replace": "        if any(t in name for t in _ROOT_OF_TRUST_NAMES):",
+      "within": "denies"
+    },
+    {
+      "name": "a real security pref name reaches the generic tools",
+      "file": "src/vam_mcp/policy.py",
+      "find": "        if name in _ROOT_OF_TRUST_NAMES:",
+      "replace": "        if False:",
+      "within": "denies"
+    },
+    {
+      "name": "the generic refusal does not name the route",
+      "file": "src/vam_mcp/policy.py",
+      "find": "                \"never change. When the user asks for it, use vam_core_security_pref (their client \"",
+      "replace": "                \"never change. When the user asks for it, change it in VaM (their client \"",
+      "within": "denies"
+    },
+    {
+      "name": "the clear reply does not say re-approve",
+      "file": "src/vam_mcp/router.py",
+      "find": "        out[\"next\"] = (",
+      "replace": "        _unused = (",
+      "within": "_clear_quarantine"
+    },
+    {
+      "name": "a dropped link reads as internal",
+      "file": "src/vam_mcp/router.py",
+      "find": "            raise HubToolError(f\"{name}: {exc}\", \"vam_not_connected\") from exc",
+      "replace": "            raise",
+      "within": "_clear_quarantine"
+    },
+    {
+      "name": "the plugin poll waits as long as the eviction",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    plugin_poll_timeout: float = 25.0",
+      "replace": "    plugin_poll_timeout: float = 30.0",
+      "within": "CoreDispatcher"
+    },
+    {
+      "name": "adding requires_polling keeps the grant",
+      "file": "src/vam_mcp/trust.py",
+      "find": "        [\"requiresPolling\"] if getattr(declaration, \"requires_polling\", False) else []\n",
+      "replace": "        []\n",
+      "within": "_declaration_fields"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "why": "P8-03: vam_core_link_controller is a MUTATE write aimed at the controller, reaches the link_controller wire op, and refuses a state VaM does not have before the wire.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_core_tools.py",
+    "-k",
+    "link_controller or link_state or linking_a_controller"
+  ],
+  "mutations": [
+    {
+      "name": "the state overrides are not validated",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    if spec.wire_tool == \"link_controller\":\n",
+      "replace": "    if spec.wire_tool == \"never\":\n",
+      "within": "validate_args"
+    },
+    {
+      "name": "the op class is not MUTATE",
+      "file": "src/vam_mcp/tools/posing.py",
+      "find": "        \"link_controller\",\n        OpClass.MUTATE,",
+      "replace": "        \"link_controller\",\n        OpClass.SLOW,",
+      "within": "records"
+    },
+    {
+      "name": "the wire op is misnamed",
+      "file": "src/vam_mcp/tools/posing.py",
+      "find": "        \"link_controller\",\n        OpClass.MUTATE,",
+      "replace": "        \"link\",\n        OpClass.MUTATE,",
+      "within": "records"
+    },
+    {
+      "name": "the deny target is not the link",
+      "file": "src/vam_mcp/tools/posing.py",
+      "find": "        target_param_literal=\"link_controller\",",
+      "replace": "        target_param_literal=\"transform\",",
+      "within": "records"
+    }
+  ]
+}

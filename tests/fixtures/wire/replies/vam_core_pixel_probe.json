@@ -1,0 +1,58 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "points": [
+              {
+                "u": 0.5,
+                "v": 0.5
+              }
+            ]
+          },
+          "op": "pixel_probe",
+          "reply": {
+            "content": {
+              "frame": "0",
+              "points": [
+                {
+                  "input": {
+                    "u": "0.5",
+                    "v": "0.5"
+                  },
+                  "luminance": "0.725902",
+                  "onScreen": "true",
+                  "px": [
+                    "640",
+                    "360"
+                  ],
+                  "rgb": [
+                    "0.92156863",
+                    "0.5882353",
+                    "0.92156863"
+                  ]
+                }
+              ]
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.frame",
+            "content.points",
+            "content.points[].input",
+            "content.points[].input.u",
+            "content.points[].input.v",
+            "content.points[].luminance",
+            "content.points[].onScreen",
+            "content.points[].px",
+            "content.points[].rgb",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

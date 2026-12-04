@@ -1,0 +1,50 @@
+{
+  "kind": "tool",
+  "name": "vam_core_ui_tree",
+  "probes": [
+    {
+      "arguments": {
+        "atom": "Person",
+        "scope": "atom",
+        "storable": "plugin#0_Probe"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "mode": "tree",
+            "scope": "atom",
+            "storable": "plugin#0_Probe"
+          },
+          "op": "ui"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {
+        "atom": "Person",
+        "hierarchy": "Status",
+        "includeText": true,
+        "scope": "atom",
+        "storable": "plugin#0_Probe"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "hierarchy": "Status",
+            "includeText": true,
+            "mode": "tree",
+            "scope": "atom",
+            "storable": "plugin#0_Probe"
+          },
+          "op": "ui"
+        }
+      ],
+      "label": "text",
+      "outcome": "ok"
+    }
+  ]
+}

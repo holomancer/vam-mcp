@@ -1,0 +1,341 @@
+{
+ "cases": {
+  "bad:activeOnly": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_find_morphs",
+      {
+       "activeOnly": "not-a-boolean",
+       "atom": "Person",
+       "keyword": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_find_morphs",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_find_morphs: activeOnly: 'not-a-boolean' is not of type 'boolean'",
+     "tool": "vam_core_find_morphs",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_find_morphs: activeOnly: 'not-a-boolean' is not of type 'boolean'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_find_morphs",
+      {
+       "atom": 12345,
+       "keyword": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_find_morphs",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_find_morphs: atom: 12345 is not of type 'string'",
+     "tool": "vam_core_find_morphs",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_find_morphs: atom: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:limit": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_find_morphs",
+      {
+       "atom": "Person",
+       "keyword": "Probe",
+       "limit": "not-a-integer"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_find_morphs",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_find_morphs: limit: 'not-a-integer' is not of type 'integer'",
+     "tool": "vam_core_find_morphs",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_find_morphs: limit: 'not-a-integer' is not of type 'integer'",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_find_morphs",
+      {
+       "atom": "Person",
+       "keyword": "Probe"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_find_morphs",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "keyword": "Probe"
+     },
+     "op": "find_morphs"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "atom": "Person",
+      "capped": "false",
+      "matched": "1",
+      "morphs": [
+       {
+        "bank": "bank1",
+        "builtIn": "true",
+        "displayName": "Probe Morph",
+        "max": "1",
+        "min": "-1",
+        "package": "",
+        "paramName": "Probe Morph",
+        "poseControl": "false",
+        "region": "Body",
+        "settable": "true",
+        "uid": "Probe Morph",
+        "value": "0"
+       }
+      ],
+      "offset": "0",
+      "returned": "1",
+      "storable": "geometry"
+     },
+     "tool": "vam_core_find_morphs"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "missing:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_find_morphs",
+      {
+       "keyword": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_find_morphs",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_find_morphs: (arguments): 'atom' is a required property",
+     "tool": "vam_core_find_morphs",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_find_morphs: (arguments): 'atom' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_find_morphs",
+      {
+       "atom": "Person",
+       "keyword": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_find_morphs",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "keyword": "Probe"
+     },
+     "op": "find_morphs"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "atom": "Person",
+      "capped": "false",
+      "matched": "1",
+      "morphs": [
+       {
+        "bank": "bank1",
+        "builtIn": "true",
+        "displayName": "Probe Morph",
+        "max": "1",
+        "min": "-1",
+        "package": "",
+        "paramName": "Probe Morph",
+        "poseControl": "false",
+        "region": "Body",
+        "settable": "true",
+        "uid": "Probe Morph",
+        "value": "0"
+       }
+      ],
+      "offset": "0",
+      "returned": "1",
+      "storable": "geometry"
+     },
+     "tool": "vam_core_find_morphs"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_find_morphs",
+      {
+       "atom": "Person",
+       "keyword": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_find_morphs",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_find_morphs: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_find_morphs",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "keyword": "Probe"
+     },
+     "op": "find_morphs"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_find_morphs: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    5.0
+   ]
+  }
+ },
+ "tool": "vam_core_find_morphs"
+}

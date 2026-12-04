@@ -1,0 +1,216 @@
+{
+  "why": "CI 2026-12-01: what 3.11 and the Windows runner found. One link check for every Python, a short folder name in a local source (never as the file's own name), a hub that loses the port leaves no task, and a dead replacement link is a failed attempt.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_paths.py",
+    "tests/test_install_paths_review.py",
+    "tests/test_audio_import.py",
+    "tests/test_legacy_install_review.py",
+    "tests/test_runtime_auth.py",
+    "tests/test_shared_hub.py::TestTheProxySurvivesManyRestarts"
+  ],
+  "mutations": [
+    {
+      "name": "a symlink seen only by its mode is not a link",
+      "file": "src/vam_mcp/paths.py",
+      "find": "    if stat.S_ISLNK(st.st_mode):\n        return True\n",
+      "replace": "",
+      "within": "is_link"
+    },
+    {
+      "name": "a junction's reparse tag is not read",
+      "file": "src/vam_mcp/paths.py",
+      "find": "    return getattr(st, \"st_reparse_tag\", 0) in _LINK_TAGS",
+      "replace": "    return False",
+      "within": "is_link"
+    },
+    {
+      "name": "every reparse point is a link (a OneDrive placeholder too)",
+      "file": "src/vam_mcp/paths.py",
+      "find": "    return getattr(st, \"st_reparse_tag\", 0) in _LINK_TAGS",
+      "replace": "    return True",
+      "within": "is_link"
+    },
+    {
+      "name": "a path that cannot be read is quietly no link",
+      "file": "src/vam_mcp/paths.py",
+      "find": "    except (FileNotFoundError, NotADirectoryError):\n",
+      "replace": "    except OSError:\n",
+      "within": "is_link"
+    },
+    {
+      "name": "an unreadable path breaks an archive install",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "    except OSError:\n        return False\n",
+      "replace": "    except KeyError:\n        return False\n",
+      "within": "_is_link"
+    },
+    {
+      "name": "a write or content path may hold a short folder name",
+      "file": "src/vam_mcp/paths.py",
+      "find": "        short_ok = short_folders and index < last\n",
+      "replace": "        short_ok = index < last\n",
+      "within": "_reject_dangerous_form"
+    },
+    {
+      "name": "the file's own name may be a short name",
+      "file": "src/vam_mcp/paths.py",
+      "find": "        short_ok = short_folders and index < last\n",
+      "replace": "        short_ok = short_folders\n",
+      "within": "_reject_dangerous_form"
+    },
+    {
+      "name": "a trailing slash hides the last name",
+      "file": "src/vam_mcp/paths.py",
+      "find": "    last = max((i for i, seg in enumerate(segments) if seg), default=0)  # past a trailing slash\n",
+      "replace": "    last = len(segments) - 1\n",
+      "within": "_reject_dangerous_form"
+    },
+    {
+      "name": "a source under a short-named folder is refused",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "        _reject_dangerous_form(text, short_folders=True)\n",
+      "replace": "        _reject_dangerous_form(text)\n",
+      "within": "check_local_path"
+    },
+    {
+      "name": "a hub that loses the port keeps its worker",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "        await _close_hub(hub)\n        raise\n",
+      "replace": "        raise\n",
+      "within": "running_hub"
+    },
+    {
+      "name": "closing a hub leaves the op queue running",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "        await hub.queue.aclose()\n",
+      "replace": "        pass\n",
+      "within": "_close_hub"
+    },
+    {
+      "name": "a dead replacement link kills the proxy thread",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "                sock.settimeout(REATTACH_HANDSHAKE_S)\n            except OSError as exc:\n",
+      "replace": "                sock.settimeout(REATTACH_HANDSHAKE_S)\n            except KeyError as exc:\n",
+      "within": "_reattach"
+    },
+    {
+      "name": "a start cancelled during the bind keeps its worker",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "    except BaseException:\n        # The hub lost the port.",
+      "replace": "    except OSError:\n        # The hub lost the port.",
+      "within": "running_hub"
+    },
+    {
+      "name": "closing a hub leaves a pending notice",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "        await hub.notifier.aclose()",
+      "replace": "        pass",
+      "within": "_close_hub"
+    },
+    {
+      "name": "a dead replacement link is not counted as an attempt",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "                sock.close()\n                continue\n            if self._initialize is not None:\n",
+      "replace": "                sock.close()\n                self._reattaches -= 1\n                continue\n            if self._initialize is not None:\n",
+      "within": "_reattach"
+    },
+    {
+      "name": "a dead replacement link says nothing",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "                print(str(exc), file=sys.stderr, flush=True)\n                with contextlib.suppress(OSError):\n",
+      "replace": "                with contextlib.suppress(OSError):\n",
+      "within": "_reattach"
+    },
+    {
+      "name": "a destination that cannot be checked is taken as no link",
+      "file": "src/vam_mcp/audio_import.py",
+      "find": "            raise AudioWriteError(\n                f\"could not check {'/'.join(parts[:depth])}: {exc.strerror or exc}; nothing was \"\n                \"written\"\n            ) from exc\n",
+      "replace": "            linked = False\n",
+      "within": "_refuse_links"
+    },
+    {
+      "name": "a destination that cannot be checked is blamed on the user's file",
+      "file": "src/vam_mcp/audio_import.py",
+      "find": "        except OSError as exc:\n            # Fail closed",
+      "replace": "        except KeyError as exc:\n            # Fail closed",
+      "within": "_refuse_links"
+    },
+    {
+      "name": "a name with a character Windows refuses is taken",
+      "file": "src/vam_mcp/audio_import.py",
+      "find": "        c == \"\\0\" or c in FORBIDDEN_NAME_CHARS for c in source.name\n",
+      "replace": "        c == \"\\0\" for c in source.name\n",
+      "within": "place_audio_file"
+    },
+    {
+      "name": "a name with a NUL is taken",
+      "file": "src/vam_mcp/audio_import.py",
+      "find": "        c == \"\\0\" or c in FORBIDDEN_NAME_CHARS for c in source.name\n",
+      "replace": "        c in FORBIDDEN_NAME_CHARS for c in source.name\n",
+      "within": "place_audio_file"
+    },
+    {
+      "name": "a name over the limit is taken",
+      "file": "src/vam_mcp/audio_import.py",
+      "find": "    if len(source.name) > MAX_NAME_LENGTH or any(\n",
+      "replace": "    if any(\n",
+      "within": "place_audio_file"
+    },
+    {
+      "name": "a name at the limit is refused",
+      "file": "src/vam_mcp/audio_import.py",
+      "find": "    if len(source.name) > MAX_NAME_LENGTH or any(\n",
+      "replace": "    if len(source.name) >= MAX_NAME_LENGTH or any(\n",
+      "within": "place_audio_file"
+    },
+    {
+      "name": "the long spelling is not checked",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "        _reject_dangerous_form(_long_spelling(text), short_folders=True)\n",
+      "replace": "        pass\n",
+      "within": "check_local_path"
+    },
+    {
+      "name": "the long name is asked for before the remote check",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    if not network:\n        _refuse_remote(text, offer_network=offer_network)\n",
+      "replace": "    _long_spelling(text)\n    if not network:\n        _refuse_remote(text, offer_network=offer_network)\n",
+      "within": "check_local_path"
+    },
+    {
+      "name": "a long name that cannot be read is let through",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    if not long:  #",
+      "replace": "    if False:  #",
+      "within": "_long_spelling"
+    },
+    {
+      "name": "a missing folder is refused for its name",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    if error in _NOTHING_THERE:\n",
+      "replace": "    if False:\n",
+      "within": "_long_spelling"
+    },
+    {
+      "name": "Windows is asked about a path with no short name",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    if \"~\" not in folder:\n",
+      "replace": "    if False:\n",
+      "within": "_long_spelling"
+    },
+    {
+      "name": "an empty answer with no error is checked as the path",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    if not long:  #",
+      "replace": "    if error:  #",
+      "within": "_long_spelling"
+    }
+  ]
+}

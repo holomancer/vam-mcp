@@ -1,0 +1,176 @@
+{
+  "why": "Validation of B (2026-11-20): the 3600 s ceiling is for the commit only; uid settle gets 60 s and recovery 120 s, so an unresolvable dependency cannot hold the load (and every write) for an hour; last_load says its phase and drops it when finished.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--nologo",
+    "-v",
+    "q",
+    "--filter",
+    "FullyQualifiedName~LoadSceneTests|FullyQualifiedName~DiagnoseRepairTests|FullyQualifiedName~SceneRecoveryTests"
+  ],
+  "mutations": [
+    {
+      "name": "uid settle runs on the ceiling",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "        static float UidSettleBudget(float timeout) { return Mathf.Min(timeout, UidSettleBudgetSec); }",
+      "replace": "        static float UidSettleBudget(float timeout) { return timeout; }",
+      "within": "UidSettleBudget"
+    },
+    {
+      "name": "recovery runs on the ceiling",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "        static float RecoveryBudget(float timeout) { return Mathf.Min(timeout, RecoveryBudgetSec); }",
+      "replace": "        static float RecoveryBudget(float timeout) { return timeout; }",
+      "within": "RecoveryBudget"
+    },
+    {
+      "name": "the load's recovery ignores its budget",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                LoadPhase(rec, \"recovery\");\n                yield return StartCoroutine(RecoverMissingContent(sc, content, RecoveryBudget(timeout)));",
+      "replace": "                LoadPhase(rec, \"recovery\");\n                yield return StartCoroutine(RecoverMissingContent(sc, content, timeout));",
+      "within": "LoadSceneCo"
+    },
+    {
+      "name": "no phase on the record",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            if (rec != null) rec[\"phase\"] = phase;",
+      "replace": "            if (false) rec[\"phase\"] = phase;",
+      "within": "LoadPhase"
+    },
+    {
+      "name": "a finished load keeps its phase",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                rec.Remove(\"phase\");\n",
+      "replace": "",
+      "within": "FinishLoad"
+    },
+    {
+      "name": "the commit phase is not set",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            LoadPhase(rec, \"commit\");\n",
+      "replace": "",
+      "within": "LoadSceneCo"
+    },
+    {
+      "name": "repair is capped at the load's recovery budget",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                    RepairRecoveryBudget(timeout, Time.realtimeSinceStartup - opStart)));",
+      "replace": "                    RecoveryBudget(timeout)));",
+      "within": "RepairSceneCo"
+    },
+    {
+      "name": "the uid check takes the whole timeout",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                float uidBudget = UidSettleBudget(timeout);",
+      "replace": "                float uidBudget = timeout;",
+      "within": "LoadSceneCo"
+    },
+    {
+      "name": "the uid check runs on the commit's clock",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                while (Time.realtimeSinceStartup - uidT0 < uidBudget)",
+      "replace": "                while (Time.realtimeSinceStartup - t0 < timeout)",
+      "within": "LoadSceneCo"
+    },
+    {
+      "name": "the uidSettle phase is not set",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                LoadPhase(rec, \"uidSettle\");\n",
+      "replace": "",
+      "within": "LoadSceneCo"
+    },
+    {
+      "name": "a skipped item still says retry with a longer timeout",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            + \"this says nothing about whether it could be recovered -- run vam_core_repair_scene to \"\n            + \"finish it (a scene load's recovery has a fixed budget).\";",
+      "replace": "            + \"this says nothing about whether it could be recovered -- retry with a longer timeout.\";",
+      "within": "SceneLoadTimeout"
+    },
+    {
+      "name": "one item takes the whole remaining budget",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            float budget = Mathf.Min(remaining, itemCap);",
+      "replace": "            float budget = remaining;",
+      "within": "RecoverItemCo"
+    },
+    {
+      "name": "a load that skipped recovery says nothing",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                content[\"recoveryNotRun\"] = !ready ? \"the scene did not commit\"",
+      "replace": "                if (false) content[\"recoveryNotRun\"] = !ready ? \"the scene did not commit\"",
+      "within": "LoadSceneCo"
+    },
+    {
+      "name": "recover:false is called nothing missing",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                    : !recover ? \"recover:false\"",
+      "replace": "                    : false ? \"recover:false\"",
+      "within": "LoadSceneCo"
+    },
+    {
+      "name": "pass 2 never runs",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                if (again) retry.Add(i);",
+      "replace": "",
+      "within": "RecoverMissingContent"
+    },
+    {
+      "name": "a capped item is never queued",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                    if (budget < remaining) queued(true);   // capped with time left: pass 2",
+      "replace": "",
+      "within": "RecoverItemCo"
+    },
+    {
+      "name": "a timeout is reported as not installed",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                if (outcome.TimedOut)\n                {\n                    row[\"outcome\"] = \"timed_out\";",
+      "replace": "                if (false)\n                {\n                    row[\"outcome\"] = \"timed_out\";",
+      "within": "RecoverItemCo"
+    },
+    {
+      "name": "timed-out items are not counted",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                else if (o == \"timed_out\") timedOut++;",
+      "replace": "",
+      "within": "RecoverMissingContent"
+    },
+    {
+      "name": "recovery polls for a package nobody has",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            var outcome = new MountOutcome { FailFastIfUnknown = true };",
+      "replace": "            var outcome = new MountOutcome();",
+      "within": "RecoverItemCo"
+    },
+    {
+      "name": "fail-fast is ignored by the mount",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                if (vp == null && varPath == null && outcome.FailFastIfUnknown)",
+      "replace": "                if (false)",
+      "within": "MountCoreCo"
+    },
+    {
+      "name": "a mount never says it timed out",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                outcome.TimedOut = !resolved && !content[\"notInPackage\"].AsBool\n",
+      "replace": "                outcome.TimedOut = false && !content[\"notInPackage\"].AsBool\n",
+      "within": "MountCoreCo"
+    },
+    {
+      "name": "a merge is called recover:false",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                    : merge ? \"a merge-load\"\n",
+      "replace": "",
+      "within": "LoadSceneCo"
+    },
+    {
+      "name": "recovery runs over an unchecked scene",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                && content[\"contentCheck\"][\"checked\"].AsBool\n",
+      "replace": "",
+      "within": "LoadSceneCo"
+    }
+  ]
+}

@@ -1,0 +1,315 @@
+{
+ "cases": {
+  "bad:id": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_add_atom",
+      {
+       "id": 12345,
+       "position": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+       },
+       "type": "Cube"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_add_atom",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_add_atom: id: 12345 is not of type 'string'",
+     "tool": "vam_core_add_atom",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_add_atom: id: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:position": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_add_atom",
+      {
+       "id": "ProbeCube",
+       "position": "not-a-object",
+       "type": "Cube"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_add_atom",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_add_atom: position: 'not-a-object' is not of type 'object'",
+     "tool": "vam_core_add_atom",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_add_atom: position: 'not-a-object' is not of type 'object'",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_add_atom",
+      {
+       "id": "ProbeCube",
+       "position": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+       },
+       "type": "Cube"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_add_atom",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_add_atom: VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_add_atom: VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_add_atom",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_add_atom: VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:type": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_add_atom",
+      {
+       "id": "ProbeCube",
+       "position": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+       }
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_add_atom",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_add_atom: (arguments): 'type' is a required property",
+     "tool": "vam_core_add_atom",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_add_atom: (arguments): 'type' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Cube",
+      "add_atom"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_add_atom",
+      {
+       "id": "ProbeCube",
+       "position": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+       },
+       "type": "Cube"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_add_atom",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "id": "ProbeCube",
+      "position": {
+       "x": 1.0,
+       "y": 0.0,
+       "z": 0.0
+      },
+      "type": "Cube"
+     },
+     "op": "add_atom"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "created": "ProbeCube",
+      "hidden": "false",
+      "idWasAdjusted": "false",
+      "on": "true",
+      "position": {
+       "x": "1",
+       "y": "0",
+       "z": "0"
+      },
+      "positioned": "true",
+      "requestedId": "ProbeCube",
+      "settleSec": "0.08333334",
+      "settled": "true",
+      "type": "Cube"
+     },
+     "tool": "vam_core_add_atom"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Cube",
+      "add_atom"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_add_atom",
+      {
+       "id": "ProbeCube",
+       "position": {
+        "x": 1.0,
+        "y": 0.0,
+        "z": 0.0
+       },
+       "type": "Cube"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_add_atom",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_add_atom: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_add_atom",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "id": "ProbeCube",
+      "position": {
+       "x": 1.0,
+       "y": 0.0,
+       "z": 0.0
+      },
+      "type": "Cube"
+     },
+     "op": "add_atom"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_add_atom: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    30.0
+   ]
+  }
+ },
+ "tool": "vam_core_add_atom"
+}

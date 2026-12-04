@@ -1,0 +1,14 @@
+{
+  "kind": "tool",
+  "name": "vam_find_content",
+  "probes": [
+    {
+      "arguments": {
+        "kind": "scene"
+      },
+      "frames": [],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

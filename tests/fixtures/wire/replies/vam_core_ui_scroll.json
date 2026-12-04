@@ -1,0 +1,47 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "mode": "scroll",
+            "scope": "atom",
+            "storable": "plugin#0_Probe",
+            "to": "bottom"
+          },
+          "op": "ui",
+          "reply": {
+            "content": {
+              "means": "position 1 = top, 0 = bottom; viewportFraction = how much of the content one view shows",
+              "modal": {
+                "activeUI": "None",
+                "fileBrowserOpen": "false",
+                "gameMode": "edit"
+              },
+              "position": "0",
+              "requested": "0",
+              "scrollable": "true",
+              "viewportFraction": "0.2857143"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.means",
+            "content.modal",
+            "content.modal.activeUI",
+            "content.modal.fileBrowserOpen",
+            "content.modal.gameMode",
+            "content.position",
+            "content.requested",
+            "content.scrollable",
+            "content.viewportFraction",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

@@ -1,0 +1,267 @@
+{
+  "why": "Network is a human opt-in (D-048). Live 2026-11-15: set_param stored 'zz:/x.png' on an ImagePanel url (Mono keeps a mid-path colon). A URL SPOT -- a url param, its own text box, a storable_json trigger action aimed at one, the audio library's clips[].url -- takes only a file (UrlScopeError: no web address, host or network share; a local drive is fine); other text is text (refusal audit phase 2, D-053); only a value already at a url spot round-trips.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/VamMcp.Bridge.Tests.csproj",
+    "-v",
+    "q",
+    "--nologo",
+    "--filter",
+    "FullyQualifiedName~WebAddressTests|FullyQualifiedName~UrlScopeTests|FullyQualifiedName~UiPlainControlTests|FullyQualifiedName~InvokeActionTests"
+  ],
+  "mutations": [
+    {
+      "name": "a url with a scheme passes the install-root check",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            if (colon >= 0)\n            {\n                if (IsPackageAddress(norm, false)) return null;",
+      "replace": "            if (false)\n            {\n                if (IsPackageAddress(norm, false)) return null;",
+      "within": "UrlScopeError"
+    },
+    {
+      "name": "a package texture is refused",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                if (IsPackageAddress(norm, false)) return null;\n",
+      "replace": "",
+      "within": "UrlScopeError"
+    },
+    {
+      "name": "SELF:/ is refused",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                if (norm.StartsWith(\"SELF:/\", StringComparison.Ordinal)\n                    && IsPackageInner(norm.Substring(6), false)) return null;\n",
+      "replace": "",
+      "within": "UrlScopeError"
+    },
+    {
+      "name": "a second colon after the drive passes",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                    && norm[2] == '/' && norm.IndexOf(':', 2) < 0;\n",
+      "replace": "                    && norm[2] == '/';\n",
+      "within": "UrlScopeError"
+    },
+    {
+      "name": "a url param takes a host or web address",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            if (LooksLikeWebAddress(want) || LooksLikeHost(want))\n                return \"url '\"",
+      "replace": "            if (false)\n                return \"url '\"",
+      "within": "UrlScopeError"
+    },
+    {
+      "name": "any scheme:// is fine",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            if (t.IndexOf(\"://\", StringComparison.Ordinal) >= 0) return true;\n",
+      "replace": "",
+      "within": "LooksLikeWebAddress"
+    },
+    {
+      "name": "protocol-relative is fine",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            if (t.StartsWith(\"//\", StringComparison.Ordinal)) return true;     // protocol-relative\n",
+      "replace": "",
+      "within": "LooksLikeWebAddress"
+    },
+    {
+      "name": "www. is fine",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            if (t.StartsWith(\"www.\", StringComparison.Ordinal)) return true;\n",
+      "replace": "",
+      "within": "LooksLikeWebAddress"
+    },
+    {
+      "name": "http:/host is fine",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            foreach (string scheme in new[] { \"http:\", \"https:\", \"ftp:\", \"ws:\", \"wss:\" })\n",
+      "replace": "            foreach (string scheme in new string[0])\n",
+      "within": "LooksLikeWebAddress"
+    },
+    {
+      "name": "javascript:/data:/... are fine",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            foreach (string scheme in new[]\n                         { \"javascript:\", \"vbscript:\", \"data:\", \"about:\", \"file:\", \"mailto:\" })\n",
+      "replace": "            foreach (string scheme in new string[0])\n",
+      "within": "LooksLikeWebAddress"
+    },
+    {
+      "name": "'About: me' is a web address",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                if (t.StartsWith(scheme, StringComparison.Ordinal) && t.Length > scheme.Length\n                    && t[scheme.Length] != ' ')\n",
+      "replace": "                if (t.StartsWith(scheme, StringComparison.Ordinal))\n",
+      "within": "LooksLikeWebAddress"
+    },
+    {
+      "name": "control characters are kept",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                if (c < ' ' || c == '\\u007F' || c == '\\u200B' || c == '\\u200C' || c == '\\u200D'\n",
+      "replace": "                if (c == '\\u007F' || c == '\\u200B' || c == '\\u200C' || c == '\\u200D'\n",
+      "within": "WebNorm"
+    },
+    {
+      "name": "backslashes are kept",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                sb.Append(c == '\\\\' ? '/' : c);\n",
+      "replace": "                sb.Append(c);\n",
+      "within": "WebNorm"
+    },
+    {
+      "name": "padding hides a web address",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            return sb.ToString().Trim().ToLowerInvariant();\n",
+      "replace": "            return sb.ToString().ToLowerInvariant();\n",
+      "within": "WebNorm"
+    },
+    {
+      "name": "upper case hides a web address",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            return sb.ToString().Trim().ToLowerInvariant();\n",
+      "replace": "            return sb.ToString().Trim();\n",
+      "within": "WebNorm"
+    },
+    {
+      "name": "a host needs no dot",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            if (labels.Length < 2) return false;\n",
+      "replace": "            if (labels.Length < 1) return false;\n",
+      "within": "LooksLikeHost"
+    },
+    {
+      "name": "a host's tld may be a number",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            foreach (char c in tld) if (c < 'a' || c > 'z') return false;\n",
+      "replace": "",
+      "within": "LooksLikeHost"
+    },
+    {
+      "name": "storable_json url keys are not scoped",
+      "file": "bepinex/StorableJsonOps.cs",
+      "find": "                    if (urlErr != null)\n                        return Err(\"permission_denied\", urlErr + BrowserRouteHint(st, key));\n",
+      "replace": "",
+      "within": "StorableJsonOp"
+    },
+    {
+      "name": "a local file outside the install is refused",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            if (ResolveUnderVamRoot(want) == null && (installOnly || !drive))\n",
+      "replace": "            if (ResolveUnderVamRoot(want) == null)\n",
+      "within": "UrlScopeError"
+    },
+    {
+      "name": "a file action may leave the install",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            if (ResolveUnderVamRoot(want) == null && (installOnly || !drive))\n",
+      "replace": "            if (ResolveUnderVamRoot(want) == null && !drive)\n",
+      "within": "UrlScopeError"
+    },
+    {
+      "name": "a file-path action takes a url param's scope",
+      "file": "bepinex/AtomOps.cs",
+      "find": "            string scopeError = UrlScopeError(path, true);\n",
+      "replace": "            string scopeError = UrlScopeError(path, false);\n",
+      "within": "InvokeFilePathAction"
+    },
+    {
+      "name": "nested url spots are not checked",
+      "file": "bepinex/StorableJsonOps.cs",
+      "find": "                        string nestedErr = UrlScopeError(u);\n",
+      "replace": "                        string nestedErr = null;\n",
+      "within": "StorableJsonOp"
+    },
+    {
+      "name": "anything already in the storable is exempt",
+      "file": "bepinex/StorableJsonOps.cs",
+      "find": "                        foreach (string u in UrlValuesIn(v, sc)) already.Add(u);\n",
+      "replace": "                        foreach (string u in UrlValuesIn(v, null)) already.Add(u);\n                    already.Add(\"https://evil.example\");\n",
+      "within": "StorableJsonOp"
+    },
+    {
+      "name": "no round trip at all",
+      "file": "bepinex/StorableJsonOps.cs",
+      "find": "                        if (already.Contains(u)) continue;\n",
+      "replace": "",
+      "within": "StorableJsonOp"
+    },
+    {
+      "name": "a url trigger's stringValue is not a url spot",
+      "file": "bepinex/StorableJsonOps.cs",
+      "find": "                    if ((urlAction && k == \"stringValue\") || k == \"urlValue\"\n",
+      "replace": "                    if ((false) || k == \"urlValue\"\n",
+      "within": "CollectUrlValues"
+    },
+    {
+      "name": "a nested url key is not a url spot",
+      "file": "bepinex/StorableJsonOps.cs",
+      "find": "                        || string.Equals(k, \"url\", StringComparison.OrdinalIgnoreCase))\n",
+      "replace": "                        || false)\n",
+      "within": "CollectUrlValues"
+    },
+    {
+      "name": "every scalar of a url action is a url spot",
+      "file": "bepinex/StorableJsonOps.cs",
+      "find": "                    if ((urlAction && k == \"stringValue\") || k == \"urlValue\"\n",
+      "replace": "                    if ((urlAction) || k == \"urlValue\"\n",
+      "within": "CollectUrlValues"
+    },
+    {
+      "name": "a url target is matched by case",
+      "file": "bepinex/StorableJsonOps.cs",
+      "find": "            if (target.IndexOf(\"url\", StringComparison.OrdinalIgnoreCase) >= 0) return true;\n",
+      "replace": "            if (target.IndexOf(\"url\", StringComparison.Ordinal) >= 0) return true;\n",
+      "within": "IsUrlAction"
+    },
+    {
+      "name": "no target is a url by name",
+      "file": "bepinex/StorableJsonOps.cs",
+      "find": "            if (target.IndexOf(\"url\", StringComparison.OrdinalIgnoreCase) >= 0) return true;\n",
+      "replace": "",
+      "within": "IsUrlAction"
+    },
+    {
+      "name": "a receiver's url param is not resolved",
+      "file": "bepinex/StorableJsonOps.cs",
+      "find": "            return receiver != null && receiver.GetUrlJSONParam(target) != null;\n",
+      "replace": "            return false;\n",
+      "within": "IsUrlAction"
+    },
+    {
+      "name": "a url param's text box is plain text",
+      "file": "bepinex/UiOps.cs",
+      "find": "                        if (u != null && (u.inputField == field || u.inputFieldAlt == field))\n",
+      "replace": "                        if (false)\n",
+      "within": "UrlParamOfField"
+    },
+    {
+      "name": "a url text box skips the url rule",
+      "file": "bepinex/UiOps.cs",
+      "find": "                string scopeErr = UrlScopeError(want);\n                if (scopeErr != null)\n                    return Err(\"permission_denied\", \"'\"",
+      "replace": "                string scopeErr = null;\n                if (scopeErr != null)\n                    return Err(\"permission_denied\", \"'\"",
+      "within": "UiSetInputField"
+    },
+    {
+      "name": "a url text box is written through onEndEdit",
+      "file": "bepinex/UiOps.cs",
+      "find": "                urlOwner.SetUrlParamValue(urlName, want);\n",
+      "replace": "",
+      "within": "UiSetInputField"
+    },
+    {
+      "name": "a network share is a file",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            if (WebNorm(want).StartsWith(\"//\", StringComparison.Ordinal))\n",
+      "replace": "            if (false)\n",
+      "within": "UrlScopeError"
+    },
+    {
+      "name": "a padded share keeps the web message",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            if (WebNorm(want).StartsWith(\"//\", StringComparison.Ordinal))\n",
+      "replace": "            if (norm.StartsWith(\"//\", StringComparison.Ordinal))\n",
+      "within": "UrlScopeError"
+    },
+    {
+      "name": "the console devices are files",
+      "file": "bepinex/CaptureOps.cs",
+      "find": "            \"conin$\", \"conout$\", \"clock$\",\n",
+      "replace": "",
+      "within": "VamRoot"
+    }
+  ]
+}

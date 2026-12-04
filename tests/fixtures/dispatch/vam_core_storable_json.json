@@ -1,0 +1,680 @@
+{
+ "cases": {
+  "bad:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_storable_json",
+      {
+       "atom": 12345,
+       "mode": "get",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_storable_json",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_storable_json: atom: 12345 is not of type 'string'",
+     "tool": "vam_core_storable_json",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_storable_json: atom: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:json": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_storable_json",
+      {
+       "atom": "Person",
+       "json": "not-a-object",
+       "mode": "get",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_storable_json",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_storable_json: json: 'not-a-object' is not of type 'object'",
+     "tool": "vam_core_storable_json",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_storable_json: json: 'not-a-object' is not of type 'object'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_storable_json",
+      {
+       "atom": "Person",
+       "mode": 12345,
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_storable_json",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_storable_json: mode: 12345 is not of type 'string'",
+     "tool": "vam_core_storable_json",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_storable_json: mode: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:resetMissing": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_storable_json",
+      {
+       "atom": "Person",
+       "mode": "get",
+       "resetMissing": "not-a-boolean",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_storable_json",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_storable_json: resetMissing: 'not-a-boolean' is not of type 'boolean'",
+     "tool": "vam_core_storable_json",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_storable_json: resetMissing: 'not-a-boolean' is not of type 'boolean'",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:scope=atom": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Probe",
+      "__json__"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_storable_json",
+      {
+       "atom": "Person",
+       "mode": "get",
+       "scope": "atom",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_storable_json",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "mode": "get",
+      "scope": "atom",
+      "storable": "Probe"
+     },
+     "op": "storable_json"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_storable_json"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "enum:scope=scene": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Probe",
+      "__json__"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_storable_json",
+      {
+       "mode": "get",
+       "scope": "scene",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_storable_json",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "mode": "get",
+      "scope": "scene",
+      "storable": "Probe"
+     },
+     "op": "storable_json"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_storable_json"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "enum:scope=session": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Probe",
+      "__json__"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_storable_json",
+      {
+       "mode": "get",
+       "scope": "session",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_storable_json",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "mode": "get",
+      "scope": "session",
+      "storable": "Probe"
+     },
+     "op": "storable_json"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_storable_json"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "invalid:atom-and-scope": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_storable_json",
+      {
+       "atom": "Person",
+       "mode": "get",
+       "scope": "session",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": null,
+     "details": null,
+     "message": "vam_core_storable_json: 'atom' ('Person') and scope='session' were both given. scope='session' selects the host atom itself, so naming an atom uid at the same time is ambiguous -- omit 'atom' when using scope='session'.",
+     "tool": "vam_core_storable_json",
+     "type": "CoreToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "CoreToolError: vam_core_storable_json: 'atom' ('Person') and scope='session' were both given. scope='session' selects the host atom itself, so naming an atom ui",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Probe",
+      "__json__"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_storable_json",
+      {
+       "atom": "Person",
+       "mode": "get",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_storable_json",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "mode": "get",
+      "storable": "Probe"
+     },
+     "op": "storable_json"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "json": {
+       "id": "Probe",
+       "label": "probe",
+       "level": "0.5"
+      },
+      "storable": "Probe"
+     },
+     "tool": "vam_core_storable_json"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "missing:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_storable_json",
+      {
+       "atom": "Person",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_storable_json",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_storable_json: (arguments): 'mode' is a required property",
+     "tool": "vam_core_storable_json",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_storable_json: (arguments): 'mode' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:storable": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_storable_json",
+      {
+       "atom": "Person",
+       "mode": "get"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_storable_json",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_storable_json: (arguments): 'storable' is a required property",
+     "tool": "vam_core_storable_json",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_storable_json: (arguments): 'storable' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Probe",
+      "__json__"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_storable_json",
+      {
+       "atom": "Person",
+       "mode": "get",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_storable_json",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "mode": "get",
+      "storable": "Probe"
+     },
+     "op": "storable_json"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "json": {
+       "id": "Probe",
+       "label": "probe",
+       "level": "0.5"
+      },
+      "storable": "Probe"
+     },
+     "tool": "vam_core_storable_json"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "probe:restore": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Probe",
+      "level"
+     ]
+    },
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Probe",
+      "__json__"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_storable_json",
+      {
+       "atom": "Person",
+       "json": {
+        "level": "0.6"
+       },
+       "mode": "restore",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_storable_json",
+     "restore"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "json": {
+       "level": "0.6"
+      },
+      "mode": "restore",
+      "storable": "Probe"
+     },
+     "op": "storable_json"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "applied": "1",
+      "complete": "true",
+      "notApplied": [],
+      "notCompared": [],
+      "resetMissing": "false",
+      "restored": "1",
+      "storable": "Probe"
+     },
+     "tool": "vam_core_storable_json"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "Probe",
+      "__json__"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_storable_json",
+      {
+       "atom": "Person",
+       "mode": "get",
+       "storable": "Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_storable_json",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_storable_json: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_storable_json",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "mode": "get",
+      "storable": "Probe"
+     },
+     "op": "storable_json"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_storable_json: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    10.0
+   ]
+  }
+ },
+ "tool": "vam_core_storable_json"
+}

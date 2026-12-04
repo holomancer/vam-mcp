@@ -1,0 +1,40 @@
+{
+  "why": "diagnose_scene's healthy and repair_scene's fixed are ONE verdict (SceneHealthy): content checked and complete, and no plugin listed-but-not-running (live 2026-11-16: repair said fixed=true beside a stalled plugin). contentFixed is the part repair can fix.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~DiagnoseRepairTests"
+  ],
+  "mutations": [
+    {
+      "name": "the verdict ignores stalled plugins",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                && stalledPlugins.Count == 0\n",
+      "replace": "                && true\n",
+      "within": "SceneHealthy"
+    },
+    {
+      "name": "the verdict ignores incomplete content",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                && contentCheck[\"complete\"].AsBool\n",
+      "replace": "",
+      "within": "SceneHealthy"
+    },
+    {
+      "name": "repair judges fixed on the content alone",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            content[\"fixed\"].AsBool = SceneHealthy(after[\"contentCheck\"], stalled, pluginCheck,\n                                                   notLoadedAfter);",
+      "replace": "            content[\"fixed\"].AsBool = after[\"contentCheck\"][\"complete\"].AsBool;",
+      "within": "RepairSceneCo"
+    },
+    {
+      "name": "contentFixed counts a stalled plugin",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            content[\"contentFixed\"].AsBool = missingAfter == 0;\n",
+      "replace": "            content[\"contentFixed\"].AsBool = missingAfter == 0 && stalled.Count == 0;\n",
+      "within": "RepairSceneCo"
+    }
+  ]
+}

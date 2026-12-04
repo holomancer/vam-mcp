@@ -1,0 +1,23 @@
+{
+  "kind": "tool",
+  "name": "vam_core_bindings",
+  "probes": [
+    {
+      "arguments": {
+        "atom": "Person",
+        "storable": "plugin#0_Probe"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "storable": "plugin#0_Probe"
+          },
+          "op": "bindings"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

@@ -1,0 +1,142 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "path": "Saves/vam_mcp/exports/probe-export",
+            "rest": true,
+            "shapes": {
+              "open": {
+                "Probe Morph": 1
+              }
+            }
+          },
+          "op": "export_person",
+          "reply": {
+            "content": {
+              "baselineJitterM": "0",
+              "boneRestMaxOffsetM": "1",
+              "bones": "1",
+              "clothing": [],
+              "clothingCount": "0",
+              "driven": [],
+              "drivenCount": "0",
+              "driverScan": "complete",
+              "faceHeld": {
+                "AutoExpressions.enabled": {
+                  "held": "false",
+                  "why": "no storable"
+                },
+                "AutoJawMouthMorph.enabled": {
+                  "held": "false",
+                  "why": "no storable"
+                },
+                "EyelidControl.blinkEnabled": {
+                  "held": "false",
+                  "why": "no storable"
+                }
+              },
+              "files": "5",
+              "longestStepMs": "7.3681",
+              "meansWhat": "A complete export of Person in Saves/vam_mcp/exports/probe-export (export.json lists every file). notHeld non-empty: a morph or face param did not hold, or did not go back a frame after the restore; a zero-list or shape value VaM's own driver overrode is here too, the driver named (what was exported is not what was asked). driven: a `rest` zero or a restore that VaM undid on a morph it writes every frame itself (a soft-body, bone-angle, eyelid or formula driver, named) -- expected, not a failure; vamDrivenMorphs counts the morphs VaM drove, vamDrivenBy its drivers by kind (a morph with two counts twice), driverScan how far that scan got. unresolved: a name that did not resolve (ambiguous names are refused, not guessed). baselineJitterM: how far two snapshots of the unchanged body differ -- shape deltas below it are noise. textures.failed / props[].skipped: what was not written, and why.",
+              "nBase": "3",
+              "nUV": "3",
+              "notHeld": [],
+              "notHeldCount": "0",
+              "path": "Saves/vam_mcp/exports/probe-export",
+              "physicsFrozen": "false",
+              "props": [],
+              "propsCount": "0",
+              "scale": "-1",
+              "seconds": "0.5",
+              "shapes": {
+                "failed": [],
+                "written": "1"
+              },
+              "submeshes": "1",
+              "textures": {
+                "encoder": "none",
+                "failed": [],
+                "managedHeapGrowthBytes": "0",
+                "written": "0"
+              },
+              "totalBytes": "1706",
+              "unresolved": [],
+              "unresolvedCount": "0",
+              "uvToBaseMissing": "0",
+              "vamDrivenBy": {
+                "component": "0",
+                "eyelid": "0",
+                "formula": "0"
+              },
+              "vamDrivenMorphs": "0",
+              "weightNodes": "1",
+              "weightSource": "per-axis mean",
+              "zeroed": "0"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.baselineJitterM",
+            "content.boneRestMaxOffsetM",
+            "content.bones",
+            "content.clothing",
+            "content.clothingCount",
+            "content.driven",
+            "content.drivenCount",
+            "content.driverScan",
+            "content.faceHeld",
+            "content.faceHeld.AutoExpressions.enabled",
+            "content.faceHeld.AutoExpressions.enabled.held",
+            "content.faceHeld.AutoExpressions.enabled.why",
+            "content.faceHeld.AutoJawMouthMorph.enabled",
+            "content.faceHeld.AutoJawMouthMorph.enabled.held",
+            "content.faceHeld.AutoJawMouthMorph.enabled.why",
+            "content.faceHeld.EyelidControl.blinkEnabled",
+            "content.faceHeld.EyelidControl.blinkEnabled.held",
+            "content.faceHeld.EyelidControl.blinkEnabled.why",
+            "content.files",
+            "content.longestStepMs",
+            "content.meansWhat",
+            "content.nBase",
+            "content.nUV",
+            "content.notHeld",
+            "content.notHeldCount",
+            "content.path",
+            "content.physicsFrozen",
+            "content.props",
+            "content.propsCount",
+            "content.scale",
+            "content.seconds",
+            "content.shapes",
+            "content.shapes.failed",
+            "content.shapes.written",
+            "content.submeshes",
+            "content.textures",
+            "content.textures.encoder",
+            "content.textures.failed",
+            "content.textures.managedHeapGrowthBytes",
+            "content.textures.written",
+            "content.totalBytes",
+            "content.unresolved",
+            "content.unresolvedCount",
+            "content.uvToBaseMissing",
+            "content.vamDrivenBy",
+            "content.vamDrivenBy.component",
+            "content.vamDrivenBy.eyelid",
+            "content.vamDrivenBy.formula",
+            "content.vamDrivenMorphs",
+            "content.weightNodes",
+            "content.weightSource",
+            "content.zeroed",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "generation": 5,
+  "holder": {
+    "session": "claude:holder",
+    "pid": 0,
+    "kind": "agent",
+    "label": "scene-builder: pose batch",
+    "via": "vamctl",
+    "acquired_utc": "NOW",
+    "heartbeat_utc": "NOW"
+  },
+  "queue": [],
+  "vam": {"pid": 4242, "launched_by": "claude:holder"},
+  "last_generation": {"claude:holder": 5, "claude:1111": 4}
+}

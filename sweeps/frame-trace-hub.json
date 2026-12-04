@@ -1,0 +1,157 @@
+{
+  "why": "G-036 frame trace (hub + smoke): trace only on start, exactly source+target, non-empty and at most 256 chars, the hub names a fresh file, prunes only its own traces only after an accepted start keeping 19, reports absolutePath; the smoke's CSV reader recovers period, off-axis and lag, reads an unreadable figure as None, and its check needs the first pose, the period and a written file, and stops the motion.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_frames_trace.py",
+    "tests/test_live_smoke_trace.py",
+    "tests/test_frames_tool.py"
+  ],
+  "mutations": [
+    {
+      "name": "a trace is accepted on status/stop",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "if arguments.get(\"mode\") != \"start\":\n        raise CoreToolError(f\"{FRAMES_TOOL}: 'trace'",
+      "replace": "if False:\n        raise CoreToolError(f\"{FRAMES_TOOL}: 'trace'",
+      "within": "_frames_trace_args"
+    },
+    {
+      "name": "a caller may add keys (a path)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "set(trace) != {\"source\", \"target\"}",
+      "replace": "not {\"source\", \"target\"} <= set(trace)",
+      "within": "_frames_trace_args"
+    },
+    {
+      "name": "a blank endpoint is accepted",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "if not isinstance(value, str) or not value.strip():\n            raise CoreToolError(f\"{FRAMES_TOOL}: trace.",
+      "replace": "if not isinstance(value, str):\n            raise CoreToolError(f\"{FRAMES_TOOL}: trace.",
+      "within": "_frames_trace_args"
+    },
+    {
+      "name": "256 characters is refused",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "if len(value) > MAX_TRACE_ENDPOINT_CHARS:",
+      "replace": "if len(value) >= MAX_TRACE_ENDPOINT_CHARS:",
+      "within": "_frames_trace_args"
+    },
+    {
+      "name": "every trace gets the same file",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "\"trace\": {**trace, \"path\": _default_trace_path()}",
+      "replace": "\"trace\": {**trace, \"path\": \"Saves/vam_mcp/traces/trace.csv\"}",
+      "within": "_frames_trace_args"
+    },
+    {
+      "name": "the hub never adds the path",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "if name == FRAMES_TOOL and \"trace\" in arguments:",
+      "replace": "if False:",
+      "within": "_prepare_call"
+    },
+    {
+      "name": "nothing is pruned",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "trace[\"prunedTraces\"] = self._prune_traces()",
+      "replace": "trace[\"prunedTraces\"] = 0",
+      "within": "_frames_trace_reply"
+    },
+    {
+      "name": "the prune keeps 20 old files",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "own[: max(0, len(own) - (TRACE_KEEP - 1))]",
+      "replace": "own[: max(0, len(own) - TRACE_KEEP)]",
+      "within": "_prune_traces"
+    },
+    {
+      "name": "the prune deletes other csv files",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "folder.glob(_TRACE_PREFIX + \"*.csv\")",
+      "replace": "folder.glob(\"*.csv\")",
+      "within": "_prune_traces"
+    },
+    {
+      "name": "no absolute path",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "trace[\"absolutePath\"] = str(self.write_scope.validate(rel, hub_owned=True))",
+      "replace": "pass",
+      "within": "_frames_trace_reply"
+    },
+    {
+      "name": "the absolute path refuses the hub's own folder",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "trace[\"absolutePath\"] = str(self.write_scope.validate(rel, hub_owned=True))",
+      "replace": "trace[\"absolutePath\"] = str(self.write_scope.validate(rel, hub_owned=False))",
+      "within": "_frames_trace_reply"
+    },
+    {
+      "name": "a refused start prunes",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if not resp.ok or not isinstance(resp.content, dict):\n            return resp\n        trace = resp.content.get(\"trace\")",
+      "replace": "        if not isinstance(resp.content, dict):\n            return resp\n        trace = resp.content.get(\"trace\")",
+      "within": "_frames_trace_reply"
+    },
+    {
+      "name": "the period divides by the crossings",
+      "file": "scripts/live_smoke.py",
+      "find": "return (ups[-1] - ups[0]) / (len(ups) - 1) if len(ups) >= 2 else None",
+      "replace": "return (ups[-1] - ups[0]) / len(ups) if len(ups) >= 2 else None",
+      "within": "_period"
+    },
+    {
+      "name": "off-axis motion is not measured",
+      "file": "scripts/live_smoke.py",
+      "find": "out[\"offAxisM\"] = max(max(abs(v - sy[0]) for v in sy), max(abs(v - sz[0]) for v in sz))",
+      "replace": "out[\"offAxisM\"] = 0.0",
+      "within": "trace_csv_summary"
+    },
+    {
+      "name": "the lag search keeps the worst match",
+      "file": "scripts/live_smoke.py",
+      "find": "if score > best_score:",
+      "replace": "if score < best_score:",
+      "within": "_lag_rows"
+    },
+    {
+      "name": "an unreadable peak-to-peak reads 0",
+      "file": "scripts/live_smoke.py",
+      "find": "\"sxPeakToPeak\": None,",
+      "replace": "\"sxPeakToPeak\": 0.0,",
+      "within": "trace_csv_summary"
+    },
+    {
+      "name": "the first pose is not checked",
+      "file": "scripts/live_smoke.py",
+      "find": "and _gap(_vec(first), rest) < TRACE_START_AGREES_M\n",
+      "replace": "",
+      "within": "check_frames_trace"
+    },
+    {
+      "name": "the period is not checked",
+      "file": "scripts/live_smoke.py",
+      "find": "and abs(period - 1.0 / TRACE_MOTION[\"hz\"]) < TRACE_PERIOD_TOL_S\n",
+      "replace": "",
+      "within": "check_frames_trace"
+    },
+    {
+      "name": "an unwritten file passes",
+      "file": "scripts/live_smoke.py",
+      "find": "and str(trace.get(\"written\", \"\")).lower() == \"true\"\n",
+      "replace": "",
+      "within": "check_frames_trace"
+    },
+    {
+      "name": "the motion is not stopped",
+      "file": "scripts/live_smoke.py",
+      "find": "        t_stop = clock()\n        await call(\"vam_core_motion\", {\"mode\": \"stop\"})\n",
+      "replace": "        t_stop = clock()\n",
+      "within": "check_frames_trace"
+    }
+  ]
+}

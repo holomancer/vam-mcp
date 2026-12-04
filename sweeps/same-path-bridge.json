@@ -1,0 +1,92 @@
+{
+  "why": "Perf validation of d60e35bb and the review of its fix: a declared item is matched only at its own relative path. (a) worn under ANY version of its package at the same path is present -- concrete addresses too; when nothing is worn another version is a candidate only for a '.latest'/'.minN' ref (never below N) or a concrete one whose package is missing/disabled; (b) the name fallback, the file-list gate and content-status (now the same resolver) never take a different relative path; a wear mounts the version scene load would use; a mount says which version satisfied it; a moved-path refusal names the versions that still hold it.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--nologo",
+    "-v",
+    "q",
+    "--filter",
+    "FullyQualifiedName~SamePathTests|FullyQualifiedName~LatestRefTests|FullyQualifiedName~ContentOpsTests|FullyQualifiedName~WearItemTests"
+  ],
+  "mutations": [
+    {
+      "name": "a worn older version is not preferred",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                    if (ItemObjectActive(di)) return di;\n",
+      "replace": "",
+      "within": "FindDynamicItem"
+    },
+    {
+      "name": "the same path in another version is never used",
+      "file": "bepinex/ContentOps.cs",
+      "find": "            return samePath ?? fuzzy;\n",
+      "replace": "            return fuzzy;\n",
+      "within": "FindDynamicItem"
+    },
+    {
+      "name": "another package group at the same path counts",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                    if (di == null || !InGroup(di, groupDot)) continue;   // no allocation first\n",
+      "replace": "                    if (di == null) continue;\n",
+      "within": "FindDynamicItem"
+    },
+    {
+      "name": "a .minN ref counts versions below N",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                    if (minVersion >= 0 && v < minVersion) continue;\n",
+      "replace": "",
+      "within": "FindDynamicItem"
+    },
+    {
+      "name": "a disabled concrete version never widens",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                bool widen = IsFloatingRef(asWritten) || PackageUnavailable(asWritten.Substring(0, at));\n",
+      "replace": "                bool widen = IsFloatingRef(asWritten);\n",
+      "within": "FindDynamicItem"
+    },
+    {
+      "name": "the name fallback takes another relative path",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                    && (want == null || PathAllows(ItemPathKey(di), want)))\n",
+      "replace": "                    && true)\n",
+      "within": "FindDynamicItem"
+    },
+    {
+      "name": "the file-list gate goes back to the file name",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                    if (string.Equals(path, inner, StringComparison.OrdinalIgnoreCase))\n",
+      "replace": "                    if (string.Equals(path.Substring(path.LastIndexOf('/') + 1), file, StringComparison.OrdinalIgnoreCase))\n",
+      "within": "PackageListsPath"
+    },
+    {
+      "name": "a wear mounts the newest version even when disabled",
+      "file": "bepinex/ContentOps.cs",
+      "find": "            string pkg = MountPackageFor(item);\n\n            // Same single-flight lane",
+      "replace": "            string pkg = item.IndexOf(\":/\") > 0 ? item.Substring(0, item.IndexOf(\":/\")) : \"\";\n\n            // Same single-flight lane",
+      "within": "WearItemOp"
+    },
+    {
+      "name": "a moved-path refusal names no other version",
+      "file": "bepinex/ContentOps.cs",
+      "find": "            if (holders.Count == 0) return \"\";\n",
+      "replace": "            return \"\";\n",
+      "within": "OtherVersionsNote"
+    },
+    {
+      "name": "the mount does not say which version satisfied it",
+      "file": "bepinex/ContentOps.cs",
+      "find": "                            if (!string.IsNullOrEmpty(fp)) content[\"resolvedPackage\"] = fp;\n",
+      "replace": "",
+      "within": "MountCoreCo"
+    },
+    {
+      "name": "content-status calls every catalogued item active",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                    bool on = ItemObjectActive(di);\n",
+      "replace": "                    bool on = true;\n",
+      "within": "ContentStatus"
+    }
+  ]
+}

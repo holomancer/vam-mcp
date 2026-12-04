@@ -1,0 +1,110 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "path": "Saves/probe-shot.jpg"
+          },
+          "op": "screenshot",
+          "reply": {
+            "content": {
+              "blankFrame": "false",
+              "bytes": "256",
+              "format": "jpg",
+              "h": "360",
+              "monitorRigOffsetNormalized": "0",
+              "path": "Saves/probe-shot.jpg",
+              "preview": "true",
+              "quality": "55",
+              "scale": "0.5",
+              "uiHidden": "false",
+              "w": "640"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.blankFrame",
+            "content.bytes",
+            "content.format",
+            "content.h",
+            "content.monitorRigOffsetNormalized",
+            "content.path",
+            "content.preview",
+            "content.quality",
+            "content.scale",
+            "content.uiHidden",
+            "content.w",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {
+            "path": "Saves/probe.png",
+            "target": {
+              "atom": "Person",
+              "bodyPart": "head"
+            }
+          },
+          "op": "offscreen_capture",
+          "reply": {
+            "content": {
+              "aimErrorDeg": "0",
+              "camera": "hiResScreenshotCamera",
+              "centerLuminance": "0.3760941",
+              "format": "png",
+              "fov": "15",
+              "frameLuminance": "0.4082714",
+              "from": [
+                "0",
+                "1.4",
+                "2.5"
+              ],
+              "fromLive": [
+                "0",
+                "1.4",
+                "2.5"
+              ],
+              "h": "768",
+              "hudOffsetMeters": "0",
+              "monitorRigOffsetNormalized": "0",
+              "path": "Saves/probe.png",
+              "target": [
+                "0",
+                "1.6",
+                "0"
+              ],
+              "w": "768"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.aimErrorDeg",
+            "content.camera",
+            "content.centerLuminance",
+            "content.format",
+            "content.fov",
+            "content.frameLuminance",
+            "content.from",
+            "content.fromLive",
+            "content.h",
+            "content.hudOffsetMeters",
+            "content.monitorRigOffsetNormalized",
+            "content.path",
+            "content.target",
+            "content.w",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "zoom"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "kind": "tool",
+  "name": "vam_list_tools",
+  "probes": [
+    {
+      "arguments": {
+        "name": "vam_core_get_param"
+      },
+      "frames": [],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

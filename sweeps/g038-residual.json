@@ -1,0 +1,194 @@
+{
+  "why": "G-038 residual + G-038d (spec 2026-11-28-g038-residual-daemon-owns-its-log-design.md, D-063): the hub daemon re-opens whichever of its fds 1/2 is the hub log as OS-append, flushing first, whatever handle its spawner gave it, and keeps the inherited handle with one WARNING when it cannot; a start-race loser that finds a shared hub on the port (a live claim, or the live PID the attach file records) says so at INFO, a hub advertised before it started is a WARNING, and a foreign holder keeps the ERROR; _explain_exit and `hub status` share the classifier. The positioned-handle legs die on every OS; the pre-291 'ab' leg only on Windows.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "-x",
+    "tests/test_hub_log_append.py",
+    "tests/test_shared_hub.py::TestWhoHoldsThePortIsClassified",
+    "tests/test_shared_hub.py::test_a_real_hub_serve_that_loses_the_race_logs_INFO_and_exits_port_held",
+    "tests/test_shared_hub.py::TestASimultaneousStartIsRetriedNotLost",
+    "tests/test_shared_hub.py::TestAPortHeldBySomethingElseIsNamed"
+  ],
+  "mutations": [
+    {
+      "name": "the daemon trusts its spawner's handle again (no reopen)",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "    failed = _reopen_std_appending(log)  # whichever of stdout/stderr is the log (review minor 3)\n",
+      "replace": "    failed = None\n",
+      "within": "_attach_hub_log"
+    },
+    {
+      "name": "the reopen keeps the descriptor but never installs it",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "                os.dup2(fresh, fd)\n",
+      "replace": "                pass\n",
+      "within": "_reopen_std_appending"
+    },
+    {
+      "name": "a stdout that is not the log is taken over too",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "    targets = [(fd, stream) for fd, stream in streams if _same_file(stream, log)]\n",
+      "replace": "    targets = [(fd, stream) for fd, stream in streams if True]\n",
+      "within": "_reopen_std_appending"
+    },
+    {
+      "name": "only stderr is re-opened",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "    streams = ((1, sys.stdout), (2, sys.stderr))\n",
+      "replace": "    streams = ((2, sys.stderr),)\n",
+      "within": "_reopen_std_appending"
+    },
+    {
+      "name": "what was buffered is not flushed before the swap",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "                stream.flush()  # what is buffered goes out through the old handle, in order\n",
+      "replace": "                pass\n",
+      "within": "_reopen_std_appending"
+    },
+    {
+      "name": "a failed reopen kills the hub",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "    except OSError as exc:\n        # Review minor 2",
+      "replace": "    except ValueError as exc:\n        # Review minor 2",
+      "within": "_reopen_std_appending"
+    },
+    {
+      "name": "a failed reopen is silent",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "        logger.warning(\"%s\", failed)\n",
+      "replace": "        logger.debug(\"%s\", failed)\n",
+      "within": "_attach_hub_log"
+    },
+    {
+      "name": "a failed reopen is reported before the hub-log handler exists",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "    failed = _reopen_std_appending(log)  # whichever of stdout/stderr is the log (review minor 3)\n",
+      "replace": "    failed = _reopen_std_appending(log)  # whichever of stdout/stderr is the log (review minor 3)\n    if failed is not None:\n        logger.warning(\"%s\", failed)\n        failed = None\n",
+      "within": "_attach_hub_log"
+    },
+    {
+      "name": "a live claim is not proof of a hub",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "    if owner.pid in live_claims(env, port):\n        return True\n",
+      "replace": "    if owner.pid in live_claims(env, port):\n        return False\n",
+      "within": "holder_is_shared_hub"
+    },
+    {
+      "name": "an attach file naming a dead PID still counts",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "    return state is not None and state.pid == owner.pid and pid_alive(owner.pid)\n",
+      "replace": "    return state is not None and state.pid == owner.pid\n",
+      "within": "holder_is_shared_hub"
+    },
+    {
+      "name": "any attach file makes any holder a hub",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "    return state is not None and state.pid == owner.pid and pid_alive(owner.pid)\n",
+      "replace": "    return state is not None and pid_alive(owner.pid)\n",
+      "within": "holder_is_shared_hub"
+    },
+    {
+      "name": "the attach file is never consulted",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "    return state is not None and state.pid == owner.pid and pid_alive(owner.pid)\n",
+      "replace": "    return False\n",
+      "within": "holder_is_shared_hub"
+    },
+    {
+      "name": "an unknown owner is waved through to the lookups",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "    if owner is None:\n        return False\n",
+      "replace": "    if owner is None:\n        return bool(live_claims(env, port))\n",
+      "within": "holder_is_shared_hub"
+    },
+    {
+      "name": "the loser never classifies the holder (the live G-038d defect)",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "            if owner is not None and holder_is_shared_hub(source, vam_port, owner):\n",
+      "replace": "            if False:\n",
+      "within": "run_daemon"
+    },
+    {
+      "name": "every hub on the port counts as one that was already up",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "                if hub_was_up_before(source, vam_port, owner, began):\n",
+      "replace": "                if True:\n",
+      "within": "run_daemon"
+    },
+    {
+      "name": "a hub that was already up is called a race winner",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "                if hub_was_up_before(source, vam_port, owner, began):\n",
+      "replace": "                if False:\n",
+      "within": "run_daemon"
+    },
+    {
+      "name": "the up-before check compares the wrong way",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "state.pid == owner.pid and state.started < began - UP_BEFORE_MARGIN_S\n",
+      "replace": "state.pid == owner.pid and state.started > began - UP_BEFORE_MARGIN_S\n",
+      "within": "hub_was_up_before"
+    },
+    {
+      "name": "no margin: a winner that advertised during this daemon's imports is called old",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "state.pid == owner.pid and state.started < began - UP_BEFORE_MARGIN_S\n",
+      "replace": "state.pid == owner.pid and state.started < began\n",
+      "within": "hub_was_up_before"
+    },
+    {
+      "name": "a margin of a few seconds",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "UP_BEFORE_MARGIN_S = SPAWN_WAIT_S\n",
+      "replace": "UP_BEFORE_MARGIN_S = 5.0\n",
+      "within": "UP_BEFORE_MARGIN_S"
+    },
+    {
+      "name": "another hub's old attach file makes the winner old",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "state.pid == owner.pid and state.started < began - UP_BEFORE_MARGIN_S\n",
+      "replace": "True and state.started < began - UP_BEFORE_MARGIN_S\n",
+      "within": "hub_was_up_before"
+    },
+    {
+      "name": "a lost race is logged as an error again",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "        logger.info(\"%s\", exc)\n",
+      "replace": "        logger.error(\"%s\", exc)\n",
+      "within": "serve_daemon_main"
+    },
+    {
+      "name": "a hub that was already up is logged at INFO",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "        logger.warning(\"%s\", exc)  # no race: a hub was up, and a session may not reach it\n",
+      "replace": "        logger.info(\"%s\", exc)  # no race: a hub was up, and a session may not reach it\n",
+      "within": "serve_daemon_main"
+    },
+    {
+      "name": "a session that could not attach to the holding hub is told to stop it",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "        if owner is not None and holder_is_shared_hub(env, vam_port, owner):\n",
+      "replace": "        if False:\n",
+      "within": "_explain_exit"
+    },
+    {
+      "name": "the session's fallback advice loses the PID",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "        f\"failing, `{hub_stop_command()}` (or end PID {owner.pid}) and reconnect.\"\n",
+      "replace": "        f\"failing, `{hub_stop_command()}` and reconnect.\"\n",
+      "within": "held_by_hub_reason"
+    },
+    {
+      "name": "hub status calls a starting hub foreign",
+      "file": "src/vam_mcp/cli.py",
+      "find": "        if owner is not None and shared_hub.holder_is_shared_hub(source, port, owner):\n",
+      "replace": "        if False:\n",
+      "within": "_run_hub"
+    }
+  ]
+}

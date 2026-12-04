@@ -1,0 +1,27 @@
+{
+  "kind": "tool",
+  "name": "vam_core_link_controller",
+  "probes": [
+    {
+      "arguments": {
+        "atom": "Person",
+        "controller": "rHandControl",
+        "mode": "parent",
+        "to": "Button:object"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "controller": "rHandControl",
+            "mode": "parent",
+            "to": "Button:object"
+          },
+          "op": "link_controller"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

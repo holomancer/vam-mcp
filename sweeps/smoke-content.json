@@ -1,0 +1,450 @@
+{
+  "why": "Pre-launch spec 8, content family (reworked after review): the item is one its package FILE holds, every mount is scoped to the smoke Person and never names a path its package lacks, wear_item's own claim must agree with the Person's toggle and worn_items, morphs agree with get_param, and a look round-trips through the .vap; everything is put back.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_live_smoke_content.py",
+    "tests/test_smoke_coverage.py"
+  ],
+  "mutations": [
+    {
+      "name": "the zip is not consulted",
+      "file": "scripts/live_smoke.py",
+      "find": "            return inner in z.namelist()\n",
+      "replace": "            return True\n",
+      "within": "_var_holds"
+    },
+    {
+      "name": "a missing .var still holds the item",
+      "file": "scripts/live_smoke.py",
+      "find": "    if path is None:\n        return False\n",
+      "replace": "    if path is None:\n        return True\n",
+      "within": "_var_holds"
+    },
+    {
+      "name": "package names are globbed",
+      "file": "scripts/live_smoke.py",
+      "find": "        pattern = glob.escape(f\"{package}.var\")\n",
+      "replace": "        pattern = f\"{package}.var\"\n",
+      "within": "_var_file"
+    },
+    {
+      "name": "describe reads only its first page",
+      "file": "scripts/live_smoke.py",
+      "find": "        offset += len(items)\n        total = _num(reply, \"totalItems\")\n",
+      "replace": "        return True, False\n        total = _num(reply, \"totalItems\")\n",
+      "within": "_described"
+    },
+    {
+      "name": "an endless describe counts as read",
+      "file": "scripts/live_smoke.py",
+      "find": "    return False, False  # a listing that never ends is not a listing\n",
+      "replace": "    return True, True\n",
+      "within": "_described"
+    },
+    {
+      "name": "pose controls are picked",
+      "file": "scripts/live_smoke.py",
+      "find": "_flag(m.get(\"settable\")) or _flag(m.get(\"poseControl\")):",
+      "replace": "_flag(m.get(\"settable\")):",
+      "within": "_pick_morph"
+    },
+    {
+      "name": "unsettable morphs are picked",
+      "file": "scripts/live_smoke.py",
+      "find": "not _flag(m.get(\"settable\")) or _flag(m.get(\"poseControl\")):",
+      "replace": "_flag(m.get(\"poseControl\")):",
+      "within": "_pick_morph"
+    },
+    {
+      "name": "a morph with no room is picked",
+      "file": "scripts/live_smoke.py",
+      "find": "        if _morph_target(value, lo, hi) is not None:\n",
+      "replace": "        if True:\n",
+      "within": "_pick_morph"
+    },
+    {
+      "name": "the morph only goes up",
+      "file": "scripts/live_smoke.py",
+      "find": "    if value - MORPH_STEP >= lo:\n        return value - MORPH_STEP\n",
+      "replace": "",
+      "within": "_morph_target"
+    },
+    {
+      "name": "the morph goes up past the top",
+      "file": "scripts/live_smoke.py",
+      "find": "    if value + MORPH_STEP <= hi:\n",
+      "replace": "    if True:\n",
+      "within": "_morph_target"
+    },
+    {
+      "name": "find_morphs is read by name, not uid",
+      "file": "scripts/live_smoke.py",
+      "find": "    row = next((m for m in rows or [] if isinstance(m, dict) and m.get(\"uid\") == uid), None)\n",
+      "replace": "    row = next((m for m in rows or [] if isinstance(m, dict)), None)\n",
+      "within": "_morph_value"
+    },
+    {
+      "name": "an unreadable toggle reads as off",
+      "file": "scripts/live_smoke.py",
+      "find": "    if err or not (value is True or value is False or str(value).lower() in (\"true\", \"false\")):\n",
+      "replace": "    if err:\n",
+      "within": "_toggle"
+    },
+    {
+      "name": "a reply without the list counts as existing",
+      "file": "scripts/live_smoke.py",
+      "find": "    if not isinstance(storables, list):\n        return False\n",
+      "replace": "    if not isinstance(storables, list):\n        return True\n",
+      "within": "_storables_exist"
+    },
+    {
+      "name": "a missing storable counts as existing",
+      "file": "scripts/live_smoke.py",
+      "find": "        if err:\n            return False\n",
+      "replace": "        if err:\n            continue\n",
+      "within": "_storables_exist"
+    },
+    {
+      "name": "a male character gets a female item",
+      "file": "scripts/live_smoke.py",
+      "find": "    return \"male\" if not err and str(character).lower().startswith(\"male\") else \"female\"\n",
+      "replace": "    return \"female\"\n",
+      "within": "_person_gender"
+    },
+    {
+      "name": "an item its package does not hold is chosen",
+      "file": "scripts/live_smoke.py",
+      "find": "            and _var_holds(ctx, str(i.get(\"ref\", \"\")))\n",
+      "replace": "",
+      "within": "check_find_content"
+    },
+    {
+      "name": "a mount-needing item is chosen",
+      "file": "scripts/live_smoke.py",
+      "find": "            and i.get(\"needsMount\") is False\n",
+      "replace": "",
+      "within": "check_find_content"
+    },
+    {
+      "name": "find accepts matches for nonsense",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = _num(miss, \"total\") == 0 and described == (True, True)\n",
+      "replace": "    passed = described == (True, True)\n",
+      "within": "check_find_content"
+    },
+    {
+      "name": "find ignores describe",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = _num(miss, \"total\") == 0 and described == (True, True)\n",
+      "replace": "    passed = _num(miss, \"total\") == 0\n",
+      "within": "check_find_content"
+    },
+    {
+      "name": "the item is kept when the check failed",
+      "file": "scripts/live_smoke.py",
+      "find": "    if passed:\n        ctx[\"content_item\"] = ref\n",
+      "replace": "    if True:\n        ctx[\"content_item\"] = ref\n",
+      "within": "check_find_content"
+    },
+    {
+      "name": "the mount is not scoped to the smoke Person",
+      "file": "scripts/live_smoke.py",
+      "find": "        {\"package\": package, \"verifyItem\": ref, \"kind\": \"clothing\", \"atom\": person},\n",
+      "replace": "        {\"package\": package, \"verifyItem\": ref, \"kind\": \"clothing\"},\n",
+      "within": "check_mount_package"
+    },
+    {
+      "name": "mount ignores its error",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and _flag(reply.get(\"mounted\"))\n        and reply.get(\"resolvedUid\") == ref\n        and _flag(reply.get(\"complete\"))\n        and toggle is not None\n        # Only an error reply carries a \"[category\" prefix, so this is also \"it was refused\".\n        and \"[item_missing\" in str(missing)\n",
+      "replace": "    passed = (\n        _flag(reply.get(\"mounted\"))\n        and reply.get(\"resolvedUid\") == ref\n        and _flag(reply.get(\"complete\"))\n        and toggle is not None\n        # Only an error reply carries a \"[category\" prefix, so this is also \"it was refused\".\n        and \"[item_missing\" in str(missing)\n",
+      "within": "check_mount_package"
+    },
+    {
+      "name": "mount ignores mounted",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and _flag(reply.get(\"mounted\"))\n        and reply.get(\"resolvedUid\") == ref\n        and _flag(reply.get(\"complete\"))\n        and toggle is not None\n        # Only an error reply carries a \"[category\" prefix, so this is also \"it was refused\".\n        and \"[item_missing\" in str(missing)\n",
+      "replace": "    passed = (\n        not err\n        and reply.get(\"resolvedUid\") == ref\n        and _flag(reply.get(\"complete\"))\n        and toggle is not None\n        # Only an error reply carries a \"[category\" prefix, so this is also \"it was refused\".\n        and \"[item_missing\" in str(missing)\n",
+      "within": "check_mount_package"
+    },
+    {
+      "name": "mount ignores which uid resolved",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and _flag(reply.get(\"mounted\"))\n        and reply.get(\"resolvedUid\") == ref\n        and _flag(reply.get(\"complete\"))\n        and toggle is not None\n        # Only an error reply carries a \"[category\" prefix, so this is also \"it was refused\".\n        and \"[item_missing\" in str(missing)\n",
+      "replace": "    passed = (\n        not err\n        and _flag(reply.get(\"mounted\"))\n        and _flag(reply.get(\"complete\"))\n        and toggle is not None\n        # Only an error reply carries a \"[category\" prefix, so this is also \"it was refused\".\n        and \"[item_missing\" in str(missing)\n",
+      "within": "check_mount_package"
+    },
+    {
+      "name": "mount ignores complete",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and _flag(reply.get(\"mounted\"))\n        and reply.get(\"resolvedUid\") == ref\n        and _flag(reply.get(\"complete\"))\n        and toggle is not None\n        # Only an error reply carries a \"[category\" prefix, so this is also \"it was refused\".\n        and \"[item_missing\" in str(missing)\n",
+      "replace": "    passed = (\n        not err\n        and _flag(reply.get(\"mounted\"))\n        and reply.get(\"resolvedUid\") == ref\n        and toggle is not None\n        # Only an error reply carries a \"[category\" prefix, so this is also \"it was refused\".\n        and \"[item_missing\" in str(missing)\n",
+      "within": "check_mount_package"
+    },
+    {
+      "name": "mount ignores the toggle",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and _flag(reply.get(\"mounted\"))\n        and reply.get(\"resolvedUid\") == ref\n        and _flag(reply.get(\"complete\"))\n        and toggle is not None\n        # Only an error reply carries a \"[category\" prefix, so this is also \"it was refused\".\n        and \"[item_missing\" in str(missing)\n",
+      "replace": "    passed = (\n        not err\n        and _flag(reply.get(\"mounted\"))\n        and reply.get(\"resolvedUid\") == ref\n        and _flag(reply.get(\"complete\"))\n        # Only an error reply carries a \"[category\" prefix, so this is also \"it was refused\".\n        and \"[item_missing\" in str(missing)\n",
+      "within": "check_mount_package"
+    },
+    {
+      "name": "mount accepts the missing package",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and _flag(reply.get(\"mounted\"))\n        and reply.get(\"resolvedUid\") == ref\n        and _flag(reply.get(\"complete\"))\n        and toggle is not None\n        # Only an error reply carries a \"[category\" prefix, so this is also \"it was refused\".\n        and \"[item_missing\" in str(missing)\n",
+      "replace": "    passed = (\n        not err\n        and _flag(reply.get(\"mounted\"))\n        and reply.get(\"resolvedUid\") == ref\n        and _flag(reply.get(\"complete\"))\n        and toggle is not None\n        # Only an error reply carries a \"[category\" prefix, so this is also \"it was refused\".\n",
+      "within": "check_mount_package"
+    },
+    {
+      "name": "wear starts with the item already on",
+      "file": "scripts/live_smoke.py",
+      "find": "    if before is None or ref in before:\n",
+      "replace": "    if before is None:\n",
+      "within": "check_wear_item"
+    },
+    {
+      "name": "the item is not taken off after a raise",
+      "file": "scripts/live_smoke.py",
+      "find": "        if worn_now is None or ref in worn_now:\n",
+      "replace": "        if False:\n",
+      "within": "check_wear_item"
+    },
+    {
+      "name": "wear ignores errors",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _flag(reply.get(\"worn\"))  # the tool's own claim must agree with the observers\n        and subs\n        and on is True\n        and listed_on is not None\n        and ref in listed_on\n        and off is False\n        and worn_now is not None\n        and ref not in worn_now\n",
+      "replace": "    passed = (\n        _flag(reply.get(\"worn\"))  # the tool's own claim must agree with the observers\n        and subs\n        and on is True\n        and listed_on is not None\n        and ref in listed_on\n        and off is False\n        and worn_now is not None\n        and ref not in worn_now\n",
+      "within": "check_wear_item"
+    },
+    {
+      "name": "wear ignores its own worn claim",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _flag(reply.get(\"worn\"))  # the tool's own claim must agree with the observers\n        and subs\n        and on is True\n        and listed_on is not None\n        and ref in listed_on\n        and off is False\n        and worn_now is not None\n        and ref not in worn_now\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and subs\n        and on is True\n        and listed_on is not None\n        and ref in listed_on\n        and off is False\n        and worn_now is not None\n        and ref not in worn_now\n",
+      "within": "check_wear_item"
+    },
+    {
+      "name": "wear ignores the sub storables",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _flag(reply.get(\"worn\"))  # the tool's own claim must agree with the observers\n        and subs\n        and on is True\n        and listed_on is not None\n        and ref in listed_on\n        and off is False\n        and worn_now is not None\n        and ref not in worn_now\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and _flag(reply.get(\"worn\"))  # the tool's own claim must agree with the observers\n        and on is True\n        and listed_on is not None\n        and ref in listed_on\n        and off is False\n        and worn_now is not None\n        and ref not in worn_now\n",
+      "within": "check_wear_item"
+    },
+    {
+      "name": "wear ignores the toggle on",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _flag(reply.get(\"worn\"))  # the tool's own claim must agree with the observers\n        and subs\n        and on is True\n        and listed_on is not None\n        and ref in listed_on\n        and off is False\n        and worn_now is not None\n        and ref not in worn_now\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and _flag(reply.get(\"worn\"))  # the tool's own claim must agree with the observers\n        and subs\n        and listed_on is not None\n        and ref in listed_on\n        and off is False\n        and worn_now is not None\n        and ref not in worn_now\n",
+      "within": "check_wear_item"
+    },
+    {
+      "name": "wear ignores worn_items on",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _flag(reply.get(\"worn\"))  # the tool's own claim must agree with the observers\n        and subs\n        and on is True\n        and listed_on is not None\n        and ref in listed_on\n        and off is False\n        and worn_now is not None\n        and ref not in worn_now\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and _flag(reply.get(\"worn\"))  # the tool's own claim must agree with the observers\n        and subs\n        and on is True\n        and listed_on is not None\n        and off is False\n        and worn_now is not None\n        and ref not in worn_now\n",
+      "within": "check_wear_item"
+    },
+    {
+      "name": "wear ignores the toggle off",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _flag(reply.get(\"worn\"))  # the tool's own claim must agree with the observers\n        and subs\n        and on is True\n        and listed_on is not None\n        and ref in listed_on\n        and off is False\n        and worn_now is not None\n        and ref not in worn_now\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and _flag(reply.get(\"worn\"))  # the tool's own claim must agree with the observers\n        and subs\n        and on is True\n        and listed_on is not None\n        and ref in listed_on\n        and worn_now is not None\n        and ref not in worn_now\n",
+      "within": "check_wear_item"
+    },
+    {
+      "name": "wear ignores worn_items off",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _flag(reply.get(\"worn\"))  # the tool's own claim must agree with the observers\n        and subs\n        and on is True\n        and listed_on is not None\n        and ref in listed_on\n        and off is False\n        and worn_now is not None\n        and ref not in worn_now\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and _flag(reply.get(\"worn\"))  # the tool's own claim must agree with the observers\n        and subs\n        and on is True\n        and listed_on is not None\n        and ref in listed_on\n        and off is False\n        and worn_now is not None\n",
+      "within": "check_wear_item"
+    },
+    {
+      "name": "find_morphs ignores the first agreement",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        _same(listed, start)\n        and not set_err\n        and _same(after[\"param\"], target)\n        and _same(after[\"found\"], target)\n        and not back_err\n        and _same(back, start)\n",
+      "replace": "    passed = (\n        not set_err\n        and _same(after[\"param\"], target)\n        and _same(after[\"found\"], target)\n        and not back_err\n        and _same(back, start)\n",
+      "within": "check_find_morphs"
+    },
+    {
+      "name": "find_morphs ignores the set error",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        _same(listed, start)\n        and not set_err\n        and _same(after[\"param\"], target)\n        and _same(after[\"found\"], target)\n        and not back_err\n        and _same(back, start)\n",
+      "replace": "    passed = (\n        _same(listed, start)\n        and _same(after[\"param\"], target)\n        and _same(after[\"found\"], target)\n        and not back_err\n        and _same(back, start)\n",
+      "within": "check_find_morphs"
+    },
+    {
+      "name": "find_morphs ignores get_param after",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        _same(listed, start)\n        and not set_err\n        and _same(after[\"param\"], target)\n        and _same(after[\"found\"], target)\n        and not back_err\n        and _same(back, start)\n",
+      "replace": "    passed = (\n        _same(listed, start)\n        and not set_err\n        and _same(after[\"found\"], target)\n        and not back_err\n        and _same(back, start)\n",
+      "within": "check_find_morphs"
+    },
+    {
+      "name": "find_morphs ignores its own reading after",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        _same(listed, start)\n        and not set_err\n        and _same(after[\"param\"], target)\n        and _same(after[\"found\"], target)\n        and not back_err\n        and _same(back, start)\n",
+      "replace": "    passed = (\n        _same(listed, start)\n        and not set_err\n        and _same(after[\"param\"], target)\n        and not back_err\n        and _same(back, start)\n",
+      "within": "check_find_morphs"
+    },
+    {
+      "name": "find_morphs ignores the put-back error",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        _same(listed, start)\n        and not set_err\n        and _same(after[\"param\"], target)\n        and _same(after[\"found\"], target)\n        and not back_err\n        and _same(back, start)\n",
+      "replace": "    passed = (\n        _same(listed, start)\n        and not set_err\n        and _same(after[\"param\"], target)\n        and _same(after[\"found\"], target)\n        and _same(back, start)\n",
+      "within": "check_find_morphs"
+    },
+    {
+      "name": "find_morphs ignores the put-back",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        _same(listed, start)\n        and not set_err\n        and _same(after[\"param\"], target)\n        and _same(after[\"found\"], target)\n        and not back_err\n        and _same(back, start)\n",
+      "replace": "    passed = (\n        _same(listed, start)\n        and not set_err\n        and _same(after[\"param\"], target)\n        and _same(after[\"found\"], target)\n        and not back_err\n",
+      "within": "check_find_morphs"
+    },
+    {
+      "name": "the morph is not put back",
+      "file": "scripts/live_smoke.py",
+      "find": "            {\"atom\": person, \"storable\": \"geometry\", \"param\": param, \"value\": start},\n",
+      "replace": "            {\"atom\": person, \"storable\": \"geometry\", \"param\": param, \"value\": target},\n",
+      "within": "check_find_morphs"
+    },
+    {
+      "name": "an existing preset is used",
+      "file": "scripts/live_smoke.py",
+      "find": "    if _file(ctx, rel).exists():\n        return _check(\n            \"save_look + wear remove_all + apply_preset\",",
+      "replace": "    if False:\n        return _check(\n            \"save_look + wear remove_all + apply_preset\",",
+      "within": "check_look_round_trip"
+    },
+    {
+      "name": "stripping when the toggles do not read on",
+      "file": "scripts/live_smoke.py",
+      "find": "        if ref in clothing and all(v is True for v in before.values()):\n",
+      "replace": "        if True:\n",
+      "within": "check_look_round_trip"
+    },
+    {
+      "name": "strip without a good save",
+      "file": "scripts/live_smoke.py",
+      "find": "            if not errors[\"save\"] and save.get(\"preset\") == rel and set(clothing) <= saved_ids:\n",
+      "replace": "            if True:\n",
+      "within": "check_look_round_trip"
+    },
+    {
+      "name": "strip despite the reply naming another preset",
+      "file": "scripts/live_smoke.py",
+      "find": "            if not errors[\"save\"] and save.get(\"preset\") == rel and set(clothing) <= saved_ids:\n",
+      "replace": "            if not errors[\"save\"] and set(clothing) <= saved_ids:\n",
+      "within": "check_look_round_trip"
+    },
+    {
+      "name": "locked items are judged too",
+      "file": "scripts/live_smoke.py",
+      "find": "                judged = [u for u in clothing if u not in kept]\n",
+      "replace": "                judged = list(clothing)\n",
+      "within": "check_look_round_trip"
+    },
+    {
+      "name": "the item stays on after the look",
+      "file": "scripts/live_smoke.py",
+      "find": "    finally:\n        await call(\"vam_core_wear\", {\"mode\": \"item\", \"atom\": person, \"item\": ref, \"worn\": False})\n",
+      "replace": "    finally:\n        pass\n",
+      "within": "check_look_round_trip"
+    },
+    {
+      "name": "the preset is kept",
+      "file": "scripts/live_smoke.py",
+      "find": "            if path.exists():\n                path.unlink()\n",
+      "replace": "            if path.exists():\n                pass\n",
+      "within": "check_look_round_trip"
+    },
+    {
+      "name": "the thumbnail is kept",
+      "file": "scripts/live_smoke.py",
+      "find": "        for suffix in (\".vap\", \".jpg\"):\n",
+      "replace": "        for suffix in (\".vap\",):\n",
+      "within": "check_look_round_trip"
+    },
+    {
+      "name": "no waiting for the preset",
+      "file": "scripts/live_smoke.py",
+      "find": "                    await sleep(1.0)\n",
+      "replace": "                    break\n",
+      "within": "check_look_round_trip"
+    },
+    {
+      "name": "save accepts any refusal",
+      "file": "scripts/live_smoke.py",
+      "find": "    refused = again_err and \"[precondition_failed\" in str(got.get(\"saveAgain\"))\n",
+      "replace": "    refused = again_err\n",
+      "within": "check_look_round_trip"
+    },
+    {
+      "name": "the strip takes hair too",
+      "file": "scripts/live_smoke.py",
+      "find": "                        \"kind\": \"clothing\",\n",
+      "replace": "",
+      "within": "check_look_round_trip"
+    },
+    {
+      "name": "the strip leaves non-real clothing on",
+      "file": "scripts/live_smoke.py",
+      "find": "                        \"includeNonReal\": True,\n",
+      "replace": "                        \"includeNonReal\": False,\n",
+      "within": "check_look_round_trip"
+    },
+    {
+      "name": "stillWorn rows are read as strings",
+      "file": "scripts/live_smoke.py",
+      "find": "                    str(row.get(\"uid\")) if isinstance(row, dict) else str(row)\n",
+      "replace": "                    str(row)\n",
+      "within": "check_look_round_trip"
+    },
+    {
+      "name": "a thumbnail is written",
+      "file": "scripts/live_smoke.py",
+      "find": "                \"vam_core_save\", {\"mode\": \"look\", \"atom\": person, \"name\": name, \"thumbnail\": False}\n            )\n            again_err",
+      "replace": "                \"vam_core_save\", {\"mode\": \"look\", \"atom\": person, \"name\": name}\n            )\n            again_err",
+      "within": "check_look_round_trip"
+    },
+    {
+      "name": "look ignores errors",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and refused\n        and ref in stripped\n        and all(v is False for v in stripped.values())\n        and all(v is True for v in restored.values())\n",
+      "replace": "    passed = (\n        refused\n        and ref in stripped\n        and all(v is False for v in stripped.values())\n        and all(v is True for v in restored.values())\n",
+      "within": "check_look_round_trip"
+    },
+    {
+      "name": "look accepts a second save",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and refused\n        and ref in stripped\n        and all(v is False for v in stripped.values())\n        and all(v is True for v in restored.values())\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and ref in stripped\n        and all(v is False for v in stripped.values())\n        and all(v is True for v in restored.values())\n",
+      "within": "check_look_round_trip"
+    },
+    {
+      "name": "look accepts a strip that never ran",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and refused\n        and ref in stripped\n        and all(v is False for v in stripped.values())\n        and all(v is True for v in restored.values())\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and refused\n        and all(v is False for v in stripped.values())\n        and all(v is True for v in restored.values())\n",
+      "within": "check_look_round_trip"
+    },
+    {
+      "name": "look ignores the strip",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and refused\n        and ref in stripped\n        and all(v is False for v in stripped.values())\n        and all(v is True for v in restored.values())\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and refused\n        and ref in stripped\n        and all(v is True for v in restored.values())\n",
+      "within": "check_look_round_trip"
+    },
+    {
+      "name": "look ignores the restore",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and refused\n        and ref in stripped\n        and all(v is False for v in stripped.values())\n        and all(v is True for v in restored.values())\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and refused\n        and ref in stripped\n        and all(v is False for v in stripped.values())\n",
+      "within": "check_look_round_trip"
+    }
+  ]
+}

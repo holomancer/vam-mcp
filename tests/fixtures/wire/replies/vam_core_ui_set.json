@@ -1,0 +1,45 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "blockAudioOutput": true,
+            "label": "Probe Slider",
+            "mode": "set",
+            "ref": "ui_13",
+            "value": 0.25
+          },
+          "op": "ui",
+          "reply": {
+            "content": {
+              "label": "Probe Slider",
+              "modal": {
+                "activeUI": "None",
+                "fileBrowserOpen": "false",
+                "gameMode": "edit"
+              },
+              "ref": "ui_13",
+              "route": "widget",
+              "value": "0.25"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.label",
+            "content.modal",
+            "content.modal.activeUI",
+            "content.modal.fileBrowserOpen",
+            "content.modal.gameMode",
+            "content.ref",
+            "content.route",
+            "content.value",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

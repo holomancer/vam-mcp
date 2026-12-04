@@ -1,0 +1,113 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "mode": "add",
+            "points": [
+              {
+                "world": [
+                  0.0,
+                  1.0,
+                  0.0
+                ]
+              }
+            ]
+          },
+          "op": "markers",
+          "reply": {
+            "content": {
+              "drawsOnTop": "true",
+              "markers": [
+                {
+                  "id": "m1",
+                  "position": [
+                    "0",
+                    "1",
+                    "0"
+                  ]
+                }
+              ],
+              "ttl": "120"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.drawsOnTop",
+            "content.markers",
+            "content.markers[].id",
+            "content.markers[].position",
+            "content.ttl",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {
+            "mode": "clear"
+          },
+          "op": "markers",
+          "reply": {
+            "content": {
+              "cleared": "0",
+              "gone": [],
+              "remaining": [],
+              "unknown": []
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.cleared",
+            "content.gone",
+            "content.remaining",
+            "content.unknown",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "clear"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {
+            "ids": [
+              "m1",
+              "m999"
+            ],
+            "mode": "clear"
+          },
+          "op": "markers",
+          "reply": {
+            "content": {
+              "cleared": "0",
+              "gone": [],
+              "remaining": [],
+              "unknown": [
+                "m1",
+                "m999"
+              ]
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.cleared",
+            "content.gone",
+            "content.remaining",
+            "content.unknown",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "clear-ids"
+    }
+  ]
+}

@@ -1,0 +1,131 @@
+{
+  "why": "P3-3 .mcpb review: a blank or placeholder VaM-folder setting must count as unset (C1), a valid one must win over detection (I1), and the bundle must install the locked versions on the CI Python, reproducibly, from committed files.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_vam_root_setting.py",
+    "tests/test_build_mcpb.py",
+    "tests/test_zero_copy_paste.py",
+    "tests/test_shared_hub.py::TestSettings",
+    "tests/test_shared_hub.py::test_the_daemon_does_not_run_from_the_spawning_clients_folder"
+  ],
+  "mutations": [
+    {
+      "name": "a relative setting (or a host placeholder) is taken as a folder",
+      "file": "src/vam_mcp/configure.py",
+      "find": "    return path if path is not None and path.is_absolute() else None",
+      "replace": "    return path",
+      "within": "explicit_vam_root"
+    },
+    {
+      "name": "a valid setting no longer wins over a second install",
+      "file": "src/vam_mcp/configure.py",
+      "find": "        if probe(named):\n            return Detection(named,",
+      "replace": "        if False:\n            return Detection(named,",
+      "within": "resolve_vam_root"
+    },
+    {
+      "name": "an invalid setting falls back to detection",
+      "file": "src/vam_mcp/configure.py",
+      "find": "        return Detection(\n            None,\n            (named,),",
+      "replace": "        return detect_vam_root(default_candidates(env), exists=probe)\n        return Detection(\n            None,\n            (named,),",
+      "within": "resolve_vam_root"
+    },
+    {
+      "name": "the hub provisions into a folder that is not VaM",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "    if not looks_like_vam_root(root):",
+      "replace": "    if False:",
+      "within": "vam_root_from_env"
+    },
+    {
+      "name": "the write scope goes back to plain detection",
+      "file": "src/vam_mcp/app.py",
+      "find": "    root = resolve_vam_root(env).root\n    return WriteScope",
+      "replace": "    from vam_mcp.configure import default_candidates, detect_vam_root, looks_like_vam_root\n\n    root = detect_vam_root(default_candidates(env), exists=looks_like_vam_root).root\n    return WriteScope",
+      "within": "_detect_write_scope"
+    },
+    {
+      "name": "a blank setting changes the fingerprint",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "        and v.strip()\n",
+      "replace": "",
+      "within": "config_fingerprint"
+    },
+    {
+      "name": "a placeholder setting changes the fingerprint",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "        and not v.strip().startswith(\"${\")\n",
+      "replace": "",
+      "within": "config_fingerprint"
+    },
+    {
+      "name": "the daemon inherits the spawner's folder",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "        \"cwd\": str(log.parent),\n",
+      "replace": "",
+      "within": "spawn_detached"
+    },
+    {
+      "name": "the bundle re-resolves dependencies at first start",
+      "file": "scripts/build_mcpb.py",
+      "find": "\"args\": [\"run\", \"--frozen\", \"--directory\"",
+      "replace": "\"args\": [\"run\", \"--directory\"",
+      "within": "manifest"
+    },
+    {
+      "name": "the setting has no default (the literal placeholder reaches the hub)",
+      "file": "scripts/build_mcpb.py",
+      "find": "                \"default\": \"\",\n",
+      "replace": "",
+      "within": "manifest"
+    },
+    {
+      "name": "the bundle runs on a Python CI does not test",
+      "file": "scripts/build_mcpb.py",
+      "find": "PYTHON_PIN = \"3.12\"",
+      "replace": "PYTHON_PIN = \"3.14\"",
+      "within": "PYTHON_PIN"
+    },
+    {
+      "name": "the lock's pins are not shipped as constraints",
+      "file": "scripts/build_mcpb.py",
+      "find": "        shipped_pyproject(pyproject, pins), encoding=\"utf-8\", newline=\"\\n\"",
+      "replace": "        pyproject, encoding=\"utf-8\", newline=\"\\n\"",
+      "within": "stage"
+    },
+    {
+      "name": "zip entries carry the real file times",
+      "file": "scripts/build_mcpb.py",
+      "find": "                info = zipfile.ZipInfo(path.relative_to(staged).as_posix(), _ZIP_EPOCH)",
+      "replace": "                info = zipfile.ZipInfo.from_file(path, path.relative_to(staged).as_posix())",
+      "within": "build"
+    },
+    {
+      "name": "untracked files ship instead of committed ones",
+      "file": "scripts/build_mcpb.py",
+      "find": "    names = _git(root, \"ls-files\", \"-z\", \"--\", PACKAGE).split(\"\\0\")",
+      "replace": "    names = _git(root, \"ls-files\", \"-z\", \"--others\", \"--\", PACKAGE).split(\"\\0\")",
+      "within": "package_files"
+    },
+    {
+      "name": "a dirty tree builds anyway",
+      "file": "scripts/build_mcpb.py",
+      "find": "    if dirty and not args.allow_dirty:",
+      "replace": "    if False:",
+      "within": "main"
+    },
+    {
+      "name": "markers or hashes leak into the pins",
+      "file": "scripts/build_mcpb.py",
+      "find": "_PIN = re.compile(r\"^([A-Za-z0-9][A-Za-z0-9._-]*==[^\\s;\\\\]+)\")",
+      "replace": "_PIN = re.compile(r\"^([A-Za-z0-9][A-Za-z0-9._-]*==.+)\")",
+      "within": "_PIN"
+    }
+  ]
+}

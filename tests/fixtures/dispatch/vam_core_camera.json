@@ -1,0 +1,2292 @@
+{
+ "cases": {
+  "bad:angles": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_camera",
+      {
+       "angles": "not-a-array",
+       "distance": 2.0,
+       "keyPoints": [
+        {
+         "x": 0.0,
+         "y": 1.6,
+         "z": 0.0
+        },
+        {
+         "x": 0.0,
+         "y": 1.0,
+         "z": 0.0
+        }
+       ],
+       "lookAt": {
+        "x": 0.0,
+        "y": 1.3,
+        "z": 0.0
+       },
+       "mode": "orbit",
+       "pitch": 10.0,
+       "subjects": [
+        "Person"
+       ],
+       "yaw": 30.0
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_camera",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_camera: angles: 'not-a-array' is not of type 'array'",
+     "tool": "vam_core_camera",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_camera: angles: 'not-a-array' is not of type 'array'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:aperture": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_camera",
+      {
+       "aperture": "not-a-number",
+       "distance": 2.0,
+       "keyPoints": [
+        {
+         "x": 0.0,
+         "y": 1.6,
+         "z": 0.0
+        },
+        {
+         "x": 0.0,
+         "y": 1.0,
+         "z": 0.0
+        }
+       ],
+       "lookAt": {
+        "x": 0.0,
+        "y": 1.3,
+        "z": 0.0
+       },
+       "mode": "orbit",
+       "pitch": 10.0,
+       "subjects": [
+        "Person"
+       ],
+       "yaw": 30.0
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_camera",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_camera: aperture: 'not-a-number' is not of type 'number'",
+     "tool": "vam_core_camera",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_camera: aperture: 'not-a-number' is not of type 'number'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:autoSearch": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_camera",
+      {
+       "autoSearch": "not-a-boolean",
+       "distance": 2.0,
+       "keyPoints": [
+        {
+         "x": 0.0,
+         "y": 1.6,
+         "z": 0.0
+        },
+        {
+         "x": 0.0,
+         "y": 1.0,
+         "z": 0.0
+        }
+       ],
+       "lookAt": {
+        "x": 0.0,
+        "y": 1.3,
+        "z": 0.0
+       },
+       "mode": "orbit",
+       "pitch": 10.0,
+       "subjects": [
+        "Person"
+       ],
+       "yaw": 30.0
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_camera",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_camera: autoSearch: 'not-a-boolean' is not of type 'boolean'",
+     "tool": "vam_core_camera",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_camera: autoSearch: 'not-a-boolean' is not of type 'boolean'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:bodyPart": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_camera",
+      {
+       "bodyPart": 12345,
+       "distance": 2.0,
+       "keyPoints": [
+        {
+         "x": 0.0,
+         "y": 1.6,
+         "z": 0.0
+        },
+        {
+         "x": 0.0,
+         "y": 1.0,
+         "z": 0.0
+        }
+       ],
+       "lookAt": {
+        "x": 0.0,
+        "y": 1.3,
+        "z": 0.0
+       },
+       "mode": "orbit",
+       "pitch": 10.0,
+       "subjects": [
+        "Person"
+       ],
+       "yaw": 30.0
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_camera",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_camera: bodyPart: 12345 is not of type 'string'",
+     "tool": "vam_core_camera",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_camera: bodyPart: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:lookAt": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_camera",
+      {
+       "distance": 2.0,
+       "keyPoints": [
+        {
+         "x": 0.0,
+         "y": 1.6,
+         "z": 0.0
+        },
+        {
+         "x": 0.0,
+         "y": 1.0,
+         "z": 0.0
+        }
+       ],
+       "lookAt": "not-a-object",
+       "mode": "orbit",
+       "pitch": 10.0,
+       "subjects": [
+        "Person"
+       ],
+       "yaw": 30.0
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_camera",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_camera: lookAt: 'not-a-object' is not of type 'object'",
+     "tool": "vam_core_camera",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_camera: lookAt: 'not-a-object' is not of type 'object'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_camera",
+      {
+       "distance": 2.0,
+       "keyPoints": [
+        {
+         "x": 0.0,
+         "y": 1.6,
+         "z": 0.0
+        },
+        {
+         "x": 0.0,
+         "y": 1.0,
+         "z": 0.0
+        }
+       ],
+       "lookAt": {
+        "x": 0.0,
+        "y": 1.3,
+        "z": 0.0
+       },
+       "mode": 12345,
+       "pitch": 10.0,
+       "subjects": [
+        "Person"
+       ],
+       "yaw": 30.0
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_camera",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_camera: mode: 12345 is not of type 'string'",
+     "tool": "vam_core_camera",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_camera: mode: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:facing=subject": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "__view__",
+      "navigationRig"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_camera",
+      {
+       "distance": 2.0,
+       "facing": "subject",
+       "keyPoints": [
+        {
+         "x": 0.0,
+         "y": 1.6,
+         "z": 0.0
+        },
+        {
+         "x": 0.0,
+         "y": 1.0,
+         "z": 0.0
+        }
+       ],
+       "lookAt": {
+        "x": 0.0,
+        "y": 1.3,
+        "z": 0.0
+       },
+       "mode": "orbit",
+       "pitch": 10.0,
+       "subjects": [
+        "Person"
+       ],
+       "yaw": 30.0
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_camera",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {},
+     "op": "gpu_info"
+    },
+    {
+     "arguments": {
+      "distance": 2.0,
+      "facing": "subject",
+      "keyPoints": [
+       {
+        "x": 0.0,
+        "y": 1.6,
+        "z": 0.0
+       },
+       {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       }
+      ],
+      "lookAt": {
+       "x": 0.0,
+       "y": 1.3,
+       "z": 0.0
+      },
+      "mode": "orbit",
+      "pitch": 10.0,
+      "subjects": [
+       "Person"
+      ],
+      "yaw": 30.0
+     },
+     "op": "camera"
+    },
+    {
+     "arguments": {
+      "mode": "reset"
+     },
+     "op": "camera"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "viewRestored": true
+     },
+     "tool": "vam_core_camera"
+    }
+   ],
+   "timeouts": [
+    null,
+    30.0,
+    null
+   ]
+  },
+  "enum:facing=world": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "__view__",
+      "navigationRig"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_camera",
+      {
+       "distance": 2.0,
+       "facing": "world",
+       "keyPoints": [
+        {
+         "x": 0.0,
+         "y": 1.6,
+         "z": 0.0
+        },
+        {
+         "x": 0.0,
+         "y": 1.0,
+         "z": 0.0
+        }
+       ],
+       "lookAt": {
+        "x": 0.0,
+        "y": 1.3,
+        "z": 0.0
+       },
+       "mode": "orbit",
+       "pitch": 10.0,
+       "subjects": [
+        "Person"
+       ],
+       "yaw": 30.0
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_camera",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {},
+     "op": "gpu_info"
+    },
+    {
+     "arguments": {
+      "distance": 2.0,
+      "facing": "world",
+      "keyPoints": [
+       {
+        "x": 0.0,
+        "y": 1.6,
+        "z": 0.0
+       },
+       {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       }
+      ],
+      "lookAt": {
+       "x": 0.0,
+       "y": 1.3,
+       "z": 0.0
+      },
+      "mode": "orbit",
+      "pitch": 10.0,
+      "subjects": [
+       "Person"
+      ],
+      "yaw": 30.0
+     },
+     "op": "camera"
+    },
+    {
+     "arguments": {
+      "mode": "reset"
+     },
+     "op": "camera"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "viewRestored": true
+     },
+     "tool": "vam_core_camera"
+    }
+   ],
+   "timeouts": [
+    null,
+    30.0,
+    null
+   ]
+  },
+  "enum:mode=frame": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "__view__",
+      "navigationRig"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_camera",
+      {
+       "distance": 2.0,
+       "keyPoints": [
+        {
+         "x": 0.0,
+         "y": 1.6,
+         "z": 0.0
+        },
+        {
+         "x": 0.0,
+         "y": 1.0,
+         "z": 0.0
+        }
+       ],
+       "lookAt": {
+        "x": 0.0,
+        "y": 1.3,
+        "z": 0.0
+       },
+       "mode": "frame",
+       "pitch": 10.0,
+       "subjects": [
+        "Person"
+       ],
+       "yaw": 30.0
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_camera",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {},
+     "op": "gpu_info"
+    },
+    {
+     "arguments": {
+      "distance": 2.0,
+      "keyPoints": [
+       {
+        "x": 0.0,
+        "y": 1.6,
+        "z": 0.0
+       },
+       {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       }
+      ],
+      "lookAt": {
+       "x": 0.0,
+       "y": 1.3,
+       "z": 0.0
+      },
+      "mode": "frame",
+      "pitch": 10.0,
+      "subjects": [
+       "Person"
+      ],
+      "yaw": 30.0
+     },
+     "op": "camera"
+    },
+    {
+     "arguments": {
+      "mode": "reset"
+     },
+     "op": "camera"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "viewRestored": true
+     },
+     "tool": "vam_core_camera"
+    }
+   ],
+   "timeouts": [
+    null,
+    30.0,
+    null
+   ]
+  },
+  "enum:mode=place": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "__view__",
+      "navigationRig"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_camera",
+      {
+       "distance": 2.0,
+       "keyPoints": [
+        {
+         "x": 0.0,
+         "y": 1.6,
+         "z": 0.0
+        },
+        {
+         "x": 0.0,
+         "y": 1.0,
+         "z": 0.0
+        }
+       ],
+       "lookAt": {
+        "x": 0.0,
+        "y": 1.3,
+        "z": 0.0
+       },
+       "mode": "place",
+       "pitch": 10.0,
+       "subjects": [
+        "Person"
+       ],
+       "yaw": 30.0
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_camera",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {},
+     "op": "gpu_info"
+    },
+    {
+     "arguments": {
+      "distance": 2.0,
+      "keyPoints": [
+       {
+        "x": 0.0,
+        "y": 1.6,
+        "z": 0.0
+       },
+       {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       }
+      ],
+      "lookAt": {
+       "x": 0.0,
+       "y": 1.3,
+       "z": 0.0
+      },
+      "mode": "place",
+      "pitch": 10.0,
+      "subjects": [
+       "Person"
+      ],
+      "yaw": 30.0
+     },
+     "op": "camera"
+    },
+    {
+     "arguments": {
+      "mode": "reset"
+     },
+     "op": "camera"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "viewRestored": true
+     },
+     "tool": "vam_core_camera"
+    }
+   ],
+   "timeouts": [
+    null,
+    30.0,
+    null
+   ]
+  },
+  "enum:mode=pov": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "__view__",
+      "navigationRig"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_camera",
+      {
+       "distance": 2.0,
+       "keyPoints": [
+        {
+         "x": 0.0,
+         "y": 1.6,
+         "z": 0.0
+        },
+        {
+         "x": 0.0,
+         "y": 1.0,
+         "z": 0.0
+        }
+       ],
+       "lookAt": {
+        "x": 0.0,
+        "y": 1.3,
+        "z": 0.0
+       },
+       "mode": "pov",
+       "pitch": 10.0,
+       "subjects": [
+        "Person"
+       ],
+       "yaw": 30.0
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_camera",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {},
+     "op": "gpu_info"
+    },
+    {
+     "arguments": {
+      "distance": 2.0,
+      "keyPoints": [
+       {
+        "x": 0.0,
+        "y": 1.6,
+        "z": 0.0
+       },
+       {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       }
+      ],
+      "lookAt": {
+       "x": 0.0,
+       "y": 1.3,
+       "z": 0.0
+      },
+      "mode": "pov",
+      "pitch": 10.0,
+      "subjects": [
+       "Person"
+      ],
+      "yaw": 30.0
+     },
+     "op": "camera"
+    },
+    {
+     "arguments": {
+      "mode": "reset"
+     },
+     "op": "camera"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "viewRestored": true
+     },
+     "tool": "vam_core_camera"
+    }
+   ],
+   "timeouts": [
+    null,
+    30.0,
+    null
+   ]
+  },
+  "enum:mode=reset": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "__view__",
+      "navigationRig"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_camera",
+      {
+       "distance": 2.0,
+       "keyPoints": [
+        {
+         "x": 0.0,
+         "y": 1.6,
+         "z": 0.0
+        },
+        {
+         "x": 0.0,
+         "y": 1.0,
+         "z": 0.0
+        }
+       ],
+       "lookAt": {
+        "x": 0.0,
+        "y": 1.3,
+        "z": 0.0
+       },
+       "mode": "reset",
+       "pitch": 10.0,
+       "subjects": [
+        "Person"
+       ],
+       "yaw": 30.0
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_camera",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {},
+     "op": "gpu_info"
+    },
+    {
+     "arguments": {
+      "distance": 2.0,
+      "keyPoints": [
+       {
+        "x": 0.0,
+        "y": 1.6,
+        "z": 0.0
+       },
+       {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       }
+      ],
+      "lookAt": {
+       "x": 0.0,
+       "y": 1.3,
+       "z": 0.0
+      },
+      "mode": "reset",
+      "pitch": 10.0,
+      "subjects": [
+       "Person"
+      ],
+      "yaw": 30.0
+     },
+     "op": "camera"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_camera"
+    }
+   ],
+   "timeouts": [
+    null,
+    30.0
+   ]
+  },
+  "enum:mode=scene-camera": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "__view__",
+      "navigationRig"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_camera",
+      {
+       "distance": 2.0,
+       "keyPoints": [
+        {
+         "x": 0.0,
+         "y": 1.6,
+         "z": 0.0
+        },
+        {
+         "x": 0.0,
+         "y": 1.0,
+         "z": 0.0
+        }
+       ],
+       "lookAt": {
+        "x": 0.0,
+        "y": 1.3,
+        "z": 0.0
+       },
+       "mode": "scene-camera",
+       "pitch": 10.0,
+       "subjects": [
+        "Person"
+       ],
+       "yaw": 30.0
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_camera",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {},
+     "op": "gpu_info"
+    },
+    {
+     "arguments": {
+      "distance": 2.0,
+      "keyPoints": [
+       {
+        "x": 0.0,
+        "y": 1.6,
+        "z": 0.0
+       },
+       {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       }
+      ],
+      "lookAt": {
+       "x": 0.0,
+       "y": 1.3,
+       "z": 0.0
+      },
+      "mode": "scene-camera",
+      "pitch": 10.0,
+      "subjects": [
+       "Person"
+      ],
+      "yaw": 30.0
+     },
+     "op": "camera"
+    },
+    {
+     "arguments": {
+      "mode": "reset"
+     },
+     "op": "camera"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "viewRestored": true
+     },
+     "tool": "vam_core_camera"
+    }
+   ],
+   "timeouts": [
+    null,
+    30.0,
+    null
+   ]
+  },
+  "enum:mode=view-set": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "__view__",
+      "navigationRig"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_camera",
+      {
+       "distance": 2.0,
+       "keyPoints": [
+        {
+         "x": 0.0,
+         "y": 1.6,
+         "z": 0.0
+        },
+        {
+         "x": 0.0,
+         "y": 1.0,
+         "z": 0.0
+        }
+       ],
+       "lookAt": {
+        "x": 0.0,
+        "y": 1.3,
+        "z": 0.0
+       },
+       "mode": "view-set",
+       "pitch": 10.0,
+       "subjects": [
+        "Person"
+       ],
+       "yaw": 30.0
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_camera",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {},
+     "op": "gpu_info"
+    },
+    {
+     "arguments": {
+      "distance": 2.0,
+      "keyPoints": [
+       {
+        "x": 0.0,
+        "y": 1.6,
+        "z": 0.0
+       },
+       {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       }
+      ],
+      "lookAt": {
+       "x": 0.0,
+       "y": 1.3,
+       "z": 0.0
+      },
+      "mode": "view-set",
+      "pitch": 10.0,
+      "subjects": [
+       "Person"
+      ],
+      "yaw": 30.0
+     },
+     "op": "camera"
+    },
+    {
+     "arguments": {
+      "mode": "reset"
+     },
+     "op": "camera"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "viewRestored": true
+     },
+     "tool": "vam_core_camera"
+    }
+   ],
+   "timeouts": [
+    null,
+    30.0,
+    null
+   ]
+  },
+  "enum:shot=chest": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "__view__",
+      "navigationRig"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_camera",
+      {
+       "distance": 2.0,
+       "keyPoints": [
+        {
+         "x": 0.0,
+         "y": 1.6,
+         "z": 0.0
+        },
+        {
+         "x": 0.0,
+         "y": 1.0,
+         "z": 0.0
+        }
+       ],
+       "lookAt": {
+        "x": 0.0,
+        "y": 1.3,
+        "z": 0.0
+       },
+       "mode": "orbit",
+       "pitch": 10.0,
+       "shot": "chest",
+       "subjects": [
+        "Person"
+       ],
+       "yaw": 30.0
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_camera",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {},
+     "op": "gpu_info"
+    },
+    {
+     "arguments": {
+      "distance": 2.0,
+      "keyPoints": [
+       {
+        "x": 0.0,
+        "y": 1.6,
+        "z": 0.0
+       },
+       {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       }
+      ],
+      "lookAt": {
+       "x": 0.0,
+       "y": 1.3,
+       "z": 0.0
+      },
+      "mode": "orbit",
+      "pitch": 10.0,
+      "shot": "chest",
+      "subjects": [
+       "Person"
+      ],
+      "yaw": 30.0
+     },
+     "op": "camera"
+    },
+    {
+     "arguments": {
+      "mode": "reset"
+     },
+     "op": "camera"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "viewRestored": true
+     },
+     "tool": "vam_core_camera"
+    }
+   ],
+   "timeouts": [
+    null,
+    30.0,
+    null
+   ]
+  },
+  "enum:shot=cowboy": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "__view__",
+      "navigationRig"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_camera",
+      {
+       "distance": 2.0,
+       "keyPoints": [
+        {
+         "x": 0.0,
+         "y": 1.6,
+         "z": 0.0
+        },
+        {
+         "x": 0.0,
+         "y": 1.0,
+         "z": 0.0
+        }
+       ],
+       "lookAt": {
+        "x": 0.0,
+        "y": 1.3,
+        "z": 0.0
+       },
+       "mode": "orbit",
+       "pitch": 10.0,
+       "shot": "cowboy",
+       "subjects": [
+        "Person"
+       ],
+       "yaw": 30.0
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_camera",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {},
+     "op": "gpu_info"
+    },
+    {
+     "arguments": {
+      "distance": 2.0,
+      "keyPoints": [
+       {
+        "x": 0.0,
+        "y": 1.6,
+        "z": 0.0
+       },
+       {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       }
+      ],
+      "lookAt": {
+       "x": 0.0,
+       "y": 1.3,
+       "z": 0.0
+      },
+      "mode": "orbit",
+      "pitch": 10.0,
+      "shot": "cowboy",
+      "subjects": [
+       "Person"
+      ],
+      "yaw": 30.0
+     },
+     "op": "camera"
+    },
+    {
+     "arguments": {
+      "mode": "reset"
+     },
+     "op": "camera"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "viewRestored": true
+     },
+     "tool": "vam_core_camera"
+    }
+   ],
+   "timeouts": [
+    null,
+    30.0,
+    null
+   ]
+  },
+  "enum:shot=face": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "__view__",
+      "navigationRig"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_camera",
+      {
+       "distance": 2.0,
+       "keyPoints": [
+        {
+         "x": 0.0,
+         "y": 1.6,
+         "z": 0.0
+        },
+        {
+         "x": 0.0,
+         "y": 1.0,
+         "z": 0.0
+        }
+       ],
+       "lookAt": {
+        "x": 0.0,
+        "y": 1.3,
+        "z": 0.0
+       },
+       "mode": "orbit",
+       "pitch": 10.0,
+       "shot": "face",
+       "subjects": [
+        "Person"
+       ],
+       "yaw": 30.0
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_camera",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {},
+     "op": "gpu_info"
+    },
+    {
+     "arguments": {
+      "distance": 2.0,
+      "keyPoints": [
+       {
+        "x": 0.0,
+        "y": 1.6,
+        "z": 0.0
+       },
+       {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       }
+      ],
+      "lookAt": {
+       "x": 0.0,
+       "y": 1.3,
+       "z": 0.0
+      },
+      "mode": "orbit",
+      "pitch": 10.0,
+      "shot": "face",
+      "subjects": [
+       "Person"
+      ],
+      "yaw": 30.0
+     },
+     "op": "camera"
+    },
+    {
+     "arguments": {
+      "mode": "reset"
+     },
+     "op": "camera"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "viewRestored": true
+     },
+     "tool": "vam_core_camera"
+    }
+   ],
+   "timeouts": [
+    null,
+    30.0,
+    null
+   ]
+  },
+  "enum:shot=full": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "__view__",
+      "navigationRig"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_camera",
+      {
+       "distance": 2.0,
+       "keyPoints": [
+        {
+         "x": 0.0,
+         "y": 1.6,
+         "z": 0.0
+        },
+        {
+         "x": 0.0,
+         "y": 1.0,
+         "z": 0.0
+        }
+       ],
+       "lookAt": {
+        "x": 0.0,
+        "y": 1.3,
+        "z": 0.0
+       },
+       "mode": "orbit",
+       "pitch": 10.0,
+       "shot": "full",
+       "subjects": [
+        "Person"
+       ],
+       "yaw": 30.0
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_camera",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {},
+     "op": "gpu_info"
+    },
+    {
+     "arguments": {
+      "distance": 2.0,
+      "keyPoints": [
+       {
+        "x": 0.0,
+        "y": 1.6,
+        "z": 0.0
+       },
+       {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       }
+      ],
+      "lookAt": {
+       "x": 0.0,
+       "y": 1.3,
+       "z": 0.0
+      },
+      "mode": "orbit",
+      "pitch": 10.0,
+      "shot": "full",
+      "subjects": [
+       "Person"
+      ],
+      "yaw": 30.0
+     },
+     "op": "camera"
+    },
+    {
+     "arguments": {
+      "mode": "reset"
+     },
+     "op": "camera"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "viewRestored": true
+     },
+     "tool": "vam_core_camera"
+    }
+   ],
+   "timeouts": [
+    null,
+    30.0,
+    null
+   ]
+  },
+  "enum:shot=waist": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "__view__",
+      "navigationRig"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_camera",
+      {
+       "distance": 2.0,
+       "keyPoints": [
+        {
+         "x": 0.0,
+         "y": 1.6,
+         "z": 0.0
+        },
+        {
+         "x": 0.0,
+         "y": 1.0,
+         "z": 0.0
+        }
+       ],
+       "lookAt": {
+        "x": 0.0,
+        "y": 1.3,
+        "z": 0.0
+       },
+       "mode": "orbit",
+       "pitch": 10.0,
+       "shot": "waist",
+       "subjects": [
+        "Person"
+       ],
+       "yaw": 30.0
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_camera",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {},
+     "op": "gpu_info"
+    },
+    {
+     "arguments": {
+      "distance": 2.0,
+      "keyPoints": [
+       {
+        "x": 0.0,
+        "y": 1.6,
+        "z": 0.0
+       },
+       {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       }
+      ],
+      "lookAt": {
+       "x": 0.0,
+       "y": 1.3,
+       "z": 0.0
+      },
+      "mode": "orbit",
+      "pitch": 10.0,
+      "shot": "waist",
+      "subjects": [
+       "Person"
+      ],
+      "yaw": 30.0
+     },
+     "op": "camera"
+    },
+    {
+     "arguments": {
+      "mode": "reset"
+     },
+     "op": "camera"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "viewRestored": true
+     },
+     "tool": "vam_core_camera"
+    }
+   ],
+   "timeouts": [
+    null,
+    30.0,
+    null
+   ]
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_camera",
+      {
+       "distance": 2.0,
+       "keyPoints": [
+        {
+         "x": 0.0,
+         "y": 1.6,
+         "z": 0.0
+        },
+        {
+         "x": 0.0,
+         "y": 1.0,
+         "z": 0.0
+        }
+       ],
+       "lookAt": {
+        "x": 0.0,
+        "y": 1.3,
+        "z": 0.0
+       },
+       "mode": "orbit",
+       "pitch": 10.0,
+       "subjects": [
+        "Person"
+       ],
+       "yaw": 30.0
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_camera",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_camera: VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_camera: VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_camera",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_camera: VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "path:not-an-image": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_camera",
+      {
+       "distance": 2.0,
+       "keyPoints": [
+        {
+         "x": 0.0,
+         "y": 1.6,
+         "z": 0.0
+        },
+        {
+         "x": 0.0,
+         "y": 1.0,
+         "z": 0.0
+        }
+       ],
+       "lookAt": {
+        "x": 0.0,
+        "y": 1.3,
+        "z": 0.0
+       },
+       "mode": "view-set",
+       "path": "Saves/scene/probe.json",
+       "pitch": 10.0,
+       "subjects": [
+        "Person"
+       ],
+       "yaw": 30.0
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "permission_denied",
+     "details": null,
+     "message": "vam_core_camera: a capture path must name an image file (.png, .jpg or .jpeg), not 'Saves/scene/probe.json' -- it is written over whatever is there",
+     "tool": "vam_core_camera",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_camera: a capture path must name an image file (.png, .jpg or .jpeg), not 'Saves/scene/probe.json' -- it is written over whatever is ther",
+   "results": [],
+   "timeouts": []
+  },
+  "path:outside-saves": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_camera",
+      {
+       "distance": 2.0,
+       "keyPoints": [
+        {
+         "x": 0.0,
+         "y": 1.6,
+         "z": 0.0
+        },
+        {
+         "x": 0.0,
+         "y": 1.0,
+         "z": 0.0
+        }
+       ],
+       "lookAt": {
+        "x": 0.0,
+        "y": 1.3,
+        "z": 0.0
+       },
+       "mode": "view-set",
+       "path": "../outside.png",
+       "pitch": 10.0,
+       "subjects": [
+        "Person"
+       ],
+       "yaw": 30.0
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "permission_denied",
+     "details": null,
+     "message": "vam_core_camera: parent traversal not allowed: '../outside.png'",
+     "tool": "vam_core_camera",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_camera: parent traversal not allowed: '../outside.png'",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "__view__",
+      "navigationRig"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_camera",
+      {
+       "distance": 2.0,
+       "keyPoints": [
+        {
+         "x": 0.0,
+         "y": 1.6,
+         "z": 0.0
+        },
+        {
+         "x": 0.0,
+         "y": 1.0,
+         "z": 0.0
+        }
+       ],
+       "lookAt": {
+        "x": 0.0,
+        "y": 1.3,
+        "z": 0.0
+       },
+       "mode": "orbit",
+       "pitch": 10.0,
+       "subjects": [
+        "Person"
+       ],
+       "yaw": 30.0
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_camera",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {},
+     "op": "gpu_info"
+    },
+    {
+     "arguments": {
+      "distance": 2.0,
+      "keyPoints": [
+       {
+        "x": 0.0,
+        "y": 1.6,
+        "z": 0.0
+       },
+       {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       }
+      ],
+      "lookAt": {
+       "x": 0.0,
+       "y": 1.3,
+       "z": 0.0
+      },
+      "mode": "orbit",
+      "pitch": 10.0,
+      "subjects": [
+       "Person"
+      ],
+      "yaw": 30.0
+     },
+     "op": "camera"
+    },
+    {
+     "arguments": {
+      "mode": "reset"
+     },
+     "op": "camera"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "aboveCeiling": "false",
+      "achieved": {
+       "x": "0.9848077",
+       "y": "1.6472963",
+       "z": "1.705737"
+      },
+      "achievedCanonical": {
+       "x": "0.9848077",
+       "y": "1.6472963",
+       "z": "1.705737"
+      },
+      "adjusted": "false",
+      "adjustments": [],
+      "allVisible": "true",
+      "avoid": "true",
+      "castSaturated": "false",
+      "driftMeters": "0",
+      "embedded": "false",
+      "fov": "40",
+      "hudOffsetMeters": "0",
+      "keyPoints": [
+       {
+        "inFrame": "true",
+        "point": {
+         "x": "0",
+         "y": "1.6",
+         "z": "0"
+        },
+        "visible": "true"
+       },
+       {
+        "inFrame": "true",
+        "point": {
+         "x": "0",
+         "y": "1",
+         "z": "0"
+        },
+        "visible": "true"
+       }
+      ],
+      "lookAt": {
+       "x": "0",
+       "y": "1.3",
+       "z": "0"
+      },
+      "lookAtSource": "given",
+      "mode": "orbit",
+      "monitorRigOffsetNormalized": "0",
+      "noClearShot": "false",
+      "ok": "true",
+      "placeMethod": "rig",
+      "placed": {
+       "x": "0.9848077",
+       "y": "1.6472963",
+       "z": "1.705737"
+      },
+      "pulledInForOcclusion": "false",
+      "requested": {
+       "x": "0.9848077",
+       "y": "1.6472963",
+       "z": "1.705737"
+      },
+      "totalKeyPoints": "2",
+      "viewRestored": true,
+      "visibleKeyPoints": "2",
+      "visibleThroughIgnored": "0"
+     },
+     "tool": "vam_core_camera"
+    }
+   ],
+   "timeouts": [
+    null,
+    30.0,
+    null
+   ]
+  },
+  "probe:get": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "__view__",
+      "navigationRig"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_camera",
+      {
+       "mode": "get"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_camera",
+     "get"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {},
+     "op": "gpu_info"
+    },
+    {
+     "arguments": {
+      "mode": "get"
+     },
+     "op": "camera"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "forward": {
+       "x": "0",
+       "y": "0",
+       "z": "1"
+      },
+      "fov": "40",
+      "hudOffsetMeters": "0",
+      "position": {
+       "x": "0",
+       "y": "1.4",
+       "z": "2.5"
+      },
+      "positionCanonical": {
+       "x": "0",
+       "y": "1.4",
+       "z": "2.5"
+      },
+      "rotation": {
+       "x": "0",
+       "y": "0",
+       "z": "0"
+      }
+     },
+     "tool": "vam_core_camera"
+    }
+   ],
+   "timeouts": [
+    null,
+    30.0
+   ]
+  },
+  "refused": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_camera",
+      {
+       "distance": 2.0,
+       "keyPoints": [
+        {
+         "x": 0.0,
+         "y": 1.6,
+         "z": 0.0
+        },
+        {
+         "x": 0.0,
+         "y": 1.0,
+         "z": 0.0
+        }
+       ],
+       "lookAt": {
+        "x": 0.0,
+        "y": 1.3,
+        "z": 0.0
+       },
+       "mode": "orbit",
+       "pitch": 10.0,
+       "subjects": [
+        "Person"
+       ],
+       "yaw": 30.0
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_camera",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "permission_denied",
+     "details": null,
+     "message": "vam_core_camera: moving the view in VR moves the user's head; use vam_core_camera_vr, which the user's client asks them about, and only when they asked for it (VR state undetectable; treated as VR)",
+     "tool": "vam_core_camera",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {},
+     "op": "gpu_info"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_camera: moving the view in VR moves the user's head; use vam_core_camera_vr, which the user's client asks them about, and only when they ",
+   "results": [],
+   "timeouts": [
+    null
+   ]
+  }
+ },
+ "tool": "vam_core_camera"
+}

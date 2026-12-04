@@ -1,0 +1,119 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "near": {
+              "x": 0.0,
+              "y": 1.6,
+              "z": 0.0
+            }
+          },
+          "op": "list_body_parts",
+          "reply": {
+            "content": {
+              "atom": "Person",
+              "meansWhat": "These are ANATOMY positions (VaM rigid bodies), not control handles. A FreeControllerV3 read by the 'transform' op sits at a JOINT CENTRE and can be far from the body part it drives -- the gap grows with atom scale. Measure contact with these; move with 'transform'.",
+              "near": {
+                "x": "0",
+                "y": "1.6",
+                "z": "0"
+              },
+              "parts": [
+                {
+                  "distance": "0",
+                  "name": "head",
+                  "position": {
+                    "x": "0",
+                    "y": "1.6",
+                    "z": "0"
+                  },
+                  "rotation": {
+                    "x": "0",
+                    "y": "0",
+                    "z": "0"
+                  }
+                },
+                {
+                  "distance": "0.6",
+                  "name": "hip",
+                  "position": {
+                    "x": "0",
+                    "y": "1",
+                    "z": "0"
+                  },
+                  "rotation": {
+                    "x": "0",
+                    "y": "0",
+                    "z": "0"
+                  }
+                },
+                {
+                  "distance": "0.7211103",
+                  "name": "lHand",
+                  "position": {
+                    "x": "0.4",
+                    "y": "1",
+                    "z": "0"
+                  },
+                  "rotation": {
+                    "x": "0",
+                    "y": "0",
+                    "z": "0"
+                  }
+                },
+                {
+                  "distance": "0.7211103",
+                  "name": "rHand",
+                  "position": {
+                    "x": "-0.4",
+                    "y": "1",
+                    "z": "0"
+                  },
+                  "rotation": {
+                    "x": "0",
+                    "y": "0",
+                    "z": "0"
+                  }
+                }
+              ],
+              "scanned": "4",
+              "source": "linkableRigidbodies",
+              "total": "4",
+              "type": "Person"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.atom",
+            "content.meansWhat",
+            "content.near",
+            "content.near.x",
+            "content.near.y",
+            "content.near.z",
+            "content.parts",
+            "content.parts[].distance",
+            "content.parts[].name",
+            "content.parts[].position",
+            "content.parts[].position.x",
+            "content.parts[].position.y",
+            "content.parts[].position.z",
+            "content.parts[].rotation",
+            "content.parts[].rotation.x",
+            "content.parts[].rotation.y",
+            "content.parts[].rotation.z",
+            "content.scanned",
+            "content.source",
+            "content.total",
+            "content.type",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

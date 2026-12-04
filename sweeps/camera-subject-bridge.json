@@ -1,0 +1,299 @@
+{
+  "why": "G-033 (spec docs/superpowers/specs/2026-11-27-camera-framing-design.md): camera frames a subject by name -- body parts not handle bodies, crown headroom 0.24 m x the subject's own scale along neck->head, shot sizes, a camera-plane fit recentred on the box, topFrac cut centred on the hip, one-part focus at the body a controller drives, facing the subject from its shoulders, view-set per angle; every framing argument refused where it cannot apply.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~CameraSubject"
+  ],
+  "mutations": [
+    {
+      "name": "handle bodies count as anatomy",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "return name != null && name.EndsWith(\"control\", StringComparison.OrdinalIgnoreCase);",
+      "replace": "return false;",
+      "within": "IsHandleBody"
+    },
+    {
+      "name": "headroom is not scaled",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "shot.HeadroomM = HeadroomAtScale1M * HeadroomShotFactor(shotName) * shot.Scale;",
+      "replace": "shot.HeadroomM = HeadroomAtScale1M * HeadroomShotFactor(shotName);",
+      "within": "ResolveSubjectShot"
+    },
+    {
+      "name": "headroom is smaller",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "internal const float HeadroomAtScale1M = 0.24f;",
+      "replace": "internal const float HeadroomAtScale1M = 0.10f;",
+      "within": "VamMcpBridge"
+    },
+    {
+      "name": "headroom is always world up",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "if (d.sqrMagnitude > 1e-8f) up = d.normalized;",
+      "replace": "if (false) up = d.normalized;",
+      "within": "ResolveSubjectShot"
+    },
+    {
+      "name": "no headroom point",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "shot.Points.Add(head + up * shot.HeadroomM);",
+      "replace": "shot.Points.Add(head);",
+      "within": "ResolveSubjectShot"
+    },
+    {
+      "name": "the scale is ignored",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "return Finite(v) && v > 1e-3f ? v : 1f;",
+      "replace": "return 1f;",
+      "within": "SubjectScale"
+    },
+    {
+      "name": "a face shot needs no head",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "if (set != null && !parts.ContainsKey(\"head\"))",
+      "replace": "if (false)",
+      "within": "ResolveSubjectShot"
+    },
+    {
+      "name": "an unknown shot is accepted",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "if (!KnownShot(shotName))",
+      "replace": "if (false)",
+      "within": "ResolveSubjectShot"
+    },
+    {
+      "name": "a shot frames every part",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "IEnumerable<string> names = set ?? (IEnumerable<string>)order;",
+      "replace": "IEnumerable<string> names = order;",
+      "within": "ResolveSubjectShot"
+    },
+    {
+      "name": "the aim is not recentred vertically",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "float cU = (minU + maxU) * 0.5f;",
+      "replace": "float cU = 0f;",
+      "within": "SubjectFit"
+    },
+    {
+      "name": "topFrac does not cut",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "if (topFrac < 1f) minU = maxU - topFrac * (maxU - minU);",
+      "replace": "if (false) minU = maxU - topFrac * (maxU - minU);",
+      "within": "SubjectFit"
+    },
+    {
+      "name": "cut points are still scored",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "if (u < minU - 1e-4f) continue;",
+      "replace": "if (false) continue;",
+      "within": "SubjectFit"
+    },
+    {
+      "name": "no hip centring",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "if (topFrac < 1f && s.HasHip) cR = Vector3.Dot(s.Hip - c, right);",
+      "replace": "if (false) cR = Vector3.Dot(s.Hip - c, right);",
+      "within": "SubjectFit"
+    },
+    {
+      "name": "the margin is dropped",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "half = Mathf.Max(half * margin, s.FloorHalf);",
+      "replace": "half = Mathf.Max(half, s.FloorHalf);",
+      "within": "SubjectFit"
+    },
+    {
+      "name": "the part floor is not scaled",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "shot.FloorHalf = PartFocusFloorM * shot.Scale;",
+      "replace": "shot.FloorHalf = PartFocusFloorM;",
+      "within": "ResolvePartFocus"
+    },
+    {
+      "name": "a controller's driven body is never framed",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "            if (usable)\n            {\n                shot.FocusFrom = \"drivenBody\";",
+      "replace": "            if (false)\n            {\n                shot.FocusFrom = \"drivenBody\";",
+      "within": "ControllerFocusPoint"
+    },
+    {
+      "name": "controller and bodyPart together pass",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "if (byController && byPart)",
+      "replace": "if (false)",
+      "within": "ResolvePartFocus"
+    },
+    {
+      "name": "focus with shot passes",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "if (Given(args, \"shot\") || Given(args, \"topFrac\"))",
+      "replace": "if (false)",
+      "within": "ResolvePartFocus"
+    },
+    {
+      "name": "a chooser without subject passes",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "if (!hasSubject && !(hasGroup && groupOk))\n                    return Err(",
+      "replace": "if (false)\n                    return Err(",
+      "within": "ResolveSubjectArgs"
+    },
+    {
+      "name": "a chooser with keyPoints passes",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "if (keyPointsGiven)\n                    return Err(",
+      "replace": "if (false)\n                    return Err(",
+      "within": "ResolveSubjectArgs"
+    },
+    {
+      "name": "the subject still occludes itself",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "if (!InSubjects(subject, subjects)) subjects.Add(subject);",
+      "replace": "",
+      "within": "ResolveSubjectArgs"
+    },
+    {
+      "name": "facing sign flipped",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "Vector3 front = Vector3.Cross(right.normalized, Vector3.up);",
+      "replace": "Vector3 front = Vector3.Cross(Vector3.up, right.normalized);",
+      "within": "SubjectFacingYaw"
+    },
+    {
+      "name": "facing on place passes",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "if (mode == \"place\" || mode == \"pov\" || mode == \"scene-camera\")\n                return Err(\"bad_request\", \"facing",
+      "replace": "if (mode == \"pov\" || mode == \"scene-camera\")\n                return Err(\"bad_request\", \"facing",
+      "within": "ResolveFacing"
+    },
+    {
+      "name": "an unknown facing passes",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "if (facing != \"world\" && facing != \"subject\")",
+      "replace": "if (false)",
+      "within": "ResolveFacing"
+    },
+    {
+      "name": "topFrac range open at the top",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "|| !Finite(v) || v <= 0f || v > 1f)",
+      "replace": "|| !Finite(v) || v <= 0f)",
+      "within": "ParseTopFrac"
+    },
+    {
+      "name": "topFrac range open at zero",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "|| !Finite(v) || v <= 0f || v > 1f)",
+      "replace": "|| !Finite(v) || v < 0f || v > 1f)",
+      "within": "ParseTopFrac"
+    },
+    {
+      "name": "topFrac on orbit passes",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "if (mode != \"frame\" && mode != \"view-set\")\n                return Err(\"bad_request\", \"topFrac",
+      "replace": "if (false)",
+      "within": "ParseTopFrac"
+    },
+    {
+      "name": "topFrac with lookAt passes",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "if (lookAtGiven)\n                return Err(\"bad_request\", \"topFrac",
+      "replace": "if (false)\n                return Err(",
+      "within": "ParseTopFrac"
+    },
+    {
+      "name": "framing args on get pass",
+      "file": "bepinex/CameraOps.cs",
+      "find": "if (framingErr != null) return framingErr;",
+      "replace": "",
+      "within": "CameraOpCore"
+    },
+    {
+      "name": "facing yaw not added in frame",
+      "file": "bepinex/CameraOps.cs",
+      "find": "yaw = args[\"yaw\"].AsFloat + facingYaw;\n                pitch = args[\"pitch\"].AsFloat;\n                float margin",
+      "replace": "yaw = args[\"yaw\"].AsFloat;\n                pitch = args[\"pitch\"].AsFloat;\n                float margin",
+      "within": "CameraOpCore"
+    },
+    {
+      "name": "view-set angles ignore facing",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "ay += s.FacingYaw;",
+      "replace": "",
+      "within": "ViewSetRow"
+    },
+    {
+      "name": "view-set does not fit the subject",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "if (s.SubjectFit)\n            {\n                r = PlaceSubjectShot",
+      "replace": "if (false)\n            {\n                r = PlaceSubjectShot",
+      "within": "PlaceViewSetAngle"
+    },
+    {
+      "name": "view-set does not cut",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "int cut = KeepOnly(kept, ref keys, ref names);",
+      "replace": "int cut = 0;",
+      "within": "PlaceSubjectShot"
+    },
+    {
+      "name": "a lying body keeps its shoulder facing",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "if (spine.sqrMagnitude > 1e-6f && Mathf.Abs(spine.normalized.y) < 0.7071f) return false;",
+      "replace": "if (false) return false;",
+      "within": "SubjectFacingYaw"
+    },
+    {
+      "name": "autoSearch keeps the seed's fit",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                    if (subjectFit)\n                    {\n                        // Review M1",
+      "replace": "                    if (false)\n                    {\n                        // Review M1",
+      "within": "CameraOpCore"
+    },
+    {
+      "name": "subject on reset passes",
+      "file": "bepinex/CameraOps.cs",
+      "find": "if (framingErr == null && mode == \"reset\" && Given(args, \"subject\"))",
+      "replace": "if (false)",
+      "within": "CameraOpCore"
+    },
+    {
+      "name": "inactive bodies are framed",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "if (rb.gameObject == null || !rb.gameObject.activeInHierarchy) continue;",
+      "replace": "",
+      "within": "BodyParts"
+    },
+    {
+      "name": "get counts the handles",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            if (anatomy.Count > 1)\n",
+      "replace": "            if (false)\n",
+      "within": "SubjectExtent"
+    },
+    {
+      "name": "the subject is not reported with keyPoints",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "if (subject != null) rep[\"subject\"] = subject.uid;",
+      "replace": "",
+      "within": "ReportSubject"
+    },
+    {
+      "name": "the lying threshold is 30 degrees",
+      "file": "bepinex/CameraSubjectOps.cs",
+      "find": "if (spine.sqrMagnitude > 1e-6f && Mathf.Abs(spine.normalized.y) < 0.7071f) return false;",
+      "replace": "if (spine.sqrMagnitude > 1e-6f && Mathf.Abs(spine.normalized.y) < 0.5f) return false;",
+      "within": "SubjectFacingYaw"
+    },
+    {
+      "name": "a failed re-placement reports the seed as the pose",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                best[\"searchFinalPlacementFailed\"].AsBool = true;\n                best[\"cameraLeftAtYaw\"].AsFloat = lastPlacedYaw;\n",
+      "replace": "",
+      "within": "AutoSearchYaw"
+    }
+  ]
+}

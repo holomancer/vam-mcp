@@ -1,0 +1,712 @@
+{
+ "cases": {
+  "bad:kind": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_describe_package",
+      {
+       "kind": 12345,
+       "package": "Probe.Pack.1"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_describe_package",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_describe_package: kind: 12345 is not of type 'string'",
+     "tool": "vam_describe_package",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_describe_package: kind: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:limit": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_describe_package",
+      {
+       "limit": "not-a-integer",
+       "package": "Probe.Pack.1"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_describe_package",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_describe_package: limit: 'not-a-integer' is not of type 'integer'",
+     "tool": "vam_describe_package",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_describe_package: limit: 'not-a-integer' is not of type 'integer'",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:kind=asset": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_describe_package",
+      {
+       "kind": "asset",
+       "package": "Probe.Pack.1"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_describe_package",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "counts": {},
+      "creator": "Probe",
+      "dependencies": [],
+      "description": "",
+      "disabledByUser": false,
+      "error": "",
+      "items": [],
+      "license": "",
+      "metaTextFlagged": false,
+      "needsMount": false,
+      "offset": 0,
+      "package": "Probe.Pack.1",
+      "returned": 0,
+      "totalItems": 0,
+      "version": "1"
+     },
+     "tool": "vam_describe_package"
+    }
+   ],
+   "timeouts": []
+  },
+  "enum:kind=clothing": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_describe_package",
+      {
+       "kind": "clothing",
+       "package": "Probe.Pack.1"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_describe_package",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "counts": {},
+      "creator": "Probe",
+      "dependencies": [],
+      "description": "",
+      "disabledByUser": false,
+      "error": "",
+      "items": [],
+      "license": "",
+      "metaTextFlagged": false,
+      "needsMount": false,
+      "offset": 0,
+      "package": "Probe.Pack.1",
+      "returned": 0,
+      "totalItems": 0,
+      "version": "1"
+     },
+     "tool": "vam_describe_package"
+    }
+   ],
+   "timeouts": []
+  },
+  "enum:kind=hair": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_describe_package",
+      {
+       "kind": "hair",
+       "package": "Probe.Pack.1"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_describe_package",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "counts": {},
+      "creator": "Probe",
+      "dependencies": [],
+      "description": "",
+      "disabledByUser": false,
+      "error": "",
+      "items": [],
+      "license": "",
+      "metaTextFlagged": false,
+      "needsMount": false,
+      "offset": 0,
+      "package": "Probe.Pack.1",
+      "returned": 0,
+      "totalItems": 0,
+      "version": "1"
+     },
+     "tool": "vam_describe_package"
+    }
+   ],
+   "timeouts": []
+  },
+  "enum:kind=look": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_describe_package",
+      {
+       "kind": "look",
+       "package": "Probe.Pack.1"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_describe_package",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "counts": {},
+      "creator": "Probe",
+      "dependencies": [],
+      "description": "",
+      "disabledByUser": false,
+      "error": "",
+      "items": [],
+      "license": "",
+      "metaTextFlagged": false,
+      "needsMount": false,
+      "offset": 0,
+      "package": "Probe.Pack.1",
+      "returned": 0,
+      "totalItems": 0,
+      "version": "1"
+     },
+     "tool": "vam_describe_package"
+    }
+   ],
+   "timeouts": []
+  },
+  "enum:kind=morph": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_describe_package",
+      {
+       "kind": "morph",
+       "package": "Probe.Pack.1"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_describe_package",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "counts": {},
+      "creator": "Probe",
+      "dependencies": [],
+      "description": "",
+      "disabledByUser": false,
+      "error": "",
+      "items": [],
+      "license": "",
+      "metaTextFlagged": false,
+      "needsMount": false,
+      "offset": 0,
+      "package": "Probe.Pack.1",
+      "returned": 0,
+      "totalItems": 0,
+      "version": "1"
+     },
+     "tool": "vam_describe_package"
+    }
+   ],
+   "timeouts": []
+  },
+  "enum:kind=plugin": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_describe_package",
+      {
+       "kind": "plugin",
+       "package": "Probe.Pack.1"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_describe_package",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "counts": {},
+      "creator": "Probe",
+      "dependencies": [],
+      "description": "",
+      "disabledByUser": false,
+      "error": "",
+      "items": [],
+      "license": "",
+      "metaTextFlagged": false,
+      "needsMount": false,
+      "offset": 0,
+      "package": "Probe.Pack.1",
+      "returned": 0,
+      "totalItems": 0,
+      "version": "1"
+     },
+     "tool": "vam_describe_package"
+    }
+   ],
+   "timeouts": []
+  },
+  "enum:kind=pose": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_describe_package",
+      {
+       "kind": "pose",
+       "package": "Probe.Pack.1"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_describe_package",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "counts": {},
+      "creator": "Probe",
+      "dependencies": [],
+      "description": "",
+      "disabledByUser": false,
+      "error": "",
+      "items": [],
+      "license": "",
+      "metaTextFlagged": false,
+      "needsMount": false,
+      "offset": 0,
+      "package": "Probe.Pack.1",
+      "returned": 0,
+      "totalItems": 0,
+      "version": "1"
+     },
+     "tool": "vam_describe_package"
+    }
+   ],
+   "timeouts": []
+  },
+  "enum:kind=scene": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_describe_package",
+      {
+       "kind": "scene",
+       "package": "Probe.Pack.1"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_describe_package",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "counts": {},
+      "creator": "Probe",
+      "dependencies": [],
+      "description": "",
+      "disabledByUser": false,
+      "error": "",
+      "items": [],
+      "license": "",
+      "metaTextFlagged": false,
+      "needsMount": false,
+      "offset": 0,
+      "package": "Probe.Pack.1",
+      "returned": 0,
+      "totalItems": 0,
+      "version": "1"
+     },
+     "tool": "vam_describe_package"
+    }
+   ],
+   "timeouts": []
+  },
+  "enum:kind=subscene": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_describe_package",
+      {
+       "kind": "subscene",
+       "package": "Probe.Pack.1"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_describe_package",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "counts": {},
+      "creator": "Probe",
+      "dependencies": [],
+      "description": "",
+      "disabledByUser": false,
+      "error": "",
+      "items": [],
+      "license": "",
+      "metaTextFlagged": false,
+      "needsMount": false,
+      "offset": 0,
+      "package": "Probe.Pack.1",
+      "returned": 0,
+      "totalItems": 0,
+      "version": "1"
+     },
+     "tool": "vam_describe_package"
+    }
+   ],
+   "timeouts": []
+  },
+  "enum:kind=texture": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_describe_package",
+      {
+       "kind": "texture",
+       "package": "Probe.Pack.1"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_describe_package",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "counts": {},
+      "creator": "Probe",
+      "dependencies": [],
+      "description": "",
+      "disabledByUser": false,
+      "error": "",
+      "items": [],
+      "license": "",
+      "metaTextFlagged": false,
+      "needsMount": false,
+      "offset": 0,
+      "package": "Probe.Pack.1",
+      "returned": 0,
+      "totalItems": 0,
+      "version": "1"
+     },
+     "tool": "vam_describe_package"
+    }
+   ],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_describe_package",
+      {
+       "package": "Probe.Pack.1"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_describe_package",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "counts": {},
+      "creator": "Probe",
+      "dependencies": [],
+      "description": "",
+      "disabledByUser": false,
+      "error": "",
+      "items": [],
+      "license": "",
+      "metaTextFlagged": false,
+      "needsMount": false,
+      "offset": 0,
+      "package": "Probe.Pack.1",
+      "returned": 0,
+      "totalItems": 0,
+      "version": "1"
+     },
+     "tool": "vam_describe_package"
+    }
+   ],
+   "timeouts": []
+  },
+  "missing:package": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_describe_package",
+      {}
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_describe_package",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_describe_package: (arguments): 'package' is a required property",
+     "tool": "vam_describe_package",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_describe_package: (arguments): 'package' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_describe_package",
+      {
+       "package": "Probe.Pack.1"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_describe_package",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "counts": {},
+      "creator": "Probe",
+      "dependencies": [],
+      "description": "",
+      "disabledByUser": false,
+      "error": "",
+      "items": [],
+      "license": "",
+      "metaTextFlagged": false,
+      "needsMount": false,
+      "offset": 0,
+      "package": "Probe.Pack.1",
+      "returned": 0,
+      "totalItems": 0,
+      "version": "1"
+     },
+     "tool": "vam_describe_package"
+    }
+   ],
+   "timeouts": []
+  },
+  "refused": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_describe_package",
+      {
+       "package": "Probe.Pack.1"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_describe_package",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "counts": {},
+      "creator": "Probe",
+      "dependencies": [],
+      "description": "",
+      "disabledByUser": false,
+      "error": "",
+      "items": [],
+      "license": "",
+      "metaTextFlagged": false,
+      "needsMount": false,
+      "offset": 0,
+      "package": "Probe.Pack.1",
+      "returned": 0,
+      "totalItems": 0,
+      "version": "1"
+     },
+     "tool": "vam_describe_package"
+    }
+   ],
+   "timeouts": []
+  }
+ },
+ "tool": "vam_describe_package"
+}

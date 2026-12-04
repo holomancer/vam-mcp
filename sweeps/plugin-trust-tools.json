@@ -1,0 +1,123 @@
+{
+  "why": "Pre-launch Task 2: approving a third-party plugin by asking the agent. The guards: a waiting plugin's own text never reaches the agent; an approval binds to the fingerprint the person saw (identity plus the declared-surface hash), so a changed plugin cannot be approved by an old fingerprint; a flagged plugin needs an explicit acknowledgement; approvals and revocations are saved for every session and the CLI; the approval tool is marked so every client asks, and vam_invoke refuses it. Each mutation breaks one of those guards the way a real bug would.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_plugin_trust_tools.py",
+    "tests/test_cli_trust.py",
+    "tests/test_trust_live.py",
+    "tests/test_permission_profiles.py"
+  ],
+  "mutations": [
+    {
+      "name": "the fingerprint ignores the tool hash, so a changed plugin keeps its fingerprint",
+      "file": "src/vam_mcp/plugin_trust.py",
+      "find": "    raw = f\"{subject}\\x1e{content_hash}\".encode()",
+      "replace": "    raw = subject.encode()",
+      "within": "fingerprint"
+    },
+    {
+      "name": "an approval is not saved for other sessions and the CLI",
+      "file": "src/vam_mcp/plugin_trust.py",
+      "find": "        return {**result, **self._saved()}",
+      "replace": "        return result",
+      "within": "approve"
+    },
+    {
+      "name": "a flagged plugin is approved without the acknowledgement",
+      "file": "src/vam_mcp/plugin_trust.py",
+      "find": "acknowledge_quarantined=acknowledge_flagged",
+      "replace": "acknowledge_quarantined=True",
+      "within": "approve"
+    },
+    {
+      "name": "revoke reports success but keeps the grant",
+      "file": "src/vam_mcp/plugin_trust.py",
+      "find": "        self.trust.opt_out(subject)",
+      "replace": "        pass",
+      "within": "revoke"
+    },
+    {
+      "name": "vam_invoke can reach the approval tool",
+      "file": "src/vam_mcp/router.py",
+      "find": "        \"vam_core_install_package\",\n        \"vam_trust_plugin\",\n",
+      "replace": "        \"vam_core_install_package\",\n",
+      "within": "CLIENT_GATED_TOOLS"
+    },
+    {
+      "name": "the approval tool loses its hints, so a careful client runs it unasked",
+      "file": "src/vam_mcp/annotations.py",
+      "find": "    \"vam_trust_plugin\": HintEntry(",
+      "replace": "    \"vam_trust_plugin_unused\": HintEntry(",
+      "within": "TOOL_HINTS"
+    },
+    {
+      "name": "the list shows the script's folder path, where an author can write a sentence",
+      "file": "src/vam_mcp/plugin_trust.py",
+      "find": "    filename = path.rsplit(\"/\", 1)[-1]",
+      "replace": "    filename = path",
+      "within": "_identity"
+    },
+    {
+      "name": "an approval acts on a trust file the CLI has since changed",
+      "file": "src/vam_mcp/plugin_trust.py",
+      "find": "        text as declared (the router's external-text scan cleans and flags it on the way out).\"\"\"\n        self.refresh()",
+      "replace": "        \"\"\"What ``vam_trust_list`` returns: approved and waiting plugins, never a plugin's text.\"\"\"",
+      "within": "listing"
+    },
+    {
+      "name": "an ambiguous fingerprint approves whichever plugin comes first",
+      "file": "src/vam_mcp/plugin_trust.py",
+      "find": "        if len(approved) + len(waiting) > 1:",
+      "replace": "        if False:",
+      "within": "_matches"
+    },
+    {
+      "name": "a clean host's registration washes out another host's flags",
+      "file": "src/vam_mcp/hub_events.py",
+      "find": "        trust.note_quarantined(subject, sorted(flagged))",
+      "replace": "        trust.note_quarantined(subject, event.quarantined)",
+      "within": "apply_hub_event"
+    },
+    {
+      "name": "an unknown action falls through to revoke",
+      "file": "src/vam_mcp/router.py",
+      "find": "            if mode == \"revoke\":\n                return self.plugin_trust.revoke(print_)",
+      "replace": "            if True:\n                return self.plugin_trust.revoke(print_)",
+      "within": "_plugin_trust_tool"
+    },
+    {
+      "name": "the development profile allows approving a plugin unasked",
+      "file": "scripts/permission_profiles.py",
+      "find": "                \"ask\": [rule(name) for name in sorted(GRANT_TOOLS)],",
+      "replace": "                \"ask\": [],",
+      "within": "profiles"
+    },
+    {
+      "name": "the approval tool is published as a read",
+      "file": "src/vam_mcp/router.py",
+      "find": "    \"vam_trust_plugin\": PermissionClass.DESTRUCTIVE,",
+      "replace": "",
+      "within": "_META_TOOL_PERMISSIONS"
+    },
+    {
+      "name": "the list hides the declared tools (approving blind)",
+      "find": "        \"description\": description,\n",
+      "replace": "        \"description\": \"\",\n",
+      "file": "src/vam_mcp/plugin_trust.py",
+      "within": "_tool_row"
+    },
+    {
+      "name": "a flagged tool is not marked in the list",
+      "find": "        \"flagged\": name in entry[\"flagged\"],\n",
+      "replace": "        \"flagged\": False,\n",
+      "file": "src/vam_mcp/plugin_trust.py",
+      "within": "_tool_row"
+    }
+  ]
+}

@@ -1,0 +1,337 @@
+{
+  "why": "Spec 2026-11-20 UI gaps: labels compare with CR LF and lone CR as LF, rich text kept, a mismatch says 'label differs' with both texts; plain rows carry hierarchy (own GameObject name, 4 named ancestors, the ROOT canvas, '#i' for a shared sibling name, unnamed skipped) and hostAtom, plugin widgets do not; the hierarchy filter is a case-insensitive substring; includeText is off by default, lists active non-blank Text in transform order (parent first), leaves out captions by identity (inside, outside, by ancestry), applies keyword/hierarchy/owner filters, rows carry owner and hostAtom and no ref; cuaRisk reads SELF as the scene's own package, not flagging one it cannot place.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--nologo",
+    "-v",
+    "q",
+    "--filter",
+    "FullyQualifiedName~UiTextTests|FullyQualifiedName~UiPlainButtonTests|FullyQualifiedName~UiActTests|FullyQualifiedName~UiScrollTests|FullyQualifiedName~UiTreeTests|FullyQualifiedName~UiPlainControlTests|FullyQualifiedName~CuaPreflightTests|FullyQualifiedName~WireControlCharTests"
+  ],
+  "mutations": [
+    {
+      "name": "labels compare raw",
+      "file": "bepinex/UiOps.cs",
+      "find": "            return s.Replace(\"\\r\\n\", \"\\n\").Replace(\"\\r\", \"\\n\");",
+      "replace": "            return s;",
+      "within": "UiLabelKey"
+    },
+    {
+      "name": "a lone CR is not normalised",
+      "file": "bepinex/UiOps.cs",
+      "find": "            return s.Replace(\"\\r\\n\", \"\\n\").Replace(\"\\r\", \"\\n\");",
+      "replace": "            return s.Replace(\"\\r\\n\", \"\\n\");",
+      "within": "UiLabelKey"
+    },
+    {
+      "name": "the mismatch drops the recorded label",
+      "file": "bepinex/UiOps.cs",
+      "find": "            return \"label differs: recorded '\" + (expected ?? \"\") + \"', now '\" + (now ?? \"\") + \"'\";",
+      "replace": "            return \"label differs: recorded '', now '\" + (now ?? \"\") + \"'\";",
+      "within": "LabelDiffers"
+    },
+    {
+      "name": "click/set compare the raw labels",
+      "file": "bepinex/UiOps.cs",
+      "find": "            if (!popupRechecked && !string.Equals(UiLabelKey(currentLabel), UiLabelKey(expectedLabel),",
+      "replace": "            if (!popupRechecked && !string.Equals(currentLabel, expectedLabel,",
+      "within": "ValidateUiActionTarget"
+    },
+    {
+      "name": "scroll compares the raw labels",
+      "file": "bepinex/UiScrollOps.cs",
+      "find": "                    if (!string.Equals(UiLabelKey(now), UiLabelKey(expectedLabel),",
+      "replace": "                    if (!string.Equals(now, expectedLabel,",
+      "within": "UiScroll"
+    },
+    {
+      "name": "the mismatch blames a recycled object again",
+      "file": "bepinex/UiOps.cs",
+      "find": "                    + \" -- the widget's text changed, or a virtualised list reused this object for \"",
+      "replace": "                    + \" -- the object was recycled by a virtualised list (\"",
+      "within": "ValidateUiActionTarget"
+    },
+    {
+      "name": "the hierarchy ends with the label",
+      "file": "bepinex/UiOps.cs",
+      "find": "                string self = Segment(own, true);",
+      "replace": "                string self = UiLabelOf(c) ?? \"\";",
+      "within": "Of"
+    },
+    {
+      "name": "a shared sibling name gets no index",
+      "file": "bepinex/UiOps.cs",
+      "find": "                    if (counts.TryGetValue(name, out same) && same > 1) name += \"#\" + t.GetSiblingIndex();",
+      "replace": "                    if (false) name += \"#\" + t.GetSiblingIndex();",
+      "within": "Segment"
+    },
+    {
+      "name": "the ancestor depth is not capped",
+      "file": "bepinex/UiOps.cs",
+      "find": "                int keep = Math.Min(named.Count, UiHierarchyAncestors);",
+      "replace": "                int keep = named.Count;",
+      "within": "Of"
+    },
+    {
+      "name": "the nearest canvas, not the root",
+      "file": "bepinex/UiOps.cs",
+      "find": "                    if (p.GetComponent<Canvas>() != null) canvas = p;   // the last one is the root",
+      "replace": "                    if (canvas == null && p.GetComponent<Canvas>() != null) canvas = p;",
+      "within": "Of"
+    },
+    {
+      "name": "an unnamed ancestor is not skipped",
+      "file": "bepinex/UiOps.cs",
+      "find": "                    if (seg != null) named.Add(seg);",
+      "replace": "                    named.Add(seg ?? \"\");",
+      "within": "Of"
+    },
+    {
+      "name": "the canvas is left out",
+      "file": "bepinex/UiOps.cs",
+      "find": "                if (top != null) shown.Add(top);",
+      "replace": "                if (false) shown.Add(top);",
+      "within": "Of"
+    },
+    {
+      "name": "a plain row has no hostAtom",
+      "file": "bepinex/UiOps.cs",
+      "find": "                string host = HostAtomUid(d);\n",
+      "replace": "                string host = null;\n",
+      "within": "UiRow"
+    },
+    {
+      "name": "hostAtom is not the parent-chain atom",
+      "file": "bepinex/UiOps.cs",
+      "find": "            return a != null ? a.uid : null;",
+      "replace": "            return null;",
+      "within": "HostAtomUid"
+    },
+    {
+      "name": "a plugin widget gets a hierarchy",
+      "file": "bepinex/UiOps.cs",
+      "find": "            if (!(d is UIDynamic))\n            {",
+      "replace": "            if (true)\n            {",
+      "within": "UiRow"
+    },
+    {
+      "name": "the hierarchy filter ignores widgets",
+      "file": "bepinex/UiOps.cs",
+      "find": "                    if (place == null || place.ToLowerInvariant().IndexOf(wantHierarchy) < 0) continue;",
+      "replace": "                    if (false) continue;",
+      "within": "UiTree"
+    },
+    {
+      "name": "the hierarchy filter is case-sensitive",
+      "file": "bepinex/UiOps.cs",
+      "find": "            if (!string.IsNullOrEmpty(wantHierarchy)) wantHierarchy = wantHierarchy.ToLowerInvariant();",
+      "replace": "",
+      "within": "UiTree"
+    },
+    {
+      "name": "includeText is on by default",
+      "file": "bepinex/UiOps.cs",
+      "find": "            bool includeText = _Truthy(args[\"includeText\"]);   // P3-40: never AsBool on the wire",
+      "replace": "            bool includeText = true;",
+      "within": "UiTree"
+    },
+    {
+      "name": "the keyword is not applied to Text",
+      "file": "bepinex/UiOps.cs",
+      "find": "                    if (filter != null && t.text.ToLowerInvariant().IndexOf(filter) < 0) continue;",
+      "replace": "                    if (false) continue;",
+      "within": "UiTree"
+    },
+    {
+      "name": "the hierarchy filter is not applied to Text",
+      "file": "bepinex/UiOps.cs",
+      "find": "                        && places.Full(t).ToLowerInvariant().IndexOf(wantHierarchy) < 0)",
+      "replace": "                        && false)",
+      "within": "UiTree"
+    },
+    {
+      "name": "the owner filter is not applied to Text",
+      "file": "bepinex/UiOps.cs",
+      "find": "                        && !InOwnerFilter(t, ownerCandidates, wantScope, wantAtom, wantStorable))",
+      "replace": "                        && false)",
+      "within": "UiTree"
+    },
+    {
+      "name": "rows are not put in transform order",
+      "file": "bepinex/UiOps.cs",
+      "find": "                matches = InTransformOrder(matches);",
+      "replace": "",
+      "within": "UiTree"
+    },
+    {
+      "name": "siblings sort backwards",
+      "file": "bepinex/UiOps.cs",
+      "find": "                    if (a.Key[k] != b.Key[k]) return a.Key[k].CompareTo(b.Key[k]);",
+      "replace": "                    if (a.Key[k] != b.Key[k]) return b.Key[k].CompareTo(a.Key[k]);",
+      "within": "InTransformOrder"
+    },
+    {
+      "name": "a child sorts before its parent",
+      "file": "bepinex/UiOps.cs",
+      "find": "                if (a.Key.Count != b.Key.Count) return a.Key.Count.CompareTo(b.Key.Count);",
+      "replace": "                if (a.Key.Count != b.Key.Count) return b.Key.Count.CompareTo(a.Key.Count);",
+      "within": "InTransformOrder"
+    },
+    {
+      "name": "a caption inside a widget is repeated",
+      "file": "bepinex/UiOps.cs",
+      "find": "                foreach (var t in w.GetComponentsInChildren<UnityEngine.UI.Text>()) captions.Add(t);",
+      "replace": "",
+      "within": "ActiveUiTexts"
+    },
+    {
+      "name": "an outside caption is repeated",
+      "file": "bepinex/UiOps.cs",
+      "find": "                if (outside != null) captions.Add(outside);",
+      "replace": "                if (false) captions.Add(outside);",
+      "within": "ActiveUiTexts"
+    },
+    {
+      "name": "a caption by ancestry is repeated",
+      "file": "bepinex/UiOps.cs",
+      "find": "                if (UnderAny(t.transform, widgetPlaces)) continue;",
+      "replace": "",
+      "within": "ActiveUiTexts"
+    },
+    {
+      "name": "an inactive Text is listed",
+      "file": "bepinex/UiOps.cs",
+      "find": "                if (!t.gameObject.activeInHierarchy) { inactiveTexts++; continue; }",
+      "replace": "                if (false) { inactiveTexts++; continue; }",
+      "within": "ActiveUiTexts"
+    },
+    {
+      "name": "a blank Text is listed",
+      "file": "bepinex/UiOps.cs",
+      "find": "                if (string.IsNullOrEmpty(t.text) || t.text.Trim().Length == 0) continue;",
+      "replace": "                if (false) continue;",
+      "within": "ActiveUiTexts"
+    },
+    {
+      "name": "a Text row carries a ref",
+      "file": "bepinex/UiOps.cs",
+      "find": "            n[\"type\"] = \"Text\";",
+      "replace": "            n[\"type\"] = \"Text\";\n            n[\"ref\"] = \"ui_\" + t.GetInstanceID();",
+      "within": "UiTextRow"
+    },
+    {
+      "name": "a Text row has no owner",
+      "file": "bepinex/UiOps.cs",
+      "find": "            if (TryResolveWidgetOwner(t, ownerCandidates, out ownerAtom, out ownerStorable))",
+      "replace": "            if (false)",
+      "within": "UiTextRow"
+    },
+    {
+      "name": "a Text row has no hostAtom",
+      "file": "bepinex/UiOps.cs",
+      "find": "            string host = HostAtomUid(t);",
+      "replace": "            string host = null;",
+      "within": "UiTextRow"
+    },
+    {
+      "name": "SELF is read as a package named SELF",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                        bool self = pkg == \"SELF\";",
+      "replace": "                        bool self = false;",
+      "within": "PreflightCuaPackages"
+    },
+    {
+      "name": "an unplaceable SELF is flagged",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                        if (self && vp == null) continue;   // unplaceable: the scene loads from it",
+      "replace": "",
+      "within": "PreflightCuaPackages"
+    },
+    {
+      "name": "the load passes no scene to the preflight",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            JSONClass risk = PreflightCuaPackages(sceneJson, scene);",
+      "replace": "            JSONClass risk = PreflightCuaPackages(sceneJson, null);",
+      "within": "LoadSceneCo"
+    },
+    {
+      "name": "includeText reads a disabling '0' as on (AsBool)",
+      "file": "bepinex/UiOps.cs",
+      "find": "            bool includeText = _Truthy(args[\"includeText\"]);   // P3-40: never AsBool on the wire",
+      "replace": "            bool includeText = args[\"includeText\"].AsBool;",
+      "within": "UiTree"
+    },
+    {
+      "name": "elided ancestors are not marked",
+      "file": "bepinex/UiOps.cs",
+      "find": "                if (named.Count > keep) shown.Add(\"...\");",
+      "replace": "                if (false) shown.Add(\"...\");",
+      "within": "Of"
+    },
+    {
+      "name": "the filter matches the capped place",
+      "file": "bepinex/UiOps.cs",
+      "find": "                    string place = d is UIDynamic ? null : places.Full(d);",
+      "replace": "                    string place = d is UIDynamic ? null : places.Shown(d);",
+      "within": "UiTree"
+    },
+    {
+      "name": "the filter matches a Text's capped place",
+      "file": "bepinex/UiOps.cs",
+      "find": "                        && places.Full(t).ToLowerInvariant().IndexOf(wantHierarchy) < 0)",
+      "replace": "                        && places.Shown(t).ToLowerInvariant().IndexOf(wantHierarchy) < 0)",
+      "within": "UiTree"
+    },
+    {
+      "name": "sibling names are scanned per row",
+      "file": "bepinex/UiOps.cs",
+      "find": "                        _names[parent] = counts;",
+      "replace": "",
+      "within": "Segment"
+    },
+    {
+      "name": "roots are not told apart",
+      "file": "bepinex/UiOps.cs",
+      "find": "                path.Insert(1, root != null ? root.GetInstanceID() : 0);",
+      "replace": "",
+      "within": "InTransformOrder"
+    },
+    {
+      "name": "inactive Texts swell the widgets' count",
+      "file": "bepinex/UiOps.cs",
+      "find": "            if (includeText) content[\"inactiveTextsSkipped\"].AsInt = inactiveTexts;",
+      "replace": "            if (includeText) content[\"inactiveSkipped\"].AsInt = inactiveSkipped + inactiveTexts;",
+      "within": "UiTree"
+    },
+    {
+      "name": "a long Text is sent whole",
+      "file": "bepinex/UiOps.cs",
+      "find": "            if (text.Length > UiTextMaxLen)",
+      "replace": "            if (false)",
+      "within": "UiTextRow"
+    },
+    {
+      "name": "a match in the cut part is not said",
+      "file": "bepinex/UiOps.cs",
+      "find": "                if (filter != null && shown.ToLowerInvariant().IndexOf(filter) < 0)",
+      "replace": "                if (false)",
+      "within": "UiTextRow"
+    },
+    {
+      "name": "a raw control character reaches the wire",
+      "file": "bepinex/WireCodec.cs",
+      "find": "                if (c < 0x20 && c != '\\t' && c != '\\n' && c != '\\r')",
+      "replace": "                if (false)",
+      "within": "EscapeControlChars"
+    },
+    {
+      "name": "the encoder skips the escape",
+      "file": "bepinex/WireCodec.cs",
+      "find": "            byte[] raw = Encoding.UTF8.GetBytes(EscapeControlChars(obj.ToString()));",
+      "replace": "            byte[] raw = Encoding.UTF8.GetBytes(obj.ToString());",
+      "within": "Encode"
+    }
+  ]
+}

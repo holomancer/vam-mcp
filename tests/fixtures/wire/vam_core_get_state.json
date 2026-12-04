@@ -1,0 +1,17 @@
+{
+  "kind": "tool",
+  "name": "vam_core_get_state",
+  "probes": [
+    {
+      "arguments": {},
+      "frames": [
+        {
+          "arguments": {},
+          "op": "get_state"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

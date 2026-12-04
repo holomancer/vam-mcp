@@ -1,0 +1,26 @@
+{
+  "kind": "tool",
+  "name": "vam_core_invoke_binding",
+  "probes": [
+    {
+      "arguments": {
+        "atom": "Person",
+        "name": "Probe Command",
+        "storable": "plugin#0_Probe"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "blockAudioOutput": true,
+            "name": "Probe Command",
+            "storable": "plugin#0_Probe"
+          },
+          "op": "bindings"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

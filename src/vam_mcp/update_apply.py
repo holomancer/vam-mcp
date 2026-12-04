@@ -1,0 +1,1036 @@
+# SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
+"""The bundled hub updates itself, and rolls back (update-channel spec 7.2, plan Task 7).
+
+HOW AN UPDATE RUNS, in this order, and why:
+
+1. Only in the release bundle, and only the bundle THIS hub runs from (`find_bundle` of its own
+   interpreter): two VaM installs each carry one, and an update touches only its own (Review
+   Focus 4). Anywhere else it refuses and says what to run instead (`update_check.how_to_update`).
+2. Only a release newer than the version `current.json` names.
+3. The folders it writes are checked BEFORE anything is downloaded: a VaM folder under Program
+   Files cannot be written, and the user hears that, with the folder's name, rather than after a
+   15 MB download (Review Focus 1).
+4. `vam-mcp-app-<v>.zip` is downloaded and checked against the release's size and sha256
+   (`updater.download_verified`); an asset without a digest is never downloaded.
+5. It is unpacked into `app/<v>.partial`, every entry checked first (no `..`, no absolute path or
+   drive, no stream, no device name, no link, at most 300 MB declared and written), then renamed
+   to `app/<v>`. A half-unpacked folder from an earlier try is replaced, never reused. A complete
+   `app/<v>` already there (apply, roll back, apply again) is set aside and put back if the
+   rename fails, or, when a live process holds it, kept as it is and tried out (G-071).
+6. The new version is STARTED (`boot.py --boot-try <v> --version`) and must print its own version
+   before `current.json` names it: antivirus can remove a file after unpacking (Review Focus 5). A
+   version that does not start is removed again, so `boot.py`'s fallback to the newest complete
+   folder cannot pick it either.
+7. `current.json` is flipped atomically, remembering the version before (a rollback's target).
+   On any failure before this, it is byte-identical to what it was.
+8. An apply then prunes the version folders nothing needs: kept are the new current, the previous
+   one, the version this process runs and every version a live process runs from by its in-use
+   marker (G-076, :func:`prune`, `bundle.live_versions`).
+
+The running daemon carries on with the old version until it restarts
+(`shared_hub.restart_when_idle`): when no call runs and no VaM lease is held.
+
+BOTH HALVES, ONE UPDATE (plan Task 12). :func:`check`, :func:`apply` and :func:`rollback` are what
+the `vam_mcp_update` tool and `vam-mcp update --apply` / `--rollback` run. An apply takes only the
+latest release, downloads and verifies BOTH halves (the app zip here, the DLL in `plugin_update`)
+before it switches either, then switches the hub (and asks the shared hub to restart into it once
+idle, `shared_hub.request_restart`) and the plugin (swapped now if VaM is closed, else staged for
+the hub's applier). Outside the bundle the hub half says what to run for that install and the
+plugin is still updated. One update or rollback runs at a time per user.
+
+WHAT A MESSAGE MAY SAY: hub-written words, local folders, and versions that passed
+`updater.parse_version`. Never the network's text: no URL, no transport error, nothing a server
+sent (spec 7.5).
+
+PRIVATE FILES (D-071) are about copying a file a CALLER names; nothing here does. The bytes come
+from a digest-verified download and land in the bundle's own `app/` folder.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import hashlib
+import io
+import logging
+import msvcrt
+import os
+import re
+import secrets
+import shutil
+import stat
+import subprocess
+import threading
+import time
+import zipfile
+import zlib
+from collections.abc import Callable, Iterator, Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from vam_mcp import lease, plugin_update
+from vam_mcp.bundle import (
+    Bundle,
+    find_bundle,
+    live_versions,
+    read_current,
+    read_previous,
+    running_version,
+    set_current,
+)
+from vam_mcp.procs import no_window_kwargs
+from vam_mcp.updater import (
+    ASSET_NAME,
+    DEFAULT_REPO,
+    Fetch,
+    NoRelease,
+    Release,
+    UpdateError,
+    declared_sha256,
+    download_verified,
+    fetch_latest,
+    is_newer,
+    parse_version,
+    plain_version,
+    release_fetch,
+)
+from vam_mcp.vam_process import ProcessOps
+
+logger = logging.getLogger(__name__)
+
+#: The app-only asset of a release (scripts/build_bundle.py names it).
+APP_ASSET = "vam-mcp-app-{version}.zip"
+#: The most an app zip may unpack to, declared and as written. The real one is about 45 MB.
+MAX_UNPACKED_BYTES = 300 * 1024 * 1024
+#: The most entries an app zip may hold. The real one has a few thousand.
+MAX_ENTRIES = 50_000
+#: How long a new version gets to print its version when tried out.
+TRY_OUT_TIMEOUT_S = 60.0
+_CHUNK = 1024 * 1024
+_PARTIAL = ".partial"
+#: A folder being removed: renamed to this first, so its version name is gone at once.
+_REMOVING = ".removing-"
+#: An earlier folder of the version being unpacked, set aside until the new one is in its place.
+_REPLACING = ".replacing-"
+#: Windows' reserved device names (with any extension), which no entry may be called.
+_DEVICES = re.compile(r"(?:CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])(?:\..*)?", re.IGNORECASE)
+#: What reading a damaged zip member can raise besides OSError.
+_UNREADABLE = (zipfile.BadZipFile, zlib.error, EOFError, RuntimeError, ValueError)
+
+
+class ApplyError(UpdateError):
+    """An update or rollback was refused or failed; the message says why, in hub words only."""
+
+
+@dataclass(frozen=True)
+class HubApply:
+    """What an apply or a rollback did: ``version`` is current now, ``previous`` was."""
+
+    version: str
+    previous: str
+    restart: str
+
+
+#: Starts ``version`` of ``bundle`` and raises ApplyError unless it runs.
+TryOut = Callable[[Bundle, str], None]
+
+
+def _restart_text(version: str) -> str:
+    return (
+        f"VaM MCP {version} is current: every hub started from now on runs it, and the running "
+        "hub moves to it when it restarts"
+    )
+
+
+def _outside_bundle() -> ApplyError:
+    from vam_mcp.update_check import how_to_update, install_kind
+
+    how = how_to_update(install_kind(), hub_behind=True, plugin_behind=False)
+    return ApplyError(
+        "this VaM MCP is not the self-contained release, so it does not update itself: " + how
+    )
+
+
+# -- unpacking ------------------------------------------------------------------------------------
+
+
+def _parts(name: str) -> list[str]:
+    """An entry's path parts, or ApplyError for one that could leave the folder."""
+    refused = ApplyError(
+        "refusing the app zip: an entry is not a plain path inside its folder; nothing was written"
+    )
+    if not name or any(ord(c) < 32 for c in name) or name.startswith(("/", "\\")):
+        raise refused
+    parts = re.split(r"[\\/]", name)
+    if parts[-1] == "":
+        parts.pop()  # a folder entry
+    if not parts:
+        raise refused
+    for part in parts:
+        if part in ("", ".", "..") or ":" in part or part != part.rstrip(". "):
+            raise refused
+        if _DEVICES.fullmatch(part):
+            raise refused
+    return parts
+
+
+def _plan(archive: zipfile.ZipFile) -> list[tuple[zipfile.ZipInfo, list[str]]]:
+    """Every file entry and where it goes, all checked before anything is written."""
+    infos = archive.infolist()
+    if len(infos) > MAX_ENTRIES:
+        raise ApplyError(f"refusing the app zip: over {MAX_ENTRIES} entries; nothing was written")
+    plan: list[tuple[zipfile.ZipInfo, list[str]]] = []
+    seen: set[str] = set()
+    total = 0
+    for info in infos:
+        parts = _parts(info.filename)
+        if stat.S_ISLNK(info.external_attr >> 16):
+            raise ApplyError("refusing the app zip: it holds a link; nothing was written")
+        key = "/".join(parts).lower()
+        if key in seen:
+            raise ApplyError("refusing the app zip: an entry is there twice; nothing was written")
+        seen.add(key)
+        if info.is_dir():
+            continue
+        total += info.file_size
+        plan.append((info, parts))
+    if total > MAX_UNPACKED_BYTES:
+        raise ApplyError(
+            f"refusing the app zip: it would unpack to {total} bytes, over the "
+            f"{MAX_UNPACKED_BYTES}-byte limit; nothing was written"
+        )
+    for needed in ("vam_mcp/__init__.py", "vam_mcp/__main__.py"):
+        if needed not in seen:
+            raise ApplyError(f"the app zip is not a VaM MCP app (no {needed}); nothing was written")
+    return plan
+
+
+def _remove(folder: Path) -> bool:
+    """Remove ``folder``; True when its name is gone. Renamed aside first, so its version name is
+    gone at once even if a file in it cannot be deleted yet; what is left behind is no version
+    (`boot.py` skips it, and the next :func:`prune` sweeps it).
+
+    G-071: when it cannot even be renamed aside (a live process holds a file in it), it is LEFT AS
+    IT IS. Deleting in place removed every file but the held ones: a gutted folder that `boot.py`
+    still took for a complete version."""
+    if not folder.exists():
+        return True
+    aside = folder.with_name(f"{_REMOVING}{folder.name}-{secrets.token_hex(4)}")
+    try:
+        folder.rename(aside)
+    except OSError:
+        return False
+    shutil.rmtree(aside, ignore_errors=True)
+    return True
+
+
+def _complete(folder: Path) -> bool:
+    """Has ``folder`` the files `boot.py` takes for a complete version?"""
+    package = folder / "vam_mcp"
+    return all((package / name).is_file() for name in ("__init__.py", "__main__.py"))
+
+
+def _put_in_place(partial: Path, target: Path) -> None:
+    """Rename the unpacked ``partial`` to ``target`` (G-071).
+
+    A folder already at ``target`` is an earlier apply's that was never named current, or the
+    one a rollback left (apply 1.1, roll back, apply 1.1 again), which live proxies may run from.
+    It is renamed aside, never deleted first, and put back if the final rename fails, so a failed
+    apply cannot lose it. When it cannot be renamed aside at all, a live process holds a file in
+    it: a complete one is kept and used as it is (the try-out then decides whether it runs), and
+    an incomplete one refuses the apply."""
+    if not target.exists():
+        partial.rename(target)
+        return
+    aside = target.with_name(f"{_REPLACING}{target.name}-{secrets.token_hex(4)}")
+    try:
+        target.rename(aside)
+    except OSError:
+        if not _complete(target):
+            raise
+        logger.info("update: %s is in use, so it is kept and tried out as it is", target)
+        _remove(partial)
+        return
+    try:
+        partial.rename(target)
+    except OSError:
+        try:
+            aside.rename(target)
+        except OSError:
+            logger.warning("update: %s could not be put back from %s", target, aside)
+        raise
+    _remove(aside)
+
+
+def unpack_app(data: bytes, bundle: Bundle, version: str) -> Path:
+    """Unpack an app zip into `app/<version>` by way of `app/<version>.partial`; returns the
+    folder. Every entry is checked before the first byte is written, and a failure removes what
+    was written."""
+    if plain_version(version) != version:
+        raise ApplyError("refusing to unpack: the version is not a plain version number")
+    if version == read_current(bundle):
+        raise ApplyError(f"refusing to unpack over VaM MCP {version}: it is the current version")
+    try:
+        archive = zipfile.ZipFile(io.BytesIO(data))
+    except zipfile.BadZipFile as exc:
+        raise ApplyError(f"the app zip for {version} is not a zip; nothing was written") from exc
+    with archive:
+        plan = _plan(archive)
+        target = bundle.app / version
+        partial = bundle.app / f"{version}{_PARTIAL}"
+        _remove(partial)  # an earlier try's half: replaced, never reused
+        try:
+            partial.mkdir(parents=True)
+            written = 0
+            for info, parts in plan:
+                dest = partial.joinpath(*parts)
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                with archive.open(info) as source, open(dest, "xb") as out:
+                    while chunk := source.read(_CHUNK):
+                        written += len(chunk)
+                        if written > MAX_UNPACKED_BYTES:
+                            raise ApplyError(
+                                "refusing the app zip: it unpacks to more than the "
+                                f"{MAX_UNPACKED_BYTES}-byte limit; nothing was kept"
+                            )
+                        out.write(chunk)
+            _put_in_place(partial, target)
+        except ApplyError:
+            _remove(partial)
+            raise
+        except (OSError, *_UNREADABLE) as exc:
+            _remove(partial)
+            raise ApplyError(
+                f"the app zip for {version} could not be unpacked ({type(exc).__name__}); "
+                "nothing was kept"
+            ) from exc
+    return target
+
+
+# -- trying a version out -------------------------------------------------------------------------
+
+
+def try_out(bundle: Bundle, version: str) -> None:
+    """Start ``version`` through `boot.py --boot-try` and check it prints its own version."""
+    argv = [str(bundle.python), str(bundle.boot), "--boot-try", version, "--version"]
+    try:
+        done = subprocess.run(
+            argv,
+            capture_output=True,
+            timeout=TRY_OUT_TIMEOUT_S,
+            cwd=str(bundle.root),
+            check=False,
+            **no_window_kwargs(),
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise ApplyError(
+            f"VaM MCP {version} did not start when tried ({type(exc).__name__}); nothing was "
+            "switched"
+        ) from exc
+    printed = done.stdout.decode("utf-8", "replace").strip()
+    if done.returncode != 0 or printed != f"vam-mcp {version}":
+        raise ApplyError(
+            f"VaM MCP {version} did not start when tried (exit code {done.returncode}); nothing "
+            "was switched"
+        )
+
+
+# -- applying -------------------------------------------------------------------------------------
+
+
+def _require_writable(bundle: Bundle) -> None:
+    """Write and remove a file in each folder an update writes, or say which one cannot be."""
+    for folder in (bundle.root, bundle.app):
+        # Not tempfile.mkstemp: on Windows it takes a PermissionError for a name collision and
+        # tries again, ten thousand times, in a folder the user may not write.
+        probe = folder / f".write-check-{secrets.token_hex(8)}"
+        try:
+            fd = os.open(probe, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            os.close(fd)
+            os.unlink(probe)
+        except OSError as exc:
+            raise ApplyError(
+                f"VaM MCP cannot write to {folder} ({type(exc).__name__}), so it cannot update "
+                "itself there; nothing was downloaded. Give your Windows user write access to the "
+                "VaM folder (a VaM under Program Files has none), or extract the release zip "
+                "into it yourself"
+            ) from exc
+
+
+def _running_version(bundle: Bundle) -> str:
+    """The version `current.json` names, or (a damaged pointer) the one this hub runs."""
+    import vam_mcp
+
+    return read_current(bundle) or plain_version(vam_mcp.__version__) or vam_mcp.__version__
+
+
+@dataclass(frozen=True)
+class HubDownload:
+    """A release's app zip, downloaded and verified, not yet unpacked. ``current`` is the version
+    it replaces."""
+
+    version: str
+    current: str
+    asset: str
+    data: bytes
+    sha256: str
+
+
+def apply_hub(
+    bundle: Bundle | None, release: Release, fetch: Fetch, *, try_out: TryOut = try_out
+) -> HubApply:
+    """Update the bundle this hub runs from to ``release`` (see the module docstring)."""
+    if bundle is None:
+        raise _outside_bundle()
+    return install_hub(bundle, download_hub(bundle, release, fetch), try_out=try_out)
+
+
+def download_hub(bundle: Bundle | None, release: Release, fetch: Fetch) -> HubDownload:
+    """Steps 1 to 4 of the module docstring: everything but writing the new version."""
+    if bundle is None:
+        raise _outside_bundle()
+    current = _running_version(bundle)
+    latest = plain_version(release.version)
+    if latest is None:
+        raise ApplyError("the release's version is not a plain version number")
+    if is_newer(current, latest) is not True:
+        raise ApplyError(
+            f"release {latest} is not newer than VaM MCP {current}; nothing was changed"
+        )
+    name = APP_ASSET.format(version=latest)
+    asset = release.assets.get(name)
+    if asset is None:
+        raise ApplyError(f"release {latest} has no {name}; nothing was changed")
+    if not (asset.digest or "").startswith("sha256:"):
+        raise ApplyError(
+            f"release {latest} publishes no sha256 digest for {name}, so it is not downloaded; "
+            "nothing was changed"
+        )
+    _require_writable(bundle)
+    try:
+        data = download_verified(asset, fetch)
+    except UpdateError:
+        # G-066: fixed words, and no chained cause: the transport's text stays out of every log.
+        raise ApplyError(
+            f"{name} could not be downloaded, or did not match the size and sha256 release "
+            f"{latest} lists; nothing was changed"
+        ) from None
+    return HubDownload(latest, current, name, data, hashlib.sha256(data).hexdigest())
+
+
+def install_hub(bundle: Bundle, download: HubDownload, *, try_out: TryOut = try_out) -> HubApply:
+    """Steps 5 to 7: unpack, try out, then name it current. A failure removes what it unpacked
+    and leaves `current.json` as it was."""
+    folder = unpack_app(download.data, bundle, download.version)
+    current = download.current
+    try:
+        try_out(bundle, download.version)
+        _switch(bundle, download.version, previous=current if parse_version(current) else None)
+    except BaseException:
+        _remove(folder)  # never named current: boot.py's fallback must not pick it either
+        raise
+    return HubApply(
+        version=download.version, previous=current, restart=_restart_text(download.version)
+    )
+
+
+def _switch(bundle: Bundle, version: str, *, previous: str | None) -> None:
+    """Flip `current.json`, or say why not as an ApplyError (it is then unchanged)."""
+    try:
+        set_current(bundle, version, previous=previous)
+    except OSError as exc:
+        raise ApplyError(
+            f"VaM MCP {version} could not be named current: {bundle.current} could not be "
+            f"replaced ({type(exc).__name__}; another program may hold it open). Nothing was "
+            "switched; try again"
+        ) from exc
+
+
+def rollback_hub(bundle: Bundle | None, *, try_out: TryOut = try_out) -> HubApply:
+    """Name the version before current again (a second rollback undoes the first)."""
+    if bundle is None:
+        raise _outside_bundle()
+    current = _running_version(bundle)
+    previous = read_previous(bundle)
+    if previous is None or previous == current:
+        raise ApplyError(f"there is no earlier version to roll back to from VaM MCP {current}")
+    if not _complete(bundle.app / previous):
+        raise ApplyError(
+            f"VaM MCP {previous}'s folder is missing or incomplete, so there is nothing to roll "
+            "back to; nothing was changed"
+        )
+    try_out(bundle, previous)
+    _switch(bundle, previous, previous=current)
+    return HubApply(version=previous, previous=current, restart=_restart_text(previous))
+
+
+# -- pruning --------------------------------------------------------------------------------------
+
+
+#: G-071's set-aside copy: `.replacing-<version>-<8 hex>`.
+_SET_ASIDE = re.compile(r"\.replacing-(.+)-[0-9a-f]{8}", re.ASCII)
+
+
+def _settle_set_aside(bundle: Bundle, keep: set[str]) -> None:
+    """#312 review, minor 5: G-071 sets an existing `app/<v>` aside as `.replacing-<v>-*` while
+    the new one is renamed in, and a crash (or a failed put-back) between the two leaves the copy
+    there, about 45 MB, never swept. After a crash it may be the ONLY copy of that version, so:
+
+    * swept when it is not: a complete `app/<v>` stands in its place, or nothing needs that
+      version (it is not in ``keep``: current, previous, this process's, live-marked, in_use);
+    * otherwise (a needed version whose folder is missing or incomplete) PUT BACK, when the copy
+      itself is complete; a folder in its way that cannot be moved, or a copy that is not complete,
+      is left for the next prune. Never deleted in place (:func:`_remove`)."""
+    for aside in sorted(bundle.app.glob(f"{_REPLACING}*")):
+        m = _SET_ASIDE.fullmatch(aside.name)
+        if m is None or not aside.is_dir() or plain_version(m.group(1)) != m.group(1):
+            continue
+        version = m.group(1)
+        target = bundle.app / version
+        if _complete(target) or version not in keep:
+            _remove(aside)
+            continue
+        if not _complete(aside) or (target.exists() and not _remove(target)):
+            continue
+        try:
+            aside.rename(target)
+        except OSError:
+            logger.warning("update: %s could not be put back from %s", target, aside)
+        else:
+            logger.info("update: put %s back from the copy an interrupted update set aside", target)
+
+
+def prune(bundle: Bundle, *, in_use: set[str]) -> list[str]:
+    """Remove the version folders nothing needs; returns the versions removed, oldest first.
+
+    Kept, always: the current version, the previous one (a rollback's target), the version THIS
+    process runs, every version a live process runs from by its in-use marker (G-076 option b,
+    `bundle.live_versions`: the daemon, an AI app's proxy that outlived two updates, a terminal),
+    and every version in ``in_use``. A file lock is NOT protection, because a library a live
+    process had loaded was deleted in the spike (spec 5.1). Stale markers are cleaned here.
+
+    G-073: only a folder that is really gone is reported; one a live process holds is left whole
+    (:func:`_remove`) and tried again by the next prune. What an earlier removal renamed aside but
+    could not delete then (`.removing-*`, about 45 MB each) is swept first, and a copy an
+    interrupted update set aside (`.replacing-*`) is swept or put back (:func:`_settle_set_aside`).
+    """
+    for leftover in bundle.app.glob(f"{_REMOVING}*"):
+        if leftover.is_dir():
+            shutil.rmtree(leftover, ignore_errors=True)
+    keep = {v for v in (read_current(bundle), read_previous(bundle)) if v is not None}
+    keep |= _running_here(bundle) | live_versions(bundle)
+    keep |= {v for v in in_use if plain_version(v) == v}
+    _settle_set_aside(bundle, keep)
+    removed = []
+    for folder in sorted(bundle.app.iterdir(), key=lambda p: parse_version(p.name) or ()):
+        name = folder.name
+        if plain_version(name) != name or name in keep or not folder.is_dir():
+            continue
+        try:
+            gone = _remove(folder)
+        except OSError:
+            gone = False
+        if gone and not folder.exists():
+            removed.append(name)
+    return removed
+
+
+# -- one update of both halves: `vam_mcp_update` and `vam-mcp update` -----------------------------
+
+#: Which half an update or a rollback acts on.
+PARTS: tuple[str, ...] = ("both", "hub", "plugin")
+#: One update or rollback at a time per user (the state folder): the agent's tool and a terminal.
+LOCK_NAME = "update-apply.lock"
+
+_IN_PROCESS = threading.Lock()
+#: How long an update or rollback waits for the lock before it says busy (#312 review, minor 4):
+#: the hub's automatic plugin installer takes it for each pass, which ends well within this, and a
+#: `vam_mcp_update` arriving during one was refused for nothing. Another update runs far longer
+#: (a download), so past this it is refused, as before. The installer itself never waits.
+BUSY_WAIT_S = 10.0
+_BUSY_POLL_S = 0.05
+
+
+class UpdateBusy(ApplyError):
+    """Another update or rollback, or the automatic installer, holds the lock on ``lock``."""
+
+    def __init__(self, lock: Path) -> None:
+        super().__init__(
+            "another VaM MCP update or rollback, or the hub's automatic plugin installer, is "
+            f"running (it holds the lock on {lock}); nothing was changed. Try again once it has "
+            "finished"
+        )
+
+
+class NotLatest(ApplyError):
+    """The version asked for is not the latest release (or there is no release)."""
+
+
+@dataclass(frozen=True)
+class Install:
+    """What an update acts on, and the effects it uses (tests inject them).
+
+    ``bundle``: the release bundle this hub runs from, None when it is another kind of install
+    (it then does not update itself). ``vam_root``: the VaM install this hub serves, None when it
+    knows none. ``requester``: who the plugin swap takes the VaM lease as (the calling agent's
+    session, so a lease it holds is kept). ``fetch`` is used only by a check and an apply, never by
+    a rollback. ``restart`` asks the shared hub to restart once idle; True when one answered.
+    """
+
+    env: Mapping[str, str]
+    bundle: Bundle | None
+    vam_root: Path | None
+    lease_file: Path | None
+    requester: lease.Requester
+    fetch: Fetch | None = None
+    ops: ProcessOps | None = None
+    alive: lease.PidAlive | None = None
+    restart: Callable[[], bool] | None = None
+    try_out: TryOut = try_out
+    repo: str = DEFAULT_REPO
+
+
+@contextlib.contextmanager
+def _one_at_a_time(env: Mapping[str, str], *, wait: float = 0.0) -> Iterator[None]:
+    """One update or rollback at a time: in this process, and across processes (the hub's tool and
+    a terminal's `vam-mcp update --apply`) through an OPERATING-SYSTEM lock on the lock file in the
+    state folder, held on an open handle for the whole update. ``wait``: how long to wait for it
+    (an update or rollback waits :data:`BUSY_WAIT_S`; the automatic installer does not wait).
+
+    Review I3/M5: a pid written into the file was taken over by its staleness, which a reused pid
+    defeats (a dead updater's number on a live process blocked updates for good), and the takeover
+    could let two updaters run. A byte-range lock (`msvcrt.locking`) is released by Windows when
+    its handle closes or its process dies, so nothing is ever stale and nothing is taken over. The
+    file is never deleted: deleting it by name could delete a lock file another updater holds."""
+    from vam_mcp.shared_hub import state_dir
+
+    path = state_dir(env) / LOCK_NAME
+    deadline = time.monotonic() + wait
+    if not (_IN_PROCESS.acquire(timeout=wait) if wait > 0 else _IN_PROCESS.acquire(blocking=False)):
+        raise UpdateBusy(path)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd = os.open(path, os.O_RDWR | os.O_CREAT)
+        try:
+            while True:
+                try:
+                    os.lseek(fd, 0, os.SEEK_SET)
+                    msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+                    break
+                except OSError:
+                    if time.monotonic() >= deadline:
+                        raise UpdateBusy(path) from None
+                    time.sleep(_BUSY_POLL_S)
+            try:
+                yield
+            finally:
+                os.lseek(fd, 0, os.SEEK_SET)
+                with contextlib.suppress(OSError):
+                    msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+        finally:
+            os.close(fd)
+    finally:
+        _IN_PROCESS.release()
+
+
+def _fetch_of(install: Install) -> Fetch:
+    return install.fetch if install.fetch is not None else release_fetch()
+
+
+def _latest(install: Install, fetch: Fetch) -> Release | None:
+    """The latest release, or None when there is none yet. Its failures are fixed words."""
+    try:
+        release = fetch_latest(fetch, repo=install.repo)
+    except NoRelease:
+        return None
+    if release is None:  # a 304 needs an ETag, and none was sent
+        raise ApplyError("GitHub's answer could not be read; nothing was changed")
+    return release
+
+
+def _hub_version(install: Install) -> str:
+    import vam_mcp
+
+    if install.bundle is not None:
+        return _running_version(install.bundle)
+    return plain_version(vam_mcp.__version__) or vam_mcp.__version__
+
+
+def _plugin_version(install: Install) -> str | None:
+    from vam_mcp.update_check import installed_plugin
+
+    return installed_plugin(install.vam_root)
+
+
+def _hub_how() -> str:
+    from vam_mcp.update_check import how_to_update, install_kind
+
+    return how_to_update(install_kind(), hub_behind=True, plugin_behind=False)
+
+
+def check(install: Install) -> dict[str, Any]:
+    """The latest release and which half is behind it. Changes nothing, and asks GitHub once."""
+    release = _latest(install, _fetch_of(install))
+    hub, plugin = _hub_version(install), _plugin_version(install)
+    if release is None:
+        return {
+            "mode": "check",
+            "latest": None,
+            "reason": "no public release yet",
+            "hub": {"version": hub},
+            "plugin": {"version": plugin},
+        }
+    latest = release.version
+    hub_behind = is_newer(hub, latest) is True
+    plugin_behind = plugin is not None and is_newer(plugin, latest) is True
+    out: dict[str, Any] = {
+        "mode": "check",
+        "latest": latest,
+        "hub": {"version": hub, "behind": hub_behind, "updatesItself": install.bundle is not None},
+        "plugin": {"version": plugin, "behind": plugin_behind},
+        "assets": {
+            name: (
+                None
+                if (asset := release.assets.get(name)) is None
+                else {"size": asset.size, "sha256": declared_sha256(asset)}
+            )
+            for name in (APP_ASSET.format(version=latest), ASSET_NAME)
+        },
+    }
+    if hub_behind and install.bundle is None:
+        out["hub"]["how"] = _hub_how()
+    if hub_behind or plugin_behind:
+        out["next"] = (
+            f"tell the user {latest} is out; only if they ask for it, call vam_mcp_update with "
+            f"mode apply and version {latest}"
+        )
+    return out
+
+
+def apply(
+    install: Install, version: str, parts: str = "both", *, release: Release | None = None
+) -> dict[str, Any]:
+    """Install ``version`` -- which must be the latest release -- for ``parts``.
+
+    Both halves are downloaded and verified BEFORE either is switched: a failure there changes
+    nothing. Then the hub is unpacked, tried out and named current (the daemon restarts into it
+    once idle), and the plugin is staged and swapped in if VaM is closed. ``release``: one the
+    caller already fetched (the CLI), so GitHub is asked once."""
+    want = plain_version(version)
+    if want is None or parts not in PARTS:
+        raise ApplyError("apply needs a plain version number and parts both, hub or plugin")
+    fetch = _fetch_of(install)
+    with _one_at_a_time(install.env, wait=BUSY_WAIT_S):
+        found = release if release is not None else _latest(install, fetch)
+        if found is None:
+            raise NotLatest("there is no public release yet; nothing was changed")
+        if want != found.version:
+            raise NotLatest(
+                f"{want} is not the latest release, {found.version}; nothing was changed. Ask "
+                f"the user about {found.version} before applying it"
+            )
+        return _apply(install, found, parts, fetch)
+
+
+def _apply(install: Install, release: Release, parts: str, fetch: Fetch) -> dict[str, Any]:
+    out: dict[str, Any] = {
+        "mode": "apply",
+        "version": release.version,
+        "applied": [],
+        "staged": [],
+        "left": [],
+        "verified": {},
+    }
+    # 1. Both halves downloaded and verified; nothing written yet but a write check.
+    hub_download: HubDownload | None = None
+    if parts in ("both", "hub"):
+        hub_download, out["hub"] = _prepare_hub(install, release, fetch)
+        if hub_download is not None:
+            out["verified"][hub_download.asset] = f"sha256:{hub_download.sha256}"
+        elif "how" in out["hub"]:
+            out["left"].append(out["hub"]["how"])
+    plugin_download: plugin_update.PluginDownload | None = None
+    if parts in ("both", "plugin"):
+        plugin_download, out["plugin"] = _prepare_plugin(install, release, fetch)
+        if plugin_download is not None:
+            out["verified"][ASSET_NAME] = f"sha256:{plugin_download.sha256}"
+    # 2. Then switched: the hub (tried out before it is named current), then the plugin.
+    switched_to: str | None = None
+    if hub_download is not None:
+        assert install.bundle is not None
+        done = install_hub(install.bundle, hub_download, try_out=install.try_out)
+        out["hub"] = {"state": "applied", "from": done.previous, "to": done.version}
+        out["applied"].append(f"hub {done.version}")
+        switched_to = done.version
+        _prune_after_switch(install.bundle)
+    if plugin_download is not None:
+        out["plugin"] = _switch_plugin(install, plugin_download, out)
+        hub = _hub_version(install)
+        if parts == "plugin" and is_newer(hub, release.version) is True:
+            # G-075, the mirror of the line below: the new plugin may not link to the old hub.
+            fix = "apply parts hub too" if install.bundle is not None else _hub_how()
+            out["left"].append(
+                f"the hub is still VaM MCP {hub}: {fix}, or VaM may not connect to it with the "
+                "new plugin"
+            )
+    elif parts == "hub" and hub_download is not None:
+        plugin = _plugin_version(install)
+        if plugin is not None and is_newer(plugin, release.version) is True:
+            out["left"].append(
+                f"VaM's plugin is still {plugin}: apply parts plugin too, or VaM may not connect "
+                "to the new hub"
+            )
+    # 3. The restart, once and LAST (review M6): an idle daemon restarts within half a second,
+    # and the new one's start-up applier would race a plugin half still to run here.
+    if switched_to is not None:
+        out["left"].insert(0, _after_hub(install, switched_to))
+    if not out["applied"] and not out["staged"] and not out["left"]:
+        out["left"].append("nothing: both halves are already at this version")
+    return out
+
+
+def _running_here(bundle: Bundle) -> set[str]:
+    """The version THIS process runs (the `app/<v>` it was imported from, and its own version
+    number): a live process started from it, so prune keeps it."""
+    import vam_mcp
+
+    found = {plain_version(vam_mcp.__version__), running_version(bundle)}
+    return {v for v in found if v is not None}
+
+
+def _prune_after_switch(bundle: Bundle) -> None:
+    """G-076 (spec 7.2): after a switch, remove the version folders nothing needs (about 45 MB
+    each). :func:`prune` keeps the new current, the previous one, the version this process runs
+    and every version a live process runs from (its in-use marker). Never fails the apply: the
+    switch is done, and a folder left now goes at the next prune."""
+    try:
+        removed = prune(bundle, in_use=set())
+    except Exception:  # noqa: BLE001 - housekeeping after the switch
+        logger.warning("update: the old version folders could not be pruned", exc_info=True)
+        return
+    if removed:
+        logger.info("update: removed the version folders nothing needs: %s", ", ".join(removed))
+
+
+def _prepare_hub(
+    install: Install, release: Release, fetch: Fetch
+) -> tuple[HubDownload | None, dict[str, Any]]:
+    current = _hub_version(install)
+    if is_newer(current, release.version) is not True:
+        return None, {
+            "state": "unchanged",
+            "version": current,
+            "reason": f"VaM MCP {current} is not older than {release.version}",
+        }
+    if install.bundle is None:
+        return None, {
+            "state": "not_applied",
+            "version": current,
+            "reason": (
+                "this VaM MCP is not the self-contained release, so it does not update itself"
+            ),
+            "how": _hub_how(),
+        }
+    return download_hub(install.bundle, release, fetch), {"state": "verified"}
+
+
+def _prepare_plugin(
+    install: Install, release: Release, fetch: Fetch
+) -> tuple[plugin_update.PluginDownload | None, dict[str, Any]]:
+    if install.vam_root is None:
+        return None, {
+            "state": "unchanged",
+            "reason": "this hub knows no VaM install (set VAM_MCP_VAM_ROOT), so it cannot update "
+            "the plugin",
+        }
+    got = plugin_update.download_plugin(install.vam_root, release, fetch)
+    if isinstance(got, plugin_update.PluginApply):
+        return None, {"state": "unchanged", "reason": got.reason}
+    return got, {"state": "verified"}
+
+
+def _switch_plugin(
+    install: Install, download: plugin_update.PluginDownload, out: dict[str, Any]
+) -> dict[str, Any]:
+    root = install.vam_root
+    assert root is not None
+    try:
+        plugin_update.stage_download(root, download)
+        if install.lease_file is None:
+            result = plugin_update.PluginApply(
+                download.version,
+                "staged",
+                False,
+                None,
+                f"VaM MCP's plugin {download.version} is staged; the hub installs it once VaM is "
+                "closed",
+            )
+        else:
+            result = plugin_update.apply_staged(
+                root,
+                lease_file=install.lease_file,
+                requester=install.requester,
+                ops=install.ops,
+                alive=install.alive,
+            )
+    except Exception as exc:  # noqa: BLE001 - any failure here is reported, never lost
+        # Review of #310, I1: a plain OSError (a file another program holds) escaped here, and
+        # with it the hub half's result and its restart. Fixed words for anything that is not
+        # already ours; the detail goes to a debug line.
+        if isinstance(exc, UpdateError):
+            failed = UpdateError(str(exc))
+        else:
+            logger.debug("update: the plugin half failed", exc_info=True)
+            failed = ApplyError(
+                f"VaM MCP's plugin {download.version} could not be installed "
+                f"({type(exc).__name__}); try again with VaM closed"
+            )
+        if not out["applied"]:
+            if isinstance(exc, UpdateError):
+                raise
+            raise failed from None
+        # The hub is already switched: say so, and what failed, rather than lose the first half.
+        out["left"].append(f"the plugin was not updated: {failed}")
+        return {"state": "failed", "reason": str(failed)}
+    view: dict[str, Any] = {"state": result.state, "reason": result.reason}
+    if result.state == "applied":
+        out["applied"].append(f"plugin {result.version}")
+        out["left"].append("start VaM: it loads the new plugin when it starts")
+        if result.backup is not None:
+            view["previousKept"] = str(result.backup)
+    elif result.state == "staged":
+        out["staged"].append(f"plugin {result.version}")
+        out["left"].append(
+            "close VaM: the hub installs the staged plugin once VaM is closed (within a minute), "
+            "and VaM loads it at its next start"
+            if result.restart_vam
+            else "the staged plugin is installed once VaM is closed and no other session holds "
+            "the VaM lease"
+        )
+    return view
+
+
+def _after_hub(install: Install, version: str) -> str:
+    """What is left once the hub's version was switched: the shared hub restarts into it by itself
+    when it answered the request; otherwise a person restarts it."""
+    asked = False
+    if install.restart is not None:
+        try:
+            asked = bool(install.restart())
+        except Exception:  # noqa: BLE001 - the switch is done; the restart is the next step
+            logger.debug("update: the restart request failed", exc_info=True)
+    if asked:
+        return (
+            f"nothing for the hub: it restarts into VaM MCP {version} by itself once no call is "
+            "running and no VaM lease is held. An AI app that then says it needs a restart, "
+            "restart it"
+        )
+    from vam_mcp.shared_hub import hub_stop_command
+
+    return (
+        f"restart the hub into VaM MCP {version}: run {hub_stop_command()}, then restart your AI "
+        "app"
+    )
+
+
+def rollback(install: Install, parts: str = "both") -> dict[str, Any]:
+    """Put back the hub version and the plugin the last update replaced. No network."""
+    if parts not in PARTS:
+        raise ApplyError("rollback needs parts both, hub or plugin")
+    with _one_at_a_time(install.env, wait=BUSY_WAIT_S):
+        out: dict[str, Any] = {"mode": "rollback", "rolledBack": [], "left": []}
+        if parts in ("both", "hub"):
+            out["hub"] = _rollback_hub(install, out)
+        if parts in ("both", "plugin"):
+            out["plugin"] = _rollback_plugin(install, out)
+        hub = out.get("hub") or {}
+        if hub.get("state") == "rolled_back":  # the restart, once and LAST (review M6)
+            out["left"].insert(0, _after_hub(install, hub["to"]))
+        if not out["rolledBack"]:
+            out["left"].append("nothing was rolled back; each half says why")
+        return out
+
+
+def _rollback_hub(install: Install, out: dict[str, Any]) -> dict[str, Any]:
+    if install.bundle is None:
+        return {
+            "state": "unchanged",
+            "reason": "this VaM MCP is not the self-contained release, so it keeps no earlier "
+            "version to go back to",
+        }
+    try:
+        done = rollback_hub(install.bundle, try_out=install.try_out)
+    except ApplyError as exc:
+        return {"state": "unchanged", "reason": str(exc)}
+    out["rolledBack"].append(f"hub {done.version}")
+    return {"state": "rolled_back", "from": done.previous, "to": done.version}
+
+
+def _rollback_plugin(install: Install, out: dict[str, Any]) -> dict[str, Any]:
+    if install.vam_root is None or install.lease_file is None:
+        return {"state": "unchanged", "reason": "this hub knows no VaM install"}
+    try:
+        result = plugin_update.rollback_plugin(
+            install.vam_root,
+            lease_file=install.lease_file,
+            requester=install.requester,
+            ops=install.ops,
+            alive=install.alive,
+        )
+    except UpdateError as exc:
+        return {"state": "failed", "reason": str(exc)}
+    except Exception as exc:  # noqa: BLE001 - the hub half's result and restart must survive
+        # Review of #310, I1's rollback mirror: a plain OSError (the kept copy held open by
+        # another program) escaped here, after the hub had already been flipped back. Fixed
+        # words; the detail goes to a debug line.
+        logger.debug("update: the plugin rollback failed", exc_info=True)
+        return {
+            "state": "failed",
+            "reason": (
+                f"the previous plugin could not be put back ({type(exc).__name__}); try again "
+                "with VaM closed"
+            ),
+        }
+    if result.state != "applied":
+        return {"state": "unchanged", "reason": result.reason}
+    out["rolledBack"].append(f"plugin {result.version}")
+    out["left"].append("start VaM: it loads the previous plugin when it starts")
+    return {"state": "rolled_back", "to": result.version, "reason": result.reason}
+
+
+def run(install: Install, arguments: Mapping[str, Any]) -> dict[str, Any]:
+    """`vam_mcp_update`'s three modes (the router checked the arguments' shape)."""
+    mode = str(arguments.get("mode", ""))
+    parts = str(arguments.get("parts", "both"))
+    if mode == "check":
+        return check(install)
+    if mode == "apply":
+        return apply(install, str(arguments.get("version", "")), parts)
+    if mode == "rollback":
+        return rollback(install, parts)
+    raise ApplyError("mode must be check, apply or rollback")
+
+
+def hub_runner(
+    env: Mapping[str, str], *, vam_root: Path | None, lease_file: Path | None, port: int
+) -> Callable[[Mapping[str, Any], lease.Requester | None], dict[str, Any]]:
+    """The running hub's `vam_mcp_update`: its own bundle and VaM install, the calling session's
+    lease identity, and a restart request to the shared hub on ``port``."""
+
+    def restart() -> bool:
+        from vam_mcp.shared_hub import request_restart
+
+        return request_restart(env, port)
+
+    def run_one(arguments: Mapping[str, Any], requester: lease.Requester | None) -> dict[str, Any]:
+        install = Install(
+            env=env,
+            bundle=find_bundle(),
+            vam_root=vam_root,
+            lease_file=lease_file,
+            requester=requester if requester is not None else plugin_update.hub_requester(),
+            restart=restart,
+        )
+        return run(install, arguments)
+
+    return run_one

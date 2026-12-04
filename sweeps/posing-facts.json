@@ -1,0 +1,29 @@
+{
+  "why": "P7-12: the posing essentials reach an MCP-connected agent through the usage-guide prompt, which names docs/vam-posing-facts.md.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_posing_facts.py"
+  ],
+  "mutations": [
+    {
+      "name": "the POSING section is dropped from the guide",
+      "file": "src/vam_mcp/server.py",
+      "find": "    \"6. POSING (live-verified; full list in docs/vam-posing-facts.md): apply a whole pose with \"",
+      "replace": "    \"6. (removed) \"",
+      "within": "build_instructions"
+    },
+    {
+      "name": "the finger units are lost",
+      "file": "src/vam_mcp/server.py",
+      "find": "params in degrees once",
+      "replace": "params once",
+      "within": "build_instructions"
+    }
+  ]
+}

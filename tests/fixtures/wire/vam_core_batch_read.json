@@ -1,0 +1,55 @@
+{
+  "kind": "tool",
+  "name": "vam_core_batch_read",
+  "probes": [
+    {
+      "arguments": {
+        "ops": [
+          {
+            "arguments": {
+              "atom": "Person",
+              "param": "level",
+              "storable": "Probe"
+            },
+            "tool": "vam_core_get_param"
+          },
+          {
+            "arguments": {
+              "atom": "Person",
+              "param": "label",
+              "storable": "Probe"
+            },
+            "tool": "vam_core_get_param"
+          }
+        ]
+      },
+      "frames": [
+        {
+          "arguments": {
+            "ops": [
+              {
+                "arguments": {
+                  "atom": "Person",
+                  "param": "level",
+                  "storable": "Probe"
+                },
+                "tool": "get_param"
+              },
+              {
+                "arguments": {
+                  "atom": "Person",
+                  "param": "label",
+                  "storable": "Probe"
+                },
+                "tool": "get_param"
+              }
+            ]
+          },
+          "op": "batch"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

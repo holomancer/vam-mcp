@@ -1,0 +1,316 @@
+{
+  "why": "G-036 frame trace (bridge): rows preallocated and bounded, per-row path sums, inactive flags, reset, invariant-culture CSV, a reported write failure; endpoints resolve rigidbody first with the right kind, the trace path is confined to Saves/vam_mcp/traces/*.csv, maxSeconds <= 300, a destroyed endpoint stops the run, an off atom is flagged, the file is written whatever ended the run, the buffer is reused only when it fits, t starts at the first row, the end-of-frame loop takes the rows, still endpoints are named, the not-found error lists the devices. Also: the fixed-point formatter (no allocation, NaN as NaN, signs, no trailing zeros), the end-of-run summary (p90, gaps, < 2 rows unreadable), ranges, this run's row limit in a reused buffer, the target's link (toSource by reference, read at the end), the lost endpoint, the cap, sim time, the summary only after the run, and the generation guard.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--nologo",
+    "-v",
+    "q",
+    "--filter",
+    "FullyQualifiedName~FrameTraceTests|FullyQualifiedName~FrameTraceOpsTests"
+  ],
+  "mutations": [
+    {
+      "name": "the source path is not summed",
+      "file": "bepinex/FrameTrace.cs",
+      "find": "_sPath += Dist(_pose[p], _pose[p + 1], _pose[p + 2], sp);",
+      "replace": "_sPath += 0.0;",
+      "within": "Add"
+    },
+    {
+      "name": "the target path reads the source columns",
+      "file": "bepinex/FrameTrace.cs",
+      "find": "_tPath += Dist(_pose[p + 7], _pose[p + 8], _pose[p + 9], tp);",
+      "replace": "_tPath += Dist(_pose[p], _pose[p + 1], _pose[p + 2], tp);",
+      "within": "Add"
+    },
+    {
+      "name": "an inactive source is not counted",
+      "file": "bepinex/FrameTrace.cs",
+      "find": "if (!sActive) _sInactive++;",
+      "replace": ";",
+      "within": "Add"
+    },
+    {
+      "name": "a reset keeps the source path",
+      "file": "bepinex/FrameTrace.cs",
+      "find": "_sPath = _tPath = 0.0;",
+      "replace": "_tPath = 0.0;",
+      "within": "Reset"
+    },
+    {
+      "name": "a write failure is swallowed",
+      "file": "bepinex/FrameTrace.cs",
+      "find": "return e.GetType().Name + \": \" + e.Message;",
+      "replace": "return null;",
+      "within": "WriteCsv"
+    },
+    {
+      "name": "the rigidbody lookup is skipped",
+      "file": "bepinex/FrameTraceOps.cs",
+      "find": "Rigidbody rb = sc.RigidbodyNameToRigidbody(spec);",
+      "replace": "Rigidbody rb = null;",
+      "within": "ResolveTraceEndpoint"
+    },
+    {
+      "name": "a device reads as a body",
+      "file": "bepinex/FrameTraceOps.cs",
+      "find": "bool device = spec.StartsWith(CameraRigPrefix, StringComparison.Ordinal);",
+      "replace": "bool device = false;",
+      "within": "ResolveTraceEndpoint"
+    },
+    {
+      "name": "a path outside traces is accepted",
+      "file": "bepinex/FrameTraceOps.cs",
+      "find": "|| !full.StartsWith(root, StringComparison.OrdinalIgnoreCase)",
+      "replace": "",
+      "within": "TraceCheck"
+    },
+    {
+      "name": "a non-csv path is accepted",
+      "file": "bepinex/FrameTraceOps.cs",
+      "find": "|| !full.EndsWith(\".csv\", StringComparison.OrdinalIgnoreCase)",
+      "replace": "",
+      "within": "TraceCheck"
+    },
+    {
+      "name": "maxSeconds over 300 is accepted with a trace",
+      "file": "bepinex/FrameTraceOps.cs",
+      "find": "if (seconds > TraceMaxSeconds)",
+      "replace": "if (seconds > TraceMaxSeconds + 1f)",
+      "within": "TraceCheck"
+    },
+    {
+      "name": "a destroyed atom is not gone",
+      "file": "bepinex/FrameTraceOps.cs",
+      "find": "return e.T == null || (e.Atom != null && e.Atom.destroyed);",
+      "replace": "return e.T == null;",
+      "within": "TraceGone"
+    },
+    {
+      "name": "an atom switched off reads active",
+      "file": "bepinex/FrameTraceOps.cs",
+      "find": "return (e.Atom == null || e.Atom.on) && e.T.gameObject.activeInHierarchy;",
+      "replace": "return e.T.gameObject.activeInHierarchy;",
+      "within": "TraceActive"
+    },
+    {
+      "name": "a full buffer does not stop the run",
+      "file": "bepinex/FrameTraceOps.cs",
+      "find": "FramesStop(\"capacity\");",
+      "replace": ";",
+      "within": "SampleTrace"
+    },
+    {
+      "name": "the run's end does not write the file",
+      "file": "bepinex/FrameOps.cs",
+      "find": "TraceEnd();   // G-036: whatever ended the run, the rows are written",
+      "replace": ";",
+      "within": "FramesStop"
+    },
+    {
+      "name": "every run allocates a new buffer",
+      "file": "bepinex/FrameTraceOps.cs",
+      "find": "if (_traceBuf == null || _traceBuf.Capacity < rows) _traceBuf = new FrameTrace(rows);",
+      "replace": "if (true) _traceBuf = new FrameTrace(rows);",
+      "within": "TraceBegin"
+    },
+    {
+      "name": "a too-small buffer is reused",
+      "file": "bepinex/FrameTraceOps.cs",
+      "find": "_traceBuf.Capacity < rows) _traceBuf",
+      "replace": "_traceBuf.Capacity < 0) _traceBuf",
+      "within": "TraceBegin"
+    },
+    {
+      "name": "t is not measured from the first row",
+      "file": "bepinex/FrameTraceOps.cs",
+      "find": "if (!_traceHasT0) { _traceHasT0 = true; _traceT0 = now; _traceSim0 = Time.time; }",
+      "replace": "if (!_traceHasT0) { _traceHasT0 = true; _traceSim0 = Time.time; }",
+      "within": "SampleTrace"
+    },
+    {
+      "name": "the loop never takes a row",
+      "file": "bepinex/FrameTraceOps.cs",
+      "find": "                SampleTrace();\n            }\n        }",
+      "replace": "            }\n        }",
+      "within": "TraceLoop"
+    },
+    {
+      "name": "one row already names a still endpoint",
+      "file": "bepinex/FrameTraceOps.cs",
+      "find": "if (_traceBuf.Rows < 2) return notes;",
+      "replace": "if (_traceBuf.Rows < 1) return notes;",
+      "within": "TraceNotes"
+    },
+    {
+      "name": "a moving target is named still",
+      "file": "bepinex/FrameTraceOps.cs",
+      "find": "if (_traceBuf.TargetPathM < TraceStillM)",
+      "replace": "if (_traceBuf.TargetPathM >= TraceStillM)",
+      "within": "TraceNotes"
+    },
+    {
+      "name": "the not-found error lists no devices",
+      "file": "bepinex/FrameTraceOps.cs",
+      "find": "                    listed.Append(n);\n",
+      "replace": "",
+      "within": "TraceNotFound"
+    },
+    {
+      "name": "the report says no rows",
+      "file": "bepinex/FrameTraceOps.cs",
+      "find": "c[\"rows\"].AsInt = _traceBuf.Rows;",
+      "replace": "c[\"rows\"].AsInt = 0;",
+      "within": "TraceReport"
+    },
+    {
+      "name": "the start reply has no trace",
+      "file": "bepinex/FrameOps.cs",
+      "find": "if (traceStart != null) c[\"trace\"] = traceStart;",
+      "replace": ";",
+      "within": "FramesStart"
+    },
+    {
+      "name": "a full buffer still takes a row",
+      "file": "bepinex/FrameTrace.cs",
+      "find": "if (_rows >= _limit) return false;",
+      "replace": "if (_rows > _limit) return false;",
+      "within": "Add"
+    },
+    {
+      "name": "a controller's own body reads as a body",
+      "file": "bepinex/FrameTraceOps.cs",
+      "find": "Kind = device ? \"device\" : own != null ? \"controller\" : \"body\",",
+      "replace": "Kind = device ? \"device\" : \"body\",",
+      "within": "ResolveTraceEndpoint"
+    },
+    {
+      "name": "the source active flag is inverted",
+      "file": "bepinex/FrameTrace.cs",
+      "find": "_line[n++] = _sAct[r] ? '1' : '0';",
+      "replace": "_line[n++] = _sAct[r] ? '0' : '1';",
+      "within": "WriteCsv"
+    },
+    {
+      "name": "the formatter allocates per number",
+      "file": "bepinex/FixedText.cs",
+      "find": "            long scale = Pow10[places];\n",
+      "replace": "            AppendText(buf, ref n, v.ToString(\"R\", CultureInfo.InvariantCulture)); return;\n",
+      "within": "AppendFixed"
+    },
+    {
+      "name": "NaN is written as 0",
+      "file": "bepinex/FixedText.cs",
+      "find": "if (double.IsNaN(v)) { AppendText(buf, ref n, \"NaN\"); return; }",
+      "replace": "if (double.IsNaN(v)) { buf[n++] = '0'; return; }",
+      "within": "AppendFixed"
+    },
+    {
+      "name": "the minus sign is dropped",
+      "file": "bepinex/FixedText.cs",
+      "find": "if (q != 0 && v < 0) buf[n++] = '-';",
+      "replace": ";",
+      "within": "AppendFixed"
+    },
+    {
+      "name": "a value that rounds to 0 keeps its minus",
+      "file": "bepinex/FixedText.cs",
+      "find": "if (q != 0 && v < 0)",
+      "replace": "if (v < 0)",
+      "within": "AppendFixed"
+    },
+    {
+      "name": "trailing zeros are kept",
+      "file": "bepinex/FixedText.cs",
+      "find": "while (n > start && buf[n - 1] == '0') n--;",
+      "replace": ";",
+      "within": "AppendFixed"
+    },
+    {
+      "name": "p90 is the peak",
+      "file": "bepinex/FrameTrace.cs",
+      "find": "int rank = (int)Math.Ceiling(0.9 * ns) - 1;",
+      "replace": "int rank = ns - 1;",
+      "within": "Summarise"
+    },
+    {
+      "name": "a gap is three times the median",
+      "file": "bepinex/FrameTrace.cs",
+      "find": "if (_dt[i] > 2.0 * s.MedianDt) gaps++;",
+      "replace": "if (_dt[i] > 6.0 * s.MedianDt) gaps++;",
+      "within": "Summarise"
+    },
+    {
+      "name": "one row gives a zero summary",
+      "file": "bepinex/FrameTrace.cs",
+      "find": "if (n < 1) return s;",
+      "replace": "if (n < 0) return s;",
+      "within": "Summarise"
+    },
+    {
+      "name": "the source range is not widened",
+      "file": "bepinex/FrameTrace.cs",
+      "find": "Widen(ref _sMin, ref _sMax, sp);",
+      "replace": ";",
+      "within": "Add"
+    },
+    {
+      "name": "a reused buffer keeps the old limit",
+      "file": "bepinex/FrameTrace.cs",
+      "find": "_limit = limit < 1 ? 1 : limit > _frame.Length ? _frame.Length : limit;",
+      "replace": "_limit = _frame.Length;",
+      "within": "Reset"
+    },
+    {
+      "name": "any link counts as the source",
+      "file": "bepinex/FrameTraceOps.cs",
+      "find": "c[\"toSource\"].AsBool = to != null && source != null && source.Rb != null\n                && ReferenceEquals(to, source.Rb);",
+      "replace": "c[\"toSource\"].AsBool = to != null;",
+      "within": "TraceLink"
+    },
+    {
+      "name": "the end link is never read",
+      "file": "bepinex/FrameTraceOps.cs",
+      "find": "if (!TraceGone(_traceTgt)) _traceLinkEnd = TraceLink(_traceTgt, _traceSrc);",
+      "replace": ";",
+      "within": "TraceEnd"
+    },
+    {
+      "name": "the lost endpoint is always the target",
+      "file": "bepinex/FrameTraceOps.cs",
+      "find": "_traceLost = srcGone ? \"source\" : \"target\";",
+      "replace": "_traceLost = \"target\";",
+      "within": "SampleTrace"
+    },
+    {
+      "name": "the cap is never reported",
+      "file": "bepinex/FrameTraceOps.cs",
+      "find": "c[\"capped\"].AsBool = _traceBuf.Full;",
+      "replace": "c[\"capped\"].AsBool = false;",
+      "within": "TraceReport"
+    },
+    {
+      "name": "sim time is the wall clock",
+      "file": "bepinex/FrameTraceOps.cs",
+      "find": "(double)Time.time - _traceSim0,",
+      "replace": "now - _traceT0,",
+      "within": "SampleTrace"
+    },
+    {
+      "name": "the summary runs while measuring",
+      "file": "bepinex/FrameTraceOps.cs",
+      "find": "            if (_traceWriteTried)\n            {\n                // The end-of-run figures",
+      "replace": "            if (true)\n            {\n                // The end-of-run figures",
+      "within": "TraceReport"
+    },
+    {
+      "name": "a stale loop takes rows for the next run",
+      "file": "bepinex/FrameTraceOps.cs",
+      "find": "if (!_framesRunning || gen != _traceGen) yield break;",
+      "replace": "if (!_framesRunning) yield break;",
+      "within": "TraceLoop"
+    }
+  ]
+}

@@ -1,0 +1,150 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "controllers": [
+              {
+                "controller": "hipControl",
+                "position": {
+                  "x": 0.0,
+                  "y": 1.05,
+                  "z": 0.0
+                }
+              },
+              {
+                "controller": "headControl",
+                "position": {
+                  "x": 0.0,
+                  "y": 1.65,
+                  "z": 0.0
+                }
+              }
+            ]
+          },
+          "op": "pose_apply",
+          "reply": {
+            "content": {
+              "applied": "2",
+              "atom": "Person",
+              "controllers": [
+                {
+                  "controller": "hipControl",
+                  "driftFromTargetM": "0",
+                  "hold": {
+                    "positionDamper": "0",
+                    "positionMaxForce": "0",
+                    "positionSpring": "0",
+                    "rotationDamper": "0",
+                    "rotationMaxForce": "0",
+                    "rotationSpring": "0"
+                  },
+                  "position": {
+                    "x": "0",
+                    "y": "1.05",
+                    "z": "0"
+                  },
+                  "positionState": "On",
+                  "requested": {
+                    "x": "0",
+                    "y": "1.05",
+                    "z": "0"
+                  },
+                  "rotation": {
+                    "x": "0",
+                    "y": "0",
+                    "z": "0"
+                  },
+                  "rotationState": "On",
+                  "targetHeld": "true"
+                },
+                {
+                  "controller": "headControl",
+                  "driftFromTargetM": "0",
+                  "hold": {
+                    "positionDamper": "0",
+                    "positionMaxForce": "0",
+                    "positionSpring": "0",
+                    "rotationDamper": "0",
+                    "rotationMaxForce": "0",
+                    "rotationSpring": "0"
+                  },
+                  "position": {
+                    "x": "0",
+                    "y": "1.65",
+                    "z": "0"
+                  },
+                  "positionState": "On",
+                  "requested": {
+                    "x": "0",
+                    "y": "1.65",
+                    "z": "0"
+                  },
+                  "rotation": {
+                    "x": "0",
+                    "y": "0",
+                    "z": "0"
+                  },
+                  "rotationState": "On",
+                  "targetHeld": "true"
+                }
+              ],
+              "meansWhat": "Applied. The atom has no non-kinematic rigidbodies, so settling was not judged.",
+              "params": [],
+              "physicsFrozenBefore": "false",
+              "restored": {
+                "collision": "true",
+                "freezeAnimation": "false",
+                "freezeAnimationIs": "VaM's scene-wide aggregate (IL: the freeze flag OR a scene load OR a simulation reset OR autoSimulation off) -- not only the flag pose_apply set and cleared. Observed true while an atom's own physics freeze was on.",
+                "freezePhysics": "false"
+              }
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.applied",
+            "content.atom",
+            "content.controllers",
+            "content.controllers[].controller",
+            "content.controllers[].driftFromTargetM",
+            "content.controllers[].hold",
+            "content.controllers[].hold.positionDamper",
+            "content.controllers[].hold.positionMaxForce",
+            "content.controllers[].hold.positionSpring",
+            "content.controllers[].hold.rotationDamper",
+            "content.controllers[].hold.rotationMaxForce",
+            "content.controllers[].hold.rotationSpring",
+            "content.controllers[].position",
+            "content.controllers[].position.x",
+            "content.controllers[].position.y",
+            "content.controllers[].position.z",
+            "content.controllers[].positionState",
+            "content.controllers[].requested",
+            "content.controllers[].requested.x",
+            "content.controllers[].requested.y",
+            "content.controllers[].requested.z",
+            "content.controllers[].rotation",
+            "content.controllers[].rotation.x",
+            "content.controllers[].rotation.y",
+            "content.controllers[].rotation.z",
+            "content.controllers[].rotationState",
+            "content.controllers[].targetHeld",
+            "content.meansWhat",
+            "content.params",
+            "content.physicsFrozenBefore",
+            "content.restored",
+            "content.restored.collision",
+            "content.restored.freezeAnimation",
+            "content.restored.freezeAnimationIs",
+            "content.restored.freezePhysics",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

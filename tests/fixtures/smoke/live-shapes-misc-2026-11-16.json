@@ -1,0 +1,1091 @@
+{
+ "grounded": "2026-11-16 ~11:35, VaM New scene + a Person + a Cube; scripts/smoke_probe.py output",
+ "notes": [
+  "audio_info: set_param HeadAudioSource pitch 1.25 -> audio_info sources[0].pitch '1.25'",
+  "vam_log: a plugin action's SuperController.LogMessage(t) -> messages [t]; LogError(t) -> errors ['!> ' + t]; both in VaM's -logFile; counts are strings",
+  "light rig: a Cube at (6,1,6) probes luminance 0.187 -> 0.316 after the rig; (6.6,1,6) stays 0"
+ ],
+ "replies": {
+  "vam_core_add_atom": [
+   {
+    "arguments": {
+     "type": "Cube",
+     "id": "MiscCube",
+     "position": {
+      "x": 1,
+      "y": 1,
+      "z": 0
+     }
+    },
+    "isError": false,
+    "reply": {
+     "created": "MiscCube",
+     "requestedId": "MiscCube",
+     "idWasAdjusted": "false",
+     "type": "Cube",
+     "on": "true",
+     "hidden": "false",
+     "positioned": "true",
+     "position": {
+      "x": "1",
+      "y": "1",
+      "z": "0"
+     }
+    }
+   }
+  ],
+  "vam_core_command": [
+   {
+    "arguments": {
+     "command": "select",
+     "atom": "MiscCube"
+    },
+    "isError": false,
+    "reply": {
+     "selection": {
+      "atom": "MiscCube",
+      "controller": "control"
+     }
+    }
+   },
+   {
+    "arguments": {
+     "command": "clear_selection"
+    },
+    "isError": false,
+    "reply": {
+     "selection": {
+      "atom": "",
+      "controller": ""
+     }
+    }
+   },
+   {
+    "arguments": {
+     "command": "rename_atom",
+     "atom": "MiscCube",
+     "name": "MiscCube2"
+    },
+    "isError": false,
+    "reply": {
+     "renamedFrom": "MiscCube",
+     "renamedTo": "MiscCube2",
+     "adjusted": "false"
+    }
+   },
+   {
+    "arguments": {
+     "command": "rename_atom",
+     "atom": "MiscCube2",
+     "name": "MiscCube"
+    },
+    "isError": false,
+    "reply": {
+     "renamedFrom": "MiscCube2",
+     "renamedTo": "MiscCube",
+     "adjusted": "false"
+    }
+   },
+   {
+    "arguments": {
+     "command": "set_parent",
+     "atom": "MiscCube",
+     "parent": "MiscPerson"
+    },
+    "isError": false,
+    "reply": {
+     "atom": "MiscCube",
+     "parent": "MiscPerson"
+    }
+   },
+   {
+    "arguments": {
+     "command": "set_parent",
+     "atom": "MiscCube",
+     "parent": ""
+    },
+    "isError": false,
+    "reply": {
+     "atom": "MiscCube",
+     "parent": ""
+    }
+   },
+   {
+    "arguments": {
+     "command": "show_hidden_atoms",
+     "on": true
+    },
+    "isError": false,
+    "reply": {
+     "showHiddenAtoms": "true"
+    }
+   },
+   {
+    "arguments": {
+     "command": "show_hidden_atoms",
+     "on": false
+    },
+    "isError": false,
+    "reply": {
+     "showHiddenAtoms": "false"
+    }
+   },
+   {
+    "arguments": {
+     "command": "reset_physics",
+     "frames": 30
+    },
+    "isError": false,
+    "reply": {
+     "frames": "30",
+     "verified": "true",
+     "resumes": "on its own after 30 frames"
+    }
+   },
+   {
+    "arguments": {
+     "command": "exit_isolate_edit"
+    },
+    "isError": false,
+    "reply": {
+     "isolatedAtom": ""
+    }
+   },
+   {
+    "arguments": {
+     "command": "set_parent",
+     "atom": "MiscCube",
+     "parent": "MiscPerson"
+    },
+    "isError": false,
+    "reply": {
+     "atom": "MiscCube",
+     "parent": "MiscPerson"
+    }
+   },
+   {
+    "arguments": {
+     "command": "set_parent",
+     "atom": "MiscCube",
+     "parent": ""
+    },
+    "isError": false,
+    "reply": {
+     "atom": "MiscCube",
+     "parent": ""
+    }
+   },
+   {
+    "arguments": {
+     "command": "set_parent",
+     "atom": "MiscCube",
+     "parent": "NoSuchAtom"
+    },
+    "isError": true,
+    "reply": "[not_found; not retriable] command set_parent: no atom 'NoSuchAtom'"
+   },
+   {
+    "arguments": {
+     "command": "rename_atom",
+     "atom": "MiscCube",
+     "name": "MiscPerson"
+    },
+    "isError": false,
+    "reply": {
+     "renamedFrom": "MiscCube",
+     "renamedTo": "MiscPerson#2",
+     "adjusted": "true"
+    }
+   }
+  ],
+  "vam_core_get_state": [
+   {
+    "arguments": {},
+    "isError": false,
+    "reply": {
+     "gameMode": "edit",
+     "frozen": false,
+     "autoSimulation": true,
+     "loading": false,
+     "ready": true,
+     "scene": "",
+     "showHiddenAtoms": false,
+     "selectMode": "Off",
+     "activeUI": "SelectedOptions",
+     "mainMenuTab": "",
+     "fileBrowserOpen": false,
+     "selection": {
+      "atom": "MiscCube",
+      "controller": "control"
+     },
+     "openPanels": [],
+     "possession": {
+      "head": "",
+      "leftHand": "",
+      "rightHand": "",
+      "leapLeftHand": "",
+      "leapRightHand": "",
+      "tracker1": "",
+      "tracker2": "",
+      "tracker3": "",
+      "tracker4": "",
+      "tracker5": "",
+      "tracker6": "",
+      "tracker7": "",
+      "tracker8": ""
+     }
+    }
+   }
+  ],
+  "vam_core_list_atoms": [
+   {
+    "arguments": {
+     "keyword": "MiscCube"
+    },
+    "isError": false,
+    "reply": {
+     "items": [
+      {
+       "id": "MiscCube2",
+       "type": "Cube",
+       "position": {
+        "x": 1.0,
+        "y": 1.0,
+        "z": 0.0
+       },
+       "on": "true",
+       "hidden": "false"
+      }
+     ],
+     "total": 1,
+     "offset": 0,
+     "limit": 100,
+     "has_more": false
+    }
+   },
+   {
+    "arguments": {
+     "keyword": "SmokeLight"
+    },
+    "isError": false,
+    "reply": {
+     "items": [
+      {
+       "id": "SmokeLightFill",
+       "type": "InvisibleLight",
+       "position": {
+        "x": -1.4,
+        "y": 1.77,
+        "z": 1.3
+       },
+       "on": "true",
+       "hidden": "false"
+      },
+      {
+       "id": "SmokeLightKey",
+       "type": "InvisibleLight",
+       "position": {
+        "x": 1.2,
+        "y": 1.97,
+        "z": 1.6
+       },
+       "on": "true",
+       "hidden": "false"
+      },
+      {
+       "id": "SmokeLightRim",
+       "type": "InvisibleLight",
+       "position": {
+        "x": -0.4,
+        "y": 2.27,
+        "z": -1.5
+       },
+       "on": "true",
+       "hidden": "false"
+      }
+     ],
+     "total": 3,
+     "offset": 0,
+     "limit": 100,
+     "has_more": false
+    }
+   }
+  ],
+  "vam_core_get_transform": [
+   {
+    "arguments": {
+     "atom": "MiscCube"
+    },
+    "isError": false,
+    "reply": {
+     "atom": "MiscCube",
+     "controller": "control",
+     "position": {
+      "x": 1.0,
+      "y": 1.0,
+      "z": 0.0
+     },
+     "rotation": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "positionState": "On",
+     "rotationState": "On",
+     "freeToMove": true,
+     "possessed": false,
+     "linkTo": ""
+    }
+   },
+   {
+    "arguments": {
+     "atom": "MiscCube"
+    },
+    "isError": false,
+    "reply": {
+     "atom": "MiscCube",
+     "controller": "control",
+     "position": {
+      "x": 1.5,
+      "y": 1.0,
+      "z": 0.0
+     },
+     "rotation": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "positionState": "On",
+     "rotationState": "On",
+     "freeToMove": true,
+     "possessed": false,
+     "linkTo": ""
+    }
+   },
+   {
+    "arguments": {
+     "atom": "MiscCube"
+    },
+    "isError": false,
+    "reply": {
+     "atom": "MiscCube",
+     "controller": "control",
+     "position": {
+      "x": 1.5,
+      "y": 1.0,
+      "z": 0.0
+     },
+     "rotation": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "positionState": "On",
+     "rotationState": "On",
+     "freeToMove": true,
+     "possessed": false,
+     "linkTo": ""
+    }
+   }
+  ],
+  "vam_core_set_transform": [
+   {
+    "arguments": {
+     "atom": "MiscPerson",
+     "controller": "control",
+     "position": {
+      "x": 0.5,
+      "y": 0,
+      "z": 0
+     }
+    },
+    "isError": false,
+    "reply": {
+     "atom": "MiscPerson",
+     "controller": "control",
+     "requested": {
+      "x": 0.5,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "achieved": {
+      "x": 0.5,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "rotation": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "driftFromTargetM": 0.0,
+     "physicsFrozen": false,
+     "held": true,
+     "movedFromM": 0.5,
+     "bodyMovedM": 0.5,
+     "commandedM": 0.5,
+     "achievedFraction": 1.0,
+     "positionState": "On",
+     "rotationState": "On",
+     "deltaSpace": "world"
+    }
+   },
+   {
+    "arguments": {
+     "atom": "MiscPerson",
+     "controller": "control",
+     "position": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     }
+    },
+    "isError": false,
+    "reply": {
+     "atom": "MiscPerson",
+     "controller": "control",
+     "requested": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "achieved": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "rotation": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "driftFromTargetM": 0.0,
+     "physicsFrozen": false,
+     "held": true,
+     "movedFromM": 0.5,
+     "bodyMovedM": 0.5,
+     "commandedM": 0.5,
+     "achievedFraction": 1.0,
+     "positionState": "On",
+     "rotationState": "On",
+     "deltaSpace": "world"
+    }
+   },
+   {
+    "arguments": {
+     "atom": "MiscCube",
+     "controller": "control",
+     "position": {
+      "x": 6,
+      "y": 1,
+      "z": 6
+     }
+    },
+    "isError": false,
+    "reply": {
+     "atom": "MiscCube",
+     "controller": "control",
+     "requested": {
+      "x": 6.0,
+      "y": 1.0,
+      "z": 6.0
+     },
+     "achieved": {
+      "x": 6.0,
+      "y": 1.0,
+      "z": 6.0
+     },
+     "rotation": {
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0
+     },
+     "driftFromTargetM": 0.0,
+     "physicsFrozen": false,
+     "held": true,
+     "movedFromM": 7.5,
+     "bodyMovedM": 1.4521,
+     "commandedM": 7.5,
+     "achievedFraction": 1.0,
+     "positionState": "On",
+     "rotationState": "On",
+     "deltaSpace": "world"
+    }
+   }
+  ],
+  "vam_core_camera": [
+   {
+    "arguments": {
+     "mode": "place",
+     "position": {
+      "x": 0,
+      "y": 1.66,
+      "z": 1.2
+     },
+     "lookAt": {
+      "x": 0,
+      "y": 1.66,
+      "z": 0
+     },
+     "auto_reset": false
+    },
+    "isError": false,
+    "reply": {
+     "ok": "true",
+     "requested": {
+      "x": "0",
+      "y": "1.66",
+      "z": "1.2"
+     },
+     "placed": {
+      "x": "0",
+      "y": "1.66",
+      "z": "1.2"
+     },
+     "achieved": {
+      "x": "0.1499486",
+      "y": "1.66",
+      "z": "1.203927"
+     },
+     "driftMeters": "0",
+     "placeMethod": "rig",
+     "pulledInForOcclusion": "false",
+     "noClearShot": "true",
+     "blockedBy": "AutoColliderAutoCollidersHeadHard10Hard",
+     "blockedByAtom": "MiscPerson",
+     "visibleKeyPoints": "0",
+     "totalKeyPoints": "0",
+     "allVisible": "false",
+     "keyPoints": [],
+     "castSaturated": "false",
+     "monitorRigOffsetNormalized": "-0.15",
+     "mode": "place",
+     "lookAt": {
+      "x": "0",
+      "y": "1.66",
+      "z": "0"
+     },
+     "lookAtSource": "given",
+     "hint": "no 'subjects' were supplied, so every atom counts as an occluder -- including 'MiscPerson', which blocked this shot. If 'MiscPerson' is what you are framing, pass subjects: ['MiscPerson'] to frame it instead of hiding behind it."
+    }
+   },
+   {
+    "arguments": {
+     "mode": "place",
+     "position": {
+      "x": 6,
+      "y": 1,
+      "z": 7.5
+     },
+     "lookAt": {
+      "x": 6,
+      "y": 1,
+      "z": 6
+     },
+     "auto_reset": false
+    },
+    "isError": false,
+    "reply": {
+     "ok": "true",
+     "requested": {
+      "x": "6",
+      "y": "1",
+      "z": "7.5"
+     },
+     "placed": {
+      "x": "6",
+      "y": "1",
+      "z": "7.5"
+     },
+     "achieved": {
+      "x": "6.149949",
+      "y": "1",
+      "z": "7.503927"
+     },
+     "driftMeters": "0",
+     "placeMethod": "rig",
+     "pulledInForOcclusion": "false",
+     "noClearShot": "false",
+     "visibleKeyPoints": "0",
+     "totalKeyPoints": "0",
+     "allVisible": "false",
+     "keyPoints": [],
+     "castSaturated": "false",
+     "monitorRigOffsetNormalized": "-0.15",
+     "mode": "place",
+     "lookAt": {
+      "x": "6",
+      "y": "1",
+      "z": "6"
+     },
+     "lookAtSource": "given"
+    }
+   }
+  ],
+  "vam_core_pixel_probe": [
+   {
+    "arguments": {
+     "points": [
+      {
+       "world": {
+        "x": 0,
+        "y": 1.66,
+        "z": 0.09
+       }
+      },
+      {
+       "world": {
+        "x": 0,
+        "y": 1.55,
+        "z": 0.07
+       }
+      }
+     ]
+    },
+    "isError": false,
+    "reply": {
+     "points": [
+      {
+       "input": {
+        "world": {
+         "x": 0.0,
+         "y": 1.66,
+         "z": 0.09
+        }
+       },
+       "onScreen": "true",
+       "px": [
+        "1575",
+        "800"
+       ],
+       "rgb": [
+        "0.4745098",
+        "0.396078438",
+        "0.431372553"
+       ],
+       "luminance": "0.42355296"
+      },
+      {
+       "input": {
+        "world": {
+         "x": 0.0,
+         "y": 1.55,
+         "z": 0.07
+        }
+       },
+       "onScreen": "true",
+       "px": [
+        "1570",
+        "586"
+       ],
+       "rgb": [
+        "0.819607854",
+        "0.5921569",
+        "0.5882353"
+       ],
+       "luminance": "0.6597177"
+      }
+     ],
+     "frame": "8191"
+    }
+   },
+   {
+    "arguments": {
+     "points": [
+      {
+       "world": {
+        "x": 0,
+        "y": 1.66,
+        "z": 0.09
+       }
+      },
+      {
+       "world": {
+        "x": 0,
+        "y": 1.55,
+        "z": 0.07
+       }
+      }
+     ]
+    },
+    "isError": false,
+    "reply": {
+     "points": [
+      {
+       "input": {
+        "world": {
+         "x": 0.0,
+         "y": 1.66,
+         "z": 0.09
+        }
+       },
+       "onScreen": "true",
+       "px": [
+        "1575",
+        "800"
+       ],
+       "rgb": [
+        "0.3254902",
+        "0.2627451",
+        "0.219607845"
+       ],
+       "luminance": "0.276588261"
+      },
+      {
+       "input": {
+        "world": {
+         "x": 0.0,
+         "y": 1.55,
+         "z": 0.07
+        }
+       },
+       "onScreen": "true",
+       "px": [
+        "1570",
+        "586"
+       ],
+       "rgb": [
+        "0.956862748",
+        "0.68235296",
+        "0.6156863"
+       ],
+       "luminance": "0.7568314"
+      }
+     ],
+     "frame": "8208"
+    }
+   },
+   {
+    "arguments": {
+     "points": [
+      {
+       "world": {
+        "x": 6,
+        "y": 1,
+        "z": 6
+       }
+      },
+      {
+       "world": {
+        "x": 6.6,
+        "y": 1,
+        "z": 6
+       }
+      }
+     ]
+    },
+    "isError": false,
+    "reply": {
+     "points": [
+      {
+       "input": {
+        "world": {
+         "x": 6.0,
+         "y": 1.0,
+         "z": 6.0
+        }
+       },
+       "onScreen": "true",
+       "px": [
+        "1499",
+        "800"
+       ],
+       "rgb": [
+        "0.203921571",
+        "0.1764706",
+        "0.2"
+       ],
+       "luminance": "0.1873608"
+      },
+      {
+       "input": {
+        "world": {
+         "x": 6.6,
+         "y": 1.0,
+         "z": 6.0
+        }
+       },
+       "onScreen": "true",
+       "px": [
+        "622",
+        "800"
+       ],
+       "rgb": [
+        "0",
+        "0",
+        "0"
+       ],
+       "luminance": "0"
+      }
+     ],
+     "frame": "8487"
+    }
+   },
+   {
+    "arguments": {
+     "points": [
+      {
+       "world": {
+        "x": 6,
+        "y": 1,
+        "z": 6
+       }
+      },
+      {
+       "world": {
+        "x": 6.6,
+        "y": 1,
+        "z": 6
+       }
+      }
+     ]
+    },
+    "isError": false,
+    "reply": {
+     "points": [
+      {
+       "input": {
+        "world": {
+         "x": 6.0,
+         "y": 1.0,
+         "z": 6.0
+        }
+       },
+       "onScreen": "true",
+       "px": [
+        "1499",
+        "800"
+       ],
+       "rgb": [
+        "0.270588249",
+        "0.294117659",
+        "0.545098066"
+       ],
+       "luminance": "0.315694124"
+      },
+      {
+       "input": {
+        "world": {
+         "x": 6.6,
+         "y": 1.0,
+         "z": 6.0
+        }
+       },
+       "onScreen": "true",
+       "px": [
+        "622",
+        "800"
+       ],
+       "rgb": [
+        "0",
+        "0",
+        "0"
+       ],
+       "luminance": "0"
+      }
+     ],
+     "frame": "8651"
+    }
+   }
+  ],
+  "vam_core_add_light_rig": [
+   {
+    "arguments": {
+     "aim": {
+      "x": 0,
+      "y": 1.62,
+      "z": 0
+     },
+     "idPrefix": "SmokeLight"
+    },
+    "isError": false,
+    "reply": {
+     "preset": "three_point",
+     "aim": {
+      "x": 0.0,
+      "y": 1.62,
+      "z": 0.0
+     },
+     "created": [
+      "SmokeLightKey",
+      "SmokeLightFill",
+      "SmokeLightRim"
+     ],
+     "lightsRequested": 3,
+     "failures": [],
+     "complete": true,
+     "colorApplied": true
+    }
+   },
+   {
+    "arguments": {
+     "aim": {
+      "x": 6,
+      "y": 1,
+      "z": 6
+     },
+     "idPrefix": "SmokeLightB"
+    },
+    "isError": false,
+    "reply": {
+     "preset": "three_point",
+     "aim": {
+      "x": 6.0,
+      "y": 1.0,
+      "z": 6.0
+     },
+     "created": [
+      "SmokeLightBKey",
+      "SmokeLightBFill",
+      "SmokeLightBRim"
+     ],
+     "lightsRequested": 3,
+     "failures": [],
+     "complete": true,
+     "colorApplied": true
+    }
+   },
+   {
+    "arguments": {
+     "aim": {
+      "x": 6,
+      "y": 1,
+      "z": 6
+     },
+     "preset": "nope"
+    },
+    "isError": true,
+    "reply": "[bad_request; not retriable] vam_core_add_light_rig: preset: 'nope' is not one of ['three_point', 'key_fill']"
+   }
+  ],
+  "vam_core_get_param": [
+   {
+    "arguments": {
+     "atom": "SmokeLightKey",
+     "storable": "Light",
+     "param": "renderType"
+    },
+    "isError": false,
+    "reply": "ForcePixel"
+   },
+   {
+    "arguments": {
+     "atom": "SmokeLightKey",
+     "storable": "Light",
+     "param": "intensity"
+    },
+    "isError": false,
+    "reply": 1.3
+   }
+  ],
+  "vam_core_storable_json": [
+   {
+    "arguments": {
+     "action": "get",
+     "atom": "SmokeLightKey",
+     "storable": "Light"
+    },
+    "isError": false,
+    "reply": {
+     "storable": "Light",
+     "json": {
+      "id": "Light",
+      "on": "true",
+      "showDust": "false",
+      "showHalo": "false",
+      "shadowsOn": "true",
+      "intensity": "1.3",
+      "range": "8",
+      "spotAngle": "60",
+      "pointBias": "0.014",
+      "shadowStrength": "0.5",
+      "type": "Spot",
+      "renderType": "ForcePixel",
+      "shadowResolution": "High",
+      "color": {
+       "h": "0.08064516",
+       "s": "0.1215686",
+       "v": "1"
+      }
+     }
+    }
+   }
+  ],
+  "vam_core_vam_log": [
+   {
+    "arguments": {
+     "limit": 1
+    },
+    "isError": false,
+    "reply": {
+     "errorCount": "2",
+     "messageCount": "17",
+     "errors": [
+      "  at JayJayWon.VARPackageManifest.ProcessVARMetaFilesAndDependencies ..."
+     ],
+     "messages": [
+      "[Warning:       VPB] ... SCENELOAD STATS ..."
+     ],
+     "truncated": "true"
+    }
+   },
+   {
+    "arguments": {
+     "afterMessageCount": 17,
+     "afterErrorCount": 2
+    },
+    "isError": false,
+    "reply": {
+     "errorCount": "3",
+     "messageCount": "18",
+     "errors": [
+      "!> vam_mcp smoke log 1137 line"
+     ],
+     "messages": [
+      "vam_mcp smoke log 1137 line"
+     ],
+     "truncated": "false"
+    }
+   }
+  ],
+  "vam_core_audio_info": [
+   {
+    "arguments": {
+     "atom": "MiscPerson"
+    },
+    "isError": false,
+    "reply": {
+     "atom": "MiscPerson",
+     "sources": [
+      {
+       "name": "HeadAudioSource",
+       "volume": "1",
+       "pitch": "1.25",
+       "loop": "false",
+       "muted": "false",
+       "playing": "false",
+       "sourceVolume": "1"
+      }
+     ],
+     "plugins": [],
+     "sceneClips": {
+      "available": "true",
+      "categories": [],
+      "clipCount": "0",
+      "clips": []
+     },
+     "builtInClips": {
+      "available": "true",
+      "categories": [
+       "FemaleBreath",
+       "SoundFXClick"
+      ],
+      "clipCount": "332",
+      "clips": []
+     },
+     "readOnly": "true"
+    }
+   }
+  ]
+ }
+}

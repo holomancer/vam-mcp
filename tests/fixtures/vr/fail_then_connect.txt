@@ -1,0 +1,8 @@
+# synthetic: a session that logs no headset first, then gets one (the last event wins)
+Sat Nov 21 2026 21:00:00.100 [Info] - vrserver 2.18.4 startup with PID=4200, config=C:\Program Files (x86)\Steam\config, runtime=C:\Program Files (x86)\Steam\steamapps\common\SteamVR, arch=win64
+Sat Nov 21 2026 21:00:00.500 [Info] - VirtualDesktop: Loaded Virtual Desktop runtime
+Sat Nov 21 2026 21:00:00.500 [Info] - Loaded server driver VirtualDesktop (IServerTrackedDeviceProvider_004) from C:\Program Files\Virtual Desktop Streamer\OpenVRDriver\bin\win64\driver_VirtualDesktop.dll
+Sat Nov 21 2026 21:00:00.700 [Warning] - Driver oculus has no suitable devices.
+Sat Nov 21 2026 21:00:00.800 [Info] - No connected devices found. Returning best error VRInitError_Init_HmdNotFound
+Sat Nov 21 2026 21:00:30.000 [Info] - Active HMD set to oculus.3FAKELATE0011
+Sat Nov 21 2026 21:00:30.010 [Info] - Driver 'oculus' finished adding tracked device with serial number '3FAKELATE0011'

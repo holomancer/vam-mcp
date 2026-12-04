@@ -1,0 +1,206 @@
+{
+  "why": "Spec 2026-11-20 vam-benchmarks: the nine names only, alone (no scene/VR), the .bat args + our log, the old log emptied (no stale line), the record names the benchmark and the prefs hash; wait reads only a benchmark launch's own log, fails on a dead VaM, says when its time is an upper bound, reports prefs and memory; close parses the log into lastRun with how VaM stopped and prefs at close; the parser keeps unknown fields and names missing ones; the default wait comes from the nine-run evidence.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_vam_benchmark.py",
+    "tests/test_vam_process_tool.py",
+    "tests/test_cli_vam_memory.py"
+  ],
+  "mutations": [
+    {
+      "name": "an unknown Avg. field is dropped",
+      "file": "src/vam_mcp/vam_benchmark.py",
+      "find": "        key = _key(label)\n",
+      "replace": "        key = _key(label)\n        if label not in FIELD_NAMES:\n            continue\n",
+      "within": "parse_result"
+    },
+    {
+      "name": "a missing field is not named",
+      "file": "src/vam_mcp/vam_benchmark.py",
+      "find": "    if reasons:\n        out[\"reasons\"] = reasons\n",
+      "replace": "    if False:\n        out[\"reasons\"] = reasons\n",
+      "within": "parse_result"
+    },
+    {
+      "name": "an older log's line counts",
+      "file": "src/vam_mcp/vam_benchmark.py",
+      "find": "        if since_epoch is not None and log.stat().st_mtime < since_epoch:\n",
+      "replace": "        if False:\n",
+      "within": "find_result"
+    },
+    {
+      "name": "the target framerate is not read",
+      "file": "src/vam_mcp/vam_benchmark.py",
+      "find": "        result[\"targetFramerate\"] = int(target[\"value\"])\n",
+      "replace": "        pass\n",
+      "within": "parse_result"
+    },
+    {
+      "name": "the default wait is not from the evidence",
+      "file": "src/vam_mcp/vam_benchmark.py",
+      "find": "BENCHMARK_WAIT_DEFAULT_S = 300.0\n",
+      "replace": "BENCHMARK_WAIT_DEFAULT_S = 120.0\n",
+      "within": "BENCHMARK_WAIT_DEFAULT_S"
+    },
+    {
+      "name": "an unknown benchmark launches",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "        if benchmark not in BENCHMARK_NAMES:\n",
+      "replace": "        if False:\n",
+      "within": "launch_vam"
+    },
+    {
+      "name": "a benchmark launches with a scene or VR",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "        if scene or vr:\n",
+      "replace": "        if False:\n",
+      "within": "launch_vam"
+    },
+    {
+      "name": "the old log is not emptied",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "                log_path.write_text(\"\", encoding=\"utf-8\")\n",
+      "replace": "                pass\n",
+      "within": "launch_vam"
+    },
+    {
+      "name": "the benchmark args are dropped",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "            args = [\"-benchmark\", benchmark, *args]  # the shipped .bat's own order\n",
+      "replace": "            pass\n",
+      "within": "launch_vam"
+    },
+    {
+      "name": "the record does not name the benchmark",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "            record[\"benchmark\"] = benchmark\n",
+      "replace": "            pass\n",
+      "within": "launch_vam"
+    },
+    {
+      "name": "close keeps no benchmark result",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "        bench = _benchmark_report(vam_root, vam, \"killed\" if same_process else \"exited\")\n        if bench is not None:\n",
+      "replace": "        bench = _benchmark_report(vam_root, vam, \"killed\" if same_process else \"exited\")\n        if False:\n",
+      "within": "_close_locked"
+    },
+    {
+      "name": "close calls a killed VaM exited",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "        bench = _benchmark_report(vam_root, vam, \"killed\" if same_process else \"exited\")\n",
+      "replace": "        bench = _benchmark_report(vam_root, vam, \"exited\")\n",
+      "within": "_close_locked"
+    },
+    {
+      "name": "prefs at close are never compared",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "        out[\"prefsChangedAtClose\"] = now_hash != before\n",
+      "replace": "        out[\"prefsChangedAtClose\"] = False\n",
+      "within": "_benchmark_report"
+    },
+    {
+      "name": "an ordinary wait reads the benchmark line",
+      "file": "src/vam_mcp/router.py",
+      "find": "        if not isinstance(record, dict) or not record.get(\"benchmark\"):\n",
+      "replace": "        if not isinstance(record, dict):\n",
+      "within": "_recorded_benchmark"
+    },
+    {
+      "name": "a dead VaM is waited on to the timeout",
+      "file": "src/vam_mcp/router.py",
+      "find": "            if not alive:\n",
+      "replace": "            if False:\n",
+      "within": "_wait_for_benchmark"
+    },
+    {
+      "name": "a late wait claims a precise time",
+      "file": "src/vam_mcp/router.py",
+      "find": "        if polls_without > 0:\n",
+      "replace": "        if True:\n",
+      "within": "_wait_for_benchmark"
+    },
+    {
+      "name": "prefs changed is never reported",
+      "file": "src/vam_mcp/router.py",
+      "find": "            out[\"prefsChanged\"] = now_hash != before\n",
+      "replace": "            out[\"prefsChanged\"] = False\n",
+      "within": "_wait_for_benchmark"
+    },
+    {
+      "name": "no memory at the result",
+      "file": "src/vam_mcp/router.py",
+      "find": "        if reading is not None:\n            out[\"memoryAtResult\"] = reading\n",
+      "replace": "        if False:\n            out[\"memoryAtResult\"] = reading\n",
+      "within": "_wait_for_benchmark"
+    },
+    {
+      "name": "seconds after launch from the wrong clock",
+      "file": "src/vam_mcp/router.py",
+      "find": "            out[\"secondsAfterLaunch\"] = round(found_at - launch_epoch, 3)\n",
+      "replace": "            out[\"secondsAfterLaunch\"] = round(found_at, 3)\n",
+      "within": "_wait_for_benchmark"
+    },
+    {
+      "name": "I1: a truncated value passes as a number",
+      "file": "src/vam_mcp/vam_benchmark.py",
+      "find": "        if _NUMBER.fullmatch(raw):\n",
+      "replace": "        if _NUMBER.match(raw):\n",
+      "within": "parse_result"
+    },
+    {
+      "name": "I1: a fractional target framerate is truncated",
+      "file": "src/vam_mcp/vam_benchmark.py",
+      "find": "    if target and _INT.fullmatch(target[\"value\"]):\n",
+      "replace": "    if target and _INT.match(target[\"value\"]):\n",
+      "within": "parse_result"
+    },
+    {
+      "name": "M6: an unknown label overwrites a known field",
+      "file": "src/vam_mcp/vam_benchmark.py",
+      "find": "            key = label  # an unknown label never overwrites a known field: it keeps its own text\n",
+      "replace": "            pass\n",
+      "within": "parse_result"
+    },
+    {
+      "name": "I2: a forced close of an exited benchmark loses it",
+      "file": "src/vam_mcp/vam_process.py",
+      "find": "    if (ours or not running) and vam_root is not None:\n",
+      "replace": "    if ours and vam_root is not None:\n",
+      "within": "_force_close"
+    },
+    {
+      "name": "M2: a line written as VaM exits is lost",
+      "file": "src/vam_mcp/router.py",
+      "find": "                if line is not None:\n                    break\n                raise HubToolError(\n",
+      "replace": "                if False:\n                    break\n                raise HubToolError(\n",
+      "within": "_wait_for_benchmark"
+    },
+    {
+      "name": "M1: a missing start time reads as gone",
+      "file": "src/vam_mcp/router.py",
+      "find": "ops.is_vam(pid) and (started is None or same_start(ops.started(pid), started))",
+      "replace": "ops.is_vam(pid) and same_start(ops.started(pid), started)",
+      "within": "_wait_for_benchmark"
+    },
+    {
+      "name": "M3: benchmark with vr reaches launch",
+      "file": "src/vam_mcp/router.py",
+      "find": "                if arguments.get(\"benchmark\") and (arguments.get(\"path\") or arguments.get(\"vr\")):\n",
+      "replace": "                if False:\n",
+      "within": "_process_tool"
+    },
+    {
+      "name": "a benchmark launch hides a tracked scene load from wait",
+      "file": "src/vam_mcp/router.py",
+      "find": "        if record is not None and not waited_load:\n",
+      "replace": "        if record is not None:\n",
+      "within": "_wait_for_vam"
+    }
+  ]
+}

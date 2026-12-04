@@ -1,0 +1,38 @@
+{
+  "why": "P8-10 / D-035: vam_core_press_button is a MUTATE write aimed at the atom, reaching the press_button wire op with no arm.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_core_tools.py",
+    "-k",
+    "press_button or pressing_a_button"
+  ],
+  "mutations": [
+    {
+      "name": "press is classed UNSAFE again (D-035)",
+      "file": "src/vam_mcp/tools/plugins.py",
+      "find": "        \"press_button\",\n        OpClass.MUTATE,\n        PermissionClass.MUTATE,",
+      "replace": "        \"press_button\",\n        OpClass.MUTATE,\n        PermissionClass.UNSAFE,",
+      "within": "records"
+    },
+    {
+      "name": "the wire op is misnamed",
+      "file": "src/vam_mcp/tools/plugins.py",
+      "find": "        \"vam_core_press_button\",\n        \"press_button\",",
+      "replace": "        \"vam_core_press_button\",\n        \"click\",",
+      "within": "records"
+    },
+    {
+      "name": "the deny target is not the atom",
+      "file": "src/vam_mcp/tools/plugins.py",
+      "find": "        target_param_literal=\"press_button\",",
+      "replace": "        target_param_literal=\"invoke\",",
+      "within": "records"
+    }
+  ]
+}

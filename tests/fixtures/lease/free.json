@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "generation": 4,
+  "holder": null,
+  "queue": [],
+  "vam": {"pid": null, "launched_by": null},
+  "last_generation": {"claude:1111": 4}
+}

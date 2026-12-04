@@ -1,0 +1,274 @@
+{
+  "why": "Spec 2026-11-20 frame-stats: nearest-rank percentiles, the slowest 1% as the 1% low, strict buckets, hitches, GC, PerfMon sums, a bounded buffer, segments (a new start closes the open one; abort marked), the per-second series, cheap status; the tick uses the wall clock, skips the first tick, flags GC, sizes for 300 FPS, stops at max seconds / a lost link, counts loading frames; segments re-wrap, chain the plugin's own callbacks, detect an abort, restore only what is ours, end on a gone storable, refuse a missing target; lease-release named.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--nologo",
+    "-v",
+    "q",
+    "--filter",
+    "FullyQualifiedName~FrameStatsTests|FullyQualifiedName~FrameOpsTests|FullyQualifiedName~FrameSegmentsTests"
+  ],
+  "mutations": [
+    {
+      "name": "percentiles are off by one rank",
+      "file": "bepinex/FrameStats.cs",
+      "find": "            if (rank < 1) rank = 1;\n            return sorted[rank - 1];",
+      "replace": "            if (rank < 1) rank = 1;\n            return sorted[Math.Min(rank, sorted.Length - 1)];",
+      "within": "Rank"
+    },
+    {
+      "name": "the 1% low takes the fastest frames",
+      "file": "bepinex/FrameStats.cs",
+      "find": "                for (int i = sorted.Length - worst; i < sorted.Length; i++) secs += sorted[i] / 1000.0;",
+      "replace": "                for (int i = 0; i < worst; i++) secs += sorted[i] / 1000.0;",
+      "within": "Report"
+    },
+    {
+      "name": "the buckets are not strictly over",
+      "file": "bepinex/FrameStats.cs",
+      "find": "                for (int b = 0; b < Buckets.Length; b++) if (ms > Buckets[b]) Over[b]++;",
+      "replace": "                for (int b = 0; b < Buckets.Length; b++) if (ms >= Buckets[b]) Over[b]++;",
+      "within": "Add"
+    },
+    {
+      "name": "a hitch is not counted",
+      "file": "bepinex/FrameStats.cs",
+      "find": "                if (ms > hitchMs) Hitches++;",
+      "replace": "",
+      "within": "Add"
+    },
+    {
+      "name": "GC frames are not counted",
+      "file": "bepinex/FrameStats.cs",
+      "find": "                if (gc) Gc++;",
+      "replace": "",
+      "within": "Add"
+    },
+    {
+      "name": "PerfMon totals are not summed",
+      "file": "bepinex/FrameStats.cs",
+      "find": "                Total += p.Total; Physics += p.Physics; Scripts += p.Scripts;",
+      "replace": "                Physics += p.Physics; Scripts += p.Scripts;",
+      "within": "Add"
+    },
+    {
+      "name": "a full buffer keeps writing",
+      "file": "bepinex/FrameStats.cs",
+      "find": "            if (_count >= _ms.Length) return false;",
+      "replace": "            if (_count >= _ms.Length) _count = _ms.Length - 1;",
+      "within": "Add"
+    },
+    {
+      "name": "an aborted segment is not marked",
+      "file": "bepinex/FrameStats.cs",
+      "find": "            _segments[_open].Aborted = aborted;",
+      "replace": "",
+      "within": "EndSegment"
+    },
+    {
+      "name": "the series ignores hitches",
+      "file": "bepinex/FrameStats.cs",
+      "find": "                if (ms > _hitchMs) _seriesHitches[second]++;",
+      "replace": "",
+      "within": "Add"
+    },
+    {
+      "name": "the cheap window carries percentiles",
+      "file": "bepinex/FrameStats.cs",
+      "find": "            return Report(_window, full ? Slice(-1) : null);",
+      "replace": "            return Report(_window, Slice(-1));",
+      "within": "Window"
+    },
+    {
+      "name": "worst frames lose their GC flag",
+      "file": "bepinex/FrameStats.cs",
+      "find": "                o[\"gc\"].AsBool = _gc[i] != 0;",
+      "replace": "                o[\"gc\"].AsBool = false;",
+      "within": "WorstFrames"
+    },
+    {
+      "name": "frame time from deltaTime-like ticks, not the wall clock",
+      "file": "bepinex/FrameOps.cs",
+      "find": "                float ms = (float)((now - _framesLast) * 1000.0);",
+      "replace": "                float ms = 1000f / 60f;",
+      "within": "TickFrames"
+    },
+    {
+      "name": "the first tick records a bogus frame",
+      "file": "bepinex/FrameOps.cs",
+      "find": "                if (!_framesHasLast)\n",
+      "replace": "                if (false)\n",
+      "within": "TickFrames"
+    },
+    {
+      "name": "a GC is never flagged",
+      "file": "bepinex/FrameOps.cs",
+      "find": "                bool gc = gcNow != _framesLastGc;",
+      "replace": "                bool gc = false;",
+      "within": "TickFrames"
+    },
+    {
+      "name": "capacity ignores the frame-rate cap",
+      "file": "bepinex/FrameOps.cs",
+      "find": "            int fps = Math.Max(Application.targetFrameRate, FramesFloorFps);",
+      "replace": "            int fps = 240;",
+      "within": "FramesStart"
+    },
+    {
+      "name": "max seconds never stops the run",
+      "file": "bepinex/FrameOps.cs",
+      "find": "                if (now - _framesT0 >= _framesMaxSeconds) FramesStop(\"max-seconds\");",
+      "replace": "",
+      "within": "TickFrames"
+    },
+    {
+      "name": "a lost link keeps collecting",
+      "file": "bepinex/FrameOps.cs",
+      "find": "                if (!HubConnected()) { FramesStop(\"link-lost\"); return; }",
+      "replace": "",
+      "within": "TickFrames"
+    },
+    {
+      "name": "a second start replaces the run",
+      "file": "bepinex/FrameOps.cs",
+      "find": "            if (_framesRunning)\n                return Err(\"precondition_failed\",",
+      "replace": "            if (false)\n                return Err(\"precondition_failed\",",
+      "within": "FramesStart"
+    },
+    {
+      "name": "loading frames are not counted",
+      "file": "bepinex/FrameOps.cs",
+      "find": "                if (sc != null && sc.isLoading) _framesLoading++;",
+      "replace": "",
+      "within": "TickFrames"
+    },
+    {
+      "name": "a re-assigned callback is not re-wrapped",
+      "file": "bepinex/FrameOps.cs",
+      "find": "                _fsParam.setCallbackFunction = _fsStartWrapper;",
+      "replace": "",
+      "within": "RewrapSegments"
+    },
+    {
+      "name": "the plugin's own start callback is not called",
+      "file": "bepinex/FrameOps.cs",
+      "find": "                    if (_fsStartInner != null) _fsStartInner(v);",
+      "replace": "",
+      "within": "FramesStart"
+    },
+    {
+      "name": "an abort is not detected",
+      "file": "bepinex/FrameOps.cs",
+      "find": "                if (_frames.SegmentOpen) _frames.EndSegment(true);",
+      "replace": "",
+      "within": "RewrapSegments"
+    },
+    {
+      "name": "stop puts back a callback that is no longer ours",
+      "file": "bepinex/FrameOps.cs",
+      "find": "            if (_fsAction.actionCallback == _fsEndWrapper) _fsAction.actionCallback = _fsEndInner;",
+      "replace": "            _fsAction.actionCallback = _fsEndInner;",
+      "within": "UnwrapSegments"
+    },
+    {
+      "name": "a self-stop leaves the hooks in",
+      "file": "bepinex/FrameOps.cs",
+      "find": "            UnwrapSegments();\n",
+      "replace": "",
+      "within": "FramesStop"
+    },
+    {
+      "name": "a gone storable keeps the run going",
+      "file": "bepinex/FrameOps.cs",
+      "find": "                        FramesStop(\"segments-gone\");\n                        return;",
+      "replace": "                        return;",
+      "within": "TickFrames"
+    },
+    {
+      "name": "a missing action is accepted",
+      "file": "bepinex/FrameOps.cs",
+      "find": "            if (action == null) return \"storable '\" + storableId + \"' has no action '\" + endAction + \"'\";",
+      "replace": "",
+      "within": "ResolveSegments"
+    },
+    {
+      "name": "a lease-release stop is called a plain stop",
+      "file": "bepinex/FrameOps.cs",
+      "find": "FramesStop(args[\"reason\"].Value == \"lease-released\" ? \"lease-released\" : \"stopped\");",
+      "replace": "FramesStop(\"stopped\");",
+      "within": "FramesOp"
+    },
+    {
+      "name": "a reloaded plugin storable keeps the run going",
+      "file": "bepinex/FrameOps.cs",
+      "find": "                        || !ReferenceEquals(_fsAtom.GetStorableByID(_fsStorableId), _fsStorable))",
+      "replace": "                        )",
+      "within": "TickFrames"
+    },
+    {
+      "name": "the frame clock is Unity's float",
+      "file": "bepinex/FrameOps.cs",
+      "find": "            return System.Diagnostics.Stopwatch.GetTimestamp() / (double)System.Diagnostics.Stopwatch.Frequency;",
+      "replace": "            return Time.realtimeSinceStartup;",
+      "within": "FramesClock"
+    },
+    {
+      "name": "a stop inside a segment passes it as full",
+      "file": "bepinex/FrameOps.cs",
+      "find": "            if (_frames != null && _frames.SegmentOpen) _frames.EndSegment(true);",
+      "replace": "",
+      "within": "FramesStop"
+    },
+    {
+      "name": "cleared callbacks are not counted",
+      "file": "bepinex/FrameOps.cs",
+      "find": "                _fsCleared++;",
+      "replace": "",
+      "within": "RewrapSegments"
+    },
+    {
+      "name": "the final report is recomputed on every status",
+      "file": "bepinex/FrameOps.cs",
+      "find": "            if (full && _framesFinal != null) return _framesFinal;   // final review: computed once",
+      "replace": "",
+      "within": "FramesReport"
+    },
+    {
+      "name": "a running status carries the whole series",
+      "file": "bepinex/FrameOps.cs",
+      "find": "            c[\"series\"] = full ? _frames.Series() : _frames.Series(FramesSeriesTail);",
+      "replace": "            c[\"series\"] = _frames.Series();",
+      "within": "FramesReport"
+    },
+    {
+      "name": "the capacity floor is VaM's 300",
+      "file": "bepinex/FrameOps.cs",
+      "find": "        internal const int FramesFloorFps = 500;",
+      "replace": "        internal const int FramesFloorFps = 300;",
+      "within": "VamMcpBridge"
+    },
+    {
+      "name": "a tick error keeps the run going",
+      "file": "bepinex/FrameOps.cs",
+      "find": "                FramesStop(\"error: \" + e.GetType().Name + \": \" + e.Message);",
+      "replace": "",
+      "within": "TickFrames"
+    },
+    {
+      "name": "a series point has no fps",
+      "file": "bepinex/FrameStats.cs",
+      "find": "                        EngagementWindow.PutFinite(o, \"fps\", (float)(_seriesFrames[i] / (_seriesMs[i] / 1000.0)));",
+      "replace": "",
+      "within": "Series"
+    },
+    {
+      "name": "the bridge shutting down leaves the hooks in",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            try { FramesStop(\"bridge-shutdown\"); } catch (Exception) { }",
+      "replace": "",
+      "within": "OnDestroy"
+    }
+  ]
+}

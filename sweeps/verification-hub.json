@@ -1,0 +1,50 @@
+{
+  "why": "P6-02..P6-07 (2026-10-09), hub side: each tool's question is pinned by the HUB (fixed mode), its class decides the lease, and a path-bearing capture is scoped before it reaches VaM.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:warnings",
+    "tests/test_verification_tools.py"
+  ],
+  "mutations": [
+    {
+      "name": "wait_until's mode is not pinned to 'until'",
+      "file": "src/vam_mcp/tools/sampling.py",
+      "find": "        fixed_args={\"untilStable\": \"false\", \"mode\": \"until\"},",
+      "replace": "        fixed_args={\"untilStable\": \"false\"},",
+      "within": "records"
+    },
+    {
+      "name": "watch_hold's mode is not pinned to 'hold'",
+      "file": "src/vam_mcp/tools/sampling.py",
+      "find": "        fixed_args={\"untilStable\": \"false\", \"mode\": \"hold\"},",
+      "replace": "        fixed_args={\"untilStable\": \"false\", \"mode\": \"until\"},",
+      "within": "records"
+    },
+    {
+      "name": "markers are published as a READ (no lease)",
+      "file": "src/vam_mcp/tools/capture.py",
+      "find": "        input_schema=_MARKERS_SCHEMA,\n        permission=PermissionClass.MUTATE,",
+      "replace": "        input_schema=_MARKERS_SCHEMA,\n        permission=PermissionClass.READ,",
+      "within": "records"
+    },
+    {
+      "name": "zoom_shot's path is not scoped",
+      "file": "src/vam_mcp/tools/capture.py",
+      "find": "        input_schema=_ZOOM_SHOT_SCHEMA,\n        permission=PermissionClass.READ,\n        provider_id=CORE_PROVIDER_ID,\n        kind=ProviderKind.CORE,\n    )\n    out.append(ToolRecord(spec, definition, tables=frozenset({CAPTURE_PATH, PATH_SCOPED})))\n",
+      "replace": "        input_schema=_ZOOM_SHOT_SCHEMA,\n        permission=PermissionClass.READ,\n        provider_id=CORE_PROVIDER_ID,\n        kind=ProviderKind.CORE,\n    )\n    out.append(ToolRecord(spec, definition, tables=frozenset({CAPTURE_PATH})))\n",
+      "within": "records"
+    },
+    {
+      "name": "the burst bound is lifted",
+      "file": "src/vam_mcp/tools/capture.py",
+      "find": "            \"minimum\": 1,\n            \"maximum\": 16,",
+      "replace": "            \"minimum\": 1,\n            \"maximum\": 99,",
+      "within": "_SCREENSHOT_SCHEMA"
+    }
+  ]
+}

@@ -1,0 +1,572 @@
+{
+ "cases": {
+  "bad:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_invoke_binding",
+      {
+       "atom": 12345,
+       "name": "Probe Command",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_invoke_binding",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_invoke_binding: atom: 12345 is not of type 'string'",
+     "tool": "vam_core_invoke_binding",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_invoke_binding: atom: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:confirm": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_invoke_binding",
+      {
+       "atom": "Person",
+       "confirm": "not-a-boolean",
+       "name": "Probe Command",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_invoke_binding",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_invoke_binding: confirm: 'not-a-boolean' is not of type 'boolean'",
+     "tool": "vam_core_invoke_binding",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_invoke_binding: confirm: 'not-a-boolean' is not of type 'boolean'",
+   "results": [],
+   "timeouts": []
+  },
+  "denied:param": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": {
+      "category": "permission_denied",
+      "error": "'vamMcpInvoke' is a plugin's MCP tool interface; only the hub's plugin call path uses it. Call the plugin's tool by name once the user has approved the plugin (vam_trust_list, vam_trust_plugin)"
+     },
+     "effective": "mutate",
+     "target": [
+      "bindings",
+      "vamMcpInvoke"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_invoke_binding",
+      {
+       "atom": "Person",
+       "name": "vamMcpInvoke",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "permission_denied",
+     "details": null,
+     "message": "vam_core_invoke_binding: 'vamMcpInvoke' is a plugin's MCP tool interface; only the hub's plugin call path uses it. Call the plugin's tool by name once the user has approved the plugin (vam_trust_list, vam_trust_plugin)",
+     "tool": "vam_core_invoke_binding",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_invoke_binding: 'vamMcpInvoke' is a plugin's MCP tool interface; only the hub's plugin call path uses it. Call the plugin's tool by name ",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:scope=atom": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "bindings",
+      "Probe Command"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_invoke_binding",
+      {
+       "atom": "Person",
+       "name": "Probe Command",
+       "scope": "atom",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_invoke_binding",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "blockAudioOutput": true,
+      "name": "Probe Command",
+      "scope": "atom",
+      "storable": "plugin#0_Probe"
+     },
+     "op": "bindings"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_invoke_binding"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "enum:scope=scene": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "bindings",
+      "Probe Command"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_invoke_binding",
+      {
+       "name": "Probe Command",
+       "scope": "scene",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_invoke_binding",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "blockAudioOutput": true,
+      "name": "Probe Command",
+      "scope": "scene",
+      "storable": "plugin#0_Probe"
+     },
+     "op": "bindings"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_invoke_binding"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "enum:scope=session": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "bindings",
+      "Probe Command"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_invoke_binding",
+      {
+       "name": "Probe Command",
+       "scope": "session",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_invoke_binding",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "blockAudioOutput": true,
+      "name": "Probe Command",
+      "scope": "session",
+      "storable": "plugin#0_Probe"
+     },
+     "op": "bindings"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_invoke_binding"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "invalid:atom-and-scope": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_invoke_binding",
+      {
+       "atom": "Person",
+       "name": "Probe Command",
+       "scope": "session",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": null,
+     "details": null,
+     "message": "vam_core_invoke_binding: 'atom' ('Person') and scope='session' were both given. scope='session' selects the host atom itself, so naming an atom uid at the same time is ambiguous -- omit 'atom' when using scope='session'.",
+     "tool": "vam_core_invoke_binding",
+     "type": "CoreToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "CoreToolError: vam_core_invoke_binding: 'atom' ('Person') and scope='session' were both given. scope='session' selects the host atom itself, so naming an atom u",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_invoke_binding",
+      {
+       "atom": "Person",
+       "name": "Probe Command",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_invoke_binding",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_invoke_binding: VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_invoke_binding: VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_invoke_binding",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_invoke_binding: VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:name": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_invoke_binding",
+      {
+       "atom": "Person",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_invoke_binding",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_invoke_binding: (arguments): 'name' is a required property",
+     "tool": "vam_core_invoke_binding",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_invoke_binding: (arguments): 'name' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:storable": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_invoke_binding",
+      {
+       "atom": "Person",
+       "name": "Probe Command"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_invoke_binding",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_invoke_binding: (arguments): 'storable' is a required property",
+     "tool": "vam_core_invoke_binding",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_invoke_binding: (arguments): 'storable' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "bindings",
+      "Probe Command"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_invoke_binding",
+      {
+       "atom": "Person",
+       "name": "Probe Command",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_invoke_binding",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "blockAudioOutput": true,
+      "name": "Probe Command",
+      "storable": "plugin#0_Probe"
+     },
+     "op": "bindings"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "atom": "Person",
+      "invoked": "true",
+      "name": "Probe Command",
+      "observable": "false",
+      "storable": "plugin#0_Probe",
+      "verifyMeans": "The command ran without throwing; this op did not observe WHAT it did. A binding is a plain delegate with no backing param, so there is nothing to diff -- unlike vam_core_ui_click, which can diff its widget's owning storable. Confirm the effect yourself: vam_core_capture, vam_core_ui_tree, or a get_param on whatever the command was expected to change."
+     },
+     "tool": "vam_core_invoke_binding"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "bindings",
+      "Probe Command"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_invoke_binding",
+      {
+       "atom": "Person",
+       "name": "Probe Command",
+       "storable": "plugin#0_Probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_invoke_binding",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_invoke_binding: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_invoke_binding",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "blockAudioOutput": true,
+      "name": "Probe Command",
+      "storable": "plugin#0_Probe"
+     },
+     "op": "bindings"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_invoke_binding: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    10.0
+   ]
+  }
+ },
+ "tool": "vam_core_invoke_binding"
+}

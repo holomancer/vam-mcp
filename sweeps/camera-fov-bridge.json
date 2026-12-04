@@ -1,0 +1,306 @@
+{
+  "why": "G-017 (spec docs/superpowers/specs/2026-11-27-camera-fov-design.md): camera sets the desktop view's vertical fov (1..120) through VaM's own monitorCameraFOV, verified by read-back, refused out of range / on get+reset / while the world UI is up; frame and view-set fit with the fov set or the current one; auto_reset puts the user's fov back unless they changed it, never writing it for a fov-less move; a view-set capture applies it after its lane claim; zoom shares the range.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~CameraFov|FullyQualifiedName~ZoomShot|FullyQualifiedName~CameraReset"
+  ],
+  "mutations": [
+    {
+      "name": "the top of the range is open",
+      "file": "bepinex/CameraOps.cs",
+      "find": "|| !Finite(v) || v < MinFovDeg || v > MaxFovDeg)",
+      "replace": "|| !Finite(v) || v < MinFovDeg)",
+      "within": "ParseFov"
+    },
+    {
+      "name": "the bottom of the range is open",
+      "file": "bepinex/CameraOps.cs",
+      "find": "|| !Finite(v) || v < MinFovDeg || v > MaxFovDeg)",
+      "replace": "|| !Finite(v) || v > MaxFovDeg)",
+      "within": "ParseFov"
+    },
+    {
+      "name": "a non-finite fov is accepted",
+      "file": "bepinex/CameraOps.cs",
+      "find": "|| !Finite(v) || v < MinFovDeg || v > MaxFovDeg)",
+      "replace": "|| v < MinFovDeg || v > MaxFovDeg)",
+      "within": "ParseFov"
+    },
+    {
+      "name": "the range end is exclusive",
+      "file": "bepinex/CameraOps.cs",
+      "find": "|| !Finite(v) || v < MinFovDeg || v > MaxFovDeg)",
+      "replace": "|| !Finite(v) || v < MinFovDeg || v >= MaxFovDeg)",
+      "within": "ParseFov"
+    },
+    {
+      "name": "the cap is raised",
+      "file": "bepinex/CameraOps.cs",
+      "find": "internal const float MaxFovDeg = 120f;",
+      "replace": "internal const float MaxFovDeg = 179f;",
+      "within": "SubjectExtent"
+    },
+    {
+      "name": "the floor is lowered",
+      "file": "bepinex/CameraOps.cs",
+      "find": "internal const float MinFovDeg = 1f;",
+      "replace": "internal const float MinFovDeg = 0.1f;",
+      "within": "SubjectExtent"
+    },
+    {
+      "name": "fov on get or reset is ignored",
+      "file": "bepinex/CameraOps.cs",
+      "find": "if ((mode == \"reset\" || mode == \"get\") && Supplied(args[\"fov\"])",
+      "replace": "if (false && Supplied(args[\"fov\"])",
+      "within": "CameraOpCore"
+    },
+    {
+      "name": "fov on get is ignored",
+      "file": "bepinex/CameraOps.cs",
+      "find": "if ((mode == \"reset\" || mode == \"get\") && Supplied(args[\"fov\"])",
+      "replace": "if ((mode == \"reset\") && Supplied(args[\"fov\"])",
+      "within": "CameraOpCore"
+    },
+    {
+      "name": "the world UI is not checked",
+      "file": "bepinex/CameraOps.cs",
+      "find": "if (!float.IsNaN(fovReq) && sc.worldUIActivated)",
+      "replace": "if (false && sc.worldUIActivated)",
+      "within": "CameraOpCore"
+    },
+    {
+      "name": "frame fits with an assumed 40",
+      "file": "bepinex/CameraOps.cs",
+      "find": "float fitFov = float.IsNaN(fovReq) ? camT.fieldOfView : fovReq;",
+      "replace": "float fitFov = float.IsNaN(fovReq) ? 40f : fovReq;",
+      "within": "CameraOpCore"
+    },
+    {
+      "name": "frame ignores the fov it sets",
+      "file": "bepinex/CameraOps.cs",
+      "find": "float fitFov = float.IsNaN(fovReq) ? camT.fieldOfView : fovReq;",
+      "replace": "float fitFov = camT.fieldOfView;",
+      "within": "CameraOpCore"
+    },
+    {
+      "name": "the camera writes Camera.fieldOfView instead of VaM's setting",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            sc.monitorCameraFOV = fov;\n",
+      "replace": "            sc.MonitorCenterCamera.fieldOfView = fov;\n",
+      "within": "ApplyFov"
+    },
+    {
+      "name": "the read-back is not checked",
+      "file": "bepinex/CameraOps.cs",
+      "find": "if (Mathf.Abs(got - fov) <= FovReadbackTolerance)",
+      "replace": "if (true)",
+      "within": "ApplyFov"
+    },
+    {
+      "name": "a mismatch leaves the unapplied setting",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            UndoFov(before);   // never leave a setting the camera is not showing\n",
+      "replace": "            _fovLeft = before;\n            RememberWhereWeLeftTheRig();\n",
+      "within": "ApplyFov"
+    },
+    {
+      "name": "the move with a fov never applies it",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                JSONNode applied = ApplyFov(fovReq);\n                if (applied != null) return applied;\n",
+      "replace": "                JSONNode applied = null;\n",
+      "within": "CameraOpCore"
+    },
+    {
+      "name": "the read-back fov is not reported",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            rep[\"fov\"] = FloatNode(SuperController.singleton.MonitorCenterCamera.fieldOfView);\n",
+      "replace": "",
+      "within": "ReportFov"
+    },
+    {
+      "name": "the requested fov is not reported",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            if (!float.IsNaN(requested)) rep[\"fovRequested\"] = FloatNode(requested);\n",
+      "replace": "",
+      "within": "ReportFov"
+    },
+    {
+      "name": "reset never restores the fov",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            sc.monitorCameraFOV = _viewFov;\n",
+      "replace": "",
+      "within": "RestoreFov"
+    },
+    {
+      "name": "reset overrides a fov the user changed",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            if (UserChangedTheFov()) return false;\n",
+      "replace": "",
+      "within": "RestoreFov"
+    },
+    {
+      "name": "a second reset restores again",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            if (!_fovSnapshotTaken) return false;\n            _fovSnapshotTaken = false;\n",
+      "replace": "            if (!_fovSnapshotTaken) return false;\n",
+      "within": "RestoreFov"
+    },
+    {
+      "name": "the user-changed check reads the world UI's 40 as a change",
+      "file": "bepinex/CameraOps.cs",
+      "find": "return !sc.worldUIActivated && Mathf.Abs(sc.monitorCameraFOV - _fovLeft)",
+      "replace": "return Mathf.Abs(sc.monitorCameraFOV - _fovLeft)",
+      "within": "UserChangedTheFov"
+    },
+    {
+      "name": "a second fov move re-snapshots its own fov",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            if (_fovSnapshotTaken) return;\n            _viewFov = SuperController.singleton.monitorCameraFOV;\n",
+      "replace": "            _viewFov = SuperController.singleton.monitorCameraFOV;\n",
+      "within": "EnsureFovSnapshot"
+    },
+    {
+      "name": "the fov we left is not remembered",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                _fovLeft = fov;\n",
+      "replace": "",
+      "within": "ApplyFov"
+    },
+    {
+      "name": "the user flying keeps the old fov snapshot",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                _viewSnapshotTaken = false;\n                _fovSnapshotTaken = false;\n",
+      "replace": "                _viewSnapshotTaken = false;\n",
+      "within": "EnsureViewSnapshot"
+    },
+    {
+      "name": "a new displacement keeps the old rig mark",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            _viewSnapshotTaken = true;\n            // A new displacement has no",
+      "replace": "            _viewSnapshotTaken = true;\n            return;\n            // A new displacement has no",
+      "within": "EnsureViewSnapshot"
+    },
+    {
+      "name": "reset does not report whether the fov came back",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            content[\"fovRestored\"].AsBool = RestoreFov();\n",
+      "replace": "            RestoreFov();\n",
+      "within": "ResetView"
+    },
+    {
+      "name": "the restore is not verified by effect",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                || Mathf.Abs(sc.MonitorCenterCamera.fieldOfView - _viewFov) <= FovReadbackTolerance;",
+      "replace": "                || true;",
+      "within": "RestoreFov"
+    },
+    {
+      "name": "view-set never applies the fov",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                    JSONNode vsApplied = ApplyFov(fovReq);\n                    if (vsApplied != null) return vsApplied;\n",
+      "replace": "",
+      "within": "CameraOpCore"
+    },
+    {
+      "name": "a view-set capture never applies the fov",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "                JSONNode applied = ApplyFov(fov);\n",
+      "replace": "                JSONNode applied = null;\n",
+      "within": "StartCameraCapture"
+    },
+    {
+      "name": "a refused capture fov keeps the lane",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "                    _captureBusy = false;\n                    return applied;\n",
+      "replace": "                    return applied;\n",
+      "within": "StartCameraCapture"
+    },
+    {
+      "name": "view-set does not report its fov",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "            ReportFov(vs, s.RequestedFov);\n",
+      "replace": "",
+      "within": "ViewSetSummary"
+    },
+    {
+      "name": "zoom keeps the old 90 cap",
+      "file": "bepinex/OffscreenOps.cs",
+      "find": "if (!(fov >= MinFovDeg && fov <= MaxFovDeg)) fov = DefaultZoomFov;",
+      "replace": "if (!(fov >= MinFovDeg && fov <= 90f)) fov = DefaultZoomFov;",
+      "within": "ZoomShotOp"
+    },
+    {
+      "name": "zoom accepts below the floor",
+      "file": "bepinex/OffscreenOps.cs",
+      "find": "if (!(fov >= MinFovDeg && fov <= MaxFovDeg)) fov = DefaultZoomFov;",
+      "replace": "if (!(fov <= MaxFovDeg)) fov = DefaultZoomFov;",
+      "within": "ZoomShotOp"
+    },
+    {
+      "name": "the slider range is never widened up",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            if (sl.maxValue < v) sl.maxValue = v;\n",
+      "replace": "",
+      "within": "WidenFovSlider"
+    },
+    {
+      "name": "the slider range is never widened down",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            if (sl.minValue > v) sl.minValue = v;\n",
+      "replace": "",
+      "within": "WidenFovSlider"
+    },
+    {
+      "name": "a fractional fov on a whole-degree slider is let through",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            if (sl == null || !sl.wholeNumbers) return null;\n",
+      "replace": "            return null;\n",
+      "within": "CheckFovAgainstSlider"
+    },
+    {
+      "name": "a fractional slider refuses fractions too",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            if (sl == null || !sl.wholeNumbers) return null;\n",
+      "replace": "            if (sl == null) return null;\n",
+      "within": "CheckFovAgainstSlider"
+    },
+    {
+      "name": "get does not report the slider",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                content[\"fovSlider\"] = sl;\n",
+      "replace": "",
+      "within": "CameraGet"
+    },
+    {
+      "name": "a drifted camera is not re-synced",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                sc.monitorCameraFOV = step;\n",
+      "replace": "",
+      "within": "ApplyFov"
+    },
+    {
+      "name": "a failed set does not mark the rig",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            _fovLeft = before;\n            RememberWhereWeLeftTheRig();\n",
+      "replace": "            _fovLeft = before;\n",
+      "within": "UndoFov"
+    },
+    {
+      "name": "an unplaceable move keeps the fov",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                if (!float.IsNaN(fovReq)) UndoFov(fovBefore);   // refused: nothing it set stays\n",
+      "replace": "",
+      "within": "CameraOpCore"
+    },
+    {
+      "name": "autoSearch drops the fov again",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            ReportFov(rep, fovReq);   // after the search: it returns a fresh report\n",
+      "replace": "",
+      "within": "CameraOpCore"
+    }
+  ]
+}

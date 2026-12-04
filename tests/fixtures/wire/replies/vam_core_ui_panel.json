@@ -1,0 +1,103 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "mode": "activate",
+            "scope": "atom",
+            "storable": "plugin#0_Probe"
+          },
+          "op": "ui",
+          "reply": {
+            "content": {
+              "activeTab": "Plugins",
+              "atom": "Person",
+              "hudShown": "false",
+              "modal": {
+                "activeUI": "SelectedOptions",
+                "fileBrowserOpen": "false",
+                "gameMode": "edit"
+              },
+              "monitorUiShown": "false",
+              "panel": "plugin",
+              "previousUI": "None",
+              "scope": "atom",
+              "storable": "plugin#0_Probe",
+              "tabReasserts": "0",
+              "tabs": [
+                "Clothing",
+                "Plugins"
+              ],
+              "waitedFrames": "4"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.activeTab",
+            "content.atom",
+            "content.hudShown",
+            "content.modal",
+            "content.modal.activeUI",
+            "content.modal.fileBrowserOpen",
+            "content.modal.gameMode",
+            "content.monitorUiShown",
+            "content.panel",
+            "content.previousUI",
+            "content.scope",
+            "content.storable",
+            "content.tabReasserts",
+            "content.tabs",
+            "content.waitedFrames",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "mode": "close",
+            "scope": "atom",
+            "storable": "plugin#0_Probe"
+          },
+          "op": "ui",
+          "reply": {
+            "content": {
+              "atom": "Person",
+              "closed": [
+                "plugin#0_Probe"
+              ],
+              "modal": {
+                "activeUI": "None",
+                "fileBrowserOpen": "false",
+                "gameMode": "edit"
+              },
+              "scope": "atom",
+              "storable": "plugin#0_Probe"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.atom",
+            "content.closed",
+            "content.modal",
+            "content.modal.activeUI",
+            "content.modal.fileBrowserOpen",
+            "content.modal.gameMode",
+            "content.scope",
+            "content.storable",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "close"
+    }
+  ]
+}

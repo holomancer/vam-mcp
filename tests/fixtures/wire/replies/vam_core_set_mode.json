@@ -1,0 +1,142 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "on": "true"
+          },
+          "op": "freeze",
+          "reply": {
+            "content": {
+              "flagMasked": "false",
+              "frozen": "true",
+              "holders": {
+                "autoSimulationOff": "false",
+                "isLoading": "false",
+                "pauseAutoSimulation": "false",
+                "worldUiActive": "false"
+              },
+              "holdersComplete": "false",
+              "queried": "false"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.flagMasked",
+            "content.frozen",
+            "content.holders",
+            "content.holders.autoSimulationOff",
+            "content.holders.isLoading",
+            "content.holders.pauseAutoSimulation",
+            "content.holders.worldUiActive",
+            "content.holdersComplete",
+            "content.queried",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {
+            "on": "false"
+          },
+          "op": "freeze",
+          "reply": {
+            "content": {
+              "flagMasked": "false",
+              "frozen": "false",
+              "holders": {
+                "autoSimulationOff": "false",
+                "isLoading": "false",
+                "pauseAutoSimulation": "false",
+                "worldUiActive": "false"
+              },
+              "holdersComplete": "false",
+              "queried": "false"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.flagMasked",
+            "content.frozen",
+            "content.holders",
+            "content.holders.autoSimulationOff",
+            "content.holders.isLoading",
+            "content.holders.pauseAutoSimulation",
+            "content.holders.worldUiActive",
+            "content.holdersComplete",
+            "content.queried",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "unfreeze"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {
+            "mode": "play"
+          },
+          "op": "game_mode",
+          "reply": {
+            "content": {
+              "autoFreezeOnEditMode": "false",
+              "frozenAfter": "false",
+              "frozenBefore": "false",
+              "mode": "play",
+              "previous": "edit"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.autoFreezeOnEditMode",
+            "content.frozenAfter",
+            "content.frozenBefore",
+            "content.mode",
+            "content.previous",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "play_mode"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {
+            "mode": "edit"
+          },
+          "op": "game_mode",
+          "reply": {
+            "content": {
+              "autoFreezeOnEditMode": "false",
+              "frozenAfter": "false",
+              "frozenBefore": "false",
+              "mode": "edit",
+              "previous": "edit"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.autoFreezeOnEditMode",
+            "content.frozenAfter",
+            "content.frozenBefore",
+            "content.mode",
+            "content.previous",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "edit_mode"
+    }
+  ]
+}

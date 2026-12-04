@@ -1,0 +1,61 @@
+{
+  "why": "Refusal audit phase 1, inventory #11: a file-path action runs with its path checked like a url param (inside the VaM install or a package address).",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~InvokeActionTests|FullyQualifiedName~UrlScopeTests"
+  ],
+  "mutations": [
+    {
+      "name": "the path is not scoped",
+      "file": "bepinex/AtomOps.cs",
+      "find": "            string scopeError = UrlScopeError(path, true);\n            if (scopeError != null)\n",
+      "replace": "            string scopeError = UrlScopeError(path, true);\n            if (false)\n",
+      "within": "InvokeFilePathAction"
+    },
+    {
+      "name": "a missing path is not refused",
+      "file": "bepinex/AtomOps.cs",
+      "find": "            if (string.IsNullOrEmpty(path))\n                return Err(\"bad_request\",\n                    \"'\" + action + \"' takes a file path",
+      "replace": "            if (false)\n                return Err(\"bad_request\",\n                    \"'\" + action + \"' takes a file path",
+      "within": "InvokeFilePathAction"
+    },
+    {
+      "name": "a scene action calls the preset registry",
+      "file": "bepinex/AtomOps.cs",
+      "find": "                if (kind == \"sceneFilePath\")\n                {\n                    var scene",
+      "replace": "                if (false)\n                {\n                    var scene",
+      "within": "InvokeFilePathAction"
+    },
+    {
+      "name": "file-path actions are refused again",
+      "file": "bepinex/AtomOps.cs",
+      "find": "                return InvokeFilePathAction(args, storable, action, kind, content);\n",
+      "replace": "                return Err(\"bad_request\", \"refused\", content);\n",
+      "within": "InvokeActionOp"
+    },
+    {
+      "name": "VaM's own scene load runs unprotected",
+      "file": "bepinex/AtomOps.cs",
+      "find": "            if (kind == \"sceneFilePath\" && vamOwn\n",
+      "replace": "            if (false && vamOwn\n",
+      "within": "InvokeFilePathAction"
+    },
+    {
+      "name": "a plugin's LoadScene is refused too",
+      "file": "bepinex/AtomOps.cs",
+      "find": "            bool vamOwn = !storableId.StartsWith(\"plugin#\", StringComparison.Ordinal);\n",
+      "replace": "            bool vamOwn = true;\n",
+      "within": "InvokeFilePathAction"
+    },
+    {
+      "name": "a device name passes the url scope",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                    if (stem == dev)\n                        return \"url '\" + want + \"' names a Windows device",
+      "replace": "                    if (false)\n                        return \"url '\" + want + \"' names a Windows device",
+      "within": "UrlScopeError"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "kind": "tool",
+  "name": "vam_core_list_atoms",
+  "probes": [
+    {
+      "arguments": {},
+      "frames": [
+        {
+          "arguments": {
+            "limit": 100,
+            "offset": 0
+          },
+          "op": "list_atoms"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

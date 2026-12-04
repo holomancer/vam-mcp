@@ -1,0 +1,351 @@
+{
+  "why": "P3-1 (audit 05 C2) + its review: the plugin build works from any VaM folder, FAILS loudly when the compiler, folder or a reference is missing, and a deterministic build is reproducible (fixed source order, pinned SDK) with a record --verify can check. Task 14a: the reproducible Roslyn build is the DEFAULT (for --check too); --framework-csc opts out and does not mix with --deterministic/--sdk; a missing SDK names the way out.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_build_plugin.py"
+  ],
+  "mutations": [
+    {
+      "name": "a missing compiler skips with success",
+      "file": "scripts/build_plugin.py",
+      "find": "        print(f\"no compiler: this build needs {need}; nothing was built\", file=sys.stderr)\n        return 2",
+      "replace": "        print(f\"no compiler: this build needs {need}; nothing was built\", file=sys.stderr)\n        return 0",
+      "within": "build"
+    },
+    {
+      "name": "the no-compiler message ignores the mode",
+      "file": "scripts/build_plugin.py",
+      "find": "            if deterministic\n            else \"the .NET Framework csc",
+      "replace": "            if True\n            else \"the .NET Framework csc",
+      "within": "build"
+    },
+    {
+      "name": "missing references are dropped silently",
+      "file": "scripts/build_plugin.py",
+      "find": "    if missing:\n        hint = (",
+      "replace": "    if False:\n        hint = (",
+      "within": "build"
+    },
+    {
+      "name": "references come from a hard-coded folder",
+      "file": "scripts/build_plugin.py",
+      "find": "    managed = vam_root / \"VaM_Data\" / \"Managed\"",
+      "replace": "    managed = Path(\"C:/VaMX\") / \"VaM_Data\" / \"Managed\"",
+      "within": "references"
+    },
+    {
+      "name": "the optional firstpass assembly is ignored when present",
+      "file": "scripts/build_plugin.py",
+      "find": "    found += [str(managed / n) for n in OPTIONAL_MANAGED if (managed / n).exists()]\n",
+      "replace": "",
+      "within": "references"
+    },
+    {
+      "name": "a failed compile with a stale DLL counts as success",
+      "file": "scripts/build_plugin.py",
+      "find": "    if p.returncode != 0 or not os.path.exists(out):",
+      "replace": "    if not os.path.exists(out):",
+      "within": "_compile"
+    },
+    {
+      "name": "the default build loses /nostdlib+",
+      "file": "scripts/build_plugin.py",
+      "find": "        return [\"/nologo\", \"/nostdlib+\", \"/noconfig\"",
+      "replace": "        return [\"/nologo\", \"/noconfig\"",
+      "within": "_flags"
+    },
+    {
+      "name": "the deterministic build loses -nostdlib+",
+      "file": "scripts/build_plugin.py",
+      "find": "        \"-nologo\",\n        \"-nostdlib+\",\n",
+      "replace": "        \"-nologo\",\n",
+      "within": "_flags"
+    },
+    {
+      "name": "the deterministic build drops -deterministic+",
+      "file": "scripts/build_plugin.py",
+      "find": "        \"-deterministic+\",\n",
+      "replace": "",
+      "within": "_flags"
+    },
+    {
+      "name": "the deterministic build optimises unlike the default",
+      "file": "scripts/build_plugin.py",
+      "find": "        \"-debug-\",\n",
+      "replace": "        \"-debug-\",\n        \"-optimize+\",\n",
+      "within": "_flags"
+    },
+    {
+      "name": "main reports a failed build as success",
+      "file": "scripts/build_plugin.py",
+      "find": "        return 1 if one(_expand(args.sources, parser), args.out) else 0",
+      "replace": "        one(_expand(args.sources, parser), args.out)\n        return 0",
+      "within": "main"
+    },
+    {
+      "name": "--check hides a failed plugin behind passing examples",
+      "file": "scripts/build_plugin.py",
+      "find": "            rc = one(srcs, os.path.join(tmp, name)) or rc",
+      "replace": "            rc = one(srcs, os.path.join(tmp, name))",
+      "within": "main"
+    },
+    {
+      "name": "the compilers are swapped",
+      "file": "scripts/build_plugin.py",
+      "find": "    csc = roslyn_csc(sdk) if deterministic else framework_csc()",
+      "replace": "    csc = framework_csc() if deterministic else roslyn_csc(sdk)",
+      "within": "main"
+    },
+    {
+      "name": "--sdk is ignored",
+      "file": "scripts/build_plugin.py",
+      "find": "    sdk = args.sdk\n",
+      "replace": "    sdk = None\n",
+      "within": "main"
+    },
+    {
+      "name": "the oldest SDK is chosen",
+      "file": "scripts/build_plugin.py",
+      "find": "    return [exe, str(installed[max(stable)[1]])] if stable else None",
+      "replace": "    return [exe, str(installed[min(stable)[1]])] if stable else None",
+      "within": "roslyn_csc"
+    },
+    {
+      "name": "a preview SDK can win",
+      "file": "scripts/build_plugin.py",
+      "find": "        if m and not m.group(4):",
+      "replace": "        if m:",
+      "within": "roslyn_csc"
+    },
+    {
+      "name": "SDK versions sort as strings",
+      "file": "scripts/build_plugin.py",
+      "find": "            stable.append((tuple(int(m.group(i)) for i in (1, 2, 3)), name))",
+      "replace": "            stable.append((tuple(m.group(i) for i in (1, 2, 3)), name))",
+      "within": "roslyn_csc"
+    },
+    {
+      "name": "a named SDK that is missing falls back to another",
+      "file": "scripts/build_plugin.py",
+      "find": "        return [exe, str(installed[sdk])] if sdk in installed else None",
+      "replace": "        return [exe, str(installed[sdk])] if sdk in installed else [exe, str(next(iter(installed.values())))]",
+      "within": "roslyn_csc"
+    },
+    {
+      "name": "VAM_MCP_VAM_ROOT is ignored",
+      "file": "scripts/build_plugin.py",
+      "find": "    found = resolve_vam_root()\n",
+      "replace": "    found = resolve_vam_root({})\n",
+      "within": "_root"
+    },
+    {
+      "name": "a --vam-root that is not VaM is accepted",
+      "file": "scripts/build_plugin.py",
+      "find": "        if not looks_like_vam_root(path):",
+      "replace": "        if False:",
+      "within": "_root"
+    },
+    {
+      "name": "deterministic sources keep the caller's order",
+      "file": "scripts/build_plugin.py",
+      "find": "        sources = sorted(sources, key=source_key)\n",
+      "replace": "        pass\n",
+      "within": "_compile"
+    },
+    {
+      "name": "a failed deterministic build keeps the old record",
+      "file": "scripts/build_plugin.py",
+      "find": "        record_path(os.path.abspath(out)).unlink(missing_ok=True)\n",
+      "replace": "        pass\n",
+      "within": "build"
+    },
+    {
+      "name": "the output may be a non-DLL",
+      "file": "scripts/build_plugin.py",
+      "find": "    if not out.lower().endswith(\".dll\"):",
+      "replace": "    if False:",
+      "within": "build"
+    },
+    {
+      "name": "an unexpanded glob is passed through",
+      "file": "scripts/build_plugin.py",
+      "find": "        if _GLOB_CHARS & set(pattern):",
+      "replace": "        if False:",
+      "within": "_expand"
+    },
+    {
+      "name": "the record blanks the SDK",
+      "file": "scripts/build_plugin.py",
+      "find": "            \"sdk\": sdk_of(compiler),",
+      "replace": "            \"sdk\": \"\",",
+      "within": "_write_record"
+    },
+    {
+      "name": "the record omits the compiler binaries",
+      "file": "scripts/build_plugin.py",
+      "find": "                for name in _ROSLYN_BINARIES\n",
+      "replace": "                for name in ()\n",
+      "within": "_write_record"
+    },
+    {
+      "name": "the record omits the source hashes",
+      "file": "scripts/build_plugin.py",
+      "find": "        \"sources\": [{\"path\": source_key(s), \"sha256\": _sha256(s)} for s in sources],",
+      "replace": "        \"sources\": [],",
+      "within": "_write_record"
+    },
+    {
+      "name": "the record keeps the build folder in the out flag",
+      "file": "scripts/build_plugin.py",
+      "find": "            \"flags\": [\"-out:<out>\" if f.startswith(\"-out:\") else f for f in flags],",
+      "replace": "            \"flags\": list(flags),",
+      "within": "_write_record"
+    },
+    {
+      "name": "verify accepts a changed source",
+      "file": "scripts/build_plugin.py",
+      "find": "        elif _sha256(path) != entry[\"sha256\"]:",
+      "replace": "        elif False:",
+      "within": "verify"
+    },
+    {
+      "name": "verify calls a different DLL a match",
+      "file": "scripts/build_plugin.py",
+      "find": "    if got == want:",
+      "replace": "    if True:",
+      "within": "verify"
+    },
+    {
+      "name": "a good build does not report its hash",
+      "file": "scripts/build_plugin.py",
+      "find": "({size} KB) sha256={_sha256(out)} ---\")",
+      "replace": "({size} KB) ---\")",
+      "within": "_compile"
+    },
+    {
+      "name": "the default build is the framework csc again",
+      "file": "scripts/build_plugin.py",
+      "find": "    deterministic = not args.framework_csc\n",
+      "replace": "    deterministic = args.deterministic\n",
+      "within": "main"
+    },
+    {
+      "name": "--framework-csc mixes with --sdk",
+      "file": "scripts/build_plugin.py",
+      "find": "    if args.framework_csc and (args.deterministic or args.sdk):\n",
+      "replace": "    if False:\n",
+      "within": "main"
+    },
+    {
+      "name": "a missing SDK does not name --framework-csc",
+      "file": "scripts/build_plugin.py",
+      "find": "--framework-csc builds with the .NET Framework compiler instead (not reproducible)",
+      "replace": "nothing else will do",
+      "within": "build"
+    },
+    {
+      "name": "--check writes records",
+      "file": "scripts/build_plugin.py",
+      "find": "            record=not args.check, stand_in=stand_in,\n",
+      "replace": "            record=True, stand_in=stand_in,\n",
+      "within": "one"
+    },
+    {
+      "name": "record=False still writes one",
+      "file": "scripts/build_plugin.py",
+      "find": "    if deterministic and record:\n",
+      "replace": "    if deterministic:\n",
+      "within": "_compile"
+    },
+    {
+      "name": "--check with no SDK says it per target",
+      "file": "scripts/build_plugin.py",
+      "find": "    if csc is None:\n        # Say it once, not once per compile target.\n",
+      "replace": "    if False:\n        # Say it once, not once per compile target.\n",
+      "within": "main"
+    },
+    {
+      "name": "--verify accepts --sdk",
+      "file": "scripts/build_plugin.py",
+      "find": "    if args.verify and (args.framework_csc or args.sdk):\n",
+      "replace": "    if False:\n",
+      "within": "main"
+    },
+    {
+      "name": "a dirty record goes unremarked",
+      "file": "scripts/build_plugin.py",
+      "find": "    if record.get(\"git\", {}).get(\"dirty\"):\n",
+      "replace": "    if False:\n",
+      "within": "verify"
+    },
+    {
+      "name": "different compiler binaries go unremarked",
+      "file": "scripts/build_plugin.py",
+      "find": "            if not mine_bin.exists() or _sha256(mine_bin) != digest:\n",
+      "replace": "            if False:\n",
+      "within": "verify"
+    },
+    {
+      "name": "D-081 review I1: an edited stand-in is not drift",
+      "file": "scripts/build_plugin.py",
+      "find": "        elif here[name] != recorded[name]:\n            drift.append(",
+      "replace": "        elif False:\n            drift.append(",
+      "within": "stand_in_drift"
+    },
+    {
+      "name": "D-081 review I1: a missing stand-in lock is not drift",
+      "file": "scripts/build_plugin.py",
+      "find": "        return [f\"cannot read {lock.name}, the record of the stand-in ({exc}); {fix}\"]",
+      "replace": "        return []",
+      "within": "stand_in_drift"
+    },
+    {
+      "name": "D-081 review I1: the lock omits the stand-in hashes",
+      "file": "scripts/build_plugin.py",
+      "find": "    body = {\"sdk\": sdk, \"sources\": _stand_in_digests(src)}",
+      "replace": "    body = {\"sdk\": sdk, \"sources\": {}}",
+      "within": "write_stand_in_lock"
+    },
+    {
+      "name": "D-081 review I2: the stand-in build takes the newest SDK",
+      "file": "scripts/build_plugin.py",
+      "find": "        sdk = proven_sdk(STAND_IN_LOCK)\n",
+      "replace": "        sdk = None\n",
+      "within": "main"
+    },
+    {
+      "name": "D-081: verify accepts a changed stand-in source",
+      "file": "scripts/build_plugin.py",
+      "find": "            elif here[name] != recorded[name]:\n                problems.append(",
+      "replace": "            elif False:\n                problems.append(",
+      "within": "verify"
+    },
+    {
+      "name": "D-081: a stand-in record needs a VaM to verify",
+      "file": "scripts/build_plugin.py",
+      "find": "        needs_vam = not (isinstance(kind, dict) and kind.get(\"kind\") == \"stand-in\")\n",
+      "replace": "        needs_vam = True\n",
+      "within": "main"
+    },
+    {
+      "name": "D-081: a swapped DLL beside the record still verifies",
+      "file": "scripts/build_plugin.py",
+      "find": "    if beside is not None and beside.is_file() and _sha256(beside) != want:",
+      "replace": "    if False:",
+      "within": "verify"
+    },
+    {
+      "name": "D-081: a DIFFERENT VaM build is not kept for diagnosis",
+      "file": "scripts/build_plugin.py",
+      "find": "                shutil.copyfile(vam_out, kept)\n",
+      "replace": "",
+      "within": "verify"
+    }
+  ]
+}

@@ -1,0 +1,178 @@
+{
+  "why": "G-012: the VPB tag adapter is published only when ping says VPB's tag store bound, withdrawn when a later connection says it is gone, its mutators are MUTATE (lease), and a stale sync from a dead connection is cancelled.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_vpb_adapter.py",
+    "tests/test_runtime.py",
+    "tests/test_vpb_tags_merge.py"
+  ],
+  "mutations": [
+    {
+      "name": "detect trusts vpb.present instead of tags.available",
+      "file": "src/vam_mcp/vpb_adapter.py",
+      "find": "        available=_is_true(tags.get(\"available\")),",
+      "replace": "        available=_is_true(vpb.get(\"present\")),",
+      "within": "detect"
+    },
+    {
+      "name": "a quoted \"false\" reads as true",
+      "file": "src/vam_mcp/vpb_adapter.py",
+      "find": "        available=_is_true(tags.get(\"available\")),",
+      "replace": "        available=bool(tags.get(\"available\")),",
+      "within": "detect"
+    },
+    {
+      "name": "a missing tags field is read as available",
+      "file": "src/vam_mcp/vpb_adapter.py",
+      "find": "    if not isinstance(tags, Mapping):\n        return VpbTagCapability(available=False, version=str(version or \"\"))",
+      "replace": "    if not isinstance(tags, Mapping):\n        return VpbTagCapability(available=True, version=str(version or \"\"))",
+      "within": "detect"
+    },
+    {
+      "name": "the adapter is never withdrawn",
+      "file": "src/vam_mcp/vpb_adapter.py",
+      "find": "        registry.unregister(PROVIDER_ID)\n",
+      "replace": "        pass\n",
+      "within": "sync_vpb_adapter"
+    },
+    {
+      "name": "tag_edit declared READ (no lease)",
+      "file": "src/vam_mcp/vpb_adapter.py",
+      "find": "            declared_permission=PermissionClass.MUTATE,\n",
+      "replace": "            declared_permission=PermissionClass.READ,\n",
+      "within": "tool_declarations"
+    },
+    {
+      "name": "the sync pings only once",
+      "file": "src/vam_mcp/vpb_adapter.py",
+      "find": "    for attempt in range(max(1, attempts)):",
+      "replace": "    for attempt in range(1):",
+      "within": "sync_vpb_adapter"
+    },
+    {
+      "name": "a stale hook is not cancelled when its connection ends",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "            hook_task.cancel()\n",
+      "replace": "            pass\n",
+      "within": "pump_connection"
+    },
+    {
+      "name": "the attach hook never runs",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "        hook_task = asyncio.create_task(_run_hook())",
+      "replace": "        hook_task = None",
+      "within": "pump_connection"
+    },
+    {
+      "name": "the category argument no longer says a tag shows only in its own tab",
+      "file": "src/vam_mcp/vpb_adapter.py",
+      "find": "        \"valid ones under 'categories'. A tag shows only in \"\n",
+      "replace": "        \"valid ones under 'categories'. A tag shows in \"\n",
+      "within": "_CATEGORY"
+    },
+    {
+      "name": "tag_edit no longer says a new name stays until tag_delete removes it",
+      "file": "src/vam_mcp/vpb_adapter.py",
+      "find": "                \"read back. add_tags/remove_tags: on one item (a new name stays until \"\n",
+      "replace": "                \"read back. add_tags/remove_tags: on one item (a new name is kept until \"\n",
+      "within": "tool_declarations"
+    },
+    {
+      "name": "a merged VPB mode reaches the wrong wire op",
+      "file": "src/vam_mcp/vpb_adapter.py",
+      "find": "        \"get_item_tags\": \"get_item_tags\",\n        \"find_items\": \"find_tagged\",\n",
+      "replace": "        \"get_item_tags\": \"find_tagged\",\n        \"find_items\": \"get_item_tags\",\n",
+      "within": "MODES"
+    },
+    {
+      "name": "G-090: set_tag_category reaches clear's wire op",
+      "file": "src/vam_mcp/vpb_adapter.py",
+      "find": "        \"set_tag_category\": \"set_tag_category\",\n",
+      "replace": "        \"set_tag_category\": \"clear_tag_category\",\n",
+      "within": "MODES"
+    },
+    {
+      "name": "D-080: the category delete is no longer client-gated",
+      "file": "src/vam_mcp/router.py",
+      "find": "        \"vam_adapter_vpb_tag_delete\",\n",
+      "replace": "",
+      "within": "CLIENT_GATED_TOOLS"
+    },
+    {
+      "name": "D-080: the category delete is declared non-destructive",
+      "file": "src/vam_mcp/vpb_adapter.py",
+      "find": "            declared_permission=PermissionClass.DESTRUCTIVE,",
+      "replace": "            declared_permission=PermissionClass.MUTATE,",
+      "within": "tool_declarations"
+    },
+    {
+      "name": "G-090: create_category takes any colour string",
+      "file": "src/vam_mcp/vpb_adapter.py",
+      "find": "    \"pattern\": \"^#[0-9A-Fa-f]{6}$\",\n",
+      "replace": "",
+      "within": "_COLOR"
+    },
+    {
+      "name": "a VPB mode's own schema is not checked",
+      "file": "src/vam_mcp/vpb_adapter.py",
+      "find": "    if error is not None:\n        where = ",
+      "replace": "    if False:\n        where = ",
+      "within": "resolve"
+    },
+    {
+      "name": "the mode is sent to the bridge",
+      "file": "src/vam_mcp/vpb_adapter.py",
+      "find": "    return _PREFIX + modes[mode], rest, mode\n",
+      "replace": "    return _PREFIX + modes[mode], dict(arguments), mode\n",
+      "within": "resolve"
+    },
+    {
+      "name": "a VPB wire op is called as a tool",
+      "file": "src/vam_mcp/router.py",
+      "find": "            self._refuse_unpublished(name)\n",
+      "replace": "",
+      "within": "route_scanned"
+    },
+    {
+      "name": "the router skips a VPB mode's own argument check",
+      "file": "src/vam_mcp/router.py",
+      "find": "        if vpb_adapter.resolve(tool.name, arguments) is not None:\n            return\n",
+      "replace": "        pass\n",
+      "within": "check_registry_arguments"
+    },
+    {
+      "name": "an unbound merged VPB tool is not refused before the lease",
+      "file": "src/vam_mcp/router.py",
+      "find": "        if name in vpb_adapter.merged_names() and self.registry.get_tool(name) is None:\n",
+      "replace": "        if False:\n",
+      "within": "_refuse_unbound_vpb"
+    },
+    {
+      "name": "an unbound VPB tool does not say it needs VPB",
+      "file": "src/vam_mcp/vpb_adapter.py",
+      "find": "    \"It is published only while VPB's tag store is bound in the running VaM \"\n",
+      "replace": "    \"\"\n",
+      "within": "_ONLY_WHILE"
+    },
+    {
+      "name": "a batch calls a VPB op unknown instead of saying what a batch carries",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if name.startswith(\"vam_\") and not name.startswith(\"vam_core_\"):\n",
+      "replace": "        if False:\n",
+      "within": "batch_read_rejection"
+    },
+    {
+      "name": "D-080: merge_tags reaches delete_tag's wire op",
+      "file": "src/vam_mcp/vpb_adapter.py",
+      "find": "        \"merge_tags\": \"merge_tags\",\n",
+      "replace": "        \"merge_tags\": \"delete_tag\",\n",
+      "within": "MODES"
+    }
+  ]
+}

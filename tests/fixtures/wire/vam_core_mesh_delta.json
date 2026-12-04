@@ -1,0 +1,48 @@
+{
+  "kind": "tool",
+  "name": "vam_core_mesh_delta",
+  "probes": [
+    {
+      "arguments": {
+        "atom": "Person",
+        "nearBodyPart": "hip",
+        "phase": "before",
+        "radius": 0.5
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "nearBodyPart": "hip",
+            "phase": "before",
+            "radius": 0.5
+          },
+          "op": "mesh_delta"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {
+        "atom": "Person",
+        "nearBodyPart": "hip",
+        "phase": "after",
+        "radius": 0.5
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "nearBodyPart": "hip",
+            "phase": "after",
+            "radius": 0.5
+          },
+          "op": "mesh_delta"
+        }
+      ],
+      "label": "after",
+      "outcome": "HubToolError: vam_core_mesh_delta: no 'before' snapshot for 'Person' -- take one first; an after-state alone says nothing about what moved."
+    }
+  ]
+}

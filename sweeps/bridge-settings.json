@@ -1,0 +1,96 @@
+{
+  "why": "D-083 (the owner's settings audit): only the setup screen's setting shows in the F1 window, the rest are hidden but bound; a zero op cap still drains requests; the F1 row's Open setup screen button opens the panel in any state, and that request ends when the panel closes or a new state commits, so an AI app attaching still clears the screen at once.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~BridgeSettingsTests|FullyQualifiedName~SetupScreenTests"
+  ],
+  "mutations": [
+    {
+      "name": "a hidden setting shows in F1",
+      "file": "bepinex/BridgeSettings.cs",
+      "find": "new ConfigurationManagerAttributes { Browsable = false }",
+      "replace": "new ConfigurationManagerAttributes { Browsable = true }",
+      "within": "HiddenSetting"
+    },
+    {
+      "name": "the op cap can be zero",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            int cap = Math.Max(1, cMaxOpsPerFrame.Value);\n",
+      "replace": "            int cap = cMaxOpsPerFrame.Value;\n",
+      "within": "Pump"
+    },
+    {
+      "name": "a request does not open the panel",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            _open = true;\n            _requested = true;\n",
+      "replace": "            _requested = true;\n",
+      "within": "RequestOpen"
+    },
+    {
+      "name": "a request is not marked as one",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            _open = true;\n            _requested = true;\n",
+      "replace": "            _open = true;\n",
+      "within": "RequestOpen"
+    },
+    {
+      "name": "a new state keeps the request",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            _requested = false;  // a new state decides afresh, as for an automatic open\n",
+      "replace": "",
+      "within": "Observe"
+    },
+    {
+      "name": "Close keeps the request",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            _open = false;\n            _requested = false;\n",
+      "replace": "            _open = false;\n",
+      "within": "Close"
+    },
+    {
+      "name": "the asked-for panel is not drawn",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                panel = SetupPanel.NeedsHelp(live) ? SetupMessageFor(live) : RequestedMessageFor(live);\n",
+      "replace": "                panel = null;\n",
+      "within": "OnGUI"
+    },
+    {
+      "name": "the row's button does nothing",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "                _setup.RequestOpen();\n",
+      "replace": "                { }\n",
+      "within": "DrawSetupSetting"
+    },
+    {
+      "name": "the row offers the button with the bridge off",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            if (_disabled)\n",
+      "replace": "            if (false)\n",
+      "within": "DrawSetupSetting"
+    },
+    {
+      "name": "the row's toggle does not change the setting",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "                cSetupAutoOpen.Value = GUILayout.Toggle(cSetupAutoOpen.Value, SetupAutoOpenLabel);\n",
+      "replace": "                GUILayout.Toggle(cSetupAutoOpen.Value, SetupAutoOpenLabel);\n",
+      "within": "DrawSetupSetting"
+    },
+    {
+      "name": "an AI app attaching keeps an earlier request",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                if (_guiLinkedFine && !wasFine) _setup.EndRequest();\n",
+      "replace": "",
+      "within": "OnGUI"
+    },
+    {
+      "name": "every linked frame ends the request",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                if (_guiLinkedFine && !wasFine) _setup.EndRequest();\n",
+      "replace": "                if (_guiLinkedFine) _setup.EndRequest();\n",
+      "within": "OnGUI"
+    }
+  ]
+}

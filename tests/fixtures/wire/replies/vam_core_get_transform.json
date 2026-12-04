@@ -1,0 +1,57 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "controller": "hipControl"
+          },
+          "op": "transform",
+          "reply": {
+            "content": {
+              "atom": "Person",
+              "controller": "hipControl",
+              "freeToMove": "true",
+              "linkTo": "",
+              "position": {
+                "x": "0",
+                "y": "1",
+                "z": "0"
+              },
+              "positionState": "On",
+              "possessed": "false",
+              "rotation": {
+                "x": "0",
+                "y": "0",
+                "z": "0"
+              },
+              "rotationState": "On"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.atom",
+            "content.controller",
+            "content.freeToMove",
+            "content.linkTo",
+            "content.position",
+            "content.position.x",
+            "content.position.y",
+            "content.position.z",
+            "content.positionState",
+            "content.possessed",
+            "content.rotation",
+            "content.rotation.x",
+            "content.rotation.y",
+            "content.rotation.z",
+            "content.rotationState",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+# excerpt of a real SteamVR log, serial and user name replaced (make_vr_fixtures.py)
+Fri Oct 30 2026 22:48:51.308 [Info] - vrserver 2.18.4 startup with PID=17236, config=C:\Program Files (x86)\Steam\config, runtime=C:\Program Files (x86)\Steam\steamapps\common\SteamVR, arch=win64
+Fri Oct 30 2026 22:48:52.049 [Info] - VirtualDesktop: Loaded injector successfully
+Fri Oct 30 2026 22:48:52.083 [Info] - VirtualDesktop: Loaded Virtual Desktop runtime
+Fri Oct 30 2026 22:48:52.083 [Info] - VirtualDesktop: Installing IVRServerDriverHost::TrackedDeviceAdded hook
+Fri Oct 30 2026 22:48:52.083 [Info] - Loaded server driver VirtualDesktop (IServerTrackedDeviceProvider_004) from C:\Program Files\Virtual Desktop Streamer\OpenVRDriver\bin\win64\driver_VirtualDesktop.dll
+Fri Oct 30 2026 22:48:52.084 [Info] - VirtualDesktop: Hello from CDriverDataWatcher::SyncThread
+Fri Oct 30 2026 22:48:52.130 [Info] - Loaded server driver vrlink (IServerTrackedDeviceProvider_004) from C:\Program Files (x86)\Steam\steamapps\common\SteamVR\drivers\vrlink\bin\win64\driver_vrlink.dll
+Fri Oct 30 2026 22:48:52.130 [Warning] - Driver vrlink has no suitable devices.
+Fri Oct 30 2026 22:48:52.283 [Info] - Loaded server driver lighthouse (IServerTrackedDeviceProvider_004) from C:\Program Files (x86)\Steam\steamapps\common\SteamVR\drivers\lighthouse\bin\win64\driver_lighthouse.dll
+Fri Oct 30 2026 22:48:52.283 [Warning] - Driver lighthouse has no suitable devices.
+Fri Oct 30 2026 22:48:52.501 [Info] - oculus: Initialized Oculus device 1FAKESERIAL0042
+Fri Oct 30 2026 22:48:52.501 [Info] - VirtualDesktop: Shimming new TrackedDeviceClass_HMD with CHMDShimDriver
+Fri Oct 30 2026 22:48:52.501 [Info] - Driver 'oculus' started activation of tracked device with serial number '1FAKESERIAL0042'
+Fri Oct 30 2026 22:48:52.502 [Info] - Loaded server driver oculus (IServerTrackedDeviceProvider_004) from C:\Program Files (x86)\Steam\steamapps\common\SteamVR\drivers\oculus\bin\win64\driver_oculus.dll
+Fri Oct 30 2026 22:48:52.542 [Info] - Active HMD set to oculus.1FAKESERIAL0042
+Fri Oct 30 2026 22:48:52.542 [Info] - VirtualDesktop: Hello from CHMDShimDriver::UpdateThread
+Fri Oct 30 2026 22:48:52.543 [Info] - Driver 'oculus' finished adding tracked device with serial number '1FAKESERIAL0042'
+Fri Oct 30 2026 22:48:58.189 [Info] - VirtualDesktop: Shimming new TrackedDeviceClass_Controller with CHandSkeletonShimDriver
+Fri Oct 30 2026 22:48:58.190 [Info] - VirtualDesktop: Installing CHandSkeletonShimDriver hooks
+Fri Oct 30 2026 22:48:58.190 [Info] - Driver 'oculus' started activation of tracked device with serial number '1FAKESERIAL0042_Controller_Left'
+Fri Oct 30 2026 22:48:58.190 [Info] - VirtualDesktop: Shimming new TrackedDeviceClass_Controller with CHandSkeletonShimDriver
+Fri Oct 30 2026 22:48:58.190 [Info] - VirtualDesktop: Installing CHandSkeletonShimDriver hooks
+Fri Oct 30 2026 22:48:58.190 [Info] - Driver 'oculus' started activation of tracked device with serial number '1FAKESERIAL0042_Controller_Right'
+Fri Oct 30 2026 22:48:58.307 [Info] - Driver 'oculus' finished adding tracked device with serial number '1FAKESERIAL0042_Controller_Left'
+Fri Oct 30 2026 22:48:58.319 [Info] - Driver 'oculus' finished adding tracked device with serial number '1FAKESERIAL0042_Controller_Right'
+Fri Oct 30 2026 22:48:58.381 [Info] - VirtualDesktop: Enabling VRChat hand mode
+Fri Oct 30 2026 22:48:58.381 [Info] - Driver 'VirtualDesktop' started activation of tracked device with serial number 'HANDL'
+Fri Oct 30 2026 22:48:58.392 [Info] - VirtualDesktop: Hello from CHandSkeletonShimDriver::InputThread
+Fri Oct 30 2026 22:48:58.414 [Info] - Driver 'VirtualDesktop' finished adding tracked device with serial number 'HANDL'
+Fri Oct 30 2026 22:48:58.748 [Info] - VirtualDesktop: Enabling VRChat hand mode
+Fri Oct 30 2026 22:48:58.748 [Info] - Driver 'VirtualDesktop' started activation of tracked device with serial number 'HANDR'
+Fri Oct 30 2026 22:48:58.751 [Info] - VirtualDesktop: Hello from CHandSkeletonShimDriver::InputThread
+Fri Oct 30 2026 22:48:58.752 [Info] - Driver 'VirtualDesktop' finished adding tracked device with serial number 'HANDR'
+Fri Oct 30 2026 23:43:27.076 [Info] - 3 - entering standby
+Fri Oct 30 2026 23:43:27.076 [Info] - 4 - entering standby
+Fri Oct 30 2026 23:48:02.233 [Info] - 0 - entering standby
+Fri Oct 30 2026 23:48:28.621 [Info] - 0 - leaving standby
+Fri Oct 30 2026 23:48:33.624 [Info] - 0 - entering standby
+Fri Oct 30 2026 23:52:58.946 [Info] - 1 - entering standby
+Fri Oct 30 2026 23:52:58.973 [Info] - 2 - entering standby
+Fri Oct 30 2026 23:53:17.446 [Info] - 0 - leaving standby
+Fri Oct 30 2026 23:53:18.140 [Info] - VirtualDesktop: Bye from CHandSkeletonShimDriver::InputThread
+Fri Oct 30 2026 23:53:18.141 [Info] - VirtualDesktop: Deactivated device shimmed with CHandSkeletonShimDriver
+Fri Oct 30 2026 23:53:18.240 [Info] - VirtualDesktop: Bye from CHandSkeletonShimDriver::InputThread
+Fri Oct 30 2026 23:53:18.240 [Info] - VirtualDesktop: Deactivated device shimmed with CHandSkeletonShimDriver
+Fri Oct 30 2026 23:53:18.243 [Info] - VirtualDesktop: Deactivated device shimmed with CHandSkeletonShimDriver
+Fri Oct 30 2026 23:53:18.254 [Info] - VirtualDesktop: Deactivated device shimmed with CHandSkeletonShimDriver
+Fri Oct 30 2026 23:53:18.255 [Info] - VirtualDesktop: Bye from CHMDShimDriver::UpdateThread
+Fri Oct 30 2026 23:53:18.255 [Info] - VirtualDesktop: Deactivated device shimmed with CHMDShimDriver
+Fri Oct 30 2026 23:53:18.404 [Info] - VirtualDesktop: Bye from CDriverDataWatcher::SyncThread
+Fri Oct 30 2026 23:53:18.486 [Info] - [vrserver] Graceful exit

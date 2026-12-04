@@ -1,0 +1,335 @@
+{
+ "cases": {
+  "bad:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_info",
+      {
+       "atom": 12345,
+       "includeClips": true
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_info",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_info: atom: 12345 is not of type 'string'",
+     "tool": "vam_core_audio_info",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_info: atom: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:includeClips": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_info",
+      {
+       "atom": "Person",
+       "includeClips": "not-a-boolean"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_info",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_info: includeClips: 'not-a-boolean' is not of type 'boolean'",
+     "tool": "vam_core_audio_info",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_info: includeClips: 'not-a-boolean' is not of type 'boolean'",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_info",
+      {
+       "atom": "Person",
+       "includeClips": true
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_info",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "includeClips": true
+     },
+     "op": "audio_info"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "atom": "Person",
+      "builtInClips": {
+       "available": "false",
+       "clips": []
+      },
+      "plugins": [],
+      "pluginsMeans": "Plugin storables whose param NAMES look like sound (a keyword heuristic, not a registry -- VaM has none), plus any audio-clip ACTIONS they register. Those action names are listed, never invoked.",
+      "readOnly": "true",
+      "readOnlyMeans": "NOTHING was played, stopped, muted, unmuted or re-volumed. This op has no write path: the plugin's lint gate bans VaM's audio mutators outright, and the hub publishes this as a READ with no write target.",
+      "sceneClips": {
+       "available": "true",
+       "categories": [
+        "Probe"
+       ],
+       "clipCount": "1",
+       "clips": [
+        {
+         "category": "Probe",
+         "displayName": "Probe Clip",
+         "uid": "probe_clip"
+        }
+       ]
+      },
+      "sources": [
+       {
+        "clipLength": "0",
+        "clipName": "probe_clip",
+        "loop": "false",
+        "muted": "false",
+        "name": "HeadAudioSource",
+        "pitch": "1",
+        "playing": "false",
+        "sourceVolume": "0.8",
+        "time": "0",
+        "volume": "0.5"
+       }
+      ]
+     },
+     "tool": "vam_core_audio_info"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "missing:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_info",
+      {
+       "includeClips": true
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_info",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_audio_info: (arguments): 'atom' is a required property",
+     "tool": "vam_core_audio_info",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_audio_info: (arguments): 'atom' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_info",
+      {
+       "atom": "Person",
+       "includeClips": true
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_audio_info",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "includeClips": true
+     },
+     "op": "audio_info"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "atom": "Person",
+      "builtInClips": {
+       "available": "false",
+       "clips": []
+      },
+      "plugins": [],
+      "pluginsMeans": "Plugin storables whose param NAMES look like sound (a keyword heuristic, not a registry -- VaM has none), plus any audio-clip ACTIONS they register. Those action names are listed, never invoked.",
+      "readOnly": "true",
+      "readOnlyMeans": "NOTHING was played, stopped, muted, unmuted or re-volumed. This op has no write path: the plugin's lint gate bans VaM's audio mutators outright, and the hub publishes this as a READ with no write target.",
+      "sceneClips": {
+       "available": "true",
+       "categories": [
+        "Probe"
+       ],
+       "clipCount": "1",
+       "clips": [
+        {
+         "category": "Probe",
+         "displayName": "Probe Clip",
+         "uid": "probe_clip"
+        }
+       ]
+      },
+      "sources": [
+       {
+        "clipLength": "0",
+        "clipName": "probe_clip",
+        "loop": "false",
+        "muted": "false",
+        "name": "HeadAudioSource",
+        "pitch": "1",
+        "playing": "false",
+        "sourceVolume": "0.8",
+        "time": "0",
+        "volume": "0.5"
+       }
+      ]
+     },
+     "tool": "vam_core_audio_info"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_audio_info",
+      {
+       "atom": "Person",
+       "includeClips": true
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_audio_info",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_audio_info: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_audio_info",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "includeClips": true
+     },
+     "op": "audio_info"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_audio_info: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    5.0
+   ]
+  }
+ },
+ "tool": "vam_core_audio_info"
+}

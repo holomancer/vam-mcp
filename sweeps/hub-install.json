@@ -1,0 +1,553 @@
+{
+  "why": "The install lane is the ONE path that writes into AddonPackages, from the Hub or from a .var the user has. Pre-launch spec section 4 removed the licence, scene-reference and deny-list rules; every integrity guard stays and is pinned here: TLS to the Hub, HTTPS-only hops, the size and structure checks, the would-not-serve report, the hostile-filename refusals, the never-overwrite placement, and the install tool's own argument and refresh rules in core_tools.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_hub_install.py",
+    "tests/test_install_tool.py",
+    "tests/test_install_guard.py",
+    "tests/test_install_provenance_policy.py",
+    "tests/test_simple_installs.py",
+    "tests/test_hub_resource_fetch.py",
+    "tests/test_legacy_install_tool.py"
+  ],
+  "mutations": [
+    {
+      "name": "the shared host check accepts plain HTTP",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    if parts.scheme != \"https\":\n        raise fail(",
+      "replace": "    if parts.scheme not in (\"https\", \"http\"):\n        raise fail(",
+      "within": "require_https_host"
+    },
+    {
+      "name": "the subdomain match loses its dot (evilhub.virtamate.com passes)",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "hostname.endswith(\".\" + host)",
+      "replace": "hostname.endswith(host)",
+      "within": "require_https_host"
+    },
+    {
+      "name": "the shared host allowlist is not applied at all",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    if not any(hostname == host",
+      "replace": "    if False and not any(hostname == host",
+      "within": "require_https_host"
+    },
+    {
+      "name": "a redirect hop may be plain HTTP",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "        raise HubInstallError(\"refusing a redirect to an address that is not HTTPS\")",
+      "replace": "        pass",
+      "within": "_check_redirect_target"
+    },
+    {
+      "name": "the redirect handler skips the hop check",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "            _check_redirect_target(newurl)  # raises",
+      "replace": "            pass  # raises",
+      "within": "redirect_request"
+    },
+    {
+      "name": "the consent opener fetches any initial URL",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    text is not kept), a network failure becomes a lane error.\"\"\"\n    _check_https(url)",
+      "replace": "    text is not kept), a network failure becomes a lane error.\"\"\"\n    pass",
+      "within": "_consent_get"
+    },
+    {
+      "name": "an HTML body is accepted as a package",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "if not url.startswith(HUB_API) and \"text/html\" in ctype.lower():",
+      "replace": "if not url.startswith(HUB_API) and \"text/html\" in \"\":",
+      "within": "_consent_fetch"
+    },
+    {
+      "name": "the download is unbounded",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "        if len(data) > MAX_DOWNLOAD_BYTES:\n            raise HubInstallError(f\"the download exceeded",
+      "replace": "        if False:\n            raise HubInstallError(f\"the download exceeded",
+      "within": "_consent_fetch"
+    },
+    {
+      "name": "a ZIP without meta.json passes the structure check",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    if \"meta.json\" not in names:",
+      "replace": "    if False:",
+      "within": "verify_var_payload"
+    },
+    {
+      "name": "a non-ZIP passes the structure check",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "        raise HubInstallError(f\"the download is not a readable .var archive: {exc}\") from exc",
+      "replace": "        return",
+      "within": "verify_var_payload"
+    },
+    {
+      "name": "a non-.var filename from the API is accepted",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    if not name.endswith(\".var\"):",
+      "replace": "    if False:",
+      "within": "_safe_filename"
+    },
+    {
+      "name": "a filename with path separators is accepted",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    if name != os.path.basename(name) or \"..\" in name or \"\\\\\" in name or \"/\" in name:",
+      "replace": "    if False:",
+      "within": "_safe_filename"
+    },
+    {
+      "name": "reserved DOS device names skip the shared lexical pass",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "        _reject_dangerous_form(name)\n",
+      "replace": "        pass\n",
+      "within": "_safe_filename"
+    },
+    {
+      "name": "the pre-download gate is ignored (refusals still download)",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    if not pre.allowed:",
+      "replace": "    if False:",
+      "within": "install_package"
+    },
+    {
+      "name": "a non-200 download is treated as the package",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    if status != 200:\n        raise _would_not_serve(",
+      "replace": "    if False:\n        raise _would_not_serve(",
+      "within": "install_package"
+    },
+    {
+      "name": "the real gate checks the DECLARED size, not what arrived",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    decision = authorize_install(request, actual_size=len(data), scan=scan)",
+      "replace": "    decision = authorize_install(request, actual_size=package.file_size, scan=scan)",
+      "within": "install_package"
+    },
+    {
+      "name": "the scan hook is never consulted",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "authorize_install(request, actual_size=len(data), scan=scan)",
+      "replace": "authorize_install(request, actual_size=len(data), scan=None)",
+      "within": "install_package"
+    },
+    {
+      "name": "an exact version's archive check skips the scan hook",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "authorize_install(measured, actual_size=len(data), scan=scan)",
+      "replace": "authorize_install(measured, actual_size=len(data), scan=None)",
+      "within": "_exact_version_decision"
+    },
+    {
+      "name": "an exact version's archive is never CRC-checked",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "            if zf.testzip() is not None:",
+      "replace": "            if False:",
+      "within": "_archive_problem"
+    },
+    {
+      "name": "the archive fallback also takes resource-id installs",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    if not package.size_is_current_files or m is None",
+      "replace": "    if m is None",
+      "within": "_exact_version_names"
+    },
+    {
+      "name": "an exact version's meta.json is read without its cap",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "                raw = handle.read(MAX_META_READ + 1)",
+      "replace": "                raw = handle.read()",
+      "within": "_archive_problem"
+    },
+    {
+      "name": "a declared CDN address need not be the API's",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    if isinstance(url, DeclaredUrl) and _is_the_hub_cdn(url):",
+      "replace": "    if _is_the_hub_cdn(url):",
+      "within": "_check_https"
+    },
+    {
+      "name": "the real gate's refusal is ignored",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    if not decision.allowed:\n        return InstallOutcome(",
+      "replace": "    if False:\n        return InstallOutcome(",
+      "within": "install_package"
+    },
+    {
+      "name": "install never calls the structure check",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "        )\n    verify_var_payload(data)\n\n    target, already, moved = _place_var(",
+      "replace": "        )\n    pass\n\n    target, already, moved = _place_var(",
+      "within": "install_package"
+    },
+    {
+      "name": "the temp write follows/clobbers an existing path (O_EXCL dropped)",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "os.O_CREAT | os.O_EXCL | os.O_WRONLY",
+      "replace": "os.O_CREAT | os.O_TRUNC | os.O_WRONLY",
+      "within": "_write_new_file"
+    },
+    {
+      "name": "a symlinked target .var is replaced anyway",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    if linked:\n        raise HubInstallError(f\"refusing {target}",
+      "replace": "    if False:\n        raise HubInstallError(f\"refusing {target}",
+      "within": "_place_var"
+    },
+    {
+      "name": "a failed write leaves its .part behind",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "        if created and tmp.exists():\n            tmp.unlink()",
+      "replace": "        if False:\n            tmp.unlink()",
+      "within": "_place_var"
+    },
+    {
+      "name": "install tool: a REFUSED lane outcome reports ok",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if not outcome.installed and not outcome.already_installed:\n            content[\"denial\"]",
+      "replace": "        if False:\n            content[\"denial\"]",
+      "within": "_var_install_response"
+    },
+    {
+      "name": "a different file already there is reported as already installed",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "        if same:\n            return target, True, \"\"\n        if not replace:",
+      "replace": "        if True:\n            return target, True, \"\"\n        if not replace:",
+      "within": "_place_var"
+    },
+    {
+      "name": "an identical file already there is refused",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "        if same:\n            return target, True",
+      "replace": "        if False:\n            return target, True",
+      "within": "_place_var"
+    },
+    {
+      "name": "the would-not-serve message drops the reason it gives the user",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "it may be paid and not bought, or removed. ",
+      "replace": "",
+      "within": "_would_not_serve"
+    },
+    {
+      "name": "an already-installed package still counts as newly installed",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "        ledger.record_installed(package.key)\n    return InstallOutcome(\n        package,\n        decision,\n        installed=not already,",
+      "replace": "        ledger.record_installed(package.key)\n    return InstallOutcome(\n        package,\n        decision,\n        installed=True,",
+      "within": "install_package"
+    },
+    {
+      "name": "a local file skips the safe-name check",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    filename = _safe_filename(source.name, from_hub=False)",
+      "replace": "    filename = source.name",
+      "within": "install_local_var"
+    },
+    {
+      "name": "install tool: exactly one of package or file is not enforced",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if sum(1 for given in (package, resource, file) if given) != 1:",
+      "replace": "        if False:",
+      "within": "install_hub_package"
+    },
+    {
+      "name": "install tool: a missing local file is not a typed NOT_FOUND",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        except FileNotFoundError:\n            return _deny(D011Category.NOT_FOUND, f\"no file at {file!r}\")",
+      "replace": "        except FileNotFoundError:\n            return _deny(D011Category.BAD_REQUEST, f\"no file at {file!r}\")",
+      "within": "_install_local"
+    },
+    {
+      "name": "a page is not reported as would-not-serve",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    except HubPageError:\n        raise _would_not_serve(",
+      "replace": "    except KeyError:\n        raise _would_not_serve(",
+      "within": "install_package"
+    },
+    {
+      "name": "a non-ZIP body goes on to the size gate",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    if not data.startswith(b\"PK\"):",
+      "replace": "    if False:",
+      "within": "install_package"
+    },
+    {
+      "name": "the opener lets an HTTP error escape",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    except urllib.error.HTTPError as exc:\n        return b\"\", int(exc.code), {}",
+      "replace": "    except KeyError as exc:\n        return b\"\", int(exc.code), {}",
+      "within": "_consent_get"
+    },
+    {
+      "name": "the opener lets a network failure escape",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "        raise\n    except (urllib.error.URLError, OSError, http.client.HTTPException) as exc:",
+      "replace": "        raise\n    except KeyError as exc:",
+      "within": "_consent_get"
+    },
+    {
+      "name": "the move replaces an existing target",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "        os.rename(tmp, target)",
+      "replace": "        os.replace(tmp, target)",
+      "within": "_place_var"
+    },
+    {
+      "name": "a Hub file name is echoed in a refusal",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    what = \"the Hub's file name\" if from_hub else f\"the file name {name!r}\"",
+      "replace": "    what = f\"the file name {name!r}\"",
+      "within": "_safe_filename"
+    },
+    {
+      "name": "a network path is accepted",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "        if network:\n            _check_share_path(text)\n            return\n        raise HubInstallError(_network_refusal(offer_network))\n",
+      "replace": "        return\n",
+      "within": "check_local_path"
+    },
+    {
+      "name": "a relative path is accepted",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    if not _LOCAL_DRIVE_PATH.match(text):",
+      "replace": "    if False:",
+      "within": "check_local_path"
+    },
+    {
+      "name": "the local path is not checked at all",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    (pre-launch spec section 4).\n    \"\"\"\n    check_local_path(str(source), network=network)\n",
+      "replace": "    (pre-launch spec section 4).\n    \"\"\"\n",
+      "within": "install_local_var"
+    },
+    {
+      "name": "a local file skips the structure check",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "        raise HubInstallError(f\"{filename} is over the {MAX_DOWNLOAD_BYTES}-byte limit\")\n    verify_var_payload(data)",
+      "replace": "        raise HubInstallError(f\"{filename} is over the {MAX_DOWNLOAD_BYTES}-byte limit\")\n    pass",
+      "within": "install_var_bytes"
+    },
+    {
+      "name": "a local copy reports no size",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "        ledger.record_installed(key)\n    return InstallOutcome(\n        package,\n        decision,\n        installed=not already,\n        path=str(target),\n        downloaded_bytes=len(data),",
+      "replace": "        ledger.record_installed(key)\n    return InstallOutcome(\n        package,\n        decision,\n        installed=not already,\n        path=str(target),",
+      "within": "install_var_bytes"
+    },
+    {
+      "name": "a folder named .var is reported as missing",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    if source.is_dir():\n        raise HubInstallError(f\"{source.name} is a folder",
+      "replace": "    if False:\n        raise HubInstallError(f\"{source.name} is a folder",
+      "within": "install_local_var"
+    },
+    {
+      "name": "install tool: a clash is not a precondition failure (Hub)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        except InstallClashError as exc:\n            return _deny(D011Category.PRECONDITION_FAILED, f\"{exc}\")\n        except HubInstallError as exc:\n            return _deny(D011Category.PROVIDER_ERROR, f\"{exc}\")\n        return await self._var_install_response(",
+      "replace": "        except KeyError as exc:\n            return _deny(D011Category.PRECONDITION_FAILED, f\"{exc}\")\n        except HubInstallError as exc:\n            return _deny(D011Category.PROVIDER_ERROR, f\"{exc}\")\n        return await self._var_install_response(",
+      "within": "install_hub_package"
+    },
+    {
+      "name": "install tool: the not-found note forgets paid and removed",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "a paid \"\n                        \"package you have not bought, or a removed one, also reads this way",
+      "replace": "\"\n                        \"",
+      "within": "install_hub_package"
+    },
+    {
+      "name": "network: true skips nothing (phase 5, #31)",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "        if network:\n            _check_share_path(text)\n            return\n",
+      "replace": "",
+      "within": "check_local_path"
+    },
+    {
+      "name": "a mapped share is read without network: true (phase 5, #31)",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    if not network:\n        _refuse_remote(text, offer_network=offer_network)\n",
+      "replace": "",
+      "within": "check_local_path"
+    },
+    {
+      "name": "a package over the cap is downloaded first (phase 5, #30)",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    if pre.allowed and package.file_size > MAX_DOWNLOAD_BYTES:\n",
+      "replace": "    if False:\n",
+      "within": "install_package"
+    },
+    {
+      "name": "a renamed var is not recognised (phase 5, #36)",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    return f\"{creator.strip()}.{package.strip()}\"\n",
+      "replace": "    return None\n",
+      "within": "_var_base_from_zip"
+    },
+    {
+      "name": "a renamed var installs without its version (phase 5, #36)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            if base is not None and version is None:\n",
+      "replace": "            if False:\n",
+      "within": "_install_local"
+    },
+    {
+      "name": "version is taken on anything (phase 5, #36)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            if base is None and version is not None:\n",
+      "replace": "            if False:\n",
+      "within": "_install_local"
+    },
+    {
+      "name": "a version may be zero (phase 5, #36)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            isinstance(version, bool) or not isinstance(version, int) or version < 1\n",
+      "replace": "            isinstance(version, bool) or not isinstance(version, int) or version < 0\n",
+      "within": "install_hub_package"
+    },
+    {
+      "name": "a device path passes as a share (phase 5 review I2)",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    elif lower.startswith((\"//?/\", \"//./\")):\n",
+      "replace": "    elif False:\n",
+      "within": "_check_share_path"
+    },
+    {
+      "name": "a share path is not checked segment by segment (phase 5 review I2)",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "            seg in (\".\", \"..\")\n            or \":\" in seg\n",
+      "replace": "            False\n            or False\n",
+      "within": "_check_share_path"
+    },
+    {
+      "name": "a dot in a meta.json name is used (phase 5 review I3)",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "        if not _VAR_NAME_PART.match(value.strip()) or value.strip() != value.strip(\" \"):\n",
+      "replace": "        if False:\n",
+      "within": "_var_base_from_zip"
+    },
+    {
+      "name": "a renamed var's name is read from another read (phase 5 review minor 5)",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    check_local_path(str(source), network=network)\n    private = PrivateFiles(addon_dir.parent, HubInstallError)\n    private.check(source)\n    if not source.is_file():\n",
+      "replace": "    private = PrivateFiles(addon_dir.parent, HubInstallError)\n    private.check(source)\n    if not source.is_file():\n",
+      "within": "install_renamed_var"
+    },
+    {
+      "name": "a scene bundle is claimed as a renamed var (phase 5 review minor 6)",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    if any(i.filename.lower().endswith(\".json\") and i is not metas[0] for i in top):\n        return None\n",
+      "replace": "",
+      "within": "_var_base_from_zip"
+    },
+    {
+      "name": "an unused version is accepted on a well-named var (phase 5 review I4)",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if is_var and is_well_named_var(path.name) and version is not None:\n",
+      "replace": "        if False:\n",
+      "within": "_install_local"
+    },
+    {
+      "name": "an oversize refusal has no denial (phase 5 review minor 7)",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "            denial=InstallDenial.TOO_LARGE,\n",
+      "replace": "",
+      "within": "install_package"
+    },
+    {
+      "name": ".var replace:true is ignored (a clash still refuses)",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "        if not replace:\n            raise InstallClashError(",
+      "replace": "        if True:\n            raise InstallClashError(",
+      "within": "_place_var"
+    },
+    {
+      "name": ".var replace: a failed write loses the old file",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "                move_no_replace(moved, old)  # put the old file back, never over a new arrival",
+      "replace": "                pass",
+      "within": "_place_var"
+    },
+    {
+      "name": ".var replace: the reply does not say where the old file went",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "        return placed, False, str(moved)",
+      "replace": "        return placed, False, \"\"",
+      "within": "_place_var"
+    },
+    {
+      "name": "replace must be a bool: any value is taken",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if not isinstance(replace, bool):\n            raise CoreToolError(",
+      "replace": "        if False:\n            raise CoreToolError(",
+      "within": "install_hub_package"
+    },
+    {
+      "name": "a restore or move aside replaces what is at the destination",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    os.rename(src, dst)",
+      "replace": "    os.replace(src, dst)",
+      "within": "move_no_replace"
+    },
+    {
+      "name": ".var replace: a failed restore is not reported",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "                if isinstance(exc, Exception):\n                    raise HubInstallError(",
+      "replace": "                if False:\n                    raise HubInstallError(",
+      "within": "_place_var"
+    },
+    {
+      "name": ".var replace: a rolled-back aside folder is left behind",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "            _remove_empty_dir(aside_dir)\n            raise\n        return placed",
+      "replace": "            raise\n        return placed",
+      "within": "_place_var"
+    },
+    {
+      "name": ".var replace: a failed move aside leaves its folder",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "            _remove_empty_dir(aside_dir)\n            raise HubInstallError(",
+      "replace": "            raise HubInstallError(",
+      "within": "_place_var"
+    },
+    {
+      "name": "a linked replaced folder is accepted",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "        if os.path.normcase(str(home.resolve())) != os.path.normcase(str(expected)):",
+      "replace": "        if False:",
+      "within": "make_aside_dir"
+    },
+    {
+      "name": "the old file loses its own spelling",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "        if name.casefold() == folded:",
+      "replace": "        if False:",
+      "within": "on_disk"
+    },
+    {
+      "name": "replace outside AddonPackages is accepted",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    if replace and addon_dir.name.casefold() != \"addonpackages\":",
+      "replace": "    if False:",
+      "within": "_place_var"
+    },
+    {
+      "name": "a file in use is not named as the cause",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    if isinstance(exc, PermissionError) or winerror in (5, 32, 33):",
+      "replace": "    if False:",
+      "within": "why_move_failed"
+    },
+    {
+      "name": "another drive is not named as the cause",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    if exc.errno == errno.EXDEV or winerror == 17:",
+      "replace": "    if False:",
+      "within": "why_move_failed"
+    }
+  ]
+}

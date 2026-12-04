@@ -1,0 +1,627 @@
+{
+ "cases": {
+  "bad:addressableOnly": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_find_content",
+      {
+       "addressableOnly": "not-a-boolean",
+       "kind": "scene"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_find_content",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_find_content: addressableOnly: 'not-a-boolean' is not of type 'boolean'",
+     "tool": "vam_find_content",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_find_content: addressableOnly: 'not-a-boolean' is not of type 'boolean'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:creator": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_find_content",
+      {
+       "creator": 12345,
+       "kind": "scene"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_find_content",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_find_content: creator: 12345 is not of type 'string'",
+     "tool": "vam_find_content",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_find_content: creator: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:limit": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_find_content",
+      {
+       "kind": "scene",
+       "limit": "not-a-integer"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_find_content",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_find_content: limit: 'not-a-integer' is not of type 'integer'",
+     "tool": "vam_find_content",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_find_content: limit: 'not-a-integer' is not of type 'integer'",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:gender=female": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_find_content",
+      {
+       "gender": "female",
+       "kind": "scene"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_find_content",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "items": [],
+      "offset": 0,
+      "packagesIndexed": 1,
+      "returned": 0,
+      "total": 0,
+      "unreadablePackages": []
+     },
+     "tool": "vam_find_content"
+    }
+   ],
+   "timeouts": []
+  },
+  "enum:gender=male": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_find_content",
+      {
+       "gender": "male",
+       "kind": "scene"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_find_content",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "items": [],
+      "offset": 0,
+      "packagesIndexed": 1,
+      "returned": 0,
+      "total": 0,
+      "unreadablePackages": []
+     },
+     "tool": "vam_find_content"
+    }
+   ],
+   "timeouts": []
+  },
+  "enum:kind=asset": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_find_content",
+      {
+       "kind": "asset"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_find_content",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "items": [],
+      "offset": 0,
+      "packagesIndexed": 1,
+      "returned": 0,
+      "total": 0,
+      "unreadablePackages": []
+     },
+     "tool": "vam_find_content"
+    }
+   ],
+   "timeouts": []
+  },
+  "enum:kind=clothing": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_find_content",
+      {
+       "kind": "clothing"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_find_content",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "items": [],
+      "offset": 0,
+      "packagesIndexed": 1,
+      "returned": 0,
+      "total": 0,
+      "unreadablePackages": []
+     },
+     "tool": "vam_find_content"
+    }
+   ],
+   "timeouts": []
+  },
+  "enum:kind=hair": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_find_content",
+      {
+       "kind": "hair"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_find_content",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "items": [],
+      "offset": 0,
+      "packagesIndexed": 1,
+      "returned": 0,
+      "total": 0,
+      "unreadablePackages": []
+     },
+     "tool": "vam_find_content"
+    }
+   ],
+   "timeouts": []
+  },
+  "enum:kind=look": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_find_content",
+      {
+       "kind": "look"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_find_content",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "items": [],
+      "offset": 0,
+      "packagesIndexed": 1,
+      "returned": 0,
+      "total": 0,
+      "unreadablePackages": []
+     },
+     "tool": "vam_find_content"
+    }
+   ],
+   "timeouts": []
+  },
+  "enum:kind=morph": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_find_content",
+      {
+       "kind": "morph"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_find_content",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "items": [],
+      "offset": 0,
+      "packagesIndexed": 1,
+      "returned": 0,
+      "total": 0,
+      "unreadablePackages": []
+     },
+     "tool": "vam_find_content"
+    }
+   ],
+   "timeouts": []
+  },
+  "enum:kind=plugin": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_find_content",
+      {
+       "kind": "plugin"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_find_content",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "items": [],
+      "offset": 0,
+      "packagesIndexed": 1,
+      "returned": 0,
+      "total": 0,
+      "unreadablePackages": []
+     },
+     "tool": "vam_find_content"
+    }
+   ],
+   "timeouts": []
+  },
+  "enum:kind=pose": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_find_content",
+      {
+       "kind": "pose"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_find_content",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "items": [],
+      "offset": 0,
+      "packagesIndexed": 1,
+      "returned": 0,
+      "total": 0,
+      "unreadablePackages": []
+     },
+     "tool": "vam_find_content"
+    }
+   ],
+   "timeouts": []
+  },
+  "enum:kind=subscene": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_find_content",
+      {
+       "kind": "subscene"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_find_content",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "items": [],
+      "offset": 0,
+      "packagesIndexed": 1,
+      "returned": 0,
+      "total": 0,
+      "unreadablePackages": []
+     },
+     "tool": "vam_find_content"
+    }
+   ],
+   "timeouts": []
+  },
+  "enum:kind=texture": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_find_content",
+      {
+       "kind": "texture"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_find_content",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "items": [],
+      "offset": 0,
+      "packagesIndexed": 1,
+      "returned": 0,
+      "total": 0,
+      "unreadablePackages": []
+     },
+     "tool": "vam_find_content"
+    }
+   ],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_find_content",
+      {
+       "kind": "scene"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_find_content",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "items": [],
+      "offset": 0,
+      "packagesIndexed": 1,
+      "returned": 0,
+      "total": 0,
+      "unreadablePackages": []
+     },
+     "tool": "vam_find_content"
+    }
+   ],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_find_content",
+      {
+       "kind": "scene"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_find_content",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "items": [],
+      "offset": 0,
+      "packagesIndexed": 1,
+      "returned": 0,
+      "total": 0,
+      "unreadablePackages": []
+     },
+     "tool": "vam_find_content"
+    }
+   ],
+   "timeouts": []
+  },
+  "refused": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_find_content",
+      {
+       "kind": "scene"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_find_content",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "items": [],
+      "offset": 0,
+      "packagesIndexed": 1,
+      "returned": 0,
+      "total": 0,
+      "unreadablePackages": []
+     },
+     "tool": "vam_find_content"
+    }
+   ],
+   "timeouts": []
+  }
+ },
+ "tool": "vam_find_content"
+}

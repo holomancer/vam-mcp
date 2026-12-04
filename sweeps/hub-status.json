@@ -1,0 +1,154 @@
+{
+  "why": "Task 13b (spec 9b), hub half: the hub tells the bridge how many AI sessions are attached -- a count-only heartbeat, never negative, sent when a session attaches or leaves and when VaM (re)connects, never from a closed client, and a failed send never escapes. Update channel 7.4.2: update news rides on it only as a plain version of at most 20 characters and a known state, and only when it changed.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_hub_status.py",
+    "tests/test_wire_fixtures.py",
+    "tests/test_update_wire.py"
+  ],
+  "mutations": [
+    {
+      "name": "a negative count is sent",
+      "file": "src/vam_mcp/wire.py",
+      "find": "{\"aiSessions\": max(0, int(ai_sessions))}",
+      "replace": "{\"aiSessions\": int(ai_sessions)}",
+      "within": "hub_status_frame"
+    },
+    {
+      "name": "the frame carries more than the count",
+      "file": "src/vam_mcp/wire.py",
+      "find": "{\"aiSessions\": max(0, int(ai_sessions))}",
+      "replace": "{\"aiSessions\": max(0, int(ai_sessions)), \"who\": []}",
+      "within": "hub_status_frame"
+    },
+    {
+      "name": "a closed client still sends",
+      "file": "src/vam_mcp/client.py",
+      "find": "        if self._closed:\n            return\n        await self._channel.send(encode_frame(hub_status_frame(count, update=update)))",
+      "replace": "        await self._channel.send(encode_frame(hub_status_frame(count, update=update)))",
+      "within": "announce_ai_sessions"
+    },
+    {
+      "name": "attach does not tell VaM",
+      "file": "src/vam_mcp/link.py",
+      "find": "        self._inner = inner\n        self._announce(refresh=True)\n",
+      "replace": "        self._inner = inner\n",
+      "within": "attach"
+    },
+    {
+      "name": "a change is not sent",
+      "file": "src/vam_mcp/link.py",
+      "find": "        self._ai_sessions = count\n        self._announce()\n",
+      "replace": "        self._ai_sessions = count\n",
+      "within": "set_ai_sessions"
+    },
+    {
+      "name": "the count is not remembered",
+      "file": "src/vam_mcp/link.py",
+      "find": "        self._ai_sessions = count\n        self._announce()\n",
+      "replace": "        self._announce()\n",
+      "within": "set_ai_sessions"
+    },
+    {
+      "name": "a failed send escapes",
+      "file": "src/vam_mcp/link.py",
+      "find": "        try:\n            await inner.announce_ai_sessions(self._ai_sessions, self._update_news)\n        except Exception as exc:  # noqa: BLE001 - a dropped link is the pump's to report, not ours\n            logger.debug(\"could not tell VaM the AI-session count: %s\", exc)",
+      "replace": "        await inner.announce_ai_sessions(self._ai_sessions, self._update_news)",
+      "within": "_send_count"
+    },
+    {
+      "name": "a transport without the method raises",
+      "file": "src/vam_mcp/link.py",
+      "find": "        if not isinstance(inner, AnnouncesAiSessions):\n",
+      "replace": "        if inner is None:\n",
+      "within": "_announce"
+    },
+    {
+      "name": "an attach does not report the count",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "        self.changed.set()\n        self._report()\n        return f\"session-{self.issued}\"",
+      "replace": "        self.changed.set()\n        return f\"session-{self.issued}\"",
+      "within": "open"
+    },
+    {
+      "name": "a detach does not report the count",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "            self.writers.discard(writer)\n        self.changed.set()\n        self._report()\n",
+      "replace": "            self.writers.discard(writer)\n        self.changed.set()\n",
+      "within": "close"
+    },
+    {
+      "name": "the daemon's counter is not wired to the link",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "    return _Sessions(linger, on_change=link.set_ai_sessions)",
+      "replace": "    return _Sessions(linger)",
+      "within": "sessions_for"
+    },
+    {
+      "name": "the single-session hub never counts its session",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "        running.link.set_ai_sessions(1)  # spec 9b: this process IS the one AI session\n",
+      "replace": "",
+      "within": "run_hub"
+    },
+    {
+      "name": "the single-session hub keeps counting after it stops serving",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "            running.link.set_ai_sessions(0)\n",
+      "replace": "",
+      "within": "run_hub"
+    },
+    {
+      "name": "update news that is not a plain version or a known state is sent",
+      "file": "src/vam_mcp/wire.py",
+      "find": "    return (\n        news.update_state in UPDATE_STATES",
+      "replace": "    return True or (\n        news.update_state in UPDATE_STATES",
+      "within": "_sendable"
+    },
+    {
+      "name": "a release version over 20 characters is sent",
+      "file": "src/vam_mcp/wire.py",
+      "find": "        and len(news.latest_release) <= MAX_RELEASE_CHARS\n",
+      "replace": "\n",
+      "within": "_sendable"
+    },
+    {
+      "name": "the same update news is sent again",
+      "file": "src/vam_mcp/link.py",
+      "find": "        if news == self._update_news:\n            return\n",
+      "replace": "",
+      "within": "set_update_news"
+    },
+    {
+      "name": "the update news is not carried on the heartbeat",
+      "file": "src/vam_mcp/link.py",
+      "find": "await inner.announce_ai_sessions(self._ai_sessions, self._update_news)\n        except",
+      "replace": "await inner.announce_ai_sessions(self._ai_sessions)\n        except",
+      "within": "_send_count"
+    },
+    {
+      "name": "an attach re-sends the cached update news",
+      "file": "src/vam_mcp/link.py",
+      "find": "        self._inner = inner\n        self._announce(refresh=True)\n",
+      "replace": "        self._inner = inner\n        self._announce()\n",
+      "within": "attach"
+    },
+    {
+      "name": "a failing news source leaves the stale news to be sent",
+      "file": "src/vam_mcp/link.py",
+      "find": "                self._update_news = None\n",
+      "replace": "                pass\n",
+      "within": "_send_count"
+    },
+    {
+      "name": "hub status opens a session",
+      "file": "src/vam_mcp/cli.py",
+      "find": "    alive = state is not None and shared_hub.ping_hub(state) == \"alive\"\n",
+      "replace": "    alive = state is not None and shared_hub.try_attach(state) is not None\n",
+      "within": "_run_hub"
+    }
+  ]
+}

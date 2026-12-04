@@ -1,0 +1,37 @@
+{
+  "why": "Refusal audit phase 2 (D-053) hub side: a preset outside the install stays refused because VaM refuses it too, and the refusal names the route; the dead browser rule is gone, so BrowserGUI.url reaches the bridge's url rule.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "-x",
+    "tests/test_paths.py",
+    "tests/test_policy.py"
+  ],
+  "mutations": [
+    {
+      "name": "the outside refusal does not say VaM refuses it",
+      "file": "src/vam_mcp/paths.py",
+      "find": "VaM itself refuses \"\n",
+      "replace": "we refuse \"\n",
+      "within": "validate"
+    },
+    {
+      "name": "the outside refusal names no folder",
+      "file": "src/vam_mcp/paths.py",
+      "find": "Custom/Atom/Person/Appearance/) or install",
+      "replace": "the right folder) or install",
+      "within": "validate"
+    },
+    {
+      "name": "the browser rule is back",
+      "file": "src/vam_mcp/policy.py",
+      "find": "        # (2. the browser rule went with refusal audit phase 2",
+      "replace": "        if \"browser\" in storable and \"url\" in name:\n            return \"browser\"\n        # (2. the browser rule went with refusal audit phase 2",
+      "within": "denies"
+    }
+  ]
+}

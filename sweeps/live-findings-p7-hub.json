@@ -1,0 +1,107 @@
+{
+  "why": "Live findings of the 2026-10-09 P7 run, hub side. F1: vam_list_tools / vam_health count and list what tools/list PUBLISHES (the core surface is not in the registry; a registry-only list read 0 live), and {name} returns one tool's live schema. F2: pose_apply takes the {x,y,z} object every other tool takes, one shape only. F5: settleSeconds >= the bridge's 1 s quiet window.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_router.py",
+    "tests/test_pose_apply.py"
+  ],
+  "mutations": [
+    {
+      "name": "F1 vam_list_tools lists the registry only",
+      "file": "src/vam_mcp/router.py",
+      "find": "            published = self.published_tools()\n",
+      "replace": "            published = self.visible_tools()\n",
+      "within": "_route_raw"
+    },
+    {
+      "name": "F1 tool_count stays the registry count",
+      "file": "src/vam_mcp/router.py",
+      "find": "            out[\"tool_count\"] = n_published\n",
+      "replace": "",
+      "within": "_route_raw"
+    },
+    {
+      "name": "F1 catalogue.published counts the registry",
+      "file": "src/vam_mcp/router.py",
+      "find": "            n_published = len(self.published_tools())",
+      "replace": "            n_published = len(self.visible_tools())",
+      "within": "_route_raw"
+    },
+    {
+      "name": "F1 {name} omits the live schema",
+      "file": "src/vam_mcp/router.py",
+      "find": "[_tool_info_dict(match[0]) | {\"input_schema\": match[0].input_schema}]",
+      "replace": "[_tool_info_dict(match[0])]",
+      "within": "_route_raw"
+    },
+    {
+      "name": "F1 an unknown {name} returns an empty list",
+      "file": "src/vam_mcp/router.py",
+      "find": "                if not match:\n                    raise HubToolError(unpublished_refusal(one))\n",
+      "replace": "                if not match:\n                    return []\n",
+      "within": "_route_raw"
+    },
+    {
+      "name": "F1 the advice drops the {name} call",
+      "file": "src/vam_mcp/router.py",
+      "find": "vam_list_tools{name} returns",
+      "replace": "vam_list_tools returns",
+      "within": "STALE_CATALOGUE_REMEDY"
+    },
+    {
+      "name": "F2 an extra key is tolerated",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "or set(raw) != {\"x\", \"y\", \"z\"}",
+      "replace": "or not {\"x\", \"y\", \"z\"} <= set(raw)",
+      "within": "_require_xyz"
+    },
+    {
+      "name": "F2 a bool passes as a number",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)",
+      "replace": "    return isinstance(v, (int, float)) and math.isfinite(v)",
+      "within": "_finite_number"
+    },
+    {
+      "name": "F2 the schema still says list",
+      "file": "src/vam_mcp/tools/posing.py",
+      "find": "\"position\": {**_VEC3, \"description\": \"{x,y,z} metres.\"},",
+      "replace": "\"position\": {\"type\": \"array\", \"required\": [\"x\", \"y\", \"z\"]},",
+      "within": "_POSE_APPLY_SCHEMA"
+    },
+    {
+      "name": "F5 the hub accepts a settle shorter than the window",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "MIN_POSE_SETTLE_SECONDS = 1.0",
+      "replace": "MIN_POSE_SETTLE_SECONDS = 0.01",
+      "within": "MIN_POSE_SETTLE_SECONDS"
+    },
+    {
+      "name": "REVIEW {name} resolves through the registry (bypasses the opt-in gate)",
+      "file": "src/vam_mcp/router.py",
+      "find": "                match = [t for t in published if t.name == one]",
+      "replace": "                match = [t for t in self.registry.list_tools() + published if t.name == one]",
+      "within": "_route_raw"
+    },
+    {
+      "name": "REVIEW a blank name widens to the full listing",
+      "file": "src/vam_mcp/router.py",
+      "find": "            if \"name\" in arguments:\n",
+      "replace": "            if arguments.get(\"name\"):\n",
+      "within": "_route_raw"
+    },
+    {
+      "name": "REVIEW filters given with a name are silently ignored",
+      "file": "src/vam_mcp/router.py",
+      "find": "                if \"provider\" in arguments or \"keyword\" in arguments:\n",
+      "replace": "                if False:\n",
+      "within": "_route_raw"
+    }
+  ]
+}

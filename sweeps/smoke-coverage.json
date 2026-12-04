@@ -1,0 +1,65 @@
+{
+  "why": "Pre-launch spec 8: every published tool has a live smoke check, a stated reason, or an open pending entry.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_smoke_coverage.py",
+    "tests/test_live_smoke.py"
+  ],
+  "mutations": [
+    {
+      "name": "a check's declared tools are dropped",
+      "file": "scripts/live_smoke.py",
+      "find": "        COVERS[fn.__name__] = tools",
+      "replace": "        COVERS[fn.__name__] = ()",
+      "within": "mark"
+    },
+    {
+      "name": "a tool silently loses its pending entry",
+      "file": "scripts/live_smoke.py",
+      "find": "\n\n\ndef parse_result(",
+      "replace": "\nPENDING.pop(next(iter(PENDING)))\n\n\ndef parse_result(",
+      "within": "PENDING"
+    },
+    {
+      "name": "a check declares a tool it never calls",
+      "file": "scripts/live_smoke.py",
+      "find": "@covers(\"vam_core_capture\", modes={\"vam_core_capture\": (\"view\",)})",
+      "replace": "@covers(\"vam_core_capture\", \"vam_core_markers\", modes={\"vam_core_capture\": (\"view\",)})",
+      "within": "check_screenshot"
+    },
+    {
+      "name": "the move check trusts get_transform alone",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (not err) and moved and drift < 0.02 and listed_drift < 0.05",
+      "replace": "    passed = (not err) and moved and drift < 0.02",
+      "within": "check_move"
+    },
+    {
+      "name": "health trusts its own reply",
+      "file": "scripts/live_smoke.py",
+      "find": "        connected and answered,",
+      "replace": "        connected,",
+      "within": "check_health"
+    },
+    {
+      "name": "a refused lease counts as granted",
+      "file": "scripts/live_smoke.py",
+      "find": "    return (not err) and isinstance(reply, dict) and reply.get(\"granted\") is True",
+      "replace": "    return not err",
+      "within": "lease_granted"
+    },
+    {
+      "name": "a helper is defined twice",
+      "file": "scripts/live_smoke.py",
+      "find": "async def _atoms_listing(call: Call",
+      "replace": "async def _listing(call: Call",
+      "within": "_atoms_listing"
+    }
+  ]
+}

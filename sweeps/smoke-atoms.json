@@ -1,0 +1,86 @@
+{
+  "why": "Pre-launch spec 8, atoms family: each live check must FAIL when the action reports ok but its independent observer disagrees, and must undo what it changed.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_live_smoke.py",
+    "tests/test_smoke_coverage.py"
+  ],
+  "mutations": [
+    {
+      "name": "atom_state ignores whether the change took",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = bool(was) and not any(errors) and all(ok and back for _f, ok, back in steps)",
+      "replace": "    passed = bool(was) and not any(errors) and all(back for _f, ok, back in steps)",
+      "within": "check_atom_state"
+    },
+    {
+      "name": "atom_state ignores whether the undo took",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = bool(was) and not any(errors) and all(ok and back for _f, ok, back in steps)",
+      "replace": "    passed = bool(was) and not any(errors) and all(ok for _f, ok, back in steps)",
+      "within": "check_atom_state"
+    },
+    {
+      "name": "atom_state ignores errors",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = bool(was) and not any(errors) and all(ok and back for _f, ok, back in steps)",
+      "replace": "    passed = bool(was) and all(ok and back for _f, ok, back in steps)",
+      "within": "check_atom_state"
+    },
+    {
+      "name": "describe ignores whether the stock param is listed",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (not err) and listed and not read_err",
+      "replace": "    passed = (not err) and not read_err",
+      "within": "check_describe_atom"
+    },
+    {
+      "name": "describe does not read the param back",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (not err) and listed and not read_err",
+      "replace": "    passed = (not err) and listed",
+      "within": "check_describe_atom"
+    },
+    {
+      "name": "get_state ignores the selection it should see",
+      "file": "scripts/live_smoke.py",
+      "find": "        and selected(during) == atom\n",
+      "replace": "",
+      "within": "check_get_state"
+    },
+    {
+      "name": "get_state ignores that the selection was cleared",
+      "file": "scripts/live_smoke.py",
+      "find": "        and selected(after) != atom\n",
+      "replace": "",
+      "within": "check_get_state"
+    },
+    {
+      "name": "get_state ignores loading",
+      "file": "scripts/live_smoke.py",
+      "find": "        and not _flag(during.get(\"loading\"))\n",
+      "replace": "",
+      "within": "check_get_state"
+    },
+    {
+      "name": "get_state accepts a reply missing a field",
+      "file": "scripts/live_smoke.py",
+      "find": "        and present\n",
+      "replace": "",
+      "within": "check_get_state"
+    },
+    {
+      "name": "atom checks fall back to a guessed atom",
+      "file": "scripts/live_smoke.py",
+      "find": "    return str(ctx.get(\"atom\") or \"\")",
+      "replace": "    return str(ctx.get(\"atom\") or SMOKE_ATOM)",
+      "within": "_smoke_atom"
+    }
+  ]
+}

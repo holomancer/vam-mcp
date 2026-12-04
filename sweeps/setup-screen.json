@@ -1,0 +1,453 @@
+{
+  "why": "Task 13b (spec 9b) and its review: each link state maps to its screen; a state must hold before it opens the panel or reaches the message log, and nothing is observed before VaM's SuperController exists; drawing follows the LIVE state so an attaching AI app clears the screen at once; the panel opens the first time a state needs help, stays closed for a state the user closed, reopens from the status line and honours the openAutomatically setting; a count is believed only from a verified hub; Check again resets the back-off, wakes the retry without doubling, and shows Checking...; shutdown wakes the wait; Copy puts the exact (durable) command on the clipboard; the mismatch screen names the port.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~SetupScreenTests|FullyQualifiedName~ConnectionRetryTests|FullyQualifiedName~VersionSkewTests|FullyQualifiedName~HubTrustTests|FullyQualifiedName~AckDeadlineTests"
+  ],
+  "mutations": [
+    {
+      "name": "no attempt yet still maps to no hub",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            if (!_linkAttempted) return SetupState.Unknown;\n",
+      "replace": "",
+      "within": "CurrentSetupState"
+    },
+    {
+      "name": "a zero count reads as linked",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "_aiSessions == 0 ? SetupState.NoAiApp : SetupState.Linked",
+      "replace": "SetupState.Linked",
+      "within": "CurrentSetupState"
+    },
+    {
+      "name": "an unknown count reads as no AI app",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "_aiSessions == 0 ? SetupState.NoAiApp : SetupState.Linked",
+      "replace": "_aiSessions <= 0 ? SetupState.NoAiApp : SetupState.Linked",
+      "within": "CurrentSetupState"
+    },
+    {
+      "name": "an unproven hub reads as no hub",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "                case RefusalClosed:\n                case RefusalUnproven:\n",
+      "replace": "                case RefusalClosed:\n",
+      "within": "CurrentSetupState"
+    },
+    {
+      "name": "skew reads as a mismatch",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "                case RefusalSkew:\n                    return SetupState.Skew;\n",
+      "replace": "                case RefusalSkew:\n                    return SetupState.Refused;\n",
+      "within": "CurrentSetupState"
+    },
+    {
+      "name": "a failed connect keeps an old refusal",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            _refusalKind = RefusalNone;\n            _skewProtocol = null;\n            _linkAttempted = true;\n            _checking = false;\n        }\n\n        void NoteRefusal",
+      "replace": "            _linkAttempted = true;\n            _checking = false;\n        }\n\n        void NoteRefusal",
+      "within": "NoteConnectFailed"
+    },
+    {
+      "name": "a hang-up is not recorded",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            if (!untrusted) _refusalKind = RefusalClosed;\n",
+      "replace": "            if (!untrusted) { }\n",
+      "within": "NoteRefusal"
+    },
+    {
+      "name": "the link ending keeps the count",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            _linkVerified = false;\n            _aiSessions = -1;\n",
+      "replace": "            _linkVerified = false;\n",
+      "within": "NoteLinkEnded"
+    },
+    {
+      "name": "verification keeps an old refusal",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "                _linkVerified = true;\n                _refusalKind = RefusalNone;\n",
+      "replace": "                _linkVerified = true;\n",
+      "within": "HandleHubFrame"
+    },
+    {
+      "name": "a count is believed before verification",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            FrameAction action = trust.Judge(frame);\n            if (action == FrameAction.DropLink) return action;\n",
+      "replace": "            FrameAction action = trust.Judge(frame);\n            if (frame.Type == FrameType.Heartbeat) NoteHubStatus(frame.Payload);\n            if (action == FrameAction.DropLink) return action;\n",
+      "within": "HandleHubFrame"
+    },
+    {
+      "name": "a negative count is accepted",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "!int.TryParse(raw, out n) || n < 0) return;",
+      "replace": "!int.TryParse(raw, out n)) return;",
+      "within": "NoteHubStatus"
+    },
+    {
+      "name": "no hold: a momentary state counts",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            if (unchecked(nowMs - _candidateSince) < HoldMs) return false;\n",
+      "replace": "",
+      "within": "Observe"
+    },
+    {
+      "name": "the hold does not restart on a flicker",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            if (s != _candidate)\n            {\n                _candidate = s;\n                _candidateSince = nowMs;\n            }\n",
+      "replace": "            if (s != _candidate)\n            {\n                _candidate = s;\n            }\n",
+      "within": "Observe"
+    },
+    {
+      "name": "the hold compares raw ticks (breaks on wrap)",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            if (unchecked(nowMs - _candidateSince) < HoldMs) return false;\n",
+      "replace": "            if (nowMs < _candidateSince + HoldMs) return false;\n",
+      "within": "Observe"
+    },
+    {
+      "name": "a closed state reopens on its own",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            _open = help && AutoOpen && !_dismissed.Contains(s);\n",
+      "replace": "            _open = help && AutoOpen;\n",
+      "within": "Observe"
+    },
+    {
+      "name": "the setting is ignored",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            _open = help && AutoOpen && !_dismissed.Contains(s);\n",
+      "replace": "            _open = help && !_dismissed.Contains(s);\n",
+      "within": "Observe"
+    },
+    {
+      "name": "the same state reopens a closed panel",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            if (s == _state) return false;\n",
+      "replace": "",
+      "within": "Observe"
+    },
+    {
+      "name": "reopen works with nothing wrong",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            if (NeedsHelp(_state)) _open = true;\n",
+      "replace": "            _open = true;\n",
+      "within": "Reopen"
+    },
+    {
+      "name": "observed before VaM is up",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            if (SuperController.singleton == null) return;\n            if (cSetupAutoOpen != null)",
+      "replace": "            if (cSetupAutoOpen != null)",
+      "within": "ObserveSetup"
+    },
+    {
+      "name": "the message log is not written",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            if (m != null) SuperController.LogMessage(m.AsText());\n",
+      "replace": "",
+      "within": "ObserveSetup"
+    },
+    {
+      "name": "the setting does not reach the panel",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            _setup.AutoOpen = _setupAutoOpen;\n",
+      "replace": "",
+      "within": "ObserveSetup"
+    },
+    {
+      "name": "check again keeps the back-off",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            _checking = true;\n            ResetReconnectDelay();\n            _retryNow.Set();\n",
+      "replace": "            _checking = true;\n            _retryNow.Set();\n",
+      "within": "CheckAgain"
+    },
+    {
+      "name": "check again does not wake the retry",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            _checking = true;\n            ResetReconnectDelay();\n            _retryNow.Set();\n",
+      "replace": "            _checking = true;\n            ResetReconnectDelay();\n",
+      "within": "CheckAgain"
+    },
+    {
+      "name": "check again shows no feedback",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            _checking = true;\n            ResetReconnectDelay();\n",
+      "replace": "            ResetReconnectDelay();\n",
+      "within": "CheckAgain"
+    },
+    {
+      "name": "checking never ends on a failed connect",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            _skewProtocol = null;\n            _linkAttempted = true;\n            _checking = false;\n        }\n\n        void NoteRefusal",
+      "replace": "            _skewProtocol = null;\n            _linkAttempted = true;\n        }\n\n        void NoteRefusal",
+      "within": "NoteConnectFailed"
+    },
+    {
+      "name": "a woken wait still doubles the delay",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            if (_retryWait(waited)) return;\n",
+      "replace": "            _retryWait(waited);\n",
+      "within": "WaitBeforeRetry"
+    },
+    {
+      "name": "a wait that runs out does not double",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "                    _reconnectDelayMs = Math.Min(MaxReconnectMs, waited * 2);\n",
+      "replace": "                    _reconnectDelayMs = waited;\n",
+      "within": "WaitBeforeRetry"
+    },
+    {
+      "name": "a failed connect does not note it",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            NoteConnectFailed();  // spec 9b\n",
+      "replace": "",
+      "within": "AfterConnectFailure"
+    },
+    {
+      "name": "a failed connect keeps the refusal line",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            _linkRefusal = null;\n            NoteConnectFailed();  // spec 9b\n",
+      "replace": "            NoteConnectFailed();  // spec 9b\n",
+      "within": "AfterConnectFailure"
+    },
+    {
+      "name": "copy puts nothing on the clipboard",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            try { _setClipboard(text); }\n",
+      "replace": "            try { }\n",
+      "within": "CopyToClipboard"
+    },
+    {
+      "name": "the copy button copies the step text",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "_buttonStyle, _copyWidth)) CopyToClipboard(step.Copy);",
+      "replace": "_buttonStyle, _copyWidth)) CopyToClipboard(step.Text);",
+      "within": "DrawPanelContent"
+    },
+    {
+      "name": "close does not close",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            if (GUILayout.Button(\"Close\", _buttonStyle)) _setup.Close();\n",
+      "replace": "            if (GUILayout.Button(\"Close\", _buttonStyle)) { }\n",
+      "within": "DrawPanelContent"
+    },
+    {
+      "name": "the check again button does nothing",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "                else if (GUILayout.Button(\"Check again\", _buttonStyle)) CheckAgain();\n",
+      "replace": "                else if (GUILayout.Button(\"Check again\", _buttonStyle)) { }\n",
+      "within": "DrawPanelContent"
+    },
+    {
+      "name": "the status-line button does not reopen",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "                    DetailsLabel, _statusButtonStyle))\n                _setup.Reopen();\n",
+      "replace": "                    DetailsLabel, _statusButtonStyle))\n                { }\n",
+      "within": "DrawSetupStatusLine"
+    },
+    {
+      "name": "the commands go back to uvx, which finds nothing (vam-mcp is not on PyPI)",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "const string Zip = @\"vam-mcp\\python\\python.exe vam-mcp\\boot.py \";",
+      "replace": "const string Zip = \"uvx vam-mcp \";",
+      "within": "SetupText"
+    },
+    {
+      "name": "the mismatch screen does not name the port",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "\"Something answered on port \" + port + \", but the link was refused. Usually \"",
+      "replace": "\"Something answered, but the link was refused. Usually \"",
+      "within": "For"
+    },
+    {
+      "name": "skew names the wrong older half",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            if (cmp > 0)\n",
+      "replace": "            if (cmp < 0)\n",
+      "within": "OlderPartStep"
+    },
+    {
+      "name": "the version compare stops at the first part",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            for (int i = 0; i < Math.Max(x.Length, y.Length); i++)\n",
+      "replace": "            for (int i = 0; i < 1; i++)\n",
+      "within": "CompareVersions"
+    },
+    {
+      "name": "the no-AI-app screen offers check again",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "                        + \"Start your AI app, or add VaM MCP to it:\",\n                        false)",
+      "replace": "                        + \"Start your AI app, or add VaM MCP to it:\",\n                        true)",
+      "within": "For"
+    },
+    {
+      "name": "the open panel is not drawn",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            if (_setup.IsOpen && help)\n                panel = SetupMessageFor(state);\n",
+      "replace": "            if (_setup.IsOpen && help)\n                panel = null;\n",
+      "within": "OnGUI"
+    },
+    {
+      "name": "the no-AI-app state draws nothing",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                _guiLinkedFine = _guiLinked && !SetupPanel.NeedsHelp(_guiLive);\n",
+      "replace": "                _guiLinkedFine = _guiLinked;\n",
+      "within": "OnGUI"
+    },
+    {
+      "name": "drawing follows the held state, not the live one",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                _guiLinkedFine = _guiLinked && !SetupPanel.NeedsHelp(_guiLive);\n",
+      "replace": "                _guiLinkedFine = _guiLinked && !SetupPanel.NeedsHelp(_setup.State);\n",
+      "within": "OnGUI"
+    },
+    {
+      "name": "drawn mid-capture",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            if (_captureBusy || _disabled) return;\n",
+      "replace": "            if (_disabled) return;\n",
+      "within": "OnGUI"
+    },
+    {
+      "name": "a frame does not follow the setup state",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            ObserveSetup();  // spec 9b\n",
+      "replace": "",
+      "within": "Update"
+    },
+    {
+      "name": "shutdown does not wake the retry wait",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            _retryNow.Set();  // spec 9b: a retry sleep would otherwise hold the thread up to 30s\n",
+      "replace": "",
+      "within": "OnDestroy"
+    },
+    {
+      "name": "a refusal does not reach the setup state",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            NoteRefusal(trust, untrusted);  // spec 9b: the setup screen's state\n",
+      "replace": "",
+      "within": "ReportRefusal"
+    },
+    {
+      "name": "the status line keeps the long refusal sentence",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            string title = SetupPanel.NeedsHelp(live) ? SetupTitleFor(live) : null;\n",
+      "replace": "            string title = null;\n",
+      "within": "StatusLineFor"
+    },
+    {
+      "name": "the status line goes back to the bottom, under VaM's toolbar",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "        const float StatusLineTop = 0.025f;\n",
+      "replace": "        const float StatusLineTop = 0.9f;\n",
+      "within": "VamMcpBridge"
+    },
+    {
+      "name": "the status line follows the held state",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            string title = SetupPanel.NeedsHelp(live) ? SetupTitleFor(live) : null;\n",
+      "replace": "            string title = SetupPanel.NeedsHelp(_setup.State) ? SetupTitleFor(_setup.State) : null;\n",
+      "within": "StatusLineFor"
+    },
+    {
+      "name": "a refusal line loses its log pointer",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            else if (kind == 1) _lineText = title + \" (details in VaM's log)\";\n",
+      "replace": "            else if (kind == 1) _lineText = title;\n",
+      "within": "StatusLineFor"
+    },
+    {
+      "name": "the reopen button goes back to the bottom",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "                && GUI.Button(new Rect(8f + 2f * pad + textW, top + pad * 0.5f, buttonW, h),\n",
+      "replace": "                && GUI.Button(new Rect(8f + 2f * pad + textW, Screen.height - 2f * h - 6f, buttonW, h),\n",
+      "within": "DrawSetupStatusLine"
+    },
+    {
+      "name": "the Details button drops under the text",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "                && GUI.Button(new Rect(8f + 2f * pad + textW, top + pad * 0.5f, buttonW, h),\n",
+      "replace": "                && GUI.Button(new Rect(8f + 2f * pad + textW, top + h + pad, buttonW, h),\n",
+      "within": "DrawSetupStatusLine"
+    },
+    {
+      "name": "a disabled bridge still draws",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            if (_captureBusy || _disabled) return;\n",
+      "replace": "            if (_captureBusy) return;\n",
+      "within": "OnGUI"
+    },
+    {
+      "name": "OnGUI reads the state on every pass, not on Layout",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            if (e == null || e.type == EventType.Layout)\n",
+      "replace": "            if (true)\n",
+      "within": "OnGUI"
+    },
+    {
+      "name": "the panel reads _checking live",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "                if (_guiChecking) GUILayout.Label(\"Checking...\", _textStyle);\n",
+      "replace": "                if (_checking) GUILayout.Label(\"Checking...\", _textStyle);\n",
+      "within": "DrawPanelContent"
+    },
+    {
+      "name": "the message cache ignores the skewed protocol",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            if (_shownMessage == null || _shownMessageState != state || _shownMessageSkew != skew\n",
+      "replace": "            if (_shownMessage == null || _shownMessageState != state\n",
+      "within": "SetupMessageFor"
+    },
+    {
+      "name": "step text is built on every draw",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "                GUILayout.Label(step.Numbered, _textStyle);\n",
+      "replace": "                GUILayout.Label((i + 1) + \". \" + step.Text, _textStyle);\n",
+      "within": "DrawPanelContent"
+    },
+    {
+      "name": "the Copy width option is built on every draw",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "GUILayout.Button(\"Copy\", _buttonStyle, _copyWidth)",
+      "replace": "GUILayout.Button(\"Copy\", _buttonStyle, GUILayout.Width(fs * 5f))",
+      "within": "DrawPanelContent"
+    },
+    {
+      "name": "the status line is built on every draw",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            if (_lineText != null && kind == _lineKind && ReferenceEquals(source, _lineSource)\n",
+      "replace": "            if (false && _lineText != null && kind == _lineKind && ReferenceEquals(source, _lineSource)\n",
+      "within": "StatusLineFor"
+    },
+    {
+      "name": "the doubling overwrites a reset made during the wait",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "                if (resets == _delayResets)\n",
+      "replace": "                if (true)\n",
+      "within": "WaitBeforeRetry"
+    },
+    {
+      "name": "an unproven peer gets heartbeats",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            if (verified) return ReadTimeoutAction.Heartbeat;\n",
+      "replace": "            return ReadTimeoutAction.Heartbeat;\n",
+      "within": "OnReadTimeout"
+    },
+    {
+      "name": "the ack deadline is the minimum alone",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            return Math.Max(MinAckDeadlineMs, 2 * heartbeatMs);\n",
+      "replace": "            return MinAckDeadlineMs;\n",
+      "within": "AckDeadlineMs"
+    },
+    {
+      "name": "the ack deadline is inclusive",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            return elapsedMs > AckDeadlineMs(heartbeatMs)\n",
+      "replace": "            return elapsedMs >= AckDeadlineMs(heartbeatMs)\n",
+      "within": "OnReadTimeout"
+    }
+  ]
+}

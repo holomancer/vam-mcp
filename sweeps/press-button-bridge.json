@@ -1,0 +1,54 @@
+{
+  "why": "P8-10: press_button presses the button the atom's UIButtonTrigger is wired to -- never one found in the hierarchy -- and only when Unity's own Button.Press would (active and interactable).",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~PressButton"
+  ],
+  "mutations": [
+    {
+      "name": "any Button in the hierarchy is pressed",
+      "file": "bepinex/ButtonOps.cs",
+      "find": "                handler = atom.GetStorableByID(id) as UIButtonTrigger;\n",
+      "replace": "                handler = null;\n",
+      "within": "PressButtonOp"
+    },
+    {
+      "name": "a non-UIButton atom is not refused",
+      "file": "bepinex/ButtonOps.cs",
+      "find": "            if (handler == null || handler.button == null)\n",
+      "replace": "            if (false)\n",
+      "within": "PressButtonOp"
+    },
+    {
+      "name": "an inactive button is pressed",
+      "file": "bepinex/ButtonOps.cs",
+      "find": "            if (!b.IsActive())\n",
+      "replace": "            if (false)\n",
+      "within": "PressButtonOp"
+    },
+    {
+      "name": "a non-interactable button is pressed",
+      "file": "bepinex/ButtonOps.cs",
+      "find": "            if (!b.IsInteractable())\n",
+      "replace": "            if (false)\n",
+      "within": "PressButtonOp"
+    },
+    {
+      "name": "the click is never invoked",
+      "file": "bepinex/ButtonOps.cs",
+      "find": "            b.onClick.Invoke();\n",
+      "replace": "",
+      "within": "PressButtonOp"
+    },
+    {
+      "name": "an unknown atom is not refused",
+      "file": "bepinex/ButtonOps.cs",
+      "find": "            if (atom == null) return Err(\"not_found\", \"no atom '\" + uid + \"'\");\n",
+      "replace": "",
+      "within": "PressButtonOp"
+    }
+  ]
+}

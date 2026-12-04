@@ -1,0 +1,38 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "limit": 50,
+            "offset": 0,
+            "storable": "Probe"
+          },
+          "op": "describe_atom",
+          "reply": {
+            "content": {
+              "complete": "true",
+              "items": [
+                "Go",
+                "flag",
+                "label",
+                "level"
+              ],
+              "total": "4"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.complete",
+            "content.items",
+            "content.total",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

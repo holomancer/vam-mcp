@@ -1,0 +1,287 @@
+{
+ "cases": {
+  "bad:path": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_overwrite_scene",
+      {
+       "path": 12345
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_overwrite_scene",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_overwrite_scene: path: 12345 is not of type 'string'",
+     "tool": "vam_core_overwrite_scene",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_overwrite_scene: path: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_overwrite_scene",
+      {
+       "path": "Saves/scene/probe.json"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_overwrite_scene",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_overwrite_scene: VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_overwrite_scene: VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_overwrite_scene",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_overwrite_scene: VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:path": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_overwrite_scene",
+      {}
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_overwrite_scene",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_overwrite_scene: (arguments): 'path' is a required property",
+     "tool": "vam_core_overwrite_scene",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_overwrite_scene: (arguments): 'path' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "path:outside-saves": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_overwrite_scene",
+      {
+       "path": "../outside.png"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "permission_denied",
+     "details": null,
+     "message": "vam_core_overwrite_scene: parent traversal not allowed: '../outside.png'",
+     "tool": "vam_core_overwrite_scene",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_overwrite_scene: parent traversal not allowed: '../outside.png'",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "destructive",
+     "denied": null,
+     "effective": "destructive",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_overwrite_scene",
+      {
+       "path": "Saves/scene/probe.json"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_overwrite_scene",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {},
+     "op": "list_atoms"
+    },
+    {
+     "arguments": {},
+     "op": "list_atoms"
+    },
+    {
+     "arguments": {
+      "path": "Saves/scene/probe.json"
+     },
+     "op": "overwrite_scene"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "arguments": {
+       "path": "Saves/scene/probe.json"
+      },
+      "commit_token": "<token>",
+      "note": "commit within the token TTL",
+      "op": "vam_core_overwrite_scene",
+      "scene_hash": "be352ab244072bb5c622bfeff8281946333ef7ce83f18800146cd12e01923b91"
+     },
+     "tool": "vam_core_overwrite_scene"
+    },
+    {
+     "result": {
+      "atoms": "2",
+      "bytes": "195",
+      "replaced": "true",
+      "saveHooks": {
+       "after": "0",
+       "before": "0"
+      },
+      "scene": "Saves/scene/probe.json"
+     },
+     "tool": "vam_core_overwrite_scene_commit"
+    }
+   ],
+   "timeouts": [
+    15.0,
+    15.0,
+    30.0
+   ]
+  },
+  "refused": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_overwrite_scene",
+      {
+       "path": "Saves/scene/probe.json"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_overwrite_scene",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "permission_denied",
+     "details": null,
+     "message": "vam_core_overwrite_scene_commit: commit token refused: stale_scene",
+     "tool": "vam_core_overwrite_scene_commit",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {},
+     "op": "list_atoms"
+    },
+    {
+     "arguments": {},
+     "op": "list_atoms"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_overwrite_scene_commit: commit token refused: stale_scene",
+   "results": [
+    {
+     "result": {
+      "arguments": {
+       "path": "Saves/scene/probe.json"
+      },
+      "commit_token": "<token>",
+      "note": "commit within the token TTL",
+      "op": "vam_core_overwrite_scene",
+      "scene_hash": "unreadable-scene:00000000000000000000000000000001"
+     },
+     "tool": "vam_core_overwrite_scene"
+    }
+   ],
+   "timeouts": [
+    15.0,
+    15.0
+   ]
+  }
+ },
+ "tool": "vam_core_overwrite_scene"
+}

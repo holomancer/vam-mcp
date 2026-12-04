@@ -1,0 +1,413 @@
+{
+ "cases": {
+  "bad:confirm": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_set",
+      {
+       "confirm": "not-a-boolean",
+       "label": "Probe Slider",
+       "ref": "ui_13",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_set",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_ui_set: confirm: 'not-a-boolean' is not of type 'boolean'",
+     "tool": "vam_core_ui_set",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_ui_set: confirm: 'not-a-boolean' is not of type 'boolean'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:current": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_set",
+      {
+       "current": 12345,
+       "label": "Probe Slider",
+       "ref": "ui_13",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_set",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_ui_set: current: 12345 is not of type 'string'",
+     "tool": "vam_core_ui_set",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_ui_set: current: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:value": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "ui",
+      "set"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_set",
+      {
+       "label": "Probe Slider",
+       "ref": "ui_13",
+       "value": "not-a-value"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_set",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "blockAudioOutput": true,
+      "label": "Probe Slider",
+      "mode": "set",
+      "ref": "ui_13",
+      "value": "not-a-value"
+     },
+     "op": "ui"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_ui_set"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_set",
+      {
+       "label": "Probe Slider",
+       "ref": "ui_13",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_set",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_ui_set: VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_ui_set: VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_ui_set",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_ui_set: VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:label": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_set",
+      {
+       "ref": "ui_13",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_set",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_ui_set: (arguments): 'label' is a required property",
+     "tool": "vam_core_ui_set",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_ui_set: (arguments): 'label' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:ref": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_set",
+      {
+       "label": "Probe Slider",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_set",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_ui_set: (arguments): 'ref' is a required property",
+     "tool": "vam_core_ui_set",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_ui_set: (arguments): 'ref' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:value": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_set",
+      {
+       "label": "Probe Slider",
+       "ref": "ui_13"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_set",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_ui_set: (arguments): 'value' is a required property",
+     "tool": "vam_core_ui_set",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_ui_set: (arguments): 'value' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "ui",
+      "set"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_set",
+      {
+       "label": "Probe Slider",
+       "ref": "ui_13",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_set",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "blockAudioOutput": true,
+      "label": "Probe Slider",
+      "mode": "set",
+      "ref": "ui_13",
+      "value": 0.25
+     },
+     "op": "ui"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "label": "Probe Slider",
+      "modal": {
+       "activeUI": "None",
+       "fileBrowserOpen": "false",
+       "gameMode": "edit"
+      },
+      "ref": "ui_13",
+      "route": "widget",
+      "value": "0.25"
+     },
+     "tool": "vam_core_ui_set"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "ui",
+      "set"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_set",
+      {
+       "label": "Probe Slider",
+       "ref": "ui_13",
+       "value": 0.25
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_ui_set",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_ui_set: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_ui_set",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "blockAudioOutput": true,
+      "label": "Probe Slider",
+      "mode": "set",
+      "ref": "ui_13",
+      "value": 0.25
+     },
+     "op": "ui"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_ui_set: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    10.0
+   ]
+  }
+ },
+ "tool": "vam_core_ui_set"
+}

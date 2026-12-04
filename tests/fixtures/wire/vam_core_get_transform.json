@@ -1,0 +1,23 @@
+{
+  "kind": "tool",
+  "name": "vam_core_get_transform",
+  "probes": [
+    {
+      "arguments": {
+        "atom": "Person",
+        "controller": "hipControl"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "controller": "hipControl"
+          },
+          "op": "transform"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

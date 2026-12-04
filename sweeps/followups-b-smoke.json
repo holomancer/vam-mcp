@@ -1,0 +1,26 @@
+{
+  "why": "Task 13 follow-ups review (I-2): the capture smoke check clears only its own marker.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_live_smoke_capture.py"
+  ],
+  "mutations": [
+    {
+      "name": "the smoke check clears every marker",
+      "file": "scripts/live_smoke.py",
+      "find": "    return {\"mode\": \"clear\", \"ids\": ids} if ids else {\"mode\": \"clear\"}\n",
+      "replace": "    return {\"mode\": \"clear\"}\n",
+      "within": "_clear_ours"
+    },
+    {
+      "name": "a lost add reply leaves the marker up",
+      "file": "scripts/live_smoke.py",
+      "find": "    return {\"mode\": \"clear\", \"ids\": ids} if ids else {\"mode\": \"clear\"}\n",
+      "replace": "    return {\"mode\": \"clear\", \"ids\": ids}\n",
+      "within": "_clear_ours"
+    }
+  ]
+}

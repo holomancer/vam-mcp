@@ -1,0 +1,24 @@
+{
+  "kind": "tool",
+  "name": "vam_lease_human",
+  "probes": [
+    {
+      "arguments": {
+        "hours": 1,
+        "label": "wire probe",
+        "state": "on"
+      },
+      "frames": [],
+      "label": "default",
+      "outcome": "ok"
+    },
+    {
+      "arguments": {
+        "state": "off"
+      },
+      "frames": [],
+      "label": "off",
+      "outcome": "ok"
+    }
+  ]
+}

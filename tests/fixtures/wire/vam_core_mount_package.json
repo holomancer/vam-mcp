@@ -1,0 +1,27 @@
+{
+  "kind": "tool",
+  "name": "vam_core_mount_package",
+  "probes": [
+    {
+      "arguments": {
+        "atom": "Person",
+        "kind": "clothing",
+        "package": "Probe.Pack.1",
+        "verifyItem": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "kind": "clothing",
+            "package": "Probe.Pack.1",
+            "verifyItem": "Probe.Pack.1:/Custom/Clothing/Female/Probe/Probe.vam"
+          },
+          "op": "mount_package"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

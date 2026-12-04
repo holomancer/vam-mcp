@@ -1,0 +1,180 @@
+{
+  "why": "P7-11 (live, docs/evidence/p7-batch-live-2026-10-09.json): an omitted lookAt orbited the world origin at floor level, and one-sided environment walls scored as occluders. Fix: aim at the key points' centre (refuse with nothing to aim at); an explicit `ignore` list looked PAST with multi-hit casts, nearest counted hit decides, the cost stated, an unknown uid refused. Review + live (2026-10-09): a FULL NonAlloc buffer (aiming inside a Person fills it with her own colliders) re-casts with the allocating form, never pays for it otherwise; the sphere cast skips distance-0 start overlaps (single-hit SphereCast never reported them); a subject always counts even if also ignored; view-set carries castSaturated; a present-but-wrong-typed ignore/lookAt is refused, presence judged by parse type.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~Camera"
+  ],
+  "mutations": [
+    {
+      "name": "the omitted lookAt still reads as the origin",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                lookAt = (lo + hi) * 0.5f;\n",
+      "replace": "",
+      "within": "CameraOpCore"
+    },
+    {
+      "name": "the centre is the low corner",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                lookAt = (lo + hi) * 0.5f;",
+      "replace": "                lookAt = lo;",
+      "within": "CameraOpCore"
+    },
+    {
+      "name": "the bounding box ignores the later points",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                for (int i = 1; i < keys.Count; i++)\n                {\n                    lo.x",
+      "replace": "                for (int i = 1; i < 1; i++)\n                {\n                    lo.x",
+      "within": "CameraOpCore"
+    },
+    {
+      "name": "no lookAt and no keys is accepted",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                if (keys.Count == 0)\n                    return Err(\"item_missing\",\n                        \"pass lookAt",
+      "replace": "                if (keys.Count < 0)\n                    return Err(\"item_missing\",\n                        \"pass lookAt",
+      "within": "CameraOpCore"
+    },
+    {
+      "name": "the aim source is not reported",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            rep[\"lookAtSource\"] = source;\n",
+      "replace": "",
+      "within": "ReportAim"
+    },
+    {
+      "name": "an ignored atom still embeds the camera",
+      "file": "bepinex/CameraOps.cs",
+      "find": "if (InSubjects(owner, subjects) || InSubjects(owner, _camIgnore)) continue;",
+      "replace": "if (InSubjects(owner, subjects)) continue;",
+      "within": "EmbeddedAt"
+    },
+    {
+      "name": "an unknown ignore uid is skipped",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                    if (a == null)\n                        return Err(\"item_missing\", \"ignore names no atom '\" + uid + \"'\");",
+      "replace": "                    if (a == null) continue;",
+      "within": "CameraOpCore"
+    },
+    {
+      "name": "the cost note is dropped",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                rep[\"ignoreNote\"] = IgnoreNote;\n",
+      "replace": "",
+      "within": "ReportAim"
+    },
+    {
+      "name": "ignore fields always reported",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            if (ignored.Count > 0)\n            {\n                rep[\"ignored\"]",
+      "replace": "            if (ignored.Count >= 0)\n            {\n                rep[\"ignored\"]",
+      "within": "ReportAim"
+    },
+    {
+      "name": "the ignore list leaks into the next call",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                _camIgnore.Clear();   // per op: never leak one call's ignore list into the next\n",
+      "replace": "",
+      "within": "CameraOp"
+    },
+    {
+      "name": "hits[0] decides instead of the nearest",
+      "file": "bepinex/CameraOps.cs",
+      "find": "if (best < 0 || hits[i].distance < hits[best].distance) best = i;",
+      "replace": "if (best < 0) best = i;",
+      "within": "NearestCounted"
+    },
+    {
+      "name": "ignored atoms still end the cast",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                if (!subject && InSubjects(owner, _camIgnore)) continue;\n",
+      "replace": "",
+      "within": "NearestCounted"
+    },
+    {
+      "name": "an ignored subject is not counted",
+      "file": "bepinex/CameraOps.cs",
+      "find": "if (!subject && InSubjects(owner, _camIgnore)) continue;",
+      "replace": "if (InSubjects(owner, _camIgnore)) continue;",
+      "within": "NearestCounted"
+    },
+    {
+      "name": "sphere start-overlaps count as hits",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                if (outward && hits[i].distance <= 0f) continue;\n",
+      "replace": "",
+      "within": "NearestCounted"
+    },
+    {
+      "name": "a full buffer is trusted",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            if (n < _hits.Length) return _hits;",
+      "replace": "            return _hits;",
+      "within": "CastAll"
+    },
+    {
+      "name": "the allocating re-cast always runs",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            if (n < _hits.Length) return _hits;",
+      "replace": "            if (n < 0) return _hits;",
+      "within": "CastAll"
+    },
+    {
+      "name": "view-set drops castSaturated",
+      "file": "bepinex/ViewSetCaptureOps.cs",
+      "find": "            vs[\"castSaturated\"].AsBool = _castSaturated;\n",
+      "replace": "",
+      "within": "ViewSetSummary"
+    },
+    {
+      "name": "a non-list ignore is accepted",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            if (Supplied(ignoreNode) && !(ignoreNode is JSONArray))",
+      "replace": "            if (false && Supplied(ignoreNode) && !(ignoreNode is JSONArray))",
+      "within": "CameraOpCore"
+    },
+    {
+      "name": "a non-point lookAt is defaulted",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            if (lookAtGiven && !(lookAtNode is JSONClass && lookAtNode.Count > 0))",
+      "replace": "            if (false && lookAtGiven)",
+      "within": "CameraOpCore"
+    },
+    {
+      "name": "presence by null-equality",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            bool lookAtGiven = Supplied(lookAtNode);",
+      "replace": "            bool lookAtGiven = lookAtNode != null;",
+      "within": "CameraOpCore"
+    },
+    {
+      "name": "camera reset keeps a stale snapshot for the whole session",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            _viewSnapshotTaken = false;   // the user has their view back: the next move snapshots anew\n",
+      "replace": "",
+      "within": "ResetView"
+    },
+    {
+      "name": "a user's flight after an unreset move is ignored",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            if (_viewSnapshotTaken && UserTookOverTheRig())\n",
+      "replace": "            if (false)\n",
+      "within": "EnsureViewSnapshot"
+    },
+    {
+      "name": "the bridge forgets where it left the rig",
+      "file": "bepinex/CameraOps.cs",
+      "find": "                cam.rotation = Quaternion.LookRotation(d, upHint);\n            }\n            RememberWhereWeLeftTheRig();\n",
+      "replace": "                cam.rotation = Quaternion.LookRotation(d, upHint);\n            }\n",
+      "within": "PlaceCameraViaRig"
+    },
+    {
+      "name": "an unconverged reset discards the snapshot",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            if (!finite || !(drift < ResetConvergedM))\n",
+      "replace": "            if (!finite)\n",
+      "within": "ResetView"
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "why": "P7-01..03 (2026-10-09): three verdicts contradicted their own numbers live -- stable before the window elapsed, micrometre jitter called MOVING, and held:true on a frozen body. Each mutation below restores one of those lies, or a step of its fix.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~SamplingTests|FullyQualifiedName~TransformWriteTests"
+  ],
+  "mutations": [
+    {
+      "name": "a trailing window is judged before it has elapsed (the live P7-01 bug)",
+      "file": "bepinex/SamplingOps.cs",
+      "find": "            if (times.Count == 0 || times[0] > cutoff) return false;\n",
+      "replace": "",
+      "within": "TrailingRangeWithin"
+    },
+    {
+      "name": "the window's start reading is skipped, so the range runs back to the first sample",
+      "file": "bepinex/SamplingOps.cs",
+      "find": "                if (boundary) break;   // the reading AT the window's start, included, then done\n",
+      "replace": "",
+      "within": "TrailingRangeWithin"
+    },
+    {
+      "name": "jitter below the noise floor is called motion (the live P7-02 bug)",
+      "file": "bepinex/SamplingOps.cs",
+      "find": "                else if (range <= noiseFloor)",
+      "replace": "                else if (false)",
+      "within": "SampleCo"
+    },
+    {
+      "name": "the default noise floor is zero",
+      "file": "bepinex/SamplingOps.cs",
+      "find": "        const float DefaultNoiseFloor = 0.00001f;",
+      "replace": "        const float DefaultNoiseFloor = 0f;",
+      "within": "VamMcpBridge"
+    },
+    {
+      "name": "a caller's noiseFloor is ignored",
+      "file": "bepinex/SamplingOps.cs",
+      "find": "                ? args[\"noiseFloor\"].AsFloat : DefaultNoiseFloor;",
+      "replace": "                ? DefaultNoiseFloor : DefaultNoiseFloor;",
+      "within": "SampleOp"
+    },
+    {
+      "name": "the window used is not reported",
+      "file": "bepinex/SamplingOps.cs",
+      "find": "                    content[\"settleWindow\"] = FloatNode(window);\n",
+      "replace": "",
+      "within": "SampleCo"
+    },
+    {
+      "name": "a frozen atom is not detected (the live P7-03 bug)",
+      "file": "bepinex/TransformOps.cs",
+      "find": "                bool frozen = atom.isPhysicsFrozen;",
+      "replace": "                bool frozen = false;",
+      "within": "TransformCo"
+    },
+    {
+      "name": "'held' is still claimed under a freeze",
+      "file": "bepinex/TransformOps.cs",
+      "find": "                else content[\"held\"].AsBool = held;",
+      "replace": "                content[\"held\"].AsBool = held;",
+      "within": "TransformCo"
+    },
+    {
+      "name": "the freeze note is not given",
+      "file": "bepinex/TransformOps.cs",
+      "find": "                if (frozen && held)\n                    content[\"note\"]",
+      "replace": "                if (false)\n                    content[\"note\"]",
+      "within": "TransformCo"
+    },
+    {
+      "name": "the body's movement is not reported",
+      "file": "bepinex/TransformOps.cs",
+      "find": "                    content[\"bodyMovedM\"].AsFloat = Vector3.Distance(bodyBefore, body.position);",
+      "replace": "                    content[\"bodyMovedMx\"].AsFloat = 0f;",
+      "within": "TransformCo"
+    },
+    {
+      "name": "achievedFraction is still claimed under a freeze",
+      "file": "bepinex/TransformOps.cs",
+      "find": "content[frozen ? \"targetAchievedFraction\" : \"achievedFraction\"]",
+      "replace": "content[\"achievedFraction\"]",
+      "within": "TransformCo"
+    }
+  ]
+}

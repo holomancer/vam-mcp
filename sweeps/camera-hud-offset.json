@@ -1,0 +1,40 @@
+{
+  "why": "Task 13 follow-up (and its review): camera place/get report the canonical position (screenshots render from it) and the HUD offset to the live view as a world distance; the hub says when it put the view back.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~MonitorRigNormalisationTests"
+  ],
+  "mutations": [
+    {
+      "name": "the canonical position is read after the HUD offset returns",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            content[\"achievedCanonical\"] = VecNode(forCapture);\n",
+      "replace": "            content[\"achievedCanonical\"] = VecNode(camComp.transform.position);\n",
+      "within": "PlaceAndReport"
+    },
+    {
+      "name": "the HUD offset is not reported",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            content[\"hudOffsetMeters\"].AsFloat = Vector3.Distance(camComp.transform.position, forCapture);\n",
+      "replace": "            content[\"hudOffsetMeters\"].AsFloat = 0f;\n",
+      "within": "PlaceAndReport"
+    },
+    {
+      "name": "get reads its canonical position on the live rig",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            float rigPrevX = NormalizeMonitorRig();\n            Vector3 canonical;\n",
+      "replace": "            float rigPrevX = 0f;\n            Vector3 canonical;\n",
+      "within": "CameraGet"
+    },
+    {
+      "name": "get leaves the user's rig normalised",
+      "file": "bepinex/CameraOps.cs",
+      "find": "            finally { RestoreMonitorRig(rigPrevX); }\n            content[\"positionCanonical\"]",
+      "replace": "            finally { }\n            content[\"positionCanonical\"]",
+      "within": "CameraGet"
+    }
+  ]
+}

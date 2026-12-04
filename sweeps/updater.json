@@ -1,0 +1,190 @@
+{
+  "why": "P3-4, update-channel spec 7.5: `vam-mcp update --apply` installs a downloaded DLL into BepInEx, where it runs inside VaM. So the pinned repo, TLS to GitHub's hosts on the first URL AND every redirect, the required sha256 digest, the size check, the download bound, the parse gate on what the network sends (tag, asset names, ETag), the 404/304/rate-limit statuses, and the refusal to apply a non-newer or uncomparable release are each pinned here.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_updater.py"
+  ],
+  "mutations": [
+    {
+      "name": "the default repo is an account nobody owns",
+      "file": "src/vam_mcp/updater.py",
+      "find": "DEFAULT_REPO = \"holomancer/vam-mcp\"",
+      "replace": "DEFAULT_REPO = \"vam-mcp/vam-mcp\"",
+      "within": "DEFAULT_REPO"
+    },
+    {
+      "name": "the automatic check asks another account's releases",
+      "file": "src/vam_mcp/updater.py",
+      "find": "RELEASE_SOURCE: str = \"holomancer/vam-mcp\"",
+      "replace": "RELEASE_SOURCE: str = \"vam-mcp/vam-mcp\"",
+      "within": "RELEASE_SOURCE"
+    },
+    {
+      "name": "the release check URL is plain HTTP",
+      "file": "src/vam_mcp/updater.py",
+      "find": "\"https://api.github.com/repos/{repo}/releases/latest\"",
+      "replace": "\"http://api.github.com/repos/{repo}/releases/latest\"",
+      "within": "LATEST_RELEASE_URL"
+    },
+    {
+      "name": "the release check skips its host check",
+      "file": "src/vam_mcp/updater.py",
+      "find": "    url = LATEST_RELEASE_URL.format(repo=repo)\n    _require_release_host(url)\n",
+      "replace": "    url = LATEST_RELEASE_URL.format(repo=repo)\n",
+      "within": "fetch_latest"
+    },
+    {
+      "name": "the release host allowlist is widened",
+      "file": "src/vam_mcp/updater.py",
+      "find": "    \"githubusercontent.com\",\n)",
+      "replace": "    \"githubusercontent.com\",\n    \"example.com\",\n)",
+      "within": "RELEASE_HOSTS"
+    },
+    {
+      "name": "the shared subdomain match loses its dot (evilgithub.com passes)",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "hostname.endswith(\".\" + host)",
+      "replace": "hostname.endswith(host)",
+      "within": "require_https_host"
+    },
+    {
+      "name": "a version part may be any length",
+      "file": "src/vam_mcp/updater.py",
+      "find": "_VERSION = re.compile(r\"[vV]?(\\d{1,6}(?:\\.\\d{1,6}){0,3})\", re.ASCII)",
+      "replace": "_VERSION = re.compile(r\"[vV]?(\\d+(?:\\.\\d+)*)\", re.ASCII)",
+      "within": "_VERSION"
+    },
+    {
+      "name": "a tag that is not a plain version is taken as the version",
+      "file": "src/vam_mcp/updater.py",
+      "find": "    version = plain_version(tag) if isinstance(tag, str) else None",
+      "replace": "    version = tag if isinstance(tag, str) else None",
+      "within": "parse_release"
+    },
+    {
+      "name": "a 404 is a generic failure, not no release yet",
+      "file": "src/vam_mcp/updater.py",
+      "find": "    if response.status == 404:\n        raise NoRelease()",
+      "replace": "    if False:\n        raise NoRelease()",
+      "within": "fetch_latest"
+    },
+    {
+      "name": "a 304 is not read as unchanged",
+      "file": "src/vam_mcp/updater.py",
+      "find": "    if response.status == 304:\n        return None",
+      "replace": "    if False:\n        return None",
+      "within": "fetch_latest"
+    },
+    {
+      "name": "a rate limit is a generic failure",
+      "file": "src/vam_mcp/updater.py",
+      "find": "        if limited is not None:\n            raise limited",
+      "replace": "        if False:\n            raise limited",
+      "within": "fetch_latest"
+    },
+    {
+      "name": "the ETag is never sent",
+      "file": "src/vam_mcp/updater.py",
+      "find": "        headers[\"If-None-Match\"] = etag",
+      "replace": "        pass",
+      "within": "fetch_latest"
+    },
+    {
+      "name": "any ETag is kept and sent back",
+      "file": "src/vam_mcp/updater.py",
+      "find": "    return _ETAG.fullmatch(etag) is not None",
+      "replace": "    return True",
+      "within": "valid_etag"
+    },
+    {
+      "name": "an asset with any name is kept",
+      "file": "src/vam_mcp/updater.py",
+      "find": "        if not isinstance(name, str) or not _ASSET_NAME.fullmatch(name):",
+      "replace": "        if not isinstance(name, str):",
+      "within": "_parse_assets"
+    },
+    {
+      "name": "an asset without a sha256 digest is downloaded",
+      "file": "src/vam_mcp/updater.py",
+      "find": "    m = _SHA256.fullmatch(asset.digest or \"\")\n    if m is None:",
+      "replace": "    m = _SHA256.fullmatch(asset.digest or \"\")\n    if False:",
+      "within": "download_verified"
+    },
+    {
+      "name": "the asset download skips its host check",
+      "file": "src/vam_mcp/updater.py",
+      "find": "    _require_release_host(asset.url)",
+      "replace": "    pass",
+      "within": "download_verified"
+    },
+    {
+      "name": "a non-200 asset download is treated as the DLL",
+      "file": "src/vam_mcp/updater.py",
+      "find": "    if response.status != 200:\n        raise UpdateError(f\"GitHub answered {response.status} for the release's file\")",
+      "replace": "    if False:\n        raise UpdateError(f\"GitHub answered {response.status} for the release's file\")",
+      "within": "download_verified"
+    },
+    {
+      "name": "the declared size is not checked",
+      "file": "src/vam_mcp/updater.py",
+      "find": "    if asset.size and len(data) != asset.size:",
+      "replace": "    if False:",
+      "within": "download_verified"
+    },
+    {
+      "name": "a digest mismatch is accepted",
+      "file": "src/vam_mcp/updater.py",
+      "find": "    if actual != expected:",
+      "replace": "    if False:",
+      "within": "download_verified"
+    },
+    {
+      "name": "the release fetcher follows a redirect to any host",
+      "file": "src/vam_mcp/updater.py",
+      "find": "            _check_url(newurl, hosts, https_only)",
+      "replace": "            pass",
+      "within": "redirect_request"
+    },
+    {
+      "name": "the release fetcher fetches any initial URL",
+      "file": "src/vam_mcp/updater.py",
+      "find": "        _check_url(url, hosts, https_only)\n        request =",
+      "replace": "        request =",
+      "within": "_fetch"
+    },
+    {
+      "name": "the download is unbounded",
+      "file": "src/vam_mcp/updater.py",
+      "find": "    if len(data) > MAX_ASSET_BYTES:",
+      "replace": "    if False:",
+      "within": "_read_bounded"
+    },
+    {
+      "name": "an OLDER release reads as newer (downgrade offered)",
+      "file": "src/vam_mcp/updater.py",
+      "find": "    return b + (0,) * (width - len(b)) > a + (0,) * (width - len(a))",
+      "replace": "    return b + (0,) * (width - len(b)) != a + (0,) * (width - len(a))",
+      "within": "is_newer"
+    },
+    {
+      "name": "--apply installs over a version that cannot be compared",
+      "file": "src/vam_mcp/cli.py",
+      "find": "    plugin_newer = check is not None and check.newer is True",
+      "replace": "    plugin_newer = check is not None and check.newer is not False",
+      "within": "_run_update"
+    },
+    {
+      "name": "--apply re-installs an up-to-date release",
+      "file": "src/vam_mcp/cli.py",
+      "find": "    if not plugin_newer and not hub_applies:\n        # Refusing here",
+      "replace": "    if False:\n        # Refusing here",
+      "within": "_run_update"
+    }
+  ]
+}

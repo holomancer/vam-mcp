@@ -1,0 +1,23 @@
+{
+  "kind": "tool",
+  "name": "vam_core_worn_items",
+  "probes": [
+    {
+      "arguments": {
+        "atom": "Person",
+        "kind": "both"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "kind": "both"
+          },
+          "op": "worn_items"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

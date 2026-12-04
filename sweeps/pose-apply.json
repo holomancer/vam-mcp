@@ -1,0 +1,208 @@
+{
+  "why": "P7-07: a whole pose in one call. Each mutation breaks one decision of the spec or one fix from its code review -- validate before mutating, root first with a frame between, PRIOR states restored (the atom's OWN freeze flag; global animation first on failure; read back), one real-time budget and no overlapping runs, settle on velocity in simulated time, grounding re-measured, only what was requested checked.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~PoseApply"
+  ],
+  "mutations": [
+    {
+      "name": "an unknown state name reaches VaM (which only LogErrors)",
+      "file": "bepinex/PoseOps.cs",
+      "find": "if (t.PState != \"\" && !KnownState(t.PState, PositionStateNames))",
+      "replace": "if (false)",
+      "within": "PoseApplyOp"
+    },
+    {
+      "name": "an unknown param is not caught before mutating",
+      "file": "bepinex/PoseOps.cs",
+      "find": "if (!ParamExists(st, pa[\"param\"].Value))",
+      "replace": "if (false)",
+      "within": "PoseApplyOp"
+    },
+    {
+      "name": "the controller cap is not enforced",
+      "file": "bepinex/PoseOps.cs",
+      "find": "if (nCtrls > MaxPoseControllers)",
+      "replace": "if (false)",
+      "within": "PoseApplyOp"
+    },
+    {
+      "name": "the root is not placed first",
+      "file": "bepinex/PoseOps.cs",
+      "find": "if (req.Targets[i].Fc == atom.mainController) rootT = req.Targets[i];",
+      "replace": "if (false) rootT = req.Targets[i];",
+      "within": "PoseApplyCo"
+    },
+    {
+      "name": "no frame between the root and the limbs",
+      "file": "bepinex/PoseOps.cs",
+      "find": "                yield return null;\n                if (atom == null) throw new InvalidOperationException(\"the atom was removed mid-pose\");\n                for (int i = 0; i < req.Targets.Count; i++)\n                {\n                    var t = req.Targets[i];\n                    if (t == rootT) continue;",
+      "replace": "                if (atom == null) throw new InvalidOperationException(\"the atom was removed mid-pose\");\n                for (int i = 0; i < req.Targets.Count; i++)\n                {\n                    var t = req.Targets[i];\n                    if (t == rootT) continue;",
+      "within": "PoseApplyCo"
+    },
+    {
+      "name": "physics freeze switched off instead of restored to its PRIOR state",
+      "file": "bepinex/PoseOps.cs",
+      "find": "if (touchedFreeze) { atom.SetFreezePhysics(ownFreezeBefore); touchedFreeze = false; }",
+      "replace": "if (touchedFreeze) { atom.SetFreezePhysics(false); touchedFreeze = false; }",
+      "within": "PoseApplyCo"
+    },
+    {
+      "name": "collision is not restored when the sequence throws",
+      "file": "bepinex/PoseOps.cs",
+      "find": "string e = TryRestore(() => atom.SetCollisionEnabled(collisionBefore));",
+      "replace": "string e = null;",
+      "within": "PoseApplyCo"
+    },
+    {
+      "name": "an already-frozen animation is frozen and then UNfrozen",
+      "file": "bepinex/PoseOps.cs",
+      "find": "if (!animWasFrozen) { touchedAnim = true; sc.SetFreezeAnimation(true); }",
+      "replace": "{ touchedAnim = true; sc.SetFreezeAnimation(true); }",
+      "within": "PoseApplyCo"
+    },
+    {
+      "name": "the settle ceiling counts wall-clock time",
+      "file": "bepinex/PoseOps.cs",
+      "find": "result.SimSeconds = now - s0;",
+      "replace": "result.SimSeconds = Time.realtimeSinceStartup - r0;",
+      "within": "SettleCo"
+    },
+    {
+      "name": "a moving body is reported settled",
+      "file": "bepinex/PoseOps.cs",
+      "find": "                if (breaker >= 0)\n",
+      "replace": "                if (false)\n",
+      "within": "SettleCo"
+    },
+    {
+      "name": "kinematic bodies count as moving",
+      "file": "bepinex/PoseOps.cs",
+      "find": "if (rb == null || rb.isKinematic) continue;",
+      "replace": "if (rb == null) continue;",
+      "within": "SettleCo"
+    },
+    {
+      "name": "the settle can outlive the op's real-time budget",
+      "file": "bepinex/PoseOps.cs",
+      "find": "if (Time.realtimeSinceStartup >= realDeadline) { result.RealCapReached = true; yield break; }",
+      "replace": "",
+      "within": "SettleCo"
+    },
+    {
+      "name": "an atom frozen before the call is 'settled' anyway",
+      "file": "bepinex/PoseOps.cs",
+      "find": "if (!frozenBefore)\n                {\n                    settle = new SettleResult();",
+      "replace": "if (true)\n                {\n                    settle = new SettleResult();",
+      "within": "PoseApplyCo"
+    },
+    {
+      "name": "grounding reads the body's centre, not its sole collider",
+      "file": "bepinex/PoseOps.cs",
+      "find": "float y = cols[j].bounds.min.y;",
+      "replace": "float y = rb.position.y;",
+      "within": "LowestSole"
+    },
+    {
+      "name": "targetHeld is claimed without a drift check",
+      "file": "bepinex/PoseOps.cs",
+      "find": "row[\"targetHeld\"].AsBool = t.DriftM < TransformHeldToleranceM;",
+      "replace": "row[\"targetHeld\"].AsBool = true;",
+      "within": "WritePoseCheck"
+    },
+    {
+      "name": "#1 a temp/grab freeze is written into the atom's own flag",
+      "file": "bepinex/PoseOps.cs",
+      "find": "bool ownFreezeBefore = atom.freezePhysicsJSON.val;",
+      "replace": "bool ownFreezeBefore = atom.isPhysicsFrozen;",
+      "within": "PoseApplyCo"
+    },
+    {
+      "name": "#2 grounding is claimed without re-measuring",
+      "file": "bepinex/PoseOps.cs",
+      "find": "grounded[\"achieved\"].AsBool = Math.Abs(residual) < GroundToleranceM;",
+      "replace": "grounded[\"achieved\"].AsBool = true;",
+      "within": "PoseApplyCo"
+    },
+    {
+      "name": "#3 the op's real-time budget is longer than the hub's deadline allows",
+      "file": "bepinex/PoseOps.cs",
+      "find": "const float PoseOpRealBudgetSec = 20f;",
+      "replace": "const float PoseOpRealBudgetSec = 40f;",
+      "within": "PoseSnapshotOp"
+    },
+    {
+      "name": "#3 a second pose may start while one is running",
+      "file": "bepinex/PoseOps.cs",
+      "find": "if (_poseApplyRunning)",
+      "replace": "if (false)",
+      "within": "PoseApplyOp"
+    },
+    {
+      "name": "#4 a throwing restore skips the global animation restore",
+      "file": "bepinex/PoseOps.cs",
+      "find": "                if (touchedAnim)\n                {\n                    string e = TryRestore(() => sc.SetFreezeAnimation(false));",
+      "replace": "                if (false)\n                {\n                    string e = TryRestore(() => sc.SetFreezeAnimation(false));",
+      "within": "PoseApplyCo"
+    },
+    {
+      "name": "#4 the restored states are not reported",
+      "file": "bepinex/PoseOps.cs",
+      "find": "                content[\"restored\"] = RestoredView(sc, atom, restoreErrors);\n                if (grounded != null)",
+      "replace": "                if (grounded != null)",
+      "within": "PoseApplyCo"
+    },
+    {
+      "name": "#5 a position is claimed as requested when none was",
+      "file": "bepinex/PoseOps.cs",
+      "find": "if (t.HasPos)\n            {\n                row[\"requested\"]",
+      "replace": "if (true)\n            {\n                row[\"requested\"]",
+      "within": "WritePoseCheck"
+    },
+    {
+      "name": "#5 a requested rotation is not checked",
+      "file": "bepinex/PoseOps.cs",
+      "find": "row[\"rotationErrorDeg\"] = FloatNode(t.RotErrDeg);\n",
+      "replace": "",
+      "within": "WritePoseCheck"
+    },
+    {
+      "name": "#6 settling is not re-judged with collision back",
+      "file": "bepinex/PoseOps.cs",
+      "find": "if (collisionRestoredHere && collisionBefore && !frozenBefore)",
+      "replace": "if (false)",
+      "within": "PoseApplyCo"
+    },
+    {
+      "name": "a stalled simulation can be called settled",
+      "file": "bepinex/PoseOps.cs",
+      "find": "result.SimStalled = result.SimSeconds <= 0f;",
+      "replace": "result.SimStalled = false;",
+      "within": "SettleCo"
+    },
+    {
+      "name": "a duplicate controller is accepted",
+      "file": "bepinex/PoseOps.cs",
+      "find": "if (!seen.Add(fc))",
+      "replace": "if (false && !seen.Add(fc))",
+      "within": "PoseApplyOp"
+    },
+    {
+      "name": "a malformed vector is silently skipped",
+      "file": "bepinex/PoseOps.cs",
+      "find": "if (!t.HasPos && HasNode(c[\"position\"]))",
+      "replace": "if (false)",
+      "within": "PoseApplyOp"
+    },
+    {
+      "name": "a trigger collider counts as a sole",
+      "file": "bepinex/PoseOps.cs",
+      "find": "if (cols[j].isTrigger || !cols[j].enabled) continue;\n",
+      "replace": "",
+      "within": "LowestSole"
+    }
+  ]
+}

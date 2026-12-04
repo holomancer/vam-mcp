@@ -1,0 +1,197 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "scope": "atom"
+          },
+          "op": "list_plugins",
+          "reply": {
+            "content": {
+              "atom": "Person",
+              "plugins": [
+                {
+                  "scriptControllers": "1",
+                  "storables": [
+                    "plugin#0_Probe"
+                  ],
+                  "uid": "plugin#0",
+                  "url": "Probe.Pack.1:/Custom/Scripts/Probe/Probe.cslist"
+                },
+                {
+                  "scriptControllers": "2",
+                  "storables": [
+                    "plugin#1_Echo"
+                  ],
+                  "uid": "plugin#1",
+                  "url": "Probe.Pack.1:/Custom/Scripts/Probe/Echo.cslist"
+                }
+              ]
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.atom",
+            "content.plugins",
+            "content.plugins[].scriptControllers",
+            "content.plugins[].storables",
+            "content.plugins[].uid",
+            "content.plugins[].url",
+            "ok=true"
+          ]
+        },
+        {
+          "arguments": {
+            "scope": "session"
+          },
+          "op": "list_plugins",
+          "reply": {
+            "category": "not_found",
+            "error": "no SessionPluginManager atom in this session",
+            "ok": "false"
+          },
+          "shape": [
+            "category=not_found",
+            "ok=false"
+          ]
+        },
+        {
+          "arguments": {
+            "scope": "scene"
+          },
+          "op": "list_plugins",
+          "reply": {
+            "category": "not_found",
+            "error": "no CoreControl atom (scene scope unavailable)",
+            "ok": "false"
+          },
+          "shape": [
+            "category=not_found",
+            "ok=false"
+          ]
+        },
+        {
+          "arguments": {
+            "atom": "Person",
+            "scope": "atom",
+            "url": "Probe.Pack.1:/Custom/Scripts/Probe/Second.cslist"
+          },
+          "op": "add_plugin",
+          "reply": {
+            "content": {
+              "atom": "Person",
+              "loaded": "true",
+              "loadedMeans": "VaM created the plugin entry AND at least one script controller appeared, which is VaM's own evidence the script compiled and is running. It does NOT mean the plugin's own configuration is correct.",
+              "plugins": [
+                {
+                  "scriptControllers": "1",
+                  "storables": [
+                    "plugin#0_Probe"
+                  ],
+                  "uid": "plugin#0",
+                  "url": "Probe.Pack.1:/Custom/Scripts/Probe/Probe.cslist"
+                },
+                {
+                  "scriptControllers": "2",
+                  "storables": [
+                    "plugin#1_Echo"
+                  ],
+                  "uid": "plugin#1",
+                  "url": "Probe.Pack.1:/Custom/Scripts/Probe/Echo.cslist"
+                },
+                {
+                  "scriptControllers": "1",
+                  "storables": [],
+                  "uid": "plugin#2",
+                  "url": "Probe.Pack.1:/Custom/Scripts/Probe/Second.cslist"
+                }
+              ],
+              "scriptControllers": "1",
+              "storables": [],
+              "uid": "plugin#2",
+              "url": "Probe.Pack.1:/Custom/Scripts/Probe/Second.cslist",
+              "waitedSec": "0"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.atom",
+            "content.loaded",
+            "content.loadedMeans",
+            "content.plugins",
+            "content.plugins[].scriptControllers",
+            "content.plugins[].storables",
+            "content.plugins[].uid",
+            "content.plugins[].url",
+            "content.scriptControllers",
+            "content.storables",
+            "content.uid",
+            "content.url",
+            "content.waitedSec",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    },
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "scope": "atom",
+            "uid": "plugin#0"
+          },
+          "op": "reload_plugin",
+          "reply": {
+            "content": {
+              "atom": "Person",
+              "plugins": [
+                {
+                  "scriptControllers": "1",
+                  "storables": [],
+                  "uid": "plugin#0",
+                  "url": "Probe.Pack.1:/Custom/Scripts/Probe/Probe.cslist"
+                },
+                {
+                  "scriptControllers": "2",
+                  "storables": [
+                    "plugin#1_Echo"
+                  ],
+                  "uid": "plugin#1",
+                  "url": "Probe.Pack.1:/Custom/Scripts/Probe/Echo.cslist"
+                }
+              ],
+              "reloaded": "true",
+              "scriptControllers": "1",
+              "uid": "plugin#0",
+              "url": "Probe.Pack.1:/Custom/Scripts/Probe/Probe.cslist",
+              "waitedSec": "0"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.atom",
+            "content.plugins",
+            "content.plugins[].scriptControllers",
+            "content.plugins[].storables",
+            "content.plugins[].uid",
+            "content.plugins[].url",
+            "content.reloaded",
+            "content.scriptControllers",
+            "content.uid",
+            "content.url",
+            "content.waitedSec",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "reload"
+    }
+  ]
+}

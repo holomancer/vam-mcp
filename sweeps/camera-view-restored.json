@@ -1,0 +1,19 @@
+{
+  "why": "Task 13 review M1/M2: the camera reply says when the hub put the view back, and the tool explains its two positions.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_camera_vr_gate.py"
+  ],
+  "mutations": [
+    {
+      "name": "a restored view is not said so",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            result.content[\"viewRestored\"] = True\n",
+      "replace": "            pass\n",
+      "within": "camera"
+    }
+  ]
+}

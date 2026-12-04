@@ -1,0 +1,85 @@
+{
+  "why": "Refusal audit phase 1 (owner, 2026-11-18): plugin presets and PluginManager restores load as asked, and the reply reports the plugins added and removed; a failed read never fails the call.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "-x",
+    "tests/test_plugin_code_routes.py"
+  ],
+  "mutations": [
+    {
+      "name": "no plugin reads at all",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        plugin_target = _plugin_target(name, arguments)\n",
+      "replace": "        plugin_target = None\n",
+      "within": "dispatch"
+    },
+    {
+      "name": "a general preset is not plugin-carrying",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "_PLUGIN_CARRYING_KINDS = frozenset({\"plugin\", \"general\", \"full\"})\n",
+      "replace": "_PLUGIN_CARRYING_KINDS = frozenset({\"plugin\"})\n",
+      "within": "_PLUGIN_CARRYING_KINDS"
+    },
+    {
+      "name": "a failed read is not said",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            content[\"pluginsUnread\"] = f\"could not read the plugins to report what changed: {why}\"\n",
+      "replace": "            pass\n",
+      "within": "_report_plugins"
+    },
+    {
+      "name": "removed plugins are not reported",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        removed = list((Counter(was) - Counter(now)).elements())\n",
+      "replace": "        removed = []\n",
+      "within": "_report_plugins"
+    },
+    {
+      "name": "a second copy is not an addition",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        added = list((Counter(now) - Counter(was)).elements())\n",
+      "replace": "        added = [u for u in now if u not in was]\n",
+      "within": "_report_plugins"
+    },
+    {
+      "name": "a timed-out load reports nothing",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if plugin_target and (resp.ok or resp.category in _MAY_HAVE_ACTED):\n",
+      "replace": "        if plugin_target and resp.ok:\n",
+      "within": "dispatch"
+    },
+    {
+      "name": "a look store reads plugins",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            carrying = store in _PLUGIN_CARRYING_STORES\n",
+      "replace": "            carrying = True\n",
+      "within": "_plugin_target"
+    },
+    {
+      "name": "the LoadPreset route reads no plugins",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if store not in _PLUGIN_CARRYING_STORES or \"load\" not in action:\n",
+      "replace": "        if True:\n",
+      "within": "_plugin_target"
+    },
+    {
+      "name": "a session restore reads an atom",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    if scope in (\"session\", \"scene\"):\n        return {\"scope\": scope}\n    atom = arguments.get(\"atom\")\n",
+      "replace": "    atom = arguments.get(\"atom\")\n",
+      "within": "_host"
+    },
+    {
+      "name": "no atom still reads",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    return {\"scope\": \"atom\", \"atom\": atom} if atom else None\n",
+      "replace": "    return {\"scope\": \"atom\", \"atom\": atom}\n",
+      "within": "_host"
+    }
+  ]
+}

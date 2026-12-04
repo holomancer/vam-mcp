@@ -1,0 +1,215 @@
+{
+  "why": "P3-6 / D-049: the config file must fail loudly on bad operator input, never beat a real environment variable, still apply under a blank or placeholder one, and reach every loader through the entry point.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_config_file.py",
+    "tests/test_doctor.py",
+    "tests/test_shared_hub.py::TestSettings",
+    "tests/test_no_arm.py",
+    "tests/test_operator_config.py"
+  ],
+  "mutations": [
+    {
+      "name": "an unknown key is ignored",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "        if kind is None:\n            known",
+      "replace": "        if kind is None:\n            continue\n            known",
+      "within": "load_config"
+    },
+    {
+      "name": "a bool may be any value",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "        if not isinstance(value, bool):\n            raise bad",
+      "replace": "        if False:\n            raise bad",
+      "within": "_as_string"
+    },
+    {
+      "name": "a bool counts as a whole number",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "        if isinstance(value, bool) or not isinstance(value, int):",
+      "replace": "        if not isinstance(value, int):",
+      "within": "_as_string"
+    },
+    {
+      "name": "a string may be any value",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "    if not isinstance(value, str):\n        raise bad\n    return value",
+      "replace": "    return str(value)",
+      "within": "_as_string"
+    },
+    {
+      "name": "broken TOML is swallowed",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "        raise ConfigFileError(f\"{path} is not valid TOML: {exc}\") from exc",
+      "replace": "        return {}",
+      "within": "load_config"
+    },
+    {
+      "name": "the file beats the environment",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "    return {key: value for key, value in values.items() if is_unset(env.get(key))}",
+      "replace": "    return dict(values)",
+      "within": "merge"
+    },
+    {
+      "name": "a placeholder hides the file",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "    return not text or text.startswith(\"${\")",
+      "replace": "    return not text",
+      "within": "is_unset"
+    },
+    {
+      "name": "VAM_MCP_CONFIG is ignored",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "    return Path(explicit.strip()) if not is_unset(explicit) else state_dir(source) / CONFIG_NAME",
+      "replace": "    return state_dir(source) / CONFIG_NAME",
+      "within": "config_path"
+    },
+    {
+      "name": "state_dir can be set in the file",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "    return {name.removeprefix(\"VAM_MCP_\").lower(): kind for name, kind in kinds.items()}",
+      "replace": "    out = {name.removeprefix(\"VAM_MCP_\").lower(): kind for name, kind in kinds.items()}\n    out[\"state_dir\"] = _STR\n    return out",
+      "within": "_keys"
+    },
+    {
+      "name": "the entry point starts on a bad file",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "        if not way_out:\n            return 2",
+      "replace": "        if False:\n            return 2",
+      "within": "main"
+    },
+    {
+      "name": "the entry point never applies the file",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "        apply_config_file()\n",
+      "replace": "        pass\n",
+      "within": "main"
+    },
+    {
+      "name": "doctor hides a bad config file",
+      "file": "src/vam_mcp/doctor.py",
+      "find": "            \"config file\",\n            \"fail\",",
+      "replace": "            \"config file\",\n            \"info\",",
+      "within": "_config_file_check"
+    },
+    {
+      "name": "bad UTF-8 escapes as a crash",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "    except UnicodeDecodeError as exc:\n",
+      "replace": "    except KeyError as exc:\n",
+      "within": "load_config"
+    },
+    {
+      "name": "a BOM is rejected",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "        text = path.read_text(encoding=\"utf-8-sig\")",
+      "replace": "        text = path.read_text(encoding=\"utf-8\")",
+      "within": "load_config"
+    },
+    {
+      "name": "an explicit missing file is ignored",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "        if not is_unset(target.get(ENV_CONFIG)):\n            raise ConfigFileError",
+      "replace": "        if False:\n            raise ConfigFileError",
+      "within": "apply_config_file"
+    },
+    {
+      "name": "a placeholder config path is used literally",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "    return Path(explicit.strip()) if not is_unset(explicit) else state_dir(source) / CONFIG_NAME",
+      "replace": "    return Path(explicit.strip()) if explicit and explicit.strip() else state_dir(source) / CONFIG_NAME",
+      "within": "config_path"
+    },
+    {
+      "name": "a type error echoes the value",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "    bad = ConfigFileError(f\"{path}: {key} must be {kind}, got a {type(value).__name__}\")",
+      "replace": "    bad = ConfigFileError(f\"{path}: {key} must be {kind}, got {value!r}\")",
+      "within": "_as_string"
+    },
+    {
+      "name": "a non-finite linger is accepted",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "        if not math.isfinite(value):",
+      "replace": "        if False:",
+      "within": "_as_string"
+    },
+    {
+      "name": "state_dir gets the generic message",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "        if key == \"state_dir\":",
+      "replace": "        if False:",
+      "within": "load_config"
+    },
+    {
+      "name": "hub stop is blocked by a bad file",
+      "file": "src/vam_mcp/runtime.py",
+      "find": ") or args[:2] == [\"hub\", \"stop\"]",
+      "replace": ")",
+      "within": "main"
+    },
+    {
+      "name": "doctor misses an explicit missing config file",
+      "file": "src/vam_mcp/doctor.py",
+      "find": "        apply_config_file(dict(env))  # a COPY: doctor never changes the environment it checks\n",
+      "replace": "",
+      "within": "_config_file_check"
+    },
+    {
+      "name": "the config path changes the fingerprint",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "        and k not in (ENV_STATE_DIR, \"VAM_MCP_CONFIG\")",
+      "replace": "        and k != ENV_STATE_DIR",
+      "within": "config_fingerprint"
+    },
+    {
+      "name": "the linger variable accepts nan/inf",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "    if value != value or value == float(\"inf\"):  # nan or infinity: never a real linger",
+      "replace": "    if False:",
+      "within": "linger_from_env"
+    },
+    {
+      "name": "an unknown variable is not warned about",
+      "file": "src/vam_mcp/operator_config.py",
+      "find": "    for name in unknown_settings(env):\n        logger.warning(",
+      "replace": "    for name in unknown_settings(env)[:0]:\n        logger.warning(",
+      "within": "build_policy"
+    },
+    {
+      "name": "a known variable is warned about",
+      "file": "src/vam_mcp/operator_config.py",
+      "find": " and name not in known and ",
+      "replace": " and ",
+      "within": "unknown_settings"
+    },
+    {
+      "name": "a blank or placeholder variable is warned about",
+      "file": "src/vam_mcp/operator_config.py",
+      "find": " and name not in known and not is_unset(value)\n",
+      "replace": " and name not in known\n",
+      "within": "unknown_settings"
+    },
+    {
+      "name": "the warning names the value too",
+      "file": "src/vam_mcp/operator_config.py",
+      "find": "            name,\n        )\n    return PolicyEngine(**kwargs)",
+      "replace": "            f\"{name}={(os.environ if env is None else env)[name]}\",\n        )\n    return PolicyEngine(**kwargs)",
+      "within": "build_policy"
+    },
+    {
+      "name": "the state directory is not a known variable",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "    return frozenset({f\"VAM_MCP_{key.upper()}\" for key in KEYS} | {ENV_CONFIG, ENV_STATE_DIR})\n",
+      "replace": "    return frozenset({f\"VAM_MCP_{key.upper()}\" for key in KEYS} | {ENV_CONFIG})\n",
+      "within": "known_variables"
+    }
+  ]
+}

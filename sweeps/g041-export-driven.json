@@ -1,0 +1,246 @@
+{
+  "why": "G-041 part 1 (bridge): a failed `rest` zero or restore on a morph VaM drives every frame is `driven` with its driver named, an asked-for value (zero list, shape) VaM overrode stays `notHeld` with the driver named, everything else stays `notHeld` -- formulas read before the zeroing, components and eyelids at the zero check (after the face hold settled), the driver must be ON, its morph resolved as VaM's InitMorphs does (GetBuiltInMorph over three banks), the eyelid top-down always and the look morphs only with their flag, two drivers joined and one said once, counts by kind, a failed scan falls back to notHeld and says why, and driven reaches the reply, the manifest and the early end. Part 2: the allocation probe collects first, and an allocation in the frame tick is caught.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--nologo",
+    "-v",
+    "q",
+    "--filter",
+    "FullyQualifiedName~ExportOpsTests|FullyQualifiedName~AllocProbeTests|FullyQualifiedName~FrameSegmentsTests.AFullTickAllocatesNothing"
+  ],
+  "mutations": [
+    {
+      "name": "the formula scan never runs",
+      "file": "bepinex/ExportOps.cs",
+      "find": "            ExportScanFormulas(r);\n",
+      "replace": "",
+      "within": "ExportZero"
+    },
+    {
+      "name": "the component scan never runs",
+      "file": "bepinex/ExportOps.cs",
+      "find": "() => { ExportScanComponents(r); ExportCheckHeld(",
+      "replace": "() => { ExportCheckHeld(",
+      "within": "ExportPersonCo"
+    },
+    {
+      "name": "the components are read in the frame the face is held",
+      "file": "bepinex/ExportOps.cs",
+      "find": "            ExportScanFormulas(r);\n",
+      "replace": "            ExportScanFormulas(r);\n            ExportScanComponents(r);\n",
+      "within": "ExportZero"
+    },
+    {
+      "name": "the formulas are read at the zero check, after the zeroing",
+      "file": "bepinex/ExportOps.cs",
+      "find": "            var map = new Dictionary<DAZMorph, List<string>>(r.Drivers);\n",
+      "replace": "            ExportScanFormulas(r);\n            var map = new Dictionary<DAZMorph, List<string>>(r.Drivers);\n",
+      "within": "ExportScanComponents"
+    },
+    {
+      "name": "the component scan runs on a failed formula scan",
+      "file": "bepinex/ExportOps.cs",
+      "find": "            if (r.Drivers == null) return;   // the formula scan failed: stay on the conservative side\n",
+      "replace": "",
+      "within": "ExportScanComponents"
+    },
+    {
+      "name": "an early end does not say only formulas were read",
+      "file": "bepinex/ExportOps.cs",
+      "find": "                r.DriverScan = \"formulas only (the export ended before the component scan)\";\n",
+      "replace": "",
+      "within": "ExportScanFormulas"
+    },
+    {
+      "name": "a complete scan does not say so",
+      "file": "bepinex/ExportOps.cs",
+      "find": "                r.DriverScan = \"complete\";\n",
+      "replace": "",
+      "within": "ExportScanComponents"
+    },
+    {
+      "name": "the formula-only map is not counted",
+      "file": "bepinex/ExportOps.cs",
+      "find": "                r.DriverScan = \"formulas only (the export ended before the component scan)\";\n                ExportCountDrivers(r);\n",
+      "replace": "                r.DriverScan = \"formulas only (the export ended before the component scan)\";\n",
+      "within": "ExportScanFormulas"
+    },
+    {
+      "name": "a failed scan is not called failed",
+      "file": "bepinex/ExportOps.cs",
+      "find": "            r.DriverScan = \"failed\";\n",
+      "replace": "",
+      "within": "ExportScanFailed"
+    },
+    {
+      "name": "a driver that is off still drives",
+      "file": "bepinex/ExportOps.cs",
+      "find": "if (sd == null || !sd.isActiveAndEnabled || string.IsNullOrEmpty(sd.morph1Name)) continue;",
+      "replace": "if (sd == null || string.IsNullOrEmpty(sd.morph1Name)) continue;",
+      "within": "ExportScanComponents"
+    },
+    {
+      "name": "the last alt bank is not searched",
+      "file": "bepinex/ExportOps.cs",
+      "find": "\n                                 ?? ExportBuiltIn(sd.morphBankAlt2, sd.morph1Name);",
+      "replace": ";",
+      "within": "ExportScanComponents"
+    },
+    {
+      "name": "a display name stands in for the built-in lookup",
+      "file": "bepinex/ExportOps.cs",
+      "find": ": bank.GetBuiltInMorph(name);",
+      "replace": ": bank.GetMorphByDisplayName(name);",
+      "within": "ExportBuiltIn"
+    },
+    {
+      "name": "an EyelidControl that is off still drives",
+      "file": "bepinex/ExportOps.cs",
+      "find": "if (ec != null && ec.isActiveAndEnabled && ec.morphBank != null)",
+      "replace": "if (ec != null && ec.morphBank != null)",
+      "within": "ExportScanComponents"
+    },
+    {
+      "name": "the left top-down eyelid morph is not a driven one",
+      "file": "bepinex/ExportOps.cs",
+      "find": "                    ExportAddDriver(map, ExportBuiltIn(ec.morphBank, ec.LeftTopEyelidDownMorphName), always);\n",
+      "replace": "",
+      "within": "ExportScanComponents"
+    },
+    {
+      "name": "the eyelid look morphs are driven without their flag",
+      "file": "bepinex/ExportOps.cs",
+      "find": "if (look != null && look.val)",
+      "replace": "if (look != null)",
+      "within": "ExportScanComponents"
+    },
+    {
+      "name": "a formula-driven morph is not a driven one",
+      "file": "bepinex/ExportOps.cs",
+      "find": "if (m != null && m.isDriven) ExportAddDriver",
+      "replace": "if (false) ExportAddDriver",
+      "within": "ExportScanFormulas"
+    },
+    {
+      "name": "a second driver replaces the first",
+      "file": "bepinex/ExportOps.cs",
+      "find": "map[m] = new List<string>(had) { why };",
+      "replace": "map[m] = new List<string> { why };",
+      "within": "ExportAddDriver"
+    },
+    {
+      "name": "the same driver is said twice",
+      "file": "bepinex/ExportOps.cs",
+      "find": "            if (had.Contains(why)) return;\n",
+      "replace": "",
+      "within": "ExportAddDriver"
+    },
+    {
+      "name": "the driver kinds are miscounted",
+      "file": "bepinex/ExportOps.cs",
+      "find": "else r.VamDrivenComponent++;",
+      "replace": "else r.VamDrivenEyelid++;",
+      "within": "ExportCountDrivers"
+    },
+    {
+      "name": "nothing is routed to driven",
+      "file": "bepinex/ExportOps.cs",
+      "find": "if (r.Drivers == null || m == null || !r.Drivers.TryGetValue(m, out by))",
+      "replace": "if (true || r.Drivers == null || m == null || !r.Drivers.TryGetValue(m, out by))",
+      "within": "ExportNotHeld"
+    },
+    {
+      "name": "an asked-for value VaM overrode is called expected",
+      "file": "bepinex/ExportOps.cs",
+      "find": "            if (asked) r.NotHeld.Add(named);\n            else r.Driven.Add(named);\n",
+      "replace": "            r.Driven.Add(named);\n",
+      "within": "ExportNotHeld"
+    },
+    {
+      "name": "a driven line goes to notHeld",
+      "file": "bepinex/ExportOps.cs",
+      "find": "            else r.Driven.Add(named);\n",
+      "replace": "            else r.NotHeld.Add(named);\n",
+      "within": "ExportNotHeld"
+    },
+    {
+      "name": "a zero-list morph is not asked for",
+      "file": "bepinex/ExportOps.cs",
+      "find": "                    r.Asked.Add(m);\n",
+      "replace": "",
+      "within": "ExportZero"
+    },
+    {
+      "name": "the zero check calls every morph asked for",
+      "file": "bepinex/ExportOps.cs",
+      "find": "Fmt(m.jsonFloat.val), r.Asked.Contains(m));",
+      "replace": "Fmt(m.jsonFloat.val), true);",
+      "within": "ExportCheckHeld"
+    },
+    {
+      "name": "a shape value is not asked for",
+      "file": "bepinex/ExportOps.cs",
+      "find": "\" now=\" + Fmt(m.jsonFloat.val), true);",
+      "replace": "\" now=\" + Fmt(m.jsonFloat.val), false);",
+      "within": "ExportCheckApplied"
+    },
+    {
+      "name": "a restore is treated as asked for",
+      "file": "bepinex/ExportOps.cs",
+      "find": "Fmt(o.Value), false);",
+      "replace": "Fmt(o.Value), true);",
+      "within": "ExportVerifyMorphs"
+    },
+    {
+      "name": "a failed scan does not say why",
+      "file": "bepinex/ExportOps.cs",
+      "find": "            r.DriverScanError = e.GetType().Name + \": \" + e.Message;\n",
+      "replace": "",
+      "within": "ExportScanFailed"
+    },
+    {
+      "name": "the scan count is not kept",
+      "file": "bepinex/ExportOps.cs",
+      "find": "            r.VamDriven = r.Drivers.Count;\n",
+      "replace": "",
+      "within": "ExportCountDrivers"
+    },
+    {
+      "name": "the reply's driven count is wrong",
+      "file": "bepinex/ExportOps.cs",
+      "find": "c[\"drivenCount\"].AsInt = r.Driven.Count;",
+      "replace": "c[\"drivenCount\"].AsInt = 0;",
+      "within": "ExportDrivenReport"
+    },
+    {
+      "name": "the manifest leaves driven out",
+      "file": "bepinex/ExportOps.cs",
+      "find": "                ManifestStrings(o, \"driven\", driven);\n",
+      "replace": "",
+      "within": "ExportQueueManifest"
+    },
+    {
+      "name": "an early end leaves driven out",
+      "file": "bepinex/ExportOps.cs",
+      "find": "                    c[\"notHeldCount\"].AsInt = r.NotHeld.Count;\n                    ExportDrivenReport(r, c);\n",
+      "replace": "                    c[\"notHeldCount\"].AsInt = r.NotHeld.Count;\n",
+      "within": "ExportPersonCo"
+    },
+    {
+      "name": "the allocation probe does not collect first",
+      "file": "tests/csharp/AllocProbe.cs",
+      "find": "            GC.Collect();\n",
+      "replace": "",
+      "within": "Measure"
+    },
+    {
+      "name": "the frame tick allocates (a double formatted every tick)",
+      "file": "bepinex/FrameOps.cs",
+      "find": "if (sc != null && sc.isLoading) _framesLoading++;",
+      "replace": "if (sc != null && now.ToString().Length > 0 && sc.isLoading) _framesLoading++;",
+      "within": "TickFrames"
+    }
+  ]
+}

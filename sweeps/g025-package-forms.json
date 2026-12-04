@@ -1,0 +1,78 @@
+{
+  "why": "G-025 reopened (PM session, live 2026-11-15): a package folder has two VaM spellings (AddonPackages/X.var:/... and X:/...); pick must treat them as one folder -- only for a real package .var directly in a package store (never C.var into drive C:), the package root included, and only for the SAME package.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/VamMcp.Bridge.Tests.csproj",
+    "-v",
+    "q",
+    "--nologo",
+    "--filter",
+    "FullyQualifiedName~UiFile"
+  ],
+  "mutations": [
+    {
+      "name": "the var form is not rewritten",
+      "file": "bepinex/UiFileOps.cs",
+      "find": "                    if (IsPackageHead(id)) p = id + p.Substring(sep);\n",
+      "replace": "                    if (IsPackageHead(id)) { }\n",
+      "within": "UiFileCanonical"
+    },
+    {
+      "name": "any id is rewritten (C.var becomes drive C)",
+      "file": "bepinex/UiFileOps.cs",
+      "find": "                    if (IsPackageHead(id)) p = id + p.Substring(sep);\n",
+      "replace": "                    p = id + p.Substring(sep);\n",
+      "within": "UiFileCanonical"
+    },
+    {
+      "name": "any head ending .var is rewritten",
+      "file": "bepinex/UiFileOps.cs",
+      "find": "                if (slash >= 0 && IsPackageHead(head)\n",
+      "replace": "                if (slash >= 0\n",
+      "within": "UiFileCanonical"
+    },
+    {
+      "name": "the trailing slash is trimmed before the search (package root)",
+      "file": "bepinex/UiFileOps.cs",
+      "find": "            string p = (path ?? \"\").Replace('\\\\', '/');\n            int sep",
+      "replace": "            string p = (path ?? \"\").Replace('\\\\', '/').TrimEnd('/');\n            int sep",
+      "within": "UiFileCanonical"
+    },
+    {
+      "name": "backslashes are kept",
+      "file": "bepinex/UiFileOps.cs",
+      "find": "            string p = (path ?? \"\").Replace('\\\\', '/');\n            int sep",
+      "replace": "            string p = (path ?? \"\");\n            int sep",
+      "within": "UiFileCanonical"
+    },
+    {
+      "name": "a trailing slash is kept",
+      "file": "bepinex/UiFileOps.cs",
+      "find": "            return p.TrimEnd('/');\n        }\n\n        static string UiFileDirKey",
+      "replace": "            return p;\n        }\n\n        static string UiFileDirKey",
+      "within": "UiFileCanonical"
+    },
+    {
+      "name": "relative names ignore the package forms",
+      "file": "bepinex/UiFileOps.cs",
+      "find": "            string f = UiFileCanonical(fullPath);\n            string c = UiFileCanonical(current);\n",
+      "replace": "            string f = (fullPath ?? \"\").Replace('\\\\', '/');\n            string c = (current ?? \"\").Replace('\\\\', '/').TrimEnd('/');\n",
+      "within": "UiFileRelativeTo"
+    },
+    {
+      "name": "the dir key ignores the package forms",
+      "file": "bepinex/UiFileOps.cs",
+      "find": "            return UiFileCanonical(path).ToLowerInvariant();\n",
+      "replace": "            return (path ?? \"\").Replace('\\\\', '/').TrimEnd('/').ToLowerInvariant();\n",
+      "within": "UiFileDirKey"
+    },
+    {
+      "name": "the refusal still says goto for a package",
+      "file": "bepinex/UiFileOps.cs",
+      "find": "                    + (IsPackageAddress(current, true)\n",
+      "replace": "                    + (false\n",
+      "within": "UiFilePick"
+    }
+  ]
+}

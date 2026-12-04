@@ -1,0 +1,14 @@
+{
+  "kind": "tool",
+  "name": "vam_core_undo",
+  "probes": [
+    {
+      "arguments": {
+        "mode": "list"
+      },
+      "frames": [],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

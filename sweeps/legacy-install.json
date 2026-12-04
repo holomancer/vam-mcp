@@ -1,0 +1,588 @@
+{
+  "why": "Pre-launch spec section 5: older content (.vac scene bundles, loose Custom/Saves archives, Hub resources with an attached file) is unpacked by vam-mcp itself under rules stricter than VaM's. Every refusal reason, the old-folder mapping, the never-overwrite rule, the rollback, the resource-id routing and the content search for loose items are pinned here.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_legacy_install.py",
+    "tests/test_legacy_install_tool.py",
+    "tests/test_hub_resource_fetch.py",
+    "tests/test_content_index.py",
+    "tests/test_legacy_install_review.py",
+    "tests/test_simple_installs.py",
+    "tests/test_install_tool.py"
+  ],
+  "mutations": [
+    {
+      "name": "a NUL in an entry name is allowed",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "    if \"\\x00\" in raw:",
+      "replace": "    if False:",
+      "within": "_check_entry_name"
+    },
+    {
+      "name": "a UNC entry name is allowed",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "    if raw.startswith((\"\\\\\\\\\", \"//\")):\n        raise LegacyInstallError(f\"refusing the archive: {raw!r} is a UNC path\")",
+      "replace": "    if False:\n        raise LegacyInstallError(f\"refusing the archive: {raw!r} is a UNC path\")",
+      "within": "_check_entry_name"
+    },
+    {
+      "name": "a drive-letter entry name is allowed",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "    if _DRIVE.match(raw):",
+      "replace": "    if False:",
+      "within": "_check_entry_name"
+    },
+    {
+      "name": "an absolute entry name is allowed",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "    if raw.startswith((\"/\", \"\\\\\")):",
+      "replace": "    if False:",
+      "within": "_check_entry_name"
+    },
+    {
+      "name": "the shared dangerous-form pass is skipped for entries",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "        _reject_dangerous_form(raw)",
+      "replace": "        pass",
+      "within": "_check_entry_name"
+    },
+    {
+      "name": "a link entry is allowed",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "        if entry.is_link:",
+      "replace": "        if False:",
+      "within": "plan_install"
+    },
+    {
+      "name": "the entry cap is gone",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "    if len(entries) > MAX_ENTRIES:\n        raise LegacyInstallError(\n            f\"refusing the archive: it has",
+      "replace": "    if False:\n        raise LegacyInstallError(\n            f\"refusing the archive: it has",
+      "within": "plan_install"
+    },
+    {
+      "name": "the unpacked-size cap is gone",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "    if total > MAX_UNPACKED_BYTES:",
+      "replace": "    if False:",
+      "within": "plan_install"
+    },
+    {
+      "name": "a wrapper folder is never stripped",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "        return [p[1:] for p in paths]",
+      "replace": "        return paths",
+      "within": "_strip_wrapper"
+    },
+    {
+      "name": "vam-mcp's own folder may be written",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "        if tuple(low[:2]) == OWN_FOLDER:",
+      "replace": "        if False:",
+      "within": "_refuse_own_folder_long_and_collisions"
+    },
+    {
+      "name": "colliding entries are allowed",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "        if key in seen:",
+      "replace": "        if False:",
+      "within": "_refuse_own_folder_long_and_collisions"
+    },
+    {
+      "name": "collisions are case-sensitive",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "        key = target.casefold()",
+      "replace": "        key = target",
+      "within": "_refuse_own_folder_long_and_collisions"
+    },
+    {
+      "name": "old Textures/ is dropped instead of mapped",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "        return \"/\".join([\"Custom\", \"Atom\", \"Person\", \"Textures\", *parts[1:]])",
+      "replace": "        return None",
+      "within": "_map_loose"
+    },
+    {
+      "name": "old Saves/Scripts/ stays under Saves",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "            return \"/\".join([\"Custom\", \"Scripts\", *parts[2:]])",
+      "replace": "            return \"/\".join([\"Saves\", *parts[1:]])",
+      "within": "_map_loose"
+    },
+    {
+      "name": "old Import/morphs/ is dropped",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "        return \"/\".join([\"Custom\", \"Atom\", \"Person\", \"Morphs\", *parts[2:]])",
+      "replace": "        return None",
+      "within": "_map_loose"
+    },
+    {
+      "name": "programs are not dropped from loose content",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "    if mapped is None or _ext(mapped) in _PROGRAM_EXTENSIONS:",
+      "replace": "    if mapped is None:",
+      "within": "_add_loose"
+    },
+    {
+      "name": "loose plugin code is not listed",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "    plan.plugin_code = [t for t, _e in plan.files if _ext(t) in _PLUGIN_EXTENSIONS]",
+      "replace": "    plan.plugin_code = []",
+      "within": "plan_install"
+    },
+    {
+      "name": "a bundle's meta.json is unpacked",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "            if len(parts) == 1 and parts[0].lower() == \"meta.json\":\n                continue",
+      "replace": "            if False:\n                continue",
+      "within": "plan_install"
+    },
+    {
+      "name": "a different existing file is not a clash",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "            elif path.is_file():\n                clashes.append(target)",
+      "replace": "            elif path.is_file():\n                pass",
+      "within": "place"
+    },
+    {
+      "name": "an identical existing file is not skipped",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "            if _same_content(path, entry):",
+      "replace": "            if False:",
+      "within": "place"
+    },
+    {
+      "name": "a target outside its folder is accepted",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "    if not _within(real, real_root):",
+      "replace": "    if False:",
+      "within": "_check_target"
+    },
+    {
+      "name": "a failed install keeps what it wrote",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "            with contextlib.suppress(OSError):\n                path.unlink()",
+      "replace": "            pass",
+      "within": "place"
+    },
+    {
+      "name": "files are written over whatever is there",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "    flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_BINARY\n    fd = os.open(path, flags, 0o600)",
+      "replace": "    flags = os.O_CREAT | os.O_TRUNC | os.O_WRONLY | os.O_BINARY\n    fd = os.open(path, flags, 0o600)",
+      "within": "_create_exclusive"
+    },
+    {
+      "name": "a nested .var skips the structure check",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "            verify_var_payload(data)\n        except HubInstallError",
+      "replace": "            pass\n        except HubInstallError",
+      "within": "place"
+    },
+    {
+      "name": "the archive name skips the dangerous-form pass",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "            _reject_dangerous_form(stem)",
+      "replace": "            pass",
+      "within": "safe_install_name"
+    },
+    {
+      "name": "a junction in a folder source is not seen",
+      "file": "src/vam_mcp/paths.py",
+      "find": "    return getattr(st, \"st_reparse_tag\", 0) in _LINK_TAGS",
+      "replace": "    return False",
+      "within": "is_link"
+    },
+    {
+      "name": "a zip link entry is not seen",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "                is_link=stat.S_ISLNK(mode),",
+      "replace": "                is_link=False,",
+      "within": "_zip_entries"
+    },
+    {
+      "name": "the record lists nothing written",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "        \"written\": written,",
+      "replace": "        \"written\": [],",
+      "within": "_write_record"
+    },
+    {
+      "name": "an off-Hub link is passed on unchecked",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "        external_url=_plain_web_address(link),",
+      "replace": "        external_url=link,",
+      "within": "query_resource"
+    },
+    {
+      "name": "a web page from the attached-file download is accepted",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    if \"text/html\" in ctype.lower():",
+      "replace": "    if False:",
+      "within": "fetch_resource_file"
+    },
+    {
+      "name": "an attached file with no name is accepted",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    if not filename:\n        raise HubInstallError(f\"the Hub sent resource",
+      "replace": "    if False:\n        raise HubInstallError(f\"the Hub sent resource",
+      "within": "fetch_resource_file"
+    },
+    {
+      "name": "the attached-file size cap is gone",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    if len(data) > MAX_DOWNLOAD_BYTES:\n        raise HubInstallError(f\"the file is over",
+      "replace": "    if False:\n        raise HubInstallError(f\"the file is over",
+      "within": "fetch_resource_file"
+    },
+    {
+      "name": "install tool: a resource hosted elsewhere is fetched",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if found.hosted_elsewhere:",
+      "replace": "        if False:",
+      "within": "_install_resource"
+    },
+    {
+      "name": "install tool: a .var resource skips the package lane",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if found.var_files:",
+      "replace": "        if False:",
+      "within": "_install_resource"
+    },
+    {
+      "name": "install tool: an attached .var goes to the archive lane",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            if got.filename.lower().endswith(\".var\"):",
+      "replace": "            if False:",
+      "within": "_install_resource"
+    },
+    {
+      "name": "install tool: a local archive is treated as a .var",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            if is_var:",
+      "replace": "            if True:",
+      "within": "_install_local"
+    },
+    {
+      "name": "install tool: plugin code is not named",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if plan.plugin_code:\n            content[\"note\"]",
+      "replace": "        if False:\n            content[\"note\"]",
+      "within": "_archive_response"
+    },
+    {
+      "name": "content search: loose Custom is not scanned",
+      "file": "src/vam_mcp/content_index.py",
+      "find": "            self._loose_custom = scan_loose_custom(self.vam_root)\n        return scan_loose_scenes(self.vam_root) + self._loose_custom",
+      "replace": "            self._loose_custom = ()\n        return scan_loose_scenes(self.vam_root) + self._loose_custom",
+      "within": "_loose"
+    },
+    {
+      "name": "a short os.write loses the rest",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "        view = view[n:]",
+      "replace": "        break",
+      "within": "_write_all"
+    },
+    {
+      "name": "an archive file is written with one short write",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "                _write_all(fd, chunk)",
+      "replace": "                os.write(fd, chunk)",
+      "within": "_create_exclusive"
+    },
+    {
+      "name": "a nested .var over the cap is accepted",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "        if entry.size > hub_install.MAX_DOWNLOAD_BYTES:\n            raise LegacyInstallError(",
+      "replace": "        if False:\n            raise LegacyInstallError(",
+      "within": "place"
+    },
+    {
+      "name": "a failed record keeps the install",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "    except BaseException as exc:\n        for path in reversed(written):",
+      "replace": "    except KeyError as exc:\n        for path in reversed(written):",
+      "within": "place"
+    },
+    {
+      "name": "a rollback leaves the folders it made",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "            with contextlib.suppress(OSError):\n                folder.rmdir()",
+      "replace": "            pass",
+      "within": "place"
+    },
+    {
+      "name": "loose folders beside a scene go into its folder",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "            elif len(parts) > 1 and parts[0].lower() in _LOOSE_ROOTS:",
+      "replace": "            elif False:",
+      "within": "plan_install"
+    },
+    {
+      "name": "the declared entry count is not read first",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "    if count > MAX_ENTRIES:\n        raise LegacyInstallError(\n            f\"refusing {name}: it declares",
+      "replace": "    if False:\n        raise LegacyInstallError(\n            f\"refusing {name}: it declares",
+      "within": "_check_declared"
+    },
+    {
+      "name": "the folder walk does not stop at the cap",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "                if len(entries) > MAX_ENTRIES:  # stop walking: the cap refuses it anyway",
+      "replace": "                if False:",
+      "within": "_read_folder"
+    },
+    {
+      "name": "any dependency name is passed on",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "    good = sorted(str(k) for k in deps if _PACKAGE_UID.fullmatch(str(k)))",
+      "replace": "    good = sorted(str(k) for k in deps)",
+      "within": "_take_dependencies"
+    },
+    {
+      "name": "the dependency list is not capped",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "    plan.dependencies = good[:MAX_LISTED]",
+      "replace": "    plan.dependencies = good",
+      "within": "_take_dependencies"
+    },
+    {
+      "name": "a character Windows refuses is allowed",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "    if any(ch in FORBIDDEN_NAME_CHARS for ch in raw):",
+      "replace": "    if False:",
+      "within": "_check_entry_name"
+    },
+    {
+      "name": "an over-long target is allowed",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "        if len(target) > MAX_TARGET_CHARS:",
+      "replace": "        if False:",
+      "within": "_refuse_own_folder_long_and_collisions"
+    },
+    {
+      "name": "an uppercase .VAR keeps its suffix",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "    return name[:-4] + \".var\" if _ext(name) == \".var\" else name",
+      "replace": "    return name",
+      "within": "_var_name"
+    },
+    {
+      "name": "a .var archive with a readme is refused",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "        _ext(p[-1]) == \".var\" or (len(p) == 1 and _ext(p[0]) in _DOC_EXTENSIONS) for p in paths",
+      "replace": "        _ext(p[-1]) == \".var\" for p in paths",
+      "within": "plan_install"
+    },
+    {
+      "name": "a scene bundle renamed .var installs as a package",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    verify_var_payload(data)\n    _require_package_meta(data, filename)",
+      "replace": "    verify_var_payload(data)\n    pass",
+      "within": "install_var_bytes"
+    },
+    {
+      "name": "a null off-Hub link reads as elsewhere",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "        if _is_absent(value) or _is_hub_address(str(value)):",
+      "replace": "        if not value:",
+      "within": "query_resource"
+    },
+    {
+      "name": "the Hub's archive name is echoed",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "    what = \"the Hub's file name\" if from_hub else f\"the archive name {name!r}\"",
+      "replace": "    what = f\"the archive name {name!r}\"",
+      "within": "safe_install_name"
+    },
+    {
+      "name": "install tool: a partly installed resource hides what it installed",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            if failure is None:\n                return refreshed",
+      "replace": "            if failure is not None:\n                return failure\n            if failure is None:\n                return refreshed",
+      "within": "_install_resource"
+    },
+    {
+      "name": "install tool: plugin code is not capped in the reply",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            \"pluginCode\": plan.plugin_code[:cap],",
+      "replace": "            \"pluginCode\": plan.plugin_code,",
+      "within": "_archive_response"
+    },
+    {
+      "name": "content search: Custom is re-walked on every search",
+      "file": "src/vam_mcp/content_index.py",
+      "find": "        if self._loose_custom is None:\n            self._loose_custom = scan_loose_custom",
+      "replace": "        if True:\n            self._loose_custom = scan_loose_custom",
+      "within": "_loose"
+    },
+    {
+      "name": "content search: an install does not invalidate the Custom scan",
+      "file": "src/vam_mcp/content_index.py",
+      "find": "        self._index = None\n        self._loose_custom = None",
+      "replace": "        self._index = None",
+      "within": "invalidate"
+    },
+    {
+      "name": "content search: a loose texture is not found",
+      "file": "src/vam_mcp/content_index.py",
+      "find": "                    classified = (KIND_TEXTURE, \"\")",
+      "replace": "                    continue",
+      "within": "scan_loose_custom"
+    },
+    {
+      "name": "discovery runs on the event loop",
+      "file": "src/vam_mcp/router.py",
+      "find": "            return await asyncio.to_thread(self._find_content, arguments)",
+      "replace": "            return self._find_content(arguments)",
+      "within": "_route_raw"
+    },
+    {
+      "name": "archive replace:true is ignored (a clash still refuses)",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "    if clashes and not replace:",
+      "replace": "    if clashes:",
+      "within": "place"
+    },
+    {
+      "name": "archive replace: a link in the way is replaced",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "    if links:\n        also = (",
+      "replace": "    if False:\n        also = (",
+      "within": "place"
+    },
+    {
+      "name": "archive replace: the old file is deleted, not moved aside",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "                hub_install.move_no_replace(original, aside)",
+      "replace": "                original.unlink()",
+      "within": "place"
+    },
+    {
+      "name": "archive replace: a failed install leaves the old file aside",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "                hub_install.move_no_replace(aside, original)  # never over a new arrival",
+      "replace": "                pass",
+      "within": "place"
+    },
+    {
+      "name": "archive replace: the install record does not say where the old file went",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "            moved_aside=[str(aside) for _o, aside in moved],\n        )\n    except BaseException as exc:",
+      "replace": "            moved_aside=[],\n        )\n    except BaseException as exc:",
+      "within": "place"
+    },
+    {
+      "name": "into: any top folder is accepted",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "    if top not in (\"custom\", \"saves\") or len(parts) < 2:",
+      "replace": "    if len(parts) < 2:",
+      "within": "check_into"
+    },
+    {
+      "name": "into: Custom or Saves itself is accepted",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "    if top not in (\"custom\", \"saves\") or len(parts) < 2:",
+      "replace": "    if top not in (\"custom\", \"saves\"):",
+      "within": "check_into"
+    },
+    {
+      "name": "into: program files are kept",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "    if _ext(target) in _PROGRAM_EXTENSIONS or (",
+      "replace": "    if False and (",
+      "within": "_add_into"
+    },
+    {
+      "name": "into on an archive with its own folders is silently ignored",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "    if into_parts is not None and plan.kind != \"into\":",
+      "replace": "    if False:",
+      "within": "plan_install"
+    },
+    {
+      "name": "into: a local .var is installed anyway",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if is_var and into is not None:",
+      "replace": "        if False:",
+      "within": "_install_local"
+    },
+    {
+      "name": "into: a Hub package resource is installed anyway",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if found.var_files and into is not None:",
+      "replace": "        if False:",
+      "within": "_install_resource"
+    },
+    {
+      "name": "into: an attached .var is installed anyway",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if got.filename.lower().endswith(\".var\") and into is not None:",
+      "replace": "        if False:",
+      "within": "_install_resource"
+    },
+    {
+      "name": "into is dropped on the local archive lane",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "install_archive, path, vam_root=vam_root, replace=replace, into=into",
+      "replace": "install_archive, path, vam_root=vam_root, replace=replace",
+      "within": "_install_local"
+    },
+    {
+      "name": "replace is dropped on the local archive lane",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "install_archive, path, vam_root=vam_root, replace=replace, into=into",
+      "replace": "install_archive, path, vam_root=vam_root, into=into",
+      "within": "_install_local"
+    },
+    {
+      "name": "archive replace: a failed restore is not reported",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "        if stranded and isinstance(exc, Exception):",
+      "replace": "        if False:",
+      "within": "place"
+    },
+    {
+      "name": "archive replace: a path too long to keep aside is accepted",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "    if replace and too_long:",
+      "replace": "    if False:",
+      "within": "place"
+    },
+    {
+      "name": "archive: a .var arriving mid-install is reported as a replace clash",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "            except InstallClashError as exc:\n                # Checked above",
+      "replace": "            except ZeroDivisionError as exc:\n                # Checked above",
+      "within": "place"
+    },
+    {
+      "name": "archive replace: the old file loses its own spelling",
+      "file": "src/vam_mcp/legacy_install.py",
+      "find": "                replaceable.append((target, hub_install.on_disk(path)))",
+      "replace": "                replaceable.append((target, path))",
+      "within": "place"
+    },
+    {
+      "name": "a multi-.var resource drops what it moved aside",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "                if outcome.moved_aside:\n                    moved_aside.append(outcome.moved_aside)",
+      "replace": "                pass",
+      "within": "_install_resource"
+    },
+    {
+      "name": "into: a renamed .var is installed anyway",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            if base is not None and into is not None:",
+      "replace": "            if False:",
+      "within": "_install_local"
+    }
+  ]
+}

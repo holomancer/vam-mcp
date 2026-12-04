@@ -1,0 +1,104 @@
+{
+  "why": "P7-07 hub side: every controller (and the root grounding moves) and every param authorized through _authorize_op (params audio-gated); one denial refuses the whole pose; never batched; nested shape and option types refused rather than ignored; D-034's ceiling keyed on provider kind.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_pose_apply.py",
+    "tests/test_budget.py"
+  ],
+  "mutations": [
+    {
+      "name": "a controller is not authorized",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "target=WriteTarget(storable=controller, param=\"transform\"),",
+      "replace": "target=None,",
+      "within": "_authorize_pose_targets"
+    },
+    {
+      "name": "a param is authorized but NOT audio-gated",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "audio_gated=True,\n                declared=PermissionClass.MUTATE,\n                arguments={\"value\": entry[\"value\"]},",
+      "replace": "audio_gated=False,\n                declared=PermissionClass.MUTATE,\n                arguments={\"value\": entry[\"value\"]},",
+      "within": "_authorize_pose_targets"
+    },
+    {
+      "name": "a refused target does not refuse the pose",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            if pose_denial is not None:\n                return pose_denial",
+      "replace": "            if False:\n                return pose_denial",
+      "within": "dispatch"
+    },
+    {
+      "name": "a malformed frame is accepted",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "if entry.get(\"frame\", \"world\") not in (\"world\", \"atom\"):",
+      "replace": "if False:",
+      "within": "_pose_wire_args"
+    },
+    {
+      "name": "a non-number in a vector is accepted",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        or not all(_finite_number(v) for v in raw.values())\n",
+      "replace": "",
+      "within": "_require_xyz"
+    },
+    {
+      "name": "grounding does not authorize the root it moves",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "if \"ground\" in arguments and POSE_ROOT_CONTROLLER not in moved:",
+      "replace": "if False:",
+      "within": "_authorize_pose_targets"
+    },
+    {
+      "name": "a pose can be batched",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if name == POSE_APPLY_TOOL:\n            # A pose carries N targets in ONE call",
+      "replace": "        if False:\n            # A pose carries N targets in ONE call",
+      "within": "dispatch_batch"
+    },
+    {
+      "name": "a mistyped freeze/collisionOff is ignored",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if key in arguments and not isinstance(arguments[key], bool):",
+      "replace": "        if False:",
+      "within": "_pose_wire_args"
+    },
+    {
+      "name": "a mistyped ground is ignored",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            not isinstance(ground, dict)\n            or set(ground) - {\"y\"}",
+      "replace": "            False\n            and set(ground) - {\"y\"}",
+      "within": "_pose_wire_args"
+    },
+    {
+      "name": "an out-of-range settleSeconds is accepted",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            or not MIN_POSE_SETTLE_SECONDS <= secs <= MAX_POSE_SETTLE_SECONDS",
+      "replace": "            or False",
+      "within": "_pose_wire_args"
+    },
+    {
+      "name": "a non-scalar param value is accepted",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "if not isinstance(entry[\"value\"], (int, float, str, bool)):",
+      "replace": "if False:",
+      "within": "_pose_wire_args"
+    },
+    {
+      "name": "a duplicate controller is accepted by the hub",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if not isinstance(name, str) or not name.strip():\n            raise CoreToolError(f\"{POSE_APPLY_TOOL}: controllers[{i}].controller is required\")\n        if name in names:\n",
+      "replace": "        if not isinstance(name, str) or not name.strip():\n            raise CoreToolError(f\"{POSE_APPLY_TOOL}: controllers[{i}].controller is required\")\n        if False:\n",
+      "within": "_pose_wire_args"
+    },
+    {
+      "name": "the core ceiling is applied to plugin providers too",
+      "file": "src/vam_mcp/budget.py",
+      "find": "cap = MAX_CORE_PROVIDER_TOOLS if provider_id in core_only else MAX_PROVIDER_TOOLS",
+      "replace": "cap = MAX_CORE_PROVIDER_TOOLS",
+      "within": "check_tool_budget"
+    }
+  ]
+}

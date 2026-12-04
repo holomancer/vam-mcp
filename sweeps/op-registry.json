@@ -1,0 +1,237 @@
+{
+  "why": "Pre-launch spec 6a, Task 9 step 3: the bridge's op registry keeps every op, its handler, its request id and its batch flag; the wire fixtures and OpRegistryTests notice any change.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/VamMcp.Bridge.Tests.csproj",
+    "-v",
+    "q",
+    "--nologo"
+  ],
+  "mutations": [
+    {
+      "name": "a batchable read is no longer batchable",
+      "file": "bepinex/OpRegistry.cs",
+      "find": "            new Op(\"get_param\", true,",
+      "replace": "            new Op(\"get_param\", false,",
+      "within": "Op"
+    },
+    {
+      "name": "the async transform becomes batchable",
+      "file": "bepinex/OpRegistry.cs",
+      "find": "            new Op(\"transform\", false,",
+      "replace": "            new Op(\"transform\", true,",
+      "within": "Op"
+    },
+    {
+      "name": "an op is dropped from the registry",
+      "file": "bepinex/OpRegistry.cs",
+      "find": "            new Op(\"remove_atom\", false, (b, a, id) => b.RemoveAtom(a)),\n",
+      "replace": "",
+      "within": "Op"
+    },
+    {
+      "name": "an op runs another op's handler",
+      "file": "bepinex/OpRegistry.cs",
+      "find": "(b, a, id) => b.SetParam(a)),",
+      "replace": "(b, a, id) => b.GetParam(a)),",
+      "within": "Op"
+    },
+    {
+      "name": "camera answers under another request id",
+      "file": "bepinex/OpRegistry.cs",
+      "find": "(b, a, id) => b.CameraOp(a, id)),",
+      "replace": "(b, a, id) => b.CameraOp(a, \"x\")),",
+      "within": "Op"
+    },
+    {
+      "name": "the VPB tag ops are never reached",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            JSONNode vpbTags = VpbTagDispatch(tool, args);\n            if (vpbTags != null) return vpbTags;\n",
+      "replace": "",
+      "within": "Dispatch"
+    },
+    {
+      "name": "batching ignores the registry's flag",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            return op != null && op.Batchable;\n",
+      "replace": "            return op != null;\n",
+      "within": "IsBatchable"
+    },
+    {
+      "name": "load_scene answers under another request id",
+      "file": "bepinex/OpRegistry.cs",
+      "find": "(b, a, id) => b.LoadScene(a, id)),",
+      "replace": "(b, a, id) => b.LoadScene(a, \"x\")),",
+      "within": "Op"
+    },
+    {
+      "name": "screenshot answers under another request id",
+      "file": "bepinex/OpRegistry.cs",
+      "find": "(b, a, id) => b.ScreenshotAsync(a, id)),",
+      "replace": "(b, a, id) => b.ScreenshotAsync(a, \"x\")),",
+      "within": "Op"
+    },
+    {
+      "name": "transform answers under another request id",
+      "file": "bepinex/OpRegistry.cs",
+      "find": "(b, a, id) => b.TransformOp(a, id)),",
+      "replace": "(b, a, id) => b.TransformOp(a, \"x\")),",
+      "within": "Op"
+    },
+    {
+      "name": "add_atom answers under another request id",
+      "file": "bepinex/OpRegistry.cs",
+      "find": "(b, a, id) => b.AddAtomOp(a, id)),",
+      "replace": "(b, a, id) => b.AddAtomOp(a, \"x\")),",
+      "within": "Op"
+    },
+    {
+      "name": "repair_scene answers under another request id",
+      "file": "bepinex/OpRegistry.cs",
+      "find": "(b, a, id) => b.RepairSceneOp(a, id)),",
+      "replace": "(b, a, id) => b.RepairSceneOp(a, \"x\")),",
+      "within": "Op"
+    },
+    {
+      "name": "add_plugin answers under another request id",
+      "file": "bepinex/OpRegistry.cs",
+      "find": "(b, a, id) => b.AddPluginOp(a, id)),",
+      "replace": "(b, a, id) => b.AddPluginOp(a, \"x\")),",
+      "within": "Op"
+    },
+    {
+      "name": "reload_plugin answers under another request id",
+      "file": "bepinex/OpRegistry.cs",
+      "find": "(b, a, id) => b.ReloadPluginOp(a, id)),",
+      "replace": "(b, a, id) => b.ReloadPluginOp(a, \"x\")),",
+      "within": "Op"
+    },
+    {
+      "name": "save_look answers under another request id",
+      "file": "bepinex/OpRegistry.cs",
+      "find": "(b, a, id) => b.SaveLookOp(a, id)),",
+      "replace": "(b, a, id) => b.SaveLookOp(a, \"x\")),",
+      "within": "Op"
+    },
+    {
+      "name": "pose_apply answers under another request id",
+      "file": "bepinex/OpRegistry.cs",
+      "find": "(b, a, id) => b.PoseApplyOp(a, id)),",
+      "replace": "(b, a, id) => b.PoseApplyOp(a, \"x\")),",
+      "within": "Op"
+    },
+    {
+      "name": "sample answers under another request id",
+      "file": "bepinex/OpRegistry.cs",
+      "find": "(b, a, id) => b.SampleOp(a, id, _Truthy(a[\"untilStable\"]))),",
+      "replace": "(b, a, id) => b.SampleOp(a, \"x\", _Truthy(a[\"untilStable\"]))),",
+      "within": "Op"
+    },
+    {
+      "name": "pixel_probe answers under another request id",
+      "file": "bepinex/OpRegistry.cs",
+      "find": "(b, a, id) => b.PixelProbeOp(a, id)),",
+      "replace": "(b, a, id) => b.PixelProbeOp(a, \"x\")),",
+      "within": "Op"
+    },
+    {
+      "name": "mesh_delta answers under another request id",
+      "file": "bepinex/OpRegistry.cs",
+      "find": "(b, a, id) => b.MeshSnapOp(a, id)),",
+      "replace": "(b, a, id) => b.MeshSnapOp(a, \"x\")),",
+      "within": "Op"
+    },
+    {
+      "name": "offscreen_capture answers under another request id",
+      "file": "bepinex/OpRegistry.cs",
+      "find": "(b, a, id) => b.ZoomShotOp(a, id)),",
+      "replace": "(b, a, id) => b.ZoomShotOp(a, \"x\")),",
+      "within": "Op"
+    },
+    {
+      "name": "restore answers under another request id",
+      "file": "bepinex/OpRegistry.cs",
+      "find": "(b, a, id) => b.RestoreOp(a, id)),",
+      "replace": "(b, a, id) => b.RestoreOp(a, \"x\")),",
+      "within": "Op"
+    },
+    {
+      "name": "mount_package answers under another request id",
+      "file": "bepinex/OpRegistry.cs",
+      "find": "(b, a, id) => b.MountPackageOp(a, id)),",
+      "replace": "(b, a, id) => b.MountPackageOp(a, \"x\")),",
+      "within": "Op"
+    },
+    {
+      "name": "wear_item answers under another request id",
+      "file": "bepinex/OpRegistry.cs",
+      "find": "(b, a, id) => b.WearItemOp(a, id)),",
+      "replace": "(b, a, id) => b.WearItemOp(a, \"x\")),",
+      "within": "Op"
+    },
+    {
+      "name": "engagement answers under another request id",
+      "file": "bepinex/OpRegistry.cs",
+      "find": "(b, a, id) => b.EngagementOp(a, id)),",
+      "replace": "(b, a, id) => b.EngagementOp(a, \"x\")),",
+      "within": "Op"
+    },
+    {
+      "name": "ui answers under another request id",
+      "file": "bepinex/OpRegistry.cs",
+      "find": "(b, a, id) => b.UiOp(a, id)),",
+      "replace": "(b, a, id) => b.UiOp(a, \"x\")),",
+      "within": "Op"
+    },
+    {
+      "name": "save_scene overwrites an existing scene",
+      "file": "bepinex/OpRegistry.cs",
+      "find": "(b, a, id) => b.SaveSceneOp(a, false)),",
+      "replace": "(b, a, id) => b.SaveSceneOp(a, true)),",
+      "within": "Op"
+    },
+    {
+      "name": "package_status runs unregister_package's handler",
+      "file": "bepinex/OpRegistry.cs",
+      "find": "(b, a, id) => b.PackageStatusOp(a)),",
+      "replace": "(b, a, id) => b.UnregisterPackageOp(a)),",
+      "within": "Op"
+    },
+    {
+      "name": "unregister_package runs package_status's handler",
+      "file": "bepinex/OpRegistry.cs",
+      "find": "(b, a, id) => b.UnregisterPackageOp(a)),",
+      "replace": "(b, a, id) => b.PackageStatusOp(a)),",
+      "within": "Op"
+    },
+    {
+      "name": "content-status runs find_morphs' handler",
+      "file": "bepinex/OpRegistry.cs",
+      "find": "(b, a, id) => b.ContentStatus(a)),",
+      "replace": "(b, a, id) => b.FindMorphsOp(a)),",
+      "within": "Op"
+    },
+    {
+      "name": "op names are matched case-insensitively",
+      "file": "bepinex/OpRegistry.cs",
+      "find": "new Dictionary<string, Op>(StringComparer.Ordinal);",
+      "replace": "new Dictionary<string, Op>(StringComparer.OrdinalIgnoreCase);",
+      "within": "IndexOps"
+    },
+    {
+      "name": "an unknown op is answered as not_found",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "return Err(\"indeterminate\", \"unknown tool '\" + tool + \"'\");",
+      "replace": "return Err(\"not_found\", \"unknown tool '\" + tool + \"'\");",
+      "within": "Dispatch"
+    },
+    {
+      "name": "a duplicate op is not named",
+      "file": "bepinex/OpRegistry.cs",
+      "find": "\"vam-mcp op registry: '\" + ops[i].Name + \"' is declared twice\");",
+      "replace": "\"vam-mcp op registry: an op is declared twice\");",
+      "within": "IndexOps"
+    }
+  ]
+}

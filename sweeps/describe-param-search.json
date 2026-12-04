@@ -1,0 +1,89 @@
+{
+  "why": "P7-10 + its code review: describe_atom with a keyword OR a category and no storable also searches every storable's PARAM names (incl. url/colour/chooser, which VaM's all-names list omits) and returns {storable, param} pairs; matching ignores case; geometry makes only a float-capable search partial; a search touching plugin storables says it is not exhaustive.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~DescribeParamSearch"
+  ],
+  "mutations": [
+    {
+      "name": "params are not searched at the atom level",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            bool paramSearch = atomLevel && (keyword.Length > 0 || category.Length > 0);",
+      "replace": "            bool paramSearch = false;",
+      "within": "DescribeAtom"
+    },
+    {
+      "name": "url/colour/chooser params are left out of the search",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            foreach (var list in new[] { st.GetAllParamAndActionNames(), st.GetUrlParamNames(),\n                                         st.GetColorParamNames(), st.GetStringChooserParamNames(),\n                                         st.GetVector3ParamNames() })",
+      "replace": "            foreach (var list in new[] { st.GetAllParamAndActionNames(),\n                                         st.GetVector3ParamNames() })",
+      "within": "SearchableParamNames"
+    },
+    {
+      "name": "the keyword does not filter params",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                        if (pn != null && (keyword.Length == 0\n                            || pn.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0))",
+      "replace": "                        if (pn != null)",
+      "within": "DescribeAtom"
+    },
+    {
+      "name": "a category does not narrow the param search",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            if (category.Length > 0)\n            {\n                var only = ParamNamesForCategory(st, category);",
+      "replace": "            if (false)\n            {\n                var only = ParamNamesForCategory(st, category);",
+      "within": "SearchableParamNames"
+    },
+    {
+      "name": "a search over geometry claims to be complete",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                    if (sid == \"geometry\" && floatsSearched) { partialSearch = true; morphsPartial = true; }",
+      "replace": "                    if (false) { partialSearch = true; morphsPartial = true; }",
+      "within": "DescribeAtom"
+    },
+    {
+      "name": "the match counts are not reported",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                content[\"paramMatches\"].AsInt = pairs.Count;",
+      "replace": "                content[\"paramMatches\"].AsInt = 0;",
+      "within": "DescribeAtom"
+    },
+    {
+      "name": "REVIEW a category alone searches nothing again",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            bool paramSearch = atomLevel && (keyword.Length > 0 || category.Length > 0);",
+      "replace": "            bool paramSearch = atomLevel && keyword.Length > 0;",
+      "within": "DescribeAtom"
+    },
+    {
+      "name": "REVIEW geometry makes EVERY search partial (url searches carry the morph caveat)",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            bool floatsSearched = category.Length == 0 || category == \"float\";",
+      "replace": "            bool floatsSearched = true;",
+      "within": "DescribeAtom"
+    },
+    {
+      "name": "REVIEW the keyword match is case-sensitive",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "pn.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0",
+      "replace": "pn.Contains(keyword)",
+      "within": "DescribeAtom"
+    },
+    {
+      "name": "REVIEW paging lists pairs before storable ids",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                if (i < filtered.Count) { page.Add(new JSONData(filtered[i])); continue; }",
+      "replace": "                if (i >= pairs.Count) { page.Add(new JSONData(filtered[i - pairs.Count])); continue; }",
+      "within": "DescribeAtom"
+    },
+    {
+      "name": "REVIEW the main-thread cost is not reported",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                content[\"searchMs\"] = FloatNode(",
+      "replace": "                content[\"searchMsX\"] = FloatNode(",
+      "within": "DescribeAtom"
+    }
+  ]
+}

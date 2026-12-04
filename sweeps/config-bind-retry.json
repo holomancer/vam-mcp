@@ -1,0 +1,47 @@
+{
+  "why": "Task 13b live batch: a transient lock on vam.mcp.bridge.cfg threw out of Awake and killed the bridge for the session. BindRetrying retries ONLY an IOException, a bounded number of times, then still fails loudly. (The Awake call sites are not unit-reachable: Config is null in the unit tier.)",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~ConfigBindRetryTests"
+  ],
+  "mutations": [
+    {
+      "name": "an IOException is not retried",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                    if (attempt >= ConfigBindAttempts) throw;\n",
+      "replace": "                    throw;\n",
+      "within": "BindRetrying"
+    },
+    {
+      "name": "every error is retried",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                catch (IOException)\n                {\n                    if (attempt >= ConfigBindAttempts) throw;\n",
+      "replace": "                catch (Exception)\n                {\n                    if (attempt >= ConfigBindAttempts) throw;\n",
+      "within": "BindRetrying"
+    },
+    {
+      "name": "a lock that never clears is retried forever",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                    if (attempt >= ConfigBindAttempts) throw;\n",
+      "replace": "                    if (attempt >= 1000) throw;\n",
+      "within": "BindRetrying"
+    },
+    {
+      "name": "no pause between tries",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                    pause(ConfigBindPauseMs);\n",
+      "replace": "",
+      "within": "BindRetrying"
+    },
+    {
+      "name": "a zero pause",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "        internal const int ConfigBindPauseMs = 100;\n",
+      "replace": "        internal const int ConfigBindPauseMs = 0;\n",
+      "within": "Awake"
+    }
+  ]
+}

@@ -1,0 +1,215 @@
+{
+  "why": "Refusal audit phase 2b (#14), bridge side: the browser op opens only an http(s) page (printable ASCII, no credentials, a real site name, port 1-65535, scheme lowercased) or a local file:///<drive>:/ page (no share, no device) in a VRWebBrowser, after VaM's web browser setting and its site list checked on BOTH the address and the parsed site (VaM's own matcher is spoofable), reads it back, and the url refusals on a browser's address (set_param, ui set, storable_json) name vam_core_browser.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~BrowserOps|FullyQualifiedName~OpRegistry|FullyQualifiedName~UiPlainControl"
+  ],
+  "mutations": [
+    {
+      "name": "any atom counts as a browser",
+      "file": "bepinex/BrowserOps.cs",
+      "find": "            if (!(st is VRWebBrowser) || st.GetUrlJSONParam(BrowserUrlParam) == null)",
+      "replace": "            if (st == null || st.GetUrlJSONParam(BrowserUrlParam) == null)",
+      "within": "BrowserNavigateOp"
+    },
+    {
+      "name": "a missing atom falls to an exception",
+      "file": "bepinex/BrowserOps.cs",
+      "find": "            if (atom == null)\n                return Err(\"item_missing\"",
+      "replace": "            if (false)\n                return Err(\"item_missing\"",
+      "within": "BrowserNavigateOp"
+    },
+    {
+      "name": "any scheme is opened",
+      "file": "bepinex/BrowserOps.cs",
+      "find": "            else return \"'\" + url + \"' is not a web page address: \" + Shape;",
+      "replace": "            else scheme = \"https\";",
+      "within": "BrowserUrlError"
+    },
+    {
+      "name": "credentials in an address are accepted",
+      "file": "bepinex/BrowserOps.cs",
+      "find": "            if (authority.IndexOf('@') >= 0)",
+      "replace": "            if (false)",
+      "within": "BrowserUrlError"
+    },
+    {
+      "name": "an IPv6 address gets no route",
+      "file": "bepinex/BrowserOps.cs",
+      "find": "            if (authority.StartsWith(\"[\", StringComparison.Ordinal))",
+      "replace": "            if (false)",
+      "within": "BrowserUrlError"
+    },
+    {
+      "name": "a control character is accepted",
+      "file": "bepinex/BrowserOps.cs",
+      "find": "                if (c < ' ' || c == '\\u007F')",
+      "replace": "                if (false)",
+      "within": "BrowserUrlError"
+    },
+    {
+      "name": "a space is accepted",
+      "file": "bepinex/BrowserOps.cs",
+      "find": "                if (c == ' ') return",
+      "replace": "                if (false) return",
+      "within": "BrowserUrlError"
+    },
+    {
+      "name": "non-ASCII is accepted",
+      "file": "bepinex/BrowserOps.cs",
+      "find": "                if (c > '\\u007E')",
+      "replace": "                if (false)",
+      "within": "BrowserUrlError"
+    },
+    {
+      "name": "a port of 0 is accepted",
+      "file": "bepinex/BrowserOps.cs",
+      "find": "!int.TryParse(port, out n) || n < 1",
+      "replace": "!int.TryParse(port, out n) || n < 0",
+      "within": "BrowserUrlError"
+    },
+    {
+      "name": "a port above 65535 is accepted",
+      "file": "bepinex/BrowserOps.cs",
+      "find": "                    || n > 65535 ||",
+      "replace": "                    || n > 99999 ||",
+      "within": "BrowserUrlError"
+    },
+    {
+      "name": "any site name is accepted",
+      "file": "bepinex/BrowserOps.cs",
+      "find": "                        && c != '-' && c != '_')",
+      "replace": "                        && false)",
+      "within": "BrowserUrlError"
+    },
+    {
+      "name": "an empty site name is accepted",
+      "file": "bepinex/BrowserOps.cs",
+      "find": "            if (host.Length == 0) return \"'\" + url + \"' names no site: \" + Shape;",
+      "replace": "",
+      "within": "BrowserUrlError"
+    },
+    {
+      "name": "the scheme keeps its case",
+      "file": "bepinex/BrowserOps.cs",
+      "find": "                Url = scheme + url.Substring(scheme.Length),",
+      "replace": "                Url = url,",
+      "within": "BrowserUrlError"
+    },
+    {
+      "name": "VaM's site check alone decides (spoofable)",
+      "file": "bepinex/BrowserOps.cs",
+      "find": "                if (!vamSays || !siteSays)",
+      "replace": "                if (!vamSays)",
+      "within": "BrowserNavigateOp"
+    },
+    {
+      "name": "only the parsed site decides",
+      "file": "bepinex/BrowserOps.cs",
+      "find": "                if (!vamSays || !siteSays)",
+      "replace": "                if (!siteSays)",
+      "within": "BrowserNavigateOp"
+    },
+    {
+      "name": "the site key drops the port",
+      "file": "bepinex/BrowserOps.cs",
+      "find": "                    return Port.Length > 0 ? site + \":\" + Port : site;",
+      "replace": "                    return site;",
+      "within": "BrowserAddress"
+    },
+    {
+      "name": "a local page must be on VaM's site list",
+      "file": "bepinex/BrowserOps.cs",
+      "find": "            if (!addr.IsFile)",
+      "replace": "            if (true)",
+      "within": "BrowserNavigateOp"
+    },
+    {
+      "name": "a network share reads as a missing drive",
+      "file": "bepinex/BrowserOps.cs",
+      "find": "            if (lower.StartsWith(\"file://\", StringComparison.Ordinal)\n                && !lower.StartsWith(\"file:///\", StringComparison.Ordinal))",
+      "replace": "            if (false)",
+      "within": "FileAddressError"
+    },
+    {
+      "name": "a device name is a local page",
+      "file": "bepinex/BrowserOps.cs",
+      "find": "                    if (stem == dev)\n                        return \"'\" + url + \"' names a Windows device",
+      "replace": "                    if (false)\n                        return \"'\" + url + \"' names a Windows device",
+      "within": "FileAddressError"
+    },
+    {
+      "name": "VaM's web browser setting is not checked",
+      "file": "bepinex/BrowserOps.cs",
+      "find": "            if (!prefs.enableWebBrowser)",
+      "replace": "            if (false)",
+      "within": "BrowserNavigateOp"
+    },
+    {
+      "name": "the narrower route is not named",
+      "file": "bepinex/BrowserOps.cs",
+      "find": "to whitelist_domains.json in the VaM folder",
+      "replace": "to VaM's site list",
+      "within": "BrowserNavigateOp"
+    },
+    {
+      "name": "an address VaM did not take is reported as opened",
+      "file": "bepinex/BrowserOps.cs",
+      "find": "            if (after != addr.Url) return NoEffectErr(BrowserUrlParam, addr.Url, after);",
+      "replace": "",
+      "within": "BrowserNavigateOp"
+    },
+    {
+      "name": "the same address again claims a change",
+      "file": "bepinex/BrowserOps.cs",
+      "find": "            content[\"changed\"].AsBool = before != after;",
+      "replace": "            content[\"changed\"].AsBool = true;",
+      "within": "BrowserNavigateOp"
+    },
+    {
+      "name": "the route hint never names the browser tool",
+      "file": "bepinex/BrowserOps.cs",
+      "find": "            if (owner is VRWebBrowser && paramName == BrowserUrlParam)",
+      "replace": "            if (false)",
+      "within": "BrowserRouteHint"
+    },
+    {
+      "name": "the route hint names the browser tool everywhere",
+      "file": "bepinex/BrowserOps.cs",
+      "find": "            if (owner is VRWebBrowser && paramName == BrowserUrlParam)",
+      "replace": "            if (true)",
+      "within": "BrowserRouteHint"
+    },
+    {
+      "name": "set_param's url refusal names no route",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                    return Err(\"permission_denied\", scopeErr + BrowserRouteHint(st, param));",
+      "replace": "                    return Err(\"permission_denied\", scopeErr);",
+      "within": "SetParamCore"
+    },
+    {
+      "name": "ui set's address-bar refusal names no route",
+      "file": "bepinex/UiOps.cs",
+      "find": "                        + BrowserRouteHint(urlOwner, urlName) + \". Nothing was written.\");",
+      "replace": "                        + \". Nothing was written.\");",
+      "within": "UiSetInputField"
+    },
+    {
+      "name": "storable_json's url refusal names no route",
+      "file": "bepinex/StorableJsonOps.cs",
+      "find": "                        return Err(\"permission_denied\", urlErr + BrowserRouteHint(st, key));",
+      "replace": "                        return Err(\"permission_denied\", urlErr);",
+      "within": "StorableJsonOp"
+    },
+    {
+      "name": "the op is not dispatched",
+      "file": "bepinex/OpRegistry.cs",
+      "find": "            new Op(\"browser\", false, (b, a, id) => b.BrowserNavigateOp(a)),\n",
+      "replace": "",
+      "within": "Op"
+    }
+  ]
+}

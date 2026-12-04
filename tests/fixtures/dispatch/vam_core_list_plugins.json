@@ -1,0 +1,395 @@
+{
+ "cases": {
+  "bad:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_list_plugins",
+      {
+       "atom": 12345,
+       "scope": "atom"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_list_plugins",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_list_plugins: atom: 12345 is not of type 'string'",
+     "tool": "vam_core_list_plugins",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_list_plugins: atom: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:scope=scene": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_list_plugins",
+      {
+       "scope": "scene"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_list_plugins",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "scope": "scene"
+     },
+     "op": "list_plugins"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_list_plugins"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "enum:scope=session": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_list_plugins",
+      {
+       "scope": "session"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_list_plugins",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "scope": "session"
+     },
+     "op": "list_plugins"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_list_plugins"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "invalid:atom-and-scope": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_list_plugins",
+      {
+       "atom": "Person",
+       "scope": "session"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": null,
+     "details": null,
+     "message": "vam_core_list_plugins: 'atom' ('Person') and scope='session' were both given. scope='session' selects the host atom itself, so naming an atom uid at the same time is ambiguous -- omit 'atom' when using scope='session'.",
+     "tool": "vam_core_list_plugins",
+     "type": "CoreToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "CoreToolError: vam_core_list_plugins: 'atom' ('Person') and scope='session' were both given. scope='session' selects the host atom itself, so naming an atom uid",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_list_plugins",
+      {
+       "atom": "Person",
+       "scope": "atom"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_list_plugins",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "scope": "atom"
+     },
+     "op": "list_plugins"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "atom": "Person",
+      "plugins": [
+       {
+        "scriptControllers": "1",
+        "storables": [
+         "plugin#0_Probe"
+        ],
+        "uid": "plugin#0",
+        "url": "Probe.Pack.1:/Custom/Scripts/Probe/Probe.cslist"
+       },
+       {
+        "scriptControllers": "2",
+        "storables": [
+         "plugin#1_Echo"
+        ],
+        "uid": "plugin#1",
+        "url": "Probe.Pack.1:/Custom/Scripts/Probe/Echo.cslist"
+       }
+      ]
+     },
+     "tool": "vam_core_list_plugins"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "missing:scope": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_list_plugins",
+      {
+       "atom": "Person"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_list_plugins",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_list_plugins: (arguments): 'scope' is a required property",
+     "tool": "vam_core_list_plugins",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_list_plugins: (arguments): 'scope' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_list_plugins",
+      {
+       "atom": "Person",
+       "scope": "atom"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_list_plugins",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "scope": "atom"
+     },
+     "op": "list_plugins"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "atom": "Person",
+      "plugins": [
+       {
+        "scriptControllers": "1",
+        "storables": [
+         "plugin#0_Probe"
+        ],
+        "uid": "plugin#0",
+        "url": "Probe.Pack.1:/Custom/Scripts/Probe/Probe.cslist"
+       },
+       {
+        "scriptControllers": "2",
+        "storables": [
+         "plugin#1_Echo"
+        ],
+        "uid": "plugin#1",
+        "url": "Probe.Pack.1:/Custom/Scripts/Probe/Echo.cslist"
+       }
+      ]
+     },
+     "tool": "vam_core_list_plugins"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_list_plugins",
+      {
+       "atom": "Person",
+       "scope": "atom"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_list_plugins",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_list_plugins: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_list_plugins",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "scope": "atom"
+     },
+     "op": "list_plugins"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_list_plugins: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    5.0
+   ]
+  }
+ },
+ "tool": "vam_core_list_plugins"
+}

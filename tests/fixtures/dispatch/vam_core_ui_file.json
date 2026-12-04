@@ -1,0 +1,678 @@
+{
+ "cases": {
+  "bad:confirm": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_file",
+      {
+       "confirm": "not-a-boolean",
+       "mode": "goto",
+       "path": "Saves/scene"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_file",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_ui_file: confirm: 'not-a-boolean' is not of type 'boolean'",
+     "tool": "vam_core_ui_file",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_ui_file: confirm: 'not-a-boolean' is not of type 'boolean'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_file",
+      {
+       "mode": 12345,
+       "path": "Saves/scene"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_file",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_ui_file: mode: 12345 is not of type 'string'",
+     "tool": "vam_core_ui_file",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_ui_file: mode: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:name": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_file",
+      {
+       "mode": "goto",
+       "name": 12345,
+       "path": "Saves/scene"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_file",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_ui_file: name: 12345 is not of type 'string'",
+     "tool": "vam_core_ui_file",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_ui_file: name: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:mode=cancel": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "ui_file",
+      "file"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_file",
+      {
+       "mode": "cancel",
+       "path": "Saves/scene"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_file",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "mode": "cancel",
+      "path": "Saves/scene"
+     },
+     "op": "ui_file"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_ui_file"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "enum:mode=name": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "ui_file",
+      "file"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_file",
+      {
+       "mode": "name",
+       "path": "Saves/scene"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_file",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "mode": "name",
+      "path": "Saves/scene"
+     },
+     "op": "ui_file"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_ui_file"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "enum:mode=pick": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "ui_file",
+      "file"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_file",
+      {
+       "mode": "pick",
+       "path": "Saves/scene"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_file",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "mode": "pick",
+      "path": "Saves/scene"
+     },
+     "op": "ui_file"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_ui_file"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "enum:mode=select": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "ui_file",
+      "file"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_file",
+      {
+       "mode": "select",
+       "path": "Saves/scene"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_file",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "mode": "select",
+      "path": "Saves/scene"
+     },
+     "op": "ui_file"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_ui_file"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "enum:mode=shortcut": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "ui_file",
+      "file"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_file",
+      {
+       "mode": "shortcut",
+       "path": "Saves/scene"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_file",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "mode": "shortcut",
+      "path": "Saves/scene"
+     },
+     "op": "ui_file"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_ui_file"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "enum:mode=state": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "ui_file",
+      "file"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_file",
+      {
+       "mode": "state",
+       "path": "Saves/scene"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_file",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "mode": "state",
+      "path": "Saves/scene"
+     },
+     "op": "ui_file"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_ui_file"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_file",
+      {
+       "mode": "goto",
+       "path": "Saves/scene"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_file",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_ui_file: VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_ui_file: VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_ui_file",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_ui_file: VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_file",
+      {
+       "path": "Saves/scene"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_file",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_ui_file: (arguments): 'mode' is a required property",
+     "tool": "vam_core_ui_file",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_ui_file: (arguments): 'mode' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "path:outside-saves": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_file",
+      {
+       "mode": "goto",
+       "path": "../outside.png"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "permission_denied",
+     "details": null,
+     "message": "vam_core_ui_file: parent traversal not allowed: '../outside.png'",
+     "tool": "vam_core_ui_file",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_ui_file: parent traversal not allowed: '../outside.png'",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "ui_file",
+      "file"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_file",
+      {
+       "mode": "goto",
+       "path": "Saves/scene"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_ui_file",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "precondition_failed",
+     "details": {
+      "browsers": {
+       "directoryBrowserUI": "null",
+       "fileBrowserUI": "closed",
+       "fileBrowserWorldUI": "null",
+       "mediaFileBrowserUI": "null",
+       "templatesFileBrowserWorldUI": "null"
+      },
+      "componentObjectActive": "true",
+      "currentPath": "",
+      "fileBrowserUIPresent": "true",
+      "means": "the window is inactive -- Show() either never ran or was undone",
+      "modal": {
+       "activeUI": "None",
+       "fileBrowserOpen": "false",
+       "gameMode": "edit"
+      },
+      "overlayActiveInHierarchy": "false",
+      "overlayPresent": "true",
+      "superControllerPresent": "true",
+      "windowActiveInHierarchy": "false",
+      "windowActiveSelf": "false",
+      "windowPresent": "true"
+     },
+     "message": "vam_core_ui_file: no file browser is open -- vam_core_ui_file drives VaM's own file dialog and there is nothing open to drive right now. Call it with mode 'state' for a link-by-link report of why nothing was detected.",
+     "tool": "vam_core_ui_file",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "mode": "goto",
+      "path": "Saves/scene"
+     },
+     "op": "ui_file"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_ui_file: no file browser is open -- vam_core_ui_file drives VaM's own file dialog and there is nothing open to drive right now. Call it w",
+   "results": [],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "ui_file",
+      "file"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_ui_file",
+      {
+       "mode": "goto",
+       "path": "Saves/scene"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_ui_file",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_ui_file: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_ui_file",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "mode": "goto",
+      "path": "Saves/scene"
+     },
+     "op": "ui_file"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_ui_file: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    10.0
+   ]
+  }
+ },
+ "tool": "vam_core_ui_file"
+}

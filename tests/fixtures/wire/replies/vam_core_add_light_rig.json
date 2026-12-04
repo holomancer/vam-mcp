@@ -1,0 +1,738 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "id": "McpLightKey",
+            "position": {
+              "x": 1.2,
+              "y": 1.35,
+              "z": 1.6
+            },
+            "type": "InvisibleLight"
+          },
+          "op": "add_atom",
+          "reply": {
+            "content": {
+              "created": "McpLightKey",
+              "hidden": "false",
+              "idWasAdjusted": "false",
+              "on": "true",
+              "position": {
+                "x": "1.2",
+                "y": "1.35",
+                "z": "1.6"
+              },
+              "positioned": "true",
+              "requestedId": "McpLightKey",
+              "settleSec": "0.08333334",
+              "settled": "true",
+              "type": "InvisibleLight"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.created",
+            "content.hidden",
+            "content.idWasAdjusted",
+            "content.on",
+            "content.position",
+            "content.position.x",
+            "content.position.y",
+            "content.position.z",
+            "content.positioned",
+            "content.requestedId",
+            "content.settleSec",
+            "content.settled",
+            "content.type",
+            "ok=true"
+          ]
+        },
+        {
+          "arguments": {
+            "ops": [
+              {
+                "arguments": {
+                  "atom": "McpLightKey",
+                  "param": "type",
+                  "storable": "Light",
+                  "value": "Spot"
+                },
+                "tool": "set_param"
+              },
+              {
+                "arguments": {
+                  "atom": "McpLightKey",
+                  "param": "intensity",
+                  "storable": "Light",
+                  "value": 1.3
+                },
+                "tool": "set_param"
+              },
+              {
+                "arguments": {
+                  "atom": "McpLightKey",
+                  "param": "range",
+                  "storable": "Light",
+                  "value": 8.0
+                },
+                "tool": "set_param"
+              },
+              {
+                "arguments": {
+                  "atom": "McpLightKey",
+                  "param": "shadowStrength",
+                  "storable": "Light",
+                  "value": 0.5
+                },
+                "tool": "set_param"
+              },
+              {
+                "arguments": {
+                  "atom": "McpLightKey",
+                  "param": "shadowResolution",
+                  "storable": "Light",
+                  "value": "High"
+                },
+                "tool": "set_param"
+              },
+              {
+                "arguments": {
+                  "atom": "McpLightKey",
+                  "param": "renderType",
+                  "storable": "Light",
+                  "value": "ForcePixel"
+                },
+                "tool": "set_param"
+              },
+              {
+                "arguments": {
+                  "atom": "McpLightKey",
+                  "param": "spotAngle",
+                  "storable": "Light",
+                  "value": 60.0
+                },
+                "tool": "set_param"
+              },
+              {
+                "arguments": {
+                  "atom": "McpLightKey",
+                  "param": "color",
+                  "storable": "Light",
+                  "value": "#FFEFE0"
+                },
+                "tool": "set_param"
+              }
+            ]
+          },
+          "op": "batch",
+          "reply": {
+            "content": {
+              "count": "8",
+              "okCount": "0",
+              "ops": [
+                {
+                  "index": "0",
+                  "result": {
+                    "category": "item_missing",
+                    "error": "no storable 'Light' on atom 'McpLightKey'",
+                    "ok": "false"
+                  },
+                  "tool": "set_param"
+                },
+                {
+                  "index": "1",
+                  "result": {
+                    "category": "item_missing",
+                    "error": "no storable 'Light' on atom 'McpLightKey'",
+                    "ok": "false"
+                  },
+                  "tool": "set_param"
+                },
+                {
+                  "index": "2",
+                  "result": {
+                    "category": "item_missing",
+                    "error": "no storable 'Light' on atom 'McpLightKey'",
+                    "ok": "false"
+                  },
+                  "tool": "set_param"
+                },
+                {
+                  "index": "3",
+                  "result": {
+                    "category": "item_missing",
+                    "error": "no storable 'Light' on atom 'McpLightKey'",
+                    "ok": "false"
+                  },
+                  "tool": "set_param"
+                },
+                {
+                  "index": "4",
+                  "result": {
+                    "category": "item_missing",
+                    "error": "no storable 'Light' on atom 'McpLightKey'",
+                    "ok": "false"
+                  },
+                  "tool": "set_param"
+                },
+                {
+                  "index": "5",
+                  "result": {
+                    "category": "item_missing",
+                    "error": "no storable 'Light' on atom 'McpLightKey'",
+                    "ok": "false"
+                  },
+                  "tool": "set_param"
+                },
+                {
+                  "index": "6",
+                  "result": {
+                    "category": "item_missing",
+                    "error": "no storable 'Light' on atom 'McpLightKey'",
+                    "ok": "false"
+                  },
+                  "tool": "set_param"
+                },
+                {
+                  "index": "7",
+                  "result": {
+                    "category": "item_missing",
+                    "error": "no storable 'Light' on atom 'McpLightKey'",
+                    "ok": "false"
+                  },
+                  "tool": "set_param"
+                }
+              ]
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.count",
+            "content.okCount",
+            "content.ops",
+            "content.ops[].index",
+            "content.ops[].result",
+            "content.ops[].result.category",
+            "content.ops[].result.error",
+            "content.ops[].result.ok",
+            "content.ops[].tool",
+            "ok=true"
+          ]
+        },
+        {
+          "arguments": {
+            "atom": "McpLightKey",
+            "controller": "control",
+            "rotation": {
+              "x": 9.926245506651709,
+              "y": -143.13010235415598,
+              "z": 0.0
+            }
+          },
+          "op": "transform",
+          "reply": {
+            "available": [],
+            "category": "item_missing",
+            "error": "no controller 'control' on atom 'McpLightKey'",
+            "ok": "false"
+          },
+          "shape": [
+            "category=item_missing",
+            "ok=false"
+          ]
+        },
+        {
+          "arguments": {
+            "id": "McpLightFill",
+            "position": {
+              "x": -1.4,
+              "y": 1.15,
+              "z": 1.3
+            },
+            "type": "InvisibleLight"
+          },
+          "op": "add_atom",
+          "reply": {
+            "content": {
+              "created": "McpLightFill",
+              "hidden": "false",
+              "idWasAdjusted": "false",
+              "on": "true",
+              "position": {
+                "x": "-1.4",
+                "y": "1.15",
+                "z": "1.3"
+              },
+              "positioned": "true",
+              "requestedId": "McpLightFill",
+              "settleSec": "0.08333334",
+              "settled": "true",
+              "type": "InvisibleLight"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.created",
+            "content.hidden",
+            "content.idWasAdjusted",
+            "content.on",
+            "content.position",
+            "content.position.x",
+            "content.position.y",
+            "content.position.z",
+            "content.positioned",
+            "content.requestedId",
+            "content.settleSec",
+            "content.settled",
+            "content.type",
+            "ok=true"
+          ]
+        },
+        {
+          "arguments": {
+            "ops": [
+              {
+                "arguments": {
+                  "atom": "McpLightFill",
+                  "param": "type",
+                  "storable": "Light",
+                  "value": "Spot"
+                },
+                "tool": "set_param"
+              },
+              {
+                "arguments": {
+                  "atom": "McpLightFill",
+                  "param": "intensity",
+                  "storable": "Light",
+                  "value": 0.55
+                },
+                "tool": "set_param"
+              },
+              {
+                "arguments": {
+                  "atom": "McpLightFill",
+                  "param": "range",
+                  "storable": "Light",
+                  "value": 8.0
+                },
+                "tool": "set_param"
+              },
+              {
+                "arguments": {
+                  "atom": "McpLightFill",
+                  "param": "shadowStrength",
+                  "storable": "Light",
+                  "value": 0.0
+                },
+                "tool": "set_param"
+              },
+              {
+                "arguments": {
+                  "atom": "McpLightFill",
+                  "param": "shadowResolution",
+                  "storable": "Light",
+                  "value": "High"
+                },
+                "tool": "set_param"
+              },
+              {
+                "arguments": {
+                  "atom": "McpLightFill",
+                  "param": "renderType",
+                  "storable": "Light",
+                  "value": "ForcePixel"
+                },
+                "tool": "set_param"
+              },
+              {
+                "arguments": {
+                  "atom": "McpLightFill",
+                  "param": "spotAngle",
+                  "storable": "Light",
+                  "value": 80.0
+                },
+                "tool": "set_param"
+              },
+              {
+                "arguments": {
+                  "atom": "McpLightFill",
+                  "param": "color",
+                  "storable": "Light",
+                  "value": "#F2F7FF"
+                },
+                "tool": "set_param"
+              }
+            ]
+          },
+          "op": "batch",
+          "reply": {
+            "content": {
+              "count": "8",
+              "okCount": "0",
+              "ops": [
+                {
+                  "index": "0",
+                  "result": {
+                    "category": "item_missing",
+                    "error": "no storable 'Light' on atom 'McpLightFill'",
+                    "ok": "false"
+                  },
+                  "tool": "set_param"
+                },
+                {
+                  "index": "1",
+                  "result": {
+                    "category": "item_missing",
+                    "error": "no storable 'Light' on atom 'McpLightFill'",
+                    "ok": "false"
+                  },
+                  "tool": "set_param"
+                },
+                {
+                  "index": "2",
+                  "result": {
+                    "category": "item_missing",
+                    "error": "no storable 'Light' on atom 'McpLightFill'",
+                    "ok": "false"
+                  },
+                  "tool": "set_param"
+                },
+                {
+                  "index": "3",
+                  "result": {
+                    "category": "item_missing",
+                    "error": "no storable 'Light' on atom 'McpLightFill'",
+                    "ok": "false"
+                  },
+                  "tool": "set_param"
+                },
+                {
+                  "index": "4",
+                  "result": {
+                    "category": "item_missing",
+                    "error": "no storable 'Light' on atom 'McpLightFill'",
+                    "ok": "false"
+                  },
+                  "tool": "set_param"
+                },
+                {
+                  "index": "5",
+                  "result": {
+                    "category": "item_missing",
+                    "error": "no storable 'Light' on atom 'McpLightFill'",
+                    "ok": "false"
+                  },
+                  "tool": "set_param"
+                },
+                {
+                  "index": "6",
+                  "result": {
+                    "category": "item_missing",
+                    "error": "no storable 'Light' on atom 'McpLightFill'",
+                    "ok": "false"
+                  },
+                  "tool": "set_param"
+                },
+                {
+                  "index": "7",
+                  "result": {
+                    "category": "item_missing",
+                    "error": "no storable 'Light' on atom 'McpLightFill'",
+                    "ok": "false"
+                  },
+                  "tool": "set_param"
+                }
+              ]
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.count",
+            "content.okCount",
+            "content.ops",
+            "content.ops[].index",
+            "content.ops[].result",
+            "content.ops[].result.category",
+            "content.ops[].result.error",
+            "content.ops[].result.ok",
+            "content.ops[].tool",
+            "ok=true"
+          ]
+        },
+        {
+          "arguments": {
+            "atom": "McpLightFill",
+            "controller": "control",
+            "rotation": {
+              "x": 4.489287800016345,
+              "y": 132.87890360333856,
+              "z": 0.0
+            }
+          },
+          "op": "transform",
+          "reply": {
+            "available": [],
+            "category": "item_missing",
+            "error": "no controller 'control' on atom 'McpLightFill'",
+            "ok": "false"
+          },
+          "shape": [
+            "category=item_missing",
+            "ok=false"
+          ]
+        },
+        {
+          "arguments": {
+            "id": "McpLightRim",
+            "position": {
+              "x": -0.4,
+              "y": 1.65,
+              "z": -1.5
+            },
+            "type": "InvisibleLight"
+          },
+          "op": "add_atom",
+          "reply": {
+            "content": {
+              "created": "McpLightRim",
+              "hidden": "false",
+              "idWasAdjusted": "false",
+              "on": "true",
+              "position": {
+                "x": "-0.4",
+                "y": "1.65",
+                "z": "-1.5"
+              },
+              "positioned": "true",
+              "requestedId": "McpLightRim",
+              "settleSec": "0.08333333",
+              "settled": "true",
+              "type": "InvisibleLight"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.created",
+            "content.hidden",
+            "content.idWasAdjusted",
+            "content.on",
+            "content.position",
+            "content.position.x",
+            "content.position.y",
+            "content.position.z",
+            "content.positioned",
+            "content.requestedId",
+            "content.settleSec",
+            "content.settled",
+            "content.type",
+            "ok=true"
+          ]
+        },
+        {
+          "arguments": {
+            "ops": [
+              {
+                "arguments": {
+                  "atom": "McpLightRim",
+                  "param": "type",
+                  "storable": "Light",
+                  "value": "Spot"
+                },
+                "tool": "set_param"
+              },
+              {
+                "arguments": {
+                  "atom": "McpLightRim",
+                  "param": "intensity",
+                  "storable": "Light",
+                  "value": 1.3
+                },
+                "tool": "set_param"
+              },
+              {
+                "arguments": {
+                  "atom": "McpLightRim",
+                  "param": "range",
+                  "storable": "Light",
+                  "value": 6.0
+                },
+                "tool": "set_param"
+              },
+              {
+                "arguments": {
+                  "atom": "McpLightRim",
+                  "param": "shadowStrength",
+                  "storable": "Light",
+                  "value": 0.0
+                },
+                "tool": "set_param"
+              },
+              {
+                "arguments": {
+                  "atom": "McpLightRim",
+                  "param": "shadowResolution",
+                  "storable": "Light",
+                  "value": "High"
+                },
+                "tool": "set_param"
+              },
+              {
+                "arguments": {
+                  "atom": "McpLightRim",
+                  "param": "renderType",
+                  "storable": "Light",
+                  "value": "ForcePixel"
+                },
+                "tool": "set_param"
+              },
+              {
+                "arguments": {
+                  "atom": "McpLightRim",
+                  "param": "spotAngle",
+                  "storable": "Light",
+                  "value": 55.0
+                },
+                "tool": "set_param"
+              },
+              {
+                "arguments": {
+                  "atom": "McpLightRim",
+                  "param": "color",
+                  "storable": "Light",
+                  "value": "#F0F8FF"
+                },
+                "tool": "set_param"
+              }
+            ]
+          },
+          "op": "batch",
+          "reply": {
+            "content": {
+              "count": "8",
+              "okCount": "0",
+              "ops": [
+                {
+                  "index": "0",
+                  "result": {
+                    "category": "item_missing",
+                    "error": "no storable 'Light' on atom 'McpLightRim'",
+                    "ok": "false"
+                  },
+                  "tool": "set_param"
+                },
+                {
+                  "index": "1",
+                  "result": {
+                    "category": "item_missing",
+                    "error": "no storable 'Light' on atom 'McpLightRim'",
+                    "ok": "false"
+                  },
+                  "tool": "set_param"
+                },
+                {
+                  "index": "2",
+                  "result": {
+                    "category": "item_missing",
+                    "error": "no storable 'Light' on atom 'McpLightRim'",
+                    "ok": "false"
+                  },
+                  "tool": "set_param"
+                },
+                {
+                  "index": "3",
+                  "result": {
+                    "category": "item_missing",
+                    "error": "no storable 'Light' on atom 'McpLightRim'",
+                    "ok": "false"
+                  },
+                  "tool": "set_param"
+                },
+                {
+                  "index": "4",
+                  "result": {
+                    "category": "item_missing",
+                    "error": "no storable 'Light' on atom 'McpLightRim'",
+                    "ok": "false"
+                  },
+                  "tool": "set_param"
+                },
+                {
+                  "index": "5",
+                  "result": {
+                    "category": "item_missing",
+                    "error": "no storable 'Light' on atom 'McpLightRim'",
+                    "ok": "false"
+                  },
+                  "tool": "set_param"
+                },
+                {
+                  "index": "6",
+                  "result": {
+                    "category": "item_missing",
+                    "error": "no storable 'Light' on atom 'McpLightRim'",
+                    "ok": "false"
+                  },
+                  "tool": "set_param"
+                },
+                {
+                  "index": "7",
+                  "result": {
+                    "category": "item_missing",
+                    "error": "no storable 'Light' on atom 'McpLightRim'",
+                    "ok": "false"
+                  },
+                  "tool": "set_param"
+                }
+              ]
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.count",
+            "content.okCount",
+            "content.ops",
+            "content.ops[].index",
+            "content.ops[].result",
+            "content.ops[].result.category",
+            "content.ops[].result.error",
+            "content.ops[].result.ok",
+            "content.ops[].tool",
+            "ok=true"
+          ]
+        },
+        {
+          "arguments": {
+            "atom": "McpLightRim",
+            "controller": "control",
+            "rotation": {
+              "x": 22.719148818942056,
+              "y": 14.931417178137554,
+              "z": 0.0
+            }
+          },
+          "op": "transform",
+          "reply": {
+            "available": [],
+            "category": "item_missing",
+            "error": "no controller 'control' on atom 'McpLightRim'",
+            "ok": "false"
+          },
+          "shape": [
+            "category=item_missing",
+            "ok=false"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

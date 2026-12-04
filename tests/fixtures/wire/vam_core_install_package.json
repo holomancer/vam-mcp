@@ -1,0 +1,19 @@
+{
+  "kind": "tool",
+  "name": "vam_core_install_package",
+  "probes": [
+    {
+      "arguments": {
+        "package": "Probe.Pack"
+      },
+      "frames": [
+        {
+          "arguments": {},
+          "op": "refresh_packages"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

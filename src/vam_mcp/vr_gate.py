@@ -1,0 +1,123 @@
+# SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
+"""VR safety gate (P1-22, Risk-10 / SPEC sec 6 / NFR-1c): never move a headset a human is wearing.
+
+Desktop and VR are NOT the same risk surface. In desktop mode the camera is a window; in VR the
+"camera" IS the user's head, so an agent moving the navigation rig yanks a person's viewpoint --
+motion sickness at best, a fall hazard at worst. Three rules, enforced here:
+
+1. **Nav-rig gating** -- while VR is active, any op that moves the navigation rig / player viewpoint
+   needs the user's consent, which is the client's prompt on the separate `vam_core_camera_vr` tool
+   (pre-launch spec section 3). Ops that only move the *scene* camera or read state are unaffected.
+2. **Auto-reset-view guarantee** -- every camera op records the pre-op view and restores it after,
+   so the agent never leaves the user's view moved. In VR only `vam_core_camera_vr` may opt out
+   (refusal audit phase 6a, #54: its client prompt, showing auto_reset:false, is the consent); on
+   desktop it is the default and MAY be opted out for a deliberate camera composition.
+3. **Frame-budget gate** -- a VR screenshot/eye-render that would blow the frame budget is refused:
+   dropping frames in a headset is itself a comfort hazard.
+
+Pure policy (no VaM, no Unity): the live layer supplies ``vr_active`` from the runtime and calls
+these before dispatching. Testable with zero VaM. ASCII-only.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import StrEnum
+
+from vam_mcp.errors import D011Category
+
+#: A VR frame must land inside the headset's cadence; a camera op estimated to exceed this budget is
+#: refused in VR (90 Hz = 11.1 ms; allow a small margin for the compositor).
+DEFAULT_VR_FRAME_BUDGET_MS = 11.0
+#: Desktop has no comfort hazard, so the budget only informs (never blocks) outside VR.
+
+
+class ViewOpKind(StrEnum):
+    """What a camera/view op actually moves -- the axis the VR gate cares about."""
+
+    READ = "read"  # query the view; moves nothing
+    SCENE_CAMERA = "scene_camera"  # moves a scene camera / render view, NOT the player
+    NAV_RIG = "nav_rig"  # moves the navigation rig = the USER's viewpoint (VR hazard)
+
+
+@dataclass(frozen=True)
+class VrDecision:
+    allowed: bool
+    category: D011Category | None = None
+    reason: str = ""
+    #: True when the caller MUST restore the pre-op view afterwards (in VR, unless the VR tool
+    #: was asked not to: refusal audit 6a, #54).
+    require_auto_reset: bool = False
+
+
+def gate_view_op(
+    kind: ViewOpKind,
+    *,
+    vr_active: bool,
+    vr_consent: bool = False,
+    auto_reset: bool = True,
+    estimated_frame_ms: float | None = None,
+    frame_budget_ms: float = DEFAULT_VR_FRAME_BUDGET_MS,
+) -> VrDecision:
+    """Gate a camera/view op for VR safety. Fail-closed on every VR hazard.
+
+    ``vr_consent`` is the user's consent to move their viewpoint in VR: true only for the
+    separate `vam_core_camera_vr` tool, which the user's client asks about by name.
+    ``auto_reset`` may be waived outside VR, and in VR only with ``vr_consent`` (the VR tool,
+    whose prompt shows it): any other caller asking to skip it in VR is refused, not overridden.
+    """
+    if not vr_active:
+        # Desktop: nothing to make a human sick. auto_reset stays the caller's choice.
+        return VrDecision(True, None, "desktop mode", require_auto_reset=auto_reset)
+
+    if not auto_reset and not vr_consent:
+        return VrDecision(
+            False,
+            D011Category.PERMISSION_DENIED,
+            "in VR the view is put back after every call; to leave the user's view moved, use "
+            "vam_core_camera_vr with auto_reset:false, which the user's client asks them about",
+        )
+
+    if kind is ViewOpKind.NAV_RIG and not vr_consent:
+        return VrDecision(
+            False,
+            D011Category.PERMISSION_DENIED,
+            "moving the view in VR moves the user's head; use vam_core_camera_vr, which the "
+            "user's client asks them about, and only when they asked for it",
+            require_auto_reset=True,
+        )
+
+    if estimated_frame_ms is not None and estimated_frame_ms > frame_budget_ms:
+        return VrDecision(
+            False,
+            D011Category.PERMISSION_DENIED,
+            f"estimated {estimated_frame_ms:.1f}ms exceeds the {frame_budget_ms:.1f}ms VR frame "
+            "budget; dropping headset frames is a comfort hazard",
+            require_auto_reset=auto_reset,
+        )
+
+    return VrDecision(True, None, f"{kind.value} allowed in VR", require_auto_reset=auto_reset)
+
+
+@dataclass
+class ViewRestore:
+    """Records a pre-op view so the agent never leaves the user's viewpoint moved (rule 2).
+
+    Usage: ``capture`` before the op, ``restore`` after -- ALWAYS, including on failure (the caller
+    puts it in a ``finally``). ``restored`` reports whether the guarantee was honoured, so a live
+    test can assert it rather than trusting the caller.
+    """
+
+    before: object | None = None
+    restored: bool = False
+
+    def capture(self, view: object) -> None:
+        self.before = view
+        self.restored = False
+
+    def restore(self) -> object | None:
+        """Return the view to hand back to VaM (``None`` when nothing was captured)."""
+        if self.before is None:
+            return None
+        self.restored = True
+        return self.before

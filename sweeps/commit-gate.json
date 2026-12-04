@@ -1,0 +1,89 @@
+{
+  "why": "Pre-launch Task 5: with the arm removed, the commit token is the only thing between a preview and an irreversible commit (load, overwrite or restore a scene, remove an atom). Its guards: single use, bound to the session that previewed, to the exact operation and arguments, and to the scene's atom list at preview time, with a short expiry; and the commit re-reads the scene hash at commit time. Each mutation breaks one the way a real bug would.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_commit_token.py",
+    "tests/test_core_tools.py",
+    "tests/test_irreversible_optional_args.py",
+    "tests/test_save_scene.py",
+    "tests/test_auto_checkpoint.py"
+  ],
+  "mutations": [
+    {
+      "name": "an expired token still commits",
+      "file": "src/vam_mcp/commit_token.py",
+      "find": "        if record is not None and now >= record.expires_at:\n            self._prune(now)",
+      "replace": "        if False:\n            self._prune(now)",
+      "within": "redeem"
+    },
+    {
+      "name": "a used token commits again",
+      "file": "src/vam_mcp/commit_token.py",
+      "find": "        if record.consumed:\n            raise CommitTokenError(CommitDenial.REPLAYED)\n        if record.principal != principal:\n            raise CommitTokenError(CommitDenial.WRONG_PRINCIPAL)\n        if record.op != op:\n            raise CommitTokenError(CommitDenial.WRONG_OP)\n        if record.scene_hash != scene_hash:",
+      "replace": "        if False:\n            raise CommitTokenError(CommitDenial.REPLAYED)\n        if record.principal != principal:\n            raise CommitTokenError(CommitDenial.WRONG_PRINCIPAL)\n        if record.op != op:\n            raise CommitTokenError(CommitDenial.WRONG_OP)\n        if record.scene_hash != scene_hash:",
+      "within": "redeem"
+    },
+    {
+      "name": "another session's token commits",
+      "file": "src/vam_mcp/commit_token.py",
+      "find": "        if record.consumed:\n            raise CommitTokenError(CommitDenial.REPLAYED)\n        if record.principal != principal:\n            raise CommitTokenError(CommitDenial.WRONG_PRINCIPAL)\n        if record.op != op:\n            raise CommitTokenError(CommitDenial.WRONG_OP)\n        if record.scene_hash != scene_hash:",
+      "replace": "        if record.consumed:\n            raise CommitTokenError(CommitDenial.REPLAYED)\n        if False:\n            raise CommitTokenError(CommitDenial.WRONG_PRINCIPAL)\n        if record.op != op:\n            raise CommitTokenError(CommitDenial.WRONG_OP)\n        if record.scene_hash != scene_hash:",
+      "within": "redeem"
+    },
+    {
+      "name": "a token commits a different operation",
+      "file": "src/vam_mcp/commit_token.py",
+      "find": "        if record.consumed:\n            raise CommitTokenError(CommitDenial.REPLAYED)\n        if record.principal != principal:\n            raise CommitTokenError(CommitDenial.WRONG_PRINCIPAL)\n        if record.op != op:\n            raise CommitTokenError(CommitDenial.WRONG_OP)\n        if record.scene_hash != scene_hash:",
+      "replace": "        if record.consumed:\n            raise CommitTokenError(CommitDenial.REPLAYED)\n        if record.principal != principal:\n            raise CommitTokenError(CommitDenial.WRONG_PRINCIPAL)\n        if False:\n            raise CommitTokenError(CommitDenial.WRONG_OP)\n        if record.scene_hash != scene_hash:",
+      "within": "redeem"
+    },
+    {
+      "name": "a token commits after the scene changed",
+      "file": "src/vam_mcp/commit_token.py",
+      "find": "        if record.scene_hash != scene_hash:",
+      "replace": "        if False:",
+      "within": "redeem"
+    },
+    {
+      "name": "a token is never consumed",
+      "file": "src/vam_mcp/commit_token.py",
+      "find": "        record.consumed = True  # single-use",
+      "replace": "        record.consumed = False  # single-use",
+      "within": "redeem"
+    },
+    {
+      "name": "the commit reuses a stale scene hash instead of re-reading it",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        current_hash = await self.scene_hash()  # re-fetch NOW to catch a scene change since preview",
+      "replace": "        current_hash = self.commit_tokens._records[commit_token].scene_hash if commit_token in self.commit_tokens._records else ''",
+      "within": "_commit_irreversible"
+    },
+    {
+      "name": "a refused redeem still runs the operation",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "                _op_identity(spec.wire_tool, arguments),\n                self.now(),\n            )\n        except CommitTokenError as exc:\n            return _deny(D011Category.PERMISSION_DENIED, f\"{name}: {exc}\")",
+      "replace": "                _op_identity(spec.wire_tool, arguments),\n                self.now(),\n            )\n        except CommitTokenError:\n            pass",
+      "within": "_commit_irreversible"
+    },
+    {
+      "name": "a bad token still takes the automatic checkpoint",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            self.commit_tokens.check(\n                commit_token, principal, _op_identity(spec.wire_tool, arguments), self.now()\n            )",
+      "replace": "            pass",
+      "within": "_commit_irreversible"
+    },
+    {
+      "name": "the pre-check lets a used token through",
+      "file": "src/vam_mcp/commit_token.py",
+      "find": "        if record.consumed:\n            raise CommitTokenError(CommitDenial.REPLAYED)\n        if record.principal != principal:\n            raise CommitTokenError(CommitDenial.WRONG_PRINCIPAL)\n        if record.op != op:\n            raise CommitTokenError(CommitDenial.WRONG_OP)\n\n    def redeem(",
+      "replace": "\n    def redeem(",
+      "within": "check"
+    }
+  ]
+}

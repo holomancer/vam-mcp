@@ -1,0 +1,450 @@
+{
+ "cases": {
+  "bad:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_overwrite_look",
+      {
+       "atom": 12345,
+       "name": "probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_overwrite_look",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_overwrite_look: atom: 12345 is not of type 'string'",
+     "tool": "vam_core_overwrite_look",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_overwrite_look: atom: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:frame": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_overwrite_look",
+      {
+       "atom": "Person",
+       "frame": "not-a-boolean",
+       "name": "probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_overwrite_look",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_overwrite_look: frame: 'not-a-boolean' is not of type 'boolean'",
+     "tool": "vam_core_overwrite_look",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_overwrite_look: frame: 'not-a-boolean' is not of type 'boolean'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:ignore": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_overwrite_look",
+      {
+       "atom": "Person",
+       "ignore": "not-a-array",
+       "name": "probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_overwrite_look",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_overwrite_look: ignore: 'not-a-array' is not of type 'array'",
+     "tool": "vam_core_overwrite_look",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_overwrite_look: ignore: 'not-a-array' is not of type 'array'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:settle": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_overwrite_look",
+      {
+       "atom": "Person",
+       "name": "probe",
+       "settle": "not-a-number"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_overwrite_look",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_overwrite_look: settle: 'not-a-number' is not of type 'number'",
+     "tool": "vam_core_overwrite_look",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_overwrite_look: settle: 'not-a-number' is not of type 'number'",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:scope=session": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "destructive",
+     "denied": null,
+     "effective": "destructive",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_overwrite_look",
+      {
+       "name": "probe",
+       "scope": "session"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_overwrite_look",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {},
+     "op": "list_atoms"
+    },
+    {
+     "arguments": {},
+     "op": "list_atoms"
+    },
+    {
+     "arguments": {
+      "name": "probe",
+      "scope": "session"
+     },
+     "op": "overwrite_look"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "arguments": {
+       "name": "probe",
+       "scope": "session"
+      },
+      "commit_token": "<token>",
+      "note": "commit within the token TTL",
+      "op": "vam_core_overwrite_look",
+      "scene_hash": "be352ab244072bb5c622bfeff8281946333ef7ce83f18800146cd12e01923b91"
+     },
+     "tool": "vam_core_overwrite_look"
+    },
+    {
+     "result": {},
+     "tool": "vam_core_overwrite_look_commit"
+    }
+   ],
+   "timeouts": [
+    15.0,
+    15.0,
+    30.0
+   ]
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_overwrite_look",
+      {
+       "atom": "Person",
+       "name": "probe"
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_overwrite_look",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_overwrite_look: VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_overwrite_look: VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_overwrite_look",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_overwrite_look: VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:name": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_overwrite_look",
+      {
+       "atom": "Person"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_overwrite_look",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_overwrite_look: (arguments): 'name' is a required property",
+     "tool": "vam_core_overwrite_look",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_overwrite_look: (arguments): 'name' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "destructive",
+     "denied": null,
+     "effective": "destructive",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_overwrite_look",
+      {
+       "atom": "Person",
+       "name": "probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_overwrite_look",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {},
+     "op": "list_atoms"
+    },
+    {
+     "arguments": {},
+     "op": "list_atoms"
+    },
+    {
+     "arguments": {
+      "atom": "Person",
+      "name": "probe"
+     },
+     "op": "overwrite_look"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "arguments": {
+       "atom": "Person",
+       "name": "probe"
+      },
+      "commit_token": "<token>",
+      "note": "commit within the token TTL",
+      "op": "vam_core_overwrite_look",
+      "scene_hash": "be352ab244072bb5c622bfeff8281946333ef7ce83f18800146cd12e01923b91"
+     },
+     "tool": "vam_core_overwrite_look"
+    },
+    {
+     "result": {
+      "atom": "Person",
+      "blankFrame": "false",
+      "bytes": "256",
+      "format": "jpg",
+      "h": "512",
+      "monitorRigOffsetNormalized": "0",
+      "name": "probe",
+      "path": "Custom/Atom/Person/Appearance/Preset_probe.jpg",
+      "preset": "Custom/Atom/Person/Appearance/Preset_probe.vap",
+      "preview": "false",
+      "provenance": "written",
+      "provenanceResidual": "Provenance is a namespaced 'vam_mcp' key VaM ignores. RE-SAVING this preset from inside VaM DROPS it -- it survives only while this file is the one we wrote.",
+      "quality": "90",
+      "scale": "1",
+      "thumbnailPath": "Custom/Atom/Person/Appearance/Preset_probe.jpg",
+      "uiHidden": "true",
+      "w": "512"
+     },
+     "tool": "vam_core_overwrite_look_commit"
+    }
+   ],
+   "timeouts": [
+    15.0,
+    15.0,
+    30.0
+   ]
+  },
+  "refused": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_overwrite_look",
+      {
+       "atom": "Person",
+       "name": "probe"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_overwrite_look",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "permission_denied",
+     "details": null,
+     "message": "vam_core_overwrite_look_commit: commit token refused: stale_scene",
+     "tool": "vam_core_overwrite_look_commit",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {},
+     "op": "list_atoms"
+    },
+    {
+     "arguments": {},
+     "op": "list_atoms"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_overwrite_look_commit: commit token refused: stale_scene",
+   "results": [
+    {
+     "result": {
+      "arguments": {
+       "atom": "Person",
+       "name": "probe"
+      },
+      "commit_token": "<token>",
+      "note": "commit within the token TTL",
+      "op": "vam_core_overwrite_look",
+      "scene_hash": "unreadable-scene:00000000000000000000000000000001"
+     },
+     "tool": "vam_core_overwrite_look"
+    }
+   ],
+   "timeouts": [
+    15.0,
+    15.0
+   ]
+  }
+ },
+ "tool": "vam_core_overwrite_look"
+}

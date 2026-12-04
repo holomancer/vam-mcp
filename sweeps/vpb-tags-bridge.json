@@ -1,0 +1,152 @@
+{
+  "why": "G-012: the VPB tag adapter binds VPB's internal store by reflection, refuses categories VPB would store invisibly, and reports what changed from a read-back rather than from VPB's return value.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~VpbTag"
+  ],
+  "mutations": [
+    {
+      "name": "category check made case-insensitive",
+      "file": "bepinex/VpbTagOps.cs",
+      "find": "            if (!string.IsNullOrEmpty(raw) && cats.Contains(raw)) return true;",
+      "replace": "            if (!string.IsNullOrEmpty(raw) && cats.Exists(x => string.Equals(x, raw, StringComparison.OrdinalIgnoreCase))) return true;",
+      "within": "TryVpbCategory"
+    },
+    {
+      "name": "pseudo-category exclusion dropped",
+      "file": "bepinex/VpbTagOps.cs",
+      "find": "                if (IsTrue(Call(IsPseudo, new object[] { name }))) continue;\n",
+      "replace": "",
+      "within": "Categories"
+    },
+    {
+      "name": "category dedupe dropped",
+      "file": "bepinex/VpbTagOps.cs",
+      "find": "                if (string.IsNullOrEmpty(name) || !seen.Add(name)) continue;",
+      "replace": "                if (string.IsNullOrEmpty(name)) continue;",
+      "within": "Categories"
+    },
+    {
+      "name": "requested tags not de-duplicated",
+      "file": "bepinex/VpbTagOps.cs",
+      "find": "                    if (t.Length > 0 && seen.Add(t)) tags.Add(t);",
+      "replace": "                    if (t.Length > 0) tags.Add(t);",
+      "within": "TryReadVpbTags"
+    },
+    {
+      "name": "a tag already on the item is reported as added",
+      "file": "bepinex/VpbTagOps.cs",
+      "find": "                if (add ? !before.Contains(stored) : !after.Contains(stored)) changed.Add(stored);",
+      "replace": "                if (add ? true : !after.Contains(stored)) changed.Add(stored);",
+      "within": "VpbWriteTags"
+    },
+    {
+      "name": "VPB false treated as success",
+      "file": "bepinex/VpbTagOps.cs",
+      "find": "            if (!ok)\n                return Err(\"provider_error\",",
+      "replace": "            if (false)\n                return Err(\"provider_error\",",
+      "within": "VpbWriteTags"
+    },
+    {
+      "name": ".latest accepted",
+      "file": "bepinex/VpbTagOps.cs",
+      "find": "            if (pkg.EndsWith(\".latest\", StringComparison.OrdinalIgnoreCase))",
+      "replace": "            if (false)",
+      "within": "TryParseVpbItem"
+    },
+    {
+      "name": "key separator changed",
+      "file": "bepinex/VpbTagOps.cs",
+      "find": "        internal const char KeySeparator = (char)31;",
+      "replace": "        internal const char KeySeparator = '|';",
+      "within": "VpbTagBinding"
+    },
+    {
+      "name": "has_more always false",
+      "file": "bepinex/VpbTagOps.cs",
+      "find": "            c[\"has_more\"].AsBool = offset + limit < hits.Count;",
+      "replace": "            c[\"has_more\"].AsBool = false;",
+      "within": "VpbFindTagged"
+    },
+    {
+      "name": "limit clamp removed",
+      "file": "bepinex/VpbTagOps.cs",
+      "find": "            if (limit > VpbFindMaxLimit) limit = VpbFindMaxLimit;\n",
+      "replace": "",
+      "within": "VpbFindTagged"
+    },
+    {
+      "name": "a missing method is not reported",
+      "file": "bepinex/VpbTagOps.cs",
+      "find": "                if (b.Remove_ == null) b.Missing.Add(\"TryRemoveGalleryUserTagsFromRow\");\n",
+      "replace": "",
+      "within": "BindVpbTags"
+    },
+    {
+      "name": "row read binds by name only (could pick the Connection overload)",
+      "file": "bepinex/VpbTagOps.cs",
+      "find": "                    b.TagsForRow_ = db.GetMethod(\"TryGetGalleryUserTagsForRow\", VpbStatic, null,\n                        new[] { typeof(string), typeof(string), typeof(string), typeof(HashSet<string>) },\n                        null);",
+      "replace": "                    b.TagsForRow_ = null; foreach (var mm in db.GetMember(\"TryGetGalleryUserTagsForRow\", VpbStatic)) { b.TagsForRow_ = (MethodInfo)mm; break; }",
+      "within": "BindVpbTags"
+    },
+    {
+      "name": "too many tags accepted",
+      "file": "bepinex/VpbTagOps.cs",
+      "find": "            if (tags.Count < 1 || (arr != null && arr.Count > VpbMaxTagsPerCall))",
+      "replace": "            if (tags.Count < 1)",
+      "within": "TryReadVpbTags"
+    },
+    {
+      "name": "notApplied never filled",
+      "file": "bepinex/VpbTagOps.cs",
+      "find": "                notDone.Add(miss);\n",
+      "replace": "",
+      "within": "VpbWriteTags"
+    },
+    {
+      "name": "any package-ish prefix accepted (a Windows path splits into package 'C')",
+      "file": "bepinex/VpbTagOps.cs",
+      "find": "            if (!shaped)\n            {\n                why = \"'item' must start with a package uid",
+      "replace": "            if (false)\n            {\n                why = \"'item' must start with a package uid",
+      "within": "TryParseVpbItem"
+    },
+    {
+      "name": "the version part need not be numeric",
+      "file": "bepinex/VpbTagOps.cs",
+      "find": "                foreach (char ch in parts[2]) if (ch < '0' || ch > '9') shaped = false;",
+      "replace": "                foreach (char ch in parts[2]) { }",
+      "within": "TryParseVpbItem"
+    },
+    {
+      "name": "add_item_tags under the package-list 'All' tab accepted",
+      "file": "bepinex/VpbTagOps.cs",
+      "find": "            if (add && string.Equals(cat, VpbPackageListCategory, StringComparison.Ordinal))",
+      "replace": "            if (false)",
+      "within": "VpbWriteTags"
+    },
+    {
+      "name": "remove_item_tags under 'All' refused too (old rows could never be cleaned up)",
+      "file": "bepinex/VpbTagOps.cs",
+      "find": "            if (add && string.Equals(cat, VpbPackageListCategory, StringComparison.Ordinal))",
+      "replace": "            if (string.Equals(cat, VpbPackageListCategory, StringComparison.Ordinal))",
+      "within": "VpbWriteTags"
+    },
+    {
+      "name": "EVERYTHING refused alongside 'All'",
+      "file": "bepinex/VpbTagOps.cs",
+      "find": "            if (add && string.Equals(cat, VpbPackageListCategory, StringComparison.Ordinal))",
+      "replace": "            if (add && (string.Equals(cat, VpbPackageListCategory, StringComparison.Ordinal) || cat == \"EVERYTHING\"))",
+      "within": "VpbWriteTags"
+    },
+    {
+      "name": "changed tags reported in the caller's spelling",
+      "file": "bepinex/VpbTagOps.cs",
+      "find": "                if (add ? !before.Contains(stored) : !after.Contains(stored)) changed.Add(stored);",
+      "replace": "                if (add ? !before.Contains(stored) : !after.Contains(stored)) foreach (string t in tags) if (string.Equals(t, stored, StringComparison.OrdinalIgnoreCase)) changed.Add(t);",
+      "within": "VpbWriteTags"
+    }
+  ]
+}

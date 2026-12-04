@@ -1,0 +1,23 @@
+{
+  "kind": "tool",
+  "name": "vam_core_browser",
+  "probes": [
+    {
+      "arguments": {
+        "atom": "Person",
+        "url": "Person"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "url": "Person"
+          },
+          "op": "browser"
+        }
+      ],
+      "label": "default",
+      "outcome": "HubToolError: vam_core_browser: atom 'Person' has no web browser; a WebBrowser or WebPanel atom has one (vam_core_add_atom adds either)"
+    }
+  ]
+}

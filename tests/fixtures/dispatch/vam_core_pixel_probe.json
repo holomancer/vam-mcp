@@ -1,0 +1,288 @@
+{
+ "cases": {
+  "bad:points": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_pixel_probe",
+      {
+       "points": "not-a-array"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_pixel_probe",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_pixel_probe: points: 'not-a-array' is not of type 'array'",
+     "tool": "vam_core_pixel_probe",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_pixel_probe: points: 'not-a-array' is not of type 'array'",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_pixel_probe",
+      {
+       "points": [
+        {
+         "u": 0.5,
+         "v": 0.5
+        }
+       ]
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_pixel_probe",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "points": [
+       {
+        "u": 0.5,
+        "v": 0.5
+       }
+      ]
+     },
+     "op": "pixel_probe"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "frame": "0",
+      "points": [
+       {
+        "input": {
+         "u": "0.5",
+         "v": "0.5"
+        },
+        "luminance": "0.725902",
+        "onScreen": "true",
+        "px": [
+         "640",
+         "360"
+        ],
+        "rgb": [
+         "0.92156863",
+         "0.5882353",
+         "0.92156863"
+        ]
+       }
+      ]
+     },
+     "tool": "vam_core_pixel_probe"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "missing:points": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_pixel_probe",
+      {}
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_pixel_probe",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_pixel_probe: (arguments): 'points' is a required property",
+     "tool": "vam_core_pixel_probe",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_pixel_probe: (arguments): 'points' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_pixel_probe",
+      {
+       "points": [
+        {
+         "u": 0.5,
+         "v": 0.5
+        }
+       ]
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_pixel_probe",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "points": [
+       {
+        "u": 0.5,
+        "v": 0.5
+       }
+      ]
+     },
+     "op": "pixel_probe"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "frame": "0",
+      "points": [
+       {
+        "input": {
+         "u": "0.5",
+         "v": "0.5"
+        },
+        "luminance": "0.725902",
+        "onScreen": "true",
+        "px": [
+         "640",
+         "360"
+        ],
+        "rgb": [
+         "0.92156863",
+         "0.5882353",
+         "0.92156863"
+        ]
+       }
+      ]
+     },
+     "tool": "vam_core_pixel_probe"
+    }
+   ],
+   "timeouts": [
+    30.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "read",
+     "denied": null,
+     "effective": "read",
+     "target": null
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_pixel_probe",
+      {
+       "points": [
+        {
+         "u": 0.5,
+         "v": 0.5
+        }
+       ]
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_pixel_probe",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_pixel_probe: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_pixel_probe",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "points": [
+       {
+        "u": 0.5,
+        "v": 0.5
+       }
+      ]
+     },
+     "op": "pixel_probe"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_pixel_probe: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    30.0
+   ]
+  }
+ },
+ "tool": "vam_core_pixel_probe"
+}

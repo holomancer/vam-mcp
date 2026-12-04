@@ -1,0 +1,82 @@
+{
+  "why": "Spec 2026-11-20 scene-load-progress (G-029), bridge side: the scene-load ceiling, the caller's timeout, recoverySec, and the last-load record (loadId, op, state, result) behind last_load.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~LoadSceneTests|FullyQualifiedName~CheckpointTests|FullyQualifiedName~SceneRecoveryTests"
+  ],
+  "mutations": [
+    {
+      "name": "no timeout means the old 300s cap",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                return SceneLoadCeilingSec;\n",
+      "replace": "                return 300f;\n",
+      "within": "SceneLoadTimeout"
+    },
+    {
+      "name": "an explicit timeout is ignored",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            return Mathf.Max(0.1f, Mathf.Min(SceneLoadCeilingSec, args[\"timeout\"].AsFloat));\n",
+      "replace": "            return SceneLoadCeilingSec;\n",
+      "within": "SceneLoadTimeout"
+    },
+    {
+      "name": "recovery time is not reported",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                content[\"recoverySec\"].AsFloat = Time.realtimeSinceStartup - recT0;\n",
+      "replace": "                recT0 = 0f;\n",
+      "within": "LoadSceneCo"
+    },
+    {
+      "name": "the last load is never recorded",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            _lastLoad = rec;\n",
+      "replace": "            rec = rec;\n",
+      "within": "BeginLastLoad"
+    },
+    {
+      "name": "the hub's load id is not kept",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            rec[\"loadId\"] = string.IsNullOrEmpty(id) ? \"bridge-\" + Time.frameCount : id;\n",
+      "replace": "            rec[\"loadId\"] = \"bridge-\" + Time.frameCount;\n",
+      "within": "BeginLastLoad"
+    },
+    {
+      "name": "a failed load is recorded done",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                if (r != null && r[\"ok\"].AsBool)\n",
+      "replace": "                if (true)\n",
+      "within": "FinishLoad"
+    },
+    {
+      "name": "the result is not kept",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                    rec[\"result\"] = c;\n",
+      "replace": "                    c = c;\n",
+      "within": "FinishLoad"
+    },
+    {
+      "name": "restore is recorded as load_scene",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            JSONClass rec = BeginLastLoad(\"restore\", normalized, args);\n",
+      "replace": "            JSONClass rec = BeginLastLoad(\"load_scene\", normalized, args);\n",
+      "within": "RestoreOp"
+    },
+    {
+      "name": "I3: a coroutine exception is not answered",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                if (failure != null)\n                {\n                    Logger.LogError(\"[vam-mcp] the scene load coroutine failed: \" + failure);\n",
+      "replace": "                if (false)\n                {\n                    Logger.LogError(\"[vam-mcp] the scene load coroutine failed: \" + failure);\n",
+      "within": "GuardLoad"
+    },
+    {
+      "name": "M11: an unstarted load stays loading",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            rec[\"state\"] = \"failed\";\n            rec[\"finishedUtc\"] = UtcStamp();\n",
+      "replace": "            rec[\"state\"] = \"loading\";\n            rec[\"finishedUtc\"] = UtcStamp();\n",
+      "within": "FailUnstarted"
+    }
+  ]
+}

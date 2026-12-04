@@ -1,0 +1,244 @@
+{
+  "why": "Task 12: the helper library plugin authors copy (VamMcpTools.cs) and the MCP Tools Sample, run by the C# tests on the stubs.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp-plugin/McpToolsSample.Tests.csproj",
+    "-v",
+    "q",
+    "--nologo"
+  ],
+  "mutations": [
+    {
+      "name": "the call id is not echoed",
+      "file": "plugins/mcp-tools-sample/Custom/Scripts/Holomancer/MCPToolsSample/VamMcpTools.cs",
+      "find": "if (callId != null) sb.Append(\",\\\"callId\\\":\")",
+      "replace": "if (false) sb.Append(\",\\\"callId\\\":\")",
+      "within": "Write"
+    },
+    {
+      "name": "the manifest storable is saved into scenes",
+      "file": "plugins/mcp-tools-sample/Custom/Scripts/Holomancer/MCPToolsSample/VamMcpTools.cs",
+      "find": "_manifest.isStorable = _manifest.isRestorable = false;",
+      "replace": "_manifest.isRestorable = false;",
+      "within": "Register"
+    },
+    {
+      "name": "a required argument may be missing",
+      "file": "plugins/mcp-tools-sample/Custom/Scripts/Holomancer/MCPToolsSample/VamMcpTools.cs",
+      "find": "if (spec.Required) return \"the argument '\"",
+      "replace": "if (false) return \"the argument '\"",
+      "within": "CheckArgs"
+    },
+    {
+      "name": "an unknown argument is accepted",
+      "file": "plugins/mcp-tools-sample/Custom/Scripts/Holomancer/MCPToolsSample/VamMcpTools.cs",
+      "find": "if (!known) return \"unknown argument '\"",
+      "replace": "if (false) return \"unknown argument '\"",
+      "within": "CheckArgs"
+    },
+    {
+      "name": "a number is not type-checked",
+      "file": "plugins/mcp-tools-sample/Custom/Scripts/Holomancer/MCPToolsSample/VamMcpTools.cs",
+      "find": "case ArgType.Number: return TryNumber(node, out f);",
+      "replace": "case ArgType.Number: return true;",
+      "within": "Fits"
+    },
+    {
+      "name": "any word is a boolean",
+      "file": "plugins/mcp-tools-sample/Custom/Scripts/Holomancer/MCPToolsSample/VamMcpTools.cs",
+      "find": "            return v == \"false\";",
+      "replace": "            return true;",
+      "within": "TryBoolean"
+    },
+    {
+      "name": "a second job is not refused while one runs",
+      "file": "plugins/mcp-tools-sample/Custom/Scripts/Holomancer/MCPToolsSample/VamMcpTools.cs",
+      "find": "            if (_job != null)\n            {\n                WriteOutcome(Error(tool.Name + \": busy",
+      "replace": "            if (false)\n            {\n                WriteOutcome(Error(tool.Name + \": busy",
+      "within": "StartJob"
+    },
+    {
+      "name": "a throwing job never finishes",
+      "file": "plugins/mcp-tools-sample/Custom/Scripts/Holomancer/MCPToolsSample/VamMcpTools.cs",
+      "find": "catch (Exception e) { outcome = Error(Failure(_jobTool, e)); }",
+      "replace": "catch (Exception) { outcome = null; }",
+      "within": "Tick"
+    },
+    {
+      "name": "every tool is a Keybindings command",
+      "file": "plugins/mcp-tools-sample/Custom/Scripts/Holomancer/MCPToolsSample/VamMcpTools.cs",
+      "find": "if (!_tools[i].Keybinding) continue;",
+      "replace": "if (false) continue;",
+      "within": "Register"
+    },
+    {
+      "name": "a tool with arguments may be a Keybindings command",
+      "file": "plugins/mcp-tools-sample/Custom/Scripts/Holomancer/MCPToolsSample/VamMcpTools.cs",
+      "find": "if (tool.Keybinding && (tool.ArgList.Count > 0 || tool.JobFn != null))",
+      "replace": "if (false)",
+      "within": "Check"
+    },
+    {
+      "name": "a tool may be added after Register",
+      "file": "plugins/mcp-tools-sample/Custom/Scripts/Holomancer/MCPToolsSample/VamMcpTools.cs",
+      "find": "            if (_registered) throw new InvalidOperationException(\n                \"VamMcpTools: tool '\"",
+      "replace": "            if (false) throw new InvalidOperationException(\n                \"VamMcpTools: tool '\"",
+      "within": "Tool"
+    },
+    {
+      "name": "the hub's own keys reach the handler",
+      "file": "plugins/mcp-tools-sample/Custom/Scripts/Holomancer/MCPToolsSample/VamMcpTools.cs",
+      "find": "            args.Remove(\"tool\");\n",
+      "replace": "",
+      "within": "OnInvoke"
+    },
+    {
+      "name": "a handler exception escapes",
+      "file": "plugins/mcp-tools-sample/Custom/Scripts/Holomancer/MCPToolsSample/VamMcpTools.cs",
+      "find": "            catch (Exception e) { result = Error(Failure(running, e)); }",
+      "replace": "            catch (Exception e) { throw; }",
+      "within": "OnInvoke"
+    },
+    {
+      "name": "Dispose does not withdraw the provider",
+      "file": "plugins/mcp-tools-sample/Custom/Scripts/Holomancer/MCPToolsSample/VamMcpTools.cs",
+      "find": "BroadcastMessage(\"OnActionsProviderDestroyed\",",
+      "replace": "BroadcastMessage(\"OnSomethingElse\",",
+      "within": "Dispose"
+    },
+    {
+      "name": "nudge moves the wrong way",
+      "file": "plugins/mcp-tools-sample/Custom/Scripts/Holomancer/MCPToolsSample/MCPToolsSample.cs",
+      "find": "control.transform.position = control.transform.position + delta;",
+      "replace": "control.transform.position = control.transform.position - delta;",
+      "within": "NudgeAtom"
+    },
+    {
+      "name": "count_atoms miscounts",
+      "file": "plugins/mcp-tools-sample/Custom/Scripts/Holomancer/MCPToolsSample/MCPToolsSample.cs",
+      "find": "counts[type] = n + 1;",
+      "replace": "counts[type] = n;",
+      "within": "CountAtoms"
+    },
+    {
+      "name": "set_note does not set the note",
+      "file": "plugins/mcp-tools-sample/Custom/Scripts/Holomancer/MCPToolsSample/MCPToolsSample.cs",
+      "find": "_note.val = args.Str(\"text\");",
+      "replace": "_note.val = \"\";",
+      "within": "SetNote"
+    },
+    {
+      "name": "wait_frames takes any count",
+      "file": "plugins/mcp-tools-sample/Custom/Scripts/Holomancer/MCPToolsSample/MCPToolsSample.cs",
+      "find": "            if (frames < 1 || frames > VamMcpTools.DefaultMaxSteps)",
+      "replace": "            if (frames < 1)",
+      "within": "WaitFrames"
+    },
+    {
+      "name": "nudge allows a big move",
+      "file": "plugins/mcp-tools-sample/Custom/Scripts/Holomancer/MCPToolsSample/MCPToolsSample.cs",
+      "find": "if (delta.magnitude > 2f)",
+      "replace": "if (false)",
+      "within": "NudgeAtom"
+    },
+    {
+      "name": "wait_frames finishes a frame early",
+      "file": "plugins/mcp-tools-sample/Custom/Scripts/Holomancer/MCPToolsSample/MCPToolsSample.cs",
+      "find": "if (--_left > 0) return null;",
+      "replace": "if (--_left > 1) return null;",
+      "within": "Step"
+    },
+    {
+      "name": "NaN is a number",
+      "file": "plugins/mcp-tools-sample/Custom/Scripts/Holomancer/MCPToolsSample/VamMcpTools.cs",
+      "find": "            return !float.IsNaN(value) && !float.IsInfinity(value);",
+      "replace": "            return true;",
+      "within": "TryNumber"
+    },
+    {
+      "name": "an integral float is not an integer",
+      "file": "plugins/mcp-tools-sample/Custom/Scripts/Holomancer/MCPToolsSample/VamMcpTools.cs",
+      "find": "            if (double.IsNaN(d) || double.IsInfinity(d) || d != Math.Floor(d)) return false;",
+      "replace": "            return false;",
+      "within": "TryInteger"
+    },
+    {
+      "name": "the arguments are not consumed",
+      "file": "plugins/mcp-tools-sample/Custom/Scripts/Holomancer/MCPToolsSample/VamMcpTools.cs",
+      "find": "            _args.val = \"\";\n",
+      "replace": "",
+      "within": "OnInvoke"
+    },
+    {
+      "name": "a stuck job never times out",
+      "file": "plugins/mcp-tools-sample/Custom/Scripts/Holomancer/MCPToolsSample/VamMcpTools.cs",
+      "find": "            if (outcome == null && _jobSteps >= _job.MaxSteps)",
+      "replace": "            if (false)",
+      "within": "Tick"
+    },
+    {
+      "name": "a running job does not re-assert pending",
+      "file": "plugins/mcp-tools-sample/Custom/Scripts/Holomancer/MCPToolsSample/VamMcpTools.cs",
+      "find": "                Write(new Result(\"pending\", null, null), callId);\n                return;\n            }\n            string tool = _jobTool;",
+      "replace": "                return;\n            }\n            string tool = _jobTool;",
+      "within": "Tick"
+    },
+    {
+      "name": "an unwritable result escapes",
+      "file": "plugins/mcp-tools-sample/Custom/Scripts/Holomancer/MCPToolsSample/VamMcpTools.cs",
+      "find": "            catch (Exception e) { Write(Error(unwritable + \" (\" + e.Message + \")\"), callId); }",
+      "replace": "            catch (Exception e) { throw; }",
+      "within": "WriteOutcome"
+    },
+    {
+      "name": "control characters are not escaped",
+      "file": "plugins/mcp-tools-sample/Custom/Scripts/Holomancer/MCPToolsSample/VamMcpTools.cs",
+      "find": "                else if (c < ' ') sb.Append(",
+      "replace": "                else if (c < '\u0000') sb.Append(",
+      "within": "Quote"
+    },
+    {
+      "name": "a lenient output schema is accepted",
+      "file": "plugins/mcp-tools-sample/Custom/Scripts/Holomancer/MCPToolsSample/VamMcpTools.cs",
+      "find": "            if (tool.OutputSchema != null && !StrictJson.IsObject(tool.OutputSchema))",
+      "replace": "            if (false)",
+      "within": "Check"
+    },
+    {
+      "name": "trailing junk after the schema is accepted",
+      "file": "plugins/mcp-tools-sample/Custom/Scripts/Holomancer/MCPToolsSample/VamMcpTools.cs",
+      "find": "                return i == text.Length;",
+      "replace": "                return true;",
+      "within": "IsObject"
+    },
+    {
+      "name": "a reserved argument name is accepted",
+      "file": "plugins/mcp-tools-sample/Custom/Scripts/Holomancer/MCPToolsSample/VamMcpTools.cs",
+      "find": "                if (!ValidName(arg) || arg == \"tool\" || arg == \"callId\")",
+      "replace": "                if (!ValidName(arg))",
+      "within": "Check"
+    },
+    {
+      "name": "a duplicate argument is accepted",
+      "file": "plugins/mcp-tools-sample/Custom/Scripts/Holomancer/MCPToolsSample/VamMcpTools.cs",
+      "find": "                if (seen.Contains(arg))",
+      "replace": "                if (false)",
+      "within": "Check"
+    },
+    {
+      "name": "a failing Keybindings command is silent",
+      "file": "plugins/mcp-tools-sample/Custom/Scripts/Holomancer/MCPToolsSample/VamMcpTools.cs",
+      "find": "                if (result != null && result.Status == \"error\")",
+      "replace": "                if (false)",
+      "within": "RunCommand"
+    },
+    {
+      "name": "the library can be reused after Dispose",
+      "file": "plugins/mcp-tools-sample/Custom/Scripts/Holomancer/MCPToolsSample/VamMcpTools.cs",
+      "find": "            if (_disposed) throw new InvalidOperationException(\"VamMcpTools: used after Dispose()\");\n            if (_registered) throw new InvalidOperationException(\n                \"VamMcpTools: tool '\"",
+      "replace": "            if (_registered) throw new InvalidOperationException(\n                \"VamMcpTools: tool '\"",
+      "within": "Tool"
+    }
+  ]
+}

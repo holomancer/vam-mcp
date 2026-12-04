@@ -1,0 +1,106 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {
+            "atom": "Person"
+          },
+          "op": "joint_limits",
+          "reply": {
+            "content": {
+              "atom": "Person",
+              "count": "2",
+              "joints": [
+                {
+                  "axis": {
+                    "x": "1",
+                    "y": "0",
+                    "z": "0"
+                  },
+                  "body": "rThigh",
+                  "connectedBody": "(world)",
+                  "limitsDeg": {
+                    "highX": "120",
+                    "lowX": "-20",
+                    "y": "30",
+                    "z": "0"
+                  },
+                  "motion": {
+                    "x": "Limited",
+                    "y": "Limited",
+                    "z": "Locked"
+                  },
+                  "secondaryAxis": {
+                    "x": "0",
+                    "y": "1",
+                    "z": "0"
+                  }
+                },
+                {
+                  "axis": {
+                    "x": "1",
+                    "y": "0",
+                    "z": "0"
+                  },
+                  "body": "rShin",
+                  "connectedBody": "rThigh",
+                  "limitsDeg": {
+                    "highX": "0",
+                    "lowX": "-150",
+                    "y": "5",
+                    "z": "0"
+                  },
+                  "motion": {
+                    "x": "Limited",
+                    "y": "Limited",
+                    "z": "Locked"
+                  },
+                  "secondaryAxis": {
+                    "x": "0",
+                    "y": "1",
+                    "z": "0"
+                  }
+                }
+              ],
+              "meansWhat": "Only active bodies are read (an inactive one has no physics). Each one's natural joint: LIVE limits in degrees about the joint's own axes ('axis' = X, 'secondaryAxis' = Y, Z their cross product; LOCAL to the body), measured from the joint's rest orientation -- not world axes, not a controller's rotation value. X has a low and a high limit; Y and Z are symmetric (+/- the value). 'motion' Locked/Limited/Free says whether a limit applies. Controller DRIVE joints (on the same bodies) are never reported as limits: 'driveJointsSkipped' counts them and 'driveOnlyBodies' names bodies that have nothing else. A plugin (e.g. Contortionist) may have changed these from VaM's defaults; non-skeletal physics joints (e.g. pectoral) appear too.",
+              "physicsActive": "true",
+              "total": "2"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.atom",
+            "content.count",
+            "content.joints",
+            "content.joints[].axis",
+            "content.joints[].axis.x",
+            "content.joints[].axis.y",
+            "content.joints[].axis.z",
+            "content.joints[].body",
+            "content.joints[].connectedBody",
+            "content.joints[].limitsDeg",
+            "content.joints[].limitsDeg.highX",
+            "content.joints[].limitsDeg.lowX",
+            "content.joints[].limitsDeg.y",
+            "content.joints[].limitsDeg.z",
+            "content.joints[].motion",
+            "content.joints[].motion.x",
+            "content.joints[].motion.y",
+            "content.joints[].motion.z",
+            "content.joints[].secondaryAxis",
+            "content.joints[].secondaryAxis.x",
+            "content.joints[].secondaryAxis.y",
+            "content.joints[].secondaryAxis.z",
+            "content.meansWhat",
+            "content.physicsActive",
+            "content.total",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "default"
+    }
+  ]
+}

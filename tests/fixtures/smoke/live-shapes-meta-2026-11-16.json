@@ -1,0 +1,75 @@
+{
+  "_about": "Meta-tool replies as the live smoke HARNESS parsed them (scripts/smoke_probe.py, VaM running, the lease held by the probing session), 2026-11-16. vam_invoke returns the invoked tool's own reply unchanged (a bare 1.25 for set_param on 2026-11-16; SUPERSEDED: since G-034, #288, set_param answers an object {value, before, undo}, the shape in tests/fixtures/dispatch/vam_core_set_param.json probe:default, G-044). The two '#unknown' entries are isError replies (a plain string), captured with the name the check sends (live_smoke.UNKNOWN_TOOL).",
+  "vam_lease": {
+    "path": "C:\\Games\\VaMX\\claude_coord\\vam_lease.json",
+    "generation": 520,
+    "holder": {
+      "session": "claude:6296",
+      "pid": 6296,
+      "kind": "agent",
+      "label": "smoke-meta: ground meta tool shapes live",
+      "via": "vam-mcp",
+      "acquired_utc": "2026-11-16T00:37:43Z",
+      "heartbeat_utc": "2026-11-16T00:40:23Z"
+    },
+    "queue": [],
+    "vam": {
+      "pid": 3556,
+      "launched_by": "claude:6296",
+      "started": 134392630631108571,
+      "launcher_pid": 6296,
+      "launcher_started": 134391279532433407
+    },
+    "available": true,
+    "you": "claude:6296"
+  },
+  "vam_list_capabilities": [
+    {
+      "provider_id": "vpb",
+      "kind": "adapter",
+      "tool_count": 5
+    }
+  ],
+  "vam_list_tools": [
+    {
+      "name": "vam_core_get_state",
+      "title": "Read VaM's session state",
+      "description": "READ VaM's session state: Play/Edit mode, frozen (+autoSimulation), loading/ready, the scene, the UI and menu tab, a file dialog, the selection, open plugin panels, and what VaM's NATIVE possession slots hold (head, hands, Leap hands, trackers; Embody fills none; pair with get_transform's possessed/linkTo). Checks the effect of game_mode, scene_stop/play, ui_activate/close.",
+      "permission": "read",
+      "provider_id": "core",
+      "kind": "core",
+      "requires_polling": false,
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    }
+  ],
+  "vam_invoke#vam_core_set_param": 1.25,
+  "vam_trust_list": {
+    "approved": [
+      {
+        "package": "local",
+        "script": "VamMcpExampleTool.cs#VamMcpExample.VamMcpExampleTool",
+        "version": "",
+        "inUse": false,
+        "fingerprint": "dcfffa5d16520dc0"
+      }
+    ],
+    "waiting": []
+  },
+  "vam_process": {
+    "vam": {
+      "pid": 3556,
+      "launched_by": "claude:6296",
+      "started": 134392630631108571,
+      "launcher_pid": 6296,
+      "launcher_started": 134391279532433407
+    },
+    "recordedIsRunning": true,
+    "untracked": []
+  },
+  "vam_list_tools#unknown": "no published tool named 'vam_core_no_such_tool_smoke'; vam_list_tools lists them",
+  "vam_invoke#unknown": "[not_found; not retriable] no such tool: 'vam_core_no_such_tool_smoke'"
+}

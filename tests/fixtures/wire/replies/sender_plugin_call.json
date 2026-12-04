@@ -1,0 +1,84 @@
+{
+  "probes": [
+    {
+      "entries": [
+        {
+          "arguments": {},
+          "op": "manifests",
+          "reply": {
+            "content": {
+              "count": "1",
+              "providers": [
+                {
+                  "atom": "Person",
+                  "callable": "true",
+                  "manifest": "{\"vam_mcp_manifest\":true,\"abiVersion\":1,\"tools\":[{\"name\":\"echo_upper\",\"title\":\"Echo upper\",\"description\":\"Returns the given text converted to upper case.\",\"permissionClass\":\"read\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\"}},\"required\":[\"text\"]}}]}",
+                  "scope": "atom",
+                  "storable": "plugin#1_Echo",
+                  "url": "Probe.Pack.1:/Custom/Scripts/Probe/Echo.cslist",
+                  "via": "plugin-manager"
+                }
+              ],
+              "scanned": {
+                "elapsedMs": "0.0647",
+                "managers": "1",
+                "managersMs": "0.0587",
+                "plugins": "2",
+                "scripts": "2",
+                "storables": "9",
+                "storablesMs": "0.006"
+              },
+              "skipped": []
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.count",
+            "content.providers",
+            "content.providers[].atom",
+            "content.providers[].callable",
+            "content.providers[].manifest",
+            "content.providers[].scope",
+            "content.providers[].storable",
+            "content.providers[].url",
+            "content.providers[].via",
+            "content.scanned",
+            "content.scanned.elapsedMs",
+            "content.scanned.managers",
+            "content.scanned.managersMs",
+            "content.scanned.plugins",
+            "content.scanned.scripts",
+            "content.scanned.storables",
+            "content.scanned.storablesMs",
+            "content.skipped",
+            "ok=true"
+          ]
+        },
+        {
+          "arguments": {
+            "arguments": "{\"text\": \"hi\", \"tool\": \"echo_upper\", \"callId\": \"00000000000000000000000000000001\"}",
+            "atom": "Person",
+            "callId": "00000000000000000000000000000001",
+            "scope": "atom",
+            "storable": "plugin#1_Echo",
+            "url": "Probe.Pack.1:/Custom/Scripts/Probe/Echo.cslist"
+          },
+          "op": "plugin-call",
+          "reply": {
+            "content": {
+              "result": "{\"status\":\"ok\",\"content\":{\"text\":\"HI\"},\"callId\":\"00000000000000000000000000000001\"}"
+            },
+            "ok": "true"
+          },
+          "shape": [
+            "category=",
+            "content.result",
+            "ok=true"
+          ]
+        }
+      ],
+      "label": "approved plugin tool"
+    }
+  ]
+}

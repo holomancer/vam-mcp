@@ -1,0 +1,117 @@
+{
+  "why": "Task 13 item 2: the bridge's audio_import queues only a Saves/ sound path (no '..', no ':'), through VaM's NormalizePath + QueueClip; refuses a same-named clip from another file; and replies ok only on VaM's own ready with a decoded length -- also for a clip an earlier import left, which may have failed, be loading or be removed.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~AudioImport"
+  ],
+  "mutations": [
+    {
+      "name": "a path outside Saves is queued",
+      "file": "bepinex/AudioImportOps.cs",
+      "find": "            if (!path.StartsWith(\"Saves/\", StringComparison.OrdinalIgnoreCase))\n",
+      "replace": "            if (false)\n",
+      "within": "AudioImportPath"
+    },
+    {
+      "name": "':' is allowed",
+      "file": "bepinex/AudioImportOps.cs",
+      "find": "            if (path.IndexOf(':') >= 0)\n",
+      "replace": "            if (false)\n",
+      "within": "AudioImportPath"
+    },
+    {
+      "name": "'..' is allowed",
+      "file": "bepinex/AudioImportOps.cs",
+      "find": "                if (seg == \"..\")\n",
+      "replace": "                if (false)\n",
+      "within": "AudioImportPath"
+    },
+    {
+      "name": "any extension is queued",
+      "file": "bepinex/AudioImportOps.cs",
+      "find": "            if (!known)\n",
+      "replace": "            if (false)\n",
+      "within": "AudioImportPath"
+    },
+    {
+      "name": "a NaN timeout is used",
+      "file": "bepinex/AudioImportOps.cs",
+      "find": "                if (!float.IsNaN(asked) && !float.IsInfinity(asked))\n",
+      "replace": "                if (true)\n",
+      "within": "AudioImportOp"
+    },
+    {
+      "name": "the same-file test ignores VaM's normalized form",
+      "file": "bepinex/AudioImportOps.cs",
+      "find": "                if (same == null || !SameClipUrl(same.url, normalized))\n",
+      "replace": "                if (same == null || !SameClipUrl(same.url, path))\n",
+      "within": "AudioImportOp"
+    },
+    {
+      "name": "a same-named clip from another file is reused",
+      "file": "bepinex/AudioImportOps.cs",
+      "find": "                if (same == null || !SameClipUrl(same.url, normalized))\n",
+      "replace": "                if (false)\n",
+      "within": "AudioImportOp"
+    },
+    {
+      "name": "VaM's path normalizer is skipped",
+      "file": "bepinex/AudioImportOps.cs",
+      "find": "            string normalized = sc.NormalizePath(path);\n",
+      "replace": "            string normalized = path;\n",
+      "within": "AudioImportOp"
+    },
+    {
+      "name": "a null QueueClip is not an error",
+      "file": "bepinex/AudioImportOps.cs",
+      "find": "                if (clip == null)\n                    return Err(\"internal\",",
+      "replace": "                if (false)\n                    return Err(\"internal\",",
+      "within": "AudioImportOp"
+    },
+    {
+      "name": "a load error is ignored",
+      "file": "bepinex/AudioImportOps.cs",
+      "find": "            if (clip.error || !string.IsNullOrEmpty(message))\n",
+      "replace": "            if (false)\n",
+      "within": "AudioImportVerdict"
+    },
+    {
+      "name": "a removed clip is not noticed",
+      "file": "bepinex/AudioImportOps.cs",
+      "find": "            if (clip.removed)\n",
+      "replace": "            if (false)\n",
+      "within": "AudioImportVerdict"
+    },
+    {
+      "name": "success without ready",
+      "file": "bepinex/AudioImportOps.cs",
+      "find": "            if (clip.ready)\n",
+      "replace": "            if (true)\n",
+      "within": "AudioImportVerdict"
+    },
+    {
+      "name": "ready with no audio is a success",
+      "file": "bepinex/AudioImportOps.cs",
+      "find": "                if (clip.sourceClip == null || !(clip.sourceClip.length > 0f))\n",
+      "replace": "                if (false)\n",
+      "within": "AudioImportVerdict"
+    },
+    {
+      "name": "no timeout",
+      "file": "bepinex/AudioImportOps.cs",
+      "find": "            if (timedOut)\n",
+      "replace": "            if (false)\n",
+      "within": "AudioImportVerdict"
+    },
+    {
+      "name": "no library is not refused",
+      "file": "bepinex/AudioImportOps.cs",
+      "find": "            if (library == null)\n",
+      "replace": "            if (false)\n",
+      "within": "AudioImportOp"
+    }
+  ]
+}

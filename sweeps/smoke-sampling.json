@@ -1,0 +1,226 @@
+{
+  "why": "Pre-launch spec 8, sampling family: each sampler is judged against a sine of known amplitude driven by vam_core_motion, on a fake with a virtual clock; every judged condition, the drive's length, the put-back and the cleanup order must matter.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_live_smoke_sampling.py",
+    "tests/test_smoke_coverage.py"
+  ],
+  "mutations": [
+    {
+      "name": "sample accepts a moving 'still' value",
+      "file": "scripts/live_smoke.py",
+      "find": "        and still_range <= STILL_RANGE\n",
+      "replace": "",
+      "within": "check_sampling"
+    },
+    {
+      "name": "sample ignores where the still value sits",
+      "file": "scripts/live_smoke.py",
+      "find": "        and abs(still_mean - start) <= STILL_RANGE\n",
+      "replace": "",
+      "within": "check_sampling"
+    },
+    {
+      "name": "sample misses the swing",
+      "file": "scripts/live_smoke.py",
+      "find": "        and swing >= SWING_AMPLITUDE\n",
+      "replace": "",
+      "within": "check_sampling"
+    },
+    {
+      "name": "sample accepts values below the swing",
+      "file": "scripts/live_smoke.py",
+      "find": "        and lo >= start - SWING_AMPLITUDE - 0.01\n",
+      "replace": "",
+      "within": "check_sampling"
+    },
+    {
+      "name": "sample accepts values above the swing",
+      "file": "scripts/live_smoke.py",
+      "find": "        and lo >= start - SWING_AMPLITUDE - 0.01\n        and hi <= start + SWING_AMPLITUDE + 0.01,\n",
+      "replace": "        and lo >= start - SWING_AMPLITUDE - 0.01,\n",
+      "within": "check_sampling"
+    },
+    {
+      "name": "wait_until accepts an unmet threshold",
+      "file": "scripts/live_smoke.py",
+      "find": "        \"wait_until\": met.get(\"met\") is True\n",
+      "replace": "        \"wait_until\": True\n",
+      "within": "check_sampling"
+    },
+    {
+      "name": "wait_until ignores the value reached",
+      "file": "scripts/live_smoke.py",
+      "find": "        and reached >= crest\n",
+      "replace": "",
+      "within": "check_sampling"
+    },
+    {
+      "name": "wait_until accepts a wait that never waited",
+      "file": "scripts/live_smoke.py",
+      "find": "        and waited > 0\n",
+      "replace": "",
+      "within": "check_sampling"
+    },
+    {
+      "name": "wait_until accepts a single sample",
+      "file": "scripts/live_smoke.py",
+      "find": "        and met_samples >= 2\n",
+      "replace": "",
+      "within": "check_sampling"
+    },
+    {
+      "name": "wait_until accepts meeting the unreachable",
+      "file": "scripts/live_smoke.py",
+      "find": "        and unmet.get(\"met\") is False\n",
+      "replace": "",
+      "within": "check_sampling"
+    },
+    {
+      "name": "wait_until ignores the time-out",
+      "file": "scripts/live_smoke.py",
+      "find": "        and unmet.get(\"timedOut\") is True\n",
+      "replace": "",
+      "within": "check_sampling"
+    },
+    {
+      "name": "wait_until accepts an unmet call that did not wait",
+      "file": "scripts/live_smoke.py",
+      "find": "        and unmet_seconds is not None\n        and unmet_seconds >= 0.9 * UNMET_WINDOW_S,\n",
+      "replace": "        and unmet_seconds is not None,\n",
+      "within": "check_sampling"
+    },
+    {
+      "name": "stable accepts a swinging value",
+      "file": "scripts/live_smoke.py",
+      "find": "        and got[\"unsettled\"].get(\"stable\") is False\n",
+      "replace": "",
+      "within": "check_sampling"
+    },
+    {
+      "name": "stable accepts a value that never settles",
+      "file": "scripts/live_smoke.py",
+      "find": "        and settled.get(\"stable\") is True\n",
+      "replace": "",
+      "within": "check_sampling"
+    },
+    {
+      "name": "stable ignores where it settled",
+      "file": "scripts/live_smoke.py",
+      "find": "        and settled_at is not None\n        and abs(settled_at - start) <= STILL_RANGE,\n",
+      "replace": "        and settled_at is not None,\n",
+      "within": "check_sampling"
+    },
+    {
+      "name": "watch_hold accepts a write that did not hold",
+      "file": "scripts/live_smoke.py",
+      "find": "        and _flag(got[\"held\"].get(\"held\"))\n",
+      "replace": "",
+      "within": "check_sampling"
+    },
+    {
+      "name": "watch_hold ignores storable_json",
+      "file": "scripts/live_smoke.py",
+      "find": "        and _same(got.get(\"heldStored\"), start + HOLD_DELTA)\n",
+      "replace": "",
+      "within": "check_sampling"
+    },
+    {
+      "name": "watch_hold accepts an overwritten value as held",
+      "file": "scripts/live_smoke.py",
+      "find": "        and _said_false(overwritten.get(\"held\"))\n",
+      "replace": "",
+      "within": "check_sampling"
+    },
+    {
+      "name": "watch_hold ignores the bad frames",
+      "file": "scripts/live_smoke.py",
+      "find": "        and _said_false(overwritten.get(\"held\"))\n        and (_num(overwritten, \"badFrames\") or 0) > 0,\n",
+      "replace": "        and _said_false(overwritten.get(\"held\")),\n",
+      "within": "check_sampling"
+    },
+    {
+      "name": "the put-back ignores the restore",
+      "file": "scripts/live_smoke.py",
+      "find": "        \"putBack\": restored and _same(after, start),\n",
+      "replace": "        \"putBack\": _same(after, start),\n",
+      "within": "check_sampling"
+    },
+    {
+      "name": "errors are ignored",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = started and not any(errors.values()) and all(verdicts.values())\n",
+      "replace": "    passed = started and all(verdicts.values())\n",
+      "within": "check_sampling"
+    },
+    {
+      "name": "drives on an unreadable before-state",
+      "file": "scripts/live_smoke.py",
+      "find": "    if before is None:\n        return _unreadable(\"sampling\")\n",
+      "replace": "    if before is None:\n        before = \"1\"\n",
+      "within": "check_sampling"
+    },
+    {
+      "name": "the put-back is skipped",
+      "file": "scripts/live_smoke.py",
+      "find": "            errors[\"putBack\"], _ = await call(\"vam_core_set_param\", {**s, \"value\": start})\n",
+      "replace": "            pass\n",
+      "within": "check_sampling"
+    },
+    {
+      "name": "the drive is too short",
+      "file": "scripts/live_smoke.py",
+      "find": "DRIVE_S = 15.0\n",
+      "replace": "DRIVE_S = 1.0\n",
+      "within": "DRIVE_S"
+    },
+    {
+      "name": "a failed start still waits for a restore",
+      "file": "scripts/live_smoke.py",
+      "find": "            if started:\n                restored, got[\"restoreStatus\"] = await _await_restore(call, sleep)\n",
+      "replace": "            if True:\n                restored, got[\"restoreStatus\"] = await _await_restore(call, sleep)\n",
+      "within": "check_sampling"
+    },
+    {
+      "name": "_said_false accepts anything not true",
+      "file": "scripts/live_smoke.py",
+      "find": "    return value is False or str(value).lower() == \"false\"\n",
+      "replace": "    return not _flag(value)\n",
+      "within": "_said_false"
+    },
+    {
+      "name": "the settle watches no drive",
+      "file": "scripts/live_smoke.py",
+      "find": "                errors[\"settleDrive\"], got[\"settleDrive\"] = await call(\n                    \"vam_core_motion\",\n                    {\n                        \"mode\": \"start\",\n                        **s,\n                        \"profile\": {\"kind\": \"sine\", \"amplitude\": SWING_AMPLITUDE, \"hz\": 1.0},\n                        \"seconds\": SETTLE_DRIVE_S,\n                    },\n                )\n",
+      "replace": "                errors[\"settleDrive\"], got[\"settleDrive\"] = False, None\n",
+      "within": "check_sampling"
+    },
+    {
+      "name": "the settle is measured after the checks raised",
+      "find": "            if restored and finished:\n",
+      "replace": "            if restored:\n",
+      "file": "scripts/live_smoke.py",
+      "within": "check_sampling"
+    },
+    {
+      "name": "the checks never count as finished",
+      "find": "        finished = True\n",
+      "replace": "        pass\n",
+      "file": "scripts/live_smoke.py",
+      "within": "check_sampling"
+    },
+    {
+      "name": "a wisp of a settle drive is enough",
+      "find": "        and settled_range >= SETTLE_SEEN\n",
+      "replace": "        and settled_range > 0.001\n",
+      "file": "scripts/live_smoke.py",
+      "within": "check_sampling"
+    }
+  ]
+}

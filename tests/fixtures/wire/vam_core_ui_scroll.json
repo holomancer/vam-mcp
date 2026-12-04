@@ -1,0 +1,28 @@
+{
+  "kind": "tool",
+  "name": "vam_core_ui_scroll",
+  "probes": [
+    {
+      "arguments": {
+        "atom": "Person",
+        "scope": "atom",
+        "storable": "plugin#0_Probe",
+        "to": "bottom"
+      },
+      "frames": [
+        {
+          "arguments": {
+            "atom": "Person",
+            "mode": "scroll",
+            "scope": "atom",
+            "storable": "plugin#0_Probe",
+            "to": "bottom"
+          },
+          "op": "ui"
+        }
+      ],
+      "label": "default",
+      "outcome": "ok"
+    }
+  ]
+}

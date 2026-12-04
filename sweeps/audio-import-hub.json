@@ -1,0 +1,210 @@
+{
+  "why": "Task 13 item 2: vam_core_audio_import copies only a real sound file the user has into Saves/vam_mcp/audio/ (no links, no URL-special names, never over a different file, only inside the queued work), then sends the Saves path; source_lint lets QueueClip through only in the import op, alone on its line; the smoke check deletes only what it made.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_audio_import.py",
+    "tests/test_source_lint.py",
+    "tests/test_live_smoke_scene.py"
+  ],
+  "mutations": [
+    {
+      "name": "a network or relative path is read",
+      "file": "src/vam_mcp/audio_import.py",
+      "find": "        check_local_path(str(source), offer_network=False)\n",
+      "replace": "        pass\n",
+      "within": "place_audio_file"
+    },
+    {
+      "name": "any extension is taken",
+      "file": "src/vam_mcp/audio_import.py",
+      "find": "    if kind not in _KINDS:\n",
+      "replace": "    if False:\n",
+      "within": "place_audio_file"
+    },
+    {
+      "name": "a URL-special name is taken",
+      "file": "src/vam_mcp/audio_import.py",
+      "find": "    if any(c in source.name for c in _URL_SPECIAL):\n",
+      "replace": "    if False:\n",
+      "within": "place_audio_file"
+    },
+    {
+      "name": "the extension keeps its case",
+      "file": "src/vam_mcp/audio_import.py",
+      "find": "    name = source.stem + kind\n",
+      "replace": "    name = source.name\n",
+      "within": "place_audio_file"
+    },
+    {
+      "name": "the bytes are not checked",
+      "file": "src/vam_mcp/audio_import.py",
+      "find": "    if not _looks_like(kind, data[:16]):\n",
+      "replace": "    if False:\n",
+      "within": "place_audio_file"
+    },
+    {
+      "name": "a RIFF file that is not WAVE passes",
+      "file": "src/vam_mcp/audio_import.py",
+      "find": " and head[8:12] == b\"WAVE\"",
+      "replace": "",
+      "within": "_looks_like"
+    },
+    {
+      "name": "any frame-sync header passes as mp3",
+      "file": "src/vam_mcp/audio_import.py",
+      "find": "    return version != 1 and layer == 1 and bitrate not in (0, 15) and rate != 3\n",
+      "replace": "    return True\n",
+      "within": "_looks_like"
+    },
+    {
+      "name": "the size cap is not applied",
+      "file": "src/vam_mcp/audio_import.py",
+      "find": "    if len(data) > MAX_AUDIO_BYTES:\n",
+      "replace": "    if False:\n",
+      "within": "_read_source"
+    },
+    {
+      "name": "the write scope is not asked",
+      "file": "src/vam_mcp/audio_import.py",
+      "find": "        target = scope.validate(rel, hub_owned=True)\n",
+      "replace": "        target = scope.vam_root / rel\n",
+      "within": "place_audio_file"
+    },
+    {
+      "name": "links on the way are followed",
+      "file": "src/vam_mcp/audio_import.py",
+      "find": "        if linked:\n",
+      "replace": "        if False:\n",
+      "within": "_refuse_links"
+    },
+    {
+      "name": "no second link check once the folders exist",
+      "file": "src/vam_mcp/audio_import.py",
+      "find": "    _refuse_links(scope.vam_root, rel)  # again, now that the folders exist\n",
+      "replace": "",
+      "within": "place_audio_file"
+    },
+    {
+      "name": "a different file of the same name is treated as the same",
+      "file": "src/vam_mcp/audio_import.py",
+      "find": "        return target.read_bytes() == data\n",
+      "replace": "        return True\n",
+      "within": "_same_file"
+    },
+    {
+      "name": "someone else's temp file is deleted",
+      "file": "src/vam_mcp/audio_import.py",
+      "find": "        if created and tmp.exists():\n",
+      "replace": "        if tmp.exists():\n",
+      "within": "place_audio_file"
+    },
+    {
+      "name": "a lost race is not a clash",
+      "file": "src/vam_mcp/audio_import.py",
+      "find": "        raise AudioClashError(f\"{rel} appeared while importing; nothing was changed\") from exc\n",
+      "replace": "        raise AudioWriteError(f\"{rel} appeared while importing; nothing was changed\") from exc\n",
+      "within": "place_audio_file"
+    },
+    {
+      "name": "copied says the opposite",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        facts = {\"file\": file, \"path\": copy.path, \"copied\": not copy.already}\n",
+      "replace": "        facts = {\"file\": file, \"path\": copy.path, \"copied\": copy.already}\n",
+      "within": "audio_import"
+    },
+    {
+      "name": "the user's path is sent instead of the Saves copy",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "                \"audio_import\", {\"path\": placed[0].path}, timeout=deadline\n",
+      "replace": "                \"audio_import\", {\"path\": file}, timeout=deadline\n",
+      "within": "work"
+    },
+    {
+      "name": "unknown arguments are accepted",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        unknown = sorted(set(arguments) - {\"file\"})\n",
+      "replace": "        unknown: list[str] = []\n",
+      "within": "audio_import"
+    },
+    {
+      "name": "a clash is reported as a bad request",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            except AudioClashError as exc:\n                return _deny(D011Category.PRECONDITION_FAILED,",
+      "replace": "            except AudioClashError as exc:\n                return _deny(D011Category.BAD_REQUEST,",
+      "within": "work"
+    },
+    {
+      "name": "a disk failure is blamed on the caller",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            except AudioWriteError as exc:\n                return _deny(D011Category.INTERNAL,",
+      "replace": "            except AudioWriteError as exc:\n                return _deny(D011Category.BAD_REQUEST,",
+      "within": "work"
+    },
+    {
+      "name": "the import is not a write",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            audio_gated=False,\n            declared=PermissionClass.MUTATE,\n            arguments={\"file\": file},\n",
+      "replace": "            audio_gated=False,\n            declared=PermissionClass.READ,\n            arguments={\"file\": file},\n",
+      "within": "audio_import"
+    },
+    {
+      "name": "the copy is made before the queue",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        response = await self._submit_work(\n            client_id, OpClass.SLOW, work, deadline=deadline, label=\"audio_import\"\n        )\n",
+      "replace": "        response = await work()\n",
+      "within": "audio_import"
+    },
+    {
+      "name": "a refused clip name leaves the copy behind",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            and response.category == D011Category.PRECONDITION_FAILED.value\n",
+      "replace": "            and False\n",
+      "within": "audio_import"
+    },
+    {
+      "name": "a bridge failure drops where the copy is",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            content={**content, **facts, \"copyRemoved\": removed},\n",
+      "replace": "            content=content,\n",
+      "within": "audio_import"
+    },
+    {
+      "name": "QueueClip is exempt anywhere",
+      "file": "scripts/source_lint.py",
+      "find": "        return norm in AUDIO_IMPORT_SITES and bool(names) and set(names) == {\"QueueClip\"}\n",
+      "replace": "        return bool(names) and set(names) == {\"QueueClip\"}\n",
+      "within": "_exempt"
+    },
+    {
+      "name": "another mutator rides along with QueueClip",
+      "file": "scripts/source_lint.py",
+      "find": "and set(names) == {\"QueueClip\"}\n",
+      "replace": "and \"QueueClip\" in names\n",
+      "within": "_exempt"
+    },
+    {
+      "name": "the smoke check deletes a copy it did not make",
+      "file": "scripts/live_smoke.py",
+      "find": "        if made.get(\"copied\") is True:  # only a copy this run made, never one already there\n",
+      "replace": "        if True:\n",
+      "within": "check_audio_import"
+    },
+    {
+      "name": "the smoke check imports without a checkpoint",
+      "file": "scripts/live_smoke.py",
+      "find": "        if not errors[\"checkpoint\"]:\n",
+      "replace": "        if True:\n",
+      "within": "check_audio_import"
+    },
+    {
+      "name": "audio import offers a network argument it lacks (phase 5 review C1)",
+      "file": "src/vam_mcp/audio_import.py",
+      "find": "        check_local_path(str(source), offer_network=False)\n",
+      "replace": "        check_local_path(str(source))\n",
+      "within": "place_audio_file"
+    }
+  ]
+}

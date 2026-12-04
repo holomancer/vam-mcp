@@ -1,0 +1,764 @@
+{
+ "cases": {
+  "bad:atom": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_motion",
+      {
+       "atom": 12345,
+       "axis": {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       },
+       "controller": "hipControl",
+       "mode": "start",
+       "profile": {
+        "amplitude": 0.05,
+        "hz": 1.0,
+        "kind": "sine"
+       },
+       "seconds": 1.0
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_motion",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_motion: atom: 12345 is not of type 'string'",
+     "tool": "vam_core_motion",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_motion: atom: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:axis": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_motion",
+      {
+       "atom": "Person",
+       "axis": "not-a-object",
+       "controller": "hipControl",
+       "mode": "start",
+       "profile": {
+        "amplitude": 0.05,
+        "hz": 1.0,
+        "kind": "sine"
+       },
+       "seconds": 1.0
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_motion",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_motion: axis: 'not-a-object' is not of type 'object'",
+     "tool": "vam_core_motion",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_motion: axis: 'not-a-object' is not of type 'object'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_motion",
+      {
+       "atom": "Person",
+       "axis": {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       },
+       "controller": "hipControl",
+       "mode": 12345,
+       "profile": {
+        "amplitude": 0.05,
+        "hz": 1.0,
+        "kind": "sine"
+       },
+       "seconds": 1.0
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_motion",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_motion: mode: 12345 is not of type 'string'",
+     "tool": "vam_core_motion",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_motion: mode: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:restore": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_motion",
+      {
+       "atom": "Person",
+       "axis": {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       },
+       "controller": "hipControl",
+       "mode": "start",
+       "profile": {
+        "amplitude": 0.05,
+        "hz": 1.0,
+        "kind": "sine"
+       },
+       "restore": "not-a-boolean",
+       "seconds": 1.0
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_motion",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_motion: restore: 'not-a-boolean' is not of type 'boolean'",
+     "tool": "vam_core_motion",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_motion: restore: 'not-a-boolean' is not of type 'boolean'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:seconds": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_motion",
+      {
+       "atom": "Person",
+       "axis": {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       },
+       "controller": "hipControl",
+       "mode": "start",
+       "profile": {
+        "amplitude": 0.05,
+        "hz": 1.0,
+        "kind": "sine"
+       },
+       "seconds": "not-a-number"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_motion",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_motion: seconds: 'not-a-number' is not of type 'number'",
+     "tool": "vam_core_motion",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_motion: seconds: 'not-a-number' is not of type 'number'",
+   "results": [],
+   "timeouts": []
+  },
+  "enum:space=local": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "hipControl",
+      "transform"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_motion",
+      {
+       "atom": "Person",
+       "axis": {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       },
+       "controller": "hipControl",
+       "mode": "start",
+       "profile": {
+        "amplitude": 0.05,
+        "hz": 1.0,
+        "kind": "sine"
+       },
+       "seconds": 1.0,
+       "space": "local"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_motion",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "axis": {
+       "x": 0.0,
+       "y": 1.0,
+       "z": 0.0
+      },
+      "controller": "hipControl",
+      "mode": "start",
+      "profile": {
+       "amplitude": 0.05,
+       "hz": 1.0,
+       "kind": "sine"
+      },
+      "seconds": 1.0,
+      "space": "local"
+     },
+     "op": "motion"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_motion"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "enum:space=world": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "hipControl",
+      "transform"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_motion",
+      {
+       "atom": "Person",
+       "axis": {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       },
+       "controller": "hipControl",
+       "mode": "start",
+       "profile": {
+        "amplitude": 0.05,
+        "hz": 1.0,
+        "kind": "sine"
+       },
+       "seconds": 1.0,
+       "space": "world"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_motion",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "axis": {
+       "x": 0.0,
+       "y": 1.0,
+       "z": 0.0
+      },
+      "controller": "hipControl",
+      "mode": "start",
+      "profile": {
+       "amplitude": 0.05,
+       "hz": 1.0,
+       "kind": "sine"
+      },
+      "seconds": 1.0,
+      "space": "world"
+     },
+     "op": "motion"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {},
+     "tool": "vam_core_motion"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_motion",
+      {
+       "atom": "Person",
+       "axis": {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       },
+       "controller": "hipControl",
+       "mode": "start",
+       "profile": {
+        "amplitude": 0.05,
+        "hz": 1.0,
+        "kind": "sine"
+       },
+       "seconds": 1.0
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_motion",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_motion: VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_motion: VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_motion",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_motion: VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_motion",
+      {
+       "atom": "Person",
+       "axis": {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       },
+       "controller": "hipControl",
+       "profile": {
+        "amplitude": 0.05,
+        "hz": 1.0,
+        "kind": "sine"
+       },
+       "seconds": 1.0
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_motion",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_motion: (arguments): 'mode' is a required property",
+     "tool": "vam_core_motion",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_motion: (arguments): 'mode' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "hipControl",
+      "transform"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_motion",
+      {
+       "atom": "Person",
+       "axis": {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       },
+       "controller": "hipControl",
+       "mode": "start",
+       "profile": {
+        "amplitude": 0.05,
+        "hz": 1.0,
+        "kind": "sine"
+       },
+       "seconds": 1.0
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_motion",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "axis": {
+       "x": 0.0,
+       "y": 1.0,
+       "z": 0.0
+      },
+      "controller": "hipControl",
+      "mode": "start",
+      "profile": {
+       "amplitude": 0.05,
+       "hz": 1.0,
+       "kind": "sine"
+      },
+      "seconds": 1.0
+     },
+     "op": "motion"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "engagement": "false",
+      "meansWhat": "Running on VaM's physics tick, off the serial lane. Poll action 'status'; it stops by itself at 'seconds', or on a grab/possession of the target, a scene load, the target going away, or the hub disconnecting.",
+      "profile": "sine",
+      "restore": "true",
+      "seconds": "1",
+      "startPosition": {
+       "x": "0",
+       "y": "1",
+       "z": "0"
+      },
+      "started": "true",
+      "target": "Person/hipControl along (0.000, 1.000, 0.000)"
+     },
+     "tool": "vam_core_motion"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "probe:status": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "motion",
+      null
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_motion",
+      {
+       "mode": "status"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_motion",
+     "status"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "mode": "status"
+     },
+     "op": "motion"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "noDriver": "true",
+      "running": "false"
+     },
+     "tool": "vam_core_motion"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "probe:stop": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_motion",
+      {
+       "mode": "stop"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_motion",
+     "stop"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "mode": "stop",
+      "reason": "lease-released"
+     },
+     "op": "motion"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "noDriver": "true",
+      "restoreNote": "no motion was running",
+      "running": "false"
+     },
+     "tool": "vam_core_motion"
+    }
+   ],
+   "timeouts": [
+    5.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": true,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "hipControl",
+      "transform"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_motion",
+      {
+       "atom": "Person",
+       "axis": {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+       },
+       "controller": "hipControl",
+       "mode": "start",
+       "profile": {
+        "amplitude": 0.05,
+        "hz": 1.0,
+        "kind": "sine"
+       },
+       "seconds": 1.0
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_motion",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_motion: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_motion",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "atom": "Person",
+      "axis": {
+       "x": 0.0,
+       "y": 1.0,
+       "z": 0.0
+      },
+      "controller": "hipControl",
+      "mode": "start",
+      "profile": {
+       "amplitude": 0.05,
+       "hz": 1.0,
+       "kind": "sine"
+      },
+      "seconds": 1.0
+     },
+     "op": "motion"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_motion: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    10.0
+   ]
+  }
+ },
+ "tool": "vam_core_motion"
+}

@@ -1,0 +1,479 @@
+{
+  "why": "Pre-launch spec 8, scene family, reworked after review (vam-mcp-scene-review-2026-11-16): the user's scene is copied first (never deleted), the family works on the New scene, and the put-back only calls the user's scene back when VaM visibly has it back.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_live_smoke_scene.py",
+    "tests/test_smoke_coverage.py",
+    "tests/test_live_smoke.py"
+  ],
+  "mutations": [
+    {
+      "name": "copy ignores its save error",
+      "file": "scripts/live_smoke.py",
+      "find": "    good = (\n        not err\n        and not reply.get(\"droppedStorables\")\n        and not hooks.get(\"afterErrors\")\n        and bool(in_file)\n        and not missing\n",
+      "replace": "    good = (\n        not reply.get(\"droppedStorables\")\n        and not hooks.get(\"afterErrors\")\n        and bool(in_file)\n        and not missing\n",
+      "within": "check_user_scene_saved"
+    },
+    {
+      "name": "copy ignores dropped storables",
+      "file": "scripts/live_smoke.py",
+      "find": "    good = (\n        not err\n        and not reply.get(\"droppedStorables\")\n        and not hooks.get(\"afterErrors\")\n        and bool(in_file)\n        and not missing\n",
+      "replace": "    good = (\n        not err\n        and not hooks.get(\"afterErrors\")\n        and bool(in_file)\n        and not missing\n",
+      "within": "check_user_scene_saved"
+    },
+    {
+      "name": "copy ignores save-hook errors",
+      "file": "scripts/live_smoke.py",
+      "find": "    good = (\n        not err\n        and not reply.get(\"droppedStorables\")\n        and not hooks.get(\"afterErrors\")\n        and bool(in_file)\n        and not missing\n",
+      "replace": "    good = (\n        not err\n        and not reply.get(\"droppedStorables\")\n        and bool(in_file)\n        and not missing\n",
+      "within": "check_user_scene_saved"
+    },
+    {
+      "name": "copy accepts an empty file",
+      "file": "scripts/live_smoke.py",
+      "find": "    good = (\n        not err\n        and not reply.get(\"droppedStorables\")\n        and not hooks.get(\"afterErrors\")\n        and bool(in_file)\n        and not missing\n",
+      "replace": "    good = (\n        not err\n        and not reply.get(\"droppedStorables\")\n        and not hooks.get(\"afterErrors\")\n        and not missing\n",
+      "within": "check_user_scene_saved"
+    },
+    {
+      "name": "copy accepts a file missing atoms",
+      "file": "scripts/live_smoke.py",
+      "find": "    good = (\n        not err\n        and not reply.get(\"droppedStorables\")\n        and not hooks.get(\"afterErrors\")\n        and bool(in_file)\n        and not missing\n",
+      "replace": "    good = (\n        not err\n        and not reply.get(\"droppedStorables\")\n        and not hooks.get(\"afterErrors\")\n        and bool(in_file)\n",
+      "within": "check_user_scene_saved"
+    },
+    {
+      "name": "a leftover smoke Cube is ignored",
+      "file": "scripts/live_smoke.py",
+      "find": "    leftover = sorted({SCENE_CUBE, NEW_SCENE_MARKER} & set(atoms))\n    if leftover:\n",
+      "replace": "    leftover = sorted({SCENE_CUBE, NEW_SCENE_MARKER} & set(atoms))\n    if False:\n",
+      "within": "check_user_scene_saved"
+    },
+    {
+      "name": "the put-back is never armed",
+      "file": "scripts/live_smoke.py",
+      "find": "    ctx[\"scene_touched\"] = True  # set BEFORE the first replacement: the put-back must run\n",
+      "replace": "",
+      "within": "check_save_scene"
+    },
+    {
+      "name": "save ignores the New scene not finishing",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        _load_finished(new)\n        and not add_err\n        and not err\n        and _gap(saved, SCENE_CUBE_AT) < 0.01\n        and refused\n",
+      "replace": "    passed = (\n        not add_err\n        and not err\n        and _gap(saved, SCENE_CUBE_AT) < 0.01\n        and refused\n",
+      "within": "check_save_scene"
+    },
+    {
+      "name": "save ignores the add error",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        _load_finished(new)\n        and not add_err\n        and not err\n        and _gap(saved, SCENE_CUBE_AT) < 0.01\n        and refused\n",
+      "replace": "    passed = (\n        _load_finished(new)\n        and not err\n        and _gap(saved, SCENE_CUBE_AT) < 0.01\n        and refused\n",
+      "within": "check_save_scene"
+    },
+    {
+      "name": "save ignores its error",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        _load_finished(new)\n        and not add_err\n        and not err\n        and _gap(saved, SCENE_CUBE_AT) < 0.01\n        and refused\n",
+      "replace": "    passed = (\n        _load_finished(new)\n        and not add_err\n        and _gap(saved, SCENE_CUBE_AT) < 0.01\n        and refused\n",
+      "within": "check_save_scene"
+    },
+    {
+      "name": "save ignores the file",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        _load_finished(new)\n        and not add_err\n        and not err\n        and _gap(saved, SCENE_CUBE_AT) < 0.01\n        and refused\n",
+      "replace": "    passed = (\n        _load_finished(new)\n        and not add_err\n        and not err\n        and refused\n",
+      "within": "check_save_scene"
+    },
+    {
+      "name": "save accepts a second save",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        _load_finished(new)\n        and not add_err\n        and not err\n        and _gap(saved, SCENE_CUBE_AT) < 0.01\n        and refused\n",
+      "replace": "    passed = (\n        _load_finished(new)\n        and not add_err\n        and not err\n        and _gap(saved, SCENE_CUBE_AT) < 0.01\n",
+      "within": "check_save_scene"
+    },
+    {
+      "name": "save accepts any refusal",
+      "file": "scripts/live_smoke.py",
+      "find": "    refused = again_err and \"[precondition_failed\" in str(again)\n",
+      "replace": "    refused = again_err\n",
+      "within": "check_save_scene"
+    },
+    {
+      "name": "overwrite ignores the move error",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = not move_err and not err and replaced and _gap(after, moved) < 0.01\n",
+      "replace": "    passed = not err and replaced and _gap(after, moved) < 0.01\n",
+      "within": "check_overwrite_scene"
+    },
+    {
+      "name": "overwrite ignores its error",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = not move_err and not err and replaced and _gap(after, moved) < 0.01\n",
+      "replace": "    passed = not move_err and replaced and _gap(after, moved) < 0.01\n",
+      "within": "check_overwrite_scene"
+    },
+    {
+      "name": "overwrite ignores replaced",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = not move_err and not err and replaced and _gap(after, moved) < 0.01\n",
+      "replace": "    passed = not move_err and not err and _gap(after, moved) < 0.01\n",
+      "within": "check_overwrite_scene"
+    },
+    {
+      "name": "overwrite ignores the file",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = not move_err and not err and replaced and _gap(after, moved) < 0.01\n",
+      "replace": "    passed = not move_err and not err and replaced\n",
+      "within": "check_overwrite_scene"
+    },
+    {
+      "name": "a full checkpoint folder is ignored",
+      "file": "scripts/live_smoke.py",
+      "find": "    if len(existing) >= CHECKPOINTS_KEPT:\n",
+      "replace": "    if False:\n",
+      "within": "check_checkpoint_restore"
+    },
+    {
+      "name": "a full checkpoint folder is off by one",
+      "file": "scripts/live_smoke.py",
+      "find": "    if len(existing) >= CHECKPOINTS_KEPT:\n",
+      "replace": "    if len(existing) > CHECKPOINTS_KEPT:\n",
+      "within": "check_checkpoint_restore"
+    },
+    {
+      "name": "any checkpoint path is deleted",
+      "file": "scripts/live_smoke.py",
+      "find": "        if path and _our_checkpoint(path) and _file(ctx, path).exists():\n",
+      "replace": "        if path and _file(ctx, path).exists():\n",
+      "within": "check_checkpoint_restore"
+    },
+    {
+      "name": "the checkpoint file is kept",
+      "file": "scripts/live_smoke.py",
+      "find": "            _file(ctx, path).unlink()\n",
+      "replace": "            pass\n",
+      "within": "check_checkpoint_restore"
+    },
+    {
+      "name": "checkpoint/restore ignores errors",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())  # with no checkpoint file, the restore is an error too\n        and _load_finished(action)\n        and moved is not None  # an unread position is not a move (_gap would say infinity)\n        and _gap(moved, at) > 0.1\n        and _gap(back, at) < 0.01\n",
+      "replace": "    passed = (\n        _load_finished(action)\n        and moved is not None  # an unread position is not a move (_gap would say infinity)\n        and _gap(moved, at) > 0.1\n        and _gap(back, at) < 0.01\n",
+      "within": "check_checkpoint_restore"
+    },
+    {
+      "name": "checkpoint/restore ignores the restore not finishing",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())  # with no checkpoint file, the restore is an error too\n        and _load_finished(action)\n        and moved is not None  # an unread position is not a move (_gap would say infinity)\n        and _gap(moved, at) > 0.1\n        and _gap(back, at) < 0.01\n",
+      "replace": "    passed = (\n        not any(errors.values())  # with no checkpoint file, the restore is an error too\n        and moved is not None  # an unread position is not a move (_gap would say infinity)\n        and _gap(moved, at) > 0.1\n        and _gap(back, at) < 0.01\n",
+      "within": "check_checkpoint_restore"
+    },
+    {
+      "name": "checkpoint/restore ignores whether the Cube moved",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())  # with no checkpoint file, the restore is an error too\n        and _load_finished(action)\n        and moved is not None  # an unread position is not a move (_gap would say infinity)\n        and _gap(moved, at) > 0.1\n        and _gap(back, at) < 0.01\n",
+      "replace": "    passed = (\n        not any(errors.values())  # with no checkpoint file, the restore is an error too\n        and _load_finished(action)\n        and moved is not None  # an unread position is not a move (_gap would say infinity)\n        and _gap(back, at) < 0.01\n",
+      "within": "check_checkpoint_restore"
+    },
+    {
+      "name": "checkpoint/restore ignores where the Cube came back",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())  # with no checkpoint file, the restore is an error too\n        and _load_finished(action)\n        and moved is not None  # an unread position is not a move (_gap would say infinity)\n        and _gap(moved, at) > 0.1\n        and _gap(back, at) < 0.01\n",
+      "replace": "    passed = (\n        not any(errors.values())  # with no checkpoint file, the restore is an error too\n        and _load_finished(action)\n        and moved is not None  # an unread position is not a move (_gap would say infinity)\n        and _gap(moved, at) > 0.1\n",
+      "within": "check_checkpoint_restore"
+    },
+    {
+      "name": "ours ignores the folder",
+      "file": "scripts/live_smoke.py",
+      "find": "    return (\n        norm.startswith(f\"{CHECKPOINT_DIR}/smoke_\")\n        and name.endswith(\".json\")\n        and \"/\" not in name  # so no \"..\", no subfolder: only a file directly in the folder\n",
+      "replace": "    return (\n        name.endswith(\".json\")\n        and \"/\" not in name  # so no \"..\", no subfolder: only a file directly in the folder\n",
+      "within": "_our_checkpoint"
+    },
+    {
+      "name": "ours ignores the extension",
+      "file": "scripts/live_smoke.py",
+      "find": "    return (\n        norm.startswith(f\"{CHECKPOINT_DIR}/smoke_\")\n        and name.endswith(\".json\")\n        and \"/\" not in name  # so no \"..\", no subfolder: only a file directly in the folder\n",
+      "replace": "    return (\n        norm.startswith(f\"{CHECKPOINT_DIR}/smoke_\")\n        and \"/\" not in name  # so no \"..\", no subfolder: only a file directly in the folder\n",
+      "within": "_our_checkpoint"
+    },
+    {
+      "name": "ours accepts a subfolder",
+      "file": "scripts/live_smoke.py",
+      "find": "    return (\n        norm.startswith(f\"{CHECKPOINT_DIR}/smoke_\")\n        and name.endswith(\".json\")\n        and \"/\" not in name  # so no \"..\", no subfolder: only a file directly in the folder\n",
+      "replace": "    return (\n        norm.startswith(f\"{CHECKPOINT_DIR}/smoke_\")\n        and name.endswith(\".json\")\n",
+      "within": "_our_checkpoint"
+    },
+    {
+      "name": "stop/play ignores the stop error",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not stop_err\n        and not play_err\n        and not masked\n        and isinstance(stopped, dict)\n        and _flag(stopped.get(\"frozen\"))\n        and isinstance(played, dict)\n        and played.get(\"frozen\") is not None\n        and not _flag(played.get(\"frozen\"))\n",
+      "replace": "    passed = (\n        not play_err\n        and not masked\n        and isinstance(stopped, dict)\n        and _flag(stopped.get(\"frozen\"))\n        and isinstance(played, dict)\n        and played.get(\"frozen\") is not None\n        and not _flag(played.get(\"frozen\"))\n",
+      "within": "check_set_mode_freeze"
+    },
+    {
+      "name": "stop/play ignores the play error",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not stop_err\n        and not play_err\n        and not masked\n        and isinstance(stopped, dict)\n        and _flag(stopped.get(\"frozen\"))\n        and isinstance(played, dict)\n        and played.get(\"frozen\") is not None\n        and not _flag(played.get(\"frozen\"))\n",
+      "replace": "    passed = (\n        not stop_err\n        and not masked\n        and isinstance(stopped, dict)\n        and _flag(stopped.get(\"frozen\"))\n        and isinstance(played, dict)\n        and played.get(\"frozen\") is not None\n        and not _flag(played.get(\"frozen\"))\n",
+      "within": "check_set_mode_freeze"
+    },
+    {
+      "name": "stop/play tests a masked freeze",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not stop_err\n        and not play_err\n        and not masked\n        and isinstance(stopped, dict)\n        and _flag(stopped.get(\"frozen\"))\n        and isinstance(played, dict)\n        and played.get(\"frozen\") is not None\n        and not _flag(played.get(\"frozen\"))\n",
+      "replace": "    passed = (\n        not stop_err\n        and not play_err\n        and isinstance(stopped, dict)\n        and _flag(stopped.get(\"frozen\"))\n        and isinstance(played, dict)\n        and played.get(\"frozen\") is not None\n        and not _flag(played.get(\"frozen\"))\n",
+      "within": "check_set_mode_freeze"
+    },
+    {
+      "name": "stop/play ignores the stop",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not stop_err\n        and not play_err\n        and not masked\n        and isinstance(stopped, dict)\n        and _flag(stopped.get(\"frozen\"))\n        and isinstance(played, dict)\n        and played.get(\"frozen\") is not None\n        and not _flag(played.get(\"frozen\"))\n",
+      "replace": "    passed = (\n        not stop_err\n        and not play_err\n        and not masked\n        and isinstance(stopped, dict)\n        and isinstance(played, dict)\n        and played.get(\"frozen\") is not None\n        and not _flag(played.get(\"frozen\"))\n",
+      "within": "check_set_mode_freeze"
+    },
+    {
+      "name": "stop/play ignores the play",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not stop_err\n        and not play_err\n        and not masked\n        and isinstance(stopped, dict)\n        and _flag(stopped.get(\"frozen\"))\n        and isinstance(played, dict)\n        and played.get(\"frozen\") is not None\n        and not _flag(played.get(\"frozen\"))\n",
+      "replace": "    passed = (\n        not stop_err\n        and not play_err\n        and not masked\n        and isinstance(stopped, dict)\n        and _flag(stopped.get(\"frozen\"))\n        and isinstance(played, dict)\n        and played.get(\"frozen\") is not None\n",
+      "within": "check_set_mode_freeze"
+    },
+    {
+      "name": "game_mode ignores its error",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and not back_err\n        and isinstance(switched, dict)\n        and switched.get(\"gameMode\") == other\n        and isinstance(after, dict)\n        and after.get(\"gameMode\") == mode\n",
+      "replace": "    passed = (\n        not back_err\n        and isinstance(switched, dict)\n        and switched.get(\"gameMode\") == other\n        and isinstance(after, dict)\n        and after.get(\"gameMode\") == mode\n",
+      "within": "check_set_mode_play_edit"
+    },
+    {
+      "name": "game_mode ignores the way-back error",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and not back_err\n        and isinstance(switched, dict)\n        and switched.get(\"gameMode\") == other\n        and isinstance(after, dict)\n        and after.get(\"gameMode\") == mode\n",
+      "replace": "    passed = (\n        not err\n        and isinstance(switched, dict)\n        and switched.get(\"gameMode\") == other\n        and isinstance(after, dict)\n        and after.get(\"gameMode\") == mode\n",
+      "within": "check_set_mode_play_edit"
+    },
+    {
+      "name": "game_mode ignores the switch",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and not back_err\n        and isinstance(switched, dict)\n        and switched.get(\"gameMode\") == other\n        and isinstance(after, dict)\n        and after.get(\"gameMode\") == mode\n",
+      "replace": "    passed = (\n        not err\n        and not back_err\n        and isinstance(switched, dict)\n        and isinstance(after, dict)\n        and after.get(\"gameMode\") == mode\n",
+      "within": "check_set_mode_play_edit"
+    },
+    {
+      "name": "game_mode ignores the way back",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and not back_err\n        and isinstance(switched, dict)\n        and switched.get(\"gameMode\") == other\n        and isinstance(after, dict)\n        and after.get(\"gameMode\") == mode\n",
+      "replace": "    passed = (\n        not err\n        and not back_err\n        and isinstance(switched, dict)\n        and switched.get(\"gameMode\") == other\n        and isinstance(after, dict)\n",
+      "within": "check_set_mode_play_edit"
+    },
+    {
+      "name": "the broken copy edits its input",
+      "file": "scripts/live_smoke.py",
+      "find": "    out = copy.deepcopy(doc)\n",
+      "replace": "    out = doc\n",
+      "within": "_broken_copy"
+    },
+    {
+      "name": "the broken copy takes plugin#0",
+      "file": "scripts/live_smoke.py",
+      "find": "        plugins[f\"plugin#{n}\"] = STALLED_PLUGIN\n",
+      "replace": "        plugins[\"plugin#0\"] = STALLED_PLUGIN\n",
+      "within": "_broken_copy"
+    },
+    {
+      "name": "load ignores errors",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _load_finished(got[\"load\"])\n        and _load_finished(got[\"loadBroken\"])\n        and _gap(loaded_at, expect) < 0.01\n        and _flag(healthy.get(\"healthy\"))\n        and _said_false(sick.get(\"healthy\"))\n        and len(named) == 1\n        and all(\"does not exist\" in str(p.get(\"reason\", \"\")) for p in named)\n        and sick.get(\"pluginsNotLoaded\") == []\n        and _said_false(repair.get(\"fixed\"))\n",
+      "replace": "    passed = (\n        _load_finished(got[\"load\"])\n        and _load_finished(got[\"loadBroken\"])\n        and _gap(loaded_at, expect) < 0.01\n        and _flag(healthy.get(\"healthy\"))\n        and _said_false(sick.get(\"healthy\"))\n        and len(named) == 1\n        and all(\"does not exist\" in str(p.get(\"reason\", \"\")) for p in named)\n        and sick.get(\"pluginsNotLoaded\") == []\n        and _said_false(repair.get(\"fixed\"))\n",
+      "within": "check_load_diagnose_repair"
+    },
+    {
+      "name": "load ignores the smoke load not finishing",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _load_finished(got[\"load\"])\n        and _load_finished(got[\"loadBroken\"])\n        and _gap(loaded_at, expect) < 0.01\n        and _flag(healthy.get(\"healthy\"))\n        and _said_false(sick.get(\"healthy\"))\n        and len(named) == 1\n        and all(\"does not exist\" in str(p.get(\"reason\", \"\")) for p in named)\n        and sick.get(\"pluginsNotLoaded\") == []\n        and _said_false(repair.get(\"fixed\"))\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and _load_finished(got[\"loadBroken\"])\n        and _gap(loaded_at, expect) < 0.01\n        and _flag(healthy.get(\"healthy\"))\n        and _said_false(sick.get(\"healthy\"))\n        and len(named) == 1\n        and all(\"does not exist\" in str(p.get(\"reason\", \"\")) for p in named)\n        and sick.get(\"pluginsNotLoaded\") == []\n        and _said_false(repair.get(\"fixed\"))\n",
+      "within": "check_load_diagnose_repair"
+    },
+    {
+      "name": "load ignores the broken load not finishing",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _load_finished(got[\"load\"])\n        and _load_finished(got[\"loadBroken\"])\n        and _gap(loaded_at, expect) < 0.01\n        and _flag(healthy.get(\"healthy\"))\n        and _said_false(sick.get(\"healthy\"))\n        and len(named) == 1\n        and all(\"does not exist\" in str(p.get(\"reason\", \"\")) for p in named)\n        and sick.get(\"pluginsNotLoaded\") == []\n        and _said_false(repair.get(\"fixed\"))\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and _load_finished(got[\"load\"])\n        and _gap(loaded_at, expect) < 0.01\n        and _flag(healthy.get(\"healthy\"))\n        and _said_false(sick.get(\"healthy\"))\n        and len(named) == 1\n        and all(\"does not exist\" in str(p.get(\"reason\", \"\")) for p in named)\n        and sick.get(\"pluginsNotLoaded\") == []\n        and _said_false(repair.get(\"fixed\"))\n",
+      "within": "check_load_diagnose_repair"
+    },
+    {
+      "name": "load ignores where the Cube loaded",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _load_finished(got[\"load\"])\n        and _load_finished(got[\"loadBroken\"])\n        and _gap(loaded_at, expect) < 0.01\n        and _flag(healthy.get(\"healthy\"))\n        and _said_false(sick.get(\"healthy\"))\n        and len(named) == 1\n        and all(\"does not exist\" in str(p.get(\"reason\", \"\")) for p in named)\n        and sick.get(\"pluginsNotLoaded\") == []\n        and _said_false(repair.get(\"fixed\"))\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and _load_finished(got[\"load\"])\n        and _load_finished(got[\"loadBroken\"])\n        and _flag(healthy.get(\"healthy\"))\n        and _said_false(sick.get(\"healthy\"))\n        and len(named) == 1\n        and all(\"does not exist\" in str(p.get(\"reason\", \"\")) for p in named)\n        and sick.get(\"pluginsNotLoaded\") == []\n        and _said_false(repair.get(\"fixed\"))\n",
+      "within": "check_load_diagnose_repair"
+    },
+    {
+      "name": "load accepts an unhealthy clean scene",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _load_finished(got[\"load\"])\n        and _load_finished(got[\"loadBroken\"])\n        and _gap(loaded_at, expect) < 0.01\n        and _flag(healthy.get(\"healthy\"))\n        and _said_false(sick.get(\"healthy\"))\n        and len(named) == 1\n        and all(\"does not exist\" in str(p.get(\"reason\", \"\")) for p in named)\n        and sick.get(\"pluginsNotLoaded\") == []\n        and _said_false(repair.get(\"fixed\"))\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and _load_finished(got[\"load\"])\n        and _load_finished(got[\"loadBroken\"])\n        and _gap(loaded_at, expect) < 0.01\n        and _said_false(sick.get(\"healthy\"))\n        and len(named) == 1\n        and all(\"does not exist\" in str(p.get(\"reason\", \"\")) for p in named)\n        and sick.get(\"pluginsNotLoaded\") == []\n        and _said_false(repair.get(\"fixed\"))\n",
+      "within": "check_load_diagnose_repair"
+    },
+    {
+      "name": "load accepts a healthy broken scene",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _load_finished(got[\"load\"])\n        and _load_finished(got[\"loadBroken\"])\n        and _gap(loaded_at, expect) < 0.01\n        and _flag(healthy.get(\"healthy\"))\n        and _said_false(sick.get(\"healthy\"))\n        and len(named) == 1\n        and all(\"does not exist\" in str(p.get(\"reason\", \"\")) for p in named)\n        and sick.get(\"pluginsNotLoaded\") == []\n        and _said_false(repair.get(\"fixed\"))\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and _load_finished(got[\"load\"])\n        and _load_finished(got[\"loadBroken\"])\n        and _gap(loaded_at, expect) < 0.01\n        and _flag(healthy.get(\"healthy\"))\n        and len(named) == 1\n        and all(\"does not exist\" in str(p.get(\"reason\", \"\")) for p in named)\n        and sick.get(\"pluginsNotLoaded\") == []\n        and _said_false(repair.get(\"fixed\"))\n",
+      "within": "check_load_diagnose_repair"
+    },
+    {
+      "name": "load ignores the named plugin",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _load_finished(got[\"load\"])\n        and _load_finished(got[\"loadBroken\"])\n        and _gap(loaded_at, expect) < 0.01\n        and _flag(healthy.get(\"healthy\"))\n        and _said_false(sick.get(\"healthy\"))\n        and len(named) == 1\n        and all(\"does not exist\" in str(p.get(\"reason\", \"\")) for p in named)\n        and sick.get(\"pluginsNotLoaded\") == []\n        and _said_false(repair.get(\"fixed\"))\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and _load_finished(got[\"load\"])\n        and _load_finished(got[\"loadBroken\"])\n        and _gap(loaded_at, expect) < 0.01\n        and _flag(healthy.get(\"healthy\"))\n        and _said_false(sick.get(\"healthy\"))\n        and all(\"does not exist\" in str(p.get(\"reason\", \"\")) for p in named)\n        and sick.get(\"pluginsNotLoaded\") == []\n        and _said_false(repair.get(\"fixed\"))\n",
+      "within": "check_load_diagnose_repair"
+    },
+    {
+      "name": "load accepts a repair that says fixed",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors.values())\n        and _load_finished(got[\"load\"])\n        and _load_finished(got[\"loadBroken\"])\n        and _gap(loaded_at, expect) < 0.01\n        and _flag(healthy.get(\"healthy\"))\n        and _said_false(sick.get(\"healthy\"))\n        and len(named) == 1\n        and all(\"does not exist\" in str(p.get(\"reason\", \"\")) for p in named)\n        and sick.get(\"pluginsNotLoaded\") == []\n        and _said_false(repair.get(\"fixed\"))\n",
+      "replace": "    passed = (\n        not any(errors.values())\n        and _load_finished(got[\"load\"])\n        and _load_finished(got[\"loadBroken\"])\n        and _gap(loaded_at, expect) < 0.01\n        and _flag(healthy.get(\"healthy\"))\n        and _said_false(sick.get(\"healthy\"))\n        and len(named) == 1\n        and all(\"does not exist\" in str(p.get(\"reason\", \"\")) for p in named)\n        and sick.get(\"pluginsNotLoaded\") == []\n",
+      "within": "check_load_diagnose_repair"
+    },
+    {
+      "name": "a load need not be ready",
+      "file": "scripts/live_smoke.py",
+      "find": "    return (\n        isinstance(reply, dict)\n        and _flag(reply.get(\"ready\"))\n        and (reply.get(\"uidStable\") is None or _flag(reply.get(\"uidStable\")))\n",
+      "replace": "    return (\n        isinstance(reply, dict)\n        and (reply.get(\"uidStable\") is None or _flag(reply.get(\"uidStable\")))\n",
+      "within": "_load_finished"
+    },
+    {
+      "name": "a load may have unsettled uids",
+      "file": "scripts/live_smoke.py",
+      "find": "    return (\n        isinstance(reply, dict)\n        and _flag(reply.get(\"ready\"))\n        and (reply.get(\"uidStable\") is None or _flag(reply.get(\"uidStable\")))\n",
+      "replace": "    return (\n        isinstance(reply, dict)\n        and _flag(reply.get(\"ready\"))\n",
+      "within": "_load_finished"
+    },
+    {
+      "name": "only the first page of atoms is read",
+      "file": "scripts/live_smoke.py",
+      "find": "        offset += len(items)\n        total = _num(page, \"total\")\n",
+      "replace": "        return found\n        total = _num(page, \"total\")\n",
+      "within": "_all_atoms"
+    },
+    {
+      "name": "put-back ignores the load error",
+      "file": "scripts/live_smoke.py",
+      "find": "        user_back = (\n            not err\n            and _load_finished(reply)\n            and _same_scene(state.get(\"scene\"), user)\n            and not _flag(state.get(\"loading\"))\n            and cubes is not None\n            and not cubes\n            # Not a separate guard: an unreadable listing (None) fails the subset test below,\n            # because a saved copy always holds at least CoreControl.\n            and set(ctx.get(\"user_atoms\", [])) <= set(back or ())\n        )\n",
+      "replace": "        user_back = (\n            _load_finished(reply)\n            and _same_scene(state.get(\"scene\"), user)\n            and not _flag(state.get(\"loading\"))\n            and cubes is not None\n            and not cubes\n            # Not a separate guard: an unreadable listing (None) fails the subset test below,\n            # because a saved copy always holds at least CoreControl.\n            and set(ctx.get(\"user_atoms\", [])) <= set(back or ())\n        )\n",
+      "within": "check_put_back_user_scene"
+    },
+    {
+      "name": "put-back ignores the load not finishing",
+      "file": "scripts/live_smoke.py",
+      "find": "        user_back = (\n            not err\n            and _load_finished(reply)\n            and _same_scene(state.get(\"scene\"), user)\n            and not _flag(state.get(\"loading\"))\n            and cubes is not None\n            and not cubes\n            # Not a separate guard: an unreadable listing (None) fails the subset test below,\n            # because a saved copy always holds at least CoreControl.\n            and set(ctx.get(\"user_atoms\", [])) <= set(back or ())\n        )\n",
+      "replace": "        user_back = (\n            not err\n            and _same_scene(state.get(\"scene\"), user)\n            and not _flag(state.get(\"loading\"))\n            and cubes is not None\n            and not cubes\n            # Not a separate guard: an unreadable listing (None) fails the subset test below,\n            # because a saved copy always holds at least CoreControl.\n            and set(ctx.get(\"user_atoms\", [])) <= set(back or ())\n        )\n",
+      "within": "check_put_back_user_scene"
+    },
+    {
+      "name": "put-back ignores the scene name",
+      "file": "scripts/live_smoke.py",
+      "find": "        user_back = (\n            not err\n            and _load_finished(reply)\n            and _same_scene(state.get(\"scene\"), user)\n            and not _flag(state.get(\"loading\"))\n            and cubes is not None\n            and not cubes\n            # Not a separate guard: an unreadable listing (None) fails the subset test below,\n            # because a saved copy always holds at least CoreControl.\n            and set(ctx.get(\"user_atoms\", [])) <= set(back or ())\n        )\n",
+      "replace": "        user_back = (\n            not err\n            and _load_finished(reply)\n            and not _flag(state.get(\"loading\"))\n            and cubes is not None\n            and not cubes\n            # Not a separate guard: an unreadable listing (None) fails the subset test below,\n            # because a saved copy always holds at least CoreControl.\n            and set(ctx.get(\"user_atoms\", [])) <= set(back or ())\n        )\n",
+      "within": "check_put_back_user_scene"
+    },
+    {
+      "name": "put-back ignores a scene still loading",
+      "file": "scripts/live_smoke.py",
+      "find": "        user_back = (\n            not err\n            and _load_finished(reply)\n            and _same_scene(state.get(\"scene\"), user)\n            and not _flag(state.get(\"loading\"))\n            and cubes is not None\n            and not cubes\n            # Not a separate guard: an unreadable listing (None) fails the subset test below,\n            # because a saved copy always holds at least CoreControl.\n            and set(ctx.get(\"user_atoms\", [])) <= set(back or ())\n        )\n",
+      "replace": "        user_back = (\n            not err\n            and _load_finished(reply)\n            and _same_scene(state.get(\"scene\"), user)\n            and cubes is not None\n            and not cubes\n            # Not a separate guard: an unreadable listing (None) fails the subset test below,\n            # because a saved copy always holds at least CoreControl.\n            and set(ctx.get(\"user_atoms\", [])) <= set(back or ())\n        )\n",
+      "within": "check_put_back_user_scene"
+    },
+    {
+      "name": "put-back accepts an unreadable Cube listing",
+      "file": "scripts/live_smoke.py",
+      "find": "        user_back = (\n            not err\n            and _load_finished(reply)\n            and _same_scene(state.get(\"scene\"), user)\n            and not _flag(state.get(\"loading\"))\n            and cubes is not None\n            and not cubes\n            # Not a separate guard: an unreadable listing (None) fails the subset test below,\n            # because a saved copy always holds at least CoreControl.\n            and set(ctx.get(\"user_atoms\", [])) <= set(back or ())\n        )\n",
+      "replace": "        user_back = (\n            not err\n            and _load_finished(reply)\n            and _same_scene(state.get(\"scene\"), user)\n            and not _flag(state.get(\"loading\"))\n            and not cubes\n            # Not a separate guard: an unreadable listing (None) fails the subset test below,\n            # because a saved copy always holds at least CoreControl.\n            and set(ctx.get(\"user_atoms\", [])) <= set(back or ())\n        )\n",
+      "within": "check_put_back_user_scene"
+    },
+    {
+      "name": "put-back ignores a smoke Cube still there",
+      "file": "scripts/live_smoke.py",
+      "find": "        user_back = (\n            not err\n            and _load_finished(reply)\n            and _same_scene(state.get(\"scene\"), user)\n            and not _flag(state.get(\"loading\"))\n            and cubes is not None\n            and not cubes\n            # Not a separate guard: an unreadable listing (None) fails the subset test below,\n            # because a saved copy always holds at least CoreControl.\n            and set(ctx.get(\"user_atoms\", [])) <= set(back or ())\n        )\n",
+      "replace": "        user_back = (\n            not err\n            and _load_finished(reply)\n            and _same_scene(state.get(\"scene\"), user)\n            and not _flag(state.get(\"loading\"))\n            and cubes is not None\n            # Not a separate guard: an unreadable listing (None) fails the subset test below,\n            # because a saved copy always holds at least CoreControl.\n            and set(ctx.get(\"user_atoms\", [])) <= set(back or ())\n        )\n",
+      "within": "check_put_back_user_scene"
+    },
+    {
+      "name": "put-back ignores missing user atoms",
+      "file": "scripts/live_smoke.py",
+      "find": "        user_back = (\n            not err\n            and _load_finished(reply)\n            and _same_scene(state.get(\"scene\"), user)\n            and not _flag(state.get(\"loading\"))\n            and cubes is not None\n            and not cubes\n            # Not a separate guard: an unreadable listing (None) fails the subset test below,\n            # because a saved copy always holds at least CoreControl.\n            and set(ctx.get(\"user_atoms\", [])) <= set(back or ())\n        )\n",
+      "replace": "        user_back = (\n            not err\n            and _load_finished(reply)\n            and _same_scene(state.get(\"scene\"), user)\n            and not _flag(state.get(\"loading\"))\n            and cubes is not None\n            and not cubes\n            # Not a separate guard: an unreadable listing (None) fails the subset test below,\n            # because a saved copy always holds at least CoreControl.\n        )\n",
+      "within": "check_put_back_user_scene"
+    },
+    {
+      "name": "mode and freeze are never put back",
+      "file": "scripts/live_smoke.py",
+      "find": "        state_back, now = await _put_back_mode_and_freeze(call, ctx) if user_back else (False, None)\n",
+      "replace": "        state_back, now = (True, None)\n",
+      "within": "check_put_back_user_scene"
+    },
+    {
+      "name": "the smoke folder is kept",
+      "file": "scripts/live_smoke.py",
+      "find": "    finally:\n        _remove_run_dir(ctx)\n",
+      "replace": "    finally:\n        pass\n",
+      "within": "check_put_back_user_scene"
+    },
+    {
+      "name": "nothing replaced counts as a pass",
+      "file": "scripts/live_smoke.py",
+      "find": "            False,\n            \"the user's scene was not saved first: nothing was replaced, nothing to put back\",\n",
+      "replace": "            True,\n            \"the user's scene was not saved first: nothing was replaced, nothing to put back\",\n",
+      "within": "check_put_back_user_scene"
+    },
+    {
+      "name": "the mode is not put back",
+      "file": "scripts/live_smoke.py",
+      "find": "    if mode in (\"play\", \"edit\") and now.get(\"gameMode\") != mode:\n",
+      "replace": "    if False:\n",
+      "within": "_put_back_mode_and_freeze"
+    },
+    {
+      "name": "the freeze is not put back",
+      "file": "scripts/live_smoke.py",
+      "find": "        if _flag(now.get(\"frozen\")) != want:\n",
+      "replace": "        if False:\n",
+      "within": "_put_back_mode_and_freeze"
+    },
+    {
+      "name": "a masked freeze counts as known",
+      "file": "scripts/live_smoke.py",
+      "find": "    flag_known = _flag(was.get(\"autoSimulation\")) and not _flag(was.get(\"loading\"))\n",
+      "replace": "    flag_known = True\n",
+      "within": "_put_back_mode_and_freeze"
+    },
+    {
+      "name": "any folder named run- is removed",
+      "file": "scripts/live_smoke.py",
+      "find": "        and folder.resolve().parent == base\n",
+      "replace": "",
+      "within": "_remove_run_dir"
+    },
+    {
+      "name": "any folder under the smoke folder is removed",
+      "file": "scripts/live_smoke.py",
+      "find": "        and folder.name.startswith(RUN_DIR_PREFIX)\n",
+      "replace": "",
+      "within": "_remove_run_dir"
+    },
+    {
+      "name": "--no-scene is ignored",
+      "file": "scripts/live_smoke.py",
+      "find": "    if ctx.get(\"no_scene\"):\n",
+      "replace": "    if False:\n",
+      "within": "checks_for"
+    }
+  ]
+}

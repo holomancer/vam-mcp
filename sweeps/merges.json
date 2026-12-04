@@ -1,0 +1,264 @@
+{
+  "why": "Pre-launch spec 6b (Task 10): a merged tool is a published alias over unpublished member records. Its mode (and the mode's fixed arguments) must reach exactly the member's dispatch; a member's own name is refused everywhere, and named in no refusal or hint; errors name the merged tool and mode by whole names; the lease, hints, images and the batch hint classify a member, not the merged name; the published schema is the honest union (anyOf where shapes differ, per-mode needs, fixed arguments hidden).",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_merged_tools.py",
+    "tests/test_tool_merges.py",
+    "tests/test_tool_records.py",
+    "tests/test_annotation_audit.py",
+    "tests/test_engagement_tool.py",
+    "tests/test_typed_output.py",
+    "tests/test_router.py",
+    "tests/test_set_mode.py",
+    "tests/test_ui_panel.py",
+    "tests/test_plugin_merge.py",
+    "tests/test_wear_merge.py",
+    "tests/test_save_merge.py"
+  ],
+  "mutations": [
+    {
+      "name": "resolve keeps the mode argument",
+      "file": "src/vam_mcp/tools/merges.py",
+      "find": "    rest = {k: v for k, v in arguments.items() if k != \"mode\"}\n",
+      "replace": "    rest = dict(arguments)\n",
+      "within": "resolve"
+    },
+    {
+      "name": "resolve accepts any mode",
+      "file": "src/vam_mcp/tools/merges.py",
+      "find": "    if not isinstance(mode, str) or mode not in merge.modes:\n",
+      "replace": "    if not isinstance(mode, str):\n",
+      "within": "resolve"
+    },
+    {
+      "name": "a mode's fixed arguments are not injected",
+      "file": "src/vam_mcp/tools/merges.py",
+      "find": "    return Resolved(merge.modes[mode], {**rest, **fixed}, merge.name, mode)\n",
+      "replace": "    return Resolved(merge.modes[mode], rest, merge.name, mode)\n",
+      "within": "resolve"
+    },
+    {
+      "name": "a caller may override a fixed argument",
+      "file": "src/vam_mcp/tools/merges.py",
+      "find": "    if clash:\n        raise ModeError(",
+      "replace": "    if False:\n        raise ModeError(",
+      "within": "resolve"
+    },
+    {
+      "name": "a member's own name is not refused",
+      "file": "src/vam_mcp/router.py",
+      "find": "            self._refuse_unpublished(name)\n",
+      "replace": "",
+      "within": "route_scanned"
+    },
+    {
+      "name": "a member's own name is not refused through vam_invoke",
+      "file": "src/vam_mcp/router.py",
+      "find": "        self._refuse_unpublished(target)\n",
+      "replace": "",
+      "within": "_refuse_invoke_target"
+    },
+    {
+      "name": "a member's own name is not refused in a batch",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            if name in _merges.member_names():\n                raise CoreToolError(",
+      "replace": "            if False:\n                raise CoreToolError(",
+      "within": "dispatch_batch_read"
+    },
+    {
+      "name": "a merged tool in a batch skips its member's batch rules",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "                rejection = batch_read_rejection(resolved.member, said=resolved.label)\n                if rejection:\n",
+      "replace": "                rejection = batch_read_rejection(resolved.member, said=resolved.label)\n                if False:\n",
+      "within": "dispatch_batch_read"
+    },
+    {
+      "name": "an unknown mode is not a bad request",
+      "file": "src/vam_mcp/router.py",
+      "find": "            bad_mode = HubToolError(str(exc), D011Category.BAD_REQUEST.value)\n",
+      "replace": "            bad_mode = HubToolError(str(exc))\n",
+      "within": "route_scanned"
+    },
+    {
+      "name": "a member is not schema-checked by its own schema",
+      "file": "src/vam_mcp/router.py",
+      "find": "    defs = [*hub_tool_definitions(), *members.values()]\n",
+      "replace": "    defs = [*hub_tool_definitions()]\n",
+      "within": "_hub_validators"
+    },
+    {
+      "name": "the lease classifies a member as unknown",
+      "file": "src/vam_mcp/router.py",
+      "find": "        spec = CORE_TOOLS.get(name) if _merges.member_of(name) else None\n",
+      "replace": "        spec = None\n",
+      "within": "_needs_lease"
+    },
+    {
+      "name": "vam_invoke of a merged tool is leased by the merged name",
+      "file": "src/vam_mcp/router.py",
+      "find": "            if resolved is not None:\n                return self._needs_lease(resolved.member, resolved.arguments)\n",
+      "replace": "",
+      "within": "_needs_lease"
+    },
+    {
+      "name": "a member's own name through vam_list_tools is refused in other words",
+      "file": "src/vam_mcp/router.py",
+      "find": "                    raise HubToolError(unpublished_refusal(one))\n",
+      "replace": "                    raise HubToolError(f\"no published tool named {one!r}: it is {_merges.modes_of(one)}\")\n",
+      "within": "_route_raw"
+    },
+    {
+      "name": "a member's own mode argument is not refused",
+      "file": "src/vam_mcp/tools/merges.py",
+      "find": "        if \"mode\" in props:\n            raise ValueError(",
+      "replace": "        if False:\n            raise ValueError(",
+      "within": "union_schema"
+    },
+    {
+      "name": "a fixed argument is published",
+      "file": "src/vam_mcp/tools/merges.py",
+      "find": "        hidden = set(fixed.get(mode, {}))\n",
+      "replace": "        hidden: set[str] = set()\n",
+      "within": "union_schema"
+    },
+    {
+      "name": "differing shapes are not published as anyOf",
+      "file": "src/vam_mcp/tools/merges.py",
+      "find": "            merged = {\"anyOf\": list(shapes.values())}\n",
+      "replace": "            merged = dict(next(iter(shapes.values())))\n",
+      "within": "union_schema"
+    },
+    {
+      "name": "the union requires every member's required arguments",
+      "file": "src/vam_mcp/tools/merges.py",
+      "find": "    common = [p for p in by_prop if all(p in required[m] for m in schemas)]\n",
+      "replace": "    common = [p for p in by_prop if any(p in required[m] for m in schemas)]\n",
+      "within": "union_schema"
+    },
+    {
+      "name": "a property one mode takes does not say which",
+      "file": "src/vam_mcp/tools/merges.py",
+      "find": "            text = f\"(mode {', '.join(per_mode)}) \" + text\n",
+      "replace": "            pass\n",
+      "within": "union_schema"
+    },
+    {
+      "name": "the mode description does not list each mode's needs",
+      "file": "src/vam_mcp/tools/merges.py",
+      "find": "            + (f\" Required per mode: {needs}.\" if any(required.values()) else \"\"),\n",
+      "replace": "            + \"\",\n",
+      "within": "union_schema"
+    },
+    {
+      "name": "the union of outputs requires fields",
+      "file": "src/vam_mcp/tools/merges.py",
+      "find": "    return {\"type\": \"object\", \"properties\": properties}\n",
+      "replace": "    return {\"type\": \"object\", \"properties\": properties, \"required\": sorted(properties)}\n",
+      "within": "union_output"
+    },
+    {
+      "name": "the union of outputs ignores a clash",
+      "file": "src/vam_mcp/tools/merges.py",
+      "find": "            if prop in properties and _shape(properties[prop]) != _shape(spec):\n",
+      "replace": "            if False:\n",
+      "within": "union_output"
+    },
+    {
+      "name": "a merged tool's hints are not checked to agree",
+      "file": "src/vam_mcp/annotations.py",
+      "find": "        if any(h != hints[0] for h in hints):\n",
+      "replace": "        if False:\n",
+      "within": "tool_annotations"
+    },
+    {
+      "name": "the loader does not expand a merged tool",
+      "file": "src/vam_mcp/tools/__init__.py",
+      "find": "        out += list(dict.fromkeys(MERGES[name].modes.values())) if name in MERGES else [name]\n",
+      "replace": "        out += [name]\n",
+      "within": "dispatch_order"
+    },
+    {
+      "name": "a merged tool may share a record's name",
+      "file": "src/vam_mcp/tools/__init__.py",
+      "find": "    if named:\n        raise ValueError(f\"a merged tool's name is also a record's: {named}\")\n",
+      "replace": "",
+      "within": "records"
+    },
+    {
+      "name": "a merged capture tool returns no image",
+      "file": "src/vam_mcp/server.py",
+      "find": "    name = merges.member_for(name, arguments)\n",
+      "replace": "",
+      "within": "_capture_images"
+    },
+    {
+      "name": "batch_read's wire-name hint names a member",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if prefixed in CORE_TOOLS and prefixed not in _merges.member_names():\n",
+      "replace": "        if prefixed in CORE_TOOLS:\n",
+      "within": "batch_read_rejection"
+    },
+    {
+      "name": "batchable reads list a member's own name",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    return sorted(_merges.merged_label(name) or name for name in names)\n",
+      "replace": "    return sorted(names)\n",
+      "within": "batchable_core_reads"
+    },
+    {
+      "name": "set_mode's play_mode switches to Edit",
+      "file": "src/vam_mcp/tools/merges.py",
+      "find": "            fixed={\"play_mode\": {\"mode\": \"play\"}, \"edit_mode\": {\"mode\": \"edit\"}},\n",
+      "replace": "            fixed={\"play_mode\": {\"mode\": \"edit\"}, \"edit_mode\": {\"mode\": \"edit\"}},\n",
+      "within": "MERGES"
+    },
+    {
+      "name": "set_mode's unfreeze freezes",
+      "file": "src/vam_mcp/tools/merges.py",
+      "find": "                \"unfreeze\": C + \"scene_play\",\n",
+      "replace": "                \"unfreeze\": C + \"scene_stop\",\n",
+      "within": "MERGES"
+    },
+    {
+      "name": "ui_panel's open and close are swapped",
+      "file": "src/vam_mcp/tools/merges.py",
+      "find": "            {\"open\": C + \"ui_activate\", \"close\": C + \"ui_close\"},\n",
+      "replace": "            {\"open\": C + \"ui_close\", \"close\": C + \"ui_activate\"},\n",
+      "within": "MERGES"
+    },
+    {
+      "name": "plugin's add and reload are swapped",
+      "file": "src/vam_mcp/tools/merges.py",
+      "find": "            {\"add\": C + \"add_plugin\", \"reload\": C + \"reload_plugin\"},\n",
+      "replace": "            {\"add\": C + \"reload_plugin\", \"reload\": C + \"add_plugin\"},\n",
+      "within": "MERGES"
+    },
+    {
+      "name": "a reload no longer re-sweeps the loaded plugins",
+      "file": "src/vam_mcp/router.py",
+      "find": "    {\"vam_core_add_plugin\", \"vam_core_remove_plugin\", \"vam_core_reload_plugin\"}\n",
+      "replace": "    {\"vam_core_add_plugin\", \"vam_core_remove_plugin\"}\n",
+      "within": "PLUGIN_CHANGING_TOOLS"
+    },
+    {
+      "name": "wear's item and remove_all are swapped",
+      "file": "src/vam_mcp/tools/merges.py",
+      "find": "            {\"item\": C + \"wear_item\", \"remove_all\": C + \"remove_all_worn\"},\n",
+      "replace": "            {\"item\": C + \"remove_all_worn\", \"remove_all\": C + \"wear_item\"},\n",
+      "within": "MERGES"
+    },
+    {
+      "name": "save's scene and look are swapped",
+      "file": "src/vam_mcp/tools/merges.py",
+      "find": "            {\"scene\": C + \"save_scene\", \"look\": C + \"save_look\"},\n",
+      "replace": "            {\"scene\": C + \"save_look\", \"look\": C + \"save_scene\"},\n",
+      "within": "MERGES"
+    }
+  ]
+}

@@ -1,0 +1,78 @@
+{
+  "why": "G-013: `ui activate` with 'storable' opens ONE session/scene plugin's own panel (matched on scope AND storeId, verified by effect), and click/set on a widget with NO label are still refused -- every guard keys on the label -- but with the real cause and the set_param route instead of an unsatisfiable \"'label' is required\". 2026-11-15: the 'ACCEPTED' mutant had DRIFTED onto an unrelated block after G-021 (its find still matched once); re-anchored to the real refusal, and the block it drifted onto (G-026's unlabelled-dropdown choice guard, probed by no sweep) added as its own mutant.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--nologo",
+    "-v",
+    "q",
+    "--filter",
+    "FullyQualifiedName~UiActTests|FullyQualifiedName~UiSetUnlabelledPopupTests"
+  ],
+  "mutations": [
+    {
+      "name": "the named panel is never opened",
+      "file": "bepinex/UiOps.cs",
+      "find": "                target.Controller.OpenUI();\n            }\n            // Insurance",
+      "replace": "            }\n            // Insurance",
+      "within": "UiActivate"
+    },
+    {
+      "name": "storable matched on id alone, ignoring scope",
+      "file": "bepinex/UiOps.cs",
+      "find": "                inScope = FilterOwnerCandidates(CollectWidgetOwnerCandidates(), scope, null, null);",
+      "replace": "                inScope = CollectWidgetOwnerCandidates();",
+      "within": "UiActivate"
+    },
+    {
+      "name": "a panel that never came up is reported ok",
+      "file": "bepinex/UiOps.cs",
+      "find": "                if (!shown)\n                    return Err(\"readback_mismatch\",",
+      "replace": "                if (false)\n                    return Err(\"readback_mismatch\",",
+      "within": "UiActivate"
+    },
+    {
+      "name": "the first in-scope plugin is opened whatever was asked",
+      "file": "bepinex/UiOps.cs",
+      "find": "                    if ((c.Storable.storeId ?? \"\") == storeId) { target = c; break; }",
+      "replace": "                    { target = c; break; }",
+      "within": "UiActivate"
+    },
+    {
+      "name": "not_found no longer names the plugins that are there",
+      "file": "bepinex/UiOps.cs",
+      "find": "                        + (names.Count == 0 ? \"none\" : string.Join(\", \", names.ToArray())));",
+      "replace": "                        );",
+      "within": "UiActivate"
+    },
+    {
+      "name": "an unlabelled widget falls back to 'label is required'",
+      "file": "bepinex/UiOps.cs",
+      "find": "                if (unlabelled != null && string.IsNullOrEmpty(UiLabelOf(unlabelled)))",
+      "replace": "                if (false)",
+      "within": "ValidateUiActionTarget"
+    },
+    {
+      "name": "an unlabelled widget is ACCEPTED (the guards weakened)",
+      "file": "bepinex/UiOps.cs",
+      "find": "            if (!popupRechecked && string.IsNullOrEmpty(expectedLabel))\n            {",
+      "replace": "            if (!popupRechecked && string.IsNullOrEmpty(expectedLabel) && false)\n            {",
+      "within": "ValidateUiActionTarget"
+    },
+    {
+      "name": "the unlabelled refusal drops the owning storable from its route",
+      "file": "bepinex/UiOps.cs",
+      "find": "                          + (ownerStorable.storeId ?? \"\") + \"'; vam_core_describe_atom lists its params)\"",
+      "replace": "                          + \"'; vam_core_describe_atom lists its params)\"",
+      "within": "ValidateUiActionTarget"
+    },
+    {
+      "name": "an unlabelled dropdown's CHOICE is not read by the destructive/audio guards (G-026)",
+      "file": "bepinex/UiOps.cs",
+      "find": "            if (string.IsNullOrEmpty(expectedLabel))\n            {\n                guardText = PopupChoiceText(widget, valueArg.Value ?? \"\");",
+      "replace": "            if (string.IsNullOrEmpty(expectedLabel) && false)\n            {\n                guardText = PopupChoiceText(widget, valueArg.Value ?? \"\");",
+      "within": "UiSet"
+    }
+  ]
+}

@@ -1,0 +1,422 @@
+{
+  "why": "Pre-launch spec 8, posing family: each posing check is judged by another reader (list_body_parts for anatomy, get_transform for handles, list_atoms for atoms) and must FAIL when one judged condition is broken, a read was unreadable, the tool erred, or physics is not running; and must not act on a before-state it could not read.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_live_smoke_posing.py",
+    "tests/test_smoke_coverage.py"
+  ],
+  "mutations": [
+    {
+      "name": "physics check ignores autoSimulation",
+      "file": "scripts/live_smoke.py",
+      "find": "    running = (\n        isinstance(state, dict)\n        and _flag(state.get(\"autoSimulation\"))\n        and not _flag(state.get(\"frozen\"))\n    )\n",
+      "replace": "    running = (\n        isinstance(state, dict)\n        and not _flag(state.get(\"frozen\"))\n    )\n",
+      "within": "_physics_running"
+    },
+    {
+      "name": "physics check ignores the freeze",
+      "file": "scripts/live_smoke.py",
+      "find": "    running = (\n        isinstance(state, dict)\n        and _flag(state.get(\"autoSimulation\"))\n        and not _flag(state.get(\"frozen\"))\n    )\n",
+      "replace": "    running = (\n        isinstance(state, dict)\n        and _flag(state.get(\"autoSimulation\"))\n    )\n",
+      "within": "_physics_running"
+    },
+    {
+      "name": "add_person adds into an unreadable scene",
+      "file": "scripts/live_smoke.py",
+      "find": "    if everything is None:\n        return _unreadable(\"add_person\")\n",
+      "replace": "    if everything is None:\n        everything = {}\n",
+      "within": "check_add_person"
+    },
+    {
+      "name": "add_person adds on top of a leftover",
+      "file": "scripts/live_smoke.py",
+      "find": "    if SMOKE_PERSON in everything:\n",
+      "replace": "    if False:\n",
+      "within": "check_add_person"
+    },
+    {
+      "name": "add_person ignores a crowded spot",
+      "file": "scripts/live_smoke.py",
+      "find": "    if crowd:\n        return _check(\n",
+      "replace": "    if False:\n        return _check(\n",
+      "within": "check_add_person"
+    },
+    {
+      "name": "add_person forgets what it created",
+      "file": "scripts/live_smoke.py",
+      "find": "        ctx[\"person_created\"] = created\n",
+      "replace": "        pass\n",
+      "within": "check_add_person"
+    },
+    {
+      "name": "add_person accepts an adjusted id",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = created == SMOKE_PERSON and _gap(after, PERSON_AT) < 0.01\n",
+      "replace": "    passed = bool(created) and _gap(after, PERSON_AT) < 0.01\n",
+      "within": "check_add_person"
+    },
+    {
+      "name": "pose_apply acts on an unreadable before-state",
+      "file": "scripts/live_smoke.py",
+      "find": "    if before is None:\n        return _unreadable(\"pose_apply\")\n",
+      "replace": "    if before is None:\n        before = _hand_target()\n",
+      "within": "check_pose_apply"
+    },
+    {
+      "name": "pose_apply ignores its error",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and applied\n        and _gap(body, target) < BODY_REACH_M\n        and body is not None\n        and approach >= BODY_APPROACH_M\n        and _gap(snap_target, target) < SAME_TARGET_M\n        and _gap(snap_target, handle) < SAME_TARGET_M\n        and _gap(snap_body, body) < 0.01\n    )\n",
+      "replace": "    passed = (\n        applied\n        and _gap(body, target) < BODY_REACH_M\n        and body is not None\n        and approach >= BODY_APPROACH_M\n        and _gap(snap_target, target) < SAME_TARGET_M\n        and _gap(snap_target, handle) < SAME_TARGET_M\n        and _gap(snap_body, body) < 0.01\n    )\n",
+      "within": "check_pose_apply"
+    },
+    {
+      "name": "pose_apply ignores applied",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and applied\n        and _gap(body, target) < BODY_REACH_M\n        and body is not None\n        and approach >= BODY_APPROACH_M\n        and _gap(snap_target, target) < SAME_TARGET_M\n        and _gap(snap_target, handle) < SAME_TARGET_M\n        and _gap(snap_body, body) < 0.01\n    )\n",
+      "replace": "    passed = (\n        not err\n        and _gap(body, target) < BODY_REACH_M\n        and body is not None\n        and approach >= BODY_APPROACH_M\n        and _gap(snap_target, target) < SAME_TARGET_M\n        and _gap(snap_target, handle) < SAME_TARGET_M\n        and _gap(snap_body, body) < 0.01\n    )\n",
+      "within": "check_pose_apply"
+    },
+    {
+      "name": "pose_apply ignores where the body landed",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and applied\n        and _gap(body, target) < BODY_REACH_M\n        and body is not None\n        and approach >= BODY_APPROACH_M\n        and _gap(snap_target, target) < SAME_TARGET_M\n        and _gap(snap_target, handle) < SAME_TARGET_M\n        and _gap(snap_body, body) < 0.01\n    )\n",
+      "replace": "    passed = (\n        not err\n        and applied\n        and body is not None\n        and approach >= BODY_APPROACH_M\n        and _gap(snap_target, target) < SAME_TARGET_M\n        and _gap(snap_target, handle) < SAME_TARGET_M\n        and _gap(snap_body, body) < 0.01\n    )\n",
+      "within": "check_pose_apply"
+    },
+    {
+      "name": "pose_apply ignores the approach",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and applied\n        and _gap(body, target) < BODY_REACH_M\n        and body is not None\n        and approach >= BODY_APPROACH_M\n        and _gap(snap_target, target) < SAME_TARGET_M\n        and _gap(snap_target, handle) < SAME_TARGET_M\n        and _gap(snap_body, body) < 0.01\n    )\n",
+      "replace": "    passed = (\n        not err\n        and applied\n        and _gap(body, target) < BODY_REACH_M\n        and body is not None\n        and _gap(snap_target, target) < SAME_TARGET_M\n        and _gap(snap_target, handle) < SAME_TARGET_M\n        and _gap(snap_body, body) < 0.01\n    )\n",
+      "within": "check_pose_apply"
+    },
+    {
+      "name": "pose_apply ignores the snapshot target",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and applied\n        and _gap(body, target) < BODY_REACH_M\n        and body is not None\n        and approach >= BODY_APPROACH_M\n        and _gap(snap_target, target) < SAME_TARGET_M\n        and _gap(snap_target, handle) < SAME_TARGET_M\n        and _gap(snap_body, body) < 0.01\n    )\n",
+      "replace": "    passed = (\n        not err\n        and applied\n        and _gap(body, target) < BODY_REACH_M\n        and body is not None\n        and approach >= BODY_APPROACH_M\n        and _gap(snap_target, handle) < SAME_TARGET_M\n        and _gap(snap_body, body) < 0.01\n    )\n",
+      "within": "check_pose_apply"
+    },
+    {
+      "name": "pose_apply ignores get_transform",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and applied\n        and _gap(body, target) < BODY_REACH_M\n        and body is not None\n        and approach >= BODY_APPROACH_M\n        and _gap(snap_target, target) < SAME_TARGET_M\n        and _gap(snap_target, handle) < SAME_TARGET_M\n        and _gap(snap_body, body) < 0.01\n    )\n",
+      "replace": "    passed = (\n        not err\n        and applied\n        and _gap(body, target) < BODY_REACH_M\n        and body is not None\n        and approach >= BODY_APPROACH_M\n        and _gap(snap_target, target) < SAME_TARGET_M\n        and _gap(snap_body, body) < 0.01\n    )\n",
+      "within": "check_pose_apply"
+    },
+    {
+      "name": "pose_apply ignores the snapshot body",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and applied\n        and _gap(body, target) < BODY_REACH_M\n        and body is not None\n        and approach >= BODY_APPROACH_M\n        and _gap(snap_target, target) < SAME_TARGET_M\n        and _gap(snap_target, handle) < SAME_TARGET_M\n        and _gap(snap_body, body) < 0.01\n    )\n",
+      "replace": "    passed = (\n        not err\n        and applied\n        and _gap(body, target) < BODY_REACH_M\n        and body is not None\n        and approach >= BODY_APPROACH_M\n        and _gap(snap_target, target) < SAME_TARGET_M\n        and _gap(snap_target, handle) < SAME_TARGET_M\n    )\n",
+      "within": "check_pose_apply"
+    },
+    {
+      "name": "list_body_parts ranks around the planned target",
+      "file": "scripts/live_smoke.py",
+      "find": "    if point is None:\n        return _unreadable(\"list_body_parts\")\n",
+      "replace": "    if point is None or True:\n        point = _hand_target()\n",
+      "within": "check_list_body_parts"
+    },
+    {
+      "name": "list_body_parts treats ties as misorder",
+      "file": "scripts/live_smoke.py",
+      "find": "    ordered = all(a <= b + DISTANCE_TIE_M for a, b in itertools.pairwise(recomputed))\n",
+      "replace": "    ordered = all(a <= b for a, b in itertools.pairwise(recomputed))\n",
+      "within": "check_list_body_parts"
+    },
+    {
+      "name": "list_body_parts ignores its error",
+      "file": "scripts/live_smoke.py",
+      "find": "        not err and honest and ordered and nearest and _gap(listed_handle, point) < SAME_TARGET_M\n",
+      "replace": "        honest and ordered and nearest and _gap(listed_handle, point) < SAME_TARGET_M\n",
+      "within": "check_list_body_parts"
+    },
+    {
+      "name": "list_body_parts ignores the distances",
+      "file": "scripts/live_smoke.py",
+      "find": "        not err and honest and ordered and nearest and _gap(listed_handle, point) < SAME_TARGET_M\n",
+      "replace": "        not err and ordered and nearest and _gap(listed_handle, point) < SAME_TARGET_M\n",
+      "within": "check_list_body_parts"
+    },
+    {
+      "name": "list_body_parts ignores the order",
+      "file": "scripts/live_smoke.py",
+      "find": "        not err and honest and ordered and nearest and _gap(listed_handle, point) < SAME_TARGET_M\n",
+      "replace": "        not err and honest and nearest and _gap(listed_handle, point) < SAME_TARGET_M\n",
+      "within": "check_list_body_parts"
+    },
+    {
+      "name": "list_body_parts ignores the full listing",
+      "file": "scripts/live_smoke.py",
+      "find": "        not err and honest and ordered and nearest and _gap(listed_handle, point) < SAME_TARGET_M\n",
+      "replace": "        not err and honest and ordered and _gap(listed_handle, point) < SAME_TARGET_M\n",
+      "within": "check_list_body_parts"
+    },
+    {
+      "name": "list_body_parts ignores get_transform",
+      "file": "scripts/live_smoke.py",
+      "find": "        not err and honest and ordered and nearest and _gap(listed_handle, point) < SAME_TARGET_M\n",
+      "replace": "        not err and honest and ordered and nearest\n",
+      "within": "check_list_body_parts"
+    },
+    {
+      "name": "joint_limits ignores its error",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and well_formed\n        and count_ok\n        and widest > 5.0\n        and hand_range > 0.0\n        and f\"{HAND_BODY}-lForeArm\" in pairs\n        and not far\n    )\n",
+      "replace": "    passed = (\n        well_formed\n        and count_ok\n        and widest > 5.0\n        and hand_range > 0.0\n        and f\"{HAND_BODY}-lForeArm\" in pairs\n        and not far\n    )\n",
+      "within": "check_joint_limits"
+    },
+    {
+      "name": "joint_limits ignores the limits",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and well_formed\n        and count_ok\n        and widest > 5.0\n        and hand_range > 0.0\n        and f\"{HAND_BODY}-lForeArm\" in pairs\n        and not far\n    )\n",
+      "replace": "    passed = (\n        not err\n        and count_ok\n        and widest > 5.0\n        and hand_range > 0.0\n        and f\"{HAND_BODY}-lForeArm\" in pairs\n        and not far\n    )\n",
+      "within": "check_joint_limits"
+    },
+    {
+      "name": "joint_limits ignores the count",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and well_formed\n        and count_ok\n        and widest > 5.0\n        and hand_range > 0.0\n        and f\"{HAND_BODY}-lForeArm\" in pairs\n        and not far\n    )\n",
+      "replace": "    passed = (\n        not err\n        and well_formed\n        and widest > 5.0\n        and hand_range > 0.0\n        and f\"{HAND_BODY}-lForeArm\" in pairs\n        and not far\n    )\n",
+      "within": "check_joint_limits"
+    },
+    {
+      "name": "joint_limits accepts limits that are all tiny",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and well_formed\n        and count_ok\n        and widest > 5.0\n        and hand_range > 0.0\n        and f\"{HAND_BODY}-lForeArm\" in pairs\n        and not far\n    )\n",
+      "replace": "    passed = (\n        not err\n        and well_formed\n        and count_ok\n        and hand_range > 0.0\n        and f\"{HAND_BODY}-lForeArm\" in pairs\n        and not far\n    )\n",
+      "within": "check_joint_limits"
+    },
+    {
+      "name": "joint_limits accepts an empty hand range",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and well_formed\n        and count_ok\n        and widest > 5.0\n        and hand_range > 0.0\n        and f\"{HAND_BODY}-lForeArm\" in pairs\n        and not far\n    )\n",
+      "replace": "    passed = (\n        not err\n        and well_formed\n        and count_ok\n        and widest > 5.0\n        and f\"{HAND_BODY}-lForeArm\" in pairs\n        and not far\n    )\n",
+      "within": "check_joint_limits"
+    },
+    {
+      "name": "joint_limits needs no hand pair",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and well_formed\n        and count_ok\n        and widest > 5.0\n        and hand_range > 0.0\n        and f\"{HAND_BODY}-lForeArm\" in pairs\n        and not far\n    )\n",
+      "replace": "    passed = (\n        not err\n        and well_formed\n        and count_ok\n        and widest > 5.0\n        and hand_range > 0.0\n        and not far\n    )\n",
+      "within": "check_joint_limits"
+    },
+    {
+      "name": "joint_limits ignores far pairs",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and well_formed\n        and count_ok\n        and widest > 5.0\n        and hand_range > 0.0\n        and f\"{HAND_BODY}-lForeArm\" in pairs\n        and not far\n    )\n",
+      "replace": "    passed = (\n        not err\n        and well_formed\n        and count_ok\n        and widest > 5.0\n        and hand_range > 0.0\n        and f\"{HAND_BODY}-lForeArm\" in pairs\n    )\n",
+      "within": "check_joint_limits"
+    },
+    {
+      "name": "joint_limits accepts lowX above highX",
+      "file": "scripts/live_smoke.py",
+      "find": "            and low <= high\n",
+      "replace": "",
+      "within": "check_joint_limits"
+    },
+    {
+      "name": "joint_limits accepts a negative Y",
+      "file": "scripts/live_smoke.py",
+      "find": "            and y >= 0\n",
+      "replace": "",
+      "within": "check_joint_limits"
+    },
+    {
+      "name": "joint_limits accepts a negative Z",
+      "file": "scripts/live_smoke.py",
+      "find": "            and z >= 0\n",
+      "replace": "",
+      "within": "check_joint_limits"
+    },
+    {
+      "name": "joint_limits accepts angles out of range",
+      "file": "scripts/live_smoke.py",
+      "find": "            and all(-180.0 <= v <= 180.0 for v in values)\n",
+      "replace": "",
+      "within": "check_joint_limits"
+    },
+    {
+      "name": "link acts on an unreadable before-state",
+      "file": "scripts/live_smoke.py",
+      "find": "    if place_err or not readable or cube_before is None or hand_before is None:\n",
+      "replace": "    if False:\n",
+      "within": "_link_and_unlink"
+    },
+    {
+      "name": "link ignores where the Cube was put",
+      "file": "scripts/live_smoke.py",
+      "find": "    if _gap(cube_before, near) >= 0.02:\n",
+      "replace": "    if False:\n",
+      "within": "_link_and_unlink"
+    },
+    {
+      "name": "link counts an unread hand as moved",
+      "file": "scripts/live_smoke.py",
+      "find": "    if any(r is None for r in reads):\n",
+      "replace": "    if False:\n",
+      "within": "_link_and_unlink"
+    },
+    {
+      "name": "link_controller ignores errors",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors)\n        and hand_rise > LIFT / 2\n        and carried > hand_rise / 2\n        and hand_fall > LIFT / 2\n        and _gap(cube_left, cube_carried) < 0.01\n    )\n",
+      "replace": "    passed = (\n        hand_rise > LIFT / 2\n        and carried > hand_rise / 2\n        and hand_fall > LIFT / 2\n        and _gap(cube_left, cube_carried) < 0.01\n    )\n",
+      "within": "_link_and_unlink"
+    },
+    {
+      "name": "link_controller ignores whether the cube was carried",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors)\n        and hand_rise > LIFT / 2\n        and carried > hand_rise / 2\n        and hand_fall > LIFT / 2\n        and _gap(cube_left, cube_carried) < 0.01\n    )\n",
+      "replace": "    passed = (\n        not any(errors)\n        and hand_rise > LIFT / 2\n        and hand_fall > LIFT / 2\n        and _gap(cube_left, cube_carried) < 0.01\n    )\n",
+      "within": "_link_and_unlink"
+    },
+    {
+      "name": "link_controller ignores whether the hand came down",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors)\n        and hand_rise > LIFT / 2\n        and carried > hand_rise / 2\n        and hand_fall > LIFT / 2\n        and _gap(cube_left, cube_carried) < 0.01\n    )\n",
+      "replace": "    passed = (\n        not any(errors)\n        and hand_rise > LIFT / 2\n        and carried > hand_rise / 2\n        and _gap(cube_left, cube_carried) < 0.01\n    )\n",
+      "within": "_link_and_unlink"
+    },
+    {
+      "name": "link_controller ignores the unlink",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not any(errors)\n        and hand_rise > LIFT / 2\n        and carried > hand_rise / 2\n        and hand_fall > LIFT / 2\n        and _gap(cube_left, cube_carried) < 0.01\n    )\n",
+      "replace": "    passed = (\n        not any(errors)\n        and hand_rise > LIFT / 2\n        and carried > hand_rise / 2\n        and hand_fall > LIFT / 2\n    )\n",
+      "within": "_link_and_unlink"
+    },
+    {
+      "name": "link counts any Cube move as carried",
+      "file": "scripts/live_smoke.py",
+      "find": "    return (da[0] * db[0] + da[1] * db[1] + da[2] * db[2]) / norm\n",
+      "replace": "    return math.hypot(*da)\n",
+      "within": "_along"
+    },
+    {
+      "name": "motion acts on an unreadable before-state",
+      "file": "scripts/live_smoke.py",
+      "find": "    if start is None:\n        return _unreadable(\"motion\")\n",
+      "replace": "    if start is None:\n        start = (0.0, 0.0, 0.0)\n",
+      "within": "check_motion"
+    },
+    {
+      "name": "motion ignores a failed stop",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not stop_err\n        and travel > MOTION_MIN_TRAVEL_M\n        and off_axis < MOTION_MAX_OFF_AXIS_M\n        and restored\n        and _gap(end, start) < SAME_TARGET_M\n    )\n",
+      "replace": "    passed = (\n        travel > MOTION_MIN_TRAVEL_M\n        and off_axis < MOTION_MAX_OFF_AXIS_M\n        and restored\n        and _gap(end, start) < SAME_TARGET_M\n    )\n",
+      "within": "check_motion"
+    },
+    {
+      "name": "motion ignores the travel",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not stop_err\n        and travel > MOTION_MIN_TRAVEL_M\n        and off_axis < MOTION_MAX_OFF_AXIS_M\n        and restored\n        and _gap(end, start) < SAME_TARGET_M\n    )\n",
+      "replace": "    passed = (\n        not stop_err\n        and off_axis < MOTION_MAX_OFF_AXIS_M\n        and restored\n        and _gap(end, start) < SAME_TARGET_M\n    )\n",
+      "within": "check_motion"
+    },
+    {
+      "name": "motion ignores off-axis travel",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not stop_err\n        and travel > MOTION_MIN_TRAVEL_M\n        and off_axis < MOTION_MAX_OFF_AXIS_M\n        and restored\n        and _gap(end, start) < SAME_TARGET_M\n    )\n",
+      "replace": "    passed = (\n        not stop_err\n        and travel > MOTION_MIN_TRAVEL_M\n        and restored\n        and _gap(end, start) < SAME_TARGET_M\n    )\n",
+      "within": "check_motion"
+    },
+    {
+      "name": "motion ignores the restored flag",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not stop_err\n        and travel > MOTION_MIN_TRAVEL_M\n        and off_axis < MOTION_MAX_OFF_AXIS_M\n        and restored\n        and _gap(end, start) < SAME_TARGET_M\n    )\n",
+      "replace": "    passed = (\n        not stop_err\n        and travel > MOTION_MIN_TRAVEL_M\n        and off_axis < MOTION_MAX_OFF_AXIS_M\n        and _gap(end, start) < SAME_TARGET_M\n    )\n",
+      "within": "check_motion"
+    },
+    {
+      "name": "motion ignores where the cube ended",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not stop_err\n        and travel > MOTION_MIN_TRAVEL_M\n        and off_axis < MOTION_MAX_OFF_AXIS_M\n        and restored\n        and _gap(end, start) < SAME_TARGET_M\n    )\n",
+      "replace": "    passed = (\n        not stop_err\n        and travel > MOTION_MIN_TRAVEL_M\n        and off_axis < MOTION_MAX_OFF_AXIS_M\n        and restored\n    )\n",
+      "within": "check_motion"
+    },
+    {
+      "name": "motion accepts a truthy restored",
+      "file": "scripts/live_smoke.py",
+      "find": "        if isinstance(status, dict) and status.get(\"restored\") is True:\n",
+      "replace": "        if isinstance(status, dict) and status.get(\"restored\"):\n",
+      "within": "_await_restore"
+    },
+    {
+      "name": "motion ignores off-axis z",
+      "file": "scripts/live_smoke.py",
+      "find": "                off_axis = max(off_axis, abs(now[1] - start[1]), abs(now[2] - start[2]))\n",
+      "replace": "                off_axis = max(off_axis, abs(now[1] - start[1]))\n",
+      "within": "check_motion"
+    },
+    {
+      "name": "remove_person ignores the preview error",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and not err2\n        and readable_before\n        and before is not None\n        and readable_after\n        and after is None\n    )\n",
+      "replace": "    passed = (\n        not err2\n        and readable_before\n        and before is not None\n        and readable_after\n        and after is None\n    )\n",
+      "within": "check_remove_person"
+    },
+    {
+      "name": "remove_person ignores the commit error",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and not err2\n        and readable_before\n        and before is not None\n        and readable_after\n        and after is None\n    )\n",
+      "replace": "    passed = (\n        not err\n        and readable_before\n        and before is not None\n        and readable_after\n        and after is None\n    )\n",
+      "within": "check_remove_person"
+    },
+    {
+      "name": "remove_person needs no person before",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and not err2\n        and readable_before\n        and before is not None\n        and readable_after\n        and after is None\n    )\n",
+      "replace": "    passed = (\n        not err\n        and not err2\n        and readable_before\n        and readable_after\n        and after is None\n    )\n",
+      "within": "check_remove_person"
+    },
+    {
+      "name": "remove_person ignores an unreadable after-state",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and not err2\n        and readable_before\n        and before is not None\n        and readable_after\n        and after is None\n    )\n",
+      "replace": "    passed = (\n        not err\n        and not err2\n        and readable_before\n        and before is not None\n        and after is None\n    )\n",
+      "within": "check_remove_person"
+    },
+    {
+      "name": "remove_person ignores the after-state",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = (\n        not err\n        and not err2\n        and readable_before\n        and before is not None\n        and readable_after\n        and after is None\n    )\n",
+      "replace": "    passed = (\n        not err\n        and not err2\n        and readable_before\n        and before is not None\n        and readable_after\n    )\n",
+      "within": "check_remove_person"
+    },
+    {
+      "name": "add_person ignores where it landed",
+      "file": "scripts/live_smoke.py",
+      "find": "    passed = created == SMOKE_PERSON and _gap(after, PERSON_AT) < 0.01\n",
+      "replace": "    passed = created == SMOKE_PERSON\n",
+      "within": "check_add_person"
+    },
+    {
+      "name": "motion polls an errored start",
+      "file": "scripts/live_smoke.py",
+      "find": "        started = not err and isinstance(action, dict) and action.get(\"started\") is True\n",
+      "replace": "        started = isinstance(action, dict) and action.get(\"started\") is True\n",
+      "within": "check_motion"
+    },
+    {
+      "name": "motion polls an unconfirmed start",
+      "file": "scripts/live_smoke.py",
+      "find": "        started = not err and isinstance(action, dict) and action.get(\"started\") is True\n",
+      "replace": "        started = not err\n",
+      "within": "check_motion"
+    },
+    {
+      "name": "link leaves the Cube where the hand carried it",
+      "file": "scripts/live_smoke.py",
+      "find": "        await call(\n            \"vam_core_set_transform\",\n            {\"atom\": cube, \"controller\": \"control\", \"position\": _xyz(home)},\n        )\n",
+      "replace": "        pass\n",
+      "within": "check_link_controller"
+    }
+  ]
+}

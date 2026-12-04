@@ -1,0 +1,551 @@
+{
+ "cases": {
+  "bad:color": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_markers",
+      {
+       "color": 12345,
+       "mode": "add",
+       "points": [
+        {
+         "world": {
+          "x": 0.0,
+          "y": 1.0,
+          "z": 0.0
+         }
+        }
+       ]
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_markers",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_markers: color: 12345 is not of type 'string'",
+     "tool": "vam_core_markers",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_markers: color: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:ids": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_markers",
+      {
+       "ids": "not-a-array",
+       "mode": "add",
+       "points": [
+        {
+         "world": {
+          "x": 0.0,
+          "y": 1.0,
+          "z": 0.0
+         }
+        }
+       ]
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_markers",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_markers: ids: 'not-a-array' is not of type 'array'",
+     "tool": "vam_core_markers",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_markers: ids: 'not-a-array' is not of type 'array'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_markers",
+      {
+       "mode": 12345,
+       "points": [
+        {
+         "world": {
+          "x": 0.0,
+          "y": 1.0,
+          "z": 0.0
+         }
+        }
+       ]
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_markers",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_markers: mode: 12345 is not of type 'string'",
+     "tool": "vam_core_markers",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_markers: mode: 12345 is not of type 'string'",
+   "results": [],
+   "timeouts": []
+  },
+  "bad:size": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_markers",
+      {
+       "mode": "add",
+       "points": [
+        {
+         "world": {
+          "x": 0.0,
+          "y": 1.0,
+          "z": 0.0
+         }
+        }
+       ],
+       "size": "not-a-number"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_markers",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_markers: size: 'not-a-number' is not of type 'number'",
+     "tool": "vam_core_markers",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_markers: size: 'not-a-number' is not of type 'number'",
+   "results": [],
+   "timeouts": []
+  },
+  "lease_held": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_markers",
+      {
+       "mode": "add",
+       "points": [
+        {
+         "world": {
+          "x": 0.0,
+          "y": 1.0,
+          "z": 0.0
+         }
+        }
+       ]
+      }
+     ]
+    ],
+    "lease_held": true,
+    "refuse": false,
+    "replies": [
+     "vam_core_markers",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "lease_held",
+     "details": {
+      "generation": 1,
+      "holder": "another session",
+      "holder_kind": "agent",
+      "holder_session": "other",
+      "position": 1,
+      "retriable": true,
+      "untrusted": [
+       {
+        "escaped": "vam_core_markers: VaM is leased to another session; you are #1 in the queue",
+        "flagged": true,
+        "path": "error",
+        "source": "the refusal's message"
+       }
+      ]
+     },
+     "message": "vam_core_markers: VaM is leased to another session; you are #1 in the queue",
+     "tool": "vam_core_markers",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_markers: VaM is leased to another session; you are #1 in the queue",
+   "results": [],
+   "timeouts": []
+  },
+  "missing:mode": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_markers",
+      {
+       "points": [
+        {
+         "world": {
+          "x": 0.0,
+          "y": 1.0,
+          "z": 0.0
+         }
+        }
+       ]
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_markers",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_markers: (arguments): 'mode' is a required property",
+     "tool": "vam_core_markers",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_markers: (arguments): 'mode' is a required property",
+   "results": [],
+   "timeouts": []
+  },
+  "probe:clear": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "scene",
+      "markers"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_markers",
+      {
+       "mode": "clear"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_markers",
+     "clear"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "mode": "clear"
+     },
+     "op": "markers"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "cleared": "0",
+      "gone": [],
+      "remaining": [],
+      "unknown": []
+     },
+     "tool": "vam_core_markers"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "probe:clear-ids": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "scene",
+      "markers"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_markers",
+      {
+       "ids": [
+        "m1",
+        "m999"
+       ],
+       "mode": "clear"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_markers",
+     "clear-ids"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "ids": [
+       "m1",
+       "m999"
+      ],
+      "mode": "clear"
+     },
+     "op": "markers"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "cleared": "0",
+      "gone": [],
+      "remaining": [],
+      "unknown": [
+       "m1",
+       "m999"
+      ]
+     },
+     "tool": "vam_core_markers"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "probe:default": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "scene",
+      "markers"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_markers",
+      {
+       "mode": "add",
+       "points": [
+        {
+         "world": {
+          "x": 0.0,
+          "y": 1.0,
+          "z": 0.0
+         }
+        }
+       ]
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_markers",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [],
+   "frames": [
+    {
+     "arguments": {
+      "mode": "add",
+      "points": [
+       {
+        "world": [
+         0.0,
+         1.0,
+         0.0
+        ]
+       }
+      ]
+     },
+     "op": "markers"
+    }
+   ],
+   "outcome": "ok",
+   "results": [
+    {
+     "result": {
+      "drawsOnTop": "true",
+      "markers": [
+       {
+        "id": "m1",
+        "position": {
+         "x": 0.0,
+         "y": 1.0,
+         "z": 0.0
+        }
+       }
+      ],
+      "ttl": "120"
+     },
+     "tool": "vam_core_markers"
+    }
+   ],
+   "timeouts": [
+    10.0
+   ]
+  },
+  "refused": {
+   "authorizations": [
+    {
+     "audio_gated": false,
+     "audio_output_tool": false,
+     "declared": "mutate",
+     "denied": null,
+     "effective": "mutate",
+     "target": [
+      "scene",
+      "markers"
+     ]
+    }
+   ],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_markers",
+      {
+       "mode": "add",
+       "points": [
+        {
+         "world": {
+          "x": 0.0,
+          "y": 1.0,
+          "z": 0.0
+         }
+        }
+       ]
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": true,
+    "replies": [
+     "vam_core_markers",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "not_found",
+     "details": null,
+     "message": "vam_core_markers: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+     "tool": "vam_core_markers",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [
+    {
+     "arguments": {
+      "mode": "add",
+      "points": [
+       {
+        "world": [
+         0.0,
+         1.0,
+         0.0
+        ]
+       }
+      ]
+     },
+     "op": "markers"
+    }
+   ],
+   "outcome": "HubToolError: vam_core_markers: [not_found; not retriable] dispatch equivalence: the probe world refuses this",
+   "results": [],
+   "timeouts": [
+    10.0
+   ]
+  }
+ },
+ "tool": "vam_core_markers"
+}
