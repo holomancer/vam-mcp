@@ -85,7 +85,7 @@ ASSET_NAME = "VamMcpBridge.dll"
 #: asks for it, and it makes this client identifiable in GitHub's rate-limit accounting.
 USER_AGENT = f"vam-mcp/{__version__}"
 
-#: Bound on any answer: the release JSON or an asset. The DLL is ~150 KB and the app zip ~15 MB;
+#: Bound on any answer: the release JSON or an asset. The DLL is ~150 KB and the package ~15 MB;
 #: 64 MiB is far above any plausible build while still refusing to fill a disk if a server streams
 #: forever.
 MAX_ASSET_BYTES = 64 * 1024 * 1024

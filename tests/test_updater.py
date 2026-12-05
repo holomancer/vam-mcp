@@ -327,7 +327,7 @@ class TestTheDownload:
         "url",
         [
             "https://github.com/holomancer/vam-mcp/releases/download/v1.2.3/VamMcpBridge.dll",
-            "https://github.com/holomancer/vam-mcp/releases/download/v1.2.3/vam-mcp-app-1.2.3.zip",
+            "https://github.com/holomancer/vam-mcp/releases/download/v1.2.3/vam-mcp-autoupdate-1.2.3.zip",
             # GitHub's names are case-insensitive, and it may spell them as the user typed them.
             "https://github.com/Holomancer/VAM-MCP/releases/download/v1.2.3/VamMcpBridge.dll",
         ],

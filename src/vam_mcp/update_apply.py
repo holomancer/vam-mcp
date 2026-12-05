@@ -10,7 +10,7 @@ HOW AN UPDATE RUNS, in this order, and why:
 3. The folders it writes are checked BEFORE anything is downloaded: a VaM folder under Program
    Files cannot be written, and the user hears that, with the folder's name, rather than after a
    15 MB download (Review Focus 1).
-4. `vam-mcp-app-<v>.zip` is downloaded and checked against the release's size and sha256
+4. `vam-mcp-autoupdate-<v>.zip` is downloaded and checked against the release's size and sha256
    (`updater.download_verified`); an asset without a digest is never downloaded.
 5. It is unpacked into `app/<v>.partial`, every entry checked first (no `..`, no absolute path or
    drive, no stream, no device name, no link, at most 300 MB declared and written), then renamed
@@ -32,7 +32,7 @@ The running daemon carries on with the old version until it restarts
 
 BOTH HALVES, ONE UPDATE (plan Task 12). :func:`check`, :func:`apply` and :func:`rollback` are what
 the `vam_mcp_update` tool and `vam-mcp update --apply` / `--rollback` run. An apply takes only the
-latest release, downloads and verifies BOTH halves (the app zip here, the DLL in `plugin_update`)
+latest release, downloads and verifies BOTH halves (the package here, the DLL in `plugin_update`)
 before it switches either, then switches the hub (and asks the shared hub to restart into it once
 idle, `shared_hub.request_restart`) and the plugin (swapped now if VaM is closed, else staged for
 the hub's applier). Outside the bundle the hub half says what to run for that install and the
@@ -98,11 +98,11 @@ from vam_mcp.vam_process import ProcessOps
 
 logger = logging.getLogger(__name__)
 
-#: The app-only asset of a release (scripts/build_bundle.py names it).
-APP_ASSET = "vam-mcp-app-{version}.zip"
-#: The most an app zip may unpack to, declared and as written. The real one is about 45 MB.
+#: The auto-update package, which only the updater downloads (build_bundle.py names it).
+APP_ASSET = "vam-mcp-autoupdate-{version}.zip"
+#: The most an update package may unpack to, declared and as written. The real one is about 45 MB.
 MAX_UNPACKED_BYTES = 300 * 1024 * 1024
-#: The most entries an app zip may hold. The real one has a few thousand.
+#: The most entries an update package may hold. The real one has a few thousand.
 MAX_ENTRIES = 50_000
 #: How long a new version gets to print its version when tried out.
 TRY_OUT_TIMEOUT_S = 60.0
@@ -157,7 +157,8 @@ def _outside_bundle() -> ApplyError:
 def _parts(name: str) -> list[str]:
     """An entry's path parts, or ApplyError for one that could leave the folder."""
     refused = ApplyError(
-        "refusing the app zip: an entry is not a plain path inside its folder; nothing was written"
+        "refusing the update package: an entry is not a plain path inside its folder; "
+        "nothing was written"
     )
     if not name or any(ord(c) < 32 for c in name) or name.startswith(("/", "\\")):
         raise refused
@@ -178,17 +179,21 @@ def _plan(archive: zipfile.ZipFile) -> list[tuple[zipfile.ZipInfo, list[str]]]:
     """Every file entry and where it goes, all checked before anything is written."""
     infos = archive.infolist()
     if len(infos) > MAX_ENTRIES:
-        raise ApplyError(f"refusing the app zip: over {MAX_ENTRIES} entries; nothing was written")
+        raise ApplyError(
+            f"refusing the update package: over {MAX_ENTRIES} entries; nothing was written"
+        )
     plan: list[tuple[zipfile.ZipInfo, list[str]]] = []
     seen: set[str] = set()
     total = 0
     for info in infos:
         parts = _parts(info.filename)
         if stat.S_ISLNK(info.external_attr >> 16):
-            raise ApplyError("refusing the app zip: it holds a link; nothing was written")
+            raise ApplyError("refusing the update package: it holds a link; nothing was written")
         key = "/".join(parts).lower()
         if key in seen:
-            raise ApplyError("refusing the app zip: an entry is there twice; nothing was written")
+            raise ApplyError(
+                "refusing the update package: an entry is there twice; nothing was written"
+            )
         seen.add(key)
         if info.is_dir():
             continue
@@ -196,12 +201,14 @@ def _plan(archive: zipfile.ZipFile) -> list[tuple[zipfile.ZipInfo, list[str]]]:
         plan.append((info, parts))
     if total > MAX_UNPACKED_BYTES:
         raise ApplyError(
-            f"refusing the app zip: it would unpack to {total} bytes, over the "
+            f"refusing the update package: it would unpack to {total} bytes, over the "
             f"{MAX_UNPACKED_BYTES}-byte limit; nothing was written"
         )
     for needed in ("vam_mcp/__init__.py", "vam_mcp/__main__.py"):
         if needed not in seen:
-            raise ApplyError(f"the app zip is not a VaM MCP app (no {needed}); nothing was written")
+            raise ApplyError(
+                f"the update package is not a VaM MCP app (no {needed}); nothing was written"
+            )
     return plan
 
 
@@ -263,7 +270,7 @@ def _put_in_place(partial: Path, target: Path) -> None:
 
 
 def unpack_app(data: bytes, bundle: Bundle, version: str) -> Path:
-    """Unpack an app zip into `app/<version>` by way of `app/<version>.partial`; returns the
+    """Unpack an update package into `app/<version>` by way of `app/<version>.partial`; returns the
     folder. Every entry is checked before the first byte is written, and a failure removes what
     was written."""
     if plain_version(version) != version:
@@ -273,7 +280,9 @@ def unpack_app(data: bytes, bundle: Bundle, version: str) -> Path:
     try:
         archive = zipfile.ZipFile(io.BytesIO(data))
     except zipfile.BadZipFile as exc:
-        raise ApplyError(f"the app zip for {version} is not a zip; nothing was written") from exc
+        raise ApplyError(
+            f"the update package for {version} is not a zip; nothing was written"
+        ) from exc
     with archive:
         plan = _plan(archive)
         target = bundle.app / version
@@ -290,7 +299,7 @@ def unpack_app(data: bytes, bundle: Bundle, version: str) -> Path:
                         written += len(chunk)
                         if written > MAX_UNPACKED_BYTES:
                             raise ApplyError(
-                                "refusing the app zip: it unpacks to more than the "
+                                "refusing the update package: it unpacks to more than the "
                                 f"{MAX_UNPACKED_BYTES}-byte limit; nothing was kept"
                             )
                         out.write(chunk)
@@ -301,7 +310,7 @@ def unpack_app(data: bytes, bundle: Bundle, version: str) -> Path:
         except (OSError, *_UNREADABLE) as exc:
             _remove(partial)
             raise ApplyError(
-                f"the app zip for {version} could not be unpacked ({type(exc).__name__}); "
+                f"the update package for {version} could not be unpacked ({type(exc).__name__}); "
                 "nothing was kept"
             ) from exc
     return target
@@ -366,7 +375,7 @@ def _running_version(bundle: Bundle) -> str:
 
 @dataclass(frozen=True)
 class HubDownload:
-    """A release's app zip, downloaded and verified, not yet unpacked. ``current`` is the version
+    """A release's package, downloaded and verified, not yet unpacked. ``current`` is the version
     it replaces."""
 
     version: str

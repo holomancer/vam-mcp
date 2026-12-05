@@ -160,7 +160,7 @@ jobs:
           retention-days: 7
 
   # Update-channel plan Task 16: the self-contained release zip (both halves and python.org's
-  # embeddable Python) and the app-only zip an update downloads. Built from the wheel and the DLL
+  # embeddable Python) and the auto-update package an update downloads. Built from the wheel and the DLL
   # the two jobs above built, checked and attested -- never a rebuild -- then started from a path
   # with a space and an e-acute (`--smoke`), and only then attested. Hosted Windows: the bundle is
   # vam-mcp, which runs only on Windows (D-072). Like the rest, it uploads artifacts and publishes
@@ -200,13 +200,13 @@ jobs:
         with:
           subject-path: |
             dist/vam-mcp-*-win64.zip
-            dist/vam-mcp-app-*.zip
+            dist/vam-mcp-autoupdate-*.zip
       - uses: actions/upload-artifact@v7
         with:
           name: release-files
           path: |
             dist/vam-mcp-*-win64.zip
-            dist/vam-mcp-app-*.zip
+            dist/vam-mcp-autoupdate-*.zip
             dist/VamMcpBridge.dll
             dist/VamMcpBridge.dll.buildinfo.json
           if-no-files-found: error

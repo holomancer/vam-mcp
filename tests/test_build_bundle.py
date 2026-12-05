@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""`scripts/build_bundle.py`: the release zip and the app-only zip (update-channel spec 5, plan
+"""`scripts/build_bundle.py`: the release zip and the auto-update package (update spec 5, plan
 Task 6), built from a FAKE embeddable zip and fake wheels made here. Nothing is downloaded: every
 socket connect in this module raises."""
 
@@ -172,7 +172,7 @@ def _names(path: Path) -> list[str]:
 def test_the_two_zips_are_named_for_the_version(built: tuple[Path, Path, Wheels]) -> None:
     full, app, _ = built
     assert full.name == f"vam-mcp-{VERSION}-win64.zip"
-    assert app.name == f"vam-mcp-app-{VERSION}.zip"
+    assert app.name == f"vam-mcp-autoupdate-{VERSION}.zip"
 
 
 def test_the_full_zip_has_the_vam_folder_layout(

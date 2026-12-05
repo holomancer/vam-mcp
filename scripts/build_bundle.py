@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Build the self-contained release: `vam-mcp-<v>-win64.zip` and `vam-mcp-app-<v>.zip`
+"""Build the self-contained release: `vam-mcp-<v>-win64.zip` and `vam-mcp-autoupdate-<v>.zip`
 (update-channel spec 5, plan Task 6).
 
 The release zip has the VaM folder's layout, so a user extracts it into the VaM folder the way
@@ -11,7 +11,7 @@ every BepInEx plugin installs:
     vam-mcp/current.json               {"version": "<v>"}
     vam-mcp/app/<v>/                   the vam_mcp wheel and its locked dependencies
 
-The app-only zip is the contents of `app/<v>/`: what an update downloads (spec 7.2).
+The auto-update package is the contents of `app/<v>/`: what an update downloads (spec 7.2).
 
 How the app folder is made (the spike's way, spec 5.1): `uv pip install --target` for Windows x64
 and CPython 3.14, whatever the build host runs. `requirements.lock` goes in with `--require-hashes
@@ -159,7 +159,7 @@ def install_app(target: Path, wheel: Path, lock: Path, run: Run) -> None:
 #: What an installer writes about THIS install rather than the package: the wheel's local path
 #: (`direct_url.json`, a file:// URL with the builder's user name), its cache's bookkeeping
 #: (`uv_cache.json`, a timestamp), and who installed it and why (`INSTALLER`, `REQUESTED`).
-#: Shipped, they made two builds differ and the app zip name the build machine.
+#: Shipped, they made two builds differ and the update package name the build machine.
 _INSTALL_RECORDS = ("direct_url.json", "uv_cache.json", "INSTALLER", "REQUESTED")
 
 
@@ -338,7 +338,7 @@ def build(
     run: Run = _run,
     embed_sha256: str = "",
 ) -> tuple[Path, Path]:
-    """Both zips into ``out``; returns (the release zip, the app-only zip).
+    """Both zips into ``out``; returns (the release zip, the auto-update package).
 
     The release zip is also the Hub download (HUB-LISTING section 6): beside the two halves it
     carries the Claude Desktop extension, a plain-text readme and the licence.
@@ -376,7 +376,7 @@ def build(
     check_entries(app_entries)
     return (
         write_zip(out / f"vam-mcp-{version}-win64.zip", full),
-        write_zip(out / f"vam-mcp-app-{version}.zip", app_entries),
+        write_zip(out / f"vam-mcp-autoupdate-{version}.zip", app_entries),
     )
 
 

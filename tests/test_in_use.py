@@ -273,7 +273,7 @@ def _server(version: str) -> Server:
     return Server(
         tag=f"v{version}",
         files={
-            f"vam-mcp-app-{version}.zip": _app_zip(version),
+            f"vam-mcp-autoupdate-{version}.zip": _app_zip(version),
             "VamMcpBridge.dll": dll(version, salt=version.encode()),
         },
     )

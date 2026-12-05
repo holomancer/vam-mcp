@@ -38,7 +38,7 @@ from vam_mcp.updater import Release, Response, UpdateError
 TOOL = "vam_mcp_update"
 ME = Requester("test:me", os.getpid(), label="test")
 NEW = "2.0.0"
-APP = f"vam-mcp-app-{NEW}.zip"
+APP = f"vam-mcp-autoupdate-{NEW}.zip"
 API = "https://api.github.com/repos/holomancer/vam-mcp/releases/latest"
 BASE = f"https://github.com/holomancer/vam-mcp/releases/download/v{NEW}/"
 OLD_DLL = dll("1.0.0", salt=b"old")
@@ -402,7 +402,7 @@ def test_a_uvx_or_mcpb_hub_applies_the_plugin_and_explains_the_hub(
     out = update_apply.apply(_install(tmp_path, vam_root, server, in_bundle=False), NEW)
     assert out["hub"]["state"] == "not_applied" and "Claude Desktop" in out["hub"]["how"]
     assert out["applied"] == [f"plugin {NEW}"] and _plugin(vam_root) == NEW_DLL
-    assert server.downloads() == [BASE + "VamMcpBridge.dll"]  # the app zip is never fetched
+    assert server.downloads() == [BASE + "VamMcpBridge.dll"]  # the update package is never fetched
     assert any("Claude Desktop" in step for step in out["left"])
 
 

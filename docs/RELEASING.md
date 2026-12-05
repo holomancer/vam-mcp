@@ -32,12 +32,12 @@ Everything else here is the owner's to do, in order.
 
 5. **Run the workflow** (below) from the tag, and download its `release-files` artifact. It holds
    the release zip `vam-mcp-<version>-win64.zip` (both halves and python.org's embeddable Python,
-   extracted into a VaM folder), the app-only zip `vam-mcp-app-<version>.zip` (what an update of
+   extracted into a VaM folder), the auto-update package `vam-mcp-autoupdate-<version>.zip` (what an update of
    the hub downloads), and the plugin. The bundle job built both zips from the attested wheel and
    DLL, started the release zip from a path with a space and an e-acute (`build_bundle.py
    --smoke`), and printed each zip's sha256 in its log before attesting it.
 6. **Create the GitHub release on that tag, with these assets, each named exactly as built:**
-   `vam-mcp-<version>-win64.zip`, `vam-mcp-app-<version>.zip` (`APP_ASSET` in
+   `vam-mcp-<version>-win64.zip`, `vam-mcp-autoupdate-<version>.zip` (`APP_ASSET` in
    `src/vam_mcp/update_apply.py`), and the plugin, named exactly `VamMcpBridge.dll` (`ASSET_NAME`
    in `src/vam_mcp/updater.py`), with its `.buildinfo.json` beside it. The workflow artifact is a
    zip of these files, so unzip it and upload the files themselves.

@@ -22,7 +22,7 @@ from vam_mcp.update_apply import ApplyError, HubApply, apply_hub, prune, rollbac
 from vam_mcp.updater import Release, ReleaseAsset, Response
 
 NEW = "2.0.0"
-ASSET = f"vam-mcp-app-{NEW}.zip"
+ASSET = f"vam-mcp-autoupdate-{NEW}.zip"
 URL = f"https://github.com/holomancer/vam-mcp/releases/download/v{NEW}/{ASSET}"
 
 
@@ -38,7 +38,7 @@ def app_zip(version: str = NEW, extra: dict[str, bytes] | None = None) -> bytes:
 
 
 def release(data: bytes, version: str = NEW, *, digest: str | None = "") -> Release:
-    name = f"vam-mcp-app-{version}.zip"
+    name = f"vam-mcp-autoupdate-{version}.zip"
     url = f"https://github.com/holomancer/vam-mcp/releases/download/v{version}/{name}"
     sha = "sha256:" + hashlib.sha256(data).hexdigest() if digest == "" else digest
     return Release(

@@ -360,11 +360,15 @@ def test_both_zips_are_attested_and_uploaded_with_the_dll() -> None:
     assert subjects, "the bundle attestation lists its subjects"
     assert {s.strip() for s in subjects.group(1).splitlines()} == {
         "dist/vam-mcp-*-win64.zip",
-        "dist/vam-mcp-app-*.zip",
+        "dist/vam-mcp-autoupdate-*.zip",
     }
     upload = re.search(r"name: release-files\n(.*?)if-no-files-found", code, re.DOTALL)
     assert upload, "no release-files artifact upload"
-    for path in ("dist/vam-mcp-*-win64.zip", "dist/vam-mcp-app-*.zip", "dist/VamMcpBridge.dll"):
+    for path in (
+        "dist/vam-mcp-*-win64.zip",
+        "dist/vam-mcp-autoupdate-*.zip",
+        "dist/VamMcpBridge.dll",
+    ):
         assert path in upload.group(1), path
 
 
