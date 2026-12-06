@@ -348,7 +348,7 @@ The source is public on GitHub so you can read exactly what it does, but because
 </details>
 
 ## Credits
-VaM MCP is not made or endorsed by MeshedVR. It's built on [MCP](https://modelcontextprotocol.io), the open standard AI apps use to call outside tools, and on BepInEx. Plugin commands are found through AcidBubbles' Keybindings protocol where available.
+VaM MCP is not made or endorsed by MeshedVR. It's built on [MCP](https://modelcontextprotocol.io), the open standard AI apps use to call outside tools, and on BepInEx. Plugin commands are found through AcidBubbles' Keybindings protocol where available (not a dependency - VaM MCP can interact with any plugin).
 
 ## For developers
 
