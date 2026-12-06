@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 _ILLUSTRATIVE = {"VPB-INTEGRATION-PROMPT.md"}
 USER_DOCS = sorted(
     [
-        ROOT / "README.md",
+        ROOT / "docs" / "DEVELOPMENT.md",
         *(p for p in (ROOT / "docs").glob("*.md") if p.name not in _ILLUSTRATIVE),
         ROOT / "examples" / "README.md",
     ]
@@ -43,7 +43,7 @@ def _blocks() -> list[tuple[str, int, str]]:
 
 def test_the_docs_have_json_blocks_to_check() -> None:
     # A reader that found nothing would pass every case below vacuously.
-    assert any(doc == "README.md" for doc, _line, _body in _blocks())
+    assert any(doc == "docs/DEVELOPMENT.md" for doc, _line, _body in _blocks())
 
 
 @pytest.mark.parametrize(("doc", "line", "body"), _blocks(), ids=lambda v: str(v)[:40])

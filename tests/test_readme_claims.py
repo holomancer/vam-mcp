@@ -31,7 +31,7 @@ from vam_mcp.runtime import ENV_PORT, ENV_TOKEN
 from vam_mcp.shared_hub import ENV_LINGER, ENV_STATE_DIR
 from vam_mcp.trust_persistence import ENV_TRUST_FILE
 
-README = Path(__file__).resolve().parent.parent / "README.md"
+README = Path(__file__).resolve().parent.parent / "docs" / "DEVELOPMENT.md"
 
 
 @pytest.fixture(scope="module")
@@ -162,7 +162,7 @@ class TestItDoesNotUNDERSTATEWhatExists:
 
     def test_the_MISSING_license_is_disclosed_rather_than_implied(self, readme: str) -> None:
         # A licence the repository does not ship would be worse than an admitted gap.
-        has_license_file = (README.parent / "LICENSE").exists()
+        has_license_file = (README.parent.parent / "LICENSE").exists()
         if not has_license_file:
             assert "LICENSE` file is still missing" in readme
 
@@ -177,7 +177,9 @@ def test_the_plugin_setup_stays_within_the_NFR9_STEP_BUDGET() -> None:
     import re
     from pathlib import Path
 
-    readme = (Path(__file__).resolve().parent.parent / "README.md").read_text(encoding="utf-8")
+    readme = (Path(__file__).resolve().parent.parent / "docs" / "DEVELOPMENT.md").read_text(
+        encoding="utf-8"
+    )
     section = readme.split("### The other half: the in-VaM plugin", 1)[1].split("###", 1)[0]
     steps = re.findall(r"^\d+\. \*\*", section, flags=re.MULTILINE)
     assert len(steps) <= 3, f"plugin setup is {len(steps)} steps; NFR-9 budgets 3"
@@ -272,7 +274,7 @@ def test_the_package_version_has_one_value() -> None:
 
     from vam_mcp import __version__
 
-    pyproject = README.parent / "pyproject.toml"
+    pyproject = README.parent.parent / "pyproject.toml"
     declared = tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"]["version"]
     assert __version__ == declared
 
@@ -287,7 +289,7 @@ def test_there_is_no_arm_command() -> None:
 
 
 @pytest.mark.parametrize(
-    "doc", ["README.md", "SECURITY.md", "docs/PERMISSIONS.md", "examples/README.md"]
+    "doc", ["docs/DEVELOPMENT.md", "SECURITY.md", "docs/PERMISSIONS.md", "examples/README.md"]
 )
 def test_no_doc_says_plugin_discovery_is_unwired(doc: str) -> None:
     # 2026-11-15: three docs still said the plugin sweep "is not wired in production" -- false

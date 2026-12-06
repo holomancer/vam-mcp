@@ -79,7 +79,7 @@ def test_the_readme_and_support_agree_on_what_claude_desktop_route_was_tested() 
     support = _flat("docs/SUPPORT.md")
     assert "The `.mcpb` extension, Windows, 2026-12-04" in support
     assert "`claude_desktop_config.json` entry has not been checked" in support
-    readme = _flat("README.md")
+    readme = _flat("docs/DEVELOPMENT.md")
     section = readme.split("For **Claude Desktop**", 1)[1][:1500]
     assert "tested on a fresh VaM install on 2026-12-04" in section
     assert "`claude_desktop_config.json` entry below is untested" in section
@@ -88,7 +88,7 @@ def test_the_readme_and_support_agree_on_what_claude_desktop_route_was_tested() 
 def test_the_docs_say_how_to_let_read_only_tools_through_in_claude_desktop() -> None:
     # Finding 16: every tool starts at "Needs approval" and the .mcpb spec cannot change that.
     tip = "Read-only tools > Always allow"
-    assert tip in _flat("README.md")
+    assert tip in _flat("docs/DEVELOPMENT.md")
     internal(ROOT / "HUB-LISTING.md")
     assert tip in _flat("HUB-LISTING.md")
 

@@ -42,7 +42,7 @@ def test_the_policy_engine_holds_no_grants() -> None:
 _CURRENT = [
     *sorted((ROOT / "src" / "vam_mcp").rglob("*.py")),
     *sorted((ROOT / "bepinex").glob("*.cs")),
-    ROOT / "README.md",
+    ROOT / "docs" / "DEVELOPMENT.md",
     ROOT / "SECURITY.md",
     ROOT / "docs" / "PERMISSIONS.md",
     ROOT / "docs" / "TOOLS.md",

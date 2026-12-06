@@ -588,6 +588,6 @@ def test_the_user_docs_name_no_retired_tool() -> None:
     # vam_core_screenshot / vam_core_zoom_shot -- names that no longer exist.
     root = Path(__file__).resolve().parents[1]
     retired = {m for g in MERGES.values() for m in g.modes.values()}
-    for doc in ("README.md", "SECURITY.md"):
+    for doc in ("docs/DEVELOPMENT.md", "SECURITY.md"):
         text = (root / doc).read_text(encoding="utf-8")
         assert not [m for m in sorted(retired) if m in text], doc

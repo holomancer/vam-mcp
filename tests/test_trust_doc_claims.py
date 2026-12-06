@@ -17,7 +17,7 @@ import pytest
 from vam_mcp.router import hub_tool_definitions
 
 ROOT = Path(__file__).resolve().parent.parent
-DOCS = ["README.md", "SECURITY.md", "docs/PERMISSIONS.md"]
+DOCS = ["docs/DEVELOPMENT.md", "SECURITY.md", "docs/PERMISSIONS.md"]
 
 #: The old claim, in each wording it took. None may come back.
 STALE = [
