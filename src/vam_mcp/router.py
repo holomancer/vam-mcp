@@ -38,7 +38,7 @@ from typing import Any
 import jsonschema
 from jsonschema import Draft202012Validator
 
-from vam_mcp import hub_resources, vpb_load_stats
+from vam_mcp import hub_gate, hub_resources, vpb_load_stats
 from vam_mcp.auth import WIRE_PROTOCOL
 from vam_mcp.client import HEAP_KEYS
 from vam_mcp.content_index import ALL_KINDS, ContentLibrary
@@ -986,6 +986,14 @@ class HubRouter:
         if name == HUB_RESOURCES_TOOL:
             # G-031 (D-079): the Hub website, never VaM. Before the lease gate on purpose: it
             # reads neither VaM nor the lease file (not even the heartbeat other reads refresh).
+            scope = self.dispatcher.write_scope
+            gate = await hub_gate.refusal(
+                self.dispatcher.transport,
+                scope.vam_root if scope is not None else None,
+                hub_gate.READ_HUB,
+            )
+            if gate is not None:  # D-086: VaM's own "Enable Hub" switch is off
+                raise HubToolError(gate, D011Category.PRECONDITION_FAILED.value)
             return await asyncio.to_thread(self._hub_resources_tool, arguments)
         if name == "vam_process" and arguments.get("mode") == "logs":
             # G-084 (D-077): log FILES, for the VaM that is closed or crashed. Before the lease
@@ -2666,7 +2674,7 @@ _META_TOOL_DESCRIPTIONS: dict[str, str] = {
         "kind/category; ranked by downloads or rating), then per resource its overview (the "
         "creator's description: rank on THIS, not titles), reviews, updates and detail "
         "(package, files, dependencies). Every reply has the Hub page url (images, videos). "
-        "Reads only; VaM may be closed. Install: vam_core_install_package."
+        "Reads only; needs VaM's Enable Hub on. Install: vam_core_install_package."
     ),
     # P0-3 (audit 01/02): these four read "Hub meta-tool: X", which told an agent nothing.
     "vam_health": (

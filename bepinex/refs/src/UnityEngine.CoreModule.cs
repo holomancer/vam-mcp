@@ -28,9 +28,7 @@ namespace UnityEngine
     {
         private int _stand_in_private_0;
         private int _stand_in_private_1;
-        public global::UnityEngine.Vector3 center { get { throw null; } set { } }
         public global::UnityEngine.Vector3 min { get { throw null; } set { } }
-        public global::UnityEngine.Vector3 size { get { throw null; } set { } }
     }
     public sealed class Camera : global::UnityEngine.Behaviour
     {
@@ -49,14 +47,6 @@ namespace UnityEngine
         public global::System.Single g;
         public global::System.Single r;
         public Color(global::System.Single r, global::System.Single g, global::System.Single b, global::System.Single a) { throw null; }
-    }
-    public struct Color32
-    {
-        public global::System.Byte a;
-        public global::System.Byte b;
-        public global::System.Byte g;
-        public global::System.Byte r;
-        private int _stand_in_private_0;
     }
     public class Component : global::UnityEngine.Object
     {
@@ -82,15 +72,6 @@ namespace UnityEngine
         public void SendMessage(global::System.String methodName, global::System.Object value) { throw null; }
         public void SendMessage(global::System.String methodName, global::System.Object value, global::UnityEngine.SendMessageOptions options) { throw null; }
         public void SendMessage(global::System.String methodName, global::UnityEngine.SendMessageOptions options) { throw null; }
-    }
-    public sealed class ComputeBuffer : global::System.IDisposable
-    {
-        protected ComputeBuffer(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
-        public global::System.Int32 count { get { throw null; } }
-        public global::System.Int32 stride { get { throw null; } }
-        public void GetData(global::System.Array data) { throw null; }
-        public void GetData(global::System.Array data, global::System.Int32 managedBufferStartIndex, global::System.Int32 computeBufferStartIndex, global::System.Int32 count) { throw null; }
-        void global::System.IDisposable.Dispose() { throw null; }
     }
     public sealed class Coroutine : global::UnityEngine.YieldInstruction
     {
@@ -135,13 +116,7 @@ namespace UnityEngine
     {
         protected Material(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
         public Material(global::UnityEngine.Shader shader) : base(null, null, null) { throw null; }
-        public global::UnityEngine.Color color { get { throw null; } set { } }
         public global::System.Int32 renderQueue { get { throw null; } set { } }
-        public global::UnityEngine.Shader shader { get { throw null; } set { } }
-        public global::UnityEngine.Texture GetTexture(global::System.String name) { throw null; }
-        public global::UnityEngine.Texture GetTexture(global::System.Int32 name) { throw null; }
-        public global::System.Boolean HasProperty(global::System.String name) { throw null; }
-        public global::System.Boolean HasProperty(global::System.Int32 name) { throw null; }
         public void SetColor(global::System.String name, global::UnityEngine.Color value) { throw null; }
         public void SetColor(global::System.Int32 name, global::UnityEngine.Color value) { throw null; }
         public void SetInt(global::System.String name, global::System.Int32 value) { throw null; }
@@ -171,52 +146,6 @@ namespace UnityEngine
         public static global::System.Int32 RoundToInt(global::System.Single f) { throw null; }
         public static global::System.Single Sin(global::System.Single f) { throw null; }
         public static global::System.Single Tan(global::System.Single f) { throw null; }
-    }
-    public struct Matrix4x4
-    {
-        public global::System.Single m00;
-        public global::System.Single m01;
-        public global::System.Single m02;
-        public global::System.Single m03;
-        public global::System.Single m10;
-        public global::System.Single m11;
-        public global::System.Single m12;
-        public global::System.Single m13;
-        public global::System.Single m20;
-        public global::System.Single m21;
-        public global::System.Single m22;
-        public global::System.Single m23;
-        public global::System.Single m30;
-        public global::System.Single m31;
-        public global::System.Single m32;
-        public global::System.Single m33;
-        public global::System.Single this[global::System.Int32 row, global::System.Int32 column] { get { throw null; } set { } }
-        public global::UnityEngine.Vector4 GetColumn(global::System.Int32 index) { throw null; }
-        public global::UnityEngine.Vector3 MultiplyPoint3x4(global::UnityEngine.Vector3 point) { throw null; }
-        public static global::UnityEngine.Matrix4x4 TRS(global::UnityEngine.Vector3 pos, global::UnityEngine.Quaternion q, global::UnityEngine.Vector3 s) { throw null; }
-    }
-    public sealed class Mesh : global::UnityEngine.Object
-    {
-        protected Mesh(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
-        public Mesh() : base(null, null, null) { throw null; }
-        public global::System.Boolean isReadable { get { throw null; } }
-        public global::System.Int32 subMeshCount { get { throw null; } set { } }
-        public global::UnityEngine.Vector2[] uv { get { throw null; } set { } }
-        public global::System.Int32 vertexCount { get { throw null; } }
-        public global::UnityEngine.Vector3[] vertices { get { throw null; } set { } }
-        public void GetTriangles(global::System.Collections.Generic.List<global::System.Int32> triangles, global::System.Int32 submesh) { throw null; }
-        public void GetTriangles(global::System.Collections.Generic.List<global::System.Int32> triangles, global::System.Int32 submesh, global::System.Boolean applyBaseVertex) { throw null; }
-        public global::System.Int32[] GetTriangles(global::System.Int32 submesh) { throw null; }
-        public global::System.Int32[] GetTriangles(global::System.Int32 submesh, global::System.Boolean applyBaseVertex) { throw null; }
-    }
-    public sealed class MeshFilter : global::UnityEngine.Component
-    {
-        protected MeshFilter(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
-        public global::UnityEngine.Mesh sharedMesh { get { throw null; } set { } }
-    }
-    public class MeshRenderer : global::UnityEngine.Renderer
-    {
-        protected MeshRenderer(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
     }
     public class MonoBehaviour : global::UnityEngine.Behaviour
     {
@@ -373,10 +302,7 @@ namespace UnityEngine
     public class Renderer : global::UnityEngine.Component
     {
         protected Renderer(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
-        public global::UnityEngine.Bounds bounds { get { throw null; } }
-        public global::System.Boolean enabled { get { throw null; } set { } }
         public global::UnityEngine.Material material { get { throw null; } set { } }
-        public global::UnityEngine.Material[] sharedMaterials { get { throw null; } set { } }
     }
     public sealed class Resources
     {
@@ -403,12 +329,6 @@ namespace UnityEngine
     {
         protected Shader(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
         public static global::UnityEngine.Shader Find(global::System.String name) { throw null; }
-    }
-    public class SkinnedMeshRenderer : global::UnityEngine.Renderer
-    {
-        protected SkinnedMeshRenderer(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
-        public global::UnityEngine.Mesh sharedMesh { get { throw null; } set { } }
-        public void BakeMesh(global::UnityEngine.Mesh mesh) { throw null; }
     }
     public sealed class SystemInfo
     {
@@ -437,8 +357,6 @@ namespace UnityEngine
         public global::UnityEngine.Color[] GetPixels(global::System.Int32 miplevel) { throw null; }
         public global::UnityEngine.Color[] GetPixels(global::System.Int32 x, global::System.Int32 y, global::System.Int32 blockWidth, global::System.Int32 blockHeight) { throw null; }
         public global::UnityEngine.Color[] GetPixels(global::System.Int32 x, global::System.Int32 y, global::System.Int32 blockWidth, global::System.Int32 blockHeight, global::System.Int32 miplevel) { throw null; }
-        public global::UnityEngine.Color32[] GetPixels32() { throw null; }
-        public global::UnityEngine.Color32[] GetPixels32(global::System.Int32 miplevel) { throw null; }
         public void ReadPixels(global::UnityEngine.Rect source, global::System.Int32 destX, global::System.Int32 destY) { throw null; }
         public void ReadPixels(global::UnityEngine.Rect source, global::System.Int32 destX, global::System.Int32 destY, global::System.Boolean recalculateMipMaps) { throw null; }
         public void SetPixel(global::System.Int32 x, global::System.Int32 y, global::UnityEngine.Color color) { throw null; }
@@ -520,7 +438,6 @@ namespace UnityEngine
         public global::UnityEngine.Vector3 forward { get { throw null; } set { } }
         public global::UnityEngine.Vector3 localPosition { get { throw null; } set { } }
         public global::UnityEngine.Vector3 localScale { get { throw null; } set { } }
-        public global::UnityEngine.Matrix4x4 localToWorldMatrix { get { throw null; } }
         public global::UnityEngine.Transform parent { get { throw null; } set { } }
         public global::UnityEngine.Vector3 position { get { throw null; } set { } }
         public global::UnityEngine.Vector3 right { get { throw null; } set { } }
@@ -564,7 +481,6 @@ namespace UnityEngine
         public Vector3(global::System.Single x, global::System.Single y, global::System.Single z) { throw null; }
         public global::System.Single magnitude { get { throw null; } }
         public global::UnityEngine.Vector3 normalized { get { throw null; } }
-        public static global::UnityEngine.Vector3 one { get { throw null; } }
         public static global::UnityEngine.Vector3 right { get { throw null; } }
         public global::System.Single sqrMagnitude { get { throw null; } }
         public static global::UnityEngine.Vector3 up { get { throw null; } }
@@ -573,23 +489,11 @@ namespace UnityEngine
         public static global::UnityEngine.Vector3 Cross(global::UnityEngine.Vector3 lhs, global::UnityEngine.Vector3 rhs) { throw null; }
         public static global::System.Single Distance(global::UnityEngine.Vector3 a, global::UnityEngine.Vector3 b) { throw null; }
         public static global::System.Single Dot(global::UnityEngine.Vector3 lhs, global::UnityEngine.Vector3 rhs) { throw null; }
-        public static global::UnityEngine.Vector3 Max(global::UnityEngine.Vector3 lhs, global::UnityEngine.Vector3 rhs) { throw null; }
-        public static global::UnityEngine.Vector3 Min(global::UnityEngine.Vector3 lhs, global::UnityEngine.Vector3 rhs) { throw null; }
         public static global::UnityEngine.Vector3 operator +(global::UnityEngine.Vector3 a, global::UnityEngine.Vector3 b) { throw null; }
         public static global::UnityEngine.Vector3 operator /(global::UnityEngine.Vector3 a, global::System.Single d) { throw null; }
-        public static global::System.Boolean operator ==(global::UnityEngine.Vector3 lhs, global::UnityEngine.Vector3 rhs) { throw null; }
-        public static global::System.Boolean operator !=(global::UnityEngine.Vector3 lhs, global::UnityEngine.Vector3 rhs) { throw null; }
         public static global::UnityEngine.Vector3 operator *(global::System.Single d, global::UnityEngine.Vector3 a) { throw null; }
         public static global::UnityEngine.Vector3 operator *(global::UnityEngine.Vector3 a, global::System.Single d) { throw null; }
         public static global::UnityEngine.Vector3 operator -(global::UnityEngine.Vector3 a, global::UnityEngine.Vector3 b) { throw null; }
-    }
-    public struct Vector4
-    {
-        public const global::System.Single kEpsilon = 1E-05f;
-        public global::System.Single w;
-        public global::System.Single x;
-        public global::System.Single y;
-        public global::System.Single z;
     }
     public sealed class WaitForEndOfFrame : global::UnityEngine.YieldInstruction
     {

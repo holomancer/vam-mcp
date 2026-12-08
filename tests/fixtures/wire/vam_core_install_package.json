@@ -8,6 +8,12 @@
       },
       "frames": [
         {
+          "arguments": {
+            "pref": "enableHubDownloader"
+          },
+          "op": "security_pref"
+        },
+        {
           "arguments": {},
           "op": "refresh_packages"
         }

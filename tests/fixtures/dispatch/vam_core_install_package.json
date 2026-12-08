@@ -181,6 +181,12 @@
    "errors": [],
    "frames": [
     {
+     "arguments": {
+      "pref": "enableHubDownloader"
+     },
+     "op": "security_pref"
+    },
+    {
      "arguments": {},
      "op": "refresh_packages"
     }
@@ -202,6 +208,7 @@
     }
    ],
    "timeouts": [
+    5.0,
     30.0
    ]
   },
@@ -236,6 +243,12 @@
    "errors": [],
    "frames": [
     {
+     "arguments": {
+      "pref": "enableHubDownloader"
+     },
+     "op": "security_pref"
+    },
+    {
      "arguments": {},
      "op": "refresh_packages"
     }
@@ -258,6 +271,7 @@
     }
    ],
    "timeouts": [
+    5.0,
     30.0
    ]
   }

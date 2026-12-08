@@ -7,7 +7,14 @@
         "mode": "detail",
         "resource": "94"
       },
-      "frames": [],
+      "frames": [
+        {
+          "arguments": {
+            "pref": "enableHub"
+          },
+          "op": "security_pref"
+        }
+      ],
       "label": "default",
       "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader"
     }

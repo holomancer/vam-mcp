@@ -15,6 +15,12 @@ release.
   81 tools (85 with VPB).
 
 ### Changed
+- The Hub features follow VaM's own two Hub switches (VaM > Preferences > Security). With "Enable
+  Hub" off, `vam_hub_resources` refuses; with "Enable Package Downloader" off, installing by
+  `package` or `resource` with `vam_core_install_package` refuses. The message names the setting and
+  where to turn it on. There is no override: VaM MCP never loosens a VaM security setting.
+  Installing a `file` from your computer is not affected. It reads the live setting when VaM is
+  running and VaM's saved `prefs.json` when it is not, and refuses if it cannot tell (D-086).
 - `vam_core_security_pref` only reads now. It returns VaM's nine security settings (plugins, plugin
   network access, plugins from the Hub, the Hub and its downloader, the web browser and its
   profile and misc switches, non-whitelisted domains), all of them or the one named in `pref`,

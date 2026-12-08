@@ -77,12 +77,7 @@ namespace UnityEngine.UI
     }
     public class Toggle : global::UnityEngine.UI.Selectable
     {
-        public global::UnityEngine.UI.Toggle.ToggleEvent onValueChanged;
         protected Toggle(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
         public global::System.Boolean isOn { get { throw null; } set { } }
-        public class ToggleEvent : global::UnityEngine.Events.UnityEvent<global::System.Boolean>
-        {
-            protected ToggleEvent(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
-        }
     }
 }

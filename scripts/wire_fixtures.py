@@ -415,7 +415,6 @@ NO_FRAMES: dict[str, str] = {
     "vam_trust_plugin": "the hub's own trust store",
     "vam_core_undo": "list reads the session's undo stack, which the hub keeps",
     "vam_mcp_update": "the update is the hub's: GitHub and the VaM folder, never the bridge",
-    "vam_hub_resources": "it reads the Hub website, never VaM",
 }
 
 #: Probes whose recorded outcome is a refusal, knowingly, and why. Every other probe must end "ok"
@@ -704,6 +703,11 @@ async def _run(
     *,
     strict: bool,
 ) -> dict[str, Any]:
+    # VaM's two Hub switches are on in its saved prefs (the stock wire world answers the live
+    # read with 'not loaded yet', so the hub falls back to this file; D-086).
+    (root / "prefs.json").write_text(
+        '{"enableHub": "true", "enableHubDownloader": "true"}', encoding="utf-8"
+    )
     transport = _WireTransport(recorded, strict=strict)
     env = {"VAM_MCP_LEASE_FILE": str(root / "lease.json")}
     app = build_hub(transport, env=env, write_scope=WriteScope(root))

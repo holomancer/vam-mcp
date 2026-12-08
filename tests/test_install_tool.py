@@ -107,6 +107,10 @@ def _make(
     queue.start()
     transport = MockVamTransport()
     transport.set_response("refresh_packages", {"ok": True, "content": {"packages": 1974}})
+    # VaM's Hub switches are on, as the connected VaM reports (D-086).
+    transport.set_response(
+        "security_pref", {"prefs": {"enableHub": True, "enableHubDownloader": True}}
+    )
     op = opener or CountingOpener()
     policy = PolicyEngine(deny_list=deny) if deny else PolicyEngine()
     disp = CoreDispatcher(

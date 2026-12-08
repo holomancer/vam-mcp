@@ -3,6 +3,21 @@
     {
       "entries": [
         {
+          "arguments": {
+            "pref": "enableHubDownloader"
+          },
+          "op": "security_pref",
+          "reply": {
+            "category": "indeterminate",
+            "error": "VaM's preferences are not loaded yet",
+            "ok": "false"
+          },
+          "shape": [
+            "category=indeterminate",
+            "ok=false"
+          ]
+        },
+        {
           "arguments": {},
           "op": "refresh_packages",
           "reply": {

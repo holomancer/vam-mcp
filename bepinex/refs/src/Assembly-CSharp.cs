@@ -66,19 +66,6 @@ public class CollisionTrigger : global::JSONStorableTriggerHandler
     public global::Trigger trigger;
     protected CollisionTrigger(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
 }
-public class DAZBone : global::JSONStorable
-{
-    protected const global::System.Single geoScale = 0.01f;
-    public global::DAZBone parentBone;
-    protected DAZBone(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
-    public global::UnityEngine.Matrix4x4 morphedLocalToWorldMatrix { get { throw null; } }
-    public global::UnityEngine.Vector3 morphedWorldPosition { get { throw null; } }
-}
-public class DAZBones : global::ScaleChangeReceiverJSONStorable
-{
-    public global::DAZBone[] dazBones;
-    protected DAZBones(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
-}
 public class DAZCharacter : global::JSONStorableDynamic
 {
     public global::System.String UVname;
@@ -88,11 +75,8 @@ public class DAZCharacter : global::JSONStorableDynamic
 }
 public class DAZCharacterRun : global::PhysicsSimulator
 {
-    public global::DAZMergedSkinV2 skin;
     protected DAZCharacterRun(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
     public global::System.Boolean doSnap { get { throw null; } set { } }
-    public global::UnityEngine.Vector3[] snappedMorphedUVNormals { get { throw null; } }
-    public global::UnityEngine.Vector3[] snappedMorphedUVVertices { get { throw null; } }
     public global::UnityEngine.Vector3[] snappedSkinnedVertices { get { throw null; } }
 }
 public class DAZCharacterSelector : global::JSONStorable
@@ -114,9 +98,9 @@ public class DAZCharacterSelector : global::JSONStorable
     public void RemoveAllHair() { throw null; }
     public void RemoveAllRealClothing() { throw null; }
     public void SetActiveClothingItem(global::System.String itemId, global::System.Boolean active, global::System.Boolean fromRestore = false) { throw null; }
-    public void SetActiveClothingItem(global::DAZClothingItem item, global::System.Boolean active, global::System.Boolean fromRestore = false, global::System.Boolean skipSyncAnatomy = false) { throw null; }
+    public void SetActiveClothingItem(global::DAZClothingItem item, global::System.Boolean active, global::System.Boolean fromRestore = false) { throw null; }
     public void SetActiveHairItem(global::System.String itemId, global::System.Boolean active, global::System.Boolean fromRestore = false) { throw null; }
-    public void SetActiveHairItem(global::DAZHairGroup item, global::System.Boolean active, global::System.Boolean fromRestore = false, global::System.Boolean skipSyncAnatomy = false) { throw null; }
+    public void SetActiveHairItem(global::DAZHairGroup item, global::System.Boolean active, global::System.Boolean fromRestore = false) { throw null; }
     public enum Gender : global::System.Int32
     {
         None = 0,
@@ -145,32 +129,6 @@ public class DAZHairGroup : global::DAZDynamicItem
 {
     protected DAZHairGroup(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
 }
-public class DAZMergedSkinV2 : global::DAZSkinV2
-{
-    protected DAZMergedSkinV2(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
-}
-public class DAZMesh : global::MVR.ObjectAllocator
-{
-    protected const global::System.Single geoScale = 0.01f;
-    public global::UnityEngine.Material[] materials;
-    protected DAZMesh(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
-    public global::System.String[] materialNames { get { throw null; } }
-    public global::System.Int32 numBaseVertices { get { throw null; } }
-    public global::System.Collections.Generic.Dictionary<global::System.Int32, global::System.Int32> uvVertToBaseVert { get { throw null; } }
-}
-public class DAZMeshEyelidControl : global::JSONStorable
-{
-    public global::System.String LeftBottomEyelidDownMorphName;
-    public global::System.String LeftBottomEyelidUpMorphName;
-    public global::System.String LeftTopEyelidDownMorphName;
-    public global::System.String LeftTopEyelidUpMorphName;
-    public global::System.String RightBottomEyelidDownMorphName;
-    public global::System.String RightBottomEyelidUpMorphName;
-    public global::System.String RightTopEyelidDownMorphName;
-    public global::System.String RightTopEyelidUpMorphName;
-    protected DAZMeshEyelidControl(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
-    public global::DAZMorphBank morphBank { get { throw null; } set { } }
-}
 public class DAZMorph
 {
     public global::System.Boolean isPoseControl;
@@ -179,8 +137,6 @@ public class DAZMorph
     public global::System.Single min;
     public global::System.String packageUid;
     protected DAZMorph(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
-    public global::System.String drivenBy { get { throw null; } }
-    public global::System.Boolean isDriven { get { throw null; } }
     public global::System.String lowerCaseResolvedDisplayName { get { throw null; } }
     public global::System.Single morphValue { get { throw null; } set { } }
     public global::System.String resolvedDisplayName { get { throw null; } }
@@ -191,51 +147,8 @@ public class DAZMorphBank : global::UnityEngine.MonoBehaviour
 {
     protected DAZMorphBank(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
     public global::System.Collections.Generic.List<global::DAZMorph> morphs { get { throw null; } }
-    public global::DAZMorph GetBuiltInMorph(global::System.String morphName) { throw null; }
     public global::DAZMorph GetMorphByDisplayName(global::System.String morphDisplayName) { throw null; }
     public global::DAZMorph GetMorphByUid(global::System.String uid) { throw null; }
-}
-public class DAZSkinV2 : global::GPUTools.Skinner.Scripts.Providers.PreCalcMeshProvider
-{
-    protected const global::System.Int32 baseVertToUVVertGroupSize = 256;
-    public global::DAZMesh dazMesh;
-    public global::System.Boolean[] materialsEnabled;
-    public global::DAZSkinV2Node[] nodes;
-    public global::DAZBones root;
-    protected const global::System.Int32 skinGroupSize = 256;
-    protected const global::System.Int32 vertGroupSize = 256;
-    protected DAZSkinV2(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
-    public global::System.Boolean hasGeneralWeights { get { throw null; } }
-    public global::UnityEngine.Mesh GetMesh() { throw null; }
-}
-public class DAZSkinV2GeneralVertexWeights
-{
-    public global::System.Int32 vertex;
-    public global::System.Single weight;
-    protected DAZSkinV2GeneralVertexWeights(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
-}
-public class DAZSkinV2Node
-{
-    public global::System.Int32[] fullyWeightedVertices;
-    public global::DAZSkinV2GeneralVertexWeights[] generalWeights;
-    public global::System.String name;
-    public global::DAZSkinV2VertexWeights[] weights;
-    protected DAZSkinV2Node(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
-}
-public class DAZSkinV2VertexWeights
-{
-    public global::System.Int32 vertex;
-    public global::System.Single xweight;
-    public global::System.Single yweight;
-    public global::System.Single zweight;
-    protected DAZSkinV2VertexWeights(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
-}
-public class DAZSkinWrap : global::GPUTools.Skinner.Scripts.Providers.PreCalcMeshProvider
-{
-    public global::UnityEngine.Material[] GPUmaterials;
-    public global::DAZMesh dazMesh;
-    protected const global::System.Int32 vertGroupSize = 256;
-    protected DAZSkinWrap(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
 }
 public class EmbeddedAudioClipManager : global::AudioClipManager
 {
@@ -501,14 +414,6 @@ public class SelectTarget : global::UnityEngine.MonoBehaviour
     public global::System.String selectionName;
     protected SelectTarget(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
 }
-public class SetDAZMorph : global::UnityEngine.MonoBehaviour
-{
-    public global::System.String morph1Name;
-    protected SetDAZMorph(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
-    public global::DAZMorphBank morphBank { get { throw null; } set { } }
-    public global::DAZMorphBank morphBankAlt { get { throw null; } set { } }
-    public global::DAZMorphBank morphBankAlt2 { get { throw null; } set { } }
-}
 public class SuperController : global::UnityEngine.MonoBehaviour
 {
     public global::UnityEngine.Camera MonitorCenterCamera;
@@ -744,21 +649,6 @@ public class VRWebBrowser : global::JSONStorable
 public class VariableTrigger : global::JSONStorableTriggerHandler
 {
     protected VariableTrigger(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
-}
-namespace GPUTools.Skinner.Scripts.Providers
-{
-    public class PreCalcMeshProvider : global::UnityEngine.MonoBehaviour
-    {
-        protected PreCalcMeshProvider(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
-        public virtual global::UnityEngine.Mesh Mesh { get { throw null; } }
-    }
-}
-namespace MVR
-{
-    public class ObjectAllocator : global::UnityEngine.MonoBehaviour
-    {
-        protected ObjectAllocator(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
-    }
 }
 namespace MVR.FileManagement
 {

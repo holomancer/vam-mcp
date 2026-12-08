@@ -16,13 +16,12 @@ namespace System.Collections.Generic
         protected Queue(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
         public Queue() : base(null, null, null) { throw null; }
         public global::System.Int32 Count { get { throw null; } }
-        public void Clear() { throw null; }
         public T Dequeue() { throw null; }
         public void Enqueue(T item) { throw null; }
         global::System.Collections.Generic.IEnumerator<T> global::System.Collections.Generic.IEnumerable<T>.GetEnumerator() { throw null; }
         global::System.Collections.IEnumerator global::System.Collections.IEnumerable.GetEnumerator() { throw null; }
     }
-    public class SortedDictionary<TKey, TValue> : global::System.Collections.Generic.IEnumerable<global::System.Collections.Generic.KeyValuePair<TKey, TValue>>, global::System.Collections.IEnumerable, global::System.Collections.Generic.IDictionary<TKey, TValue>, global::System.Collections.Generic.ICollection<global::System.Collections.Generic.KeyValuePair<TKey, TValue>>
+    public class SortedDictionary<TKey, TValue> : global::System.Collections.Generic.IEnumerable<global::System.Collections.Generic.KeyValuePair<TKey, TValue>>, global::System.Collections.IEnumerable, global::System.Collections.Generic.ICollection<global::System.Collections.Generic.KeyValuePair<TKey, TValue>>
     {
         protected SortedDictionary(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
         public SortedDictionary(global::System.Collections.Generic.IComparer<TKey> comparer) : base(null, null, null) { throw null; }
@@ -31,13 +30,6 @@ namespace System.Collections.Generic
         public global::System.Boolean ContainsKey(TKey key) { throw null; }
         global::System.Collections.Generic.IEnumerator<global::System.Collections.Generic.KeyValuePair<TKey, TValue>> global::System.Collections.Generic.IEnumerable<global::System.Collections.Generic.KeyValuePair<TKey, TValue>>.GetEnumerator() { throw null; }
         global::System.Collections.IEnumerator global::System.Collections.IEnumerable.GetEnumerator() { throw null; }
-        void global::System.Collections.Generic.IDictionary<TKey, TValue>.Add(TKey key, TValue value) { throw null; }
-        global::System.Boolean global::System.Collections.Generic.IDictionary<TKey, TValue>.ContainsKey(TKey key) { throw null; }
-        global::System.Boolean global::System.Collections.Generic.IDictionary<TKey, TValue>.Remove(TKey key) { throw null; }
-        global::System.Boolean global::System.Collections.Generic.IDictionary<TKey, TValue>.TryGetValue(TKey key, out TValue value) { throw null; }
-        TValue global::System.Collections.Generic.IDictionary<TKey, TValue>.this[TKey key] { get { throw null; } set { } }
-        global::System.Collections.Generic.ICollection<TKey> global::System.Collections.Generic.IDictionary<TKey, TValue>.Keys { get { throw null; } }
-        global::System.Collections.Generic.ICollection<TValue> global::System.Collections.Generic.IDictionary<TKey, TValue>.Values { get { throw null; } }
         void global::System.Collections.Generic.ICollection<global::System.Collections.Generic.KeyValuePair<TKey, TValue>>.Add(global::System.Collections.Generic.KeyValuePair<TKey, TValue> item) { throw null; }
         void global::System.Collections.Generic.ICollection<global::System.Collections.Generic.KeyValuePair<TKey, TValue>>.Clear() { throw null; }
         global::System.Boolean global::System.Collections.Generic.ICollection<global::System.Collections.Generic.KeyValuePair<TKey, TValue>>.Contains(global::System.Collections.Generic.KeyValuePair<TKey, TValue> item) { throw null; }
@@ -66,22 +58,7 @@ namespace System.Diagnostics
     {
         public static readonly global::System.Int64 Frequency;
         protected Stopwatch(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
-        public global::System.TimeSpan Elapsed { get { throw null; } }
         public static global::System.Int64 GetTimestamp() { throw null; }
-        public static global::System.Diagnostics.Stopwatch StartNew() { throw null; }
-    }
-}
-namespace System.IO.Compression
-{
-    public enum CompressionMode : global::System.Int32
-    {
-        Decompress = 0,
-        Compress = 1,
-    }
-    public class DeflateStream : global::System.IO.Stream
-    {
-        protected DeflateStream(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
-        public DeflateStream(global::System.IO.Stream compressedStream, global::System.IO.Compression.CompressionMode mode, global::System.Boolean leaveOpen) : base(null, null, null) { throw null; }
     }
 }
 namespace System.Net

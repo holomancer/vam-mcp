@@ -341,7 +341,7 @@ def records() -> list[ToolRecord]:
         description=(
             "Install VaM content: 'package' (a Hub .var by name), 'resource' (a Hub resource "
             "id, including older .vac/.zip ones) or 'file' (a .var, .vac, .zip or folder "
-            "here). "
+            "here). Hub installs need VaM's Enable Package Downloader setting on. "
             "Never overwrites a different file; older folders map to their modern homes; a "
             "record of every file goes to Saves/vam_mcp/installs. Lists plugin code it adds."
         ),

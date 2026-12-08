@@ -22,11 +22,6 @@ namespace System
     {
         protected ApplicationException(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
     }
-    public class ArgumentException : global::System.SystemException
-    {
-        protected ArgumentException(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
-        public ArgumentException(global::System.String message) : base(null, null, null) { throw null; }
-    }
     public abstract class Array : global::System.Collections.IEnumerable
     {
         protected Array(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
@@ -100,10 +95,6 @@ namespace System
         public global::System.String ToString(global::System.IFormatProvider provider) { throw null; }
         public static global::System.Boolean TryParse(global::System.String value, out global::System.Boolean result) { throw null; }
         global::System.Boolean global::System.IEquatable<global::System.Boolean>.Equals(global::System.Boolean other) { throw null; }
-    }
-    public static class Buffer
-    {
-        public static void BlockCopy(global::System.Array src, global::System.Int32 srcOffset, global::System.Array dst, global::System.Int32 dstOffset, global::System.Int32 count) { throw null; }
     }
     public struct Byte : global::System.IEquatable<global::System.Byte>
     {
@@ -251,7 +242,6 @@ namespace System
     public static class GC
     {
         public static global::System.Int32 CollectionCount(global::System.Int32 generation) { throw null; }
-        public static global::System.Int64 GetTotalMemory(global::System.Boolean forceFullCollection) { throw null; }
     }
     public struct Guid : global::System.IEquatable<global::System.Guid>
     {
@@ -396,7 +386,6 @@ namespace System
         private int _stand_in_private_1;
         public Nullable(T value) { throw null; }
         public global::System.Boolean HasValue { get { throw null; } }
-        public T Value { get { throw null; } }
         public T GetValueOrDefault(T defaultValue) { throw null; }
         public T GetValueOrDefault() { throw null; }
     }
@@ -452,10 +441,6 @@ namespace System
         public static global::System.Boolean IsInfinity(global::System.Single f) { throw null; }
         public static global::System.Boolean IsNaN(global::System.Single f) { throw null; }
         public static global::System.Boolean IsPositiveInfinity(global::System.Single f) { throw null; }
-        public static global::System.Single Parse(global::System.String s) { throw null; }
-        public static global::System.Single Parse(global::System.String s, global::System.IFormatProvider provider) { throw null; }
-        public static global::System.Single Parse(global::System.String s, global::System.Globalization.NumberStyles style) { throw null; }
-        public static global::System.Single Parse(global::System.String s, global::System.Globalization.NumberStyles style, global::System.IFormatProvider provider) { throw null; }
         public override global::System.String ToString() { throw null; }
         public global::System.String ToString(global::System.IFormatProvider provider) { throw null; }
         public global::System.String ToString(global::System.String format) { throw null; }
@@ -593,7 +578,6 @@ namespace System
         public const global::System.Int64 TicksPerMinute = 600000000L;
         public const global::System.Int64 TicksPerSecond = 10000000L;
         private int _stand_in_private_0;
-        public global::System.Double TotalMilliseconds { get { throw null; } }
         public global::System.Double TotalSeconds { get { throw null; } }
         global::System.Boolean global::System.IEquatable<global::System.TimeSpan>.Equals(global::System.TimeSpan other) { throw null; }
     }
@@ -627,10 +611,6 @@ namespace System
     {
         public const global::System.UInt32 MaxValue = 4294967295U;
         public const global::System.UInt32 MinValue = 0U;
-        public override global::System.String ToString() { throw null; }
-        public global::System.String ToString(global::System.IFormatProvider provider) { throw null; }
-        public global::System.String ToString(global::System.String format) { throw null; }
-        public global::System.String ToString(global::System.String format, global::System.IFormatProvider provider) { throw null; }
         global::System.Boolean global::System.IEquatable<global::System.UInt32>.Equals(global::System.UInt32 other) { throw null; }
     }
     public struct UInt64 : global::System.IEquatable<global::System.UInt64>
@@ -674,11 +654,10 @@ namespace System.Collections
 }
 namespace System.Collections.Generic
 {
-    public class Dictionary<TKey, TValue> : global::System.Collections.IEnumerable, global::System.Collections.Generic.ICollection<global::System.Collections.Generic.KeyValuePair<TKey, TValue>>, global::System.Collections.Generic.IEnumerable<global::System.Collections.Generic.KeyValuePair<TKey, TValue>>, global::System.Collections.Generic.IDictionary<TKey, TValue>
+    public class Dictionary<TKey, TValue> : global::System.Collections.IEnumerable, global::System.Collections.Generic.ICollection<global::System.Collections.Generic.KeyValuePair<TKey, TValue>>, global::System.Collections.Generic.IEnumerable<global::System.Collections.Generic.KeyValuePair<TKey, TValue>>
     {
         protected Dictionary(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
         public Dictionary() : base(null, null, null) { throw null; }
-        public Dictionary(global::System.Collections.Generic.IDictionary<TKey, TValue> dictionary) : base(null, null, null) { throw null; }
         public Dictionary(global::System.Collections.Generic.IEqualityComparer<TKey> comparer) : base(null, null, null) { throw null; }
         public global::System.Int32 Count { get { throw null; } }
         public TValue this[TKey key] { get { throw null; } set { } }
@@ -699,13 +678,6 @@ namespace System.Collections.Generic
         global::System.Int32 global::System.Collections.Generic.ICollection<global::System.Collections.Generic.KeyValuePair<TKey, TValue>>.Count { get { throw null; } }
         global::System.Boolean global::System.Collections.Generic.ICollection<global::System.Collections.Generic.KeyValuePair<TKey, TValue>>.IsReadOnly { get { throw null; } }
         global::System.Collections.Generic.IEnumerator<global::System.Collections.Generic.KeyValuePair<TKey, TValue>> global::System.Collections.Generic.IEnumerable<global::System.Collections.Generic.KeyValuePair<TKey, TValue>>.GetEnumerator() { throw null; }
-        void global::System.Collections.Generic.IDictionary<TKey, TValue>.Add(TKey key, TValue value) { throw null; }
-        global::System.Boolean global::System.Collections.Generic.IDictionary<TKey, TValue>.ContainsKey(TKey key) { throw null; }
-        global::System.Boolean global::System.Collections.Generic.IDictionary<TKey, TValue>.Remove(TKey key) { throw null; }
-        global::System.Boolean global::System.Collections.Generic.IDictionary<TKey, TValue>.TryGetValue(TKey key, out TValue value) { throw null; }
-        TValue global::System.Collections.Generic.IDictionary<TKey, TValue>.this[TKey key] { get { throw null; } set { } }
-        global::System.Collections.Generic.ICollection<TKey> global::System.Collections.Generic.IDictionary<TKey, TValue>.Keys { get { throw null; } }
-        global::System.Collections.Generic.ICollection<TValue> global::System.Collections.Generic.IDictionary<TKey, TValue>.Values { get { throw null; } }
         public struct Enumerator : global::System.Collections.IEnumerator, global::System.IDisposable, global::System.Collections.Generic.IEnumerator<global::System.Collections.Generic.KeyValuePair<TKey, TValue>>
         {
             private object _stand_in_private_0;
@@ -772,16 +744,6 @@ namespace System.Collections.Generic
     public interface IComparer<T>
     {
         global::System.Int32 Compare(T x, T y);
-    }
-    public interface IDictionary<TKey, TValue> : global::System.Collections.IEnumerable, global::System.Collections.Generic.ICollection<global::System.Collections.Generic.KeyValuePair<TKey, TValue>>, global::System.Collections.Generic.IEnumerable<global::System.Collections.Generic.KeyValuePair<TKey, TValue>>
-    {
-        TValue this[TKey key] { get; set; }
-        global::System.Collections.Generic.ICollection<TKey> Keys { get; }
-        global::System.Collections.Generic.ICollection<TValue> Values { get; }
-        void Add(TKey key, TValue value);
-        global::System.Boolean ContainsKey(TKey key);
-        global::System.Boolean Remove(TKey key);
-        global::System.Boolean TryGetValue(TKey key, out TValue value);
     }
     public interface IEnumerable<T> : global::System.Collections.IEnumerable
     {
@@ -974,7 +936,6 @@ namespace System.IO
         public static global::System.String[] GetFiles(global::System.String path) { throw null; }
         public static global::System.String[] GetFiles(global::System.String path, global::System.String searchPattern) { throw null; }
         public static global::System.String[] GetFiles(global::System.String path, global::System.String searchPattern, global::System.IO.SearchOption searchOption) { throw null; }
-        public static void Move(global::System.String sourceDirName, global::System.String destDirName) { throw null; }
     }
     public sealed class DirectoryInfo : global::System.IO.FileSystemInfo
     {
@@ -994,40 +955,11 @@ namespace System.IO
         public static void WriteAllText(global::System.String path, global::System.String contents) { throw null; }
         public static void WriteAllText(global::System.String path, global::System.String contents, global::System.Text.Encoding encoding) { throw null; }
     }
-    public enum FileAccess : global::System.Int32
-    {
-        Read = 1,
-        Write = 2,
-        ReadWrite = 3,
-    }
     public sealed class FileInfo : global::System.IO.FileSystemInfo
     {
         protected FileInfo(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
         public FileInfo(global::System.String fileName) : base(null, null, null) { throw null; }
         public global::System.Int64 Length { get { throw null; } }
-    }
-    public enum FileMode : global::System.Int32
-    {
-        CreateNew = 1,
-        Create = 2,
-        Open = 3,
-        OpenOrCreate = 4,
-        Truncate = 5,
-        Append = 6,
-    }
-    public enum FileShare : global::System.Int32
-    {
-        None = 0,
-        Read = 1,
-        Write = 2,
-        ReadWrite = 3,
-        Delete = 4,
-        Inheritable = 16,
-    }
-    public class FileStream : global::System.IO.Stream
-    {
-        protected FileStream(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
-        public FileStream(global::System.String path, global::System.IO.FileMode mode, global::System.IO.FileAccess access, global::System.IO.FileShare share, global::System.Int32 bufferSize) : base(null, null, null) { throw null; }
     }
     public abstract class FileSystemInfo : global::System.MarshalByRefObject
     {
@@ -1036,11 +968,6 @@ namespace System.IO
     public class IOException : global::System.SystemException
     {
         protected IOException(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
-    }
-    public class MemoryStream : global::System.IO.Stream
-    {
-        protected MemoryStream(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
-        public MemoryStream() : base(null, null, null) { throw null; }
     }
     public static class Path
     {
@@ -1059,41 +986,24 @@ namespace System.IO
         TopDirectoryOnly = 0,
         AllDirectories = 1,
     }
-    public enum SeekOrigin : global::System.Int32
-    {
-        Begin = 0,
-        Current = 1,
-        End = 2,
-    }
     public abstract class Stream : global::System.MarshalByRefObject, global::System.IDisposable
     {
         protected Stream(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
-        protected Stream() : base(null, null, null) { throw null; }
-        public virtual global::System.Boolean CanRead { get { throw null; } }
-        public virtual global::System.Boolean CanSeek { get { throw null; } }
-        public virtual global::System.Boolean CanWrite { get { throw null; } }
-        public virtual global::System.Int64 Length { get { throw null; } }
-        public virtual global::System.Int64 Position { get { throw null; } set { } }
         public virtual global::System.Int32 ReadTimeout { get { throw null; } set { } }
         public virtual global::System.Int32 WriteTimeout { get { throw null; } set { } }
         public virtual void Close() { throw null; }
-        public virtual void Flush() { throw null; }
         public virtual global::System.Int32 Read(global::System.Byte[] buffer, global::System.Int32 offset, global::System.Int32 count) { throw null; }
-        public virtual global::System.Int64 Seek(global::System.Int64 offset, global::System.IO.SeekOrigin origin) { throw null; }
-        public virtual void SetLength(global::System.Int64 value) { throw null; }
         public virtual void Write(global::System.Byte[] buffer, global::System.Int32 offset, global::System.Int32 count) { throw null; }
         void global::System.IDisposable.Dispose() { throw null; }
     }
     public class StreamWriter : global::System.IO.TextWriter
     {
         protected StreamWriter(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
-        public StreamWriter(global::System.IO.Stream stream, global::System.Text.Encoding encoding, global::System.Int32 bufferSize) : base(null, null, null) { throw null; }
         public StreamWriter(global::System.String path, global::System.Boolean append) : base(null, null, null) { throw null; }
     }
     public abstract class TextWriter : global::System.MarshalByRefObject, global::System.IDisposable
     {
         protected TextWriter(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
-        public virtual void Flush() { throw null; }
         public virtual void Write(global::System.Object value) { throw null; }
         public virtual void Write(global::System.String value) { throw null; }
         public virtual void Write(global::System.String format, global::System.Object arg0) { throw null; }
@@ -1362,11 +1272,6 @@ namespace System.Text
         public global::System.Text.StringBuilder Append(global::System.UInt32 value) { throw null; }
         public global::System.Text.StringBuilder Append(global::System.UInt64 value) { throw null; }
     }
-    public class UTF8Encoding : global::System.Text.Encoding
-    {
-        protected UTF8Encoding(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
-        public UTF8Encoding(global::System.Boolean encoderShouldEmitUTF8Identifier) : base(null, null, null) { throw null; }
-    }
 }
 namespace System.Threading
 {
@@ -1378,13 +1283,7 @@ namespace System.Threading
     public class EventWaitHandle : global::System.Threading.WaitHandle
     {
         protected EventWaitHandle(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
-        public global::System.Boolean Reset() { throw null; }
         public global::System.Boolean Set() { throw null; }
-    }
-    public sealed class ManualResetEvent : global::System.Threading.EventWaitHandle
-    {
-        protected ManualResetEvent(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
-        public ManualResetEvent(global::System.Boolean initialState) : base(null, null, null) { throw null; }
     }
     public static class Monitor
     {

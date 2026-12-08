@@ -13,6 +13,7 @@ from typing import Any
 import pytest
 
 # The fixed-time fixture: line ~175 compares its bytes from two calls (see its own test).
+from tests.hub_prefs import write_hub_prefs
 from tests.test_legacy_install import _var_bytes
 from vam_mcp.core_tools import CoreDispatcher, CoreToolError
 from vam_mcp.errors import D011Category
@@ -63,6 +64,7 @@ def _make(tmp_path: Path, hub: HubFake | None = None):  # type: ignore[no-untype
     queue.start()
     transport = MockVamTransport()
     transport.set_response("refresh_packages", {"packages": 1})
+    write_hub_prefs(vam)  # VaM's Hub switches on (D-086)
     hub = hub or HubFake({})
     disp = CoreDispatcher(
         transport=transport,

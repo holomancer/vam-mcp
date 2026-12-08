@@ -169,10 +169,19 @@
      "type": "HubToolError"
     }
    ],
-   "frames": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enableHub"
+     },
+     "op": "security_pref"
+    }
+   ],
    "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
    "results": [],
-   "timeouts": []
+   "timeouts": [
+    5.0
+   ]
   },
   "enum:category=free": {
    "authorizations": [],
@@ -204,10 +213,19 @@
      "type": "HubToolError"
     }
    ],
-   "frames": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enableHub"
+     },
+     "op": "security_pref"
+    }
+   ],
    "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
    "results": [],
-   "timeouts": []
+   "timeouts": [
+    5.0
+   ]
   },
   "enum:category=paid": {
    "authorizations": [],
@@ -239,10 +257,19 @@
      "type": "HubToolError"
     }
    ],
-   "frames": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enableHub"
+     },
+     "op": "security_pref"
+    }
+   ],
    "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
    "results": [],
-   "timeouts": []
+   "timeouts": [
+    5.0
+   ]
   },
   "enum:kind=animation": {
    "authorizations": [],
@@ -274,10 +301,19 @@
      "type": "HubToolError"
     }
    ],
-   "frames": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enableHub"
+     },
+     "op": "security_pref"
+    }
+   ],
    "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
    "results": [],
-   "timeouts": []
+   "timeouts": [
+    5.0
+   ]
   },
   "enum:kind=asset": {
    "authorizations": [],
@@ -309,10 +345,19 @@
      "type": "HubToolError"
     }
    ],
-   "frames": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enableHub"
+     },
+     "op": "security_pref"
+    }
+   ],
    "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
    "results": [],
-   "timeouts": []
+   "timeouts": [
+    5.0
+   ]
   },
   "enum:kind=audio": {
    "authorizations": [],
@@ -344,10 +389,19 @@
      "type": "HubToolError"
     }
    ],
-   "frames": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enableHub"
+     },
+     "op": "security_pref"
+    }
+   ],
    "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
    "results": [],
-   "timeouts": []
+   "timeouts": [
+    5.0
+   ]
   },
   "enum:kind=clothing": {
    "authorizations": [],
@@ -379,10 +433,19 @@
      "type": "HubToolError"
     }
    ],
-   "frames": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enableHub"
+     },
+     "op": "security_pref"
+    }
+   ],
    "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
    "results": [],
-   "timeouts": []
+   "timeouts": [
+    5.0
+   ]
   },
   "enum:kind=comic": {
    "authorizations": [],
@@ -414,10 +477,19 @@
      "type": "HubToolError"
     }
    ],
-   "frames": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enableHub"
+     },
+     "op": "security_pref"
+    }
+   ],
    "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
    "results": [],
-   "timeouts": []
+   "timeouts": [
+    5.0
+   ]
   },
   "enum:kind=demo": {
    "authorizations": [],
@@ -449,10 +521,19 @@
      "type": "HubToolError"
     }
    ],
-   "frames": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enableHub"
+     },
+     "op": "security_pref"
+    }
+   ],
    "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
    "results": [],
-   "timeouts": []
+   "timeouts": [
+    5.0
+   ]
   },
   "enum:kind=environment": {
    "authorizations": [],
@@ -484,10 +565,19 @@
      "type": "HubToolError"
     }
    ],
-   "frames": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enableHub"
+     },
+     "op": "security_pref"
+    }
+   ],
    "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
    "results": [],
-   "timeouts": []
+   "timeouts": [
+    5.0
+   ]
   },
   "enum:kind=guide": {
    "authorizations": [],
@@ -519,10 +609,19 @@
      "type": "HubToolError"
     }
    ],
-   "frames": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enableHub"
+     },
+     "op": "security_pref"
+    }
+   ],
    "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
    "results": [],
-   "timeouts": []
+   "timeouts": [
+    5.0
+   ]
   },
   "enum:kind=hair": {
    "authorizations": [],
@@ -554,10 +653,19 @@
      "type": "HubToolError"
     }
    ],
-   "frames": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enableHub"
+     },
+     "op": "security_pref"
+    }
+   ],
    "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
    "results": [],
-   "timeouts": []
+   "timeouts": [
+    5.0
+   ]
   },
   "enum:kind=lighting": {
    "authorizations": [],
@@ -589,10 +697,19 @@
      "type": "HubToolError"
     }
    ],
-   "frames": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enableHub"
+     },
+     "op": "security_pref"
+    }
+   ],
    "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
    "results": [],
-   "timeouts": []
+   "timeouts": [
+    5.0
+   ]
   },
   "enum:kind=look": {
    "authorizations": [],
@@ -624,10 +741,19 @@
      "type": "HubToolError"
     }
    ],
-   "frames": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enableHub"
+     },
+     "op": "security_pref"
+    }
+   ],
    "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
    "results": [],
-   "timeouts": []
+   "timeouts": [
+    5.0
+   ]
   },
   "enum:kind=morph": {
    "authorizations": [],
@@ -659,10 +785,19 @@
      "type": "HubToolError"
     }
    ],
-   "frames": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enableHub"
+     },
+     "op": "security_pref"
+    }
+   ],
    "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
    "results": [],
-   "timeouts": []
+   "timeouts": [
+    5.0
+   ]
   },
   "enum:kind=other": {
    "authorizations": [],
@@ -694,10 +829,19 @@
      "type": "HubToolError"
     }
    ],
-   "frames": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enableHub"
+     },
+     "op": "security_pref"
+    }
+   ],
    "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
    "results": [],
-   "timeouts": []
+   "timeouts": [
+    5.0
+   ]
   },
   "enum:kind=plugin": {
    "authorizations": [],
@@ -729,10 +873,19 @@
      "type": "HubToolError"
     }
    ],
-   "frames": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enableHub"
+     },
+     "op": "security_pref"
+    }
+   ],
    "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
    "results": [],
-   "timeouts": []
+   "timeouts": [
+    5.0
+   ]
   },
   "enum:kind=pose": {
    "authorizations": [],
@@ -764,10 +917,19 @@
      "type": "HubToolError"
     }
    ],
-   "frames": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enableHub"
+     },
+     "op": "security_pref"
+    }
+   ],
    "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
    "results": [],
-   "timeouts": []
+   "timeouts": [
+    5.0
+   ]
   },
   "enum:kind=scene": {
    "authorizations": [],
@@ -799,10 +961,19 @@
      "type": "HubToolError"
     }
    ],
-   "frames": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enableHub"
+     },
+     "op": "security_pref"
+    }
+   ],
    "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
    "results": [],
-   "timeouts": []
+   "timeouts": [
+    5.0
+   ]
   },
   "enum:kind=texture": {
    "authorizations": [],
@@ -834,10 +1005,19 @@
      "type": "HubToolError"
     }
    ],
-   "frames": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enableHub"
+     },
+     "op": "security_pref"
+    }
+   ],
    "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
    "results": [],
-   "timeouts": []
+   "timeouts": [
+    5.0
+   ]
   },
   "enum:kind=toolkit": {
    "authorizations": [],
@@ -869,10 +1049,19 @@
      "type": "HubToolError"
     }
    ],
-   "frames": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enableHub"
+     },
+     "op": "security_pref"
+    }
+   ],
    "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
    "results": [],
-   "timeouts": []
+   "timeouts": [
+    5.0
+   ]
   },
   "enum:kind=voxta": {
    "authorizations": [],
@@ -904,10 +1093,19 @@
      "type": "HubToolError"
     }
    ],
-   "frames": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enableHub"
+     },
+     "op": "security_pref"
+    }
+   ],
    "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
    "results": [],
-   "timeouts": []
+   "timeouts": [
+    5.0
+   ]
   },
   "enum:mode=overview": {
    "authorizations": [],
@@ -938,10 +1136,19 @@
      "type": "HubToolError"
     }
    ],
-   "frames": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enableHub"
+     },
+     "op": "security_pref"
+    }
+   ],
    "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
    "results": [],
-   "timeouts": []
+   "timeouts": [
+    5.0
+   ]
   },
   "enum:mode=reviews": {
    "authorizations": [],
@@ -972,10 +1179,19 @@
      "type": "HubToolError"
     }
    ],
-   "frames": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enableHub"
+     },
+     "op": "security_pref"
+    }
+   ],
    "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
    "results": [],
-   "timeouts": []
+   "timeouts": [
+    5.0
+   ]
   },
   "enum:mode=search": {
    "authorizations": [],
@@ -1006,10 +1222,19 @@
      "type": "HubToolError"
     }
    ],
-   "frames": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enableHub"
+     },
+     "op": "security_pref"
+    }
+   ],
    "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
    "results": [],
-   "timeouts": []
+   "timeouts": [
+    5.0
+   ]
   },
   "enum:mode=updates": {
    "authorizations": [],
@@ -1040,10 +1265,19 @@
      "type": "HubToolError"
     }
    ],
-   "frames": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enableHub"
+     },
+     "op": "security_pref"
+    }
+   ],
    "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
    "results": [],
-   "timeouts": []
+   "timeouts": [
+    5.0
+   ]
   },
   "enum:sort=downloads": {
    "authorizations": [],
@@ -1075,10 +1309,19 @@
      "type": "HubToolError"
     }
    ],
-   "frames": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enableHub"
+     },
+     "op": "security_pref"
+    }
+   ],
    "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
    "results": [],
-   "timeouts": []
+   "timeouts": [
+    5.0
+   ]
   },
   "enum:sort=rating": {
    "authorizations": [],
@@ -1110,10 +1353,19 @@
      "type": "HubToolError"
     }
    ],
-   "frames": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enableHub"
+     },
+     "op": "security_pref"
+    }
+   ],
    "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
    "results": [],
-   "timeouts": []
+   "timeouts": [
+    5.0
+   ]
   },
   "enum:sort=updated": {
    "authorizations": [],
@@ -1145,10 +1397,19 @@
      "type": "HubToolError"
     }
    ],
-   "frames": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enableHub"
+     },
+     "op": "security_pref"
+    }
+   ],
    "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
    "results": [],
-   "timeouts": []
+   "timeouts": [
+    5.0
+   ]
   },
   "lease_held": {
    "authorizations": [],
@@ -1179,10 +1440,19 @@
      "type": "HubToolError"
     }
    ],
-   "frames": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enableHub"
+     },
+     "op": "security_pref"
+    }
+   ],
    "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
    "results": [],
-   "timeouts": []
+   "timeouts": [
+    5.0
+   ]
   },
   "missing:mode": {
    "authorizations": [],
@@ -1246,10 +1516,19 @@
      "type": "HubToolError"
     }
    ],
-   "frames": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enableHub"
+     },
+     "op": "security_pref"
+    }
+   ],
    "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
    "results": [],
-   "timeouts": []
+   "timeouts": [
+    5.0
+   ]
   },
   "refused": {
    "authorizations": [],
@@ -1280,10 +1559,19 @@
      "type": "HubToolError"
     }
    ],
-   "frames": [],
+   "frames": [
+    {
+     "arguments": {
+      "pref": "enableHub"
+     },
+     "op": "security_pref"
+    }
+   ],
    "outcome": "HubToolError: vam_hub_resources: this hub was started without a Hub reader",
    "results": [],
-   "timeouts": []
+   "timeouts": [
+    5.0
+   ]
   }
  },
  "tool": "vam_hub_resources"

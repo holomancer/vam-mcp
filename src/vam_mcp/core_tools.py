@@ -39,7 +39,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any, TypeGuard
 
-from vam_mcp import plugin_advice
+from vam_mcp import hub_gate, plugin_advice
 from vam_mcp.audio import (
     BODY_WORDS,
     audio_words,
@@ -3438,6 +3438,11 @@ class CoreDispatcher:
                 replace=replace,
                 into=into,
             )
+        # Owner decision 2026-12-08 (D-086): a Hub lane honours VaM's own "Enable Package
+        # Downloader" switch. A file on this computer never reaches here, so it is not gated.
+        gate = await hub_gate.refusal(self.transport, vam_root, hub_gate.DOWNLOAD_HUB)
+        if gate is not None:
+            return _deny(D011Category.PRECONDITION_FAILED, gate)
         opener = self.hub_opener if self.hub_opener is not None else consent_opener()
         if resource:
             return await self._install_resource(

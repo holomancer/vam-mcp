@@ -8,17 +8,20 @@ scanned by its untrusted_text row on the way out. The Hub is replayed from real 
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import Any
 
 import pytest
 
 from tests import hub_recordings as rec
+from tests.hub_prefs import write_hub_prefs
 from tests.hub_recordings import Failing, Fixed, Replay
 from tests.test_router import _router
 from vam_mcp import hub_resources
 from vam_mcp.annotations import TOOL_HINTS
 from vam_mcp.hub_install import HubAnswer
 from vam_mcp.models import PermissionClass
+from vam_mcp.paths import WriteScope
 from vam_mcp.registry import ProviderRegistry
 from vam_mcp.router import HubRouter, HubToolError, hub_tool_definitions
 from vam_mcp.testing import MockVamTransport
@@ -47,8 +50,10 @@ class _NoLease:
 
 
 @pytest.fixture
-async def router() -> Any:
+async def router(tmp_path: Path) -> Any:
     r, queue = _router(MockVamTransport(), ProviderRegistry())
+    r.dispatcher.write_scope = WriteScope(tmp_path)
+    write_hub_prefs(tmp_path)  # VaM's "Enable Hub" is on (D-086)
     try:
         yield r
     finally:

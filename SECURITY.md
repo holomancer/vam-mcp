@@ -50,7 +50,7 @@ second-guess an "always allow" you chose. To help your client gate the right thi
   controls are recognised by the WORDS of their labels (a "Breast Volume" slider is a size; a
   slap-sound plugin's "Breast Slap Volume" is missed the same way), a heuristic, and content you
   load can still carry a volume (see below). Among VaM MCP's own install paths, installing from the
-  Hub is only `vam_core_install_package`. If VaM's in-game Hub browser is enabled,
+  Hub is only `vam_core_install_package`. It and `vam_hub_resources` follow VaM's own Hub switches (Preferences > Security): with "Enable Package Downloader" or "Enable Hub" off they refuse, and nothing in VaM MCP can turn one on. If VaM's in-game Hub browser is enabled,
   `vam_core_ui_click` may be able to press its Download buttons (not verified live), so set that
   tool to ask.
 

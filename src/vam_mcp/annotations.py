@@ -81,7 +81,8 @@ TOOL_HINTS: dict[str, HintEntry] = {
     ),
     "vam_hub_resources": HintEntry(
         "reads the VaM Hub website (hub.virtamate.com only): open-world, and it changes nothing "
-        "in VaM, on disk or on the Hub; the same call reads the same page again",
+        "in VaM, on disk or on the Hub; the same call reads the same page again. It refuses "
+        'while VaM\'s own "Enable Hub" setting is off',
         read_only=True,
         destructive=False,
         idempotent=True,
@@ -342,6 +343,7 @@ TOOL_HINTS: dict[str, HintEntry] = {
     "vam_core_install_package": HintEntry(
         "downloads Hub content (open-world), or copies a file the user has, into AddonPackages, "
         "Custom/ or Saves/, never over a different file; a failed install removes what it wrote. "
+        'A Hub install refuses while VaM\'s own "Enable Package Downloader" setting is off. '
         "Additive: delete the .var, or use the install record in Saves/vam_mcp/installs/ to "
         "remove an unpacked archive (D-045: one call, not destructive)"
     ),

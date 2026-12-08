@@ -278,7 +278,7 @@
    "vam_describe_package": "Describe one installed package: creator, licence, description, dependencies, whether it needs mounting, and what content it holds (counts by kind, plus the items). Accepts a versionless name and resolves the highest installed version.",
    "vam_find_content": "Search INSTALLED content (clothing, hair, morphs, looks, poses, scenes, plugins) for a 'ref' to pass straight to vam_core_wear. START HERE: no other tool gives a package uid. Also loose Custom/ files and Saves/scene files (ref = what load_scene takes). Filter by kind/keyword/gender/creator, paged. 'needsMount': vam_core_wear mounts it for you (a slower call, not a step). Works with VaM closed.",
    "vam_health": "CALL FIRST to see whether VaM is connected (and if not, the ONE cause and what to do), who holds the lease, live fps/physics speed, how many tools are published, the versions, and a waiting update when there is one. Reads only.",
-   "vam_hub_resources": "Find and judge VaM Hub content, free and paid: search (one word works best; by kind/category; ranked by downloads or rating), then per resource its overview (the creator's description: rank on THIS, not titles), reviews, updates and detail (package, files, dependencies). Every reply has the Hub page url (images, videos). Reads only; VaM may be closed. Install: vam_core_install_package.",
+   "vam_hub_resources": "Find and judge VaM Hub content, free and paid: search (one word works best; by kind/category; ranked by downloads or rating), then per resource its overview (the creator's description: rank on THIS, not titles), reviews, updates and detail (package, files, dependencies). Every reply has the Hub page url (images, videos). Reads only; needs VaM's Enable Hub on. Install: vam_core_install_package.",
    "vam_invoke": "Call a tool your client's cached list is missing, by name: {name, arguments} (see vam_list_tools). Same gates as a direct call. Not for the tools that exist so your client can ask about them (audio output, installs, plugin approval, the VR camera, the human lease, VaM MCP updates): call those directly.",
    "vam_lease": "Take or release the LEASE that stops sessions sharing one VaM trampling each other. Any call that changes VaM takes it implicitly when free, and is refused (lease_held, retriable, with your queue position) while another session holds it. Reads never need it. acquire (with a label saying why) before a batch, release when done; status shows who holds it.",
    "vam_lease_human": "Take VaM for the user (on) so every agent session waits, or give it back (off). Use only when the user asks to drive VaM by hand. It lapses on its own after 'hours' (default 4); a repeat 'on' starts the time again.",
@@ -4993,7 +4993,7 @@
     "read_only_hint": false
    },
    "definition": {
-    "description": "Install VaM content: 'package' (a Hub .var by name), 'resource' (a Hub resource id, including older .vac/.zip ones) or 'file' (a .var, .vac, .zip or folder here). Never overwrites a different file; older folders map to their modern homes; a record of every file goes to Saves/vam_mcp/installs. Lists plugin code it adds.",
+    "description": "Install VaM content: 'package' (a Hub .var by name), 'resource' (a Hub resource id, including older .vac/.zip ones) or 'file' (a .var, .vac, .zip or folder here). Hub installs need VaM's Enable Package Downloader setting on. Never overwrites a different file; older folders map to their modern homes; a record of every file goes to Saves/vam_mcp/installs. Lists plugin code it adds.",
     "input_schema": {
      "additionalProperties": false,
      "minProperties": 1,
@@ -5042,7 +5042,7 @@
    "facts": {
     "kind": "core"
    },
-   "hint_reason": "downloads Hub content (open-world), or copies a file the user has, into AddonPackages, Custom/ or Saves/, never over a different file; a failed install removes what it wrote. Additive: delete the .var, or use the install record in Saves/vam_mcp/installs/ to remove an unpacked archive (D-045: one call, not destructive)"
+   "hint_reason": "downloads Hub content (open-world), or copies a file the user has, into AddonPackages, Custom/ or Saves/, never over a different file; a failed install removes what it wrote. A Hub install refuses while VaM's own \"Enable Package Downloader\" setting is off. Additive: delete the .var, or use the install record in Saves/vam_mcp/installs/ to remove an unpacked archive (D-045: one call, not destructive)"
   },
   "vam_core_invoke_action": {
    "annotations": {
@@ -9651,7 +9651,7 @@
     "read_only_hint": true
    },
    "definition": {
-    "description": "Find and judge VaM Hub content, free and paid: search (one word works best; by kind/category; ranked by downloads or rating), then per resource its overview (the creator's description: rank on THIS, not titles), reviews, updates and detail (package, files, dependencies). Every reply has the Hub page url (images, videos). Reads only; VaM may be closed. Install: vam_core_install_package.",
+    "description": "Find and judge VaM Hub content, free and paid: search (one word works best; by kind/category; ranked by downloads or rating), then per resource its overview (the creator's description: rank on THIS, not titles), reviews, updates and detail (package, files, dependencies). Every reply has the Hub page url (images, videos). Reads only; needs VaM's Enable Hub on. Install: vam_core_install_package.",
     "input_schema": {
      "additionalProperties": false,
      "properties": {
@@ -9768,7 +9768,7 @@
    "facts": {
     "kind": "core"
    },
-   "hint_reason": "reads the VaM Hub website (hub.virtamate.com only): open-world, and it changes nothing in VaM, on disk or on the Hub; the same call reads the same page again"
+   "hint_reason": "reads the VaM Hub website (hub.virtamate.com only): open-world, and it changes nothing in VaM, on disk or on the Hub; the same call reads the same page again. It refuses while VaM's own \"Enable Hub\" setting is off"
   },
   "vam_invoke": {
    "annotations": {
