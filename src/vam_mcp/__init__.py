@@ -33,8 +33,8 @@ __version__ = "1.0.0"
 
 #: What every web request vam-mcp makes says it is (the Hub, its downloads, GitHub's release
 #: API). The Hub API only accepts source=VaM, so this header is where vam-mcp honestly names
-#: itself, its full version and where to find it (owner, 2026-12-08).
-USER_AGENT = f"vam-mcp/{__version__} (+https://github.com/holomancer/vam-mcp)"
+#: itself and its full version; no URL (owner, 2026-12-08).
+USER_AGENT = f"vam-mcp/{__version__}"
 
 __all__ = [
     "USER_AGENT",

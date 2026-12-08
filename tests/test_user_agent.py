@@ -1,7 +1,7 @@
 """Every web request vam-mcp makes names vam-mcp and its version (owner, 2026-12-08).
 
 The Hub API only accepts source=VaM, so the User-Agent header is where vam-mcp says who it is:
-the Hub's admins can see the traffic is vam-mcp, which version, and where to find it.
+the Hub's admins can see the traffic is vam-mcp, and which version.
 """
 
 from __future__ import annotations
@@ -14,8 +14,8 @@ import pytest
 from vam_mcp import USER_AGENT, __version__, hub_install, updater
 
 
-def test_the_user_agent_names_vam_mcp_its_full_version_and_its_home() -> None:
-    assert USER_AGENT == f"vam-mcp/{__version__} (+https://github.com/holomancer/vam-mcp)"
+def test_the_user_agent_is_vam_mcp_and_its_full_version() -> None:
+    assert USER_AGENT == f"vam-mcp/{__version__}"
 
 
 def _captured_openers(monkeypatch: pytest.MonkeyPatch, module: Any) -> list[Any]:
