@@ -20,15 +20,6 @@ assemblyref mscorlib version=2.0.0.0 token=b77a5c561934e089 culture=neutral flag
 memberref field [Assembly-CSharp]Atom [Assembly-CSharp]JSONStorable::containingAtom
 memberref field [Assembly-CSharp]Atom[] [Assembly-CSharp]SuperController::atomPrefabs
 memberref field [Assembly-CSharp]Atom[] [Assembly-CSharp]SuperController::indirectAtomPrefabs
-memberref field [Assembly-CSharp]DAZBone [Assembly-CSharp]DAZBone::parentBone
-memberref field [Assembly-CSharp]DAZBone[] [Assembly-CSharp]DAZBones::dazBones
-memberref field [Assembly-CSharp]DAZBones [Assembly-CSharp]DAZSkinV2::root
-memberref field [Assembly-CSharp]DAZMergedSkinV2 [Assembly-CSharp]DAZCharacterRun::skin
-memberref field [Assembly-CSharp]DAZMesh [Assembly-CSharp]DAZSkinV2::dazMesh
-memberref field [Assembly-CSharp]DAZMesh [Assembly-CSharp]DAZSkinWrap::dazMesh
-memberref field [Assembly-CSharp]DAZSkinV2GeneralVertexWeights[] [Assembly-CSharp]DAZSkinV2Node::generalWeights
-memberref field [Assembly-CSharp]DAZSkinV2Node[] [Assembly-CSharp]DAZSkinV2::nodes
-memberref field [Assembly-CSharp]DAZSkinV2VertexWeights[] [Assembly-CSharp]DAZSkinV2Node::weights
 memberref field [Assembly-CSharp]EmbeddedAudioClipManager [Assembly-CSharp]EmbeddedAudioClipManager::singleton
 memberref field [Assembly-CSharp]FreeControllerV3 [Assembly-CSharp]Atom::mainController
 memberref field [Assembly-CSharp]HSVColorPicker [Assembly-CSharp]UIDynamicColorPicker::colorPicker
@@ -66,8 +57,6 @@ memberref field [UnityEngine.CoreModule]UnityEngine.Camera [Assembly-CSharp]Supe
 memberref field [UnityEngine.CoreModule]UnityEngine.Camera/CameraCallback [UnityEngine.CoreModule]UnityEngine.Camera::onPreCull
 memberref field [UnityEngine.CoreModule]UnityEngine.GameObject [Assembly-CSharp]uFileBrowser.FileBrowser::overlay
 memberref field [UnityEngine.CoreModule]UnityEngine.GameObject [Assembly-CSharp]uFileBrowser.FileBrowser::window
-memberref field [UnityEngine.CoreModule]UnityEngine.Material[] [Assembly-CSharp]DAZMesh::materials
-memberref field [UnityEngine.CoreModule]UnityEngine.Material[] [Assembly-CSharp]DAZSkinWrap::GPUmaterials
 memberref field [UnityEngine.CoreModule]UnityEngine.RectTransform [Assembly-CSharp]UIPopup::popupPanel
 memberref field [UnityEngine.CoreModule]UnityEngine.Transform [Assembly-CSharp]Atom::childAtomContainer
 memberref field [UnityEngine.CoreModule]UnityEngine.Transform [Assembly-CSharp]MVRScriptController::customUI
@@ -106,7 +95,6 @@ memberref field [UnityEngine.UI]UnityEngine.UI.Toggle [Assembly-CSharp]UserPrefe
 memberref field [UnityEngine.UI]UnityEngine.UI.Toggle [Assembly-CSharp]UserPreferences::enableWebMiscToggle
 memberref field [UnityEngine.UI]UnityEngine.UI.Toggle [Assembly-CSharp]UserPreferences::enableWebMiscToggleAlt
 memberref field [UnityEngine.UI]UnityEngine.UI.Toggle [Assembly-CSharp]UserPreferences::termsOfUseAcceptedToggle
-memberref field [UnityEngine.UI]UnityEngine.UI.Toggle/ToggleEvent [UnityEngine.UI]UnityEngine.UI.Toggle::onValueChanged
 memberref field [mscorlib]System.Collections.Generic.List`1<[Assembly-CSharp]MVRScriptController> [Assembly-CSharp]MVRPlugin::scriptControllers
 memberref field [mscorlib]System.String [Assembly-CSharp]Atom::type
 memberref field [mscorlib]System.String [Assembly-CSharp]DAZCharacter::UVname
@@ -116,23 +104,13 @@ memberref field [mscorlib]System.String [Assembly-CSharp]DAZDynamicItem::display
 memberref field [mscorlib]System.String [Assembly-CSharp]DAZDynamicItem::dynamicRuntimeLoadPath
 memberref field [mscorlib]System.String [Assembly-CSharp]DAZDynamicItem::internalUid
 memberref field [mscorlib]System.String [Assembly-CSharp]DAZDynamicItem::packageUid
-memberref field [mscorlib]System.String [Assembly-CSharp]DAZMeshEyelidControl::LeftBottomEyelidDownMorphName
-memberref field [mscorlib]System.String [Assembly-CSharp]DAZMeshEyelidControl::LeftBottomEyelidUpMorphName
-memberref field [mscorlib]System.String [Assembly-CSharp]DAZMeshEyelidControl::LeftTopEyelidDownMorphName
-memberref field [mscorlib]System.String [Assembly-CSharp]DAZMeshEyelidControl::LeftTopEyelidUpMorphName
-memberref field [mscorlib]System.String [Assembly-CSharp]DAZMeshEyelidControl::RightBottomEyelidDownMorphName
-memberref field [mscorlib]System.String [Assembly-CSharp]DAZMeshEyelidControl::RightBottomEyelidUpMorphName
-memberref field [mscorlib]System.String [Assembly-CSharp]DAZMeshEyelidControl::RightTopEyelidDownMorphName
-memberref field [mscorlib]System.String [Assembly-CSharp]DAZMeshEyelidControl::RightTopEyelidUpMorphName
 memberref field [mscorlib]System.String [Assembly-CSharp]DAZMorph::packageUid
-memberref field [mscorlib]System.String [Assembly-CSharp]DAZSkinV2Node::name
 memberref field [mscorlib]System.String [Assembly-CSharp]JSONStorableAction::name
 memberref field [mscorlib]System.String [Assembly-CSharp]JSONStorableParam::altName
 memberref field [mscorlib]System.String [Assembly-CSharp]JSONStorableParam::name
 memberref field [mscorlib]System.String [Assembly-CSharp]JSONStorableUrl::fileRemovePrefix
 memberref field [mscorlib]System.String [Assembly-CSharp]MVRPlugin::uid
 memberref field [mscorlib]System.String [Assembly-CSharp]SelectTarget::selectionName
-memberref field [mscorlib]System.String [Assembly-CSharp]SetDAZMorph::morph1Name
 memberref field [mscorlib]System.String [Assembly-CSharp]URLAudioClip::url
 memberref field [mscorlib]System.String [Assembly-CSharp]uFileBrowser.FileButton::fullPath
 memberref field [mscorlib]System.String [Assembly-CSharp]uFileBrowser.FileButton::text
@@ -156,24 +134,12 @@ memberref field valuetype [mscorlib]System.Boolean [Assembly-CSharp]uFileBrowser
 memberref field valuetype [mscorlib]System.Boolean [Assembly-CSharp]uFileBrowser.FileBrowser::selectOnClick
 memberref field valuetype [mscorlib]System.Boolean [Assembly-CSharp]uFileBrowser.FileButton::isDir
 memberref field valuetype [mscorlib]System.Boolean [Assembly-CSharp]uFileBrowser.ShortCutButton::flatten
-memberref field valuetype [mscorlib]System.Boolean[] [Assembly-CSharp]DAZSkinV2::materialsEnabled
-memberref field valuetype [mscorlib]System.Byte valuetype [UnityEngine.CoreModule]UnityEngine.Color32::a
-memberref field valuetype [mscorlib]System.Byte valuetype [UnityEngine.CoreModule]UnityEngine.Color32::b
-memberref field valuetype [mscorlib]System.Byte valuetype [UnityEngine.CoreModule]UnityEngine.Color32::g
-memberref field valuetype [mscorlib]System.Byte valuetype [UnityEngine.CoreModule]UnityEngine.Color32::r
 memberref field valuetype [mscorlib]System.Char [mscorlib]System.IO.Path::AltDirectorySeparatorChar
 memberref field valuetype [mscorlib]System.Char [mscorlib]System.IO.Path::DirectorySeparatorChar
 memberref field valuetype [mscorlib]System.DateTime valuetype [mscorlib]System.DateTime::MinValue
-memberref field valuetype [mscorlib]System.Int32 [Assembly-CSharp]DAZSkinV2GeneralVertexWeights::vertex
-memberref field valuetype [mscorlib]System.Int32 [Assembly-CSharp]DAZSkinV2VertexWeights::vertex
-memberref field valuetype [mscorlib]System.Int32[] [Assembly-CSharp]DAZSkinV2Node::fullyWeightedVertices
 memberref field valuetype [mscorlib]System.Int64 [System]System.Diagnostics.Stopwatch::Frequency
 memberref field valuetype [mscorlib]System.Single [Assembly-CSharp]DAZMorph::max
 memberref field valuetype [mscorlib]System.Single [Assembly-CSharp]DAZMorph::min
-memberref field valuetype [mscorlib]System.Single [Assembly-CSharp]DAZSkinV2GeneralVertexWeights::weight
-memberref field valuetype [mscorlib]System.Single [Assembly-CSharp]DAZSkinV2VertexWeights::xweight
-memberref field valuetype [mscorlib]System.Single [Assembly-CSharp]DAZSkinV2VertexWeights::yweight
-memberref field valuetype [mscorlib]System.Single [Assembly-CSharp]DAZSkinV2VertexWeights::zweight
 memberref field valuetype [mscorlib]System.Single [Assembly-CSharp]MeshVR.PerfMon::physicsTime
 memberref field valuetype [mscorlib]System.Single [Assembly-CSharp]MeshVR.PerfMon::preRenderTime
 memberref field valuetype [mscorlib]System.Single [Assembly-CSharp]MeshVR.PerfMon::renderTime
@@ -198,18 +164,13 @@ memberref field valuetype [mscorlib]System.Single valuetype [UnityEngine.CoreMod
 memberref field valuetype [mscorlib]System.Single valuetype [UnityEngine.CoreModule]UnityEngine.Vector3::x
 memberref field valuetype [mscorlib]System.Single valuetype [UnityEngine.CoreModule]UnityEngine.Vector3::y
 memberref field valuetype [mscorlib]System.Single valuetype [UnityEngine.CoreModule]UnityEngine.Vector3::z
-memberref field valuetype [mscorlib]System.Single valuetype [UnityEngine.CoreModule]UnityEngine.Vector4::x
-memberref field valuetype [mscorlib]System.Single valuetype [UnityEngine.CoreModule]UnityEngine.Vector4::y
-memberref field valuetype [mscorlib]System.Single valuetype [UnityEngine.CoreModule]UnityEngine.Vector4::z
 memberref method !!0[] [UnityEngine.CoreModule]UnityEngine.Resources::FindObjectsOfTypeAll`1()
 memberref method [Assembly-CSharp]MVR.FileManagement.VarPackage [Assembly-CSharp]MVR.FileManagement.FileManager::GetPackage([mscorlib]System.String)
 memberref method [Assembly-CSharp]SimpleJSON.JSONNode [Assembly-CSharp]SimpleJSON.JSON::Parse([mscorlib]System.String)
 memberref method [Assembly-CSharp]SimpleJSON.JSONNode [Assembly-CSharp]SimpleJSON.JSONNode::op_Implicit([mscorlib]System.String)
 memberref method [Assembly-CSharp]SuperController [Assembly-CSharp]SuperController::get_singleton()
-memberref method [System]System.Diagnostics.Stopwatch [System]System.Diagnostics.Stopwatch::StartNew()
 memberref method [UnityEngine.CoreModule]UnityEngine.GameObject [UnityEngine.CoreModule]UnityEngine.GameObject::CreatePrimitive(valuetype [UnityEngine.CoreModule]UnityEngine.PrimitiveType)
 memberref method [UnityEngine.CoreModule]UnityEngine.RenderTexture [UnityEngine.CoreModule]UnityEngine.RenderTexture::GetTemporary(valuetype [mscorlib]System.Int32,valuetype [mscorlib]System.Int32,valuetype [mscorlib]System.Int32)
-memberref method [UnityEngine.CoreModule]UnityEngine.RenderTexture [UnityEngine.CoreModule]UnityEngine.RenderTexture::GetTemporary(valuetype [mscorlib]System.Int32,valuetype [mscorlib]System.Int32,valuetype [mscorlib]System.Int32,valuetype [UnityEngine.CoreModule]UnityEngine.RenderTextureFormat,valuetype [UnityEngine.CoreModule]UnityEngine.RenderTextureReadWrite)
 memberref method [UnityEngine.CoreModule]UnityEngine.RenderTexture [UnityEngine.CoreModule]UnityEngine.RenderTexture::get_active()
 memberref method [UnityEngine.CoreModule]UnityEngine.Shader [UnityEngine.CoreModule]UnityEngine.Shader::Find([mscorlib]System.String)
 memberref method [UnityEngine.IMGUIModule]UnityEngine.Event [UnityEngine.IMGUIModule]UnityEngine.Event::get_current()
@@ -276,9 +237,7 @@ memberref method [mscorlib]System.Void [mscorlib]System.Array::Copy([mscorlib]Sy
 memberref method [mscorlib]System.Void [mscorlib]System.Array::Copy([mscorlib]System.Array,valuetype [mscorlib]System.Int32,[mscorlib]System.Array,valuetype [mscorlib]System.Int32,valuetype [mscorlib]System.Int32)
 memberref method [mscorlib]System.Void [mscorlib]System.Array::Sort`1(!!0[])
 memberref method [mscorlib]System.Void [mscorlib]System.Array::Sort`1(!!0[],valuetype [mscorlib]System.Int32,valuetype [mscorlib]System.Int32)
-memberref method [mscorlib]System.Void [mscorlib]System.Buffer::BlockCopy([mscorlib]System.Array,valuetype [mscorlib]System.Int32,[mscorlib]System.Array,valuetype [mscorlib]System.Int32,valuetype [mscorlib]System.Int32)
 memberref method [mscorlib]System.Void [mscorlib]System.IO.Directory::Delete([mscorlib]System.String,valuetype [mscorlib]System.Boolean)
-memberref method [mscorlib]System.Void [mscorlib]System.IO.Directory::Move([mscorlib]System.String,[mscorlib]System.String)
 memberref method [mscorlib]System.Void [mscorlib]System.IO.File::Delete([mscorlib]System.String)
 memberref method [mscorlib]System.Void [mscorlib]System.IO.File::Move([mscorlib]System.String,[mscorlib]System.String)
 memberref method [mscorlib]System.Void [mscorlib]System.IO.File::Replace([mscorlib]System.String,[mscorlib]System.String,[mscorlib]System.String)
@@ -307,7 +266,6 @@ memberref method instance !0 [System.Core]System.Func`1<valuetype [mscorlib]Syst
 memberref method instance !0 [System.Core]System.Func`1<valuetype [mscorlib]System.Int64>::Invoke()
 memberref method instance !0 [System.Core]System.Func`1<valuetype [mscorlib]System.Single>::Invoke()
 memberref method instance !0 [System]System.Collections.Generic.Queue`1<[self]VamMcp.Frame>::Dequeue()
-memberref method instance !0 [System]System.Collections.Generic.Queue`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,[System.Core]System.Action>>::Dequeue()
 memberref method instance !0 [mscorlib]System.Collections.Generic.IEnumerator`1<[Assembly-CSharp]MVRPlugin>::get_Current()
 memberref method instance !0 [mscorlib]System.Collections.Generic.IEnumerator`1<[mscorlib]System.Object>::get_Current()
 memberref method instance !0 [mscorlib]System.Collections.Generic.IEnumerator`1<[mscorlib]System.String>::get_Current()
@@ -320,36 +278,24 @@ memberref method instance !0 [mscorlib]System.Collections.Generic.List`1<[Assemb
 memberref method instance !0 [mscorlib]System.Collections.Generic.List`1<[Assembly-CSharp]uFileBrowser.FileButton>::get_Item(valuetype [mscorlib]System.Int32)
 memberref method instance !0 [mscorlib]System.Collections.Generic.List`1<[Assembly-CSharp]uFileBrowser.ShortCutButton>::get_Item(valuetype [mscorlib]System.Int32)
 memberref method instance !0 [mscorlib]System.Collections.Generic.List`1<[UnityEngine.CoreModule]UnityEngine.Texture2D>::get_Item(valuetype [mscorlib]System.Int32)
-memberref method instance !0 [mscorlib]System.Collections.Generic.List`1<[UnityEngine.CoreModule]UnityEngine.Texture>::get_Item(valuetype [mscorlib]System.Int32)
 memberref method instance !0 [mscorlib]System.Collections.Generic.List`1<[UnityEngine.PhysicsModule]UnityEngine.Rigidbody>::get_Item(valuetype [mscorlib]System.Int32)
 memberref method instance !0 [mscorlib]System.Collections.Generic.List`1<[UnityEngine.UI]UnityEngine.UI.ScrollRect>::get_Item(valuetype [mscorlib]System.Int32)
 memberref method instance !0 [mscorlib]System.Collections.Generic.List`1<[mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,valuetype [mscorlib]System.Boolean>>>::get_Item(valuetype [mscorlib]System.Int32)
 memberref method instance !0 [mscorlib]System.Collections.Generic.List`1<[mscorlib]System.String>::get_Item(valuetype [mscorlib]System.Int32)
 memberref method instance !0 [mscorlib]System.Collections.Generic.List`1<[mscorlib]System.String[]>::get_Item(valuetype [mscorlib]System.Int32)
-memberref method instance !0 [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.ExportBone>::get_Item(valuetype [mscorlib]System.Int32)
-memberref method instance !0 [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.ExportShape>::get_Item(valuetype [mscorlib]System.Int32)
-memberref method instance !0 [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.ExportSubmesh>::get_Item(valuetype [mscorlib]System.Int32)
-memberref method instance !0 [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.ExportWeightNode>::get_Item(valuetype [mscorlib]System.Int32)
 memberref method instance !0 [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.SetupStep>::get_Item(valuetype [mscorlib]System.Int32)
 memberref method instance !0 [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/AsyncReply>::get_Item(valuetype [mscorlib]System.Int32)
 memberref method instance !0 [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/BodyPart>::get_Item(valuetype [mscorlib]System.Int32)
-memberref method instance !0 [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/ClothingEntry>::get_Item(valuetype [mscorlib]System.Int32)
-memberref method instance !0 [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/FaceHold>::get_Item(valuetype [mscorlib]System.Int32)
 memberref method instance !0 [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/Marker>::get_Item(valuetype [mscorlib]System.Int32)
 memberref method instance !0 [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/PoseTarget>::get_Item(valuetype [mscorlib]System.Int32)
 memberref method instance !0 [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/ProbePoint>::get_Item(valuetype [mscorlib]System.Int32)
-memberref method instance !0 [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/PropEntry>::get_Item(valuetype [mscorlib]System.Int32)
-memberref method instance !0 [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/TextureEntry>::get_Item(valuetype [mscorlib]System.Int32)
-memberref method instance !0 [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/ZeroedMorph>::get_Item(valuetype [mscorlib]System.Int32)
 memberref method instance !0 [mscorlib]System.Collections.Generic.List`1<valuetype [UnityEngine.CoreModule]UnityEngine.Vector3>::get_Item(valuetype [mscorlib]System.Int32)
 memberref method instance !0 [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Byte>::get_Item(valuetype [mscorlib]System.Int32)
 memberref method instance !0 [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[Assembly-CSharp]Atom,[Assembly-CSharp]DAZCharacterSelector>>::get_Item(valuetype [mscorlib]System.Int32)
-memberref method instance !0 [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[Assembly-CSharp]DAZMorph,valuetype [mscorlib]System.Single>>::get_Item(valuetype [mscorlib]System.Int32)
 memberref method instance !0 [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[UnityEngine.CoreModule]UnityEngine.Component,[mscorlib]System.String>>::get_Item(valuetype [mscorlib]System.Int32)
 memberref method instance !0 [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,[Assembly-CSharp]SimpleJSON.JSONNode>>::get_Item(valuetype [mscorlib]System.Int32)
 memberref method instance !0 [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,[mscorlib]System.String>>::get_Item(valuetype [mscorlib]System.Int32)
 memberref method instance !0 [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,valuetype [mscorlib]System.Boolean>>::get_Item(valuetype [mscorlib]System.Int32)
-memberref method instance !0 [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,valuetype [mscorlib]System.Int64>>::get_Item(valuetype [mscorlib]System.Int32)
 memberref method instance !0 [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<valuetype [mscorlib]System.Single,[UnityEngine.PhysicsModule]UnityEngine.Collider>>::get_Item(valuetype [mscorlib]System.Int32)
 memberref method instance !0 [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<valuetype [mscorlib]System.Single,valuetype [mscorlib]System.Int32>>::get_Item(valuetype [mscorlib]System.Int32)
 memberref method instance !0 [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Int32>::get_Item(valuetype [mscorlib]System.Int32)
@@ -358,12 +304,9 @@ memberref method instance !0 [mscorlib]System.Collections.Generic.List`1<valuety
 memberref method instance !0 valuetype [System.Core]System.Collections.Generic.HashSet`1/Enumerator<[mscorlib]System.String>::get_Current()
 memberref method instance !0 valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[Assembly-CSharp]Atom,[Assembly-CSharp]DAZCharacterSelector>::get_Key()
 memberref method instance !0 valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[Assembly-CSharp]Atom,[Assembly-CSharp]JSONStorable>::get_Key()
-memberref method instance !0 valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[Assembly-CSharp]Atom,[mscorlib]System.String>::get_Key()
-memberref method instance !0 valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[Assembly-CSharp]DAZMorph,valuetype [mscorlib]System.Single>::get_Key()
 memberref method instance !0 valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[UnityEngine.CoreModule]UnityEngine.Component,[mscorlib]System.String>::get_Key()
 memberref method instance !0 valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Int32>,valuetype [mscorlib]System.Int32>::get_Key()
 memberref method instance !0 valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,[Assembly-CSharp]SimpleJSON.JSONNode>::get_Key()
-memberref method instance !0 valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,[System.Core]System.Action>::get_Key()
 memberref method instance !0 valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,[System.Core]System.Collections.Generic.HashSet`1<[mscorlib]System.String>>::get_Key()
 memberref method instance !0 valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,[mscorlib]System.Reflection.FieldInfo>::get_Key()
 memberref method instance !0 valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,[mscorlib]System.String>::get_Key()
@@ -395,41 +338,30 @@ memberref method instance !0 valuetype [mscorlib]System.Collections.Generic.List
 memberref method instance !0 valuetype [mscorlib]System.Collections.Generic.List`1/Enumerator<[mscorlib]System.String>::get_Current()
 memberref method instance !0 valuetype [mscorlib]System.Collections.Generic.List`1/Enumerator<[mscorlib]System.String[]>::get_Current()
 memberref method instance !0 valuetype [mscorlib]System.Collections.Generic.List`1/Enumerator<[self]VamMcp.Frame>::get_Current()
-memberref method instance !0 valuetype [mscorlib]System.Collections.Generic.List`1/Enumerator<[self]VamMcp.VamMcpBridge/FaceHold>::get_Current()
 memberref method instance !0 valuetype [mscorlib]System.Collections.Generic.List`1/Enumerator<[self]VamMcp.VamMcpBridge/WidgetOwnerCandidate>::get_Current()
-memberref method instance !0 valuetype [mscorlib]System.Collections.Generic.List`1/Enumerator<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[Assembly-CSharp]Atom,[mscorlib]System.String>>::get_Current()
-memberref method instance !0 valuetype [mscorlib]System.Collections.Generic.List`1/Enumerator<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[Assembly-CSharp]DAZMorph,valuetype [mscorlib]System.Single>>::get_Current()
 memberref method instance !0 valuetype [mscorlib]System.Collections.Generic.List`1/Enumerator<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[UnityEngine.CoreModule]UnityEngine.Component,[mscorlib]System.String>>::get_Current()
 memberref method instance !0 valuetype [mscorlib]System.Collections.Generic.List`1/Enumerator<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Int32>,valuetype [mscorlib]System.Int32>>::get_Current()
-memberref method instance !0 valuetype [mscorlib]System.Collections.Generic.List`1/Enumerator<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,valuetype [mscorlib]System.Int64>>::get_Current()
 memberref method instance !0 valuetype [mscorlib]System.Collections.Generic.List`1/Enumerator<valuetype [mscorlib]System.Int32>::get_Current()
 memberref method instance !0 valuetype [mscorlib]System.Collections.Generic.List`1/Enumerator<valuetype [self]VamMcp.VpbTagCategoryBinding/Row>::get_Current()
 memberref method instance !0 valuetype [mscorlib]System.Nullable`1<valuetype [mscorlib]System.Boolean>::GetValueOrDefault()
-memberref method instance !0 valuetype [mscorlib]System.Nullable`1<valuetype [mscorlib]System.Boolean>::get_Value()
 memberref method instance !0[] [mscorlib]System.Collections.Generic.List`1<[Assembly-CSharp]CollisionTrigger>::ToArray()
 memberref method instance !0[] [mscorlib]System.Collections.Generic.List`1<[mscorlib]System.String>::ToArray()
-memberref method instance !0[] [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Int32>::ToArray()
 memberref method instance !0[] [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Single>::ToArray()
 memberref method instance !1 [System.Core]System.Func`2<[self]VamMcp.VamMcpBridge/AsyncReply,[mscorlib]System.Collections.IEnumerator>::Invoke(!0)
 memberref method instance !1 [System.Core]System.Func`2<valuetype [mscorlib]System.Int32,valuetype [mscorlib]System.Boolean>::Invoke(!0)
 memberref method instance !1 [System.Core]System.Func`2<valuetype [mscorlib]System.Single,[Assembly-CSharp]SimpleJSON.JSONClass>::Invoke(!0)
 memberref method instance !1 [System.Core]System.Func`2<valuetype [mscorlib]System.Single,[Assembly-CSharp]SimpleJSON.JSONNode>::Invoke(!0)
-memberref method instance !1 [mscorlib]System.Collections.Generic.Dictionary`2<[UnityEngine.CoreModule]UnityEngine.Texture,[mscorlib]System.String>::get_Item(!0)
 memberref method instance !1 [mscorlib]System.Collections.Generic.Dictionary`2<[mscorlib]System.String,[System.Core]System.Collections.Generic.HashSet`1<[mscorlib]System.String>>::get_Item(!0)
 memberref method instance !1 [mscorlib]System.Collections.Generic.Dictionary`2<[mscorlib]System.String,[mscorlib]System.Collections.Generic.List`1<[mscorlib]System.String[]>>::get_Item(!0)
 memberref method instance !1 [mscorlib]System.Collections.Generic.Dictionary`2<[mscorlib]System.String,valuetype [UnityEngine.CoreModule]UnityEngine.Vector3>::get_Item(!0)
 memberref method instance !1 [mscorlib]System.Collections.Generic.Dictionary`2<[mscorlib]System.String,valuetype [mscorlib]System.Int64>::get_Item(!0)
 memberref method instance !1 [mscorlib]System.Collections.Generic.Dictionary`2<valuetype [mscorlib]System.Int64,[mscorlib]System.Collections.Generic.List`1<[mscorlib]System.String>>::get_Item(!0)
-memberref method instance !1 valuetype [mscorlib]System.Collections.Generic.Dictionary`2/ValueCollection/Enumerator<[Assembly-CSharp]DAZMorph,[mscorlib]System.Collections.Generic.List`1<[mscorlib]System.String>>::get_Current()
 memberref method instance !1 valuetype [mscorlib]System.Collections.Generic.Dictionary`2/ValueCollection/Enumerator<[mscorlib]System.String,[mscorlib]System.Collections.Generic.List`1<[mscorlib]System.String[]>>::get_Current()
 memberref method instance !1 valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[Assembly-CSharp]Atom,[Assembly-CSharp]DAZCharacterSelector>::get_Value()
 memberref method instance !1 valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[Assembly-CSharp]Atom,[Assembly-CSharp]JSONStorable>::get_Value()
-memberref method instance !1 valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[Assembly-CSharp]Atom,[mscorlib]System.String>::get_Value()
-memberref method instance !1 valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[Assembly-CSharp]DAZMorph,valuetype [mscorlib]System.Single>::get_Value()
 memberref method instance !1 valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[UnityEngine.CoreModule]UnityEngine.Component,[mscorlib]System.String>::get_Value()
 memberref method instance !1 valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Int32>,valuetype [mscorlib]System.Int32>::get_Value()
 memberref method instance !1 valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,[Assembly-CSharp]SimpleJSON.JSONNode>::get_Value()
-memberref method instance !1 valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,[System.Core]System.Action>::get_Value()
 memberref method instance !1 valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,[System.Core]System.Collections.Generic.HashSet`1<[mscorlib]System.String>>::get_Value()
 memberref method instance !1 valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,[mscorlib]System.Reflection.FieldInfo>::get_Value()
 memberref method instance !1 valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,[mscorlib]System.String>::get_Value()
@@ -450,17 +382,12 @@ memberref method instance [Assembly-CSharp]AudioSourceControl[] [Assembly-CSharp
 memberref method instance [Assembly-CSharp]DAZCharacter [Assembly-CSharp]DAZCharacterSelector::get_selectedCharacter()
 memberref method instance [Assembly-CSharp]DAZClothingItem[] [Assembly-CSharp]DAZCharacterSelector::get_clothingItems()
 memberref method instance [Assembly-CSharp]DAZHairGroup[] [Assembly-CSharp]DAZCharacterSelector::get_hairItems()
-memberref method instance [Assembly-CSharp]DAZMorph [Assembly-CSharp]DAZMorphBank::GetBuiltInMorph([mscorlib]System.String)
 memberref method instance [Assembly-CSharp]DAZMorph [Assembly-CSharp]DAZMorphBank::GetMorphByDisplayName([mscorlib]System.String)
 memberref method instance [Assembly-CSharp]DAZMorph [Assembly-CSharp]DAZMorphBank::GetMorphByUid([mscorlib]System.String)
 memberref method instance [Assembly-CSharp]DAZMorphBank [Assembly-CSharp]DAZCharacterSelector::get_morphBank1()
 memberref method instance [Assembly-CSharp]DAZMorphBank [Assembly-CSharp]DAZCharacterSelector::get_morphBank1OtherGender()
 memberref method instance [Assembly-CSharp]DAZMorphBank [Assembly-CSharp]DAZCharacterSelector::get_morphBank2()
 memberref method instance [Assembly-CSharp]DAZMorphBank [Assembly-CSharp]DAZCharacterSelector::get_morphBank3()
-memberref method instance [Assembly-CSharp]DAZMorphBank [Assembly-CSharp]DAZMeshEyelidControl::get_morphBank()
-memberref method instance [Assembly-CSharp]DAZMorphBank [Assembly-CSharp]SetDAZMorph::get_morphBank()
-memberref method instance [Assembly-CSharp]DAZMorphBank [Assembly-CSharp]SetDAZMorph::get_morphBankAlt()
-memberref method instance [Assembly-CSharp]DAZMorphBank [Assembly-CSharp]SetDAZMorph::get_morphBankAlt2()
 memberref method instance [Assembly-CSharp]FreeControllerV3 [Assembly-CSharp]SuperController::GetSelectedController()
 memberref method instance [Assembly-CSharp]FreeControllerV3[] [Assembly-CSharp]Atom::get_freeControllers()
 memberref method instance [Assembly-CSharp]JSONStorable [Assembly-CSharp]Atom::GetStorableByID([mscorlib]System.String)
@@ -493,18 +420,11 @@ memberref method instance [System]System.Net.Sockets.NetworkStream [System]Syste
 memberref method instance [UnityEngine.AudioModule]UnityEngine.AudioClip [UnityEngine.AudioModule]UnityEngine.AudioSource::get_clip()
 memberref method instance [UnityEngine.CoreModule]UnityEngine.Coroutine [UnityEngine.CoreModule]UnityEngine.MonoBehaviour::StartCoroutine([mscorlib]System.Collections.IEnumerator)
 memberref method instance [UnityEngine.CoreModule]UnityEngine.GameObject [UnityEngine.CoreModule]UnityEngine.Component::get_gameObject()
-memberref method instance [UnityEngine.CoreModule]UnityEngine.Material[] [UnityEngine.CoreModule]UnityEngine.Renderer::get_sharedMaterials()
-memberref method instance [UnityEngine.CoreModule]UnityEngine.Mesh [Assembly-CSharp]DAZSkinV2::GetMesh()
-memberref method instance [UnityEngine.CoreModule]UnityEngine.Mesh [Assembly-CSharp]GPUTools.Skinner.Scripts.Providers.PreCalcMeshProvider::get_Mesh()
-memberref method instance [UnityEngine.CoreModule]UnityEngine.Mesh [UnityEngine.CoreModule]UnityEngine.MeshFilter::get_sharedMesh()
-memberref method instance [UnityEngine.CoreModule]UnityEngine.Mesh [UnityEngine.CoreModule]UnityEngine.SkinnedMeshRenderer::get_sharedMesh()
 memberref method instance [UnityEngine.CoreModule]UnityEngine.RectOffset [UnityEngine.IMGUIModule]UnityEngine.GUIStyle::get_margin()
 memberref method instance [UnityEngine.CoreModule]UnityEngine.RectOffset [UnityEngine.IMGUIModule]UnityEngine.GUIStyle::get_padding()
 memberref method instance [UnityEngine.CoreModule]UnityEngine.RectTransform [UnityEngine.UI]UnityEngine.UI.ScrollRect::get_content()
 memberref method instance [UnityEngine.CoreModule]UnityEngine.RectTransform [UnityEngine.UI]UnityEngine.UI.ScrollRect::get_viewport()
 memberref method instance [UnityEngine.CoreModule]UnityEngine.RenderTexture [UnityEngine.CoreModule]UnityEngine.Camera::get_targetTexture()
-memberref method instance [UnityEngine.CoreModule]UnityEngine.Shader [UnityEngine.CoreModule]UnityEngine.Material::get_shader()
-memberref method instance [UnityEngine.CoreModule]UnityEngine.Texture [UnityEngine.CoreModule]UnityEngine.Material::GetTexture([mscorlib]System.String)
 memberref method instance [UnityEngine.CoreModule]UnityEngine.Transform [UnityEngine.CoreModule]UnityEngine.Component::get_transform()
 memberref method instance [UnityEngine.CoreModule]UnityEngine.Transform [UnityEngine.CoreModule]UnityEngine.GameObject::get_transform()
 memberref method instance [UnityEngine.CoreModule]UnityEngine.Transform [UnityEngine.CoreModule]UnityEngine.Transform::Find([mscorlib]System.String)
@@ -526,10 +446,8 @@ memberref method instance [UnityEngine.UI]UnityEngine.UI.InputField [Assembly-CS
 memberref method instance [UnityEngine.UI]UnityEngine.UI.InputField [Assembly-CSharp]JSONStorableString::get_inputFieldAlt()
 memberref method instance [UnityEngine.UI]UnityEngine.UI.InputField/SubmitEvent [UnityEngine.UI]UnityEngine.UI.InputField::get_onEndEdit()
 memberref method instance [mscorlib]System.Collections.Generic.Dictionary`2/KeyCollection<!0,!1> [mscorlib]System.Collections.Generic.Dictionary`2<[mscorlib]System.String,valuetype [mscorlib]System.Int64>::get_Keys()
-memberref method instance [mscorlib]System.Collections.Generic.Dictionary`2/ValueCollection<!0,!1> [mscorlib]System.Collections.Generic.Dictionary`2<[Assembly-CSharp]DAZMorph,[mscorlib]System.Collections.Generic.List`1<[mscorlib]System.String>>::get_Values()
 memberref method instance [mscorlib]System.Collections.Generic.Dictionary`2/ValueCollection<!0,!1> [mscorlib]System.Collections.Generic.Dictionary`2<[mscorlib]System.String,[mscorlib]System.Collections.Generic.List`1<[mscorlib]System.String[]>>::get_Values()
 memberref method instance [mscorlib]System.Collections.Generic.Dictionary`2/ValueCollection<!0,!1> [mscorlib]System.Collections.Generic.Dictionary`2<[mscorlib]System.String,[mscorlib]System.String>::get_Values()
-memberref method instance [mscorlib]System.Collections.Generic.Dictionary`2<valuetype [mscorlib]System.Int32,valuetype [mscorlib]System.Int32> [Assembly-CSharp]DAZMesh::get_uvVertToBaseVert()
 memberref method instance [mscorlib]System.Collections.Generic.IEnumerable`1<[mscorlib]System.String> [Assembly-CSharp]SimpleJSON.JSONClass::get_Keys()
 memberref method instance [mscorlib]System.Collections.Generic.IEnumerator`1<!0> [mscorlib]System.Collections.Generic.IEnumerable`1<[Assembly-CSharp]MVRPlugin>::GetEnumerator()
 memberref method instance [mscorlib]System.Collections.Generic.IEnumerator`1<!0> [mscorlib]System.Collections.Generic.IEnumerable`1<[mscorlib]System.String>::GetEnumerator()
@@ -580,7 +498,6 @@ memberref method instance [mscorlib]System.Reflection.MethodInfo [mscorlib]Syste
 memberref method instance [mscorlib]System.Reflection.ParameterInfo[] [mscorlib]System.Reflection.MethodBase::GetParameters()
 memberref method instance [mscorlib]System.String [Assembly-CSharp]Atom::get_uid()
 memberref method instance [mscorlib]System.String [Assembly-CSharp]DAZDynamicItem::get_uid()
-memberref method instance [mscorlib]System.String [Assembly-CSharp]DAZMorph::get_drivenBy()
 memberref method instance [mscorlib]System.String [Assembly-CSharp]DAZMorph::get_lowerCaseResolvedDisplayName()
 memberref method instance [mscorlib]System.String [Assembly-CSharp]DAZMorph::get_resolvedDisplayName()
 memberref method instance [mscorlib]System.String [Assembly-CSharp]DAZMorph::get_resolvedRegionName()
@@ -644,8 +561,6 @@ memberref method instance [mscorlib]System.String valuetype [mscorlib]System.Int
 memberref method instance [mscorlib]System.String valuetype [mscorlib]System.Single::ToString()
 memberref method instance [mscorlib]System.String valuetype [mscorlib]System.Single::ToString([mscorlib]System.String)
 memberref method instance [mscorlib]System.String valuetype [mscorlib]System.Single::ToString([mscorlib]System.String,[mscorlib]System.IFormatProvider)
-memberref method instance [mscorlib]System.String valuetype [mscorlib]System.UInt32::ToString([mscorlib]System.String)
-memberref method instance [mscorlib]System.String[] [Assembly-CSharp]DAZMesh::get_materialNames()
 memberref method instance [mscorlib]System.String[] [Assembly-CSharp]SuperController::get_rigidbodyNames()
 memberref method instance [mscorlib]System.String[] [Assembly-CSharp]UIPopup::get_displayPopupValues()
 memberref method instance [mscorlib]System.String[] [Assembly-CSharp]UIPopup::get_popupValues()
@@ -744,14 +659,6 @@ memberref method instance [mscorlib]System.Void [Assembly-CSharp]UIDynamicTextFi
 memberref method instance [mscorlib]System.Void [Assembly-CSharp]UIPopup::set_currentValue([mscorlib]System.String)
 memberref method instance [mscorlib]System.Void [Assembly-CSharp]UIPopup::set_visible(valuetype [mscorlib]System.Boolean)
 memberref method instance [mscorlib]System.Void [Assembly-CSharp]UITabSelector::SetActiveTab([mscorlib]System.String)
-memberref method instance [mscorlib]System.Void [Assembly-CSharp]UserPreferences::set_allowNonWhitelistDomains(valuetype [mscorlib]System.Boolean)
-memberref method instance [mscorlib]System.Void [Assembly-CSharp]UserPreferences::set_alwaysAllowPluginsDownloadedFromHub(valuetype [mscorlib]System.Boolean)
-memberref method instance [mscorlib]System.Void [Assembly-CSharp]UserPreferences::set_enableHub(valuetype [mscorlib]System.Boolean)
-memberref method instance [mscorlib]System.Void [Assembly-CSharp]UserPreferences::set_enableHubDownloader(valuetype [mscorlib]System.Boolean)
-memberref method instance [mscorlib]System.Void [Assembly-CSharp]UserPreferences::set_enablePlugins(valuetype [mscorlib]System.Boolean)
-memberref method instance [mscorlib]System.Void [Assembly-CSharp]UserPreferences::set_enableWebBrowser(valuetype [mscorlib]System.Boolean)
-memberref method instance [mscorlib]System.Void [Assembly-CSharp]UserPreferences::set_enableWebBrowserProfile(valuetype [mscorlib]System.Boolean)
-memberref method instance [mscorlib]System.Void [Assembly-CSharp]UserPreferences::set_enableWebMisc(valuetype [mscorlib]System.Boolean)
 memberref method instance [mscorlib]System.Void [Assembly-CSharp]uFileBrowser.FileBrowser::CancelButtonClicked()
 memberref method instance [mscorlib]System.Void [Assembly-CSharp]uFileBrowser.FileBrowser::GotoDirectory([mscorlib]System.String,[mscorlib]System.String,valuetype [mscorlib]System.Boolean,valuetype [mscorlib]System.Boolean)
 memberref method instance [mscorlib]System.Void [Assembly-CSharp]uFileBrowser.FileBrowser::OnFileClick([Assembly-CSharp]uFileBrowser.FileButton)
@@ -767,11 +674,8 @@ memberref method instance [mscorlib]System.Void [BepInEx]BepInEx.Logging.ManualL
 memberref method instance [mscorlib]System.Void [BepInEx]BepInEx.Logging.ManualLogSource::LogWarning([mscorlib]System.Object)
 memberref method instance [mscorlib]System.Void [System.Core]System.Action::.ctor([mscorlib]System.Object,valuetype [mscorlib]System.IntPtr)
 memberref method instance [mscorlib]System.Void [System.Core]System.Action::Invoke()
-memberref method instance [mscorlib]System.Void [System.Core]System.Collections.Generic.HashSet`1<[Assembly-CSharp]Atom>::.ctor()
-memberref method instance [mscorlib]System.Void [System.Core]System.Collections.Generic.HashSet`1<[Assembly-CSharp]DAZMorph>::.ctor()
 memberref method instance [mscorlib]System.Void [System.Core]System.Collections.Generic.HashSet`1<[Assembly-CSharp]FreeControllerV3>::.ctor()
 memberref method instance [mscorlib]System.Void [System.Core]System.Collections.Generic.HashSet`1<[UnityEngine.CoreModule]UnityEngine.Transform>::.ctor()
-memberref method instance [mscorlib]System.Void [System.Core]System.Collections.Generic.HashSet`1<[UnityEngine.PhysicsModule]UnityEngine.Rigidbody>::.ctor()
 memberref method instance [mscorlib]System.Void [System.Core]System.Collections.Generic.HashSet`1<[UnityEngine.UI]UnityEngine.UI.Text>::.ctor()
 memberref method instance [mscorlib]System.Void [System.Core]System.Collections.Generic.HashSet`1<[mscorlib]System.String>::.ctor()
 memberref method instance [mscorlib]System.Void [System.Core]System.Collections.Generic.HashSet`1<[mscorlib]System.String>::.ctor([mscorlib]System.Collections.Generic.IEnumerable`1<!0>,[mscorlib]System.Collections.Generic.IEqualityComparer`1<!0>)
@@ -796,12 +700,8 @@ memberref method instance [mscorlib]System.Void [System.Core]System.Func`2<value
 memberref method instance [mscorlib]System.Void [System.Core]System.Func`4<[self]VamMcp.VamMcpBridge,[Assembly-CSharp]SimpleJSON.JSONNode,[mscorlib]System.String,[Assembly-CSharp]SimpleJSON.JSONNode>::.ctor([mscorlib]System.Object,valuetype [mscorlib]System.IntPtr)
 memberref method instance [mscorlib]System.Void [System]System.Collections.Generic.Queue`1<[self]VamMcp.Frame>::.ctor()
 memberref method instance [mscorlib]System.Void [System]System.Collections.Generic.Queue`1<[self]VamMcp.Frame>::Enqueue(!0)
-memberref method instance [mscorlib]System.Void [System]System.Collections.Generic.Queue`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,[System.Core]System.Action>>::.ctor()
-memberref method instance [mscorlib]System.Void [System]System.Collections.Generic.Queue`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,[System.Core]System.Action>>::Clear()
-memberref method instance [mscorlib]System.Void [System]System.Collections.Generic.Queue`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,[System.Core]System.Action>>::Enqueue(!0)
 memberref method instance [mscorlib]System.Void [System]System.Collections.Generic.SortedDictionary`2<[mscorlib]System.String,[mscorlib]System.String>::.ctor([mscorlib]System.Collections.Generic.IComparer`1<!0>)
 memberref method instance [mscorlib]System.Void [System]System.Collections.Generic.SortedDictionary`2<[mscorlib]System.String,[mscorlib]System.String>::set_Item(!0,!1)
-memberref method instance [mscorlib]System.Void [System]System.IO.Compression.DeflateStream::.ctor([mscorlib]System.IO.Stream,valuetype [System]System.IO.Compression.CompressionMode,valuetype [mscorlib]System.Boolean)
 memberref method instance [mscorlib]System.Void [System]System.Net.Sockets.TcpClient::.ctor()
 memberref method instance [mscorlib]System.Void [System]System.Net.Sockets.TcpClient::Connect([mscorlib]System.String,valuetype [mscorlib]System.Int32)
 memberref method instance [mscorlib]System.Void [UnityEngine.CoreModule]UnityEngine.Behaviour::set_enabled(valuetype [mscorlib]System.Boolean)
@@ -809,26 +709,21 @@ memberref method instance [mscorlib]System.Void [UnityEngine.CoreModule]UnityEng
 memberref method instance [mscorlib]System.Void [UnityEngine.CoreModule]UnityEngine.Camera::set_fieldOfView(valuetype [mscorlib]System.Single)
 memberref method instance [mscorlib]System.Void [UnityEngine.CoreModule]UnityEngine.Camera::set_targetTexture([UnityEngine.CoreModule]UnityEngine.RenderTexture)
 memberref method instance [mscorlib]System.Void [UnityEngine.CoreModule]UnityEngine.Component::SendMessage([mscorlib]System.String,[mscorlib]System.Object,valuetype [UnityEngine.CoreModule]UnityEngine.SendMessageOptions)
-memberref method instance [mscorlib]System.Void [UnityEngine.CoreModule]UnityEngine.ComputeBuffer::GetData([mscorlib]System.Array)
 memberref method instance [mscorlib]System.Void [UnityEngine.CoreModule]UnityEngine.Events.UnityEvent::Invoke()
 memberref method instance [mscorlib]System.Void [UnityEngine.CoreModule]UnityEngine.Events.UnityEvent`1<[mscorlib]System.String>::Invoke(!0)
-memberref method instance [mscorlib]System.Void [UnityEngine.CoreModule]UnityEngine.Events.UnityEvent`1<valuetype [mscorlib]System.Boolean>::Invoke(!0)
 memberref method instance [mscorlib]System.Void [UnityEngine.CoreModule]UnityEngine.GameObject::SetActive(valuetype [mscorlib]System.Boolean)
 memberref method instance [mscorlib]System.Void [UnityEngine.CoreModule]UnityEngine.Material::.ctor([UnityEngine.CoreModule]UnityEngine.Shader)
 memberref method instance [mscorlib]System.Void [UnityEngine.CoreModule]UnityEngine.Material::SetColor([mscorlib]System.String,valuetype [UnityEngine.CoreModule]UnityEngine.Color)
 memberref method instance [mscorlib]System.Void [UnityEngine.CoreModule]UnityEngine.Material::SetInt([mscorlib]System.String,valuetype [mscorlib]System.Int32)
 memberref method instance [mscorlib]System.Void [UnityEngine.CoreModule]UnityEngine.Material::set_renderQueue(valuetype [mscorlib]System.Int32)
-memberref method instance [mscorlib]System.Void [UnityEngine.CoreModule]UnityEngine.Mesh::.ctor()
 memberref method instance [mscorlib]System.Void [UnityEngine.CoreModule]UnityEngine.Object::set_name([mscorlib]System.String)
 memberref method instance [mscorlib]System.Void [UnityEngine.CoreModule]UnityEngine.RectOffset::.ctor(valuetype [mscorlib]System.Int32,valuetype [mscorlib]System.Int32,valuetype [mscorlib]System.Int32,valuetype [mscorlib]System.Int32)
 memberref method instance [mscorlib]System.Void [UnityEngine.CoreModule]UnityEngine.RectTransform::GetWorldCorners(valuetype [UnityEngine.CoreModule]UnityEngine.Vector3[])
 memberref method instance [mscorlib]System.Void [UnityEngine.CoreModule]UnityEngine.RenderTexture::.ctor(valuetype [mscorlib]System.Int32,valuetype [mscorlib]System.Int32,valuetype [mscorlib]System.Int32)
 memberref method instance [mscorlib]System.Void [UnityEngine.CoreModule]UnityEngine.RenderTexture::Release()
 memberref method instance [mscorlib]System.Void [UnityEngine.CoreModule]UnityEngine.Renderer::set_material([UnityEngine.CoreModule]UnityEngine.Material)
-memberref method instance [mscorlib]System.Void [UnityEngine.CoreModule]UnityEngine.SkinnedMeshRenderer::BakeMesh([UnityEngine.CoreModule]UnityEngine.Mesh)
 memberref method instance [mscorlib]System.Void [UnityEngine.CoreModule]UnityEngine.Texture2D::.ctor(valuetype [mscorlib]System.Int32,valuetype [mscorlib]System.Int32,valuetype [UnityEngine.CoreModule]UnityEngine.TextureFormat,valuetype [mscorlib]System.Boolean)
 memberref method instance [mscorlib]System.Void [UnityEngine.CoreModule]UnityEngine.Texture2D::Apply()
-memberref method instance [mscorlib]System.Void [UnityEngine.CoreModule]UnityEngine.Texture2D::ReadPixels(valuetype [UnityEngine.CoreModule]UnityEngine.Rect,valuetype [mscorlib]System.Int32,valuetype [mscorlib]System.Int32)
 memberref method instance [mscorlib]System.Void [UnityEngine.CoreModule]UnityEngine.Texture2D::ReadPixels(valuetype [UnityEngine.CoreModule]UnityEngine.Rect,valuetype [mscorlib]System.Int32,valuetype [mscorlib]System.Int32,valuetype [mscorlib]System.Boolean)
 memberref method instance [mscorlib]System.Void [UnityEngine.CoreModule]UnityEngine.Texture2D::SetPixel(valuetype [mscorlib]System.Int32,valuetype [mscorlib]System.Int32,valuetype [UnityEngine.CoreModule]UnityEngine.Color)
 memberref method instance [mscorlib]System.Void [UnityEngine.CoreModule]UnityEngine.Texture2D::SetPixels(valuetype [mscorlib]System.Int32,valuetype [mscorlib]System.Int32,valuetype [mscorlib]System.Int32,valuetype [mscorlib]System.Int32,valuetype [UnityEngine.CoreModule]UnityEngine.Color[])
@@ -861,22 +756,14 @@ memberref method instance [mscorlib]System.Void [mscorlib]System.Action`1<[Unity
 memberref method instance [mscorlib]System.Void [mscorlib]System.Action`1<[UnityEngine.CoreModule]UnityEngine.Texture2D>::Invoke(!0)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Action`1<[mscorlib]System.String>::.ctor([mscorlib]System.Object,valuetype [mscorlib]System.IntPtr)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Action`1<[mscorlib]System.String>::Invoke(!0)
-memberref method instance [mscorlib]System.Void [mscorlib]System.Action`1<[self]VamMcp.JsonOut>::.ctor([mscorlib]System.Object,valuetype [mscorlib]System.IntPtr)
-memberref method instance [mscorlib]System.Void [mscorlib]System.Action`1<[self]VamMcp.JsonOut>::Invoke(!0)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Action`1<valuetype [mscorlib]System.Boolean>::.ctor([mscorlib]System.Object,valuetype [mscorlib]System.IntPtr)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Action`1<valuetype [mscorlib]System.Boolean>::Invoke(!0)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Action`1<valuetype [mscorlib]System.Int32>::.ctor([mscorlib]System.Object,valuetype [mscorlib]System.IntPtr)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Action`1<valuetype [mscorlib]System.Int32>::Invoke(!0)
-memberref method instance [mscorlib]System.Void [mscorlib]System.ArgumentException::.ctor([mscorlib]System.String)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.Dictionary`2<[Assembly-CSharp]Atom,valuetype [mscorlib]System.Int32>::.ctor()
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.Dictionary`2<[Assembly-CSharp]Atom,valuetype [mscorlib]System.Int32>::set_Item(!0,!1)
-memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.Dictionary`2<[Assembly-CSharp]DAZMorph,[mscorlib]System.Collections.Generic.List`1<[mscorlib]System.String>>::.ctor()
-memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.Dictionary`2<[Assembly-CSharp]DAZMorph,[mscorlib]System.Collections.Generic.List`1<[mscorlib]System.String>>::.ctor([mscorlib]System.Collections.Generic.IDictionary`2<!0,!1>)
-memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.Dictionary`2<[Assembly-CSharp]DAZMorph,[mscorlib]System.Collections.Generic.List`1<[mscorlib]System.String>>::set_Item(!0,!1)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.Dictionary`2<[UnityEngine.CoreModule]UnityEngine.Component,[mscorlib]System.String[]>::.ctor()
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.Dictionary`2<[UnityEngine.CoreModule]UnityEngine.Component,[mscorlib]System.String[]>::set_Item(!0,!1)
-memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.Dictionary`2<[UnityEngine.CoreModule]UnityEngine.Texture,[mscorlib]System.String>::.ctor()
-memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.Dictionary`2<[UnityEngine.CoreModule]UnityEngine.Texture,[mscorlib]System.String>::set_Item(!0,!1)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.Dictionary`2<[UnityEngine.CoreModule]UnityEngine.Transform,[mscorlib]System.Collections.Generic.Dictionary`2<[mscorlib]System.String,valuetype [mscorlib]System.Int32>>::.ctor()
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.Dictionary`2<[UnityEngine.CoreModule]UnityEngine.Transform,[mscorlib]System.Collections.Generic.Dictionary`2<[mscorlib]System.String,valuetype [mscorlib]System.Int32>>::set_Item(!0,!1)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.Dictionary`2<[mscorlib]System.String,[System.Core]System.Collections.Generic.HashSet`1<[mscorlib]System.String>>::.ctor([mscorlib]System.Collections.Generic.IEqualityComparer`1<!0>)
@@ -939,8 +826,6 @@ memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Gen
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[UnityEngine.CoreModule]UnityEngine.Component>::Add(!0)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[UnityEngine.CoreModule]UnityEngine.Texture2D>::.ctor()
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[UnityEngine.CoreModule]UnityEngine.Texture2D>::Add(!0)
-memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[UnityEngine.CoreModule]UnityEngine.Texture>::.ctor()
-memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[UnityEngine.CoreModule]UnityEngine.Texture>::Add(!0)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[UnityEngine.CoreModule]UnityEngine.Transform>::.ctor()
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[UnityEngine.CoreModule]UnityEngine.Transform>::Add(!0)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[UnityEngine.PhysicsModule]UnityEngine.Rigidbody>::.ctor()
@@ -963,14 +848,6 @@ memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Gen
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[mscorlib]System.String[]>::.ctor()
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[mscorlib]System.String[]>::Add(!0)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[mscorlib]System.String[]>::Sort([mscorlib]System.Comparison`1<!0>)
-memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.ExportBone>::.ctor()
-memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.ExportBone>::Add(!0)
-memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.ExportShape>::.ctor()
-memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.ExportShape>::Add(!0)
-memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.ExportSubmesh>::.ctor()
-memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.ExportSubmesh>::Add(!0)
-memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.ExportWeightNode>::.ctor()
-memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.ExportWeightNode>::Add(!0)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.Frame>::.ctor()
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.Frame>::Add(!0)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.SetupStep>::.ctor()
@@ -981,12 +858,6 @@ memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Gen
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/BodyPart>::.ctor()
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/BodyPart>::Add(!0)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/BodyPart>::set_Item(valuetype [mscorlib]System.Int32,!0)
-memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/ClothingEntry>::.ctor()
-memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/ClothingEntry>::.ctor([mscorlib]System.Collections.Generic.IEnumerable`1<!0>)
-memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/ClothingEntry>::Add(!0)
-memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/FaceHold>::.ctor()
-memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/FaceHold>::.ctor([mscorlib]System.Collections.Generic.IEnumerable`1<!0>)
-memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/FaceHold>::Add(!0)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/Marker>::.ctor()
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/Marker>::Add(!0)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/Marker>::Clear()
@@ -995,17 +866,8 @@ memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Gen
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/PoseTarget>::Add(!0)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/ProbePoint>::.ctor()
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/ProbePoint>::Add(!0)
-memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/PropEntry>::.ctor()
-memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/PropEntry>::.ctor([mscorlib]System.Collections.Generic.IEnumerable`1<!0>)
-memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/PropEntry>::Add(!0)
-memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/TextureEntry>::.ctor()
-memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/TextureEntry>::.ctor([mscorlib]System.Collections.Generic.IEnumerable`1<!0>)
-memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/TextureEntry>::Add(!0)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/WidgetOwnerCandidate>::.ctor()
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/WidgetOwnerCandidate>::Add(!0)
-memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/ZeroedMorph>::.ctor()
-memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/ZeroedMorph>::.ctor([mscorlib]System.Collections.Generic.IEnumerable`1<!0>)
-memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/ZeroedMorph>::Add(!0)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<valuetype [UnityEngine.CoreModule]UnityEngine.Vector3>::.ctor()
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<valuetype [UnityEngine.CoreModule]UnityEngine.Vector3>::.ctor(valuetype [mscorlib]System.Int32)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<valuetype [UnityEngine.CoreModule]UnityEngine.Vector3>::Add(!0)
@@ -1014,11 +876,6 @@ memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Gen
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Byte>::RemoveRange(valuetype [mscorlib]System.Int32,valuetype [mscorlib]System.Int32)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[Assembly-CSharp]Atom,[Assembly-CSharp]DAZCharacterSelector>>::.ctor()
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[Assembly-CSharp]Atom,[Assembly-CSharp]DAZCharacterSelector>>::Add(!0)
-memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[Assembly-CSharp]Atom,[mscorlib]System.String>>::.ctor()
-memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[Assembly-CSharp]Atom,[mscorlib]System.String>>::Add(!0)
-memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[Assembly-CSharp]DAZMorph,valuetype [mscorlib]System.Single>>::.ctor()
-memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[Assembly-CSharp]DAZMorph,valuetype [mscorlib]System.Single>>::Add(!0)
-memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[Assembly-CSharp]DAZMorph,valuetype [mscorlib]System.Single>>::RemoveRange(valuetype [mscorlib]System.Int32,valuetype [mscorlib]System.Int32)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[UnityEngine.CoreModule]UnityEngine.Component,[mscorlib]System.String>>::.ctor()
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[UnityEngine.CoreModule]UnityEngine.Component,[mscorlib]System.String>>::.ctor(valuetype [mscorlib]System.Int32)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[UnityEngine.CoreModule]UnityEngine.Component,[mscorlib]System.String>>::Add(!0)
@@ -1033,9 +890,6 @@ memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Gen
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,valuetype [mscorlib]System.Boolean>>::.ctor()
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,valuetype [mscorlib]System.Boolean>>::Add(!0)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,valuetype [mscorlib]System.Boolean>>::AddRange([mscorlib]System.Collections.Generic.IEnumerable`1<!0>)
-memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,valuetype [mscorlib]System.Int64>>::.ctor()
-memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,valuetype [mscorlib]System.Int64>>::.ctor([mscorlib]System.Collections.Generic.IEnumerable`1<!0>)
-memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,valuetype [mscorlib]System.Int64>>::Add(!0)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<valuetype [mscorlib]System.Single,[UnityEngine.PhysicsModule]UnityEngine.Collider>>::.ctor()
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<valuetype [mscorlib]System.Single,[UnityEngine.PhysicsModule]UnityEngine.Collider>>::Add(!0)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<valuetype [mscorlib]System.Single,valuetype [mscorlib]System.Int32>>::.ctor()
@@ -1069,17 +923,11 @@ memberref method instance [mscorlib]System.Void [mscorlib]System.Diagnostics.Deb
 memberref method instance [mscorlib]System.Void [mscorlib]System.Exception::.ctor([mscorlib]System.String)
 memberref method instance [mscorlib]System.Void [mscorlib]System.IDisposable::Dispose()
 memberref method instance [mscorlib]System.Void [mscorlib]System.IO.FileInfo::.ctor([mscorlib]System.String)
-memberref method instance [mscorlib]System.Void [mscorlib]System.IO.FileStream::.ctor([mscorlib]System.String,valuetype [mscorlib]System.IO.FileMode,valuetype [mscorlib]System.IO.FileAccess,valuetype [mscorlib]System.IO.FileShare,valuetype [mscorlib]System.Int32)
-memberref method instance [mscorlib]System.Void [mscorlib]System.IO.MemoryStream::.ctor()
-memberref method instance [mscorlib]System.Void [mscorlib]System.IO.Stream::.ctor()
 memberref method instance [mscorlib]System.Void [mscorlib]System.IO.Stream::Close()
 memberref method instance [mscorlib]System.Void [mscorlib]System.IO.Stream::Write(valuetype [mscorlib]System.Byte[],valuetype [mscorlib]System.Int32,valuetype [mscorlib]System.Int32)
-memberref method instance [mscorlib]System.Void [mscorlib]System.IO.Stream::set_Position(valuetype [mscorlib]System.Int64)
 memberref method instance [mscorlib]System.Void [mscorlib]System.IO.Stream::set_ReadTimeout(valuetype [mscorlib]System.Int32)
 memberref method instance [mscorlib]System.Void [mscorlib]System.IO.Stream::set_WriteTimeout(valuetype [mscorlib]System.Int32)
-memberref method instance [mscorlib]System.Void [mscorlib]System.IO.StreamWriter::.ctor([mscorlib]System.IO.Stream,[mscorlib]System.Text.Encoding,valuetype [mscorlib]System.Int32)
 memberref method instance [mscorlib]System.Void [mscorlib]System.IO.StreamWriter::.ctor([mscorlib]System.String,valuetype [mscorlib]System.Boolean)
-memberref method instance [mscorlib]System.Void [mscorlib]System.IO.TextWriter::Flush()
 memberref method instance [mscorlib]System.Void [mscorlib]System.IO.TextWriter::Write([mscorlib]System.String)
 memberref method instance [mscorlib]System.Void [mscorlib]System.IO.TextWriter::Write(valuetype [mscorlib]System.Char)
 memberref method instance [mscorlib]System.Void [mscorlib]System.IO.TextWriter::Write(valuetype [mscorlib]System.Char[],valuetype [mscorlib]System.Int32,valuetype [mscorlib]System.Int32)
@@ -1098,9 +946,7 @@ memberref method instance [mscorlib]System.Void [mscorlib]System.Text.StringBuil
 memberref method instance [mscorlib]System.Void [mscorlib]System.Text.StringBuilder::.ctor([mscorlib]System.String,valuetype [mscorlib]System.Int32,valuetype [mscorlib]System.Int32,valuetype [mscorlib]System.Int32)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Text.StringBuilder::.ctor(valuetype [mscorlib]System.Int32)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Text.StringBuilder::set_Length(valuetype [mscorlib]System.Int32)
-memberref method instance [mscorlib]System.Void [mscorlib]System.Text.UTF8Encoding::.ctor(valuetype [mscorlib]System.Boolean)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Threading.AutoResetEvent::.ctor(valuetype [mscorlib]System.Boolean)
-memberref method instance [mscorlib]System.Void [mscorlib]System.Threading.ManualResetEvent::.ctor(valuetype [mscorlib]System.Boolean)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Threading.Thread::.ctor([mscorlib]System.Threading.ThreadStart)
 memberref method instance [mscorlib]System.Void [mscorlib]System.Threading.Thread::Start()
 memberref method instance [mscorlib]System.Void [mscorlib]System.Threading.Thread::set_IsBackground(valuetype [mscorlib]System.Boolean)
@@ -1113,16 +959,12 @@ memberref method instance [mscorlib]System.Void valuetype [UnityEngine.CoreModul
 memberref method instance [mscorlib]System.Void valuetype [UnityEngine.CoreModule]UnityEngine.Vector2::.ctor(valuetype [mscorlib]System.Single,valuetype [mscorlib]System.Single)
 memberref method instance [mscorlib]System.Void valuetype [UnityEngine.CoreModule]UnityEngine.Vector3::.ctor(valuetype [mscorlib]System.Single,valuetype [mscorlib]System.Single,valuetype [mscorlib]System.Single)
 memberref method instance [mscorlib]System.Void valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[Assembly-CSharp]Atom,[Assembly-CSharp]DAZCharacterSelector>::.ctor(!0,!1)
-memberref method instance [mscorlib]System.Void valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[Assembly-CSharp]Atom,[mscorlib]System.String>::.ctor(!0,!1)
-memberref method instance [mscorlib]System.Void valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[Assembly-CSharp]DAZMorph,valuetype [mscorlib]System.Single>::.ctor(!0,!1)
 memberref method instance [mscorlib]System.Void valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[UnityEngine.CoreModule]UnityEngine.Component,[mscorlib]System.String>::.ctor(!0,!1)
 memberref method instance [mscorlib]System.Void valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Int32>,valuetype [mscorlib]System.Int32>::.ctor(!0,!1)
 memberref method instance [mscorlib]System.Void valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,[Assembly-CSharp]SimpleJSON.JSONNode>::.ctor(!0,!1)
-memberref method instance [mscorlib]System.Void valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,[System.Core]System.Action>::.ctor(!0,!1)
 memberref method instance [mscorlib]System.Void valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,[mscorlib]System.Reflection.FieldInfo>::.ctor(!0,!1)
 memberref method instance [mscorlib]System.Void valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,[mscorlib]System.String>::.ctor(!0,!1)
 memberref method instance [mscorlib]System.Void valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,valuetype [mscorlib]System.Boolean>::.ctor(!0,!1)
-memberref method instance [mscorlib]System.Void valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,valuetype [mscorlib]System.Int64>::.ctor(!0,!1)
 memberref method instance [mscorlib]System.Void valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<valuetype [mscorlib]System.Single,[UnityEngine.PhysicsModule]UnityEngine.Collider>::.ctor(!0,!1)
 memberref method instance [mscorlib]System.Void valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<valuetype [mscorlib]System.Single,valuetype [mscorlib]System.Int32>::.ctor(!0,!1)
 memberref method instance [mscorlib]System.Void valuetype [mscorlib]System.DateTime::.ctor(valuetype [mscorlib]System.Int32,valuetype [mscorlib]System.Int32,valuetype [mscorlib]System.Int32,valuetype [mscorlib]System.Int32,valuetype [mscorlib]System.Int32,valuetype [mscorlib]System.Int32,valuetype [mscorlib]System.DateTimeKind)
@@ -1135,20 +977,13 @@ memberref method instance valuetype [Assembly-CSharp]HSVColor [Assembly-CSharp]J
 memberref method instance valuetype [Assembly-CSharp]SuperController/ActiveUI [Assembly-CSharp]SuperController::get_activeUI()
 memberref method instance valuetype [Assembly-CSharp]SuperController/GameMode [Assembly-CSharp]SuperController::get_gameMode()
 memberref method instance valuetype [System.Core]System.Collections.Generic.HashSet`1/Enumerator<!0> [System.Core]System.Collections.Generic.HashSet`1<[mscorlib]System.String>::GetEnumerator()
-memberref method instance valuetype [UnityEngine.CoreModule]UnityEngine.Bounds [UnityEngine.CoreModule]UnityEngine.Renderer::get_bounds()
 memberref method instance valuetype [UnityEngine.CoreModule]UnityEngine.Bounds [UnityEngine.PhysicsModule]UnityEngine.Collider::get_bounds()
-memberref method instance valuetype [UnityEngine.CoreModule]UnityEngine.Color [UnityEngine.CoreModule]UnityEngine.Material::get_color()
 memberref method instance valuetype [UnityEngine.CoreModule]UnityEngine.Color [UnityEngine.CoreModule]UnityEngine.Texture2D::GetPixel(valuetype [mscorlib]System.Int32,valuetype [mscorlib]System.Int32)
-memberref method instance valuetype [UnityEngine.CoreModule]UnityEngine.Color32[] [UnityEngine.CoreModule]UnityEngine.Texture2D::GetPixels32()
 memberref method instance valuetype [UnityEngine.CoreModule]UnityEngine.Color[] [UnityEngine.CoreModule]UnityEngine.Texture2D::GetPixels()
-memberref method instance valuetype [UnityEngine.CoreModule]UnityEngine.Matrix4x4 [Assembly-CSharp]DAZBone::get_morphedLocalToWorldMatrix()
-memberref method instance valuetype [UnityEngine.CoreModule]UnityEngine.Matrix4x4 [UnityEngine.CoreModule]UnityEngine.Transform::get_localToWorldMatrix()
 memberref method instance valuetype [UnityEngine.CoreModule]UnityEngine.Quaternion [UnityEngine.CoreModule]UnityEngine.Transform::get_rotation()
 memberref method instance valuetype [UnityEngine.CoreModule]UnityEngine.Quaternion [UnityEngine.PhysicsModule]UnityEngine.Rigidbody::get_rotation()
 memberref method instance valuetype [UnityEngine.CoreModule]UnityEngine.Rect [UnityEngine.CoreModule]UnityEngine.RectTransform::get_rect()
 memberref method instance valuetype [UnityEngine.CoreModule]UnityEngine.Vector2 [UnityEngine.IMGUIModule]UnityEngine.GUIStyle::CalcSize([UnityEngine.IMGUIModule]UnityEngine.GUIContent)
-memberref method instance valuetype [UnityEngine.CoreModule]UnityEngine.Vector2[] [UnityEngine.CoreModule]UnityEngine.Mesh::get_uv()
-memberref method instance valuetype [UnityEngine.CoreModule]UnityEngine.Vector3 [Assembly-CSharp]DAZBone::get_morphedWorldPosition()
 memberref method instance valuetype [UnityEngine.CoreModule]UnityEngine.Vector3 [Assembly-CSharp]JSONStorable::GetVector3ParamValue([mscorlib]System.String)
 memberref method instance valuetype [UnityEngine.CoreModule]UnityEngine.Vector3 [UnityEngine.CoreModule]UnityEngine.Camera::WorldToViewportPoint(valuetype [UnityEngine.CoreModule]UnityEngine.Vector3)
 memberref method instance valuetype [UnityEngine.CoreModule]UnityEngine.Vector3 [UnityEngine.CoreModule]UnityEngine.Transform::InverseTransformPoint(valuetype [UnityEngine.CoreModule]UnityEngine.Vector3)
@@ -1164,17 +999,10 @@ memberref method instance valuetype [UnityEngine.CoreModule]UnityEngine.Vector3 
 memberref method instance valuetype [UnityEngine.CoreModule]UnityEngine.Vector3 [UnityEngine.PhysicsModule]UnityEngine.Rigidbody::get_angularVelocity()
 memberref method instance valuetype [UnityEngine.CoreModule]UnityEngine.Vector3 [UnityEngine.PhysicsModule]UnityEngine.Rigidbody::get_position()
 memberref method instance valuetype [UnityEngine.CoreModule]UnityEngine.Vector3 [UnityEngine.PhysicsModule]UnityEngine.Rigidbody::get_velocity()
-memberref method instance valuetype [UnityEngine.CoreModule]UnityEngine.Vector3 valuetype [UnityEngine.CoreModule]UnityEngine.Bounds::get_center()
 memberref method instance valuetype [UnityEngine.CoreModule]UnityEngine.Vector3 valuetype [UnityEngine.CoreModule]UnityEngine.Bounds::get_min()
-memberref method instance valuetype [UnityEngine.CoreModule]UnityEngine.Vector3 valuetype [UnityEngine.CoreModule]UnityEngine.Bounds::get_size()
-memberref method instance valuetype [UnityEngine.CoreModule]UnityEngine.Vector3 valuetype [UnityEngine.CoreModule]UnityEngine.Matrix4x4::MultiplyPoint3x4(valuetype [UnityEngine.CoreModule]UnityEngine.Vector3)
 memberref method instance valuetype [UnityEngine.CoreModule]UnityEngine.Vector3 valuetype [UnityEngine.CoreModule]UnityEngine.Quaternion::get_eulerAngles()
 memberref method instance valuetype [UnityEngine.CoreModule]UnityEngine.Vector3 valuetype [UnityEngine.CoreModule]UnityEngine.Vector3::get_normalized()
-memberref method instance valuetype [UnityEngine.CoreModule]UnityEngine.Vector3[] [Assembly-CSharp]DAZCharacterRun::get_snappedMorphedUVNormals()
-memberref method instance valuetype [UnityEngine.CoreModule]UnityEngine.Vector3[] [Assembly-CSharp]DAZCharacterRun::get_snappedMorphedUVVertices()
 memberref method instance valuetype [UnityEngine.CoreModule]UnityEngine.Vector3[] [Assembly-CSharp]DAZCharacterRun::get_snappedSkinnedVertices()
-memberref method instance valuetype [UnityEngine.CoreModule]UnityEngine.Vector3[] [UnityEngine.CoreModule]UnityEngine.Mesh::get_vertices()
-memberref method instance valuetype [UnityEngine.CoreModule]UnityEngine.Vector4 valuetype [UnityEngine.CoreModule]UnityEngine.Matrix4x4::GetColumn(valuetype [mscorlib]System.Int32)
 memberref method instance valuetype [UnityEngine.IMGUIModule]UnityEngine.EventType [UnityEngine.IMGUIModule]UnityEngine.Event::get_type()
 memberref method instance valuetype [UnityEngine.PhysicsModule]UnityEngine.ConfigurableJointMotion [UnityEngine.PhysicsModule]UnityEngine.ConfigurableJoint::get_angularXMotion()
 memberref method instance valuetype [UnityEngine.PhysicsModule]UnityEngine.ConfigurableJointMotion [UnityEngine.PhysicsModule]UnityEngine.ConfigurableJoint::get_angularYMotion()
@@ -1191,8 +1019,6 @@ memberref method instance valuetype [mscorlib]System.Boolean [Assembly-CSharp]Au
 memberref method instance valuetype [mscorlib]System.Boolean [Assembly-CSharp]DAZCharacterSelector::RefreshPackageMorphs()
 memberref method instance valuetype [mscorlib]System.Boolean [Assembly-CSharp]DAZCharacterSelector::RefreshRuntimeMorphs()
 memberref method instance valuetype [mscorlib]System.Boolean [Assembly-CSharp]DAZDynamicItem::get_active()
-memberref method instance valuetype [mscorlib]System.Boolean [Assembly-CSharp]DAZMorph::get_isDriven()
-memberref method instance valuetype [mscorlib]System.Boolean [Assembly-CSharp]DAZSkinV2::get_hasGeneralWeights()
 memberref method instance valuetype [mscorlib]System.Boolean [Assembly-CSharp]FreeControllerV3::get_isGrabbing()
 memberref method instance valuetype [mscorlib]System.Boolean [Assembly-CSharp]FreeControllerV3::get_possessed()
 memberref method instance valuetype [mscorlib]System.Boolean [Assembly-CSharp]JSONStorable::IsAction([mscorlib]System.String)
@@ -1231,15 +1057,10 @@ memberref method instance valuetype [mscorlib]System.Boolean [Assembly-CSharp]Us
 memberref method instance valuetype [mscorlib]System.Boolean [Assembly-CSharp]UserPreferences::get_enableWebBrowser()
 memberref method instance valuetype [mscorlib]System.Boolean [Assembly-CSharp]UserPreferences::get_enableWebBrowserProfile()
 memberref method instance valuetype [mscorlib]System.Boolean [Assembly-CSharp]UserPreferences::get_enableWebMisc()
-memberref method instance valuetype [mscorlib]System.Boolean [System.Core]System.Collections.Generic.HashSet`1<[Assembly-CSharp]Atom>::Add(!0)
-memberref method instance valuetype [mscorlib]System.Boolean [System.Core]System.Collections.Generic.HashSet`1<[Assembly-CSharp]DAZMorph>::Add(!0)
-memberref method instance valuetype [mscorlib]System.Boolean [System.Core]System.Collections.Generic.HashSet`1<[Assembly-CSharp]DAZMorph>::Contains(!0)
 memberref method instance valuetype [mscorlib]System.Boolean [System.Core]System.Collections.Generic.HashSet`1<[Assembly-CSharp]FreeControllerV3>::Add(!0)
 memberref method instance valuetype [mscorlib]System.Boolean [System.Core]System.Collections.Generic.HashSet`1<[Assembly-CSharp]uFileBrowser.FileButton>::Contains(!0)
 memberref method instance valuetype [mscorlib]System.Boolean [System.Core]System.Collections.Generic.HashSet`1<[UnityEngine.CoreModule]UnityEngine.Transform>::Add(!0)
 memberref method instance valuetype [mscorlib]System.Boolean [System.Core]System.Collections.Generic.HashSet`1<[UnityEngine.CoreModule]UnityEngine.Transform>::Contains(!0)
-memberref method instance valuetype [mscorlib]System.Boolean [System.Core]System.Collections.Generic.HashSet`1<[UnityEngine.PhysicsModule]UnityEngine.Rigidbody>::Add(!0)
-memberref method instance valuetype [mscorlib]System.Boolean [System.Core]System.Collections.Generic.HashSet`1<[UnityEngine.PhysicsModule]UnityEngine.Rigidbody>::Contains(!0)
 memberref method instance valuetype [mscorlib]System.Boolean [System.Core]System.Collections.Generic.HashSet`1<[UnityEngine.UI]UnityEngine.UI.Text>::Add(!0)
 memberref method instance valuetype [mscorlib]System.Boolean [System.Core]System.Collections.Generic.HashSet`1<[UnityEngine.UI]UnityEngine.UI.Text>::Contains(!0)
 memberref method instance valuetype [mscorlib]System.Boolean [System.Core]System.Collections.Generic.HashSet`1<[mscorlib]System.String>::Add(!0)
@@ -1254,9 +1075,6 @@ memberref method instance valuetype [mscorlib]System.Boolean [UnityEngine.CoreMo
 memberref method instance valuetype [mscorlib]System.Boolean [UnityEngine.CoreModule]UnityEngine.Behaviour::get_isActiveAndEnabled()
 memberref method instance valuetype [mscorlib]System.Boolean [UnityEngine.CoreModule]UnityEngine.GameObject::get_activeInHierarchy()
 memberref method instance valuetype [mscorlib]System.Boolean [UnityEngine.CoreModule]UnityEngine.GameObject::get_activeSelf()
-memberref method instance valuetype [mscorlib]System.Boolean [UnityEngine.CoreModule]UnityEngine.Material::HasProperty([mscorlib]System.String)
-memberref method instance valuetype [mscorlib]System.Boolean [UnityEngine.CoreModule]UnityEngine.Mesh::get_isReadable()
-memberref method instance valuetype [mscorlib]System.Boolean [UnityEngine.CoreModule]UnityEngine.Renderer::get_enabled()
 memberref method instance valuetype [mscorlib]System.Boolean [UnityEngine.CoreModule]UnityEngine.Transform::IsChildOf([UnityEngine.CoreModule]UnityEngine.Transform)
 memberref method instance valuetype [mscorlib]System.Boolean [UnityEngine.PhysicsModule]UnityEngine.Collider::get_enabled()
 memberref method instance valuetype [mscorlib]System.Boolean [UnityEngine.PhysicsModule]UnityEngine.Collider::get_isTrigger()
@@ -1269,10 +1087,8 @@ memberref method instance valuetype [mscorlib]System.Boolean [UnityEngine.UI]Uni
 memberref method instance valuetype [mscorlib]System.Boolean [UnityEngine.UI]UnityEngine.UI.Slider::get_wholeNumbers()
 memberref method instance valuetype [mscorlib]System.Boolean [UnityEngine.UI]UnityEngine.UI.Toggle::get_isOn()
 memberref method instance valuetype [mscorlib]System.Boolean [mscorlib]System.Collections.Generic.Dictionary`2<[Assembly-CSharp]Atom,valuetype [mscorlib]System.Int32>::TryGetValue(!0,!1&)
-memberref method instance valuetype [mscorlib]System.Boolean [mscorlib]System.Collections.Generic.Dictionary`2<[Assembly-CSharp]DAZMorph,[mscorlib]System.Collections.Generic.List`1<[mscorlib]System.String>>::TryGetValue(!0,!1&)
 memberref method instance valuetype [mscorlib]System.Boolean [mscorlib]System.Collections.Generic.Dictionary`2<[UnityEngine.CoreModule]UnityEngine.Component,[mscorlib]System.String[]>::TryGetValue(!0,!1&)
 memberref method instance valuetype [mscorlib]System.Boolean [mscorlib]System.Collections.Generic.Dictionary`2<[UnityEngine.CoreModule]UnityEngine.Component,valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[Assembly-CSharp]Atom,[Assembly-CSharp]JSONStorable>>::TryGetValue(!0,!1&)
-memberref method instance valuetype [mscorlib]System.Boolean [mscorlib]System.Collections.Generic.Dictionary`2<[UnityEngine.CoreModule]UnityEngine.Texture,[mscorlib]System.String>::TryGetValue(!0,!1&)
 memberref method instance valuetype [mscorlib]System.Boolean [mscorlib]System.Collections.Generic.Dictionary`2<[UnityEngine.CoreModule]UnityEngine.Transform,[mscorlib]System.Collections.Generic.Dictionary`2<[mscorlib]System.String,valuetype [mscorlib]System.Int32>>::TryGetValue(!0,!1&)
 memberref method instance valuetype [mscorlib]System.Boolean [mscorlib]System.Collections.Generic.Dictionary`2<[mscorlib]System.String,[mscorlib]System.Collections.Generic.Dictionary`2<[mscorlib]System.String,valuetype [mscorlib]System.Int32>>::TryGetValue(!0,!1&)
 memberref method instance valuetype [mscorlib]System.Boolean [mscorlib]System.Collections.Generic.Dictionary`2<[mscorlib]System.String,[mscorlib]System.Collections.Generic.List`1<[mscorlib]System.String[]>>::TryGetValue(!0,!1&)
@@ -1289,7 +1105,6 @@ memberref method instance valuetype [mscorlib]System.Boolean [mscorlib]System.Co
 memberref method instance valuetype [mscorlib]System.Boolean [mscorlib]System.Collections.Generic.Dictionary`2<[mscorlib]System.String,valuetype [mscorlib]System.Int64>::ContainsKey(!0)
 memberref method instance valuetype [mscorlib]System.Boolean [mscorlib]System.Collections.Generic.Dictionary`2<[mscorlib]System.String,valuetype [mscorlib]System.Int64>::TryGetValue(!0,!1&)
 memberref method instance valuetype [mscorlib]System.Boolean [mscorlib]System.Collections.Generic.Dictionary`2<valuetype [mscorlib]System.Int32,[UnityEngine.CoreModule]UnityEngine.Component>::ContainsKey(!0)
-memberref method instance valuetype [mscorlib]System.Boolean [mscorlib]System.Collections.Generic.Dictionary`2<valuetype [mscorlib]System.Int32,valuetype [mscorlib]System.Int32>::TryGetValue(!0,!1&)
 memberref method instance valuetype [mscorlib]System.Boolean [mscorlib]System.Collections.Generic.Dictionary`2<valuetype [mscorlib]System.Int64,[mscorlib]System.Collections.Generic.List`1<[mscorlib]System.String>>::ContainsKey(!0)
 memberref method instance valuetype [mscorlib]System.Boolean [mscorlib]System.Collections.Generic.Dictionary`2<valuetype [mscorlib]System.Int64,[mscorlib]System.Collections.Generic.List`1<[mscorlib]System.String>>::TryGetValue(!0,!1&)
 memberref method instance valuetype [mscorlib]System.Boolean [mscorlib]System.Collections.Generic.List`1<[Assembly-CSharp]Atom>::Contains(!0)
@@ -1306,7 +1121,6 @@ memberref method instance valuetype [mscorlib]System.Boolean [mscorlib]System.St
 memberref method instance valuetype [mscorlib]System.Boolean [mscorlib]System.String::Equals([mscorlib]System.String,valuetype [mscorlib]System.StringComparison)
 memberref method instance valuetype [mscorlib]System.Boolean [mscorlib]System.String::StartsWith([mscorlib]System.String)
 memberref method instance valuetype [mscorlib]System.Boolean [mscorlib]System.String::StartsWith([mscorlib]System.String,valuetype [mscorlib]System.StringComparison)
-memberref method instance valuetype [mscorlib]System.Boolean [mscorlib]System.Threading.EventWaitHandle::Reset()
 memberref method instance valuetype [mscorlib]System.Boolean [mscorlib]System.Threading.EventWaitHandle::Set()
 memberref method instance valuetype [mscorlib]System.Boolean [mscorlib]System.Threading.WaitHandle::WaitOne(valuetype [mscorlib]System.Int32)
 memberref method instance valuetype [mscorlib]System.Boolean [mscorlib]System.Type::IsAssignableFrom([mscorlib]System.Type)
@@ -1320,7 +1134,6 @@ memberref method instance valuetype [mscorlib]System.Boolean valuetype [mscorlib
 memberref method instance valuetype [mscorlib]System.Boolean valuetype [mscorlib]System.Collections.Generic.Dictionary`2/Enumerator<[mscorlib]System.String,valuetype [mscorlib]System.Int64>::MoveNext()
 memberref method instance valuetype [mscorlib]System.Boolean valuetype [mscorlib]System.Collections.Generic.Dictionary`2/Enumerator<valuetype [mscorlib]System.Int32,[UnityEngine.CoreModule]UnityEngine.Component>::MoveNext()
 memberref method instance valuetype [mscorlib]System.Boolean valuetype [mscorlib]System.Collections.Generic.Dictionary`2/Enumerator<valuetype [mscorlib]System.Int64,[mscorlib]System.Collections.Generic.List`1<[mscorlib]System.String>>::MoveNext()
-memberref method instance valuetype [mscorlib]System.Boolean valuetype [mscorlib]System.Collections.Generic.Dictionary`2/ValueCollection/Enumerator<[Assembly-CSharp]DAZMorph,[mscorlib]System.Collections.Generic.List`1<[mscorlib]System.String>>::MoveNext()
 memberref method instance valuetype [mscorlib]System.Boolean valuetype [mscorlib]System.Collections.Generic.Dictionary`2/ValueCollection/Enumerator<[mscorlib]System.String,[mscorlib]System.Collections.Generic.List`1<[mscorlib]System.String[]>>::MoveNext()
 memberref method instance valuetype [mscorlib]System.Boolean valuetype [mscorlib]System.Collections.Generic.List`1/Enumerator<[Assembly-CSharp]Atom>::MoveNext()
 memberref method instance valuetype [mscorlib]System.Boolean valuetype [mscorlib]System.Collections.Generic.List`1/Enumerator<[Assembly-CSharp]DAZMorph>::MoveNext()
@@ -1342,13 +1155,9 @@ memberref method instance valuetype [mscorlib]System.Boolean valuetype [mscorlib
 memberref method instance valuetype [mscorlib]System.Boolean valuetype [mscorlib]System.Collections.Generic.List`1/Enumerator<[mscorlib]System.String>::MoveNext()
 memberref method instance valuetype [mscorlib]System.Boolean valuetype [mscorlib]System.Collections.Generic.List`1/Enumerator<[mscorlib]System.String[]>::MoveNext()
 memberref method instance valuetype [mscorlib]System.Boolean valuetype [mscorlib]System.Collections.Generic.List`1/Enumerator<[self]VamMcp.Frame>::MoveNext()
-memberref method instance valuetype [mscorlib]System.Boolean valuetype [mscorlib]System.Collections.Generic.List`1/Enumerator<[self]VamMcp.VamMcpBridge/FaceHold>::MoveNext()
 memberref method instance valuetype [mscorlib]System.Boolean valuetype [mscorlib]System.Collections.Generic.List`1/Enumerator<[self]VamMcp.VamMcpBridge/WidgetOwnerCandidate>::MoveNext()
-memberref method instance valuetype [mscorlib]System.Boolean valuetype [mscorlib]System.Collections.Generic.List`1/Enumerator<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[Assembly-CSharp]Atom,[mscorlib]System.String>>::MoveNext()
-memberref method instance valuetype [mscorlib]System.Boolean valuetype [mscorlib]System.Collections.Generic.List`1/Enumerator<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[Assembly-CSharp]DAZMorph,valuetype [mscorlib]System.Single>>::MoveNext()
 memberref method instance valuetype [mscorlib]System.Boolean valuetype [mscorlib]System.Collections.Generic.List`1/Enumerator<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[UnityEngine.CoreModule]UnityEngine.Component,[mscorlib]System.String>>::MoveNext()
 memberref method instance valuetype [mscorlib]System.Boolean valuetype [mscorlib]System.Collections.Generic.List`1/Enumerator<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Int32>,valuetype [mscorlib]System.Int32>>::MoveNext()
-memberref method instance valuetype [mscorlib]System.Boolean valuetype [mscorlib]System.Collections.Generic.List`1/Enumerator<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,valuetype [mscorlib]System.Int64>>::MoveNext()
 memberref method instance valuetype [mscorlib]System.Boolean valuetype [mscorlib]System.Collections.Generic.List`1/Enumerator<valuetype [mscorlib]System.Int32>::MoveNext()
 memberref method instance valuetype [mscorlib]System.Boolean valuetype [mscorlib]System.Collections.Generic.List`1/Enumerator<valuetype [self]VamMcp.VpbTagCategoryBinding/Row>::MoveNext()
 memberref method instance valuetype [mscorlib]System.Boolean valuetype [mscorlib]System.Nullable`1<valuetype [mscorlib]System.Boolean>::get_HasValue()
@@ -1362,7 +1171,6 @@ memberref method instance valuetype [mscorlib]System.Collections.Generic.Diction
 memberref method instance valuetype [mscorlib]System.Collections.Generic.Dictionary`2/Enumerator<!0,!1> [mscorlib]System.Collections.Generic.Dictionary`2<[mscorlib]System.String,valuetype [mscorlib]System.Int64>::GetEnumerator()
 memberref method instance valuetype [mscorlib]System.Collections.Generic.Dictionary`2/Enumerator<!0,!1> [mscorlib]System.Collections.Generic.Dictionary`2<valuetype [mscorlib]System.Int32,[UnityEngine.CoreModule]UnityEngine.Component>::GetEnumerator()
 memberref method instance valuetype [mscorlib]System.Collections.Generic.Dictionary`2/Enumerator<!0,!1> [mscorlib]System.Collections.Generic.Dictionary`2<valuetype [mscorlib]System.Int64,[mscorlib]System.Collections.Generic.List`1<[mscorlib]System.String>>::GetEnumerator()
-memberref method instance valuetype [mscorlib]System.Collections.Generic.Dictionary`2/ValueCollection/Enumerator<!0,!1> [mscorlib]System.Collections.Generic.Dictionary`2/ValueCollection<[Assembly-CSharp]DAZMorph,[mscorlib]System.Collections.Generic.List`1<[mscorlib]System.String>>::GetEnumerator()
 memberref method instance valuetype [mscorlib]System.Collections.Generic.Dictionary`2/ValueCollection/Enumerator<!0,!1> [mscorlib]System.Collections.Generic.Dictionary`2/ValueCollection<[mscorlib]System.String,[mscorlib]System.Collections.Generic.List`1<[mscorlib]System.String[]>>::GetEnumerator()
 memberref method instance valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<!0,!1> valuetype [mscorlib]System.Collections.Generic.Dictionary`2/Enumerator<[mscorlib]System.String,[System.Core]System.Collections.Generic.HashSet`1<[mscorlib]System.String>>::get_Current()
 memberref method instance valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<!0,!1> valuetype [mscorlib]System.Collections.Generic.Dictionary`2/Enumerator<[mscorlib]System.String,[mscorlib]System.String>::get_Current()
@@ -1391,33 +1199,22 @@ memberref method instance valuetype [mscorlib]System.Collections.Generic.List`1/
 memberref method instance valuetype [mscorlib]System.Collections.Generic.List`1/Enumerator<!0> [mscorlib]System.Collections.Generic.List`1<[mscorlib]System.String>::GetEnumerator()
 memberref method instance valuetype [mscorlib]System.Collections.Generic.List`1/Enumerator<!0> [mscorlib]System.Collections.Generic.List`1<[mscorlib]System.String[]>::GetEnumerator()
 memberref method instance valuetype [mscorlib]System.Collections.Generic.List`1/Enumerator<!0> [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.Frame>::GetEnumerator()
-memberref method instance valuetype [mscorlib]System.Collections.Generic.List`1/Enumerator<!0> [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/FaceHold>::GetEnumerator()
 memberref method instance valuetype [mscorlib]System.Collections.Generic.List`1/Enumerator<!0> [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/WidgetOwnerCandidate>::GetEnumerator()
-memberref method instance valuetype [mscorlib]System.Collections.Generic.List`1/Enumerator<!0> [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[Assembly-CSharp]Atom,[mscorlib]System.String>>::GetEnumerator()
-memberref method instance valuetype [mscorlib]System.Collections.Generic.List`1/Enumerator<!0> [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[Assembly-CSharp]DAZMorph,valuetype [mscorlib]System.Single>>::GetEnumerator()
 memberref method instance valuetype [mscorlib]System.Collections.Generic.List`1/Enumerator<!0> [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[UnityEngine.CoreModule]UnityEngine.Component,[mscorlib]System.String>>::GetEnumerator()
 memberref method instance valuetype [mscorlib]System.Collections.Generic.List`1/Enumerator<!0> [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Int32>,valuetype [mscorlib]System.Int32>>::GetEnumerator()
-memberref method instance valuetype [mscorlib]System.Collections.Generic.List`1/Enumerator<!0> [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,valuetype [mscorlib]System.Int64>>::GetEnumerator()
 memberref method instance valuetype [mscorlib]System.Collections.Generic.List`1/Enumerator<!0> [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Int32>::GetEnumerator()
 memberref method instance valuetype [mscorlib]System.Collections.Generic.List`1/Enumerator<!0> [mscorlib]System.Collections.Generic.List`1<valuetype [self]VamMcp.VpbTagCategoryBinding/Row>::GetEnumerator()
 memberref method instance valuetype [mscorlib]System.DateTime [Assembly-CSharp]MVR.FileManagement.VarPackage::get_LastWriteTime()
 memberref method instance valuetype [mscorlib]System.DateTime valuetype [mscorlib]System.DateTime::AddSeconds(valuetype [mscorlib]System.Double)
 memberref method instance valuetype [mscorlib]System.DateTime valuetype [mscorlib]System.DateTime::ToUniversalTime()
 memberref method instance valuetype [mscorlib]System.Double [mscorlib]System.Random::NextDouble()
-memberref method instance valuetype [mscorlib]System.Double valuetype [mscorlib]System.TimeSpan::get_TotalMilliseconds()
 memberref method instance valuetype [mscorlib]System.Double valuetype [mscorlib]System.TimeSpan::get_TotalSeconds()
-memberref method instance valuetype [mscorlib]System.Int32 [Assembly-CSharp]DAZMesh::get_numBaseVertices()
 memberref method instance valuetype [mscorlib]System.Int32 [Assembly-CSharp]SimpleJSON.JSONNode::get_AsInt()
 memberref method instance valuetype [mscorlib]System.Int32 [Assembly-CSharp]SimpleJSON.JSONNode::get_Count()
 memberref method instance valuetype [mscorlib]System.Int32 [Assembly-CSharp]SuperController::get_errorCount()
 memberref method instance valuetype [mscorlib]System.Int32 [Assembly-CSharp]SuperController::get_msgCount()
 memberref method instance valuetype [mscorlib]System.Int32 [System.Core]System.Collections.Generic.HashSet`1<[mscorlib]System.String>::get_Count()
 memberref method instance valuetype [mscorlib]System.Int32 [System]System.Collections.Generic.Queue`1<[self]VamMcp.Frame>::get_Count()
-memberref method instance valuetype [mscorlib]System.Int32 [System]System.Collections.Generic.Queue`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,[System.Core]System.Action>>::get_Count()
-memberref method instance valuetype [mscorlib]System.Int32 [UnityEngine.CoreModule]UnityEngine.ComputeBuffer::get_count()
-memberref method instance valuetype [mscorlib]System.Int32 [UnityEngine.CoreModule]UnityEngine.ComputeBuffer::get_stride()
-memberref method instance valuetype [mscorlib]System.Int32 [UnityEngine.CoreModule]UnityEngine.Mesh::get_subMeshCount()
-memberref method instance valuetype [mscorlib]System.Int32 [UnityEngine.CoreModule]UnityEngine.Mesh::get_vertexCount()
 memberref method instance valuetype [mscorlib]System.Int32 [UnityEngine.CoreModule]UnityEngine.Object::GetInstanceID()
 memberref method instance valuetype [mscorlib]System.Int32 [UnityEngine.CoreModule]UnityEngine.RectOffset::get_horizontal()
 memberref method instance valuetype [mscorlib]System.Int32 [UnityEngine.CoreModule]UnityEngine.RectOffset::get_vertical()
@@ -1426,7 +1223,6 @@ memberref method instance valuetype [mscorlib]System.Int32 [UnityEngine.CoreModu
 memberref method instance valuetype [mscorlib]System.Int32 [UnityEngine.CoreModule]UnityEngine.Transform::GetSiblingIndex()
 memberref method instance valuetype [mscorlib]System.Int32 [UnityEngine.CoreModule]UnityEngine.Transform::get_childCount()
 memberref method instance valuetype [mscorlib]System.Int32 [UnityEngine.IMGUIModule]UnityEngine.GUIStyle::get_fontSize()
-memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.Dictionary`2<[Assembly-CSharp]DAZMorph,[mscorlib]System.Collections.Generic.List`1<[mscorlib]System.String>>::get_Count()
 memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.Dictionary`2<[mscorlib]System.String,valuetype [UnityEngine.CoreModule]UnityEngine.Vector3>::get_Count()
 memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<[Assembly-CSharp]Atom>::get_Count()
 memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<[Assembly-CSharp]DAZCharacterSelector>::get_Count()
@@ -1440,38 +1236,26 @@ memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Coll
 memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<[Assembly-CSharp]uFileBrowser.FileButton>::get_Count()
 memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<[Assembly-CSharp]uFileBrowser.ShortCutButton>::get_Count()
 memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<[UnityEngine.CoreModule]UnityEngine.Texture2D>::get_Count()
-memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<[UnityEngine.CoreModule]UnityEngine.Texture>::get_Count()
 memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<[UnityEngine.CoreModule]UnityEngine.Transform>::get_Count()
 memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<[UnityEngine.UI]UnityEngine.UI.ScrollRect>::get_Count()
 memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<[mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,valuetype [mscorlib]System.Boolean>>>::get_Count()
 memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<[mscorlib]System.Object>::get_Count()
 memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<[mscorlib]System.String>::get_Count()
 memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<[mscorlib]System.String[]>::get_Count()
-memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.ExportBone>::get_Count()
-memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.ExportShape>::get_Count()
-memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.ExportSubmesh>::get_Count()
-memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.ExportWeightNode>::get_Count()
 memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.SetupStep>::get_Count()
 memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/AsyncReply>::get_Count()
 memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/BodyPart>::get_Count()
-memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/ClothingEntry>::get_Count()
-memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/FaceHold>::get_Count()
 memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/Marker>::get_Count()
 memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/PoseTarget>::get_Count()
 memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/ProbePoint>::get_Count()
-memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/PropEntry>::get_Count()
-memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/TextureEntry>::get_Count()
 memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/WidgetOwnerCandidate>::get_Count()
-memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<[self]VamMcp.VamMcpBridge/ZeroedMorph>::get_Count()
 memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<valuetype [UnityEngine.CoreModule]UnityEngine.Vector3>::get_Count()
 memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Byte>::get_Count()
 memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[Assembly-CSharp]Atom,[Assembly-CSharp]DAZCharacterSelector>>::get_Count()
-memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[Assembly-CSharp]DAZMorph,valuetype [mscorlib]System.Single>>::get_Count()
 memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[UnityEngine.CoreModule]UnityEngine.Component,[mscorlib]System.String>>::get_Count()
 memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,[Assembly-CSharp]SimpleJSON.JSONNode>>::get_Count()
 memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,[mscorlib]System.String>>::get_Count()
 memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,valuetype [mscorlib]System.Boolean>>::get_Count()
-memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<[mscorlib]System.String,valuetype [mscorlib]System.Int64>>::get_Count()
 memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<valuetype [mscorlib]System.Single,[UnityEngine.PhysicsModule]UnityEngine.Collider>>::get_Count()
 memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Collections.Generic.KeyValuePair`2<valuetype [mscorlib]System.Single,valuetype [mscorlib]System.Int32>>::get_Count()
 memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Collections.Generic.List`1<valuetype [mscorlib]System.Int32>::get_Count()
@@ -1492,9 +1276,7 @@ memberref method instance valuetype [mscorlib]System.Int32 [mscorlib]System.Thre
 memberref method instance valuetype [mscorlib]System.Int32 valuetype [mscorlib]System.DateTime::CompareTo(valuetype [mscorlib]System.DateTime)
 memberref method instance valuetype [mscorlib]System.Int32 valuetype [mscorlib]System.Int32::CompareTo(valuetype [mscorlib]System.Int32)
 memberref method instance valuetype [mscorlib]System.Int32 valuetype [mscorlib]System.Single::CompareTo(valuetype [mscorlib]System.Single)
-memberref method instance valuetype [mscorlib]System.Int32[] [UnityEngine.CoreModule]UnityEngine.Mesh::GetTriangles(valuetype [mscorlib]System.Int32)
 memberref method instance valuetype [mscorlib]System.Int64 [mscorlib]System.IO.FileInfo::get_Length()
-memberref method instance valuetype [mscorlib]System.Int64 [mscorlib]System.IO.Stream::get_Length()
 memberref method instance valuetype [mscorlib]System.Single [Assembly-CSharp]AudioSourceControl::get_pitch()
 memberref method instance valuetype [mscorlib]System.Single [Assembly-CSharp]AudioSourceControl::get_volume()
 memberref method instance valuetype [mscorlib]System.Single [Assembly-CSharp]CameraControl::get_cameraFOV()
@@ -1522,7 +1304,6 @@ memberref method instance valuetype [mscorlib]System.Single [UnityEngine.UI]Unit
 memberref method instance valuetype [mscorlib]System.Single [UnityEngine.UI]UnityEngine.UI.Slider::get_maxValue()
 memberref method instance valuetype [mscorlib]System.Single [UnityEngine.UI]UnityEngine.UI.Slider::get_minValue()
 memberref method instance valuetype [mscorlib]System.Single [UnityEngine.UI]UnityEngine.UI.Slider::get_value()
-memberref method instance valuetype [mscorlib]System.Single valuetype [UnityEngine.CoreModule]UnityEngine.Matrix4x4::get_Item(valuetype [mscorlib]System.Int32,valuetype [mscorlib]System.Int32)
 memberref method instance valuetype [mscorlib]System.Single valuetype [UnityEngine.CoreModule]UnityEngine.Rect::get_height()
 memberref method instance valuetype [mscorlib]System.Single valuetype [UnityEngine.CoreModule]UnityEngine.Rect::get_width()
 memberref method instance valuetype [mscorlib]System.Single valuetype [UnityEngine.CoreModule]UnityEngine.Rect::get_x()
@@ -1531,8 +1312,6 @@ memberref method instance valuetype [mscorlib]System.Single valuetype [UnityEngi
 memberref method instance valuetype [mscorlib]System.Single valuetype [UnityEngine.CoreModule]UnityEngine.Vector3::get_sqrMagnitude()
 memberref method instance valuetype [mscorlib]System.Single valuetype [UnityEngine.PhysicsModule]UnityEngine.RaycastHit::get_distance()
 memberref method instance valuetype [mscorlib]System.Single valuetype [UnityEngine.PhysicsModule]UnityEngine.SoftJointLimit::get_limit()
-memberref method instance valuetype [mscorlib]System.TimeSpan [System]System.Diagnostics.Stopwatch::get_Elapsed()
-memberref method valuetype [UnityEngine.CoreModule]UnityEngine.Matrix4x4 valuetype [UnityEngine.CoreModule]UnityEngine.Matrix4x4::TRS(valuetype [UnityEngine.CoreModule]UnityEngine.Vector3,valuetype [UnityEngine.CoreModule]UnityEngine.Quaternion,valuetype [UnityEngine.CoreModule]UnityEngine.Vector3)
 memberref method valuetype [UnityEngine.CoreModule]UnityEngine.Quaternion valuetype [UnityEngine.CoreModule]UnityEngine.Quaternion::Euler(valuetype [UnityEngine.CoreModule]UnityEngine.Vector3)
 memberref method valuetype [UnityEngine.CoreModule]UnityEngine.Quaternion valuetype [UnityEngine.CoreModule]UnityEngine.Quaternion::LookRotation(valuetype [UnityEngine.CoreModule]UnityEngine.Vector3,valuetype [UnityEngine.CoreModule]UnityEngine.Vector3)
 memberref method valuetype [UnityEngine.CoreModule]UnityEngine.Quaternion valuetype [UnityEngine.CoreModule]UnityEngine.Quaternion::op_Multiply(valuetype [UnityEngine.CoreModule]UnityEngine.Quaternion,valuetype [UnityEngine.CoreModule]UnityEngine.Quaternion)
@@ -1542,9 +1321,6 @@ memberref method valuetype [UnityEngine.CoreModule]UnityEngine.Vector2 [UnityEng
 memberref method valuetype [UnityEngine.CoreModule]UnityEngine.Vector2 [UnityEngine.IMGUIModule]UnityEngine.GUILayout::BeginScrollView(valuetype [UnityEngine.CoreModule]UnityEngine.Vector2,[UnityEngine.IMGUIModule]UnityEngine.GUILayoutOption[])
 memberref method valuetype [UnityEngine.CoreModule]UnityEngine.Vector3 [UnityEngine.CoreModule]UnityEngine.Input::get_mousePosition()
 memberref method valuetype [UnityEngine.CoreModule]UnityEngine.Vector3 valuetype [UnityEngine.CoreModule]UnityEngine.Vector3::Cross(valuetype [UnityEngine.CoreModule]UnityEngine.Vector3,valuetype [UnityEngine.CoreModule]UnityEngine.Vector3)
-memberref method valuetype [UnityEngine.CoreModule]UnityEngine.Vector3 valuetype [UnityEngine.CoreModule]UnityEngine.Vector3::Max(valuetype [UnityEngine.CoreModule]UnityEngine.Vector3,valuetype [UnityEngine.CoreModule]UnityEngine.Vector3)
-memberref method valuetype [UnityEngine.CoreModule]UnityEngine.Vector3 valuetype [UnityEngine.CoreModule]UnityEngine.Vector3::Min(valuetype [UnityEngine.CoreModule]UnityEngine.Vector3,valuetype [UnityEngine.CoreModule]UnityEngine.Vector3)
-memberref method valuetype [UnityEngine.CoreModule]UnityEngine.Vector3 valuetype [UnityEngine.CoreModule]UnityEngine.Vector3::get_one()
 memberref method valuetype [UnityEngine.CoreModule]UnityEngine.Vector3 valuetype [UnityEngine.CoreModule]UnityEngine.Vector3::get_right()
 memberref method valuetype [UnityEngine.CoreModule]UnityEngine.Vector3 valuetype [UnityEngine.CoreModule]UnityEngine.Vector3::get_up()
 memberref method valuetype [UnityEngine.CoreModule]UnityEngine.Vector3 valuetype [UnityEngine.CoreModule]UnityEngine.Vector3::get_zero()
@@ -1580,7 +1356,6 @@ memberref method valuetype [mscorlib]System.Boolean [mscorlib]System.String::Equ
 memberref method valuetype [mscorlib]System.Boolean [mscorlib]System.String::IsNullOrEmpty([mscorlib]System.String)
 memberref method valuetype [mscorlib]System.Boolean [mscorlib]System.String::op_Equality([mscorlib]System.String,[mscorlib]System.String)
 memberref method valuetype [mscorlib]System.Boolean [mscorlib]System.String::op_Inequality([mscorlib]System.String,[mscorlib]System.String)
-memberref method valuetype [mscorlib]System.Boolean valuetype [UnityEngine.CoreModule]UnityEngine.Vector3::op_Equality(valuetype [UnityEngine.CoreModule]UnityEngine.Vector3,valuetype [UnityEngine.CoreModule]UnityEngine.Vector3)
 memberref method valuetype [mscorlib]System.Boolean valuetype [mscorlib]System.Boolean::TryParse([mscorlib]System.String,valuetype [mscorlib]System.Boolean&)
 memberref method valuetype [mscorlib]System.Boolean valuetype [mscorlib]System.Char::IsControl(valuetype [mscorlib]System.Char)
 memberref method valuetype [mscorlib]System.Boolean valuetype [mscorlib]System.Char::IsLetter(valuetype [mscorlib]System.Char)
@@ -1644,7 +1419,6 @@ memberref method valuetype [mscorlib]System.Int64 [UnityEngine.CoreModule]UnityE
 memberref method valuetype [mscorlib]System.Int64 [UnityEngine.CoreModule]UnityEngine.Profiling.Profiler::GetMonoUsedSizeLong()
 memberref method valuetype [mscorlib]System.Int64 [UnityEngine.CoreModule]UnityEngine.Profiling.Profiler::GetTotalAllocatedMemoryLong()
 memberref method valuetype [mscorlib]System.Int64 [UnityEngine.CoreModule]UnityEngine.Profiling.Profiler::GetTotalReservedMemoryLong()
-memberref method valuetype [mscorlib]System.Int64 [mscorlib]System.GC::GetTotalMemory(valuetype [mscorlib]System.Boolean)
 memberref method valuetype [mscorlib]System.Single [UnityEngine.CoreModule]UnityEngine.Mathf::Abs(valuetype [mscorlib]System.Single)
 memberref method valuetype [mscorlib]System.Single [UnityEngine.CoreModule]UnityEngine.Mathf::Atan2(valuetype [mscorlib]System.Single,valuetype [mscorlib]System.Single)
 memberref method valuetype [mscorlib]System.Single [UnityEngine.CoreModule]UnityEngine.Mathf::Clamp(valuetype [mscorlib]System.Single,valuetype [mscorlib]System.Single,valuetype [mscorlib]System.Single)
@@ -1665,15 +1439,12 @@ memberref method valuetype [mscorlib]System.Single valuetype [UnityEngine.CoreMo
 memberref method valuetype [mscorlib]System.Single valuetype [UnityEngine.CoreModule]UnityEngine.Vector3::Angle(valuetype [UnityEngine.CoreModule]UnityEngine.Vector3,valuetype [UnityEngine.CoreModule]UnityEngine.Vector3)
 memberref method valuetype [mscorlib]System.Single valuetype [UnityEngine.CoreModule]UnityEngine.Vector3::Distance(valuetype [UnityEngine.CoreModule]UnityEngine.Vector3,valuetype [UnityEngine.CoreModule]UnityEngine.Vector3)
 memberref method valuetype [mscorlib]System.Single valuetype [UnityEngine.CoreModule]UnityEngine.Vector3::Dot(valuetype [UnityEngine.CoreModule]UnityEngine.Vector3,valuetype [UnityEngine.CoreModule]UnityEngine.Vector3)
-memberref method valuetype [mscorlib]System.Single valuetype [mscorlib]System.Single::Parse([mscorlib]System.String,[mscorlib]System.IFormatProvider)
 memberref method valuetype [mscorlib]System.TimeSpan valuetype [mscorlib]System.DateTime::op_Subtraction(valuetype [mscorlib]System.DateTime,valuetype [mscorlib]System.DateTime)
 typeref [Assembly-CSharp]Atom
 typeref [Assembly-CSharp]AudioClipManager
 typeref [Assembly-CSharp]AudioSourceControl
 typeref [Assembly-CSharp]CameraControl
 typeref [Assembly-CSharp]CollisionTrigger
-typeref [Assembly-CSharp]DAZBone
-typeref [Assembly-CSharp]DAZBones
 typeref [Assembly-CSharp]DAZCharacter
 typeref [Assembly-CSharp]DAZCharacterRun
 typeref [Assembly-CSharp]DAZCharacterSelector
@@ -1681,21 +1452,12 @@ typeref [Assembly-CSharp]DAZCharacterSelector/Gender
 typeref [Assembly-CSharp]DAZClothingItem
 typeref [Assembly-CSharp]DAZDynamicItem
 typeref [Assembly-CSharp]DAZHairGroup
-typeref [Assembly-CSharp]DAZMergedSkinV2
-typeref [Assembly-CSharp]DAZMesh
-typeref [Assembly-CSharp]DAZMeshEyelidControl
 typeref [Assembly-CSharp]DAZMorph
 typeref [Assembly-CSharp]DAZMorphBank
-typeref [Assembly-CSharp]DAZSkinV2
-typeref [Assembly-CSharp]DAZSkinV2GeneralVertexWeights
-typeref [Assembly-CSharp]DAZSkinV2Node
-typeref [Assembly-CSharp]DAZSkinV2VertexWeights
-typeref [Assembly-CSharp]DAZSkinWrap
 typeref [Assembly-CSharp]EmbeddedAudioClipManager
 typeref [Assembly-CSharp]FreeControllerV3
 typeref [Assembly-CSharp]FreeControllerV3/PositionState
 typeref [Assembly-CSharp]FreeControllerV3/RotationState
-typeref [Assembly-CSharp]GPUTools.Skinner.Scripts.Providers.PreCalcMeshProvider
 typeref [Assembly-CSharp]HSVColor
 typeref [Assembly-CSharp]HSVColorPicker
 typeref [Assembly-CSharp]JSONStorable
@@ -1730,7 +1492,6 @@ typeref [Assembly-CSharp]MeshVR.PerfMon
 typeref [Assembly-CSharp]MeshVR.PresetManagerControl
 typeref [Assembly-CSharp]NamedAudioClip
 typeref [Assembly-CSharp]SelectTarget
-typeref [Assembly-CSharp]SetDAZMorph
 typeref [Assembly-CSharp]SimpleJSON.JSON
 typeref [Assembly-CSharp]SimpleJSON.JSONArray
 typeref [Assembly-CSharp]SimpleJSON.JSONClass
@@ -1781,8 +1542,6 @@ typeref [System]System.Collections.Generic.Queue`1
 typeref [System]System.Collections.Generic.SortedDictionary`2
 typeref [System]System.Collections.Generic.SortedDictionary`2/ValueCollection
 typeref [System]System.Diagnostics.Stopwatch
-typeref [System]System.IO.Compression.CompressionMode
-typeref [System]System.IO.Compression.DeflateStream
 typeref [System]System.Net.Sockets.NetworkStream
 typeref [System]System.Net.Sockets.TcpClient
 typeref [UnityEngine.AudioModule]UnityEngine.AudioClip
@@ -1793,9 +1552,7 @@ typeref [UnityEngine.CoreModule]UnityEngine.Bounds
 typeref [UnityEngine.CoreModule]UnityEngine.Camera
 typeref [UnityEngine.CoreModule]UnityEngine.Camera/CameraCallback
 typeref [UnityEngine.CoreModule]UnityEngine.Color
-typeref [UnityEngine.CoreModule]UnityEngine.Color32
 typeref [UnityEngine.CoreModule]UnityEngine.Component
-typeref [UnityEngine.CoreModule]UnityEngine.ComputeBuffer
 typeref [UnityEngine.CoreModule]UnityEngine.Coroutine
 typeref [UnityEngine.CoreModule]UnityEngine.Events.UnityEvent
 typeref [UnityEngine.CoreModule]UnityEngine.Events.UnityEvent`1
@@ -1804,10 +1561,6 @@ typeref [UnityEngine.CoreModule]UnityEngine.Graphics
 typeref [UnityEngine.CoreModule]UnityEngine.Input
 typeref [UnityEngine.CoreModule]UnityEngine.Material
 typeref [UnityEngine.CoreModule]UnityEngine.Mathf
-typeref [UnityEngine.CoreModule]UnityEngine.Matrix4x4
-typeref [UnityEngine.CoreModule]UnityEngine.Mesh
-typeref [UnityEngine.CoreModule]UnityEngine.MeshFilter
-typeref [UnityEngine.CoreModule]UnityEngine.MeshRenderer
 typeref [UnityEngine.CoreModule]UnityEngine.MonoBehaviour
 typeref [UnityEngine.CoreModule]UnityEngine.Object
 typeref [UnityEngine.CoreModule]UnityEngine.PrimitiveType
@@ -1817,15 +1570,12 @@ typeref [UnityEngine.CoreModule]UnityEngine.Rect
 typeref [UnityEngine.CoreModule]UnityEngine.RectOffset
 typeref [UnityEngine.CoreModule]UnityEngine.RectTransform
 typeref [UnityEngine.CoreModule]UnityEngine.RenderTexture
-typeref [UnityEngine.CoreModule]UnityEngine.RenderTextureFormat
-typeref [UnityEngine.CoreModule]UnityEngine.RenderTextureReadWrite
 typeref [UnityEngine.CoreModule]UnityEngine.Renderer
 typeref [UnityEngine.CoreModule]UnityEngine.Rendering.GraphicsDeviceType
 typeref [UnityEngine.CoreModule]UnityEngine.Resources
 typeref [UnityEngine.CoreModule]UnityEngine.Screen
 typeref [UnityEngine.CoreModule]UnityEngine.SendMessageOptions
 typeref [UnityEngine.CoreModule]UnityEngine.Shader
-typeref [UnityEngine.CoreModule]UnityEngine.SkinnedMeshRenderer
 typeref [UnityEngine.CoreModule]UnityEngine.SystemInfo
 typeref [UnityEngine.CoreModule]UnityEngine.Texture
 typeref [UnityEngine.CoreModule]UnityEngine.Texture2D
@@ -1834,7 +1584,6 @@ typeref [UnityEngine.CoreModule]UnityEngine.Time
 typeref [UnityEngine.CoreModule]UnityEngine.Transform
 typeref [UnityEngine.CoreModule]UnityEngine.Vector2
 typeref [UnityEngine.CoreModule]UnityEngine.Vector3
-typeref [UnityEngine.CoreModule]UnityEngine.Vector4
 typeref [UnityEngine.CoreModule]UnityEngine.WaitForEndOfFrame
 typeref [UnityEngine.CoreModule]UnityEngine.WaitForSeconds
 typeref [UnityEngine.IMGUIModule]UnityEngine.Event
@@ -1873,16 +1622,13 @@ typeref [UnityEngine.UI]UnityEngine.UI.Selectable
 typeref [UnityEngine.UI]UnityEngine.UI.Slider
 typeref [UnityEngine.UI]UnityEngine.UI.Text
 typeref [UnityEngine.UI]UnityEngine.UI.Toggle
-typeref [UnityEngine.UI]UnityEngine.UI.Toggle/ToggleEvent
 typeref [UnityEngine.VRModule]UnityEngine.XR.UserPresenceState
 typeref [UnityEngine.VRModule]UnityEngine.XR.XRDevice
 typeref [UnityEngine.VRModule]UnityEngine.XR.XRSettings
 typeref [mscorlib]System.Action`1
 typeref [mscorlib]System.AppDomain
-typeref [mscorlib]System.ArgumentException
 typeref [mscorlib]System.Array
 typeref [mscorlib]System.Boolean
-typeref [mscorlib]System.Buffer
 typeref [mscorlib]System.Byte
 typeref [mscorlib]System.Char
 typeref [mscorlib]System.Collections.Generic.Dictionary`2
@@ -1892,7 +1638,6 @@ typeref [mscorlib]System.Collections.Generic.Dictionary`2/ValueCollection
 typeref [mscorlib]System.Collections.Generic.Dictionary`2/ValueCollection/Enumerator
 typeref [mscorlib]System.Collections.Generic.ICollection`1
 typeref [mscorlib]System.Collections.Generic.IComparer`1
-typeref [mscorlib]System.Collections.Generic.IDictionary`2
 typeref [mscorlib]System.Collections.Generic.IEnumerable`1
 typeref [mscorlib]System.Collections.Generic.IEnumerator`1
 typeref [mscorlib]System.Collections.Generic.IEqualityComparer`1
@@ -1927,15 +1672,9 @@ typeref [mscorlib]System.IFormatProvider
 typeref [mscorlib]System.IO.Directory
 typeref [mscorlib]System.IO.DirectoryInfo
 typeref [mscorlib]System.IO.File
-typeref [mscorlib]System.IO.FileAccess
 typeref [mscorlib]System.IO.FileInfo
-typeref [mscorlib]System.IO.FileMode
-typeref [mscorlib]System.IO.FileShare
-typeref [mscorlib]System.IO.FileStream
 typeref [mscorlib]System.IO.IOException
-typeref [mscorlib]System.IO.MemoryStream
 typeref [mscorlib]System.IO.Path
-typeref [mscorlib]System.IO.SeekOrigin
 typeref [mscorlib]System.IO.Stream
 typeref [mscorlib]System.IO.StreamWriter
 typeref [mscorlib]System.IO.TextWriter
@@ -1977,16 +1716,13 @@ typeref [mscorlib]System.StringComparer
 typeref [mscorlib]System.StringComparison
 typeref [mscorlib]System.Text.Encoding
 typeref [mscorlib]System.Text.StringBuilder
-typeref [mscorlib]System.Text.UTF8Encoding
 typeref [mscorlib]System.Threading.AutoResetEvent
 typeref [mscorlib]System.Threading.EventWaitHandle
-typeref [mscorlib]System.Threading.ManualResetEvent
 typeref [mscorlib]System.Threading.Monitor
 typeref [mscorlib]System.Threading.Thread
 typeref [mscorlib]System.Threading.ThreadStart
 typeref [mscorlib]System.Threading.WaitHandle
 typeref [mscorlib]System.TimeSpan
 typeref [mscorlib]System.Type
-typeref [mscorlib]System.UInt32
 typeref [mscorlib]System.ValueType
 typeref [mscorlib]System.Version

@@ -5976,21 +5976,13 @@ public class UserPreferences : UnityEngine.MonoBehaviour
     // The real setters (IL, refusal audit 6c): set the field, sync both toggles, SavePreferences.
     public int Stub_SaveCount;
     public bool Stub_IgnoreSets;   // a setter that did not take
-    // VaM's REAL access (Cecil): allowPluginsNetworkAccess's setter and its two toggles are PRIVATE;
-    // InitUI wires the toggle's listener to that setter (the user's click path). The terms toggle and
-    // the terms/settings accepted button are public fields.
-    UnityEngine.UI.Toggle allowPluginsNetworkAccessToggle;
-    UnityEngine.UI.Toggle allowPluginsNetworkAccessToggleAlt;
+    // VaM's REAL access (Cecil): allowPluginsNetworkAccess has a public getter and a PRIVATE setter,
+    // and its two toggles are PRIVATE fields. The bridge touches none of them but the getter. The
+    // terms toggle and the terms/settings accepted button are public fields.
     public UnityEngine.UI.Toggle termsOfUseAcceptedToggle;
     public UnityEngine.UI.Button termsAndSettingsAcceptedButton;
-    /// <summary>What InitUI does for the network-access toggles: build them, wire the listener.</summary>
-    public void Stub_InitNetworkToggle()
-    {
-        allowPluginsNetworkAccessToggle = new UnityEngine.UI.Toggle();
-        allowPluginsNetworkAccessToggleAlt = new UnityEngine.UI.Toggle();
-        allowPluginsNetworkAccessToggle.onValueChanged.Stub_Handler = v => allowPluginsNetworkAccess = v;
-    }
-    public UnityEngine.UI.Toggle Stub_NetworkToggle { get { return allowPluginsNetworkAccessToggle; } }
+    /// <summary>A test's way to set the value VaM's own (private) setter would: the user's click.</summary>
+    public void Stub_UserSetsAllowPluginsNetworkAccess(bool value) { allowPluginsNetworkAccess = value; }
     // Real (Cecil, refusal audit 2b): `M Boolean CheckWhitelistDomain(String)`. IL: true when
     // non-whitelisted domains are allowed or the url is about:blank; else whether
     // ExtractTopDomain(url) is in whitelistDomains (whitelist_domains.json "sites"). PORTED, not

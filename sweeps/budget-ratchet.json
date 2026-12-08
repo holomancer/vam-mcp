@@ -9,17 +9,17 @@
   ],
   "mutations": [
     {
-      "name": "the ceiling is left with headroom (83)",
+      "name": "the ceiling is left with headroom (82)",
       "file": "src/vam_mcp/budget.py",
-      "find": "MAX_CORE_PROVIDER_TOOLS = 82",
-      "replace": "MAX_CORE_PROVIDER_TOOLS = 83",
+      "find": "MAX_CORE_PROVIDER_TOOLS = 81",
+      "replace": "MAX_CORE_PROVIDER_TOOLS = 82",
       "within": "MAX_CORE_PROVIDER_TOOLS"
     },
     {
-      "name": "the ceiling is below the published count (81)",
+      "name": "the ceiling is below the published count (80)",
       "file": "src/vam_mcp/budget.py",
-      "find": "MAX_CORE_PROVIDER_TOOLS = 82",
-      "replace": "MAX_CORE_PROVIDER_TOOLS = 81",
+      "find": "MAX_CORE_PROVIDER_TOOLS = 81",
+      "replace": "MAX_CORE_PROVIDER_TOOLS = 80",
       "within": "MAX_CORE_PROVIDER_TOOLS"
     }
   ]

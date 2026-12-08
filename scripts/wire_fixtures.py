@@ -178,14 +178,6 @@ PROBES: dict[str, dict[str, Any]] = {
     "vam_core_list_plugins": _PLUGIN,
     "vam_core_load_scene": {"path": _SCENE},
     "vam_core_markers": {"mode": "add", "points": [{"world": _XYZ}]},
-    # G-035: the stock Person's three-vertex skin; one shape whose morph the stock world lacks
-    # (reported unresolved, not refused). A fixed name: the hub builds the folder from it.
-    "vam_core_export_person": {
-        "atom": "Person",
-        "name": "probe-export",
-        "rest": True,
-        "shapes": {"open": {"Probe Morph": 1}},
-    },
     "vam_core_mesh_delta": {
         "atom": "Person",
         "phase": "before",

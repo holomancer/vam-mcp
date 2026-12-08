@@ -67,8 +67,8 @@ MAX_PROVIDER_TOOLS = MAX_TOOLS_PER_PROVIDER
 #: a preset); a two-call op is the user gate the audit ruled for, and it cannot be a mode of
 #: overwrite_scene because a commit token is bound to its wire op.
 #: Refusal audit phase 6c (#12, #13) raised it to 76: vam_core_security_pref. VaM's security
-#: settings had NO route; one client-gated tool for them (not a mode of a generic tool, so a
-#: client can ask or deny it by name).
+#: settings had NO route; one tool for them (not a mode of a generic tool). It was client-gated
+#: and could set them; since 2026-12-08 (D-085) it only READS them and is not gated by name.
 #: Refusal audit phase 2b (#14) raised it to 77: vam_core_browser. A web page in a VaM browser
 #: had NO route (the url rule refuses a web address in every url param); one client-gated tool,
 #: so the address is in the user's prompt and a client can ask or deny it by name.
@@ -94,7 +94,8 @@ MAX_PROVIDER_TOOLS = MAX_TOOLS_PER_PROVIDER
 #: INSTALLED library (a mode reaching the network would give each two meanings and an open-world
 #: hint), and vam_core_install_package writes and is client-gated by its own name. Its five modes
 #: (search, overview, reviews, updates, detail) are one tool, not five.
-MAX_CORE_PROVIDER_TOOLS = 82
+#: 2026-12-08 (Hub feedback) lowered it to 81: vam_core_export_person was removed entirely.
+MAX_CORE_PROVIDER_TOOLS = 81
 #: Per-tool char caps -- a compact listing keeps the whole catalog cheap to scan.
 MAX_NAME_CHARS = 64
 MAX_TITLE_CHARS = 80

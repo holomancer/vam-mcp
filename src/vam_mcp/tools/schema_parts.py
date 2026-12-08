@@ -144,9 +144,3 @@ LIST_ATOMS_DEFAULT_PAGE = 100
 
 
 LIST_ATOMS_MAX_PAGE = 500
-
-
-#: G-035 (spec 2026-11-28 person-export): the folder name the hub turns into
-#: Saves/vam_mcp/exports/<name>; the bridge checks the same rule (VamMcpBridge.ExportNameOk). It
-#: may not END with a dot: Windows strips one, so the folder would not be the name.
-EXPORT_NAME_PATTERN = r"^[A-Za-z0-9](?:[A-Za-z0-9_.-]{0,62}[A-Za-z0-9_-])?$"

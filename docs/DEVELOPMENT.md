@@ -5,7 +5,7 @@
 [![CI](https://github.com/holomancer/vam-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/holomancer/vam-mcp/actions/workflows/ci.yml)
 
 > Status: **first release.** The hub speaks MCP over stdio, accepts the in-VaM plugin's
-> connection, and publishes 82 tools (86 with VPB installed); the safety spine (serial op queue,
+> connection, and publishes 81 tools (85 with VPB installed); the safety spine (serial op queue,
 > write-deny list, destructive floor for plugin tools, plugin approval the user gives through
 > their MCP client) is wired end to end. A Python test suite and C# suites for the in-VaM plugin
 > gate every commit, and both install routes (the release zip and the Claude Desktop extension)
@@ -288,7 +288,7 @@ the lease included: a change takes the lease when it is free and is refused with
 arguments and 3 when there is no hub to reach or the connection is lost (130 on Ctrl+C). A
 failure after the request was sent is exit 1, `internal`, because the call may have been applied.
 Two things it will not do for you. The tools your MCP client gates by name (audio output, installs,
-plugin approval, the human lease, VaM's security settings, the web browser, the VR camera,
+plugin approval, the human lease, the web browser, the VR camera,
 VaM MCP updates, deleting or merging VPB tags and tag categories) are refused, because a script has
 nobody to ask: ask your agent instead (for an update, `vam-mcp update` is the terminal's own route;
 for VPB tags, VPB's own Tag Editor). And a two-call operation's

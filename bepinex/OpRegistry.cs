@@ -106,7 +106,7 @@ namespace VamMcp
             new Op("overwrite_look", false, (b, a, id) => b.SaveLookOp(a, id, true)),
             // Refusal audit phase 6c (#8): only through the hub's client-gated vam_trust_plugin.
             new Op("plugin_unquarantine", false, (b, a, id) => b.PluginUnquarantineOp(a)),
-            // Refusal audit phase 6c (#12, #13): only through the client-gated vam_core_security_pref.
+            // Refusal audit phase 6c (#12, #13): vam_core_security_pref READS VaM's security settings (never sets one).
             new Op("security_pref", false, (b, a, id) => b.SecurityPrefOp(a)),
             // Refusal audit phase 2b (#14): only through the client-gated vam_core_browser.
             new Op("browser", false, (b, a, id) => b.BrowserNavigateOp(a)),
@@ -117,8 +117,6 @@ namespace VamMcp
             new Op("pixel_probe", false, (b, a, id) => b.PixelProbeOp(a, id)),
             new Op("markers", false, (b, a, id) => b.MarkersOp(a)),
             new Op("mesh_delta", false, (b, a, id) => b.MeshSnapOp(a, id)),
-            // G-035: a coroutine that changes morphs for seconds and writes a folder; never batched.
-            new Op("export_person", false, (b, a, id) => b.ExportPersonOp(a, id)),
             new Op("offscreen_capture", false, (b, a, id) => b.ZoomShotOp(a, id)),
             new Op("restore", false, (b, a, id) => b.RestoreOp(a, id)),
             new Op("mount_package", false, (b, a, id) => b.MountPackageOp(a, id)),

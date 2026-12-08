@@ -1856,11 +1856,16 @@ namespace VamMcp
         /// here too.</summary>
         static bool IsVamSecurityControl(Component widget)
         {
-            UserPreferences p = UserPreferences.singleton;
-            if (p == null || widget == null) return false;
+            if (widget == null) return false;
             // A UIDynamicToggle's control, or (P1-6 a) a plain Toggle itself.
             var dyn = widget as UIDynamicToggle;
             UnityEngine.UI.Toggle t = dyn != null ? dyn.toggle : widget as UnityEngine.UI.Toggle;
+            // By place and by name, through public Unity API, BEFORE anything needs the
+            // preferences singleton: a missing singleton must not open the gate.
+            if (t != null && (IsInSecurityTab(t) || IsNetworkAccessToggleByName(widget, t)))
+                return true;
+            UserPreferences p = UserPreferences.singleton;
+            if (p == null) return false;
             // The terms-and-settings "accepted" button: accepting VaM's terms stays the user's.
             var btn = widget as UnityEngine.UI.Button;
             var dynBtn = widget as UIDynamicButton;
@@ -1881,14 +1886,58 @@ namespace VamMcp
                 p.enablePluginsToggle, p.enablePluginsToggleAlt,
                 p.alwaysAllowPluginsDownloadedFromHubToggle,
                 p.alwaysAllowPluginsDownloadedFromHubToggleAlt,
-                // Review of phase 6c, I1: VaM's PRIVATE network-access toggles (read by reflection
-                // to refuse them), and the terms of use, which stay the user's own act.
-                NetworkAccessToggle(p), NetworkAccessToggleAlt(p),
+                // The terms of use stay the user's own act.
                 p.termsOfUseAcceptedToggle,
             };
             for (int i = 0; i < security.Length; i++)
                 if (security[i] != null && ReferenceEquals(security[i], t)) return true;
             return false;
+        }
+
+        /// <summary>Live dump (VaM 1.x, Preferences > Security): every security toggle sits under
+        /// the tab panel "TabSecurity#13/Panel" -- the plugin network-access toggle
+        /// ("AlwaysPluginsNetworkAccessToggle", one copy, no Alt), the Hub, the downloader, the
+        /// browser and the plugin switches. A toggle with an ANCESTOR whose object name starts with
+        /// "TabSecurity" is a VaM security control. The sub-tab selector ("Security", object
+        /// "TabSecurity#12") has no such ancestor (its own name does not count), so it stays
+        /// settable: it only switches the tab.</summary>
+        static bool IsInSecurityTab(UnityEngine.UI.Toggle t)
+        {
+            Transform up = t.transform.parent;
+            for (int depth = 0; up != null && depth < 64; depth++, up = up.parent)
+            {
+                string n = up.gameObject.name;
+                if (n != null && n.StartsWith("TabSecurity", StringComparison.Ordinal)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>VaM's plugin network-access toggles (allowPluginsNetworkAccessToggle and its Alt)
+        /// are PRIVATE fields of UserPreferences (Mono.Cecil, 2026-12-08: only UserPreferences.InitUI
+        /// reads them, wiring their listeners to the private setter), so there is no public handle to
+        /// compare by reference and the bridge no longer reaches them with reflection. They are
+        /// recognised by NAME instead, through public Unity API only: the toggle's own GameObject
+        /// name, its parent's, the label VaM or a tree row gives it, and the text of its own child
+        /// Text components. Any of them containing "network" (ignoring case) marks it. This errs
+        /// toward refusing: a toggle labelled "Network" in a plugin's UI is refused too, and the
+        /// user clicks that one themselves.</summary>
+        static bool IsNetworkAccessToggleByName(Component widget, UnityEngine.UI.Toggle t)
+        {
+            if (t == null) return false;
+            if (NamesNetwork(UiLabelOf(widget))) return true;
+            if (NamesNetwork(t.name) || NamesNetwork(t.gameObject.name)) return true;
+            Transform parent = t.transform.parent;
+            if (parent != null && NamesNetwork(parent.gameObject.name)) return true;
+            UnityEngine.UI.Text[] texts = t.GetComponentsInChildren<UnityEngine.UI.Text>(true);
+            for (int i = 0; texts != null && i < texts.Length; i++)
+                if (texts[i] != null && NamesNetwork(texts[i].text)) return true;
+            return false;
+        }
+
+        static bool NamesNetwork(string s)
+        {
+            return !string.IsNullOrEmpty(s)
+                && s.IndexOf("network", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         /// <summary>G-021: the current value of a popup (a plugin's UIDynamicPopup or VaM's own
@@ -2094,8 +2143,8 @@ namespace VamMcp
                 return Err("permission_denied",
                     "'" + UiLabelOf(resolved) + "' is one of VaM's security "
                     + "settings (plugins, Hub, web access), which the UI tools never change; it "
-                    + "was NOT changed. When the user asks for it, use vam_core_security_pref "
-                    + "(their client asks them).");
+                    + "was NOT changed. Changing one is the user's own act in VaM's preferences; "
+                    + "vam_core_security_pref reads them.");
 
             // Guard 2: THE SAFETY CORE. VaM pools and recycles UI objects -- a virtualised list
             // reuses one GameObject to display a different row as it scrolls -- so the instance id

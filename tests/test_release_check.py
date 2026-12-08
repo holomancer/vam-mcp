@@ -263,3 +263,12 @@ def test_the_backlog_check_passes_where_the_backlog_is_not_carried(rc: ModuleTyp
     result = rc.check_backlog_has_no_ghosts()
     assert result.ok
     assert "private repo" in result.detail
+
+
+def test_the_user_docs_cover_both_halves_across_readme_and_development(rc: ModuleType) -> None:
+    # The README became the user entry point and the developer material moved to
+    # docs/DEVELOPMENT.md (#332); the check read only README.md and failed every release.
+    _write(rc.ROOT, "README.md", "Install BepInEx, then VamMcpBridge.dll comes in the zip.")
+    _write(rc.ROOT, "docs/DEVELOPMENT.md", "Run vam-mcp configure; later, vam-mcp update.")
+    result = rc.check_readme_documents_both_halves()
+    assert result.ok, result.detail

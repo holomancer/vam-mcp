@@ -28,15 +28,15 @@
     {
       "name": "the README miscounts the tools",
       "file": "docs/DEVELOPMENT.md",
-      "find": "publishes 82 tools (86 with VPB installed)",
-      "replace": "publishes 81 tools (86 with VPB installed)",
+      "find": "publishes 81 tools (85 with VPB installed)",
+      "replace": "publishes 80 tools (85 with VPB installed)",
       "within": "<file>"
     },
     {
       "name": "the README miscounts the VPB tools",
       "file": "docs/DEVELOPMENT.md",
-      "find": "publishes 82 tools (86 with VPB installed)",
-      "replace": "publishes 82 tools (85 with VPB installed)",
+      "find": "publishes 81 tools (85 with VPB installed)",
+      "replace": "publishes 81 tools (84 with VPB installed)",
       "within": "<file>"
     }
   ]

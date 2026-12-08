@@ -1,5 +1,5 @@
 {
-  "why": "Refusal audit phase 6c, bridge side: the quarantine refusal says how long the plugin blocked and names clear_quarantine; plugin_unquarantine clears every host and reports each stall; security_pref sets only VaM's own named security preferences (not plugin network access, whose setter VaM keeps private), reads it back, and the UI refusal names the tool.",
+  "why": "Refusal audit phase 6c, bridge side: the quarantine refusal says how long the plugin blocked and names clear_quarantine; plugin_unquarantine clears every host and reports each stall; security_pref only READS VaM's nine security preferences through their public getters and refuses any value; the UI tools refuse VaM's network-access toggle by name (no reflection) and the refusal names the tool.",
   "command": [
     "dotnet",
     "test",
@@ -32,36 +32,36 @@
     {
       "name": "any name is accepted as a security pref",
       "file": "bepinex/SecurityPrefOps.cs",
-      "find": "            if (Array.IndexOf(SecurityPrefNames, name) < 0)",
+      "find": "            if (name.Length > 0 && Array.IndexOf(SecurityPrefNames, name) < 0)",
       "replace": "            if (false)",
       "within": "SecurityPrefOp"
     },
     {
-      "name": "plugin network access is set through the tool",
+      "name": "a value is taken as a request to change and ignored, not refused",
       "file": "bepinex/SecurityPrefOps.cs",
-      "find": "            if (name == \"allowPluginsNetworkAccess\")",
+      "find": "            if (args != null && (args[\"value\"].Value ?? \"\").Length > 0)",
       "replace": "            if (false)",
       "within": "SecurityPrefOp"
     },
     {
-      "name": "a non-boolean value is taken as false",
+      "name": "the all-nine read returns only one",
       "file": "bepinex/SecurityPrefOps.cs",
-      "find": "            if (raw != \"true\" && raw != \"false\")",
-      "replace": "            if (false)",
+      "find": "                if (name.Length > 0 && n != name) continue;",
+      "replace": "                if (n != \"enableHub\") continue;",
       "within": "SecurityPrefOp"
     },
     {
-      "name": "the reply does not read the preference back",
+      "name": "the plugin network access value is not read",
       "file": "bepinex/SecurityPrefOps.cs",
-      "find": "            GetSecurityPref(prefs, name, out after);",
-      "replace": "            after = raw == \"true\";",
-      "within": "SecurityPrefOp"
+      "find": "                case \"allowPluginsNetworkAccess\": value = p.allowPluginsNetworkAccess; return true;",
+      "replace": "                case \"allowPluginsNetworkAccess\": return true;",
+      "within": "GetSecurityPref"
     },
     {
-      "name": "the UI refusal does not name the route",
+      "name": "the UI refusal does not name the tool",
       "file": "bepinex/UiOps.cs",
-      "find": "                    + \"was NOT changed. When the user asks for it, use vam_core_security_pref \"",
-      "replace": "                    + \"was NOT changed. When the user asks for it, change it in VaM \"",
+      "find": "                    + \"vam_core_security_pref reads them.\");",
+      "replace": "                    + \"it reads them.\");",
       "within": "ValidateUiActionTarget"
     },
     {
@@ -72,11 +72,53 @@
       "within": "PluginUnquarantineOp"
     },
     {
-      "name": "the private network toggle is clickable",
+      "name": "the network toggle is clickable when its label names it",
       "file": "bepinex/UiOps.cs",
-      "find": "                NetworkAccessToggle(p), NetworkAccessToggleAlt(p),\n",
-      "replace": "                NetworkAccessToggleAlt(p),\n",
+      "find": "            if (NamesNetwork(UiLabelOf(widget))) return true;",
+      "replace": "",
+      "within": "IsNetworkAccessToggleByName"
+    },
+    {
+      "name": "the network toggle is clickable when its object name says it",
+      "file": "bepinex/UiOps.cs",
+      "find": "            if (NamesNetwork(t.name) || NamesNetwork(t.gameObject.name)) return true;",
+      "replace": "",
+      "within": "IsNetworkAccessToggleByName"
+    },
+    {
+      "name": "the network toggle is clickable when its parent's name says it",
+      "file": "bepinex/UiOps.cs",
+      "find": "            if (parent != null && NamesNetwork(parent.gameObject.name)) return true;",
+      "replace": "",
+      "within": "IsNetworkAccessToggleByName"
+    },
+    {
+      "name": "a toggle on the security tab panel is clickable",
+      "file": "bepinex/UiOps.cs",
+      "find": "                if (n != null && n.StartsWith(\"TabSecurity\", StringComparison.Ordinal)) return true;",
+      "replace": "                if (false) return true;",
+      "within": "IsInSecurityTab"
+    },
+    {
+      "name": "the security tab check waits for the preferences singleton",
+      "file": "bepinex/UiOps.cs",
+      "find": "            if (t != null && (IsInSecurityTab(t) || IsNetworkAccessToggleByName(widget, t)))\n                return true;\n            UserPreferences p = UserPreferences.singleton;\n            if (p == null) return false;",
+      "replace": "            UserPreferences p = UserPreferences.singleton;\n            if (p == null) return false;",
       "within": "IsVamSecurityControl"
+    },
+    {
+      "name": "the network toggle is clickable when its caption names it",
+      "file": "bepinex/UiOps.cs",
+      "find": "                if (texts[i] != null && NamesNetwork(texts[i].text)) return true;",
+      "replace": "                if (false) return true;",
+      "within": "IsNetworkAccessToggleByName"
+    },
+    {
+      "name": "the name rule ignores case",
+      "file": "bepinex/UiOps.cs",
+      "find": "                && s.IndexOf(\"network\", StringComparison.OrdinalIgnoreCase) >= 0;",
+      "replace": "                && s.IndexOf(\"network\", StringComparison.Ordinal) >= 0;",
+      "within": "NamesNetwork"
     },
     {
       "name": "the terms toggle is settable",
@@ -91,20 +133,6 @@
       "find": "                && ReferenceEquals(btn, p.termsAndSettingsAcceptedButton))",
       "replace": "                && false)",
       "within": "IsVamSecurityControl"
-    },
-    {
-      "name": "network access is not set through VaM's toggle",
-      "file": "bepinex/SecurityPrefOps.cs",
-      "find": "                    t.isOn = want;\n",
-      "replace": "",
-      "within": "SecurityPrefOp"
-    },
-    {
-      "name": "an unchanged value claims it saved",
-      "file": "bepinex/SecurityPrefOps.cs",
-      "find": "            content[\"changed\"].AsBool = before != after;",
-      "replace": "            content[\"changed\"].AsBool = true;",
-      "within": "SecurityPrefOp"
     }
   ]
 }

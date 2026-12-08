@@ -169,22 +169,6 @@ namespace VamMcp.Tests
                 new Vector3(0f, 1f, 0.1f), new Vector3(0.1f, 1.1f, 0.1f), new Vector3(-0.1f, 1.6f, 0.1f),
             };
             person.Stub_Children.Add(run);
-            // G-035 export_person: a three-vertex skin with one bone and one weight node, and
-            // the morphed-rest snapshot beside the skinned one (no texture: the probe writes JSON).
-            var skin = new DAZMergedSkinV2();
-            var mesh = new Mesh
-            {
-                vertices = (Vector3[])run.snappedSkinnedVertices.Clone(),
-                uv = new[] { new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 1f) },
-            };
-            mesh.Stub_Triangles.Add(new[] { 0, 1, 2 });
-            skin.Stub_Mesh = mesh;
-            skin.dazMesh = new DAZMesh { numBaseVertices = 3, materialNames = new[] { "Torso" } };
-            skin.nodes = new[] { new DAZSkinV2Node { name = "hip", fullyWeightedVertices = new[] { 0, 1, 2 } } };
-            skin.root = new DAZBones { dazBones = new[] { new DAZBone { name = "hip", morphedWorldPosition = new Vector3(0f, 1f, 0f) } } };
-            run.skin = skin;
-            run.snappedMorphedUVVertices = (Vector3[])run.snappedSkinnedVertices.Clone();
-            run.snappedMorphedUVNormals = new[] { new Vector3(0f, 0f, 1f), new Vector3(0f, 0f, 1f), new Vector3(0f, 0f, 1f) };
 
             // JointLimitsTests: anatomy joints under rescale2/PhysicsModel.
             var physics = new Transform();

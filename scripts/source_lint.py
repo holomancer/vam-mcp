@@ -316,12 +316,6 @@ REFLECTION_ALLOWLIST: frozenset[tuple[str, str]] = frozenset(
         # invoke is VaM's own click handler, called with a SelectTarget VaM itself created and that
         # is matched by exact name; the caller chooses only WHICH offered sphere, as a human click
         # does, never which code runs.
-        # G-035 export_person: a worn item's DRAWN vertices. DAZSkinWrap keeps them in the
-        # PRIVATE `_drawVerts` (CPU skinning) or `_drawVerticesBuffer` (the GPU draw buffer), with
-        # no public accessor (Cecil, 2026-11-28); the prototype exporter read the same two. Both
-        # are READS of a field named by a constant -- no wire input reaches the name.
-        ("bepinex/ExportOps.cs", "_drawVerts"),
-        ("bepinex/ExportOps.cs", "_drawVerticesBuffer"),
         ("bepinex/CommandOps.cs", "selectMode"),
         ("bepinex/CommandOps.cs", "selectionInstances"),
         ("bepinex/CommandOps.cs", "ProcessSelectDoSelect"),
@@ -410,12 +404,6 @@ REFLECTION_ALLOWLIST: frozenset[tuple[str, str]] = frozenset(
         # VaM has no public accessor (only the counts). READ-only -- GetValue, never SetValue -- of
         # two compile-time-constant names, resolved once; no wire input selects the field.
         ("bepinex/LogOps.cs", "errorLog"),
-        # Refusal audit 6c (#12): "Allow plugins network access". Its setter is PRIVATE; VaM changes
-        # it only through its own toggle, whose listener calls that setter (IL of InitUI,
-        # 2026-11-19). security_pref sets the toggle as the user's click does, and the UI tools
-        # refuse it. READ-only (GetValue) of two literal names; no wire input selects a field.
-        ("bepinex/SecurityPrefOps.cs", "allowPluginsNetworkAccessToggle"),
-        ("bepinex/SecurityPrefOps.cs", "allowPluginsNetworkAccessToggleAlt"),
         ("bepinex/LogOps.cs", "msgLog"),
         # G-028: VaM's possession SLOTS -- which controller the head, hands, Leap hands and trackers
         # 1-8 hold. PRIVATE SuperController fields (IL of ClearPossess, 2026-11-14), no public

@@ -26,7 +26,7 @@
       "capability_level": "core",
       "catalogue": {
        "if_a_tool_is_missing": "Your client caches the tool list (and each tool's schema) it fetched when it connected. If a tool you expect (see docs/TOOLS.md) is not in it, or its arguments look out of date: vam_list_tools lists the LIVE catalogue, vam_list_tools{name} returns one tool's live input schema, and vam_invoke{name, arguments} calls it by name. Reconnecting the vam MCP server refreshes the client's list.",
-       "published": 82
+       "published": 81
       },
       "lease": {
        "available": true,
@@ -56,7 +56,7 @@
        "available": false,
        "reason": "no runtime status from the bridge: VaM is not connected, or the bridge has not finished its first one-second measurement."
       },
-      "tool_count": 82,
+      "tool_count": 81,
       "vam_connected": true,
       "versions": {
        "hub": "1.0.0",
@@ -96,7 +96,7 @@
       "capability_level": "core",
       "catalogue": {
        "if_a_tool_is_missing": "Your client caches the tool list (and each tool's schema) it fetched when it connected. If a tool you expect (see docs/TOOLS.md) is not in it, or its arguments look out of date: vam_list_tools lists the LIVE catalogue, vam_list_tools{name} returns one tool's live input schema, and vam_invoke{name, arguments} calls it by name. Reconnecting the vam MCP server refreshes the client's list.",
-       "published": 82
+       "published": 81
       },
       "lease": {
        "available": true,
@@ -118,7 +118,7 @@
        "available": false,
        "reason": "no runtime status from the bridge: VaM is not connected, or the bridge has not finished its first one-second measurement."
       },
-      "tool_count": 82,
+      "tool_count": 81,
       "vam_connected": true,
       "versions": {
        "hub": "1.0.0",
@@ -158,7 +158,7 @@
       "capability_level": "core",
       "catalogue": {
        "if_a_tool_is_missing": "Your client caches the tool list (and each tool's schema) it fetched when it connected. If a tool you expect (see docs/TOOLS.md) is not in it, or its arguments look out of date: vam_list_tools lists the LIVE catalogue, vam_list_tools{name} returns one tool's live input schema, and vam_invoke{name, arguments} calls it by name. Reconnecting the vam MCP server refreshes the client's list.",
-       "published": 82
+       "published": 81
       },
       "lease": {
        "available": true,
@@ -180,7 +180,7 @@
        "available": false,
        "reason": "no runtime status from the bridge: VaM is not connected, or the bridge has not finished its first one-second measurement."
       },
-      "tool_count": 82,
+      "tool_count": 81,
       "vam_connected": true,
       "versions": {
        "hub": "1.0.0",

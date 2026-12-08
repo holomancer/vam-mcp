@@ -34,22 +34,22 @@
     {
       "name": "vam_invoke can reach the VR camera",
       "file": "src/vam_mcp/router.py",
-      "find": "        \"vam_core_camera_vr\",\n        \"vam_lease_human\",\n        # Refusal audit phase 6c",
-      "replace": "        \"vam_lease_human\",\n        # Refusal audit phase 6c",
+      "find": "        \"vam_core_camera_vr\",\n        \"vam_lease_human\",\n        # Refusal audit phase 2b",
+      "replace": "        \"vam_lease_human\",\n        # Refusal audit phase 2b",
       "within": "CLIENT_GATED_TOOLS"
     },
     {
       "name": "vam_invoke can reach the human lease",
       "file": "src/vam_mcp/router.py",
-      "find": "        \"vam_core_camera_vr\",\n        \"vam_lease_human\",\n        # Refusal audit phase 6c",
-      "replace": "        \"vam_core_camera_vr\",\n        # Refusal audit phase 6c",
+      "find": "        \"vam_core_camera_vr\",\n        \"vam_lease_human\",\n        # Refusal audit phase 2b",
+      "replace": "        \"vam_core_camera_vr\",\n        # Refusal audit phase 2b",
       "within": "CLIENT_GATED_TOOLS"
     },
     {
       "name": "the development profile moves the user's view in VR unasked",
       "file": "src/vam_mcp/router.py",
-      "find": "        \"vam_core_camera_vr\",\n        \"vam_lease_human\",\n        \"vam_core_security_pref\",\n        \"vam_core_browser\",\n        # It replaces",
-      "replace": "        \"vam_lease_human\",\n        \"vam_core_security_pref\",\n        \"vam_core_browser\",\n        # It replaces",
+      "find": "        \"vam_core_camera_vr\",\n        \"vam_lease_human\",\n        \"vam_core_browser\",\n        # It replaces",
+      "replace": "        \"vam_lease_human\",\n        \"vam_core_browser\",\n        # It replaces",
       "within": "GRANT_TOOLS"
     },
     {

@@ -30,9 +30,10 @@ tool you allowed.
 
 Whatever the client: **a rule on one tool holds only if `vam_invoke` is also on ask or deny.**
 `vam_invoke` calls any tool by name. The exceptions are `vam_core_audio_output`,
-`vam_core_install_package`, `vam_trust_plugin`, `vam_core_camera_vr`, `vam_lease_human`,
-`vam_core_security_pref` and `vam_core_browser`, which `vam_invoke` refuses, so a rule on their
-names holds on its own.
+`vam_core_install_package`, `vam_trust_plugin`, `vam_core_camera_vr`, `vam_lease_human`
+and `vam_core_browser`, which `vam_invoke` refuses, so a rule on their names holds on its own.
+(`vam_core_security_pref` is not among them: it only reads VaM's security settings, so it is an
+ordinary read. Changing one of those settings is your own act in VaM's preferences.)
 
 ## Claude Code profiles
 
@@ -41,9 +42,8 @@ a test fails if they fall behind the code):
 
 - **[Development](permissions/claude-code-development.json)**: every VaM MCP tool allowed,
   including an approved third-party plugin's, except the grants, which still ask: approving a
-  plugin (`vam_trust_plugin`), moving your view in VR (`vam_core_camera_vr`), changing one of
-  VaM's security settings (`vam_core_security_pref`), opening a page in a VaM browser
-  (`vam_core_browser`) and taking VaM for you (`vam_lease_human`). For building scenes and
+  plugin (`vam_trust_plugin`), moving your view in VR (`vam_core_camera_vr`), opening a page in
+  a VaM browser (`vam_core_browser`) and taking VaM for you (`vam_lease_human`). For building scenes and
   plugins with an agent
   you watch.
 - **[Careful](permissions/claude-code-careful.json)**: tools that only read and stay offline, and edits another
@@ -73,7 +73,6 @@ a test fails if they fall behind the code):
 - `vam_core_remove_plugin`: worst case loses data: the plugin's live state and settings go with it
 - `vam_core_repair_scene`: worst case loses data: re-mounts and re-applies a scene file's declared content over the live atoms (its own description says to checkpoint first), and the file can be any scene
 - `vam_core_restore_commit`: rolls the scene back, dropping every later change
-- `vam_core_security_pref`: changes one of VaM's own security settings (plugins, the Hub, the web browser) and saves it: it widens what plugins and the web can do, so destructive and open-world, and a client gates it by name. Setting the same value again changes nothing
 - `vam_core_storable_json`: worst case loses data: a restore overwrites a storable's keys (triggers, Timeline data) and keeps no copy; a PluginManager restore adds and runs the plugins it lists (the reply names them)
 - `vam_core_ui_click`: worst case loses data: presses any VaM or plugin button, Delete / Load / Clear / Download included; the server's confirm gate knows destructive LABELS only
 - `vam_core_ui_file`: worst case loses data: on a SAVE dialog 'select' overwrites a file; on a LOAD dialog it replaces the open scene

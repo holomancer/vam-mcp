@@ -3,7 +3,7 @@
 
 Every tool the hub publishes, generated from the same definitions the server lists, so it is readable when the MCP server is NOT connected. **Check here before proposing a new tool.** `tests/test_tool_catalogue.py` fails when this file drifts from the code; regenerate with `python scripts/tool_catalogue.py`.
 
-**86 tools**, 4 of them only while their app (VPB) is installed. Plugin tools registered at runtime by third-party VaM plugins are not listed: they are invisible until the user approves the plugin (`vam_trust_plugin`).
+**85 tools**, 4 of them only while their app (VPB) is installed. Plugin tools registered at runtime by third-party VaM plugins are not listed: they are invisible until the user approves the plugin (`vam_trust_plugin`).
 
 Columns:
 
@@ -34,7 +34,6 @@ Columns:
 | `vam_core_command` | Run one of VaM's own commands | mutate | `....` | writes | `command` | Run a VaM command and verify it took: select {atom, controller?} (camera stays), clear_selection, exit_isolate_edit, rename_atom {atom, name} (renamedTo is the real name), set_p... |
 | `vam_core_describe_atom` | Describe atom | read | `R.I.` | read | `describe_atom` | Find which storable holds a param, and its exact name, before get_param/set_param: lists an atom's storables/params. |
 | `vam_core_diagnose_scene` | Diagnose what is wrong with the scene | read | `R.I.` | read | `diagnose_scene` | START HERE when a scene looks wrong. |
-| `vam_core_export_person` | Export a Person's finished body to files | mutate | `....` | writes | `export_person` | Save a Person's finished body for use outside VaM to a NEW folder, Saves/vam_mcp/exports/<name>: mesh (rest + posed), skin weights, bones, worn clothing, linked props, textures... |
 | `vam_core_find_morphs` | Find morphs | read | `R.I.` | read | `find_morphs` | Search a Person's morphs by name or region and get the 'paramName' to pass to set_param on the 'geometry' storable -- taken from the registered param, not guessed, so it resolves. |
 | `vam_core_frames` | Measure frame times, or trace a pose, per frame | mutate | `....` | writes | `frames` | Start a per-frame collector inside VaM for up to 20 min; status gives running figures; stop gives p50/p95/p99, 1% low, hitch buckets, GC, the worst frames and PerfMon means. |
 | `vam_core_get_param` | Get parameter | read | `R.I.` | read | `get_param` | Read a JSONStorable param from an atom: float/bool/string/enum/url, a colour (hsv + rgb), or a vector3 as {x,y,z}. |
@@ -70,7 +69,7 @@ Columns:
 | `vam_core_restore` | Preview restore | destructive | `R...` | irreversible: PREVIEW (returns a token) | `restore` | PREVIEW, changes nothing: rolls the scene back to a checkpoint, dropping every change made since. |
 | `vam_core_restore_commit` | Commit restore | destructive | `.D..` | irreversible: COMMIT (needs the token from the preview) | `restore` | COMMIT with the commit_token from vam_core_restore: rolls the scene back to a checkpoint, dropping every change made since. |
 | `vam_core_save` | Save the scene or a look to a new file | read | `....` | slow read (2 modes) | `save_scene/save_look` | Save the scene, or a look or preset, to a NEW file; never overwrites. |
-| `vam_core_security_pref` | Change one of VaM's security settings | mutate | `.DIO` | writes | `security_pref` | Turn one of VaM's own security settings on or off (plugins, plugin network access, the Hub and its downloader, the web browser, non-whitelisted domains), as the user's click in... |
+| `vam_core_security_pref` | Read VaM's security settings | read | `R.I.` | read | `security_pref` | Read VaM's own security settings (plugins, plugin network access, the Hub and its downloader, the web browser, non-whitelisted domains): all nine, or the one named. |
 | `vam_core_set_atom_state` | Enable or hide an atom | mutate | `..I.` | writes | `set_atom_state` | Turn an atom off or on ('on': this is what stops it rendering), or hide it from VaM's atom list ('hidden': it STILL renders). |
 | `vam_core_set_mode` | Freeze the scene or switch Play/Edit mode | mutate | `..I.` | writes (4 modes) | `freeze/game_mode` | Freeze VaM while you edit or let it run again, or switch Play (viewer: no handles or menus) and Edit mode. |
 | `vam_core_set_param` | Set parameter | mutate | `..I.` | writes, audio-gated | `set_param` | Set a JSONStorable param (float/bool/string/ENUM/url, colour '#RRGGBB', 'r,g,b' or {h,s,v}, vector3 {x,y,z}), verified by read-back. |

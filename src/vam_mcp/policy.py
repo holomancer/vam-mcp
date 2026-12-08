@@ -40,8 +40,8 @@ class PolicyDecision:
 #: Root-of-trust security-pref NAMES -- writing any expands the agent's authority. Matched EXACTLY
 #: (refusal audit phase 6c, #12): the old substring match also refused a third-party plugin's own
 #: params (`EnablePluginsOnLoad`). VaM's real preferences are UserPreferences properties, which the
-#: generic tools cannot reach anyway; the one route to them is vam_core_security_pref, which the
-#: user's client gates by name. Lower-cased.
+#: generic tools cannot reach anyway; vam_core_security_pref only READS them, and changing one
+#: is the user's own act in VaM's preferences. Lower-cased.
 _ROOT_OF_TRUST_NAMES: frozenset[str] = frozenset(
     {
         "enableplugins",
@@ -100,8 +100,9 @@ class TargetDenyList:
         if name in _ROOT_OF_TRUST_NAMES:
             return (
                 f"{target.param!r} is one of VaM's security settings, which the generic tools "
-                "never change. When the user asks for it, use vam_core_security_pref (their client "
-                "asks them). Accepting VaM's terms stays the user's own act"
+                "never change. Changing one is the user's own act in VaM's preferences "
+                "(vam_core_security_pref reads them). Accepting VaM's terms stays the user's own "
+                "act"
             )
         # (2. the browser rule went with refusal audit phase 2: a browser's address is the url
         # param BrowserGUI.url, and the bridge's url rule refuses a web address in any url param.)

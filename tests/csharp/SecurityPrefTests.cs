@@ -1,8 +1,7 @@
-// Refusal audit phase 6c (#12, #13): "turn on 'Allow plugins network access' so my TTS plugin works".
-// Every route to VaM's security settings was refused, with no way to do what the user asked. The
-// security_pref op sets one of VaM's own UserPreferences properties -- the setter is the user's own
-// click (it syncs both toggles and saves the preferences) -- and is published only as a tool the
-// user's client gates by name.
+// vam_core_security_pref READS VaM's nine security preferences and changes none of them. It was a
+// setter (refusal audit phase 6c) and reached a private toggle by reflection; the Hub's security
+// screening rejected that, and the owner ruled: read all nine, change none, no reflection. Every
+// value is read through UserPreferences' own public getter.
 using SimpleJSON;
 using Xunit;
 
@@ -10,6 +9,12 @@ namespace VamMcp.Tests
 {
     public class SecurityPrefTests
     {
+        static readonly string[] Nine = {
+            "enableWebBrowser", "allowNonWhitelistDomains", "enableWebBrowserProfile",
+            "enableWebMisc", "enableHub", "enableHubDownloader", "enablePlugins",
+            "allowPluginsNetworkAccess", "alwaysAllowPluginsDownloadedFromHub",
+        };
+
         static JSONClass Args(string pref, string value)
         {
             var a = new JSONClass();
@@ -19,126 +24,116 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void ItSetsThePreferenceAndReadsItBack()
+        public void WithNoArgumentsItReadsAllNine()
+        {
+            using (var w = new VamWorld())
+            {
+                var prefs = new UserPreferences();
+                prefs.enablePlugins = true;
+                prefs.enableHub = true;
+                prefs.Stub_UserSetsAllowPluginsNetworkAccess(true);
+                UserPreferences.singleton = prefs;
+                int savesBefore = prefs.Stub_SaveCount;
+
+                JSONNode r = w.Bridge.T_SecurityPrefOp(Args(null, null));
+
+                Assert.True(r["ok"].AsBool, r.ToString(""));
+                JSONNode values = r["content"]["prefs"];
+                foreach (string name in Nine)
+                    Assert.True(values[name].Value.Length > 0, name + " missing from " + r.ToString(""));
+                Assert.Equal(9, values.Count);
+                Assert.True(values["enablePlugins"].AsBool);
+                Assert.True(values["enableHub"].AsBool);
+                Assert.True(values["allowPluginsNetworkAccess"].AsBool);
+                Assert.False(values["enableWebBrowser"].AsBool);
+                Assert.False(values["alwaysAllowPluginsDownloadedFromHub"].AsBool);
+                Assert.Equal(savesBefore, prefs.Stub_SaveCount);   // a read saves nothing
+            }
+        }
+
+        [Fact]
+        public void NamingOnePreferenceReadsJustThatOne()
+        {
+            using (var w = new VamWorld())
+            {
+                var prefs = new UserPreferences();
+                prefs.enableHubDownloader = true;
+                UserPreferences.singleton = prefs;
+
+                JSONNode r = w.Bridge.T_SecurityPrefOp(Args("enableHubDownloader", null));
+
+                Assert.True(r["ok"].AsBool, r.ToString(""));
+                Assert.Equal(1, r["content"]["prefs"].Count);
+                Assert.True(r["content"]["prefs"]["enableHubDownloader"].AsBool);
+            }
+        }
+
+        [Fact]
+        public void PluginNetworkAccessIsReadThroughItsPublicGetter()
         {
             using (var w = new VamWorld())
             {
                 var prefs = new UserPreferences();
                 UserPreferences.singleton = prefs;
+                prefs.Stub_UserSetsAllowPluginsNetworkAccess(true);   // the user's own click
 
-                JSONNode r = w.Bridge.T_SecurityPrefOp(Args("enablePlugins", "true"));
+                JSONNode r = w.Bridge.T_SecurityPrefOp(Args("allowPluginsNetworkAccess", null));
 
                 Assert.True(r["ok"].AsBool, r.ToString(""));
-                Assert.True(prefs.enablePlugins);
-                Assert.False(r["content"]["before"].AsBool);
-                Assert.True(r["content"]["after"].AsBool);
-                Assert.Equal(1, prefs.Stub_SaveCount);  // the user's own click saves too
+                Assert.True(r["content"]["prefs"]["allowPluginsNetworkAccess"].AsBool);
             }
         }
 
         [Theory]
-        [InlineData("termsOfUseAccepted")]   // accepting terms stays the user's own act
-        [InlineData("enablePluginsOnLoad")]  // a near-miss name is not a security preference
-        [InlineData("")]
-        public void OnlyTheExactSecurityPreferencesAreSet(string pref)
+        [InlineData("enablePlugins", "true")]
+        [InlineData("enablePlugins", "false")]
+        [InlineData("allowPluginsNetworkAccess", "true")]
+        [InlineData("enableHub", "false")]
+        [InlineData(null, "true")]
+        [InlineData("enableHub", "maybe")]
+        public void ANeverChangesAnyValueInEitherDirection(string pref, string value)
         {
-            using (var w = new VamWorld())
-            {
-                UserPreferences.singleton = new UserPreferences();
-
-                JSONNode r = w.Bridge.T_SecurityPrefOp(Args(pref, "true"));
-
-                Assert.False(r["ok"].AsBool);
-                Assert.Contains("enablePlugins", r["error"].Value);  // it lists what it can set
-            }
-        }
-
-        [Fact]
-        public void PluginNetworkAccessGoesThroughVaMsOwnToggle()
-        {
-            // Review of phase 6c, I2: its setter is private, but the user's click path is VaM's own
-            // toggle, whose listener (InitUI) calls that setter and saves. That is the route.
             using (var w = new VamWorld())
             {
                 var prefs = new UserPreferences();
-                prefs.Stub_InitNetworkToggle();
+                prefs.enablePlugins = true;
                 UserPreferences.singleton = prefs;
+                int savesBefore = prefs.Stub_SaveCount;
 
-                JSONNode r = w.Bridge.T_SecurityPrefOp(Args("allowPluginsNetworkAccess", "true"));
-
-                Assert.True(r["ok"].AsBool, r.ToString(""));
-                Assert.True(prefs.allowPluginsNetworkAccess);
-                Assert.True(prefs.Stub_NetworkToggle.isOn);
-                Assert.Equal(1, prefs.Stub_SaveCount);
-            }
-        }
-
-        [Fact]
-        public void WithoutVaMsNetworkToggleNothingIsChanged()
-        {
-            using (var w = new VamWorld())
-            {
-                var prefs = new UserPreferences();   // the preferences panel was never built
-                UserPreferences.singleton = prefs;
-
-                JSONNode r = w.Bridge.T_SecurityPrefOp(Args("allowPluginsNetworkAccess", "true"));
-
-                Assert.False(r["ok"].AsBool);
-                Assert.False(prefs.allowPluginsNetworkAccess);
-            }
-        }
-
-        [Fact]
-        public void SettingTheSameValueAgainSaysNothingChanged()
-        {
-            // Review of phase 6c, M5: VaM's setter skips an unchanged value, so nothing is saved.
-            using (var w = new VamWorld())
-            {
-                var prefs = new UserPreferences();
-                UserPreferences.singleton = prefs;
-
-                JSONNode r = w.Bridge.T_SecurityPrefOp(Args("enableHub", "false"));
-
-                Assert.True(r["ok"].AsBool);
-                Assert.Equal("false", r["content"]["changed"].Value);
-                Assert.Equal(0, prefs.Stub_SaveCount);
-            }
-        }
-
-        [Fact]
-        public void AChangeVaMDidNotTakeIsReportedAsNotChanged()
-        {
-            // The reply is read BACK from VaM, not echoed from the request (6c sweep survivor).
-            using (var w = new VamWorld())
-            {
-                var prefs = new UserPreferences { Stub_IgnoreSets = true };
-                UserPreferences.singleton = prefs;
-
-                JSONNode r = w.Bridge.T_SecurityPrefOp(Args("enableHub", "true"));
+                JSONNode r = w.Bridge.T_SecurityPrefOp(Args(pref, value));
 
                 Assert.False(r["ok"].AsBool, r.ToString(""));
-                Assert.Contains("did not take", r["error"].Value);
+                Assert.Equal("permission_denied", r["category"].Value);
+                Assert.Contains("user's own act", r["error"].Value);
+                Assert.True(prefs.enablePlugins);
+                Assert.False(prefs.enableHub);
+                Assert.False(prefs.allowPluginsNetworkAccess);
+                Assert.Equal(savesBefore, prefs.Stub_SaveCount);   // nothing set, nothing saved
             }
         }
 
-        [Fact]
-        public void TheValueMustBeTrueOrFalse()
+        [Theory]
+        [InlineData("termsOfUseAccepted")]   // not a preference this op reads
+        [InlineData("enablePluginsOnLoad")]  // a near-miss name is not a security preference
+        public void OnlyTheExactSecurityPreferencesAreRead(string pref)
         {
             using (var w = new VamWorld())
             {
                 UserPreferences.singleton = new UserPreferences();
-                JSONNode r = w.Bridge.T_SecurityPrefOp(Args("enableHub", "maybe"));
+
+                JSONNode r = w.Bridge.T_SecurityPrefOp(Args(pref, null));
+
                 Assert.False(r["ok"].AsBool);
-                Assert.Equal(0, UserPreferences.singleton.Stub_SaveCount);
+                Assert.Contains("enablePlugins", r["error"].Value);  // it lists what it can read
             }
         }
 
         [Fact]
-        public void WithoutVaMsPreferencesNothingIsSet()
+        public void WithoutVaMsPreferencesItSaysItIsNotLoaded()
         {
             using (var w = new VamWorld())
             {
-                JSONNode r = w.Bridge.T_SecurityPrefOp(Args("enableHub", "true"));
+                JSONNode r = w.Bridge.T_SecurityPrefOp(Args(null, null));
                 Assert.False(r["ok"].AsBool);
                 Assert.Equal("indeterminate", r["category"].Value);
             }

@@ -130,7 +130,6 @@ def test_vam_process_cases_do_not_depend_on_this_machine(monkeypatch: pytest.Mon
 _PATH_CASES = (
     ("vam_core_capture", "probe:default"),
     ("vam_core_capture", "probe:zoom"),
-    ("vam_core_export_person", "probe:default"),
     ("vam_core_audio_import", "probe:default"),
     ("vam_process", "steps:launch-close"),
 )

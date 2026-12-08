@@ -453,39 +453,34 @@ def records() -> list[ToolRecord]:
     )
     out.append(ToolRecord(spec, definition))
     # --- vam_core_security_pref -------------------------------------------------------------------
-    # Refusal audit phase 6c (#12, #13). VaM's own security preferences (UserPreferences' bool
-    # properties, Cecil-grounded; the setter is the user's own click and saves). Every other route
-    # to them stays refused; this one is CLIENT-GATED (router.CLIENT_GATED_TOOLS): the user's client
-    # asks about the exact preference and value by this tool's name, and vam_invoke refuses it.
-    # target_param_literal, so the generic deny list (which refuses these names on every OTHER
-    # tool) does not refuse the one tool made for them.
+    # READ-ONLY (owner ruling 2026-12-08, after the Hub's security screening rejected the release
+    # that could set these). It reports VaM's nine security preferences, read through the public
+    # UserPreferences getters. No argument can change one: changing one is the user's own act in
+    # VaM's preferences. A plain read, so it is not gated by name and vam_invoke may call it.
     spec = CoreToolSpec(
         "vam_core_security_pref",
         "security_pref",
-        OpClass.MUTATE,
-        PermissionClass.MUTATE,
-        writes=True,
+        OpClass.READ,
+        PermissionClass.READ,
+        writes=False,
         audio_gated=False,
-        required=("pref", "value"),
-        optional=(),
-        target_storable_literal="UserPreferences",
-        target_param_literal="security_pref",
+        required=(),
+        optional=("pref",),
     )
     definition = ToolDefinition(
         name="vam_core_security_pref",
-        title="Change one of VaM's security settings",
+        title="Read VaM's security settings",
         description=(
-            "Turn one of VaM's own security settings on or off (plugins, plugin network "
-            "access, the Hub and its downloader, the web browser, non-whitelisted domains), as "
-            "the user's click in VaM's preferences does; it is saved. Only when the user asked "
-            "for that setting: it widens what plugins and the web can do. Their client asks "
-            "every time."
+            "Read VaM's own security settings (plugins, plugin network access, the Hub and its "
+            "downloader, the web browser, non-whitelisted domains): all nine, or the one "
+            "named. It never changes one: that is the user's own act in VaM's preferences."
         ),
         input_schema={
             "type": "object",
             "properties": {
                 "pref": {
                     "type": "string",
+                    "description": "one setting to read; leave it out for all nine",
                     "enum": [
                         "enableWebBrowser",
                         "allowNonWhitelistDomains",
@@ -498,14 +493,17 @@ def records() -> list[ToolRecord]:
                         "alwaysAllowPluginsDownloadedFromHub",
                     ],
                 },
-                "value": {"type": "boolean", "description": "true turns it on, false off"},
             },
-            "required": ["pref", "value"],
             "additionalProperties": False,
         },
-        permission=PermissionClass.MUTATE,
+        permission=PermissionClass.READ,
         provider_id=CORE_PROVIDER_ID,
         kind=ProviderKind.CORE,
     )
-    out.append(ToolRecord(spec, definition))
+    batch_excluded = (
+        "its wire op 'security_pref' is not on the bridge's batch allow-list, so a batched call "
+        "would come back 'not_batchable' from the bridge itself. It is one bounded read of nine "
+        "booleans: call it on its own"
+    )
+    out.append(ToolRecord(spec, definition, batch_excluded=batch_excluded))
     return out

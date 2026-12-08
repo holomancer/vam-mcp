@@ -354,8 +354,6 @@ CLIENT_GATED_TOOLS: frozenset[str] = frozenset(
         "vam_trust_plugin",
         "vam_core_camera_vr",
         "vam_lease_human",
-        # Refusal audit phase 6c (#12, #13): VaM's own security settings.
-        "vam_core_security_pref",
         # Refusal audit phase 2b (#14): a web page in a VaM browser (the address is in the prompt).
         "vam_core_browser",
         # Update-channel spec 7.3: installing a vam-mcp release (the version is in the prompt).
@@ -375,7 +373,6 @@ GRANT_TOOLS: frozenset[str] = frozenset(
         "vam_trust_plugin",
         "vam_core_camera_vr",
         "vam_lease_human",
-        "vam_core_security_pref",
         "vam_core_browser",
         # It replaces the software that runs in VaM: every profile asks.
         "vam_mcp_update",

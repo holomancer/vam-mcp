@@ -1,6 +1,5 @@
-// G-035: the fixed-point formatter, shared by the frame trace's CSV and the Person export's JSON.
-// One instance per thread (its digit buffer is its own), so the export's writer thread and the
-// main thread never share one.
+// The fixed-point formatter the frame trace's CSV writes with. One instance per thread (its digit
+// buffer is its own), so two threads never share one.
 using Xunit;
 
 namespace VamMcp.Tests

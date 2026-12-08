@@ -1,5 +1,5 @@
 {
-  "why": "Refusal audit phase 6c (D-053), hub side: vam_trust_plugin clear_quarantine reaches the bridge; approve/revoke still need a fingerprint; vam_core_security_pref is client-gated (vam_invoke refuses it); the generic deny matches VaM's security pref names EXACTLY and names the route. #9 (an approved plugin's slow tier) is pinned in sweeps/trust.json.",
+  "why": "Refusal audit phase 6c (D-053), hub side: vam_trust_plugin clear_quarantine reaches the bridge; approve/revoke still need a fingerprint; vam_core_security_pref is read-only (a value is refused, and it is not client-gated); the generic deny matches VaM's security pref names EXACTLY and says changing one is the user's own act. #9 (an approved plugin's slow tier) is pinned in sweeps/trust.json.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -31,11 +31,11 @@
       "within": "_plugin_trust_tool"
     },
     {
-      "name": "the security tool is reachable through vam_invoke",
-      "file": "src/vam_mcp/router.py",
-      "find": "        # Refusal audit phase 6c (#12, #13): VaM's own security settings.\n        \"vam_core_security_pref\",\n",
-      "replace": "",
-      "within": "CLIENT_GATED_TOOLS"
+      "name": "the security tool accepts a value again",
+      "file": "src/vam_mcp/tools/plugins.py",
+      "find": "        optional=(\"pref\",),\n    )\n    definition = ToolDefinition(\n        name=\"vam_core_security_pref\",",
+      "replace": "        optional=(\"pref\", \"value\"),\n    )\n    definition = ToolDefinition(\n        name=\"vam_core_security_pref\",",
+      "within": "records"
     },
     {
       "name": "a plugin's own similar param is refused again",
@@ -54,8 +54,8 @@
     {
       "name": "the generic refusal does not name the route",
       "file": "src/vam_mcp/policy.py",
-      "find": "                \"never change. When the user asks for it, use vam_core_security_pref (their client \"",
-      "replace": "                \"never change. When the user asks for it, change it in VaM (their client \"",
+      "find": "                \"never change. Changing one is the user's own act in VaM's preferences \"",
+      "replace": "                \"never change. Changing one is something to do in VaM's preferences \"",
       "within": "denies"
     },
     {

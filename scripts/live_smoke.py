@@ -96,10 +96,6 @@ NO_SMOKE: dict[str, str] = {
         "it reaches the internet, which a smoke run must not do unasked; refusal audit 2b's live "
         "check opens a whitelisted page in a WebBrowser atom by asking"
     ),
-    "vam_core_security_pref": (
-        "it changes and SAVES one of the user's own VaM security settings (plugins, the Hub, the "
-        "web browser); refusal audit 6c's live check flips one and puts it back by asking"
-    ),
     "vam_trust_plugin": (
         "writes the user's persistent trust store (a revoke could undo the user's own approval), "
         "and stock content publishes no plugin tools; plan Task 2's live check approves, calls "
@@ -2271,112 +2267,7 @@ async def check_mesh_delta(call: Call, ctx: dict[str, Any]) -> dict:
 
 
 #: The capture family in run order. They run while the posing family's Person exists.
-#: G-035: a built-in pose morph every Person has, which moves the jaw BONE (only the skinned delta
-#: holds that: the lesson E-11 defect).
-EXPORT_MORPH = "Mouth Open Wide"
-
-
-async def _named_morph(call: Call, atom: str, name: str) -> float | None:
-    """A BUILT-IN morph's value (find_morphs, exact): its uid is its display name, so the row is
-    taken by uid -- display names are not unique (as `_morph_value`). None when unreadable."""
-    err, reply = await call("vam_core_find_morphs", {"atom": atom, "keyword": name, "exact": True})
-    rows = reply.get("morphs") if isinstance(reply, dict) and not err else None
-    row = next((m for m in rows or [] if isinstance(m, dict) and m.get("uid") == name), None)
-    try:
-        return float(row["value"]) if row else None
-    except (KeyError, TypeError, ValueError):
-        return None
-
-
-def _export_files(folder: str) -> dict[str, Any]:
-    """body.json's counts and the open shape's deltas, read from the export ON DISK; {} when a
-    file cannot be read (never a zero that would read as an empty export)."""
-    root = Path(folder)
-    try:
-        body = json.loads((root / "body.json").read_text(encoding="utf-8"))
-        shapes = json.loads((root / "shapes.json").read_text(encoding="utf-8"))
-        manifest = json.loads((root / "export.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    opened = shapes.get("open") if isinstance(shapes, dict) else None
-    return {
-        "nUV": body.get("nUV"),
-        "verts": len(body.get("verts") or []),
-        "posedPi": len(opened.get("pi") or []) if isinstance(opened, dict) else -1,
-        "pngs": len(list((root / "tex").glob("*.png"))),
-        "manifestFiles": len(manifest.get("files") or []),
-    }
-
-
-@covers("vam_core_export_person")
-async def check_export_person(call: Call, ctx: dict[str, Any]) -> dict:
-    """Export the smoke Person with the rest pose and one shape. The files ON DISK must hold the
-    whole mesh (nUV x 3 numbers) and textures, the shape's skinned delta must move vertices, the
-    shape's morph must be back at its value before, nothing may be reported not held, the morphs
-    VaM drives itself must be found and reported apart (`driven`, G-041), and the same name again
-    must be refused. The folder is deleted after (the install as it was found)."""
-    person = _smoke_person(ctx)
-    if not person:
-        return _no_person("export_person")
-    # An unreadable before-state FAILS the check below; the export still runs (it restores its own
-    # changes), so the files are judged either way.
-    before = await _named_morph(call, person, EXPORT_MORPH)
-    name = "smoke-" + datetime.now(UTC).strftime("%Y%m%d-%H%M%S-%f")
-    args = {"atom": person, "name": name, "rest": True, "shapes": {"open": {EXPORT_MORPH: 1}}}
-    # The folder is OURS, built from our own name -- never a path taken from a reply -- and its
-    # .partial twin goes too, so a failed run leaves nothing behind either.
-    own = Path(str(ctx.get("vam_root") or "")) / "Saves" / "vam_mcp" / "exports" / name
-    files: dict[str, Any] = {}
-    located = False
-    try:
-        err, reply = await call("vam_core_export_person", args)
-        said = reply.get("absolutePath") if isinstance(reply, dict) else None
-        located = isinstance(said, str) and Path(said).resolve() == own.resolve()
-        again_err, again = await call("vam_core_export_person", args)
-        after = await _named_morph(call, person, EXPORT_MORPH)
-        files = _export_files(str(own))
-    finally:
-        if ctx.get("vam_root"):
-            for leftover in (own, own.with_name(name + ".partial")):
-                shutil.rmtree(leftover, ignore_errors=True)
-    n = _num(reply, "nUV")
-    passed = (
-        not err
-        and located
-        and before is not None
-        and after is not None
-        and abs(before - after) < 1e-4
-        and n is not None
-        and n > 1000
-        and files.get("nUV") == n
-        and files.get("verts") == 3 * n
-        and int(files.get("posedPi") or 0) > 0
-        and int(files.get("pngs") or 0) > 0
-        and _num(reply, "notHeldCount") == 0
-        # G-041: what VaM itself drives (physics, eyelids) is reported apart, as `driven`; a real
-        # Person always has soft-body / bone-angle driver components, so finding none means the
-        # component reader is broken (G-01) -- the eyelids alone must not satisfy it.
-        and isinstance(reply, dict)
-        and isinstance(reply.get("driven"), list)
-        and _num(reply, "drivenCount") is not None
-        # A component driver found implies a morph found (vamDrivenMorphs > 0): one check, not two.
-        and (_num(reply.get("vamDrivenBy"), "component") or 0) > 0
-        and again_err
-        and "precondition_failed" in str(again)
-    )
-    return _check(
-        "export_person (rest + one shape; files on disk; the morph put back)",
-        {"morph": before},
-        {"export": reply, "again": again},
-        {"morph": after, "files": files},
-        passed,
-        "the files on disk (body.json, shapes.json, tex/); find_morphs for the shape's morph",
-    )
-
-
 CAPTURE_CHECKS = [check_camera_markers_pixels, check_zoom_shot, check_mesh_delta]
-#: G-035: the Person export, on the smoke Person while it exists (tests/test_live_smoke_export.py).
-EXPORT_CHECKS = [check_export_person]
 
 
 # --- sampling family: each sampler judged against a value whose behaviour is KNOWN ----------------
@@ -4602,6 +4493,107 @@ async def check_audio_info(call: Call, ctx: dict[str, Any]) -> dict:
     )
 
 
+SECURITY_PREFS = (
+    "enableWebBrowser",
+    "allowNonWhitelistDomains",
+    "enableWebBrowserProfile",
+    "enableWebMisc",
+    "enableHub",
+    "enableHubDownloader",
+    "enablePlugins",
+    "allowPluginsNetworkAccess",
+    "alwaysAllowPluginsDownloadedFromHub",
+)
+
+
+def _security_prefs(reply: Any) -> dict[str, Any]:
+    prefs = reply.get("prefs") if isinstance(reply, dict) else None
+    return prefs if isinstance(prefs, dict) else {}
+
+
+@covers("vam_core_security_pref")
+async def check_security_pref(call: Call, _ctx: dict[str, Any]) -> dict:
+    """Read all nine of VaM's security settings, read one by name (it must agree), then send a
+    write (a `value`): it must be refused and all nine must read the same after. The tool never
+    changes a setting, so nothing here needs putting back."""
+    err0, all0 = await call("vam_core_security_pref", {})
+    prefs0 = _security_prefs(all0)
+    one_err, one = await call("vam_core_security_pref", {"pref": "enablePlugins"})
+    write_err, _ = await call("vam_core_security_pref", {"pref": "enablePlugins", "value": True})
+    err1, all1 = await call("vam_core_security_pref", {})
+    prefs1 = _security_prefs(all1)
+    passed = (
+        not err0
+        and set(prefs0) == set(SECURITY_PREFS)
+        and not one_err
+        and _security_prefs(one) == {"enablePlugins": prefs0.get("enablePlugins")}
+        and bool(write_err)  # a write attempt is refused
+        and not err1
+        and prefs1 == prefs0  # and changed nothing
+    )
+    return _check(
+        "security_pref (reads all nine; a write is refused and changes nothing)",
+        prefs0,
+        {"write": "enablePlugins=true"},
+        {"refused": bool(write_err), "unchanged": prefs1 == prefs0},
+        passed,
+        "the nine settings read before and after",
+    )
+
+
+NETWORK_LABEL = "Allow Plugins Network Access"
+
+
+async def _ui_row(call: Call, label: str) -> dict | None:
+    """The on-screen widget with exactly this label (VaM's own menus included), else None."""
+    err, tree = await call("vam_core_ui_tree", {"keyword": label, "limit": 40})
+    rows = tree.get("widgets") if isinstance(tree, dict) and not err else None
+    hits = [r for r in rows or [] if isinstance(r, dict) and r.get("label") == label]
+    return hits[0] if hits else None
+
+
+@covers("vam_core_ui_tree")
+async def check_ui_refuses_network_toggle(call: Call, _ctx: dict[str, Any]) -> dict:
+    """VaM's plugin network-access toggle (Preferences > Security) is refused by the UI tools, by
+    name and place with no reflection: ui_set on it must be an error and the toggle must read the
+    same after. The Security sub-tab selector (a toggle labelled "Security") is set first, as it
+    only switches the tab and must stay settable. Needs the preferences panel open."""
+    row = await _ui_row(call, NETWORK_LABEL)
+    if row is None:
+        tab = await _ui_row(call, "Security")
+        if tab is not None:
+            await call(
+                "vam_core_ui_set", {"ref": str(tab.get("ref")), "label": "Security", "value": True}
+            )
+            row = await _ui_row(call, NETWORK_LABEL)
+    if row is None:
+        return _check(
+            "ui_set refuses the plugin network-access toggle",
+            None,
+            None,
+            None,
+            False,
+            "the toggle is not on screen: open VaM's Preferences > Security tab first",
+        )
+    before = row.get("value")
+    err, reply = await call(
+        "vam_core_ui_set", {"ref": str(row.get("ref")), "label": NETWORK_LABEL, "value": True}
+    )
+    after = await _ui_row(call, NETWORK_LABEL)
+    return _check(
+        "ui_set refuses the plugin network-access toggle",
+        {"value": before},
+        {"ui_set": NETWORK_LABEL},
+        {
+            "refused": bool(err),
+            "reply": reply,
+            "value": None if after is None else after.get("value"),
+        },
+        bool(err) and after is not None and after.get("value") == before,
+        "the toggle's value before and after, read from vam_core_ui_tree",
+    )
+
+
 @covers("vam_core_command")
 async def check_command_select(call: Call, ctx: dict[str, Any]) -> dict:
     """select / clear_selection judged by get_state.selection; rename_atom by list_atoms (the new
@@ -5770,11 +5762,12 @@ CHECKS = [
     check_list_capabilities,
     check_list_tools,
     check_trust_list,
+    check_security_pref,
+    check_ui_refuses_network_toggle,
     check_hub_resources,
     check_process,
     *POSING_SETUP,
     *CAPTURE_CHECKS,
-    *EXPORT_CHECKS,
     *SAMPLING_CHECKS,
     *FRAMES_CHECKS,
     *CONTENT_CHECKS,

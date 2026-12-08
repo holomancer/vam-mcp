@@ -3,16 +3,10 @@
   "name": "vam_core_security_pref",
   "probes": [
     {
-      "arguments": {
-        "pref": "enableWebBrowser",
-        "value": false
-      },
+      "arguments": {},
       "frames": [
         {
-          "arguments": {
-            "pref": "enableWebBrowser",
-            "value": false
-          },
+          "arguments": {},
           "op": "security_pref"
         }
       ],

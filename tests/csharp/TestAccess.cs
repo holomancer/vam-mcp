@@ -10,9 +10,6 @@ namespace VamMcp
     public partial class VamMcpBridge
     {
         internal string T_ResolveUnderSaves(string rel) { return ResolveUnderSaves(rel); }
-        internal JSONNode T_ExportPersonOp(JSONNode a) { return ExportPersonOp(a, "export-1"); }
-        internal bool T_ExportBusy { get { return _exportBusy; } }
-        internal void T_SetLastExportWorker(ExportWorker w) { _lastExportWorker = w; }
 
         internal string T_ResolveUnderVamRoot(string rel) { return ResolveUnderVamRoot(rel); }
         internal bool T_InHubFolder(string full) { return InHubFolder(full); }

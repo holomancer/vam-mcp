@@ -25,7 +25,7 @@
   "vam_core_wear_item",
   "vam_core_zoom_shot"
  ],
- "instructions": "VaM MCP drives a running Virt-A-Mate (VaM).\n1. START with vam_health: is VaM connected (if not, the one cause and the fix; if VaM is simply closed, vam_process launches it; after a crash, read its logs first with vam_process mode logs), who holds the lease, fps. Discover with vam_list_capabilities / vam_list_tools{name} (one tool's live schema) instead of dumping everything; vam_find_content finds installed content.\n2. IRREVERSIBLE ops are TWO-CALL: <op> PREVIEWS (changes nothing, returns a commit_token); <op>_commit acts with that token. The token is single-use, lasts 15 minutes, and is refused if atoms were added, removed or renamed since. The commit names the target again; other options default to the preview's, except autoCheckpoint:false and merge:true, which it must state. Two-call ops: vam_core_load_scene, vam_core_overwrite_look, vam_core_overwrite_scene, vam_core_remove_atom, vam_core_restore.\n3. LEASE: sessions share one VaM. A change takes vam_lease implicitly when free and is refused (lease_held, retriable) while another session holds it. For a batch, vam_lease acquire with a label, then release. Reads never need it.\n4. READ/WRITE: vam_core_get_param / vam_core_set_param (atom, storable, param). vam_core_describe_atom is paginated: no filter lists the atom's storables, storable lists one's params, a keyword without a storable finds which storable holds a param. vam_core_undo takes back your newest set_param / set_transform, guarded and read back; vam_core_checkpoint is the net for everything else.\n5. VERIFY BY EFFECT, never by ok=true: read back, vam_core_get_state (mode, freeze, panels, selection), vam_core_capture, vam_core_watch (mode sample / until over time; hold: did a write survive to the drawn frame). vam_core_vam_log shows VaM's own Error Log (e.g. a plugin compile failure after vam_core_plugin mode reload).\n6. POSING (live-verified; full list in docs/vam-posing-facts.md): apply a whole pose with vam_core_pose_apply -- one controller at a time gives a WRONG pose. Held controllers are springs, not welds; a hold spring is a param on the controller's own storable. Fingers are <Side>HandFingerControl params in degrees once <Side>HandControl.fingerControlMode is JSONParams. A fresh Person moves its own face and eyes (AutoExpressions, blinking): turn those off before comparing face states. Measure contact on anatomy (vam_core_list_body_parts), never on controller handles.\n7. AUDIO: playing sound is an ordinary control. Mute, unmute, volume and audio devices change ONLY through vam_core_audio_output, which your client gates on its own (D-048). A url param takes a file, never a web address. Third-party plugin tools appear only once the user approves the plugin (vam_trust_list, then vam_trust_plugin when the user asks for it), and run as destructive.\n8. A tool missing from your list? Your client cached it at connect: vam_list_tools shows the live list and vam_invoke{name, arguments} calls one by name.\n9. PERMISSIONS are the user's client settings (github.com/holomancer/vam-mcp/blob/main/docs/PERMISSIONS.md). A call the client refused or the user declined is their decision: never route it around through vam_invoke or another tool. vam_invoke refuses the tools a client gates by name: vam_core_audio_output, vam_core_install_package, vam_core_camera_vr (the view in VR), vam_lease_human, vam_trust_plugin, vam_core_security_pref, vam_core_browser, vam_mcp_update and vam_adapter_vpb_tag_delete.\n10. UPDATES: when vam_health shows `update`, tell the user once (its `how` says what to do); call vam_mcp_update only when they ask.\n",
+ "instructions": "VaM MCP drives a running Virt-A-Mate (VaM).\n1. START with vam_health: is VaM connected (if not, the one cause and the fix; if VaM is simply closed, vam_process launches it; after a crash, read its logs first with vam_process mode logs), who holds the lease, fps. Discover with vam_list_capabilities / vam_list_tools{name} (one tool's live schema) instead of dumping everything; vam_find_content finds installed content.\n2. IRREVERSIBLE ops are TWO-CALL: <op> PREVIEWS (changes nothing, returns a commit_token); <op>_commit acts with that token. The token is single-use, lasts 15 minutes, and is refused if atoms were added, removed or renamed since. The commit names the target again; other options default to the preview's, except autoCheckpoint:false and merge:true, which it must state. Two-call ops: vam_core_load_scene, vam_core_overwrite_look, vam_core_overwrite_scene, vam_core_remove_atom, vam_core_restore.\n3. LEASE: sessions share one VaM. A change takes vam_lease implicitly when free and is refused (lease_held, retriable) while another session holds it. For a batch, vam_lease acquire with a label, then release. Reads never need it.\n4. READ/WRITE: vam_core_get_param / vam_core_set_param (atom, storable, param). vam_core_describe_atom is paginated: no filter lists the atom's storables, storable lists one's params, a keyword without a storable finds which storable holds a param. vam_core_undo takes back your newest set_param / set_transform, guarded and read back; vam_core_checkpoint is the net for everything else.\n5. VERIFY BY EFFECT, never by ok=true: read back, vam_core_get_state (mode, freeze, panels, selection), vam_core_capture, vam_core_watch (mode sample / until over time; hold: did a write survive to the drawn frame). vam_core_vam_log shows VaM's own Error Log (e.g. a plugin compile failure after vam_core_plugin mode reload).\n6. POSING (live-verified; full list in docs/vam-posing-facts.md): apply a whole pose with vam_core_pose_apply -- one controller at a time gives a WRONG pose. Held controllers are springs, not welds; a hold spring is a param on the controller's own storable. Fingers are <Side>HandFingerControl params in degrees once <Side>HandControl.fingerControlMode is JSONParams. A fresh Person moves its own face and eyes (AutoExpressions, blinking): turn those off before comparing face states. Measure contact on anatomy (vam_core_list_body_parts), never on controller handles.\n7. AUDIO: playing sound is an ordinary control. Mute, unmute, volume and audio devices change ONLY through vam_core_audio_output, which your client gates on its own (D-048). A url param takes a file, never a web address. Third-party plugin tools appear only once the user approves the plugin (vam_trust_list, then vam_trust_plugin when the user asks for it), and run as destructive.\n8. A tool missing from your list? Your client cached it at connect: vam_list_tools shows the live list and vam_invoke{name, arguments} calls one by name.\n9. PERMISSIONS are the user's client settings (github.com/holomancer/vam-mcp/blob/main/docs/PERMISSIONS.md). A call the client refused or the user declined is their decision: never route it around through vam_invoke or another tool. vam_invoke refuses the tools a client gates by name: vam_core_audio_output, vam_core_install_package, vam_core_camera_vr (the view in VR), vam_lease_human, vam_trust_plugin, vam_core_browser, vam_mcp_update and vam_adapter_vpb_tag_delete.\n10. UPDATES: when vam_health shows `update`, tell the user once (its `how` says what to do); call vam_mcp_update only when they ask.\n",
  "published_order": [
   "vam_core_get_param",
   "vam_core_audio_output",
@@ -57,7 +57,6 @@
   "vam_core_browser",
   "vam_core_checkpoint",
   "vam_core_save",
-  "vam_core_export_person",
   "vam_core_batch_read",
   "vam_core_motion",
   "vam_core_frames",
@@ -161,6 +160,7 @@
   "vam_mcp.core_tools._BATCH_READ_EXCLUDED": {
    "vam_core_bindings": "its wire op 'bindings' is shared with vam_core_invoke_binding, so admitting it to a batch would admit a call that INVOKES a plugin command. (The listing runs plugin code too -- it asks each provider to build its list -- but building a list is bounded and side-effect free by the protocol's contract, where an invoke is arbitrary.) Call it on its own",
    "vam_core_get_transform": "its wire op 'transform' is shared with the multi-frame set_transform, so it cannot be admitted to a batch without also admitting an async write. Use 'vam_core_list_body_parts', which is the right instrument for contact work anyway: a control handle sits at a joint centre, not on the body it drives",
+   "vam_core_security_pref": "its wire op 'security_pref' is not on the bridge's batch allow-list, so a batched call would come back 'not_batchable' from the bridge itself. It is one bounded read of nine booleans: call it on its own",
    "vam_core_ui_activate": "'ui' is not on the bridge's batch allow-list, and opening a panel changes what is ON SCREEN rather than reading a value -- a batch's point is several DIFFERENT readings at one instant, and an action has no reading to contribute",
    "vam_core_ui_close": "'ui' is not on the bridge's batch allow-list, and closing a panel changes what is on screen rather than reading a value",
    "vam_core_ui_scroll": "'ui' is not on the bridge's batch allow-list, and scrolling a panel changes what is on screen rather than reading a value",
@@ -218,7 +218,6 @@
    "vam_core_browser",
    "vam_core_camera_vr",
    "vam_core_install_package",
-   "vam_core_security_pref",
    "vam_lease_human",
    "vam_mcp_update",
    "vam_trust_plugin"
@@ -226,7 +225,6 @@
   "vam_mcp.router.GRANT_TOOLS": [
    "vam_core_browser",
    "vam_core_camera_vr",
-   "vam_core_security_pref",
    "vam_lease_human",
    "vam_mcp_update",
    "vam_trust_plugin"
@@ -1298,23 +1296,6 @@
     ],
     "prose_max": 1024,
     "source": "package files (meta.json text and paths inside .var packages); the open VaM scene (atom, storable, parameter and controller names; values read back)"
-   },
-   "vam_core_export_person": {
-    "catalogue": false,
-    "documents": [],
-    "hub_authored": true,
-    "kind": "Kind.IDENTIFIER=identifier",
-    "prose": [
-     "credits",
-     "description",
-     "instructions",
-     "license",
-     "licenseText",
-     "reason",
-     "tagline"
-    ],
-    "prose_max": 1024,
-    "source": "file and folder names on disk; package files (meta.json text and paths inside .var packages); the open VaM scene (atom, storable, parameter and controller names; values read back)"
    },
    "vam_core_find_morphs": {
     "catalogue": false,
@@ -4465,129 +4446,6 @@
    },
    "hint_reason": "reads only; changes nothing in VaM or on disk: compares the scene file with what is live"
   },
-  "vam_core_export_person": {
-   "annotations": {
-    "destructive_hint": false,
-    "idempotent_hint": false,
-    "open_world_hint": false,
-    "read_only_hint": false
-   },
-   "definition": {
-    "description": "Save a Person's finished body for use outside VaM to a NEW folder, Saves/vam_mcp/exports/<name>: mesh (rest + posed), skin weights, bones, worn clothing, linked props, textures (PNG) and expression shapes, as JSON. It changes morphs while it runs and puts them back (notHeld: any that did not go back; driven: morphs VaM itself moves every frame, such as physics and eyelids, listed apart).",
-    "input_schema": {
-     "additionalProperties": false,
-     "properties": {
-      "atom": {
-       "description": "The Person atom uid to export.",
-       "type": "string"
-      },
-      "linkedProps": {
-       "description": "Also export every non-Person atom linked to one of this Person's bodies (a CUA on her head). Default true.",
-       "type": "boolean"
-      },
-      "name": {
-       "description": "Folder name: the export goes to Saves/vam_mcp/exports/<name>/ (reply: absolutePath). Letters, digits, _ - . only. REFUSED if it exists: an export never overwrites.",
-       "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9_.-]{0,62}[A-Za-z0-9_-])?$",
-       "type": "string"
-      },
-      "props": {
-       "description": "Atom uids to export in world space as props (hair/hat CUAs).",
-       "items": {
-        "maxLength": 256,
-        "minLength": 1,
-        "type": "string"
-       },
-       "maxItems": 32,
-       "type": "array"
-      },
-      "rest": {
-       "description": "Zero every active pose-control morph (VaM's own isPoseControl: hand poses, expressions) for the export, so the body is the REST shape. Put back after.",
-       "type": "boolean"
-      },
-      "shapes": {
-       "additionalProperties": {
-        "additionalProperties": {
-         "type": "number"
-        },
-        "maxProperties": 64,
-        "minProperties": 1,
-        "type": "object"
-       },
-       "description": "{shape: {morph: value}}: each shape is set, snapped and put back, and stored in shapes.json as a rest delta (i/d) and a skinned delta (pi/pd, which also holds bone motion, e.g. a jaw). A name shared by two morphs is refused (use the uid).",
-       "maxProperties": 128,
-       "type": "object"
-      },
-      "stillFace": {
-       "description": "Hold VaM's own face animation for the export (auto expressions, auto jaw, blinks; put back after). Default true. The eyes still follow the camera: place it first for a repeatable face (export.json records it).",
-       "type": "boolean"
-      },
-      "textures": {
-       "description": "Write the textures as PNG (default true).",
-       "type": "boolean"
-      },
-      "timeout": {
-       "description": "In-VaM budget, s (default 120). It ends early, restored, past it.",
-       "maximum": 160.0,
-       "minimum": 10.0,
-       "type": "number"
-      },
-      "zero": {
-       "description": "More morphs (name or uid) to zero for the export; put back after.",
-       "items": {
-        "maxLength": 512,
-        "minLength": 1,
-        "type": "string"
-       },
-       "maxItems": 512,
-       "type": "array"
-      }
-     },
-     "required": [
-      "atom",
-      "name"
-     ],
-     "type": "object"
-    },
-    "kind": "ProviderKind.CORE=core",
-    "name": "vam_core_export_person",
-    "output_schema": null,
-    "permission": "PermissionClass.MUTATE=mutate",
-    "provider_id": "core",
-    "requires_polling": false,
-    "title": "Export a Person's finished body to files"
-   },
-   "facts": {
-    "audio_gated": false,
-    "declared": "PermissionClass.MUTATE=mutate",
-    "default_budget_s": 120.0,
-    "fixed_args": {},
-    "kind": "core",
-    "op_class": "OpClass.MUTATE=mutate",
-    "optional": [
-     "rest",
-     "zero",
-     "shapes",
-     "props",
-     "linkedProps",
-     "textures",
-     "stillFace",
-     "timeout"
-    ],
-    "required": [
-     "atom",
-     "name"
-    ],
-    "slow_read": false,
-    "target_param_arg": "param",
-    "target_param_literal": "export",
-    "target_resolver": null,
-    "target_storable_arg": "storable",
-    "target_storable_literal": "geometry",
-    "wire_tool": "export_person",
-    "writes": true
-   },
-   "hint_reason": "writes a NEW folder under Saves/vam_mcp/exports and refuses an existing name, so nothing is overwritten; the morphs and face params it changes for the capture are put back (notHeld lists any that were not; driven, those VaM itself moves every frame)"
-  },
   "vam_core_find_morphs": {
    "annotations": {
     "destructive_hint": false,
@@ -7687,17 +7545,18 @@
   },
   "vam_core_security_pref": {
    "annotations": {
-    "destructive_hint": true,
+    "destructive_hint": false,
     "idempotent_hint": true,
-    "open_world_hint": true,
-    "read_only_hint": false
+    "open_world_hint": false,
+    "read_only_hint": true
    },
    "definition": {
-    "description": "Turn one of VaM's own security settings on or off (plugins, plugin network access, the Hub and its downloader, the web browser, non-whitelisted domains), as the user's click in VaM's preferences does; it is saved. Only when the user asked for that setting: it widens what plugins and the web can do. Their client asks every time.",
+    "description": "Read VaM's own security settings (plugins, plugin network access, the Hub and its downloader, the web browser, non-whitelisted domains): all nine, or the one named. It never changes one: that is the user's own act in VaM's preferences.",
     "input_schema": {
      "additionalProperties": false,
      "properties": {
       "pref": {
+       "description": "one setting to read; leave it out for all nine",
        "enum": [
         "enableWebBrowser",
         "allowNonWhitelistDomains",
@@ -7710,48 +7569,39 @@
         "alwaysAllowPluginsDownloadedFromHub"
        ],
        "type": "string"
-      },
-      "value": {
-       "description": "true turns it on, false off",
-       "type": "boolean"
       }
      },
-     "required": [
-      "pref",
-      "value"
-     ],
      "type": "object"
     },
     "kind": "ProviderKind.CORE=core",
     "name": "vam_core_security_pref",
     "output_schema": null,
-    "permission": "PermissionClass.MUTATE=mutate",
+    "permission": "PermissionClass.READ=read",
     "provider_id": "core",
     "requires_polling": false,
-    "title": "Change one of VaM's security settings"
+    "title": "Read VaM's security settings"
    },
    "facts": {
     "audio_gated": false,
-    "declared": "PermissionClass.MUTATE=mutate",
+    "declared": "PermissionClass.READ=read",
     "default_budget_s": null,
     "fixed_args": {},
     "kind": "core",
-    "op_class": "OpClass.MUTATE=mutate",
-    "optional": [],
-    "required": [
-     "pref",
-     "value"
+    "op_class": "OpClass.READ=read",
+    "optional": [
+     "pref"
     ],
+    "required": [],
     "slow_read": false,
     "target_param_arg": "param",
-    "target_param_literal": "security_pref",
+    "target_param_literal": null,
     "target_resolver": null,
     "target_storable_arg": "storable",
-    "target_storable_literal": "UserPreferences",
+    "target_storable_literal": null,
     "wire_tool": "security_pref",
-    "writes": true
+    "writes": false
    },
-   "hint_reason": "changes one of VaM's own security settings (plugins, the Hub, the web browser) and saves it: it widens what plugins and the web can do, so destructive and open-world, and a client gates it by name. Setting the same value again changes nothing"
+   "hint_reason": "reads only; changes nothing in VaM or on disk: VaM's security settings (plugins, the Hub, the web browser)"
   },
   "vam_core_set_atom_state": {
    "annotations": {
@@ -10407,7 +10257,6 @@
   "content-status",
   "describe_atom",
   "diagnose_scene",
-  "export_person",
   "file_exists",
   "find_morphs",
   "frames",
@@ -10492,7 +10341,6 @@
   "describe_atom",
   "diagnose_scene",
   "engagement",
-  "export_person",
   "file_exists",
   "find_morphs",
   "frames",

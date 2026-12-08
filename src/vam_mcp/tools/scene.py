@@ -13,7 +13,6 @@ from typing import Any
 
 from vam_mcp.errors import REPAIR_BUDGET_MAX_S
 from vam_mcp.tools.record import PATH_SCOPED, ToolRecord, TwoCallRecord
-from vam_mcp.tools.schema_parts import EXPORT_NAME_PATTERN
 
 _SCENE_ARG_PROP: dict[str, Any] = {
     "type": "string",
@@ -207,89 +206,6 @@ _SAVE_LOOK_SCHEMA: dict[str, Any] = {
         },
     },
     "required": ["name"],
-    "additionalProperties": False,
-}
-
-
-#: The in-VaM budget: default and cap (the hub waits budget + OP_DEADLINE_MARGIN_SECONDS, under
-#: MAX_OP_SECONDS). The bridge clamps to the same range (ExportMin/Max/DefaultBudgetSec).
-EXPORT_BUDGET_DEFAULT_S = 120.0
-EXPORT_BUDGET_MIN_S = 10.0
-EXPORT_BUDGET_MAX_S = 160.0
-
-_MORPH_NAME: dict[str, Any] = {"type": "string", "minLength": 1, "maxLength": 512}
-
-_EXPORT_PERSON_SCHEMA: dict[str, Any] = {
-    "type": "object",
-    "properties": {
-        "atom": {"type": "string", "description": "The Person atom uid to export."},
-        "name": {
-            "type": "string",
-            "pattern": EXPORT_NAME_PATTERN,
-            "description": (
-                "Folder name: the export goes to Saves/vam_mcp/exports/<name>/ (reply: "
-                "absolutePath). Letters, digits, _ - . only. REFUSED if it exists: an export "
-                "never overwrites."
-            ),
-        },
-        "rest": {
-            "type": "boolean",
-            "description": (
-                "Zero every active pose-control morph (VaM's own isPoseControl: hand poses, "
-                "expressions) for the export, so the body is the REST shape. Put back after."
-            ),
-        },
-        "zero": {
-            "type": "array",
-            "items": _MORPH_NAME,
-            "maxItems": 512,
-            "description": "More morphs (name or uid) to zero for the export; put back after.",
-        },
-        "shapes": {
-            "type": "object",
-            "maxProperties": 128,
-            "additionalProperties": {
-                "type": "object",
-                "minProperties": 1,
-                "maxProperties": 64,
-                "additionalProperties": {"type": "number"},
-            },
-            "description": (
-                "{shape: {morph: value}}: each shape is set, snapped and put back, and stored in "
-                "shapes.json as a rest delta (i/d) and a skinned delta (pi/pd, which also holds "
-                "bone motion, e.g. a jaw). A name shared by two morphs is refused (use the uid)."
-            ),
-        },
-        "props": {
-            "type": "array",
-            "items": {"type": "string", "minLength": 1, "maxLength": 256},
-            "maxItems": 32,
-            "description": "Atom uids to export in world space as props (hair/hat CUAs).",
-        },
-        "linkedProps": {
-            "type": "boolean",
-            "description": (
-                "Also export every non-Person atom linked to one of this Person's bodies (a CUA "
-                "on her head). Default true."
-            ),
-        },
-        "textures": {"type": "boolean", "description": "Write the textures as PNG (default true)."},
-        "stillFace": {
-            "type": "boolean",
-            "description": (
-                "Hold VaM's own face animation for the export (auto expressions, auto jaw, "
-                "blinks; put back after). Default true. The eyes still follow the camera: place "
-                "it first for a repeatable face (export.json records it)."
-            ),
-        },
-        "timeout": {
-            "type": "number",
-            "minimum": EXPORT_BUDGET_MIN_S,
-            "maximum": EXPORT_BUDGET_MAX_S,
-            "description": "In-VaM budget, s (default 120). It ends early, restored, past it.",
-        },
-    },
-    "required": ["atom", "name"],
     "additionalProperties": False,
 }
 
@@ -623,53 +539,6 @@ def records() -> list[ToolRecord]:
         ),
         input_schema=_SAVE_LOOK_SCHEMA,
         permission=PermissionClass.READ,
-        provider_id=CORE_PROVIDER_ID,
-        kind=ProviderKind.CORE,
-    )
-    out.append(ToolRecord(spec, definition))
-
-    # --- vam_core_export_person -------------------------------------------------------------------
-    # G-035. MUTATE, not a slow read: it changes morphs (the rest zeroing, each shape) and the
-    # face's own animation while it runs, then puts them back -- so it holds the lease. That is
-    # also why it is its OWN tool and not a mode of the READ-class vam_core_save: a merge needs one
-    # permission class (merges.merged_definition), so a client that lets `save` through unasked
-    # never meets a morph-changing call under that name. Its write target is pinned (it writes no
-    # param a caller names: the audio-reachability rule). The hub builds the path from `name`; no
-    # caller ever sends one (core_tools._export_person_args).
-    spec = CoreToolSpec(
-        "vam_core_export_person",
-        "export_person",
-        OpClass.MUTATE,
-        PermissionClass.MUTATE,
-        writes=True,
-        audio_gated=False,
-        required=("atom", "name"),
-        optional=(
-            "rest",
-            "zero",
-            "shapes",
-            "props",
-            "linkedProps",
-            "textures",
-            "stillFace",
-            "timeout",
-        ),
-        target_storable_literal="geometry",
-        target_param_literal="export",
-        default_budget_s=EXPORT_BUDGET_DEFAULT_S,
-    )
-    definition = ToolDefinition(
-        name="vam_core_export_person",
-        title="Export a Person's finished body to files",
-        description=(
-            "Save a Person's finished body for use outside VaM to a NEW folder, "
-            "Saves/vam_mcp/exports/<name>: mesh (rest + posed), skin weights, bones, worn "
-            "clothing, linked props, textures (PNG) and expression shapes, as JSON. It changes "
-            "morphs while it runs and puts them back (notHeld: any that did not go back; driven: "
-            "morphs VaM itself moves every frame, such as physics and eyelids, listed apart)."
-        ),
-        input_schema=_EXPORT_PERSON_SCHEMA,
-        permission=PermissionClass.MUTATE,
         provider_id=CORE_PROVIDER_ID,
         kind=ProviderKind.CORE,
     )

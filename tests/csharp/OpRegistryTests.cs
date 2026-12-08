@@ -38,7 +38,6 @@ namespace VamMcp.Tests
             "ui_file",       // argument rename 2026-11-19 (was ui mode file)
             "last_load",     // scene-load progress 2026-11-20 (G-029)
             "frames",        // frame-time statistics 2026-11-20 (not batchable: a lifecycle)
-            "export_person", // G-035 person export 2026-11-28 (not batchable: a coroutine)
         };
 
         static readonly string[] BatchableBeforeTheMove = {

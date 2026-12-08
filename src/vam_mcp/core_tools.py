@@ -119,7 +119,6 @@ from vam_mcp.tools.content import (
 from vam_mcp.tools.schema_parts import (
     DESCRIBE_DEFAULT_PAGE,
     DESCRIBE_MAX_PAGE,
-    EXPORT_NAME_PATTERN,
     LIST_ATOMS_DEFAULT_PAGE,
     LIST_ATOMS_MAX_PAGE,
     MAX_BATCH_OPS,
@@ -1303,38 +1302,7 @@ def _prepare_call(name: str, arguments: dict[str, Any]) -> tuple[CoreToolSpec, d
         arguments = _frames_trace_args(arguments)
     if spec.wire_tool == "mount_package":
         arguments = _mount_wire_args(arguments)
-    if name == EXPORT_TOOL:
-        arguments = _export_person_args(arguments)
     return spec, _vector_wire_args(name, arguments)
-
-
-#: G-035 (spec 2026-11-28 person-export): vam_core_export_person.
-EXPORT_TOOL = "vam_core_export_person"
-EXPORT_DIR = "Saves/vam_mcp/exports/"
-_EXPORT_NAME = re.compile(EXPORT_NAME_PATTERN)
-#: Windows device names: a folder `CON` or `aux.1` cannot be made (the bridge refuses them too).
-_DEVICE_NAME = re.compile(r"(?i)^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?$")
-
-
-def _export_person_args(arguments: dict[str, Any]) -> dict[str, Any]:
-    """Turn the export's `name` into the folder the HUB chose, Saves/vam_mcp/exports/<name>: an
-    agent names the export, never where the bridge writes. The bridge checks the folder again.
-    Raises CoreToolError -- a bad name is refused before anything is sent."""
-    name = arguments.get("name")
-    if (
-        not isinstance(name, str)
-        or not _EXPORT_NAME.fullmatch(name)
-        or name.lower().endswith(".partial")
-        or _DEVICE_NAME.match(name)
-    ):
-        raise CoreToolError(
-            f"{EXPORT_TOOL}: 'name' must be 1-64 of A-Z a-z 0-9 _ - . (starting with a letter or "
-            f"digit, not ending '.' or '.partial', not a Windows device name such as CON): it "
-            f"becomes the folder {EXPORT_DIR}<name>"
-        )
-    out = {k: v for k, v in arguments.items() if k != "name"}
-    out["path"] = EXPORT_DIR + name
-    return out
 
 
 _SHOT_COUNTER = itertools.count(1)
@@ -2633,8 +2601,6 @@ class CoreDispatcher:
             )
         if name == FRAMES_TOOL:
             resp = self._frames_trace_reply(arguments, resp)
-        if name == EXPORT_TOOL:
-            resp = self._export_person_reply(resp)
         if skipped_audio and resp.ok:
             content = dict(resp.content) if isinstance(resp.content, dict) else {}
             content["skippedAudioOutput"] = skipped_audio
@@ -2794,22 +2760,6 @@ class CoreDispatcher:
             except PathScopeError:
                 pass  # not a path in the scope: say nothing rather than guess
         content = {**resp.content, "trace": trace}
-        return VamResponse(ok=resp.ok, content=content, error=resp.error, category=resp.category)
-
-    def _export_person_reply(self, resp: VamResponse) -> VamResponse:
-        """G-035: say where the export (or, after an early end, its `.partial` folder) is on disk:
-        ``absolutePath`` / ``content.absolutePartial``, resolved through the hub's write scope."""
-        if not isinstance(resp.content, dict) or self.write_scope is None:
-            return resp
-        content = dict(resp.content)
-        for key, out in (("path", "absolutePath"), ("partial", "absolutePartial")):
-            rel = content.get(key)
-            if isinstance(rel, str) and rel.startswith(EXPORT_DIR):
-                try:
-                    located = self.write_scope.validate(rel, hub_owned=True)
-                    content[out] = str(located)
-                except PathScopeError:
-                    pass  # not a path in the scope: say nothing rather than guess
         return VamResponse(ok=resp.ok, content=content, error=resp.error, category=resp.category)
 
     def _prune_traces(self) -> int:

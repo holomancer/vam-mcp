@@ -111,7 +111,7 @@ def build_instructions(router: HubRouter) -> str:
         "refused or the user declined is their decision: never route it around through "
         "vam_invoke or another tool. vam_invoke refuses the tools a client gates by name: "
         "vam_core_audio_output, vam_core_install_package, vam_core_camera_vr (the view in VR), "
-        "vam_lease_human, vam_trust_plugin, vam_core_security_pref, vam_core_browser, "
+        "vam_lease_human, vam_trust_plugin, vam_core_browser, "
         "vam_mcp_update and vam_adapter_vpb_tag_delete.\n"
         "10. UPDATES: when vam_health shows `update`, tell the user once (its `how` says what "
         "to do); call vam_mcp_update only when they ask.\n"

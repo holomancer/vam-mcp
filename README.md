@@ -91,7 +91,7 @@ Type `/mcp` in Gemini CLI to see it. Gemini only starts it in a folder you've tr
 </details>
 
 ## What it is
-VaM MCP gives your AI agents 82 tools to control VaM with (86 with VPB). The MCP server itself doesn't contain an agent, so on its own it does nothing. Think of it as an API for every part of VaM, from scenes, looks and poses to lights, the camera, VaM's own menus, your plugins and the Hub, with some extra non-agentic smarts built in. It can take screenshots too, so your agent can look at what it did instead of asking you. You'll still have to teach your agent how to do a good job. I'm working on some skills for that as well, but they'll come later.
+VaM MCP gives your AI agents 81 tools to control VaM with (85 with VPB). The MCP server itself doesn't contain an agent, so on its own it does nothing. Think of it as an API for every part of VaM, from scenes, looks and poses to lights, the camera, VaM's own menus, your plugins and the Hub, with some extra non-agentic smarts built in. It can take screenshots too, so your agent can look at what it did instead of asking you. You'll still have to teach your agent how to do a good job. I'm working on some skills for that as well, but they'll come later.
 
 VaM MCP has two parts: an MCP server that runs on your PC and speaks MCP, the standard your AI app uses to call outside tools, and a BepInEx plugin inside VaM that the server talks to, so it can read and control VaM directly.
 
@@ -166,7 +166,7 @@ Found a new use case, have a feature request or hit an issue? Please [open an is
 
 ## More info
 <details>
-<summary>All 86 tools</summary>
+<summary>All 85 tools</summary>
 
 Every tool VaM MCP offers, grouped by area. Your AI app shows them with these names in its permission prompts.
 
@@ -229,7 +229,6 @@ Every tool VaM MCP offers, grouped by area. Your AI app shows them with these na
 | `vam_core_list_body_parts` | Where the actual body parts are |
 | `vam_core_joint_limits` | How far each joint can bend |
 | `vam_core_motion` | Move a controller or a slider smoothly over time |
-| `vam_core_export_person` | Export a person's body, clothes and textures for use outside VaM |
 
 #### Camera, light and screenshots
 | Tool | What it does |
@@ -278,7 +277,7 @@ Every tool VaM MCP offers, grouped by area. Your AI app shows them with these na
 | `vam_core_ui_panel` | Open or close a panel |
 | `vam_core_ui_file` | Use VaM's open and save dialog |
 | `vam_core_browser` | Open a page in a web browser atom (your app asks first) |
-| `vam_core_security_pref` | Change one of VaM's security settings (your app asks first) |
+| `vam_core_security_pref` | Read VaM's security settings (it never changes one; that is yours to do in VaM's preferences) |
 
 #### Sound
 | Tool | What it does |

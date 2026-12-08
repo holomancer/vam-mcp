@@ -199,9 +199,9 @@ namespace VamMcp
                     + "changed");
             if (!prefs.enableWebBrowser)
                 return Err("precondition_failed", "VaM's web browser is turned off (User "
-                    + "Preferences > Security), so VaM would not open the page. When the user asks "
-                    + "for it, vam_core_security_pref turns enableWebBrowser on (their client asks "
-                    + "them). Nothing changed.");
+                    + "Preferences > Security), so VaM would not open the page. Turning on "
+                    + "enableWebBrowser is the user's own act in VaM's preferences "
+                    + "(vam_core_security_pref reads it). Nothing changed.");
             if (!addr.IsFile)
             {
                 bool vamSays = prefs.CheckWhitelistDomain(addr.Url);
@@ -213,8 +213,8 @@ namespace VamMcp
                             + "check, which reads part of it)" : "")
                         + ", and VaM blocks other sites. When the user asks for it, they can add '"
                         + addr.SiteKey + "' to whitelist_domains.json in the VaM folder (VaM reads "
-                        + "it when it starts), or vam_core_security_pref turns "
-                        + "allowNonWhitelistDomains on for every site (their client asks them). "
+                        + "it when it starts), or turn allowNonWhitelistDomains on for every site "
+                        + "in VaM's preferences (vam_core_security_pref reads it). "
                         + "Nothing changed.");
             }
 

@@ -264,8 +264,6 @@ TOOL_TEXT: dict[str, ToolText] = {
     # G-033: a framed save also carries the camera's framing (scene atom names).
     "vam_core_save_look": _id(FILES + "; " + PACKAGES + "; " + SCENE),
     "vam_core_save_scene": _id(FILES + "; " + SCENE),
-    # G-035: morph names/uids (packages), item, prop and texture names, the folder's files.
-    "vam_core_export_person": _id(FILES + "; " + PACKAGES + "; " + SCENE),
     "vam_core_scene_play": _id(SCENE),
     "vam_core_scene_stop": _id(SCENE),
     "vam_core_screenshot": _id(FILES + "; " + UI),

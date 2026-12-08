@@ -107,15 +107,7 @@ TOOL_HINTS: dict[str, HintEntry] = {
         "approved and waiting third-party plugins, by what VaM says they are, and a waiting "
         "plugin's tool names, titles and descriptions, scanned and flagged"
     ),
-    "vam_core_security_pref": HintEntry(
-        "changes one of VaM's own security settings (plugins, the Hub, the web "
-        "browser) and saves it: it widens what plugins and the web can do, so destructive and "
-        "open-world, and a client gates it by name. Setting the same value again changes nothing",
-        read_only=False,
-        destructive=True,
-        idempotent=True,
-        open_world=True,
-    ),
+    "vam_core_security_pref": _r("VaM's security settings (plugins, the Hub, the web browser)"),
     "vam_core_browser": HintEntry(
         "opens a page in a VaM browser atom, as typing it in the address bar does: it reaches "
         "the internet, so open-world, and a client gates it by name. Not destructive: it changes "
@@ -215,11 +207,6 @@ TOOL_HINTS: dict[str, HintEntry] = {
     ),
     "vam_core_save_look": HintEntry(
         "writes a NEW .vap and refuses an existing preset name, so nothing is overwritten"
-    ),
-    "vam_core_export_person": HintEntry(
-        "writes a NEW folder under Saves/vam_mcp/exports and refuses an existing name, so "
-        "nothing is overwritten; the morphs and face params it changes for the capture are put "
-        "back (notHeld lists any that were not; driven, those VaM itself moves every frame)"
     ),
     "vam_core_checkpoint": HintEntry(
         "writes a new snapshot for vam_core_restore, and keeps the newest 20 unnamed ones and "

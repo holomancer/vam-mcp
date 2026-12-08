@@ -35,7 +35,6 @@ PUBLISHED_ORDER: tuple[str, ...] = (
     "vam_core_browser",
     "vam_core_checkpoint",
     "vam_core_save",
-    "vam_core_export_person",
     "vam_core_batch_read",
     "vam_core_motion",
     "vam_core_frames",

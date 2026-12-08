@@ -98,8 +98,8 @@
     {
       "name": "camera_vr may be called through vam_invoke",
       "file": "src/vam_mcp/router.py",
-      "find": "        \"vam_core_camera_vr\",\n        \"vam_lease_human\",\n        # Refusal audit phase 6c",
-      "replace": "        \"vam_lease_human\",\n        # Refusal audit phase 6c",
+      "find": "        \"vam_core_camera_vr\",\n        \"vam_lease_human\",\n        # Refusal audit phase 2b",
+      "replace": "        \"vam_lease_human\",\n        # Refusal audit phase 2b",
       "within": "CLIENT_GATED_TOOLS"
     },
     {

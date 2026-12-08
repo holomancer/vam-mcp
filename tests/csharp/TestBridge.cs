@@ -63,28 +63,6 @@ namespace VamMcp.Tests
         /// <summary>The production frame clock, past the override.</summary>
         public double T_RealFramesClock() { return base.FramesClock(); }
 
-        /// <summary>G-035: the export's writer runs jobs at Enqueue (Inline) unless a test wants
-        /// the real thread; Stub_DeflateWorks false sends textures to Unity's encoder.</summary>
-        public bool Stub_ThreadedExport;
-        public bool Stub_DeflateWorks = true;
-        public ExportWorker LastExportWorker;
-
-        /// <summary>A worker a test built (e.g. one already running a job), used once.</summary>
-        public ExportWorker Stub_NextExportWorker;
-
-        internal override ExportWorker NewExportWorker()
-        {
-            if (Stub_NextExportWorker != null) { LastExportWorker = Stub_NextExportWorker; Stub_NextExportWorker = null; }
-            else LastExportWorker = Stub_ThreadedExport ? base.NewExportWorker() : new ExportWorker { Inline = true };
-            return LastExportWorker;
-        }
-
-        internal override bool ExportDeflateWorks(out string why)
-        {
-            why = Stub_DeflateWorks ? null : "DllNotFoundException: MonoPosixHelper";
-            return Stub_DeflateWorks;
-        }
-
         internal override string VpbRegisterOnDemand(string packageUid, out string note)
         {
             note = Stub_VpbNote;

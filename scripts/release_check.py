@@ -248,12 +248,17 @@ def check_smoke_suite_complete() -> Result:
 
 
 def check_readme_documents_both_halves() -> Result:
-    """A release whose README omits the plugin leaves every user at `connected: false`."""
-    text = (ROOT / "README.md").read_text(encoding="utf-8", errors="replace")
+    """A release whose docs omit the plugin leaves every user at `connected: false`. The user
+    README and docs/DEVELOPMENT.md (the setup and commands moved there) are read together."""
+    text = "\n".join(
+        path.read_text(encoding="utf-8", errors="replace")
+        for path in (ROOT / "README.md", ROOT / "docs" / "DEVELOPMENT.md")
+        if path.exists()
+    )
     needed = ("BepInEx", "vam-mcp configure", "vam-mcp update", "VamMcpBridge.dll")
     missing = [n for n in needed if n not in text]
     return Result(
-        "README covers hub + plugin + configure + update",
+        "user docs cover hub + plugin + configure + update",
         not missing,
         "all present" if not missing else f"missing: {', '.join(missing)}",
     )

@@ -281,43 +281,6 @@
    "results": [],
    "timeouts": []
   },
-  "gated:vam_core_security_pref": {
-   "authorizations": [],
-   "definition": {
-    "calls": [
-     [
-      "vam_invoke",
-      {
-       "arguments": {
-        "pref": "enableWebBrowser",
-        "value": false
-       },
-       "name": "vam_core_security_pref"
-      }
-     ]
-    ],
-    "lease_held": false,
-    "refuse": false,
-    "replies": [
-     "",
-     "default"
-    ],
-    "setup": ""
-   },
-   "errors": [
-    {
-     "category": "permission_denied",
-     "details": null,
-     "message": "vam_invoke: vam_core_security_pref must be called directly, by its own name, so your MCP client's permission setting for it applies (D-048). If your client's tool list lacks it, reconnect the vam server to refresh the list.",
-     "tool": "vam_invoke",
-     "type": "HubToolError"
-    }
-   ],
-   "frames": [],
-   "outcome": "HubToolError: vam_invoke: vam_core_security_pref must be called directly, by its own name, so your MCP client's permission setting for it applies (D-048). If yo",
-   "results": [],
-   "timeouts": []
-  },
   "gated:vam_lease_human": {
    "authorizations": [],
    "definition": {

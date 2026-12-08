@@ -72,8 +72,6 @@ TARGETS: dict[tuple[str, str], Target] = {
         "VPB", "VPB.VamOnDemandLoader", "type"
     ),
     ("bepinex/VamMcpBridge.cs", "plugins"): Target(_CSHARP, "MVRPluginManager", "field"),
-    ("bepinex/ExportOps.cs", "_drawVerts"): Target(_CSHARP, "DAZSkinWrap", "field"),
-    ("bepinex/ExportOps.cs", "_drawVerticesBuffer"): Target(_CSHARP, "DAZSkinWrap", "field"),
     ("bepinex/CommandOps.cs", "selectMode"): Target(_CSHARP, _SC, "field"),
     ("bepinex/CommandOps.cs", "selectionInstances"): Target(_CSHARP, _SC, "field"),
     ("bepinex/CommandOps.cs", "ProcessSelectDoSelect"): Target(_CSHARP, _SC, "method"),
@@ -170,12 +168,6 @@ TARGETS: dict[tuple[str, str], Target] = {
     ),
     ("bepinex/LogOps.cs", "errorLog"): Target(_CSHARP, _SC, "field"),
     ("bepinex/LogOps.cs", "msgLog"): Target(_CSHARP, _SC, "field"),
-    ("bepinex/SecurityPrefOps.cs", "allowPluginsNetworkAccessToggle"): Target(
-        _CSHARP, "UserPreferences", "field"
-    ),
-    ("bepinex/SecurityPrefOps.cs", "allowPluginsNetworkAccessToggleAlt"): Target(
-        _CSHARP, "UserPreferences", "field"
-    ),
     **{
         ("bepinex/StateOps.cs", f"{slot}PossessedController"): Target(_CSHARP, _SC, "field")
         for slot in _SLOTS

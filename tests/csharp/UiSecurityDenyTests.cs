@@ -51,17 +51,18 @@ namespace VamMcp.Tests
             }
         }
 
+        // VaM's plugin network-access toggles are PRIVATE fields of UserPreferences (Cecil), and the
+        // bridge no longer reaches them by reflection: it recognises them by name, through public
+        // Unity API only. Each test below is one of the ways a name can show on the control.
+
         [Fact]
-        public void VaMsPRIVATENetworkAccessToggleIsRefusedToo()
+        public void VaMsNetworkAccessToggleIsRefusedByItsLabel()
         {
-            // Review of phase 6c, I1: the toggle is a private field, so the public-field set missed
-            // it and ui_set could turn plugin network access on with no prompt.
             using (var w = new VamWorld())
             {
-                var prefs = new UserPreferences();
-                prefs.Stub_InitNetworkToggle();
-                UserPreferences.singleton = prefs;
-                var t = Wrap(prefs.Stub_NetworkToggle, "Allow Plugins Network Access");
+                UserPreferences.singleton = new UserPreferences();
+                var toggle = new UnityEngine.UI.Toggle();
+                var t = Wrap(toggle, "Allow Plugins Network Access");
                 string r = w.Bridge.T_RefOf(t);
 
                 JSONNode reply = Act(w, Args.Of("mode", "set", "ref", r,
@@ -69,7 +70,175 @@ namespace VamMcp.Tests
 
                 Assert.False(reply["ok"].AsBool, reply.ToString(""));
                 Assert.Equal("permission_denied", reply["category"].Value);
-                Assert.False(prefs.Stub_NetworkToggle.isOn);
+                Assert.Contains("vam_core_security_pref", reply["error"].Value);
+                Assert.False(toggle.isOn);
+            }
+        }
+
+        [Fact]
+        public void ANetworkAccessToggleIsRefusedByItsGameObjectName()
+        {
+            using (var w = new VamWorld())
+            {
+                UserPreferences.singleton = new UserPreferences();
+                var toggle = new UnityEngine.UI.Toggle();
+                toggle.gameObject.name = "allowPluginsNetworkAccessToggle";
+                var t = Wrap(toggle, "Allow");
+                string r = w.Bridge.T_RefOf(t);
+
+                JSONNode reply = Act(w, Args.Of("mode", "click", "ref", r, "label", "Allow"));
+
+                Assert.Equal("permission_denied", reply["category"].Value);
+                Assert.False(toggle.isOn);
+            }
+        }
+
+        [Fact]
+        public void ANetworkAccessToggleIsRefusedByItsOwnChildText()
+        {
+            using (var w = new VamWorld())
+            {
+                UserPreferences.singleton = new UserPreferences();
+                var toggle = new UnityEngine.UI.Toggle();
+                var caption = new UnityEngine.UI.Text { text = "Allow plugins network access" };
+                toggle.Stub_Children.Add(caption);
+                Resources.Stub_Objects.Add(toggle);
+                string r = w.Bridge.T_RefOf(toggle);
+
+                JSONNode reply = Act(w, Args.Of("mode", "set", "ref", r,
+                                                "label", "x", "value", "true"));
+
+                Assert.True(reply["category"].Value == "permission_denied", reply.ToString(""));
+                Assert.False(toggle.isOn);
+            }
+        }
+
+        // Names from a live dump of VaM's Preferences > Security tab (vam_core_ui_tree, 2026-12-08).
+        static UnityEngine.UI.Toggle InSecurityTab(string goName, string parentName = "Panel",
+                                                   string tabName = "TabSecurity#13")
+        {
+            var tab = new Transform();
+            tab.gameObject.name = tabName;
+            var panel = new Transform();
+            panel.gameObject.name = parentName;
+            panel.parent = tab;
+            var toggle = new UnityEngine.UI.Toggle();
+            toggle.gameObject.name = goName;
+            toggle.transform.parent = panel;
+            return toggle;
+        }
+
+        [Fact]
+        public void TheLiveNetworkToggleIsRefusedEvenWithNoPreferencesLoaded()
+        {
+            using (var w = new VamWorld())
+            {
+                UserPreferences.singleton = null;
+                var toggle = InSecurityTab("AlwaysPluginsNetworkAccessToggle");
+                string r = w.Bridge.T_RefOf(Wrap(toggle, "Allow Plugins Network Access"));
+
+                JSONNode reply = Act(w, Args.Of("mode", "set", "ref", r,
+                                                "label", "Allow Plugins Network Access", "value", "true"));
+
+                Assert.Equal("permission_denied", reply["category"].Value);
+                Assert.False(toggle.isOn);
+            }
+        }
+
+        [Theory]
+        [InlineData("EnablePluginsToggle", "Enable Plugins")]
+        [InlineData("AlwaysAllowPluginsFromHubToggle", "Always allow plugins from Hub")]
+        [InlineData("EnableWebBrowserToggle", "Enable Web Browser")]
+        [InlineData("EnableAllSitesToggle", "Allow All Sites")]
+        [InlineData("EnableAllSitesToggle2", "Allow All Sites")]
+        [InlineData("Disable Web Warnings Toggle", "Disable Web Warnings")]
+        [InlineData("EnablePackageDownloader", "Enable Package Downloader")]
+        [InlineData("EnableHubToggle", "Enable Hub")]
+        public void EveryToggleOnTheSecurityTabPanelIsRefusedByPlace(string goName, string label)
+        {
+            using (var w = new VamWorld())
+            {
+                UserPreferences.singleton = null;
+                var toggle = InSecurityTab(goName);
+                string r = w.Bridge.T_RefOf(Wrap(toggle, label));
+
+                JSONNode reply = Act(w, Args.Of("mode", "click", "ref", r, "label", label));
+
+                Assert.Equal("permission_denied", reply["category"].Value);
+                Assert.False(toggle.isOn);
+            }
+        }
+
+        [Fact]
+        public void TheSecuritySubTabSelectorStaysSettable()
+        {
+            // It only switches the tab: object "TabSecurity#12" under TabUserPrefs/Content/TabGroup.
+            using (var w = new VamWorld())
+            {
+                UserPreferences.singleton = new UserPreferences();
+                var toggle = InSecurityTab("TabSecurity#12", "TabGroup", "TabUserPrefs");
+                string r = w.Bridge.T_RefOf(Wrap(toggle, "Security"));
+
+                JSONNode reply = Act(w, Args.Of("mode", "set", "ref", r,
+                                                "label", "Security", "value", "true"));
+
+                Assert.True(reply["ok"].AsBool, reply.ToString(""));
+                Assert.True(toggle.isOn);
+            }
+        }
+
+        [Fact]
+        public void ACaptionTextAloneRefusesAToggleWhoseWrapperLabelDoesNot()
+        {
+            using (var w = new VamWorld())
+            {
+                UserPreferences.singleton = new UserPreferences();
+                var toggle = new UnityEngine.UI.Toggle();
+                toggle.Stub_Children.Add(new UnityEngine.UI.Text { text = "Plugins network access" });
+                string r = w.Bridge.T_RefOf(Wrap(toggle, "Allow"));
+
+                JSONNode reply = Act(w, Args.Of("mode", "set", "ref", r,
+                                                "label", "Allow", "value", "true"));
+
+                Assert.Equal("permission_denied", reply["category"].Value);
+            }
+        }
+
+        [Fact]
+        public void ANetworkNamedParentRefusesItsToggle()
+        {
+            using (var w = new VamWorld())
+            {
+                UserPreferences.singleton = new UserPreferences();
+                var parent = new Transform();
+                parent.gameObject.name = "PluginsNetworkRow";
+                var toggle = new UnityEngine.UI.Toggle();
+                toggle.gameObject.name = "Toggle";
+                toggle.transform.parent = parent;
+                string r = w.Bridge.T_RefOf(Wrap(toggle, "Allow"));
+
+                JSONNode reply = Act(w, Args.Of("mode", "set", "ref", r,
+                                                "label", "Allow", "value", "true"));
+
+                Assert.Equal("permission_denied", reply["category"].Value);
+                Assert.False(toggle.isOn);
+            }
+        }
+
+        [Fact]
+        public void ANetworkNamedTogglePluginsOwnUiIsRefusedToo()
+        {
+            // The name rule errs toward refusing (documented on IsNetworkAccessToggleByName).
+            using (var w = new VamWorld())
+            {
+                UserPreferences.singleton = new UserPreferences();
+                var t = Wrap(new UnityEngine.UI.Toggle(), "Network sync");
+                string r = w.Bridge.T_RefOf(t);
+
+                JSONNode reply = Act(w, Args.Of("mode", "set", "ref", r,
+                                                "label", "Network sync", "value", "true"));
+
+                Assert.Equal("permission_denied", reply["category"].Value);
             }
         }
 

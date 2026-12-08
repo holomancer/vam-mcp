@@ -32,8 +32,8 @@ second-guess an "always allow" you chose. To help your client gate the right thi
 - **A rule on one tool holds only if `vam_invoke` is also on ask or deny.** `vam_invoke` calls any
   tool by name, so allowing it allows every tool behind it. The exceptions are
   `vam_core_audio_output`, `vam_core_install_package`, `vam_trust_plugin`, `vam_core_camera_vr`,
-  `vam_lease_human`, `vam_core_security_pref` and `vam_core_browser`, which `vam_invoke` refuses,
-  so a rule on their names holds on its own.
+  `vam_lease_human` and `vam_core_browser`, which `vam_invoke` refuses, so a rule on their names
+  holds on its own.
 - **One decision, one tool.** Changing your sound (mute, unmute, volume, an audio device) goes
   through `vam_core_audio_output`, so you can deny or ask for that one tool; every other first-party
   tool refuses it and names the mode that does it (D-048). Its modes cover every way VaM changes
@@ -191,9 +191,9 @@ what, with commands to copy; it never opens a link or runs anything, and the onl
 values in it from outside the plugin are the port from its own settings and a protocol version
 checked to be digits and dots.
 
-**No grant needs a terminal.** Plugin approval, moving your view in VR, VaM's own security
-settings, opening a web page in VaM and the "human" lease are tools your client asks you about
-(`vam_trust_plugin`, `vam_core_camera_vr`, `vam_core_security_pref`, `vam_core_browser`,
+**No grant needs a terminal.** Plugin approval, moving your view in VR, opening a web page in
+VaM and the "human" lease are tools your client asks you about
+(`vam_trust_plugin`, `vam_core_camera_vr`, `vam_core_browser`,
 `vam_lease_human`;
 the human lease lapses after 4 hours unless you set another time). A plugin tool that declares
 audio or network use is gated by your client like any other plugin tool; the old switches for
@@ -233,6 +233,7 @@ those classes are no longer read.
 - **A plugin changing VaM's web or Hub settings.** VaM's own setters for its plugin settings
   refuse a call from an MVRScript plugin, but the web browser, non-whitelisted domains and Hub
   setters do not (IL, 2026-11-19), so an approved plugin's own code could change those. VaM MCP
-  never does it except through `vam_core_security_pref`, which your client asks about.
+  never changes any of VaM's security settings: `vam_core_security_pref` only reads them, and
+  switching one on or off is your own act in VaM's preferences.
 - **A hung plugin.** VaM runs plugins on its one main thread; the hub detects and attributes a
   stall but cannot rescue the frame.

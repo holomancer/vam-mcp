@@ -23,8 +23,8 @@
     {
       "name": "the development profile opens a web page unasked",
       "file": "src/vam_mcp/router.py",
-      "find": "        \"vam_core_security_pref\",\n        \"vam_core_browser\",\n        # It replaces",
-      "replace": "        \"vam_core_security_pref\",\n        # It replaces",
+      "find": "        \"vam_lease_human\",\n        \"vam_core_browser\",\n        # It replaces",
+      "replace": "        \"vam_lease_human\",\n        # It replaces",
       "within": "GRANT_TOOLS"
     },
     {

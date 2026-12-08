@@ -3,10 +3,7 @@
     {
       "entries": [
         {
-          "arguments": {
-            "pref": "enableWebBrowser",
-            "value": false
-          },
+          "arguments": {},
           "op": "security_pref",
           "reply": {
             "category": "indeterminate",

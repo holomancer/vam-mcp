@@ -115,6 +115,44 @@
    "results": [],
    "timeouts": []
   },
+  "excluded:vam_core_security_pref": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_batch_read",
+      {
+       "ops": [
+        {
+         "arguments": {},
+         "tool": "vam_core_security_pref"
+        }
+       ]
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": null,
+     "details": null,
+     "message": "vam_core_batch_read: 'vam_core_security_pref' is not batchable -- its wire op 'security_pref' is not on the bridge's batch allow-list, so a batched call would come back 'not_batchable' from the bridge itself. It is one bounded read of nine booleans: call it on its own. Batchable core reads: vam_core_audio_info, vam_core_describe_atom, vam_core_diagnose_scene, vam_core_find_morphs, vam_core_get_param, vam_core_get_state, vam_core_joint_limits, vam_core_list_atoms, vam_core_list_body_parts, vam_core_list_plugins, vam_core_pose_snapshot, vam_core_vam_log, vam_core_worn_items.",
+     "tool": "vam_core_batch_read",
+     "type": "CoreToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "CoreToolError: vam_core_batch_read: 'vam_core_security_pref' is not batchable -- its wire op 'security_pref' is not on the bridge's batch allow-list, so a batch",
+   "results": [],
+   "timeouts": []
+  },
   "excluded:vam_core_ui_panel": {
    "authorizations": [],
    "definition": {
