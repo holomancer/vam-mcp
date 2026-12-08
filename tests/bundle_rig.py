@@ -19,6 +19,7 @@ from __future__ import annotations
 import contextlib
 import json
 import os
+import re
 import shutil
 import sys
 from dataclasses import dataclass
@@ -118,9 +119,12 @@ def real_app(rig: Rig, version: str, *, replace: dict[str, tuple[str, str]] | No
     shutil.copytree(PACKAGE, folder / "vam_mcp", ignore=shutil.ignore_patterns("__pycache__"))
     init = folder / "vam_mcp" / "__init__.py"
     text = init.read_text(encoding="utf-8")
-    old = '__version__ = "1.0.0"'
-    assert old in text, "vam_mcp.__version__ moved: update tests/bundle_rig.py"
-    init.write_text(text.replace(old, f"__version__ = {version!r}"), encoding="utf-8")
+    # Whatever this checkout's version is, so a release never has to edit the rig.
+    new, count = re.subn(
+        r'^__version__ = "[^"]*"$', f"__version__ = {version!r}", text, flags=re.MULTILINE
+    )
+    assert count == 1, 'vam_mcp/__init__.py no longer has one `__version__ = "..."` line'
+    init.write_text(new, encoding="utf-8")
     for name, (before, after) in (replace or {}).items():
         module = folder / "vam_mcp" / name
         source = module.read_text(encoding="utf-8")

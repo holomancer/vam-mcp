@@ -19,7 +19,7 @@ namespace VamMcp
     {
         //: The `[BepInPlugin]` version, as a constant the marker can use. MUST equal the attribute's
         //: literal (release_check and the update check read that literal); a test pins the two.
-        internal const string PluginVersion = "1.0.0";
+        internal const string PluginVersion = "1.0.1";
 
         //: `<VaM>/vam-mcp`: the update channel's folder (the hub's `plugin_update.FOLDER`).
         internal const string UpdateFolder = "vam-mcp";

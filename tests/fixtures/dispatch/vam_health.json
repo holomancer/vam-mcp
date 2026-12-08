@@ -59,7 +59,7 @@
       "tool_count": 81,
       "vam_connected": true,
       "versions": {
-       "hub": "1.0.0",
+       "hub": "<version>",
        "plugin_installed": null,
        "plugin_running": null,
        "protocol": "1"
@@ -121,7 +121,7 @@
       "tool_count": 81,
       "vam_connected": true,
       "versions": {
-       "hub": "1.0.0",
+       "hub": "<version>",
        "plugin_installed": null,
        "plugin_running": null,
        "protocol": "1"
@@ -183,7 +183,7 @@
       "tool_count": 81,
       "vam_connected": true,
       "versions": {
-       "hub": "1.0.0",
+       "hub": "<version>",
        "plugin_installed": null,
        "plugin_running": null,
        "protocol": "1"

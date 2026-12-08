@@ -35,7 +35,7 @@ Or do it yourself:
 <details>
 <summary>Claude Desktop</summary>
 
-Drag `C:\VaM\vam-mcp\vam-mcp-1.0.0.mcpb` onto Settings > Desktop app > Extensions, then set your VaM folder in the extension's settings. Every tool starts at "Needs approval"; to let the read-only ones through, go to Settings > Desktop app > Extensions > Manage > VaM MCP, then Read-only tools > Always allow.
+Drag `C:\VaM\vam-mcp\vam-mcp-1.0.1.mcpb` onto Settings > Desktop app > Extensions, then set your VaM folder in the extension's settings. Every tool starts at "Needs approval"; to let the read-only ones through, go to Settings > Desktop app > Extensions > Manage > VaM MCP, then Read-only tools > Always allow.
 
 </details>
 

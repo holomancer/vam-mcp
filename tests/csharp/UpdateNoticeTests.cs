@@ -201,14 +201,13 @@ namespace VamMcp.Tests
         // bridge that already IS the version must not be told to install or restart for it, nor
         // that it failed to load.
         [Theory]
-        [InlineData("1.0.0", "available")]
-        [InlineData("1.0.0", "staged")]
-        [InlineData("1.0.0", "applied")]
+        [InlineData(VamMcpBridge.PluginVersion, "available")]
+        [InlineData(VamMcpBridge.PluginVersion, "staged")]
+        [InlineData(VamMcpBridge.PluginVersion, "applied")]
         [InlineData("0.0.0", "applied")]
-        [InlineData("1.0.0", "failed")]
+        [InlineData(VamMcpBridge.PluginVersion, "failed")]
         public void NEWS_ABOUT_THIS_BRIDGES_OWN_VERSION_OR_AN_OLDER_ONE_IS_DROPPED(string version, string state)
         {
-            Assert.Equal("1.0.0", VamMcpBridge.PluginVersion);   // the data below assumes it
             using (var w = new VamWorld())
             {
                 Logged().Clear();
@@ -236,7 +235,7 @@ namespace VamMcp.Tests
             using (var w = new VamWorld())
             {
                 Logged().Clear();
-                Hear(w, News("1.0.0", "applied"));
+                Hear(w, News(VamMcpBridge.PluginVersion, "applied"));
                 Assert.False(File.Exists(Path.Combine(Path.Combine(w.Root, "vam-mcp"), "announced.json")));
                 Hear(w, News("1.2.0", "applied"));
                 Assert.Single(Logged());

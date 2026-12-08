@@ -11,7 +11,9 @@ hub uses in production (`server.initialization_options`), for every server the h
 
 from __future__ import annotations
 
+import tomllib
 from importlib.metadata import version as pkg_version
+from pathlib import Path
 from typing import Any
 
 import anyio
@@ -83,4 +85,7 @@ async def test_server_info_reports_vam_mcps_own_version(make: Any) -> None:
 def test_the_package_version_and_the_reported_version_are_one_number() -> None:
     # serverInfo reads vam_mcp.__version__; pyproject sets the installed distribution's. Two
     # literals that must move together: pin them to each other so a release bump cannot split them.
-    assert vam_mcp.__version__ == pkg_version("vam-mcp")
+    # Read from pyproject itself, not the installed metadata: a venv with an older vam-mcp
+    # installed would otherwise fail this on every source checkout.
+    with (Path(__file__).resolve().parents[1] / "pyproject.toml").open("rb") as f:
+        assert vam_mcp.__version__ == tomllib.load(f)["project"]["version"]

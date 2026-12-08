@@ -69,6 +69,7 @@ wire: Any = importlib.util.module_from_spec(_spec)
 sys.modules.setdefault("wire_fixtures", wire)
 _spec.loader.exec_module(wire)
 
+import vam_mcp  # noqa: E402
 from vam_mcp import core_tools  # noqa: E402
 from vam_mcp.hub_events import apply_hub_event  # noqa: E402
 from vam_mcp.plugin_discovery import PluginDiscovery  # noqa: E402
@@ -676,6 +677,8 @@ def _mask(value: Any, roots: list[str]) -> Any:
     if isinstance(value, int) and not isinstance(value, bool) and value == os.getpid():
         return "<self-pid>"
     if isinstance(value, str):
+        if value == vam_mcp.__version__:
+            return "<version>"  # a release must not re-record every fixture that reports it
         text = value
         for root in roots:
             text = text.replace(root, "<ROOT>").replace(root.replace("\\", "/"), "<ROOT>")

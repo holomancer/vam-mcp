@@ -8,48 +8,25 @@ release.
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-08
+
+This release acts on feedback from the VaM Hub moderators. It removes one tool and one argument,
+so check the Removed section if you used them.
+
 ### Removed
-- `vam_core_export_person`, with its bridge op, its `Saves/vam_mcp/exports/` folder and its
-  tests. It wrote a Person's mesh, skin weights, clothing, props and textures out of VaM as plain
-  files, which put creators' assets outside VaM, so it is gone for good. The server now publishes
-  81 tools (85 with VPB).
+- `vam_core_export_person`. It copied a Person's mesh, textures and clothing out of VaM as loose
+  files, which put creators' assets outside VaM.
+- The `value` argument of `vam_core_security_pref`. It now only reads VaM's security settings.
+  Changing them is up to you, in VaM's preferences.
 
 ### Changed
-- Every request to the Hub (searches, pages, downloads) now says it comes from vam-mcp: the
-  User-Agent is `vam-mcp/<full version>`, the same one
-  the updater sends GitHub. The Hub API only accepts `source=VaM`, so this header is where vam-mcp
-  names itself.
-- The Hub features follow VaM's own two Hub switches (VaM > Preferences > Security). With "Enable
-  Hub" off, `vam_hub_resources` refuses; with "Enable Package Downloader" off, installing by
-  `package` or `resource` with `vam_core_install_package` refuses. The message names the setting and
-  where to turn it on. There is no override: VaM MCP never loosens a VaM security setting.
-  Installing a `file` from your computer is not affected. It reads the live setting when VaM is
-  running and VaM's saved `prefs.json` when it is not, and refuses if it cannot tell (D-086).
-- `vam_core_security_pref` only reads now. It returns VaM's nine security settings (plugins, plugin
-  network access, plugins from the Hub, the Hub and its downloader, the web browser and its
-  profile and misc switches, non-whitelisted domains), all of them or the one named in `pref`,
-  each through VaM's own public getter. The `value` argument is gone: a call that sends one is
-  refused and nothing is set, in either direction. Changing one of these settings is your own act
-  in VaM's preferences. Because it is a plain read, your client no longer gates it by name:
-  `vam_invoke` may call it, it is no longer on the list of tools `vam_invoke` refuses, and the
-  development permission profile no longer asks before it.
-- The refusals that used to point at it (a UI click on a security toggle, a generic write to a
-  security setting, a web page the browser setting blocks) now say that changing the setting is
-  yours to do in VaM's preferences.
+- If you turn off "Enable Hub" or "Enable Package Downloader" in VaM's security settings, vam-mcp
+  respects that: Hub search and Hub installs stop, and the message tells you which setting to turn
+  back on. Installing a file from your own computer still works.
+- Requests to the Hub and GitHub now identify as `vam-mcp/<version>`.
 
 ### Security
-- The bridge no longer reaches into VaM's private members to change a security setting. The old
-  `vam_core_security_pref` flipped VaM's private plugin-network-access toggle with
-  `System.Reflection` to get round a setter VaM keeps private, and VaM guards three of these
-  settings against a call from a plugin on purpose. The VaM Hub's security screening rejected a
-  release for it. That path is gone, with the reflection behind it, and the reflection allowlist
-  in `scripts/source_lint.py` lost its two entries.
-- The UI tools still refuse VaM's plugin-network-access toggle, now by its name through Unity's
-  public API (its object name, its parent's, its label and its caption text, and any toggle on the
-  Preferences > Security tab panel; the "Security" sub-tab selector stays settable) instead of by
-  comparing it with a private field. A toggle labelled "network" in a plugin's own panel is
-  refused too, and you press that one yourself. The terms-of-use controls and VaM's other
-  security toggles are refused as before.
+- The bridge no longer uses reflection to change VaM's private security settings.
 
 ## [1.0.0] - 2026-12-04
 

@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "vam-mcp"
-version = "1.0.0"
+version = "1.0.1"
 description = "MCP server exposing Virt-A-Mate's live control surface to AI agents"
 readme = "README.md"
 requires-python = ">=3.11"

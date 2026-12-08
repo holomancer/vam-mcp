@@ -14,8 +14,8 @@
     {
       "name": "pyproject bumps the version without __version__",
       "file": "pyproject.toml",
-      "find": "version = \"1.0.0\"",
-      "replace": "version = \"1.0.1\"",
+      "find": "\nversion = \"",
+      "replace": "\nversion = \"9",
       "within": "<file>"
     }
   ]
