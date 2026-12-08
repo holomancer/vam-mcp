@@ -45,7 +45,7 @@ from http.client import HTTPMessage
 from pathlib import Path
 from typing import IO
 
-from vam_mcp import __version__
+from vam_mcp import USER_AGENT as USER_AGENT  # re-exported: the updater's own name for it
 from vam_mcp.configure import plugin_dll_path
 from vam_mcp.hub_install import require_https_host
 
@@ -79,11 +79,11 @@ RELEASE_HOSTS: tuple[str, ...] = (
 #: The plugin DLL's asset name in a release.
 ASSET_NAME = "VamMcpBridge.dll"
 
-#: Identifies this client to GitHub. GitHub's docs say a User-Agent is REQUIRED -- but MEASURED
-#: 2026-07-30 against the live API, requests with urllib's default UA and with an EMPTY one both
-#: returned 200. So this is courtesy and future-proofing: it costs nothing, the documented contract
-#: asks for it, and it makes this client identifiable in GitHub's rate-limit accounting.
-USER_AGENT = f"vam-mcp/{__version__}"
+# USER_AGENT (imported above, shared with the Hub openers) identifies this client to GitHub.
+# GitHub's docs say a User-Agent is REQUIRED -- but MEASURED 2026-07-30 against the live API,
+# requests with urllib's default UA and with an EMPTY one both returned 200. So this is courtesy
+# and future-proofing: it costs nothing, the documented contract asks for it, and it makes this
+# client identifiable in GitHub's rate-limit accounting.
 
 #: Bound on any answer: the release JSON or an asset. The DLL is ~150 KB and the package ~15 MB;
 #: 64 MiB is far above any plausible build while still refusing to fill a disk if a server streams

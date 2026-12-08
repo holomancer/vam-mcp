@@ -71,6 +71,7 @@ from http.cookiejar import Cookie, CookieJar
 from pathlib import Path
 from typing import Any
 
+from vam_mcp import USER_AGENT
 from vam_mcp.content_index import MAX_META_BYTES
 from vam_mcp.install_guard import (
     InstallDecision,
@@ -421,6 +422,7 @@ def consent_opener() -> Opener:
     opener = urllib.request.build_opener(
         urllib.request.HTTPCookieProcessor(jar), _ValidatingRedirects()
     )
+    opener.addheaders = [("User-Agent", USER_AGENT)]
 
     def _open(url: str) -> tuple[bytes, int]:
         data, status, _headers = _consent_get(opener, url)
@@ -510,6 +512,7 @@ def consent_read_opener() -> ReadOpener:
     opener = urllib.request.build_opener(
         urllib.request.HTTPCookieProcessor(_consent_jar()), _HubOnlyRedirects()
     )
+    opener.addheaders = [("User-Agent", USER_AGENT)]
 
     def _read(url: str) -> HubAnswer:
         _refuse_off_hub(url, "an address")

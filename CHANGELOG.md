@@ -15,6 +15,10 @@ release.
   81 tools (85 with VPB).
 
 ### Changed
+- Every request to the Hub (searches, pages, downloads) now says it comes from vam-mcp: the
+  User-Agent is `vam-mcp/<full version> (+https://github.com/holomancer/vam-mcp)`, the same one
+  the updater sends GitHub. The Hub API only accepts `source=VaM`, so this header is where vam-mcp
+  names itself.
 - The Hub features follow VaM's own two Hub switches (VaM > Preferences > Security). With "Enable
   Hub" off, `vam_hub_resources` refuses; with "Enable Package Downloader" off, installing by
   `package` or `resource` with `vam_core_install_package` refuses. The message names the setting and
