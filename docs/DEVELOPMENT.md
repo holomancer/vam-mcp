@@ -120,14 +120,9 @@ switches `current.json` (see "Updates" below).
 
 ### The developer path (a source checkout)
 
-There is **no published release and nothing on PyPI** yet, so until the first release the only
-way to run VaM MCP is from a source checkout (or a release zip built from one, above). Everything
-below this line is the **developer** path and should not be read as instructions for a general
-user.
-
-Deciding to ship it is deliberately a decision, not a milestone that arrives on its own: publishing
-is what makes this public. Until then the honest status is that neither half is published: both
-are built from a source checkout.
+A user installs a [release](https://github.com/holomancer/vam-mcp/releases/latest) zip (the
+README's steps). Everything below this line is the **developer** path, running from a source
+checkout, and should not be read as instructions for a general user.
 
 ```bash
 # DEVELOPER PATH -- from a source checkout, not how a user should have to do it.
@@ -219,8 +214,8 @@ game and dials out to the hub.
    folder. Run VaM once so it generates `BepInEx/config/` and `BepInEx/plugins/`.
 2. **Download `VamMcpBridge.dll`** -- the plugin ships **prebuilt**, because it references VaM's own
    Mono assemblies, which are identical for every install of a given VaM version, so there is
-   nothing to compile. **NOTE: there is no published release yet**, so today this means building it
-   yourself (see the developer section) or being handed the file. That gap is tracked, not hidden.
+   nothing to compile. Take it from the [latest release](https://github.com/holomancer/vam-mcp/releases/latest)
+   (attested: [RELEASING.md](RELEASING.md)), or build it yourself (see the developer section).
 3. **Start VaM.** The hub has already written the link token into the plugin's config (see above),
    so normally there is nothing else to do. Run the configurator instead only when the hub could not
    provision it itself -- two installs, an unusual folder, or `VAM_MCP_SELF_PROVISION=false` -- or

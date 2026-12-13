@@ -20,13 +20,14 @@
                 }
               ],
               "scanned": {
-                "elapsedMs": "2.4242",
+                "appMs": "0.5344",
+                "elapsedMs": "2.6413",
                 "managers": "1",
-                "managersMs": "2.1134",
+                "managersMs": "1.9218",
                 "plugins": "2",
                 "scripts": "2",
                 "storables": "9",
-                "storablesMs": "0.3108"
+                "storablesMs": "0.1851"
               },
               "skipped": []
             },
@@ -44,6 +45,7 @@
             "content.providers[].url",
             "content.providers[].via",
             "content.scanned",
+            "content.scanned.appMs",
             "content.scanned.elapsedMs",
             "content.scanned.managers",
             "content.scanned.managersMs",

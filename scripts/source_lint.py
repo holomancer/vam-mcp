@@ -32,6 +32,9 @@ SAMPLE = os.path.join(
     HERE, "plugins", "mcp-tools-sample", "Custom", "Scripts", "Holomancer", "MCPToolsSample"
 )
 SAMPLE_FIXTURES = os.path.join(HERE, "plugins", "mcp-tools-sample", "fixtures")
+#: App scope: the BepInEx plugin sample. Not an MVRScript (BepInEx plugins are not sandboxed), so
+#: it gets the bridge's rules, not MVRSCRIPT_BANNED.
+APP_SAMPLE = os.path.join(HERE, "plugins", "app-tools-sample")
 
 # (compiled regex, why it is banned). Kept narrow to avoid false-positives on the allowed surface.
 #: VaM's audio playback/queue mutators (P3-43). One pattern, used by the ban below and by the
@@ -599,6 +602,7 @@ def main() -> int:
         + scan_dir(VAM_FIXTURES, extra=MVRSCRIPT_BANNED)
         + scan_dir(SAMPLE, extra=MVRSCRIPT_BANNED)
         + scan_dir(SAMPLE_FIXTURES, extra=MVRSCRIPT_BANNED)
+        + scan_dir(APP_SAMPLE)
     )
     for v in violations:
         print(f"{v.file}:{v.line}: BANNED API - {v.reason}\n    {v.text}")

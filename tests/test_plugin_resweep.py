@@ -122,7 +122,7 @@ class TestThePeriodicSweep:
         sink = _Sink()
         assert await _service(bridge, sink).sweep() is None
         assert sink.posted == []
-        assert sink.routes == {"stale": {"atom": "x"}}  # untouched
+        assert sink.routes == {"stale": {"x": {"atom": "x"}}}  # untouched
 
     async def test_a_FORCED_sweep_re_posts_what_is_unchanged(self) -> None:
         # Review Minor 3: the attach sweep can run before a queued VamDisconnected is applied, see
@@ -153,6 +153,21 @@ class TestThePeriodicSweep:
             r.getMessage() for r in caplog.records
         ]
 
+    async def test_the_BepInEx_pass_cost_is_logged_beside_the_total(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        # App scope: the BepInEx plugin pass has its own budget (under 2 ms), so its share of the
+        # sweep is logged on its own, not only inside the total.
+        bridge = MockVamTransport()
+        bridge.set_response(
+            "manifests", {"providers": [], "scanned": {"elapsedMs": "3.25", "appMs": "0.4"}}
+        )
+        caplog.set_level(logging.INFO, logger="vam_mcp.plugin_discovery")
+        await _service(bridge, _Sink()).sweep()
+        assert any("0.4 ms of it on BepInEx plugins" in r.getMessage() for r in caplog.records), [
+            r.getMessage() for r in caplog.records
+        ]
+
     async def test_a_REPEATED_failure_is_logged_once_not_every_interval(
         self, caplog: pytest.LogCaptureFixture
     ) -> None:
@@ -177,7 +192,7 @@ class TestThePeriodicSweep:
         sink = _Sink()
         raised = 0
 
-        def set_routes(routes: dict[str, dict[str, str]]) -> None:
+        def set_routes(routes: dict[str, dict[str, dict[str, str]]]) -> None:
             nonlocal raised
             if raised == 0:
                 raised += 1

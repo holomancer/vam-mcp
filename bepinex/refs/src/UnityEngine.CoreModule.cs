@@ -91,6 +91,12 @@ namespace UnityEngine
         public void GetComponents(global::System.Type type, global::System.Collections.Generic.List<global::UnityEngine.Component> results) { throw null; }
         public void GetComponents<T>(global::System.Collections.Generic.List<T> results) { throw null; }
         public global::UnityEngine.Component[] GetComponents(global::System.Type type) { throw null; }
+        public T[] GetComponentsInChildren<T>() { throw null; }
+        public T[] GetComponentsInChildren<T>(global::System.Boolean includeInactive) { throw null; }
+        public void GetComponentsInChildren<T>(global::System.Collections.Generic.List<T> results) { throw null; }
+        public void GetComponentsInChildren<T>(global::System.Boolean includeInactive, global::System.Collections.Generic.List<T> results) { throw null; }
+        public global::UnityEngine.Component[] GetComponentsInChildren(global::System.Type type) { throw null; }
+        public global::UnityEngine.Component[] GetComponentsInChildren(global::System.Type type, global::System.Boolean includeInactive) { throw null; }
         public void SetActive(global::System.Boolean value) { throw null; }
     }
     public sealed class Graphics

@@ -120,6 +120,61 @@ The rules VaM's sandbox and compiler set, which the library follows:
   same crash, never proven safe on their own. Write the property with a body;
 - C# 5 language features only.
 
+## From a BepInEx plugin
+
+A BepInEx plugin (one in `BepInEx/plugins`) can publish tools the same way, with the same
+library file. It has no atom to sit on, so it hosts the four storables on a `JSONStorable` of its
+own, and vam-mcp finds it there.
+
+```csharp
+public class MyMcpStorable : JSONStorable { }   // declared in YOUR plugin's DLL
+
+[BepInPlugin("you.yourplugin", "Your Plugin", "1.0.0")]
+public class YourPlugin : BaseUnityPlugin
+{
+    VamMcpTools _tools;
+
+    void Start()
+    {
+        var host = gameObject.AddComponent<MyMcpStorable>();
+        host.overrideId = "vamMcp";              // a stable name; see below
+        _tools = new VamMcpTools(host, "YourPlugin");
+        // _tools.Read("...") / .Mutate("...") as in the five-minute example
+        _tools.Register();
+    }
+
+    void Update() { if (_tools != null) _tools.Tick(); }   // for job tools
+    void OnDestroy() { if (_tools != null) _tools.Dispose(); }
+}
+```
+
+`plugins/app-tools-sample/AppToolsSample.cs` is a complete one (an `echo` read tool and a `bump`
+write tool).
+
+Things that are different from a scene plugin:
+
+- **Set `overrideId`.** Every BepInEx 5 plugin shares one GameObject, `BepInEx_Manager`, and a
+  storable's `storeId` is its GameObject's name unless `overrideId` is set. Without it, every
+  plugin's storable would be called `BepInEx_Manager`.
+- **Declare the storable class in your plugin's own DLL.** vam-mcp decides which plugin a storable
+  belongs to by the assembly that defines its class, never by any name or text. A storable class in
+  a second DLL is not found. A DLL that holds two BepInEx plugins is skipped, since vam-mcp cannot
+  tell which one owns it. Two storables of one plugin with the same `overrideId` are both skipped.
+- **Register the invoke callback from your own code** (the library does). Before each call vam-mcp
+  checks that the callback is code from your DLL, so a scene script cannot swap it and run under
+  your approval.
+- **No Keybindings commands.** Keybindings finds commands on an MVRScript; asking for one on a
+  BepInEx host fails at `Register()`.
+- **The sandbox rules above do not apply** (BepInEx plugins are not sandboxed), but the library
+  keeps them, so the same file still compiles in a scene plugin.
+- **What the user sees.** The approval list says "tools on BepInEx plugin <name> <version>
+  (<GUID>)'s storable", from your `BepInPlugin` attribute. A version bump that keeps your tools
+  keeps the approval.
+
+The library is MIT-licensed and a single file, so a GPL project can include it. Keep its licence
+notice: in the file, or, if your project does not keep comments in source, in your third-party
+notices file. That choice is yours.
+
 ## Zero integration: make your plugin agent-friendly without this ABI
 
 Most plugins never need the ABI below. An agent driving VaM through vam-mcp already reaches a
@@ -237,10 +292,24 @@ These are deliberate, and they are not negotiable by anything you put in your ma
 - **Your identity comes from VaM, not from you.** The hub reads your package from VaM's own record
   of where the plugin was loaded from (`Creator.Package.version:/Custom/Scripts/...`), never from
   your manifest, so a manifest cannot squat the first-party `core` namespace or another package.
-  Tool names are `vam_plugin_<id>_<name>`, where the id is derived from your package, script path,
-  script class and host atom — stable across re-ordering a scene's plugins and across version bumps.
-  A local, unpackaged script is identified by its path. Keep package, path and class names ASCII:
-  anything else carries no identity, and your tools fall back to a per-slot id.
+  Tool names are `vam_plugin_<id>_<name>`, where the id comes from WHICH plugin you are and nothing
+  else: `<creator>-<package>`, plus `-<class>` when your script class is not the package name
+  (`Acme.EchoTools`, class `Echo`: `acme-echotools-echo`); a local script's file name; a BepInEx
+  plugin's GUID, plus `-<storeId>` when your storable's id is not `vamMcp` (the sample's GUID
+  `holomancer.vammcp.apptoolssample`, storable `vamMcp`, gives `holomancer-vammcp-apptoolssample`). An id longer than 32 characters, a reserved one, or one that
+  another loaded plugin's identity also slugs to, keeps its first 32 characters and adds a short
+  digest of your identity. So the names are the same in every scene and after every restart, and a
+  person's permission rules on them keep working. Your tools' titles in their client start with your plugin
+  name ("EchoTools: Echo"). A local, unpackaged script is identified by its path. Keep package, path
+  and class names ASCII: anything else carries no identity, and your tools fall back to a per-slot id.
+- **Every loaded copy of your plugin shares one set of tools.** If your plugin is on two atoms,
+  your tools are published once, with an extra optional argument, `instance`: the atom's name (or
+  `session` / `scene`), saying which copy a call is for. With one copy it can be left out; with
+  several, a call without it is refused with the list. The hub removes it before the call reaches
+  you, so **don't declare an `instance` argument yourself**: a plugin that does is skipped with a
+  reason. One approval covers every copy. If two copies are at different versions with different
+  tools, the newer copy's tools are published and the older copy is left out until it is updated.
+  A BepInEx plugin has one copy and gets no `instance`.
 - **Your manifest is untrusted input.** It is size-capped, control characters are stripped, and
   imperative / cross-tool / safety-sounding text in your descriptions is flagged as a possible
   injection attempt. Write plain, descriptive text and you will never notice this.

@@ -58,6 +58,7 @@ _CURRENT = [
     # Final review (2026-11-18): current docs and the sample plugin package were not scanned.
     ROOT / "docs" / "ui-control-limits.md",
     ROOT / "AGENTS.md",
+    ROOT / "AGENTS-INTERNAL.md",
     ROOT / "CONTRIBUTING.md",
     *sorted(
         p
@@ -66,7 +67,11 @@ _CURRENT = [
     ),
 ]
 #: Files that stay in the private repo (P3-2): scanned there, absent from the public repo.
-_PRIVATE = {ROOT / "AGENTS.md", ROOT / "docs" / "COVERAGE.md", ROOT / "scripts" / "task_eval.py"}
+_PRIVATE = {
+    ROOT / "AGENTS-INTERNAL.md",
+    ROOT / "docs" / "COVERAGE.md",
+    ROOT / "scripts" / "task_eval.py",
+}
 _CURRENT = [p for p in _CURRENT if p.exists() or p not in _PRIVATE]
 #: The arming CONCEPT only: plain "arm" is also a body part in VaM (lArm, an arm controller).
 _ARMING = re.compile(

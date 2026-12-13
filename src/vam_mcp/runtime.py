@@ -262,7 +262,7 @@ async def running_hub(
 
     # Phase 5 E-1: third-party plugin tools. Registrations travel through the LINK's event queue
     # (ordered after a pending disconnect) and are applied by the same pump as every other event.
-    def set_routes(routes: dict[str, dict[str, str]]) -> None:
+    def set_routes(routes: dict[str, dict[str, dict[str, str]]]) -> None:
         hub.dispatcher.plugin_routes = routes
 
     discovery = PluginDiscovery(

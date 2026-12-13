@@ -8,6 +8,55 @@ release.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-13
+
+This release does two new things. BepInEx plugins can now publish their own tools, and installing
+a package from the Hub brings its dependencies along. Two changes are worth a look when you update:
+plugin tools have new names, and `vam_core_install_package` replies in a new shape. Both are under
+Changed.
+
+### Added
+- BepInEx plugins (the ones in `BepInEx/plugins`) can publish their own tools through vam-mcp,
+  with the same library file and the same approval as scene plugins. The approval list names such
+  a plugin by its BepInEx name, version and GUID. Approving one gives it nothing new, because a
+  BepInEx plugin already runs with full rights inside VaM; it only lets your agent call the tools
+  the plugin declares. Plugin authors: "From a BepInEx plugin" in `examples/README.md` explains the
+  differences from a scene plugin, and `plugins/app-tools-sample` is a complete example.
+- `vam_core_install_package` installs a package's Hub dependencies in the same call. A `package`
+  or a `.var` `resource` now also installs every dependency the Hub lists that isn't already in
+  AddonPackages, through the same checks as the package itself. The reply lists each one as
+  installed, already installed, skipped (paid, not hosted on the Hub, or unknown to the Hub) or
+  failed, with the reason. One call installs at most 150 packages and 4 GiB of declared size, and
+  it stops starting downloads after 5 failures or when the call is cancelled. Pass
+  `dependencies: false` to install the package alone, as before.
+
+### Changed
+- Plugin tools are named and titled after the plugin, so they read as a group in your client's
+  permission settings and their names stay the same between scenes and restarts:
+  `vam_plugin_acme-echotools-echo_echo`, titled "EchoTools: Echo". A plugin loaded on several atoms
+  publishes its tools once, with an `instance` argument that picks the copy, and one approval and
+  one set of permission rules cover every copy. **Permission rules you set on the old names no
+  longer match, so set them again.** Every plugin you approved asks for approval once more, because
+  its tools gained the `instance` argument.
+- `vam_core_install_package` with a `package` or `resource` now installs the dependencies too
+  unless you pass `dependencies: false`, so one approval can install several packages. A package in
+  a resource that holds several gets only its own dependencies. If a dependency fails, the reply is
+  `ok: false` even though the package itself installed, so read `content` before giving up. In the
+  `.var` replies, `dependencies` is now a list of rows (`package`, `status`, `reason`); the archive
+  reply still lists plain names under that key. An older version (`Creator.Name.3`) installs on its
+  own, because the Hub only lists the current version's dependencies.
+- The hub checks a plugin tool's arguments against the schema the plugin declares, and refuses a
+  call that doesn't fit before it reaches VaM. It checks a safe subset of JSON Schema: regular
+  expressions, `format`, references and conditionals are skipped, which can only let more through,
+  and a schema too big or deep to rebuild isn't checked at all. The plugin still checks its own
+  input.
+- `vam_core_capture` saves a shot you don't name a path for in `Saves/screenshots/vam-mcp/`, next
+  to VaM's own screenshots folder, instead of `Saves/vam_mcp/screenshots/`. You and your agent can
+  now save there by name too, which `Saves/vam_mcp` (VaM MCP's checkpoints and install records)
+  still refuses. Mode `zoom` no longer needs a `path` either: like mode `view`, it picks one there
+  and returns it. Shots already in the old folder stay where they are, and the hub no longer
+  trims them.
+
 ## [1.0.1] - 2026-12-08
 
 This release acts on feedback from the VaM Hub moderators. It removes one tool and one argument,

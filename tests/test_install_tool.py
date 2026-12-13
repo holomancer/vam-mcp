@@ -151,6 +151,7 @@ class TestItIsPublishedAsONECall:
             "network",
             "replace",
             "into",
+            "dependencies",
         }
         assert schema.get("required", []) == []  # exactly one is enforced by the executor
         assert schema.get("additionalProperties") is False
@@ -287,8 +288,10 @@ class TestTheLegitimateCaseActuallyWORKS:
         assert written.read_bytes() == VAR_BYTES
         # No .part file survives an atomic write.
         assert list((tmp_path / "AddonPackages").glob("*.part")) == []
-        # It really did go to the network -- the API and the download.
-        assert len(opener.calls) == 2
+        # It really did go to the network -- the API and the download, then the resource's detail
+        # (the package's dependencies are installed by default, spec 2026-12-12).
+        assert len(opener.calls) == 3
+        assert "action=getResourceDetail" in opener.calls[2]
 
     async def test_the_install_is_recorded_as_installed_but_NOT_enabled(
         self, tmp_path: Path

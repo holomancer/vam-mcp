@@ -1077,6 +1077,43 @@ async def check_trust_list(call: Call, ctx: dict[str, Any]) -> dict:
     )
 
 
+#: App scope (D-087): the sample BepInEx plugin, and how the trust list names it.
+APP_SAMPLE_DLL = Path("BepInEx") / "plugins" / "AppToolsSample.dll"
+APP_SAMPLE_LABEL = "tools on BepInEx plugin App Tools Sample "
+APP_SAMPLE_GUID = "(holomancer.vammcp.apptoolssample)'s storable"
+
+
+@covers("vam_trust_list")
+async def check_app_tools(call: Call, ctx: dict[str, Any]) -> dict:
+    """With the sample BepInEx plugin installed, vam_trust_list must list it (waiting or approved)
+    by its BepInEx identity, waiting with exactly its echo and bump tools. Without it installed,
+    nothing may be listed under its name (a vacuous pass, said so). Approving is the user's, so
+    this never calls the tools."""
+    installed = (Path(str(ctx.get("vam_root") or "")) / APP_SAMPLE_DLL).exists()
+    err, reply = await call("vam_trust_list", {})
+
+    def ours(row: Any) -> bool:
+        label = str(row.get("label", "")) if isinstance(row, dict) else ""
+        return label.startswith(APP_SAMPLE_LABEL) and label.endswith(APP_SAMPLE_GUID)
+
+    approved = reply.get("approved") if isinstance(reply, dict) else None
+    waiting = reply.get("waiting") if isinstance(reply, dict) else None
+    rows = [r for r in [*(approved or []), *(waiting or [])] if ours(r)]
+    tools_ok = all(
+        sorted(str(t.get("name")) for t in r.get("tools", [])) == ["bump", "echo"]
+        for r in rows
+        if r in (waiting or [])
+    )
+    return _check(
+        "app_tools",
+        {"installed": installed},
+        reply,
+        {"vacuous": not installed, "rows": rows},
+        not err and (len(rows) == 1 and tools_ok if installed else not rows),
+        "vam_trust_list's label, from the plugin's BepInPlugin attribute",
+    )
+
+
 def _parse_tasklist(text: str) -> set[int]:
     """VaM.exe pids from `tasklist /FO CSV /NH` output; other images and INFO lines are ignored."""
     pids: set[int] = set()
@@ -5762,6 +5799,7 @@ CHECKS = [
     check_list_capabilities,
     check_list_tools,
     check_trust_list,
+    check_app_tools,
     check_security_pref,
     check_ui_refuses_network_toggle,
     check_hub_resources,

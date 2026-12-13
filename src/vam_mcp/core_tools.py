@@ -30,6 +30,7 @@ import json
 import math
 import os
 import re
+import threading
 import uuid
 from collections import Counter
 from collections.abc import Awaitable, Callable, Mapping, Sequence
@@ -68,10 +69,15 @@ from vam_mcp.errors import (
     scene_load_transport_s,
     transport_deadline,
 )
+from vam_mcp.hub_dependencies import DependencyResult, install_dependencies
 from vam_mcp.hub_install import (
+    HubDependency,
     HubInstallError,
+    HubPackage,
     InstallClashError,
     InstallOutcome,
+    Opener,
+    asks_for_exact_version,
     check_local_path,
     consent_file_opener,
     consent_opener,
@@ -98,6 +104,7 @@ from vam_mcp.legacy_install import (
     install_archive_bytes,
 )
 from vam_mcp.models import (
+    INSTANCE_ARG,
     PermissionClass,
     ProviderKind,
     ToolDefinition,
@@ -1296,7 +1303,7 @@ def _prepare_call(name: str, arguments: dict[str, Any]) -> tuple[CoreToolSpec, d
     spec = validate_args(name, arguments)
     if spec.fixed_args:
         arguments = {**arguments, **spec.fixed_args}
-    if name == "vam_core_screenshot" and "path" not in arguments:
+    if name in _DEFAULT_PATH_SHOTS and "path" not in arguments:
         arguments = {**arguments, "path": _default_screenshot_path()}
     if name == FRAMES_TOOL and "trace" in arguments:
         arguments = _frames_trace_args(arguments)
@@ -1307,11 +1314,16 @@ def _prepare_call(name: str, arguments: dict[str, Any]) -> tuple[CoreToolSpec, d
 
 _SHOT_COUNTER = itertools.count(1)
 
-#: Review M5: how many of its own `screenshot-*` files the hub keeps in Saves/vam_mcp/screenshots/.
+#: Review M5: how many of its own `screenshot-*` files the hub keeps in its default folder. Owner,
+#: 2026-12-13: that folder is Saves/screenshots/vam-mcp/, outside the hub's protected Saves/vam_mcp:
+#: a screenshot is no record the hub trusts, so an agent may name the folder too.
 SHOT_KEEP = 200
-_DEFAULT_SHOT_DIR = "Saves/vam_mcp/screenshots/"
+_DEFAULT_SHOT_DIR = "Saves/screenshots/vam-mcp/"
 #: Owner, 2026-11-14: "screenshots", not "shots", in the folder and the file names.
 _DEFAULT_SHOT_PREFIX = "screenshot-"
+#: The captures whose `path` is optional: without one, the hub picks one in _DEFAULT_SHOT_DIR
+#: (a zoom shot too since 2026-12-13, so vam_core_capture's two modes behave alike).
+_DEFAULT_PATH_SHOTS = frozenset({"vam_core_screenshot", "vam_core_zoom_shot"})
 
 
 FRAMES_TOOL = "vam_core_frames"
@@ -1356,7 +1368,7 @@ def _frames_trace_args(arguments: dict[str, Any]) -> dict[str, Any]:
 
 
 def _default_screenshot_path() -> str:
-    """A fresh path under Saves/vam_mcp/screenshots/ for a screenshot called without one (task eval
+    """A fresh path under Saves/screenshots/vam-mcp/ for a screenshot called without one (task eval
     2026-11-13). Timestamped to the millisecond plus a process counter, so two shots never
     overwrite each other. Relative, so it goes through the same write-scope check as any path."""
     now = datetime.now(UTC)
@@ -1752,6 +1764,67 @@ def _batched_result(raw: Any) -> VamResponse:
 def _deny(category: D011Category | None, reason: str) -> VamResponse:
     cat = (category or D011Category.INTERNAL).value
     return VamResponse(ok=False, content=None, error=reason, category=cat)
+
+
+@dataclass(frozen=True)
+class _DependencyBlock:
+    """What an install adds to its reply when it also installed the Hub dependencies: the keys to
+    merge in, and the error that turns the reply into a failure (the package itself stays)."""
+
+    content: dict[str, Any]
+    error: str = ""
+    category: str = D011Category.PROVIDER_ERROR.value
+
+
+def _dependency_row(result: DependencyResult) -> dict[str, Any]:
+    row: dict[str, Any] = {"package": result.package, "status": result.status}
+    if result.reason:
+        row["reason"] = result.reason
+    if result.path:
+        row["path"] = result.path
+    if result.status == "installed":
+        row["bytes"] = result.bytes
+    return row
+
+
+def _dependency_block(results: list[DependencyResult]) -> _DependencyBlock:
+    summary = {"installed": 0, "alreadyInstalled": 0, "skipped": 0, "failed": 0}
+    for result in results:
+        summary[result.status] += 1
+    content: dict[str, Any] = {
+        "dependencies": [_dependency_row(result) for result in results],
+        "dependencySummary": summary,
+        "dependenciesComplete": summary["skipped"] == 0 and summary["failed"] == 0,
+    }
+    if summary["failed"]:
+        cause = next(r.category for r in results if r.status == "failed" and r.category)
+        return _DependencyBlock(
+            content,
+            f"{summary['failed']} of {len(results)} dependencies failed to install (see "
+            "'dependencies'); the package itself is installed",
+            cause,
+        )
+    return _DependencyBlock(content)
+
+
+def _dependency_lookup_failed(why: str) -> _DependencyBlock:
+    return _DependencyBlock(
+        {"dependenciesError": why, "dependenciesComplete": False},
+        f"the package is installed, but its dependencies could not be looked up: {why}",
+    )
+
+
+def _with_dependency_verdict(refreshed: VamResponse, block: _DependencyBlock | None) -> VamResponse:
+    """A failed dependency makes the reply not ok, with everything the call did kept in its
+    content (the multi-file resource lane already answers a later failure this way)."""
+    if block is None or not block.error:
+        return refreshed
+    return VamResponse(
+        ok=False,
+        error=block.error,
+        category=block.category,
+        content=refreshed.content,
+    )
 
 
 #: Task 9 fix round 1 (CRITICAL finding). `vam_core_ui_click`/`vam_core_ui_set` pin BOTH halves of
@@ -2264,7 +2337,7 @@ class CoreDispatcher:
     #: host storable. ``scope`` is carried because a SESSION plugin's host atom has an empty uid and
     #: is reachable only by TYPE. Without a route a plugin call is REFUSED (a missing route means we
     #: cannot invoke it, not that we should guess a host).
-    plugin_routes: Mapping[str, Mapping[str, str]] = field(default_factory=dict)
+    plugin_routes: Mapping[str, Mapping[str, Mapping[str, str]]] = field(default_factory=dict)
     #: The HTTP opener the install lane uses. Injectable so the whole gate is testable with a
     #: COUNTING opener that proves zero network access on a refusal; None means build the real
     #: consent-cookie opener at call time.
@@ -2340,11 +2413,11 @@ class CoreDispatcher:
 
     def _prune_default_shots(self, name: str, arguments: Mapping[str, Any]) -> int:
         """Review M5: before a DEFAULT-path screenshot, keep only the newest SHOT_KEEP - 1 of the
-        hub's own `screenshot-*` files in Saves/vam_mcp/screenshots/ (room for the one being
+        hub's own `screenshot-*` files in Saves/screenshots/vam-mcp/ (room for the one being
         taken). A path the caller chose is never touched, and neither is any other file there.
         Best effort: a file that cannot be removed is left, and the screenshot still runs.
         Returns how many were removed, which the reply reports (refusal audit phase 6b, S2)."""
-        if name != "vam_core_screenshot" or self.write_scope is None:
+        if name not in _DEFAULT_PATH_SHOTS or self.write_scope is None:
             return 0
         if not str(arguments.get("path", "")).startswith(_DEFAULT_SHOT_DIR + _DEFAULT_SHOT_PREFIX):
             return 0
@@ -3272,13 +3345,36 @@ class CoreDispatcher:
             if vpb_call is not None:
                 wire_tool, wire_args = vpb_call[0], vpb_call[1]
         if kind is ProviderKind.PLUGIN:
-            route = self.plugin_routes.get(target_def.provider_id)
-            if route is None:
+            routes = self.plugin_routes.get(target_def.provider_id)
+            if not routes:
                 return _deny(
                     D011Category.PROVIDER_ERROR,
                     f"{name}: no invocation route for provider "
                     f"{target_def.provider_id!r} (not discovered, or not callable)",
                 )
+            # Spec section 10: one set of tools per plugin; `instance` picks the loaded copy. The
+            # hub owns the argument (a plugin that declares one is not published), so it is taken
+            # out here and the plugin never sees it.
+            takes_instance = INSTANCE_ARG in (target_def.input_schema or {}).get("properties", {})
+            arguments = dict(arguments)
+            instance = arguments.pop(INSTANCE_ARG, None) if takes_instance else None
+            copies = ", ".join(sorted(routes))
+            if instance is None and len(routes) > 1:
+                return _deny(
+                    D011Category.BAD_REQUEST,
+                    f"{name}: this plugin is loaded {len(routes)} times ({copies}); "
+                    f"say which with '{INSTANCE_ARG}'",
+                )
+            if instance is None:
+                (route,) = routes.values()
+            elif not isinstance(instance, str) or instance not in routes:
+                return _deny(
+                    D011Category.BAD_REQUEST,
+                    f"{name}: no loaded copy of this plugin is called {instance!r}; "
+                    f"'{INSTANCE_ARG}' is one of: {copies}",
+                )
+            else:
+                route = routes[instance]
             # Send the plugin its OWN LOCAL tool name, never our namespaced one: the namespace is a
             # hub-side construct the plugin has never seen, so `vam_plugin_<id>_echo_upper` would
             # not match its own `echo_upper` dispatch and EVERY call would fail (plugin-author
@@ -3378,13 +3474,34 @@ class CoreDispatcher:
         """
         unknown = sorted(
             set(arguments)
-            - {"package", "resource", "file", "version", "network", "replace", "into"}
+            - {
+                "package",
+                "resource",
+                "file",
+                "version",
+                "network",
+                "replace",
+                "into",
+                "dependencies",
+            }
         )
         if unknown:
             raise CoreToolError(
                 f"unexpected argument(s) {unknown}; give 'package', 'resource' "
                 "or 'file' (with 'file': 'version', 'network'; with an archive: 'into'; "
-                "'replace' with any)"
+                "'replace' with any; with 'package' or 'resource': 'dependencies')"
+            )
+        dependencies = arguments.get("dependencies", True)
+        if not isinstance(dependencies, bool):
+            raise CoreToolError(f"'dependencies' is true or false, got {dependencies!r}")
+        if (
+            dependencies
+            and "dependencies" in arguments
+            and str(arguments.get("file") or "").strip()
+        ):
+            raise CoreToolError(
+                "'dependencies' goes with 'package' or 'resource' (a Hub install); "
+                "a file on this computer has no Hub dependency list"
             )
         version = arguments.get("version")
         if version is not None and (
@@ -3454,6 +3571,7 @@ class CoreDispatcher:
                 timeout,
                 replace=replace,
                 into=into,
+                dependencies=dependencies,
             )
 
         try:
@@ -3490,13 +3608,85 @@ class CoreDispatcher:
             return _deny(D011Category.PRECONDITION_FAILED, f"{exc}")
         except HubInstallError as exc:
             return _deny(D011Category.PROVIDER_ERROR, f"{exc}")
+        block: _DependencyBlock | None = None
+        if dependencies and (outcome.installed or outcome.already_installed):
+            block = await self._package_dependencies(found, opener, addon_dir)
         return await self._var_install_response(
             principal,
             client_id,
             outcome,
             {"package": found.key, "declaredSize": found.file_size},
             timeout,
+            dependencies=block,
         )
+
+    async def _package_dependencies(
+        self, found: HubPackage, opener: Opener, addon_dir: Path
+    ) -> _DependencyBlock:
+        """The Hub's dependencies of a package that is now in place, installed. A package asked
+        for by exact version has none installed: the Hub lists the CURRENT version's."""
+        if asks_for_exact_version(found.key):
+            return _DependencyBlock(
+                {
+                    "dependenciesComplete": False,
+                    "dependenciesNote": (
+                        f"{found.key} is an exact version, and the Hub lists the dependencies of "
+                        "the current version, so none were installed; ask for the package without "
+                        "a version to get them"
+                    ),
+                }
+            )
+        resource_id = found.resource_id
+        if not (resource_id.isdigit() and resource_id.isascii()):
+            return _DependencyBlock(
+                {
+                    "dependenciesComplete": False,
+                    "dependenciesNote": (
+                        "the Hub gave no usable resource id for this package, so its "
+                        "dependencies were not looked up; install the resource by id instead"
+                    ),
+                }
+            )
+        try:
+            detail = await asyncio.to_thread(query_resource, resource_id, opener=opener)
+        except HubInstallError as exc:
+            return _dependency_lookup_failed(f"{exc}")
+        except Exception as exc:  # noqa: BLE001 - the package is already on disk: keep the reply
+            return _dependency_lookup_failed(f"unexpected {type(exc).__name__}")
+        if detail is None:
+            return _DependencyBlock(
+                {
+                    "dependenciesComplete": False,
+                    "dependenciesNote": f"the Hub has no resource {resource_id}; no dependencies",
+                }
+            )
+        # A resource holding several packages lists each one's needs in its own group: take this
+        # package's, and every group only when none carries its name.
+        base = found.key.casefold().removesuffix(".latest")
+        mine = detail.dependency_groups.get(base)
+        return await self._install_listed_dependencies(
+            mine if mine is not None else detail.dependencies, opener, addon_dir
+        )
+
+    async def _install_listed_dependencies(
+        self, listed: tuple[HubDependency, ...], opener: Opener, addon_dir: Path
+    ) -> _DependencyBlock:
+        cancel = threading.Event()
+        try:
+            results = await asyncio.to_thread(
+                install_dependencies,
+                listed,
+                addon_dir=addon_dir,
+                opener=opener,
+                ledger=self.install_ledger,
+                cancel=cancel,
+            )
+        except asyncio.CancelledError:
+            cancel.set()  # the worker thread keeps running: tell it to start nothing further
+            raise
+        except Exception as exc:  # noqa: BLE001 - what is on disk stays; the reply still says so
+            return _dependency_lookup_failed(f"unexpected {type(exc).__name__}")
+        return _dependency_block(results)
 
     async def _install_local(
         self,
@@ -3618,6 +3808,7 @@ class CoreDispatcher:
         *,
         replace: bool = False,
         into: str | None = None,
+        dependencies: bool = True,
     ) -> VamResponse:
         """A Hub resource id: the package lane, an attached file, or a refusal with the link."""
         if not resource.isdigit() or not resource.isascii():
@@ -3679,9 +3870,15 @@ class CoreDispatcher:
             if moved_aside:
                 # replace:true (refusal audit 5b review #2): where each replaced .var is kept.
                 content["movedAside"] = moved_aside
+            block: _DependencyBlock | None = None
+            if failure is None and dependencies:
+                block = await self._install_listed_dependencies(
+                    found.dependencies, opener, addon_dir
+                )
+                content.update(block.content)
             refreshed = await self._refresh_after_install(principal, client_id, content, timeout)
             if failure is None:
-                return refreshed
+                return _with_dependency_verdict(refreshed, block)
             # A later file failed: say so, AND say what is now installed (it was refreshed too).
             return VamResponse(
                 ok=False, error=failure.error, category=failure.category, content=content
@@ -3742,6 +3939,8 @@ class CoreDispatcher:
         outcome: InstallOutcome,
         source: dict[str, Any],
         timeout: float | None,
+        *,
+        dependencies: _DependencyBlock | None = None,
     ) -> VamResponse:
         content: dict[str, Any] = {
             **source,
@@ -3762,7 +3961,10 @@ class CoreDispatcher:
                 category=D011Category.PERMISSION_DENIED,
                 content=content,
             )
-        return await self._refresh_after_install(principal, client_id, content, timeout)
+        if dependencies is not None:
+            content.update(dependencies.content)
+        refreshed = await self._refresh_after_install(principal, client_id, content, timeout)
+        return _with_dependency_verdict(refreshed, dependencies)
 
     async def _archive_response(
         self,

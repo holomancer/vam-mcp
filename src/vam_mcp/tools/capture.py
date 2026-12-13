@@ -103,8 +103,8 @@ _ZOOM_SHOT_SCHEMA: dict[str, Any] = {
         "path": {
             "type": "string",
             "description": (
-                "Where to write the image, under Saves/. It must be an image: .png or "
-                ".jpg/.jpeg; any other extension is refused."
+                "Optional. Where under Saves/ to write the image: .png or .jpg/.jpeg, any other "
+                "extension refused; omitted, the hub picks one in Saves/screenshots/vam-mcp/."
             ),
         },
         # A point WITHOUT u/v: a screen point is pixel_probe's, and zoom refuses it (review of
@@ -143,7 +143,7 @@ _ZOOM_SHOT_SCHEMA: dict[str, Any] = {
             "description": "JPEG quality (default 85).",
         },
     },
-    "required": ["path", "target"],
+    "required": ["target"],
     "additionalProperties": False,
 }
 
@@ -174,7 +174,7 @@ _SCREENSHOT_SCHEMA: dict[str, Any] = {
             "type": "string",
             "description": (
                 "Optional. Where to write it, under VaM's Saves/ folder (your own working "
-                "folder is refused). Omit it and the hub saves under Saves/vam_mcp/screenshots/ "
+                "folder is refused). Omit it and the hub saves under Saves/screenshots/vam-mcp/ "
                 "and returns the path. It must be an image: .png is lossless PNG (quality "
                 "ignored), .jpg/.jpeg is JPG; any other extension is refused."
             ),
@@ -623,8 +623,9 @@ def records() -> list[ToolRecord]:
         PermissionClass.READ,
         writes=False,
         audio_gated=False,
-        required=("path", "target"),
-        optional=("fov", "size", "settle", "quality"),
+        # 2026-12-13: `path` is optional, as for a screenshot (core_tools._DEFAULT_PATH_SHOTS).
+        required=("target",),
+        optional=("path", "fov", "size", "settle", "quality"),
         slow_read=True,
     )
     definition = ToolDefinition(
@@ -658,7 +659,7 @@ def records() -> list[ToolRecord]:
         writes=False,
         audio_gated=False,
         # Task eval 2026-11-13: `path` is OPTIONAL. Without it the hub picks one under
-        # Saves/vam_mcp/screenshots/ (`_default_screenshot_path`), scope-checked like any path.
+        # Saves/screenshots/vam-mcp/ (`_default_screenshot_path`), scope-checked like any path.
         required=(),
         optional=(
             "path",

@@ -205,7 +205,7 @@ namespace VamMcpToolkit
         const string InvokeAction = "vamMcpInvoke";
         const string ResultParam = "vamMcpResult";
 
-        readonly MVRScript _owner;
+        readonly JSONStorable _owner;
         readonly string _namespace;
         readonly List<ToolBuilder> _tools = new List<ToolBuilder>();
         readonly Dictionary<string, ToolBuilder> _byName = new Dictionary<string, ToolBuilder>();
@@ -223,9 +223,11 @@ namespace VamMcpToolkit
         string _jobTool;
         int _jobSteps;
 
-        public VamMcpTools(MVRScript owner) : this(owner, "VamMcpTools") { }
+        /// <summary>The host is usually your MVRScript. A BepInEx plugin passes a JSONStorable
+        /// component of its own instead; Keybindings commands need an MVRScript host.</summary>
+        public VamMcpTools(JSONStorable owner) : this(owner, "VamMcpTools") { }
 
-        public VamMcpTools(MVRScript owner, string keybindingNamespace)
+        public VamMcpTools(JSONStorable owner, string keybindingNamespace)
         {
             if (owner == null) throw new ArgumentNullException("owner");
             _owner = owner;
@@ -258,7 +260,7 @@ namespace VamMcpToolkit
         {
             if (_disposed) throw new InvalidOperationException("VamMcpTools: used after Dispose()");
             if (_registered) throw new InvalidOperationException("VamMcpTools: Register() called twice");
-            for (int i = 0; i < _tools.Count; i++) Check(_tools[i]);
+            for (int i = 0; i < _tools.Count; i++) Check(_tools[i], (_owner as MVRScript) != null);
             _manifestText = BuildManifest();
             _manifest = new JSONStorableString(ManifestParam, _manifestText);
             _args = new JSONStorableString(ArgsParam, "");
@@ -603,11 +605,15 @@ namespace VamMcpToolkit
 
         // ---------------------------------------------------------------------------- manifest
 
-        static void Check(ToolBuilder tool)
+        static void Check(ToolBuilder tool, bool scriptHost)
         {
             if ((tool.HandlerFn == null) == (tool.JobFn == null))
                 throw new InvalidOperationException(
                     "VamMcpTools: tool '" + tool.Name + "' needs exactly one of Handler() or Job()");
+            if (tool.Keybinding && !scriptHost)
+                throw new InvalidOperationException(
+                    "VamMcpTools: tool '" + tool.Name + "' cannot be a Keybindings command: "
+                    + "Keybindings finds commands on an MVRScript, and this host is not one");
             if (tool.Keybinding && (tool.ArgList.Count > 0 || tool.JobFn != null))
                 throw new InvalidOperationException(
                     "VamMcpTools: tool '" + tool.Name + "' cannot be a Keybindings command: only a "

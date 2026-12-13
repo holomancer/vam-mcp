@@ -23,6 +23,22 @@ namespace BepInEx
     {
         protected BepInPlugin(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
         public BepInPlugin(global::System.String GUID, global::System.String Name, global::System.String Version) : base(null, null, null) { throw null; }
+        public global::System.String GUID { get { throw null; } protected set { } }
+        public global::System.String Name { get { throw null; } protected set { } }
+        public global::System.Version Version { get { throw null; } protected set { } }
+    }
+    public class PluginInfo
+    {
+        protected PluginInfo(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
+        public global::BepInEx.BaseUnityPlugin Instance { get { throw null; } }
+        public global::BepInEx.BepInPlugin Metadata { get { throw null; } }
+    }
+}
+namespace BepInEx.Bootstrap
+{
+    public static class Chainloader
+    {
+        public static global::System.Collections.Generic.Dictionary<global::System.String, global::BepInEx.PluginInfo> PluginInfos { get { throw null; } }
     }
 }
 namespace BepInEx.Configuration

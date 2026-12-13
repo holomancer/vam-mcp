@@ -391,5 +391,30 @@ namespace VamMcp.Tests
             Assert.True(keys.SetEquals(then),
                 "the plugin_stall event changed shape (the hub's translate_event reads it). " + ReRecord);
         }
+
+        // App scope (spec 6.2): a BepInEx plugin's host carries its GUID in `atom`. The hub must
+        // derive the SAME provider id from this event as from the sweep row, or a stall on it
+        // withdraws nothing (tests/test_wire_fixtures.py reads this file).
+        [Fact]
+        public void ThePluginStallEventForAnAppHostIsRecorded()
+        {
+            string path = Path.Combine(WireDir, "events", "plugin_stall_app.json");
+            const string guid = "holomancer.vammcp.apptoolssample";
+            var route = new JSONClass();
+            route["scope"] = "app"; route["atom"] = guid; route["storable"] = "vamMcp";
+            JSONClass payload = VamMcpBridge.StallEventPayload(
+                VamMcpBridge.T_HostKey(route), "app", guid, "vamMcp", 2500);
+            string frame = ToHex(Wire.Encode(Wire.Event(payload)));
+            if (Recording)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                var doc = new JSONClass();
+                doc["frame"] = frame;
+                File.WriteAllText(path, Wire.EscapeControlChars(doc.ToString("")) + "\n");
+                return;
+            }
+            Assert.True(File.Exists(path), "no recorded app stall event. " + ReRecord);
+            Assert.Equal(frame, JSON.Parse(File.ReadAllText(path))["frame"].Value);
+        }
     }
 }

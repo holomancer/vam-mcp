@@ -61,6 +61,13 @@ def _probes() -> list[tuple[str, str, dict[str, Any], Any]]:
     return out
 
 
+def _probe_id(value: Any) -> str | None:
+    """A test id from the probe's key and label only. The action is a function whose repr holds a
+    memory address, which differs between pytest-xdist workers, and they must collect the same
+    ids (pytest falls back to the argument name and index for None)."""
+    return value if isinstance(value, str) else None
+
+
 def test_an_audio_import_is_sent_when_TEMP_is_a_short_name(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -93,7 +100,7 @@ def test_every_reply_file_belongs_to_a_fixture() -> None:
     assert not orphans, f"reply files with no fixture: {orphans}"
 
 
-@pytest.mark.parametrize(("key", "label", "probe", "action"), _probes(), ids=lambda v: str(v))
+@pytest.mark.parametrize(("key", "label", "probe", "action"), _probes(), ids=_probe_id)
 def test_replaying_the_bridges_replies_reproduces_the_recording(
     key: str, label: str, probe: dict[str, Any], action: Any
 ) -> None:
@@ -119,7 +126,7 @@ def test_replaying_the_bridges_replies_reproduces_the_recording(
     )
 
 
-@pytest.mark.parametrize(("key", "label", "probe", "action"), _probes(), ids=lambda v: str(v))
+@pytest.mark.parametrize(("key", "label", "probe", "action"), _probes(), ids=_probe_id)
 def test_every_probe_succeeds_unless_its_refusal_is_explained(
     key: str, label: str, probe: dict[str, Any], action: Any
 ) -> None:
@@ -131,7 +138,7 @@ def test_every_probe_succeeds_unless_its_refusal_is_explained(
     )
 
 
-@pytest.mark.parametrize(("key", "label", "probe", "action"), _probes(), ids=lambda v: str(v))
+@pytest.mark.parametrize(("key", "label", "probe", "action"), _probes(), ids=_probe_id)
 def test_a_probe_sends_nothing_only_when_that_is_explained(
     key: str, label: str, probe: dict[str, Any], action: Any
 ) -> None:
@@ -172,6 +179,30 @@ def test_the_bridges_plugin_stall_event_is_read_by_the_hub() -> None:
     assert isinstance(event, ProviderStalled)
     # The id is DERIVED by the hub from the separate host fields; empty means it could not.
     assert event.provider_id and event.elapsed_ms == 2500
+
+
+def test_the_bridges_app_plugin_stall_names_the_provider_discovery_made() -> None:
+    # App scope: the bridge's own stall frame for a BepInEx plugin's host (GUID in `atom`) must
+    # derive the id the sweep row got, or the stalled plugin keeps its tools.
+    from tests.test_discovery import _manifest
+    from vam_mcp.discovery import diff_manifests
+
+    doc = json.loads((WIRE / "events" / "plugin_stall_app.json").read_text(encoding="utf-8"))
+    frames = FrameReader().feed(bytes.fromhex(doc["frame"]))
+    event = translate_event(frames[0])
+    assert isinstance(event, ProviderStalled)
+    payload = frames[0].payload
+    row = {
+        "atom": payload["atom"],
+        "storable": payload["storable"],
+        "scope": "app",
+        "manifest": _manifest(),
+        "callable": "true",
+    }
+    (prov,) = diff_manifests([row]).providers.values()
+    # The wire cannot know the hub's id (spec section 10: named from the GUID); the hub joins the
+    # stall on the host, which must be byte-identical to the key discovery recorded.
+    assert payload["host"] == prov.host_key
 
 
 def test_a_reply_with_control_characters_decodes_here() -> None:

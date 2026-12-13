@@ -4,8 +4,8 @@
 WriteScope excluded only AddonPackages and BepInEx, so `overwrite_scene` and `save_scene` could
 write under `Saves/vam_mcp/`: replace a checkpoint the next restore trusts, or plant an install
 record that a later uninstall acts on. An AGENT-CHOSEN path there is refused now. The hub's own
-writers still write there (imported audio, the default screenshot path), and reading a capture
-back for inlining still works.
+writers still write there (imported audio, frame traces). Default screenshots moved out to
+Saves/screenshots/vam-mcp (owner, 2026-12-13), where an agent may write too.
 """
 
 from __future__ import annotations
@@ -142,27 +142,56 @@ async def test_overwrite_scene_cannot_target_a_checkpoint(vam_root: Path) -> Non
     assert not res.ok and res.category == D011Category.PERMISSION_DENIED.value
 
 
-async def test_a_screenshot_with_NO_path_still_saves_under_the_hubs_folder(
+async def test_a_screenshot_with_no_path_saves_beside_vams_own_screenshots(
     vam_root: Path,
 ) -> None:
-    # The default path is the HUB's choice, not the agent's: it must still pass.
+    # Owner, 2026-12-13: screenshots are not the hub's records, so they live outside
+    # Saves/vam_mcp, in a folder an agent may name too.
     disp, queue, calls = _dispatcher(vam_root, "screenshot")
     try:
         res = await disp.dispatch("p", "c", "vam_core_screenshot", {})
     finally:
         await queue.aclose()
     assert res.ok, res.error
-    assert str(calls[0]["path"]).startswith("Saves/vam_mcp/screenshots/screenshot-")
+    assert str(calls[0]["path"]).startswith("Saves/screenshots/vam-mcp/screenshot-")
+
+
+async def test_an_agent_may_save_a_screenshot_next_to_the_default_ones(vam_root: Path) -> None:
+    disp, queue, calls = _dispatcher(vam_root, "screenshot")
+    try:
+        res = await disp.dispatch(
+            "p", "c", "vam_core_screenshot", {"path": "Saves/screenshots/vam-mcp/mine.jpg"}
+        )
+    finally:
+        await queue.aclose()
+    assert res.ok, res.error
+    assert calls[0]["path"] == "Saves/screenshots/vam-mcp/mine.jpg"
+
+
+async def test_a_zoom_shot_with_no_path_saves_where_a_default_screenshot_does(
+    vam_root: Path,
+) -> None:
+    # Live, 2026-12-13: mode zoom required a path and refused the folder mode view defaults to.
+    disp, queue, calls = _dispatcher(vam_root, "offscreen_capture")
+    try:
+        res = await disp.dispatch(
+            "p",
+            "c",
+            "vam_core_zoom_shot",
+            {"target": {"atom": "Person", "bodyPart": "chest"}},
+        )
+    finally:
+        await queue.aclose()
+    assert res.ok, res.error
+    assert str(calls[0]["path"]).startswith("Saves/screenshots/vam-mcp/screenshot-")
 
 
 @pytest.mark.asyncio
 async def test_a_default_screenshot_is_still_read_back_inline(tmp_path: Path) -> None:
-    # The image read-back is the HUB's read of what the capture wrote, which for a screenshot
-    # called without a path is the hub's own folder.
     from tests.test_image_content import JPEG, _call
 
-    shots = tmp_path / "Saves" / "vam_mcp" / "screenshots"
+    shots = tmp_path / "Saves" / "screenshots" / "vam-mcp"
     shots.mkdir(parents=True)
     (shots / "screenshot-1.jpg").write_bytes(JPEG)
-    res = await _call(tmp_path, {"path": "Saves/vam_mcp/screenshots/screenshot-1.jpg"})
+    res = await _call(tmp_path, {"path": "Saves/screenshots/vam-mcp/screenshot-1.jpg"})
     assert [c.mime_type for c in res.content if c.type == "image"] == ["image/jpeg"]

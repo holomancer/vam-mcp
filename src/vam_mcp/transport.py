@@ -80,6 +80,15 @@ class PluginManifestRegistered:
     #: The in-VaM host key, so a `plugin_stall` -- which names only its host -- can find the
     #: provider once ids no longer derive from the host.
     host_key: str = ""
+    #: Every loaded copy's host key (spec section 10: one provider per plugin); () = just host_key.
+    host_keys: tuple[str, ...] = ()
+    #: The plugin's display name (package, script class or BepInEx name), for titles and the
+    #: trust list. Never part of what a grant names.
+    name: str = ""
+    #: Whether ``subject`` names WHAT the plugin is (a package script, a BepInEx plugin's GUID)
+    #: rather than the host slot it sits in. None: inferred the pre-2026-12-11 way (a subject
+    #: that differs from the provider id), which no longer holds once ids are readable names.
+    identified: bool | None = None
 
 
 @dataclass(frozen=True)

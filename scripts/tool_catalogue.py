@@ -250,8 +250,9 @@ def render(rows: Sequence[Row]) -> str:
         "regenerate with `python scripts/tool_catalogue.py`.",
         "",
         f"**{len(rows)} tools**, {adapter_note}. Plugin tools registered at runtime by "
-        "third-party VaM plugins are not listed: they are invisible until the user approves the "
-        "plugin (`vam_trust_plugin`).",
+        "third-party VaM plugins (scene and session plugins, and BepInEx plugins such as VPB) "
+        "are not listed: they are invisible until the user approves the plugin "
+        "(`vam_trust_plugin`).",
         "",
         "Columns:",
         "",

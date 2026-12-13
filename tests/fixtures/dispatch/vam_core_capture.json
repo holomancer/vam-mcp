@@ -504,43 +504,6 @@
    "results": [],
    "timeouts": []
   },
-  "missing:path:zoom": {
-   "authorizations": [],
-   "definition": {
-    "calls": [
-     [
-      "vam_core_capture",
-      {
-       "mode": "zoom",
-       "target": {
-        "atom": "Person",
-        "bodyPart": "head"
-       }
-      }
-     ]
-    ],
-    "lease_held": false,
-    "refuse": false,
-    "replies": [
-     "vam_core_capture",
-     "zoom"
-    ],
-    "setup": ""
-   },
-   "errors": [
-    {
-     "category": "bad_request",
-     "details": null,
-     "message": "vam_core_capture (mode 'zoom'): (arguments): 'path' is a required property",
-     "tool": "vam_core_capture",
-     "type": "HubToolError"
-    }
-   ],
-   "frames": [],
-   "outcome": "HubToolError: vam_core_capture (mode 'zoom'): (arguments): 'path' is a required property",
-   "results": [],
-   "timeouts": []
-  },
   "missing:target:zoom": {
    "authorizations": [],
    "definition": {

@@ -93,11 +93,25 @@ async def test_each_mode_sends_the_bridge_exactly_the_frame_its_old_tool_sent(mo
 
 async def test_mode_view_without_a_path_still_gets_the_hubs_default_path() -> None:
     # Task eval 2026-11-13: a screenshot's path is optional; the hub picks one under
-    # Saves/vam_mcp/screenshots/ -- keyed on the member, which the merged call must reach.
+    # Saves/screenshots/vam-mcp/ -- keyed on the member, which the merged call must reach.
     hub, t = _hub()
     await hub.router.route_scanned("p", "c", CAPTURE, {"mode": "view"})
     sent = _frames(t, "screenshot")[-1][1]
-    assert "vam_mcp/screenshots/" in str(sent.get("path", "")).replace("\\", "/")
+    assert str(sent.get("path", "")).replace("\\", "/").startswith("Saves/screenshots/vam-mcp/")
+
+
+async def test_mode_zoom_without_a_path_gets_the_same_default_path() -> None:
+    # Live, 2026-12-13: zoom required a path; now both modes default alike.
+    hub, t = _hub()
+    await hub.router.route_scanned("p", "c", CAPTURE, {"mode": "zoom", "target": TARGET})
+    sent = _frames(t, "offscreen_capture")[-1][1]
+    assert str(sent.get("path", "")).replace("\\", "/").startswith("Saves/screenshots/vam-mcp/")
+
+
+def test_neither_mode_requires_a_path() -> None:
+    schema = next(d.input_schema for d in hub_tool_definitions() if d.name == CAPTURE)
+    path = schema["properties"]["path"]["description"]
+    assert "zoom: Optional" in path and "view: Optional" in path
 
 
 @pytest.mark.parametrize(

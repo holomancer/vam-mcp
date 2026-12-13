@@ -40,7 +40,7 @@ def _bridge(rows: list[dict[str, Any]]) -> MockVamTransport:
 class _Sink:
     def __init__(self) -> None:
         self.posted: list[VamEvent] = []
-        self.routes: dict[str, dict[str, str]] = {"stale": {"atom": "x"}}
+        self.routes: dict[str, dict[str, dict[str, str]]] = {"stale": {"x": {"atom": "x"}}}
         self.full = False  # model the link's bounded queue refusing an event
 
     def post(self, event: VamEvent) -> bool:
@@ -49,7 +49,7 @@ class _Sink:
         self.posted.append(event)
         return True
 
-    def set_routes(self, routes: dict[str, dict[str, str]]) -> None:
+    def set_routes(self, routes: dict[str, dict[str, dict[str, str]]]) -> None:
         self.routes = dict(routes)
 
 
@@ -68,12 +68,15 @@ class TestTheSweep:
         assert isinstance(event, PluginManifestRegistered)
         # The url travels in the route so the bridge can refuse a slot that now runs a different
         # plugin (review of E-1/E-2, I4).
+        # One route per loaded copy, by the `instance` a call names it with (spec section 10).
         assert sink.routes == {
             event.provider_id: {
-                "atom": "Person",
-                "storable": "plugin#0_Echo",
-                "scope": "atom",
-                "url": URL,
+                "Person": {
+                    "atom": "Person",
+                    "storable": "plugin#0_Echo",
+                    "scope": "atom",
+                    "url": URL,
+                }
             }
         }
 
@@ -294,5 +297,6 @@ async def test_an_UNIDENTIFIED_providers_raw_url_is_still_verified_on_every_call
     # still refuse a slot that now runs a different plugin -- the very reuse I3 is about.
     sink = _Sink()
     await _service(_bridge([_row(url="SELF:/Custom/Scripts/Tools.cs")]), sink).sweep()
-    (route,) = sink.routes.values()
+    (routes,) = sink.routes.values()
+    (route,) = routes.values()
     assert route["url"] == "SELF:/Custom/Scripts/Tools.cs"

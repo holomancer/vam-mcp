@@ -154,3 +154,18 @@ that keeps them stays approved, and one that changes any of them is waiting agai
 tools added, removed or changed (D-082). Plugin tools always count as
 destructive and open-world. (The hub discovers plugins while it is connected to VaM: proven live
 2026-11-13.)
+
+A plugin's tool names come from the plugin itself (creator and package, or a BepInEx GUID and the
+id of the storable that hosts its tools, as in `vam_plugin_holomancer-vammcp-apptoolssample_echo`), so they are the same in
+every scene and after every restart, and a permission rule you set on one keeps working. The one
+exception: when two loaded plugins' names reduce to the same text, both names gain a short code
+made from each plugin's identity, so they are told apart. Their titles start with the plugin's name ("EchoTools: Echo"). A plugin loaded on
+several atoms publishes its tools once: one approval and one set of permission rules cover every
+copy, and the agent says which copy a call is for with the tool's `instance` argument (D-088).
+
+A BepInEx plugin (one in `BepInEx/plugins`) can publish tools too. The list shows it as "tools on BepInEx
+plugin <name> <version> (<GUID>)'s storable": that is what the bridge can prove, where the tools
+live, not who wrote their text. Such a plugin already runs with full rights inside VaM, so approving
+it gives it nothing new; it only lets your agent call the tools it declares. The same rules apply:
+the approval binds the declared tools, a plugin update that keeps them stays approved, and a change
+to them (by the plugin or by anything else in VaM) asks you again.

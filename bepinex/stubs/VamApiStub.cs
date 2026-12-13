@@ -1049,6 +1049,22 @@ namespace UnityEngine
         /// <summary>P7-08: stage a component on this object (e.g. a body's ConfigurableJoint).</summary>
         public void Stub_AddComponent(Component c) { _components.Add(c); }
 
+        /// <summary>Real Unity: every T on this object and its children, in order; with
+        /// includeInactive false an inactive object yields nothing. Children are each staged
+        /// component's Stub_Children (BepInEx plugins all share one GameObject; app scope).</summary>
+        public T[] GetComponentsInChildren<T>(bool includeInactive) where T : class
+        {
+            var found = new List<T>();
+            if (!includeInactive && !activeInHierarchy) return found.ToArray();
+            for (int i = 0; i < _components.Count; i++)
+            {
+                if (_components[i].Stub_Destroyed) continue;
+                var many = _components[i].GetComponentsInChildren<T>(includeInactive);
+                for (int j = 0; j < many.Length; j++) if (!found.Contains(many[j])) found.Add(many[j]);
+            }
+            return found.ToArray();
+        }
+
         /// <summary>UI gaps (c): the first staged component assignable to T (unconstrained, as
         /// GetComponentInParent is), for the parent-chain walk.</summary>
         public object Stub_FirstComponentOf<T>()
@@ -2132,14 +2148,32 @@ namespace UnityEngine.UI
 
 namespace BepInEx
 {
+    // Real BepInEx 5 (BepInEx.xml): GUID/Name are strings, Version a System.Version.
     [AttributeUsage(AttributeTargets.Class)]
     public class BepInPlugin : Attribute
     {
-        public BepInPlugin(string guid, string name, string version) { }
+        public BepInPlugin(string guid, string name, string version)
+        {
+            GUID = guid; Name = name; Version = new Version(version);
+        }
+        public string GUID { get; private set; }
+        public string Name { get; private set; }
+        public Version Version { get; private set; }
+    }
+
+    // Real: `Metadata`, `Instance`, `Location` (getters; BepInEx sets them while loading). Settable
+    // here so a test can stage the plugins BepInEx would have loaded.
+    public class PluginInfo
+    {
+        public BepInPlugin Metadata { get; set; }
+        public BaseUnityPlugin Instance { get; set; }
+        public string Location { get; set; }
     }
 
     public class BaseUnityPlugin : UnityEngine.MonoBehaviour
     {
+        public PluginInfo Info { get; set; }
+
         readonly BepInEx.Logging.ManualLogSource _log = new BepInEx.Logging.ManualLogSource();
         readonly BepInEx.Configuration.ConfigFile _config = new BepInEx.Configuration.ConfigFile();
 
@@ -2150,6 +2184,17 @@ namespace BepInEx
         // A real sink, not null: the plugin logs on several failure paths the unit tier exercises,
         // and a null Logger would turn each of those into an NRE that masks the behaviour under test.
         public BepInEx.Logging.ManualLogSource Logger { get { return _log; } }
+    }
+}
+
+namespace BepInEx.Bootstrap
+{
+    // Real: `static Dictionary<string, PluginInfo> PluginInfos`, keyed by GUID, filled while
+    // BepInEx loads plugins. Tests stage it and clear it (VamWorld does, per world).
+    public static class Chainloader
+    {
+        public static readonly System.Collections.Generic.Dictionary<string, BepInEx.PluginInfo>
+            PluginInfos = new System.Collections.Generic.Dictionary<string, BepInEx.PluginInfo>();
     }
 }
 
@@ -3350,8 +3395,12 @@ public class JSONStorable : UnityEngine.MonoBehaviour
     // mirror of the real API. `Stub_SetStoreId` is the test-only affordance instead, the same
     // pattern as every other `Stub_` seam in this file (StageHost's "PluginManager" id already
     // implies the same shortcut for plugin-management tests, this just names it honestly).
+    // Real (IL of get_storeId, 2026-12-11): returns `overrideId` when it is set, else the
+    // GameObject's name. A BepInEx plugin's storable names itself through overrideId, since every
+    // plugin shares the one "BepInEx_Manager" GameObject. The stub falls back to Stub_SetStoreId.
+    public string overrideId;
     string _storeId;
-    public string storeId { get { return _storeId; } }
+    public string storeId { get { return !string.IsNullOrEmpty(overrideId) ? overrideId : _storeId; } }
     public void Stub_SetStoreId(string value) { _storeId = value; }
     public Atom containingAtom;
 }

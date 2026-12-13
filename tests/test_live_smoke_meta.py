@@ -821,3 +821,64 @@ def test_a_status_without_a_vr_verdict_FAILS(tmp_path: Path, vr: Any) -> None:
     else:
         vam.process["vr"] = vr
     assert run(smoke.check_process, vam)["passed"] is False
+
+
+# --- app scope: the BepInEx sample's tools are listed ---------------------------------------------
+
+_APP_LABEL = (
+    "tools on BepInEx plugin App Tools Sample 0.1.0 (holomancer.vammcp.apptoolssample)'s storable"
+)
+
+
+def _with_app_sample(vam: MetaVaM, *, waiting: bool = True) -> None:
+    plugins = vam.root / "BepInEx" / "plugins"
+    plugins.mkdir(parents=True, exist_ok=True)
+    (plugins / "AppToolsSample.dll").write_bytes(b"MZ")
+    row = {
+        "package": "",
+        "script": "vamMcp",
+        "label": _APP_LABEL,
+        "version": "0.1.0",
+        "fingerprint": "f" * 16,
+    }
+    if waiting:
+        tools = [{"name": "bump"}, {"name": "echo"}]
+        vam.trust_reply["waiting"].append({**row, "toolCount": 2, "tools": tools})
+    else:
+        vam.trust_reply["approved"].append({**row, "inUse": True})
+
+
+def test_app_tools_check_without_the_sample_is_a_vacuous_pass(tmp_path: Path) -> None:
+    got = run(smoke.check_app_tools, MetaVaM(tmp_path))
+    assert got["passed"] is True and got["after"]["vacuous"] is True
+
+
+def test_app_tools_check_finds_the_waiting_sample(tmp_path: Path) -> None:
+    vam = MetaVaM(tmp_path)
+    _with_app_sample(vam)
+    got = run(smoke.check_app_tools, vam)
+    assert got["passed"] is True and got["after"]["vacuous"] is False
+
+
+def test_app_tools_check_finds_the_approved_sample(tmp_path: Path) -> None:
+    vam = MetaVaM(tmp_path)
+    _with_app_sample(vam, waiting=False)
+    assert run(smoke.check_app_tools, vam)["passed"] is True
+
+
+def test_app_tools_check_FAILS_when_the_sample_is_installed_but_not_listed(tmp_path: Path) -> None:
+    vam = MetaVaM(tmp_path)
+    _with_app_sample(vam)
+    vam.trust_reply["waiting"] = []
+    assert run(smoke.check_app_tools, vam)["passed"] is False
+
+
+def test_app_tools_check_FAILS_on_a_tool_error(tmp_path: Path) -> None:
+    vam = MetaVaM(tmp_path)
+    _with_app_sample(vam)
+
+    async def erring(name: str, args: dict[str, Any]) -> tuple[bool, Any]:
+        _err, data = await vam.call(name, args)
+        return True, data
+
+    assert asyncio.run(smoke.check_app_tools(erring, vam.ctx()))["passed"] is False

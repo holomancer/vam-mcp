@@ -26,7 +26,7 @@ namespace VamMcp
 {
     // The version literal is read back by release_check and the update check; PluginVersion
     // (UpdateNotice.cs) repeats it for the loaded marker, and a test pins the two equal.
-    [BepInPlugin("vam.mcp.bridge", "VaM MCP", "1.0.1")]
+    [BepInPlugin("vam.mcp.bridge", "VaM MCP", "1.1.0")]
     public partial class VamMcpBridge : BaseUnityPlugin
     {
         const string ProtocolVersion = "1";
@@ -3767,6 +3767,9 @@ namespace VamMcp
                 }
             }
 
+            long afterStorables = System.Diagnostics.Stopwatch.GetTimestamp();
+            AppPass(found, seen, skipped);
+
             var content = new JSONClass();
             content["providers"] = found;
             content["count"].AsInt = found.Count;
@@ -3784,7 +3787,8 @@ namespace VamMcp
             scanned["elapsedMs"] = FloatNode(TicksToMs(end - sweepStart));
             // Where it goes, so a slow sweep is attributed rather than guessed at.
             scanned["managersMs"] = FloatNode(TicksToMs(afterManagers - sweepStart));
-            scanned["storablesMs"] = FloatNode(TicksToMs(end - afterManagers));
+            scanned["storablesMs"] = FloatNode(TicksToMs(afterStorables - afterManagers));
+            scanned["appMs"] = FloatNode(TicksToMs(end - afterStorables));   // BepInEx plugins
             scanned["storables"].AsInt = storables;
             content["scanned"] = scanned;
             return Ok(content);
@@ -3877,8 +3881,18 @@ namespace VamMcp
             // (P1-26). Carry the SCOPE instead; the hub echoes it back on plugin-call and ResolveAtom
             // finds the host by TYPE. Without this a session-hosted provider is discovered and then
             // silently unroutable -- worse than not discovering it.
-            string scope = ScopeOfAtom(atom);
-            string atomUid = atom.uid ?? "";
+            AddProviderRow(st, m.val, ScopeOfAtom(atom), atom.uid ?? "", via, url, null, found, seen,
+                skipped);
+        }
+
+        /// <summary>The checks and the row every provider sweep shares (atom, scene, session and
+        /// app hosts): the host key, quarantine, size caps, then the row. `atomKey` is the host's
+        /// atom uid, or for scope "app" the BepInEx plugin's GUID; `extra`'s fields are added to
+        /// the row (app rows carry `plugin`). False when the host was not listed.</summary>
+        bool AddProviderRow(JSONStorable st, string manifest, string scope, string atomKey, string via,
+            string url, JSONClass extra, JSONArray found, HashSet<string> seen, JSONArray skipped)
+        {
+            string atomUid = atomKey ?? "";
             string storeId = st.storeId ?? "";
 
             // Length-prefixed, not a bare "|" join: a delimiter that can appear inside a field makes
@@ -3887,7 +3901,7 @@ namespace VamMcp
             // provider-id collision fixed hub-side, and it costs nothing to close (review MINOR).
             string key = scope.Length + ":" + scope + "|" + atomUid.Length + ":" + atomUid
                 + "|" + storeId;
-            if (!seen.Add(key)) return;                 // same host reached by both passes
+            if (!seen.Add(key)) return false;           // same host reached by both passes
 
             // A STALLED host stays quarantined here until VaM restarts (PluginCall refuses it), and
             // the hub withdrew it. Offering it again would have the hub re-publish it and ask the
@@ -3899,41 +3913,44 @@ namespace VamMcp
                 AddSkip(skipped, atomUid, scope, storeId,
                     "quarantined: it blocked VaM's main thread; vam_trust_plugin mode "
                     + "clear_quarantine (or a VaM restart) lets it be offered again");
-                return;
+                return false;
             }
 
-            if (m.val.Length > MaxManifestChars)
+            if (manifest.Length > MaxManifestChars)
             {
                 AddSkip(skipped, atomUid, scope, storeId,
                     "manifest exceeds " + MaxManifestChars + " chars");
-                return;
+                return false;
             }
             if (found.Count >= MaxSweepRows)
             {
                 AddSkip(skipped, atomUid, scope, storeId,
                     "sweep row limit " + MaxSweepRows + " reached; host omitted");
-                return;
+                return false;
             }
-            if (_sweepChars + m.val.Length > MaxSweepChars)
+            if (_sweepChars + manifest.Length > MaxSweepChars)
             {
                 AddSkip(skipped, atomUid, scope, storeId,
                     "sweep size budget " + MaxSweepChars + " chars exhausted; host omitted");
-                return;
+                return false;
             }
-            _sweepChars += m.val.Length;
+            _sweepChars += manifest.Length;
 
             var row = new JSONClass();
             row["atom"] = atomUid;
             row["scope"] = scope;
             row["storable"] = storeId;
             row["via"] = via;
-            row["manifest"] = m.val;   // RAW; the hub parses it fail-closed
+            row["manifest"] = manifest;   // RAW; the hub parses it fail-closed
             if (!string.IsNullOrEmpty(url)) row["url"] = url;   // Phase 5 E-2: package identity
             row["callable"].AsBool =
                 st.GetStringJSONParam(ArgsParam) != null
                 && st.GetStringJSONParam(ResultParam) != null
                 && st.IsAction(InvokeAction);
+            if (extra != null)
+                foreach (KeyValuePair<string, JSONNode> kv in extra) row[kv.Key] = kv.Value;
             found.Add(row);
+            return true;
         }
 
         // --- P2-10 stall watchdog ----------------------------------------------------------------
@@ -4073,12 +4090,25 @@ namespace VamMcp
             }
 
             string err;
-            JSONStorable st = ResolveStorable(args, out err);
+            // An app host (a BepInEx plugin's storable) has its own resolver: the shared
+            // ResolveStorable never reaches one, so core get/set/invoke cannot either (spec 6.3).
+            JSONStorable st = args["scope"].Value == "app"
+                ? ResolveAppStorable(args["atom"].Value, args["storable"].Value, out err)
+                : ResolveStorable(args, out err);
             if (st == null) return Err("item_missing", err);
             var argsParam = st.GetStringJSONParam(ArgsParam);
             var resultParam = st.GetStringJSONParam(ResultParam);
             if (argsParam == null || resultParam == null || !st.IsAction(InvokeAction))
                 return Err("provider_error", "storable does not implement the VaM MCP 4-storable ABI");
+
+            // App scope (spec 6.3): an app row has no plugin url to re-check, so WHAT runs is pinned
+            // here instead. Anything in VaM can reach the storable and swap its invoke callback; a
+            // call runs only when EVERY entry of the callback is code from the plugin's own DLL.
+            if (args["scope"].Value == "app")
+            {
+                string why = AppCallbackProblem(st);
+                if (why != null) return Err("provider_error", why);
+            }
 
             // Review of E-1/E-2 (I4). The hub authorizes a PACKAGE SCRIPT but routes by SLOT (scope,
             // atom, storeId). A scene loaded, or plugins re-ordered, in VaM's own UI runs no sweep,

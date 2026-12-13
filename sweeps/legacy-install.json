@@ -405,8 +405,8 @@
     {
       "name": "install tool: a partly installed resource hides what it installed",
       "file": "src/vam_mcp/core_tools.py",
-      "find": "            if failure is None:\n                return refreshed",
-      "replace": "            if failure is not None:\n                return failure\n            if failure is None:\n                return refreshed",
+      "find": "            if failure is None:\n                return _with_dependency_verdict(refreshed, block)",
+      "replace": "            if failure is not None:\n                return failure\n            if failure is None:\n                return _with_dependency_verdict(refreshed, block)",
       "within": "_install_resource"
     },
     {

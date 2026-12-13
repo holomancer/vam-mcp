@@ -19,10 +19,10 @@ from typing import Any
 
 import pytest
 
+from tests.discovery_sweeps import register_row
 from tests.test_discovery import _manifest
 from tests.test_plugin_identity import SUBJECT, _row
 from vam_mcp.app import HubApp, build_hub
-from vam_mcp.discovery import diff_manifests
 from vam_mcp.hub_events import apply_hub_event
 from vam_mcp.models import PermissionClass, ProviderKind, namespace_prefix
 from vam_mcp.testing import MockVamTransport
@@ -234,10 +234,7 @@ def _register(app: HubApp, manifest: str | None = None, **row: Any) -> PluginMan
     r = _row(**row)
     if manifest is not None:
         r["manifest"] = manifest
-    (event,) = diff_manifests([r]).events
-    assert isinstance(event, PluginManifestRegistered)
-    apply_hub_event(event, app.registry, app.trust)
-    return event
+    return register_row(app, r)
 
 
 def _local_tools(app: HubApp, provider_id: str) -> list[Any]:
@@ -319,11 +316,11 @@ class TestAVersionBump:
 class TestTwoLiveVersions:
     def test_one_script_at_two_versions_with_the_same_tools_is_one_approval(self) -> None:
         # Review M2 (plan Review Focus): same subject and surface -> one waiting group, and one
-        # approval shows both hosts' tools.
+        # approval shows both hosts' tools. Since spec section 10 the two copies are one provider.
         app = _hub()
         v12 = _register(app)
         v13 = _register(app, url=URL12.replace(".12:", ".13:"), atom="Person#2")
-        assert v12.provider_id != v13.provider_id
+        assert v12.provider_id == v13.provider_id and len(v13.host_keys) == 2
         trust = app.plugin_trust()
         (waiting,) = trust.listing()["waiting"]
         trust.approve(waiting["fingerprint"])

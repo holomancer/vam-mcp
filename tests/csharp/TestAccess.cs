@@ -509,6 +509,8 @@ namespace VamMcp
             return FindMorphsOp(args);
         }
 
+        internal static string T_HostKey(JSONNode args) { return HostKey(args); }
+
         /// <summary>Every op name in the registry, in its declared order.</summary>
         internal static string[] T_OpNames()
         {

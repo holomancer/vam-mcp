@@ -571,7 +571,7 @@ async def _stage_waiting_plugin(app: Any) -> None:
         events.append(event)
         return True
 
-    def set_routes(routes: dict[str, dict[str, str]]) -> None:
+    def set_routes(routes: dict[str, dict[str, dict[str, str]]]) -> None:
         app.dispatcher.plugin_routes = {**app.dispatcher.plugin_routes, **routes}
 
     discovery = PluginDiscovery(

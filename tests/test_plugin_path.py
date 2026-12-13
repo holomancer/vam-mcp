@@ -77,7 +77,7 @@ def _register(app: HubApp, *, output_schema: Any = None, approve: bool = True) -
     (tool,) = [t for t in app.registry.list_tools() if t.name.endswith(TOOL_SUFFIX)]
     provider = tool.provider_id
     app.dispatcher.plugin_routes = {
-        provider: {"atom": row["atom"], "storable": row["storable"], "scope": "atom"}
+        provider: {row["atom"]: {"atom": row["atom"], "storable": row["storable"], "scope": "atom"}}
     }
     if approve:
         content_hash = app.dispatcher.provider_content_hash

@@ -284,6 +284,15 @@ _INSTALL_SCHEMA: dict[str, Any] = {
                 "Saves/vam_mcp/replaced/, never deleted."
             ),
         },
+        "dependencies": {
+            "type": "boolean",
+            "default": True,
+            "description": (
+                "With 'package' or 'resource': false to install the package alone. Default "
+                "true: also installs the dependencies the Hub lists that are missing, and the "
+                "reply says what each one did (paid or off-Hub ones are skipped and named)."
+            ),
+        },
         "version": {
             "type": "integer",
             "minimum": 1,
@@ -340,10 +349,11 @@ def records() -> list[ToolRecord]:
         title="Install VaM content",
         description=(
             "Install VaM content: 'package' (a Hub .var by name), 'resource' (a Hub resource "
-            "id, including older .vac/.zip ones) or 'file' (a .var, .vac, .zip or folder "
-            "here). Hub installs need VaM's Enable Package Downloader setting on. "
-            "Never overwrites a different file; older folders map to their modern homes; a "
-            "record of every file goes to Saves/vam_mcp/installs. Lists plugin code it adds."
+            "id, including older .vac/.zip ones) or 'file' (.var, .vac, .zip or folder here). "
+            "One call also installs the Hub's missing dependencies (several packages; "
+            "dependencies:false for none). Needs Package Downloader on. Never overwrites a "
+            "different file; logs every file under Saves/vam_mcp/installs. Lists plugin code "
+            "it adds."
         ),
         input_schema=_INSTALL_SCHEMA,
         permission=INSTALL_PERMISSION,

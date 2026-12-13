@@ -254,7 +254,7 @@ async def run(vam: VamTransport) -> None:
             registry=reg,
             trust=trust,
             provider_content_hash=lambda _p: "hash1",
-            plugin_routes={slow_prov.provider_id: slow_prov.route},
+            plugin_routes={slow_prov.provider_id: slow_prov.routes},
         )
         try:
             tool = next(t.name for t in reg.list_tools() if t.provider_id == slow_prov.provider_id)

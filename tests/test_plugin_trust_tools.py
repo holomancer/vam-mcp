@@ -25,12 +25,11 @@ from typing import Any
 
 import pytest
 
+from tests.discovery_sweeps import register_row, sweep_left_out
 from tests.test_discovery import _manifest
 from tests.test_plugin_identity import SUBJECT, _row
 from vam_mcp.annotations import tool_annotations
 from vam_mcp.app import HubApp, build_hub
-from vam_mcp.discovery import diff_manifests
-from vam_mcp.hub_events import apply_hub_event
 from vam_mcp.router import HubToolError, hub_tool_definitions
 from vam_mcp.testing import MockVamTransport
 from vam_mcp.transport import PluginManifestRegistered
@@ -58,10 +57,7 @@ def _register(app: HubApp, manifest: str | None = None, **row: Any) -> PluginMan
     r = _row(**row)
     if manifest is not None:
         r["manifest"] = manifest
-    (event,) = diff_manifests([r]).events
-    assert isinstance(event, PluginManifestRegistered)
-    apply_hub_event(event, app.registry, app.trust)
-    return event
+    return register_row(app, r)
 
 
 def _hostile_manifest() -> str:
@@ -470,9 +466,12 @@ class TestReviewFindings:
         # flagged text, every version of it needs the acknowledgement (the safe side).
         app = _app(tmp_path)
         _register(app, manifest=_hostile_manifest(), atom="A")
-        _register(app, atom="B")
+        (reason,) = sweep_left_out(app, _row(atom="B"))
+        assert "left out" in reason
         waiting = (await _call(app, LIST))["waiting"]
-        assert len(waiting) == 2
+        # Spec section 10: the copies are one plugin. Their tools differ, so one copy defines
+        # them (the same version: the first atom, A, the flagged one) and B is left out.
+        assert len(waiting) == 1
         assert all(w["flaggedToolCount"] >= 1 for w in waiting)
         for w in waiting:
             with pytest.raises(HubToolError, match="acknowledgeFlagged"):

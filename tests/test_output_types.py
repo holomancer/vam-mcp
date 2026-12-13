@@ -34,6 +34,20 @@ def test_undeclared_fields_are_left_exactly_as_sent() -> None:
     assert out == {"min": 1.0, "atom": "10", "label": "true", "extra": {"x": "2"}}
 
 
+def test_a_map_of_counts_follows_additional_properties() -> None:
+    # VPB's per-category counts: keys are the user's category names, values are counts.
+    schema = {
+        "type": "object",
+        "properties": {"total": {"type": "integer"}},
+        "additionalProperties": {"type": "integer"},
+    }
+    out = coerce({"total": "3", "Scenes": "2", "Looks": "1"}, schema)
+    assert out == {"total": 3, "Scenes": 2, "Looks": 1}
+    # Without a properties block, every key follows additionalProperties.
+    only = {"type": "object", "additionalProperties": {"type": "integer"}}
+    assert coerce({"Scenes": "2"}, only) == {"Scenes": 2}
+
+
 def test_a_declared_string_field_is_never_coerced() -> None:
     out = coerce(
         {"uid": "123", "flag": "true"}, obj(uid={"type": "string"}, flag={"type": "string"})

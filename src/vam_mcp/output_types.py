@@ -26,9 +26,11 @@ def coerce(value: Any, schema: dict[str, Any] | None) -> Any:
     kinds = types if isinstance(types, list) else [types]
     if isinstance(value, dict) and "object" in kinds:
         props = schema.get("properties")
-        if not isinstance(props, dict):
-            return value
-        return {k: coerce(v, props.get(k)) if k in props else v for k, v in value.items()}
+        props = props if isinstance(props, dict) else {}
+        # A map with caller-chosen keys (counts per category) is typed by additionalProperties.
+        extra = schema.get("additionalProperties")
+        extra = extra if isinstance(extra, dict) else None
+        return {k: coerce(v, props[k] if k in props else extra) for k, v in value.items()}
     if isinstance(value, list) and "array" in kinds:
         items = schema.get("items")
         return [coerce(v, items) for v in value]

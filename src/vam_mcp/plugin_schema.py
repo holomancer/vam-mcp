@@ -43,6 +43,8 @@ _SCHEMA_KEYWORDS = frozenset(
 )  # fmt: skip
 _PROSE_KEYWORDS = frozenset({"title", "description"})
 _SUBSCHEMA_LIST_KEYWORDS = frozenset({"anyOf", "oneOf", "allOf"})
+#: A dropped keyword -> the kept keyword whose meaning depends on it (see `_rebuild`).
+_DEPENDANTS = {"patternProperties": "additionalProperties", "prefixItems": "items"}
 MAX_DEPTH = 16
 MAX_NODES = 500
 #: What the hub's scan may add to a flagged result (untrusted_text.attach).
@@ -114,6 +116,13 @@ def _rebuild(node: Any, depth: int, budget: list[int], dropped: set[str]) -> dic
             dropped.add(key)
         else:
             out[key] = value
+    # A kept keyword whose meaning depends on a DROPPED sibling would tighten, not loosen:
+    # additionalProperties covers what patternProperties did not match, and items covers what
+    # follows prefixItems. Drop the dependant with it.
+    for sibling, dependant in _DEPENDANTS.items():
+        if sibling in node and dependant in out:
+            del out[dependant]
+            dropped.add(dependant)
     return out
 
 
@@ -136,6 +145,21 @@ def _admit_hub_keys(schema: dict[str, Any]) -> dict[str, Any]:
     if "required" in schema:
         out["required"] = required
     return out
+
+
+def checkable_input_schema(declared: Any) -> dict[str, Any] | None:
+    """What the hub checks a plugin tool's ARGUMENTS against: the declared input schema rebuilt
+    from the same allow-list (no regex runs on the hub's event loop), or None when it cannot be
+    rebuilt -- then the hub does not check, and the plugin validates its own input as before."""
+    if not isinstance(declared, dict):
+        return None
+    try:
+        rebuilt = _rebuild(declared, 0, [MAX_NODES], set())
+        assert isinstance(rebuilt, dict)
+        jsonschema.Draft202012Validator.check_schema(rebuilt)
+    except (_Refused, jsonschema.SchemaError, RecursionError):
+        return None
+    return rebuilt
 
 
 def publishable_output_schema(declared: Any) -> Publishable:

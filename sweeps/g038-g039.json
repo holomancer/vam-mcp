@@ -123,8 +123,8 @@
     {
       "name": "the driver's hub reads the operator's environment",
       "file": "scripts/p2_exit_live.py",
-      "find": "    hub = build_hub(vam, env=HUB_ENV, plugin_routes={prov.provider_id: prov.route})\n",
-      "replace": "    hub = build_hub(vam, env=None, plugin_routes={prov.provider_id: prov.route})\n",
+      "find": "    hub = build_hub(vam, env=HUB_ENV, plugin_routes={prov.provider_id: prov.routes})\n",
+      "replace": "    hub = build_hub(vam, env=None, plugin_routes={prov.provider_id: prov.routes})\n",
       "within": "run"
     },
     {

@@ -349,8 +349,8 @@
     {
       "name": "install tool: a clash is not a precondition failure (Hub)",
       "file": "src/vam_mcp/core_tools.py",
-      "find": "        except InstallClashError as exc:\n            return _deny(D011Category.PRECONDITION_FAILED, f\"{exc}\")\n        except HubInstallError as exc:\n            return _deny(D011Category.PROVIDER_ERROR, f\"{exc}\")\n        return await self._var_install_response(",
-      "replace": "        except KeyError as exc:\n            return _deny(D011Category.PRECONDITION_FAILED, f\"{exc}\")\n        except HubInstallError as exc:\n            return _deny(D011Category.PROVIDER_ERROR, f\"{exc}\")\n        return await self._var_install_response(",
+      "find": "        except InstallClashError as exc:\n            return _deny(D011Category.PRECONDITION_FAILED, f\"{exc}\")\n        except HubInstallError as exc:\n            return _deny(D011Category.PROVIDER_ERROR, f\"{exc}\")\n        block: _DependencyBlock | None = None\n",
+      "replace": "        except KeyError as exc:\n            return _deny(D011Category.PRECONDITION_FAILED, f\"{exc}\")\n        except HubInstallError as exc:\n            return _deny(D011Category.PROVIDER_ERROR, f\"{exc}\")\n        block: _DependencyBlock | None = None\n",
       "within": "install_hub_package"
     },
     {

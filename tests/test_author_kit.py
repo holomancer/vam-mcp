@@ -161,34 +161,30 @@ def test_the_name_cap_boundary(length: int, ok: bool) -> None:
             build()
 
 
-@pytest.mark.parametrize(("extra", "published"), [(0, True), (1, False)])
-def test_discovery_publishes_a_name_of_EXACTLY_the_budget(extra: int, published: bool) -> None:
-    from vam_mcp.discovery import derive_provider_id
-
-    pid = derive_provider_id("Person", "plugin#0_Echo", "atom")
-    local = "n" * (MAX_TOOL_NAME_LEN - len(f"vam_plugin_{pid}_") + extra)
-    tool = {"name": local, "permissionClass": "read", "inputSchema": {"type": "object"}}
-    row = {
-        "atom": "Person",
-        "storable": "plugin#0_Echo",
-        "scope": "atom",
+def _unnamed_app_row(tool_name: str) -> dict[str, Any]:
+    # A plugin with no readable name keeps the long host-derived id: the one id that can make a
+    # full tool name overflow (a readable id is capped so a 64-character tool always fits).
+    tool = {"name": tool_name, "permissionClass": "read", "inputSchema": {"type": "object"}}
+    return {
+        "atom": "some.very.long.bepinex.plugin.guid.value",
+        "storable": "vamMcp",
+        "scope": "app",
+        "plugin": {"name": "!!!", "version": "1.0.0"},
         "manifest": json.dumps(_manifest(tools=[tool])),
         "callable": "true",
     }
-    assert bool(diff_manifests([row]).events) is published
+
+
+@pytest.mark.parametrize(("extra", "published"), [(0, True), (1, False)])
+def test_discovery_publishes_a_name_of_EXACTLY_the_budget(extra: int, published: bool) -> None:
+    (pid,) = diff_manifests([_unnamed_app_row("x")]).providers
+    local = "n" * (MAX_TOOL_NAME_LEN - len(f"vam_plugin_{pid}_") + extra)
+    assert len(local) <= 64  # the budget, not the local-name cap, is what this pins
+    assert bool(diff_manifests([_unnamed_app_row(local)]).events) is published
 
 
 def test_discovery_skips_a_provider_whose_names_would_overflow_and_says_why() -> None:
-    long_tool = {"name": "n" * 64, "permissionClass": "read", "inputSchema": {"type": "object"}}
-    row = {
-        "atom": "Person",
-        "storable": "plugin#0_" + "VeryLongScriptClassName" * 2,
-        "scope": "atom",
-        "url": "Acme.AnExtremelyLongPackageNameForTesting.1:/Custom/Scripts/A.cs",
-        "manifest": json.dumps(_manifest(tools=[long_tool])),
-        "callable": "true",
-    }
-    result = diff_manifests([row])
+    result = diff_manifests([_unnamed_app_row("n" * 64)])
     assert result.events == []
     ((_pid, reason),) = result.skipped
     assert "name" in reason and str(MAX_TOOL_NAME_LEN) in reason

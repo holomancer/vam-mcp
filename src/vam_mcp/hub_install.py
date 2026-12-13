@@ -66,7 +66,7 @@ import uuid
 import zipfile
 import zlib
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from http.cookiejar import Cookie, CookieJar
 from pathlib import Path
 from typing import Any
@@ -603,6 +603,92 @@ class HubResource:
     external_url: str
     #: True when the resource is hosted outside the Hub (whether or not the link was usable).
     hosted_elsewhere: bool
+    #: The Hub's own list of what this resource needs (`dependencies`), reduced to names; see
+    #: :func:`parse_dependencies`.
+    dependencies: tuple[HubDependency, ...] = ()
+    #: The same, kept by parent package (lower-cased name): a resource that holds several packages
+    #: lists each one's needs in its own group.
+    dependency_groups: dict[str, tuple[HubDependency, ...]] = field(default_factory=dict)
+
+
+#: The licences the Hub marks as paid content (measured 2026-12-12 across 1,003 dependency entries:
+#: "PC" 2, "PC EA" 10). Compared exactly: no other licence text is ever kept.
+_PAID_LICENCES = frozenset({"PC", "PC EA"})
+#: A dependency version: `latest`, `min<N>` or an exact `<N>`.
+_DEPENDENCY_VERSION = re.compile(r"latest|min[0-9]{1,9}|[0-9]{1,9}")
+#: What a real package name is made of. Measured 2026-12-12 on 1,889 dependency entries of 100
+#: resources: 4% use brackets, parentheses, an apostrophe, a plus or a space ("AT5.[Hair]AT5H02",
+#: "Ashen Ryder.AR-Skin+MakeUp"), so a letters-and-digits rule would skip real packages. Path
+#: separators, a colon, wildcards, quotes, pipes, angle brackets and control characters are out.
+_DEPENDENCY_NAME_CHARS = re.compile(r"[A-Za-z0-9_\-.()\[\]'+!&,~ ]{3,100}")
+
+
+@dataclass(frozen=True)
+class HubDependency:
+    """One entry of a resource's `dependencies`, kept to what installing needs.
+
+    Everything else the entry carries (licence text, the creator's link, a size and a URL that
+    measured WRONG against `findPackages`) is untrusted or unreliable, so it is not kept: the
+    package is resolved again through :func:`query_package`, as the main one is.
+    """
+
+    #: ``Creator.Package``, or ``""`` when the entry's name is not a usable package name.
+    name: str
+    #: ``latest``, ``min<N>`` or ``<N>``; ``""`` with an unusable name.
+    version: str
+    #: The entry's licence is one of the Hub's paid ones.
+    paid: bool = False
+    #: The entry lists a Hub download (a null address means off-Hub or unavailable).
+    hub_hosted: bool = False
+
+
+def _usable_package_name(name: str) -> bool:
+    if not _DEPENDENCY_NAME_CHARS.fullmatch(name):
+        return False
+    if ".." in name or name != name.strip() or " ." in name or ". " in name:
+        return False
+    creator, dot, package = name.partition(".")
+    return bool(dot and creator and package) and not name.startswith(".") and not name.endswith(".")
+
+
+def _dependency(entry: Mapping[str, Any]) -> HubDependency:
+    filename = str(entry.get("filename") or "")
+    filename = filename.removesuffix(".var")
+    name, _, version = filename.rpartition(".")
+    usable = _DEPENDENCY_VERSION.fullmatch(version) is not None and _usable_package_name(name)
+    licence = entry.get("licenseType")
+    hosted = not (_is_absent(entry.get("downloadUrl")) and _is_absent(entry.get("latestUrl")))
+    return HubDependency(
+        name=name if usable else "",
+        version=version if usable else "",
+        paid=isinstance(licence, str) and licence.strip() in _PAID_LICENCES,
+        hub_hosted=hosted,
+    )
+
+
+def parse_dependency_groups(raw: object) -> dict[str, tuple[HubDependency, ...]]:
+    """:func:`parse_dependencies`, but keeping the Hub's grouping by parent package (the key,
+    lower-cased)."""
+    if not isinstance(raw, dict):
+        return {}
+    return {
+        str(parent).casefold(): parse_dependencies({parent: group})
+        for parent, group in raw.items()
+        if isinstance(group, list)
+    }
+
+
+def parse_dependencies(raw: object) -> tuple[HubDependency, ...]:
+    """The Hub's `dependencies` object (groups keyed by the parent package, each an array of
+    entries; observed 2026-12-12) as one flat list, in the Hub's order. Anything else is nothing."""
+    if not isinstance(raw, dict):
+        return ()
+    found: list[HubDependency] = []
+    for group in raw.values():
+        if not isinstance(group, list):
+            continue
+        found.extend(_dependency(entry) for entry in group if isinstance(entry, dict))
+    return tuple(found)
 
 
 def _plain_web_address(text: str) -> str:
@@ -672,6 +758,8 @@ def query_resource(resource_id: str, *, opener: Opener) -> HubResource | None:
         var_files=var_files,
         external_url=_plain_web_address(link),
         hosted_elsewhere=bool(link),
+        dependencies=parse_dependencies(body.get("dependencies")),
+        dependency_groups=parse_dependency_groups(body.get("dependencies")),
     )
 
 
@@ -988,6 +1076,13 @@ def _place_var(
 
 #: `Creator.Package.<number>`: a request for one EXACT version (not `.latest`, not `.min<N>`).
 _EXACT_VERSION = re.compile(r"([^.]+)\.([^.]+)\.(\d+)")
+
+
+def asks_for_exact_version(key: str) -> bool:
+    """Does this package name ask for one exact version (``Creator.Name.3``)?"""
+    return _EXACT_VERSION.fullmatch(key) is not None
+
+
 #: What an exact-version archive may expand to while its CRCs are checked. The check reads every
 #: entry (and discards it); this bounds the work a hostile archive can ask for. Far above any
 #: real package (they run to a few hundred MB, and VaM loads them whole).

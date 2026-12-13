@@ -70,9 +70,44 @@ def _safe(text: str) -> str:
     return _UNSAFE_CHARS.sub("_", text)[:_IDENTITY_MAX]
 
 
-def _identity(subject: str) -> dict[str, str]:
+#: App scope (spec 6.4/6.5): a BepInEx plugin's name keeps its spaces in the label.
+_UNSAFE_NAME_CHARS = re.compile(r"[^A-Za-z0-9_.\- ]")
+_APP_SUBJECT = re.compile(r"^bepinex:(\d+):")
+#: Shown beside every app plugin waiting for approval (spec 6.5).
+APP_NOTE = (
+    "a BepInEx plugin already runs with full rights in VaM; approving lets your agent call the "
+    "tools it declares"
+)
+
+
+def _app_subject(subject: str) -> tuple[str, str] | None:
+    """(guid, storeId) from a ``bepinex:<len>:<guid>:<len>:<storeId>`` subject, else None."""
+    match = _APP_SUBJECT.match(subject)
+    if match is None:
+        return None
+    start = match.end()
+    guid = subject[start : start + int(match.group(1))]
+    rest = subject[start + len(guid) :]
+    store = re.match(r"^:(\d+):", rest)
+    if store is None:
+        return None
+    return guid, rest[store.end() :]
+
+
+def _identity(subject: str, name: str = "", version: str = "") -> dict[str, str]:
     """A trust subject (``Package:Custom/.../File.cs#Class``) as the list shows it: the package, and
-    the script's FILE name and class, each in a safe alphabet. The folder path is dropped."""
+    the script's FILE name and class, each in a safe alphabet. The folder path is dropped.
+
+    An app subject (a BepInEx plugin's storable) is shown as WHERE its tools live, which is all the
+    bridge can prove, with the note that such a plugin already runs with full rights."""
+    app = _app_subject(subject)
+    if app is not None:
+        guid, store_id = app
+        # Name and version are known only while the plugin is loaded; the GUID always is.
+        shown = _UNSAFE_NAME_CHARS.sub("_", name)[:_IDENTITY_MAX].strip()
+        known = " ".join(p for p in (shown, _version(version) if shown else "") if p)
+        label = f"tools on BepInEx plugin {known + ' ' if known else ''}({_safe(guid)})'s storable"
+        return {"package": "", "script": _safe(store_id), "label": label, "note": APP_NOTE}
     package, sep, rest = subject.partition(":")
     if not sep:
         package, rest = "", subject
@@ -161,6 +196,7 @@ class PluginTrust:
                 {
                     "subject": subject,
                     "version": self.registry.version_of(pid),
+                    "name": self.registry.name_of(pid),
                     "hash": digest,
                     "providers": [],
                     "tools": [],
@@ -209,6 +245,13 @@ class PluginTrust:
                 return self.registry.version_of(pid)
         return None
 
+    def _current_name(self, subject: str) -> str:
+        """The app plugin name a discovered provider of this subject reports ("" when none)."""
+        for pid in self.registry.provider_ids():
+            if self.registry.subject_of(pid) == subject and self.registry.name_of(pid):
+                return self.registry.name_of(pid)
+        return ""
+
     def listing(self) -> dict[str, Any]:
         """What ``vam_trust_list`` returns: approved and waiting plugins; a waiting plugin's tool
         text as declared (the router's external-text scan cleans and flags it on the way out)."""
@@ -218,7 +261,7 @@ class PluginTrust:
             version = self._current_version(subject, digest)
             approved.append(
                 {
-                    **_identity(subject),
+                    **_identity(subject, self._current_name(subject), version or ""),
                     "version": _version(version or ""),
                     "inUse": version is not None,
                     "fingerprint": fingerprint(subject, digest),
@@ -228,7 +271,7 @@ class PluginTrust:
         waiting = []
         for entry in self.pending_entries():
             row: dict[str, Any] = {
-                **_identity(entry["subject"]),
+                **_identity(entry["subject"], entry["name"], entry["version"]),
                 "version": _version(entry["version"]),
                 "toolCount": len(entry["tools"]),
                 "flaggedToolCount": len(entry["flagged"]),
@@ -271,7 +314,10 @@ class PluginTrust:
         self.refresh()
         approved, waiting = self._matches(print_)
         if approved:
-            return {"approved": True, "alreadyApproved": True, **_identity(approved[0][0])}
+            subject, digest = approved[0]
+            version = self._current_version(subject, digest) or ""
+            named = _identity(subject, self._current_name(subject), version)
+            return {"approved": True, "alreadyApproved": True, **named}
         if not waiting:
             raise PluginTrustError(
                 "no waiting plugin has that fingerprint: it may have changed or gone since it was "
@@ -296,7 +342,7 @@ class PluginTrust:
             ) from None
         result: dict[str, Any] = {
             "approved": True,
-            **_identity(entry["subject"]),
+            **_identity(entry["subject"], entry["name"], entry["version"]),
             "toolCount": len(entry["tools"]),
             "note": "its tools appear in the tool list now; your client may need to refresh it",
         }
@@ -314,6 +360,9 @@ class PluginTrust:
                 "no approved plugin has that fingerprint, so there is nothing to revoke (it is not "
                 "approved). vam_trust_list shows the approved ones."
             )
-        subject = approved[0][0]
+        subject, digest = approved[0]
+        named = _identity(
+            subject, self._current_name(subject), self._current_version(subject, digest) or ""
+        )
         self.trust.opt_out(subject)
-        return {"revoked": True, **_identity(subject), **self._saved()}
+        return {"revoked": True, **named, **self._saved()}

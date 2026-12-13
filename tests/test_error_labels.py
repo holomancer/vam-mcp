@@ -102,7 +102,7 @@ class Rig:
             registry=self.registry,
             trust=self.trust,
             provider_content_hash=lambda _p: "h1",
-            plugin_routes={"acme": {"atom": "Person", "storable": "plugin#0_acme"}},
+            plugin_routes={"acme": {"Person": {"atom": "Person", "storable": "plugin#0_acme"}}},
             write_scope=WriteScope(root),
             # An offline Hub that has nothing: without it the install probe asked the REAL
             # hub.virtamate.com (found by the suite's network tripwire, D-075).

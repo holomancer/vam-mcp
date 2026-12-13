@@ -1,0 +1,237 @@
+{
+  "why": "vam_core_install_package installs a package's Hub dependencies in the same call (spec 2026-12-12): paid, off-Hub and unknown ones are skipped without a request, installed ones are not fetched again, every download goes through the main package's own query_package/install_package, at most 150 installs and a stop after 5 failures, a failed dependency makes the reply not ok while the package stays, and dependencies:false and an exact older version install the package alone.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "tests/test_hub_dependencies.py",
+    "tests/test_install_dependencies_tool.py"
+  ],
+  "mutations": [
+    {
+      "name": "a paid dependency is downloaded",
+      "file": "src/vam_mcp/hub_dependencies.py",
+      "find": "        if dep.paid:\n",
+      "replace": "        if False:\n",
+      "within": "install_dependencies"
+    },
+    {
+      "name": "an installed dependency is fetched again",
+      "file": "src/vam_mcp/hub_dependencies.py",
+      "find": "        if _met(have.get(dep.name.casefold(), set()), dep.version):\n",
+      "replace": "        if False:\n",
+      "within": "install_dependencies"
+    },
+    {
+      "name": "an off-Hub dependency is asked for",
+      "file": "src/vam_mcp/hub_dependencies.py",
+      "find": "        if not dep.hub_hosted:\n",
+      "replace": "        if False:\n",
+      "within": "install_dependencies"
+    },
+    {
+      "name": "downloads go on after five failures",
+      "file": "src/vam_mcp/hub_dependencies.py",
+      "find": "        if failures >= MAX_DEPENDENCY_FAILURES:\n",
+      "replace": "        if False:\n",
+      "within": "install_dependencies"
+    },
+    {
+      "name": "there is no cap on installs",
+      "file": "src/vam_mcp/hub_dependencies.py",
+      "find": "        if installs >= MAX_DEPENDENCY_INSTALLS:\n",
+      "replace": "        if False:\n",
+      "within": "install_dependencies"
+    },
+    {
+      "name": "a repeated dependency is fetched twice",
+      "file": "src/vam_mcp/hub_dependencies.py",
+      "find": "        if key in seen:\n",
+      "replace": "        if False:\n",
+      "within": "install_dependencies"
+    },
+    {
+      "name": "an unusable entry is looked up",
+      "file": "src/vam_mcp/hub_dependencies.py",
+      "find": "        if not dep.name:\n",
+      "replace": "        if False:\n",
+      "within": "install_dependencies"
+    },
+    {
+      "name": "an exact version is met by any older one",
+      "file": "src/vam_mcp/hub_dependencies.py",
+      "find": "    return int(version) in have\n",
+      "replace": "    return int(version) <= max(have)\n",
+      "within": "_met"
+    },
+    {
+      "name": "a minimum is met by a lower version",
+      "file": "src/vam_mcp/hub_dependencies.py",
+      "find": "        return max(have) >= int(version[3:])\n",
+      "replace": "        return max(have) > int(version[3:])\n",
+      "within": "_met"
+    },
+    {
+      "name": "latest is not met by an installed version",
+      "file": "src/vam_mcp/hub_dependencies.py",
+      "find": "    if version == \"latest\":\n",
+      "replace": "    if False:\n",
+      "within": "_met"
+    },
+    {
+      "name": "a dependency install is not recorded in the ledger",
+      "file": "src/vam_mcp/hub_dependencies.py",
+      "find": "        outcome = install_package(found, addon_dir=addon_dir, opener=opener, ledger=ledger)\n",
+      "replace": "        outcome = install_package(found, addon_dir=addon_dir, opener=opener, ledger=None)\n",
+      "within": "_install_one"
+    },
+    {
+      "name": "an exact version is asked for by its bare name",
+      "file": "src/vam_mcp/hub_dependencies.py",
+      "find": "    asked = f\"{dep.name}.{dep.version}\" if dep.version.isdigit() else dep.name\n",
+      "replace": "    asked = dep.name\n",
+      "within": "_install_one"
+    },
+    {
+      "name": "a same-file outcome is a failure",
+      "file": "src/vam_mcp/hub_dependencies.py",
+      "find": "    if outcome.already_installed:\n",
+      "replace": "    if False:\n",
+      "within": "_install_one"
+    },
+    {
+      "name": "a dependency installed here is not remembered",
+      "file": "src/vam_mcp/hub_dependencies.py",
+      "find": "                have.setdefault(match.group(1).casefold(), set()).add(int(match.group(2)))\n",
+      "replace": "                pass\n",
+      "within": "install_dependencies"
+    },
+    {
+      "name": "a paid licence is not recognised",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "_PAID_LICENCES = frozenset({\"PC\", \"PC EA\"})\n",
+      "replace": "_PAID_LICENCES = frozenset({\"PC\"})\n",
+      "within": "_PAID_LICENCES"
+    },
+    {
+      "name": "an early-access paid licence is not paid",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "        paid=isinstance(licence, str) and licence.strip() in _PAID_LICENCES,\n",
+      "replace": "        paid=False,\n",
+      "within": "_dependency"
+    },
+    {
+      "name": "a doubled dot in a name is accepted",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    if \"..\" in name or name != name.strip() or \" .\" in name or \". \" in name:\n",
+      "replace": "    if name != name.strip() or \" .\" in name or \". \" in name:\n",
+      "within": "_usable_package_name"
+    },
+    {
+      "name": "a space beside a dot in a name is accepted",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    if \"..\" in name or name != name.strip() or \" .\" in name or \". \" in name:\n",
+      "replace": "    if \"..\" in name or name != name.strip():\n",
+      "within": "_usable_package_name"
+    },
+    {
+      "name": "a name with an outer space is accepted",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    if \"..\" in name or name != name.strip() or \" .\" in name or \". \" in name:\n",
+      "replace": "    if \"..\" in name or \" .\" in name or \". \" in name:\n",
+      "within": "_usable_package_name"
+    },
+    {
+      "name": "a name needs no creator and package",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    return bool(dot and creator and package) and not name.startswith(\".\") and not name.endswith(\".\")\n",
+      "replace": "    return True\n",
+      "within": "_usable_package_name"
+    },
+    {
+      "name": "a bad version is accepted",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    usable = _DEPENDENCY_VERSION.fullmatch(version) is not None and _usable_package_name(name)\n",
+      "replace": "    usable = _usable_package_name(name)\n",
+      "within": "_dependency"
+    },
+    {
+      "name": "a latest address alone is not a download",
+      "file": "src/vam_mcp/hub_install.py",
+      "find": "    hosted = not (_is_absent(entry.get(\"downloadUrl\")) and _is_absent(entry.get(\"latestUrl\")))\n",
+      "replace": "    hosted = not (_is_absent(entry.get(\"downloadUrl\")) or _is_absent(entry.get(\"latestUrl\")))\n",
+      "within": "_dependency"
+    },
+    {
+      "name": "dependencies are looked up for a refused package",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if dependencies and (outcome.installed or outcome.already_installed):\n",
+      "replace": "        if dependencies:\n",
+      "within": "install_hub_package"
+    },
+    {
+      "name": "an exact older version gets the current dependencies",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if asks_for_exact_version(found.key):\n",
+      "replace": "        if False:\n",
+      "within": "_package_dependencies"
+    },
+    {
+      "name": "a resource id the Hub did not give properly is looked up",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if not (resource_id.isdigit() and resource_id.isascii()):\n",
+      "replace": "        if False:\n",
+      "within": "_package_dependencies"
+    },
+    {
+      "name": "dependencies are installed after a failed file of the resource",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            if failure is None and dependencies:\n",
+      "replace": "            if dependencies:\n",
+      "within": "_install_resource"
+    },
+    {
+      "name": "dependencies:false is ignored on a resource",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            if failure is None and dependencies:\n",
+      "replace": "            if failure is None:\n",
+      "within": "_install_resource"
+    },
+    {
+      "name": "dependencies with a file is accepted",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "            and \"dependencies\" in arguments\n",
+      "replace": "            and False\n",
+      "within": "install_hub_package"
+    },
+    {
+      "name": "a non-boolean dependencies is accepted",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        if not isinstance(dependencies, bool):\n",
+      "replace": "        if False:\n",
+      "within": "install_hub_package"
+    },
+    {
+      "name": "dependencies default to off",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        dependencies = arguments.get(\"dependencies\", True)\n",
+      "replace": "        dependencies = arguments.get(\"dependencies\", False)\n",
+      "within": "install_hub_package"
+    },
+    {
+      "name": "a failed dependency leaves the reply ok",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "    if block is None or not block.error:\n",
+      "replace": "    if True:\n",
+      "within": "_with_dependency_verdict"
+    },
+    {
+      "name": "a skipped dependency still counts as complete",
+      "file": "src/vam_mcp/core_tools.py",
+      "find": "        \"dependenciesComplete\": summary[\"skipped\"] == 0 and summary[\"failed\"] == 0,\n",
+      "replace": "        \"dependenciesComplete\": summary[\"failed\"] == 0,\n",
+      "within": "_dependency_block"
+    }
+  ]
+}

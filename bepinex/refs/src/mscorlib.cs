@@ -629,6 +629,8 @@ namespace System
     public sealed class Version : global::System.IEquatable<global::System.Version>
     {
         protected Version(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
+        public static global::System.Boolean operator ==(global::System.Version v1, global::System.Version v2) { throw null; }
+        public static global::System.Boolean operator !=(global::System.Version v1, global::System.Version v2) { throw null; }
         global::System.Boolean global::System.IEquatable<global::System.Version>.Equals(global::System.Version other) { throw null; }
     }
     public struct Void
@@ -1096,6 +1098,7 @@ namespace System.Reflection
     public abstract class MemberInfo
     {
         protected MemberInfo(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
+        public virtual global::System.Type DeclaringType { get { throw null; } }
         public virtual global::System.String Name { get { throw null; } }
     }
     public abstract class MethodBase : global::System.Reflection.MemberInfo

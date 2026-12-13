@@ -179,6 +179,10 @@
    "vam_core_apply_preset",
    "vam_core_ui_file"
   ],
+  "vam_mcp.core_tools._DEFAULT_PATH_SHOTS": [
+   "vam_core_screenshot",
+   "vam_core_zoom_shot"
+  ],
   "vam_mcp.core_tools._PATH_SCOPED": [
    "vam_core_camera",
    "vam_core_camera_vr",
@@ -4069,7 +4073,7 @@
        "type": "boolean"
       },
       "mode": {
-       "description": "What to do; see the tool description. Required per mode: view: nothing; zoom: path, target.",
+       "description": "What to do; see the tool description. Required per mode: view: nothing; zoom: target.",
        "enum": [
         "view",
         "zoom"
@@ -4077,7 +4081,7 @@
        "type": "string"
       },
       "path": {
-       "description": "view: Optional. Where to write it, under VaM's Saves/ folder (your own working folder is refused). Omit it and the hub saves under Saves/vam_mcp/screenshots/ and returns the path. It must be an image: .png is lossless PNG (quality ignored), .jpg/.jpeg is JPG; any other extension is refused. | zoom: Where to write the image, under Saves/. It must be an image: .png or .jpg/.jpeg; any other extension is refused.",
+       "description": "view: Optional. Where to write it, under VaM's Saves/ folder (your own working folder is refused). Omit it and the hub saves under Saves/screenshots/vam-mcp/ and returns the path. It must be an image: .png is lossless PNG (quality ignored), .jpg/.jpeg is JPG; any other extension is refused. | zoom: Optional. Where under Saves/ to write the image: .png or .jpg/.jpeg, any other extension refused; omitted, the hub picks one in Saves/screenshots/vam-mcp/.",
        "type": "string"
       },
       "quality": {
@@ -4993,11 +4997,16 @@
     "read_only_hint": false
    },
    "definition": {
-    "description": "Install VaM content: 'package' (a Hub .var by name), 'resource' (a Hub resource id, including older .vac/.zip ones) or 'file' (a .var, .vac, .zip or folder here). Hub installs need VaM's Enable Package Downloader setting on. Never overwrites a different file; older folders map to their modern homes; a record of every file goes to Saves/vam_mcp/installs. Lists plugin code it adds.",
+    "description": "Install VaM content: 'package' (a Hub .var by name), 'resource' (a Hub resource id, including older .vac/.zip ones) or 'file' (.var, .vac, .zip or folder here). One call also installs the Hub's missing dependencies (several packages; dependencies:false for none). Needs Package Downloader on. Never overwrites a different file; logs every file under Saves/vam_mcp/installs. Lists plugin code it adds.",
     "input_schema": {
      "additionalProperties": false,
      "minProperties": 1,
      "properties": {
+      "dependencies": {
+       "default": true,
+       "description": "With 'package' or 'resource': false to install the package alone. Default true: also installs the dependencies the Hub lists that are missing, and the reply says what each one did (paid or off-Hub ones are skipped and named).",
+       "type": "boolean"
+      },
       "file": {
        "description": "OR a .var, .vac, .zip or folder on this computer (full path), e.g. 'D:/Downloads/X.3.var'.",
        "type": "string"

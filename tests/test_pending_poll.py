@@ -71,7 +71,7 @@ def _dispatcher(transport: MockVamTransport, **kw: Any) -> tuple[CoreDispatcher,
         registry=reg,
         trust=trust,
         provider_content_hash=lambda _p: "h1",
-        plugin_routes={"acme": {"atom": "A", "storable": "S", "scope": "atom"}},
+        plugin_routes={"acme": {"A": {"atom": "A", "storable": "S", "scope": "atom"}}},
         plugin_poll_interval=0.0,
         **kw,
     )

@@ -72,6 +72,8 @@ SAMPLE = os.path.join(
     HERE, "plugins", "mcp-tools-sample", "Custom", "Scripts", "Holomancer", "MCPToolsSample"
 )
 SAMPLE_FIXTURES = os.path.join(HERE, "plugins", "mcp-tools-sample", "fixtures")
+#: App scope: the BepInEx plugin sample (the reference VPB copies), compiled WITH the library.
+APP_SAMPLE = os.path.join(HERE, "plugins", "app-tools-sample")
 #: D-081: the stand-in, one generated declaration-only source per assembly the plugin references
 #: (written by `python scripts/plugin_refs.py record`; never edited by hand).
 STAND_IN = Path(HERE) / "bepinex" / "refs" / "src"
@@ -748,6 +750,9 @@ def main(argv: list[str] | None = None) -> int:
         ("plugins/mcp-tools-sample/fixtures/ + the library",
          sorted([*glob.glob(os.path.join(SAMPLE_FIXTURES, "*.cs")), library]),
          "vam_mcp_tools_fixture.dll"),
+        ("plugins/app-tools-sample/ + the library",
+         sorted([*glob.glob(os.path.join(APP_SAMPLE, "*.cs")), library]),
+         "vam_mcp_app_tools_sample.dll"),
     ):  # fmt: skip
         print(f"--- {label} ---")
         rc = one(srcs, os.path.join(tmp, name)) or rc

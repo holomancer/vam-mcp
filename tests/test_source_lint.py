@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+
 import pytest
 
 from scripts.source_lint import BEPINEX, EXAMPLES, MVRSCRIPT_BANNED, scan, scan_dir
@@ -465,6 +467,13 @@ def test_the_plugin_side_library_sample_and_fixture_are_sandbox_clean() -> None:
 
     assert scan_dir(SAMPLE, extra=MVRSCRIPT_BANNED) == []
     assert scan_dir(SAMPLE_FIXTURES, extra=MVRSCRIPT_BANNED) == []
+
+
+def test_the_bepinex_app_tools_sample_is_lint_clean() -> None:
+    from scripts.source_lint import APP_SAMPLE
+
+    assert os.path.isdir(APP_SAMPLE)
+    assert scan_dir(APP_SAMPLE) == []
 
 
 def test_the_gate_scans_the_plugin_side_sample(

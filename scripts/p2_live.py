@@ -182,7 +182,7 @@ async def run(vam: VamTransport) -> None:
         registry=reg,
         trust=trust,
         provider_content_hash=lambda _p: "hash1",
-        plugin_routes={prov.provider_id: prov.route},
+        plugin_routes={prov.provider_id: prov.routes},
     )
     # A NONCE, not a fixed "hi". `vamMcpResult` is a persistent storable that keeps its last value,
     # and this driver is re-run repeatedly against the SAME long-lived VaM instance -- so a constant

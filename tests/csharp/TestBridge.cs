@@ -116,6 +116,10 @@ namespace VamMcp.Tests
             Camera.onPreCull = null;
             Time.Stub_SimRate = 1f;
             UnityEngine.Profiling.Profiler.Stub_Reset();
+            // App scope: no test inherits another's BepInEx plugins or assembly seams.
+            BepInEx.Bootstrap.Chainloader.PluginInfos.Clear();
+            VamMcpBridge.AssemblyOfType = VamMcpBridge.DefaultAssemblyOfType;
+            VamMcpBridge.AssemblyOfDelegate = VamMcpBridge.DefaultAssemblyOfDelegate;
             UnityEngine.XR.XRSettings.Stub_Reset();
             Time.Stub_ResetIntraFrame();
             Application.isFocused = true;

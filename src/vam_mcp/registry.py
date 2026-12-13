@@ -66,6 +66,11 @@ class ProviderRegistry:
         #: The tool names each plugin provider's manifest had flagged as possible injection
         #: text. Per PROVIDER, so two versions of one script on two hosts keep their own flags.
         self._quarantined: dict[str, tuple[str, ...]] = {}
+        #: App scope: each BepInEx plugin provider's own name, for the trust list.
+        self._names: dict[str, str] = {}
+        #: What discovery stated about each plugin's identity (see PluginManifestRegistered).
+        self._identified: dict[str, bool] = {}
+        self._host_keys: dict[str, tuple[str, ...]] = {}
         # The third-party relay stays CLOSED until the hub has registered its first-party providers
         # (D-015 / 19.1) - so a plugin that loads first can never occupy an adapter id slot.
         self._relay_open = False
@@ -114,6 +119,9 @@ class ProviderRegistry:
 
     def is_identified(self, provider_id: str) -> bool:
         """True when the provider's grant names a PACKAGE identity rather than its host slot."""
+        stated = self._identified.get(provider_id)
+        if stated is not None:
+            return stated
         origin = self._origins.get(provider_id)
         return origin is not None and bool(origin[0]) and origin[0] != provider_id
 
@@ -122,6 +130,10 @@ class ProviderRegistry:
         origin = self._origins.get(provider_id)
         return origin[1] if origin is not None else ""
 
+    def name_of(self, provider_id: str) -> str:
+        """A plugin provider's display name (its package, script or BepInEx name); "" if none."""
+        return self._names.get(provider_id, "")
+
     def quarantined_of(self, provider_id: str) -> tuple[str, ...]:
         """The tool names this provider's manifest had flagged (empty when none or unknown)."""
         return self._quarantined.get(provider_id, ())
@@ -129,7 +141,7 @@ class ProviderRegistry:
     def provider_for_host(self, host_key: str) -> str | None:
         """The provider hosted at an in-VaM host key (how a `plugin_stall` finds its provider)."""
         for provider_id, origin in self._origins.items():
-            if origin[2] and origin[2] == host_key:
+            if host_key and host_key in self._host_keys.get(provider_id, (origin[2],)):
                 return provider_id
         return None
 
@@ -205,6 +217,9 @@ class ProviderRegistry:
         del self._kinds[provider_id]
         self._origins.pop(provider_id, None)
         self._quarantined.pop(provider_id, None)
+        self._names.pop(provider_id, None)
+        self._identified.pop(provider_id, None)
+        self._host_keys.pop(provider_id, None)
         self._fire_change()
 
     def clear(self) -> None:
@@ -237,7 +252,14 @@ class ProviderRegistry:
             # replace=True: a re-advertised manifest updates in place instead of raising.
             self.register(event.provider_id, ProviderKind.PLUGIN, event.declarations, replace=True)
             self._origins[event.provider_id] = (event.subject, event.version, event.host_key)
+            # Every copy's host (spec section 10): a stall on ANY copy finds the plugin.
+            self._host_keys[event.provider_id] = event.host_keys or (event.host_key,)
             self._quarantined[event.provider_id] = tuple(event.quarantined)
+            self._names[event.provider_id] = event.name
+            if event.identified is None:
+                self._identified.pop(event.provider_id, None)
+            else:
+                self._identified[event.provider_id] = event.identified
         elif isinstance(event, ProviderUnregistered | ProviderStalled):
             # A STALL is treated exactly like a withdrawal: the provider froze VaM's main thread, so
             # the in-VaM side has quarantined it and calling it again is not something an agent

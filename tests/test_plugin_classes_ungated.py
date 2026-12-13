@@ -62,7 +62,7 @@ def _dispatcher(perm: PermissionClass) -> tuple[CoreDispatcher, SerialOpQueue, l
         registry=reg,
         trust=trust,
         provider_content_hash=lambda _p: "h1",
-        plugin_routes={"acme": {"atom": "A", "storable": "S", "scope": "atom"}},
+        plugin_routes={"acme": {"A": {"atom": "A", "storable": "S", "scope": "atom"}}},
         plugin_poll_interval=0.0,
     )
     return disp, queue, calls

@@ -187,9 +187,9 @@
     {
       "name": "M7: the parser's flags are dropped",
       "file": "src/vam_mcp/discovery.py",
-      "find": "                quarantined=parsed.quarantined,\n",
-      "replace": "                quarantined=(),\n",
-      "within": "diff_manifests"
+      "find": "            quarantined=lead_manifest.quarantined,\n",
+      "replace": "            quarantined=(),\n",
+      "within": "_register_plugin"
     },
     {
       "name": "M8: the docstring claims an arm again",

@@ -3,7 +3,7 @@
 
 Every tool the hub publishes, generated from the same definitions the server lists, so it is readable when the MCP server is NOT connected. **Check here before proposing a new tool.** `tests/test_tool_catalogue.py` fails when this file drifts from the code; regenerate with `python scripts/tool_catalogue.py`.
 
-**85 tools**, 4 of them only while their app (VPB) is installed. Plugin tools registered at runtime by third-party VaM plugins are not listed: they are invisible until the user approves the plugin (`vam_trust_plugin`).
+**85 tools**, 4 of them only while their app (VPB) is installed. Plugin tools registered at runtime by third-party VaM plugins (scene and session plugins, and BepInEx plugins such as VPB) are not listed: they are invisible until the user approves the plugin (`vam_trust_plugin`).
 
 Columns:
 
@@ -39,7 +39,7 @@ Columns:
 | `vam_core_get_param` | Get parameter | read | `R.I.` | read | `get_param` | Read a JSONStorable param from an atom: float/bool/string/enum/url, a colour (hsv + rgb), or a vector3 as {x,y,z}. |
 | `vam_core_get_state` | Read VaM's session state | read | `R.I.` | read | `get_state` | READ VaM's session state: Play/Edit mode, frozen (+autoSimulation), loading/ready, the scene, the UI and menu tab, a file dialog, the selection, open plugin panels, and what VaM... |
 | `vam_core_get_transform` | Read a controller's transform | read | `R.I.` | read | `transform` | Read a CONTROL HANDLE's world position/rotation (hip, hands, head, feet). |
-| `vam_core_install_package` | Install VaM content | mutate | `...O` | composite (hub sequences several ops) | `-` | Install VaM content: 'package' (a Hub .var by name), 'resource' (a Hub resource id, including older .vac/.zip ones) or 'file' (a .var, .vac, .zip or folder here). |
+| `vam_core_install_package` | Install VaM content | mutate | `...O` | composite (hub sequences several ops) | `-` | Install VaM content: 'package' (a Hub .var by name), 'resource' (a Hub resource id, including older .vac/.zip ones) or 'file' (.var, .vac, .zip or folder here). |
 | `vam_core_invoke_action` | Invoke a native action on a storable | mutate | `.D.O` | writes, audio-gated | `invoke_action` | Fire a VaM action by name, such as SaveToStore1. |
 | `vam_core_invoke_binding` | Run a plugin's published command | mutate | `.D.O` | writes, audio-gated | `bindings` | Fire one command from vam_core_bindings. |
 | `vam_core_joint_limits` | Read joint limits | read | `R.I.` | read | `joint_limits` | Read a Person's real joint ranges: each active body's natural joint -- LIVE limits in degrees about the joint's own axes from its rest orientation (X low/high, Y/Z symmetric), t... |

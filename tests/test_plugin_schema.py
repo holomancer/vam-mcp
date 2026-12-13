@@ -54,3 +54,13 @@ def test_a_plugins_own_untrusted_key_is_described_where_the_scan_moves_it() -> N
     assert schema["properties"]["untrustedFromSource"] == {"type": "boolean"}
     assert schema["properties"]["untrusted"] == {"type": "array"}
     assert schema["required"] == ["untrustedFromSource"]
+
+
+def test_a_published_schema_never_closes_on_keys_its_dropped_regex_admitted() -> None:
+    # Review of the minors fix: additionalProperties:false beside patternProperties meant "no keys
+    # but these patterns"; kept alone it refused every patterned key the plugin returns.
+    declared = {"type": "object", "patternProperties": {"^x-": {}}, "additionalProperties": False}
+    outcome = publishable_output_schema(declared)
+    assert outcome.schema is not None
+    assert "additionalProperties" not in outcome.schema
+    assert outcome.dropped == ["additionalProperties", "patternProperties"]

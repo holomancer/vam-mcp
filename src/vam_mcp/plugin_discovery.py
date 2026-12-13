@@ -57,7 +57,7 @@ class PluginDiscovery:
         transport: VamTransport,
         *,
         post: Callable[[VamEvent], bool],
-        set_routes: Callable[[dict[str, dict[str, str]]], None],
+        set_routes: Callable[[dict[str, dict[str, dict[str, str]]]], None],
         is_registered: Callable[[str], bool],
         on_swept: Callable[[DiscoveryResult], None] | None = None,
     ) -> None:
@@ -114,7 +114,7 @@ class PluginDiscovery:
                     continue
                 if not self._post(event):
                     dropped += 1
-            self._set_routes({pid: p.route for pid, p in result.providers.items()})
+            self._set_routes({pid: p.routes for pid, p in result.providers.items()})
             if dropped:
                 # The link's queue is bounded and DROPS when full. Advancing the memory anyway would
                 # never re-send a dropped withdrawal, leaving a dead plugin's tool published; kept,
@@ -171,10 +171,13 @@ class PluginDiscovery:
             # latency, so it is only an upper bound (and all there is when VaM did not time it).
             scanned = content.get("scanned") if isinstance(content, Mapping) else None
             in_vam = _as_ms(scanned.get("elapsedMs")) if isinstance(scanned, Mapping) else None
+            # The BepInEx plugin pass (app scope) has its own budget, so its share is named.
+            app = _as_ms(scanned.get("appMs")) if isinstance(scanned, Mapping) else None
             logger.info(
-                "plugin discovery: sweeping (%d plugin row(s); %s, round trip %.1f ms)",
+                "plugin discovery: sweeping (%d plugin row(s); %s%s, round trip %.1f ms)",
                 len(providers),
                 f"{in_vam:g} ms in VaM" if in_vam is not None else "VaM did not time it",
+                f", {app:g} ms of it on BepInEx plugins" if app is not None else "",
                 (time.perf_counter() - started) * 1000.0,
             )
             self._reported_ok = True

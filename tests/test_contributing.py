@@ -71,9 +71,14 @@ def test_every_project_file_it_names_exists() -> None:
 
 
 def test_it_points_at_no_file_the_public_repo_lacks() -> None:
-    # AGENTS.md is the project's own agent guide and stays out of the public repo; an outside
+    # AGENTS-INTERNAL.md is the maintainers' own and stays out of the public repo; an outside
     # contributor told to read it would find nothing.
-    assert "AGENTS.md" not in _text(CONTRIBUTING)
+    assert "AGENTS-INTERNAL" not in _text(CONTRIBUTING)
+
+
+def test_it_sends_an_agent_to_the_public_agents_guide() -> None:
+    # Owner, 2026-12-12: AGENTS.md went public so outside contributors' agents get the same rules.
+    assert "AGENTS.md" in _text(CONTRIBUTING)
 
 
 def test_the_MIT_places_it_names_really_are_MIT() -> None:

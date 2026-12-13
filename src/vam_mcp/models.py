@@ -23,6 +23,8 @@ _PROVIDER_ID_RE = re.compile(r"^[a-z0-9-]+$")
 #: Claude Code's hard cap, and the client prepends `mcp__<server>__` (14 characters for
 #: `vam-mcp`); a name over the cap is silently DROPPED by the client. 100 leaves that room.
 MAX_TOOL_NAME_LEN = 100
+#: The argument that picks a loaded copy of a scene plugin (spec section 10); the hub owns it.
+INSTANCE_ARG = "instance"
 
 
 class PermissionClass(StrEnum):

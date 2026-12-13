@@ -126,7 +126,7 @@ async def run(vam: VamTransport) -> None:
         DONE.set()
         return
 
-    hub = build_hub(vam, env=HUB_ENV, plugin_routes={prov.provider_id: prov.route})
+    hub = build_hub(vam, env=HUB_ENV, plugin_routes={prov.provider_id: prov.routes})
     for event in disc.events:
         apply_hub_event(event, hub.registry, hub.trust)
     reg = hub.registry

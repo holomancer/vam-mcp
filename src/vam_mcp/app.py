@@ -370,7 +370,7 @@ def build_hub(
     env: Mapping[str, str] | None = None,
     now: Callable[[], float] | None = None,
     policy: PolicyEngine | None = None,
-    plugin_routes: Mapping[str, Mapping[str, str]] | None = None,
+    plugin_routes: Mapping[str, Mapping[str, Mapping[str, str]]] | None = None,
     provider_content_hash: Callable[[str], str] | None = None,
     #: Injectable so a test can drive STALE_SCENE deterministically. Production leaves it None and
     #: gets the list_atoms-derived resolver below -- which is the point: the default must be a real

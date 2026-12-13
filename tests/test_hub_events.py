@@ -198,3 +198,46 @@ def test_the_sweep_registers_and_withdraws_a_provider() -> None:
     for event in second.events:
         apply_hub_event(event, reg, trust)
     assert reg.get_tool(f"vam_plugin_{pid}_go") is None
+
+
+def test_app_stall_event_withdraws_the_app_provider() -> None:
+    # A BepInEx plugin's host carries its GUID in `atom` (app-scope spec 6.2), so a stall on it
+    # must resolve to the SAME provider discovery registered, or the withdrawal is a no-op. The
+    # wire cannot know the readable id (owner, 2026-12-11); the hub joins on the host.
+    from tests.test_discovery import _manifest
+    from vam_mcp.discovery import diff_manifests, host_key
+    from vam_mcp.dispatch import translate_event
+    from vam_mcp.wire import Frame, FrameType
+
+    guid = "holomancer.vammcp.apptoolssample"
+    row = {
+        "atom": guid,
+        "storable": "vamMcp",
+        "scope": "app",
+        "manifest": _manifest(),
+        "callable": "true",
+        "plugin": {"name": "App Tools Sample", "version": "1.0.0"},
+    }
+    (prov,) = diff_manifests([row]).providers.values()
+    event = translate_event(
+        Frame(
+            type=FrameType.EVENT,
+            id=None,
+            payload={
+                "event": "plugin_stall",
+                "host": host_key("app", guid, "vamMcp"),
+                "scope": "app",
+                "atom": guid,
+                "storable": "vamMcp",
+                "elapsedMs": "9000",
+            },
+        )
+    )
+    assert isinstance(event, ProviderStalled)
+    registry = _opened()
+    disc = diff_manifests([row])
+    for ev in disc.events:
+        registry.apply_event(ev)
+    assert registry.provider_kind(prov.provider_id) is not None
+    apply_hub_event(event, registry, TrustStore())
+    assert registry.provider_kind(prov.provider_id) is None

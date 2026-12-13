@@ -362,7 +362,7 @@
       "approved": [],
       "waiting": [
        {
-        "fingerprint": "7ba5680db2bc1b5b",
+        "fingerprint": "779d1a91928eff5a",
         "flaggedToolCount": 0,
         "package": "Probe.Pack",
         "script": "Echo.cslist#Echo",
@@ -397,7 +397,7 @@
      "result": {
       "approved": [
        {
-        "fingerprint": "7ba5680db2bc1b5b",
+        "fingerprint": "779d1a91928eff5a",
         "inUse": true,
         "package": "Probe.Pack",
         "script": "Echo.cslist#Echo",

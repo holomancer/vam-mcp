@@ -116,7 +116,9 @@ def _make_invoke(
         trust=trust,
         provider_content_hash=lambda _pid: content_hash,
         # A plugin tool dispatches as the `plugin-call` ABI op against its host storable (P2-04).
-        plugin_routes={"acme": {"atom": "Person", "storable": "plugin#0_acme", "scope": "atom"}},
+        plugin_routes={
+            "acme": {"Person": {"atom": "Person", "storable": "plugin#0_acme", "scope": "atom"}}
+        },
     )
     return disp, queue
 
@@ -476,12 +478,12 @@ async def test_a_capture_can_only_write_an_IMAGE(tmp_path: object, tool: str, ba
         await queue.aclose()
 
 
-async def test_screenshot_WITHOUT_a_path_saves_under_Saves_vam_mcp_screenshots(
+async def test_screenshot_WITHOUT_a_path_saves_under_Saves_screenshots_vam_mcp(
     tmp_path: object,
 ) -> None:
     # Task eval 2026-11-13 (T03, T15): agents passed a path in their OWN working folder and were
     # refused by the write scope. An agent that only wants to SEE the shot should not have to guess
-    # where it may write: with no path, the hub picks one under Saves/vam_mcp/screenshots/ --
+    # where it may write: with no path, the hub picks one under Saves/screenshots/vam-mcp/ --
     # inside the scope, so it still goes through the same scope check -- and the reply says which.
     from pathlib import Path
 
@@ -507,7 +509,7 @@ async def test_screenshot_WITHOUT_a_path_saves_under_Saves_vam_mcp_screenshots(
         await queue.aclose()
     assert first.ok and second.ok, (first.error, second.error)
     paths = [str(c["path"]) for c in calls]
-    assert all(pth.replace("\\", "/").startswith("Saves/vam_mcp/screenshots/") for pth in paths), (
+    assert all(pth.replace("\\", "/").startswith("Saves/screenshots/vam-mcp/") for pth in paths), (
         paths
     )
     assert all(pth.endswith(".jpg") for pth in paths)
@@ -517,7 +519,7 @@ async def test_screenshot_WITHOUT_a_path_saves_under_Saves_vam_mcp_screenshots(
 
 
 async def test_default_screenshots_are_CAPPED_and_only_the_hubs_own(tmp_path: object) -> None:
-    # Review M5: nothing pruned Saves/vam_mcp/screenshots/; a default burst writes a strip plus N
+    # Review M5: nothing pruned Saves/screenshots/vam-mcp/; a default burst writes a strip plus N
     # frames per call (a forgotten 112 GB burst once filled a disk). The hub keeps its newest
     # SHOT_KEEP `screenshot-*` files there and never touches anything else.
     import os
@@ -527,7 +529,7 @@ async def test_default_screenshots_are_CAPPED_and_only_the_hubs_own(tmp_path: ob
     from vam_mcp.paths import WriteScope
 
     root = Path(str(tmp_path))
-    shots = root / "Saves" / "vam_mcp" / "screenshots"
+    shots = root / "Saves" / "screenshots" / "vam-mcp"
     shots.mkdir(parents=True)
     for i in range(ct.SHOT_KEEP + 15):
         f = shots / f"screenshot-old-{i:04d}.jpg"
@@ -565,7 +567,7 @@ async def test_a_screenshot_that_prunes_nothing_says_nothing(tmp_path: object) -
     from vam_mcp.paths import WriteScope
 
     root = Path(str(tmp_path))
-    (root / "Saves" / "vam_mcp" / "screenshots").mkdir(parents=True)
+    (root / "Saves" / "screenshots" / "vam-mcp").mkdir(parents=True)
     t = MockVamTransport()
     _counting(t, "screenshot", content={"path": "ok"})
     queue = SerialOpQueue()
@@ -585,7 +587,7 @@ def test_the_screenshot_schema_makes_path_OPTIONAL_and_says_where_it_goes() -> N
     # Task 10 step 8: published as vam_core_capture; mode view's path stays optional.
     schema = next(d.input_schema for d in hub_tool_definitions() if d.name == "vam_core_capture")
     assert "path" not in schema.get("required", [])
-    assert "Saves/vam_mcp/screenshots" in schema["properties"]["path"]["description"]
+    assert "Saves/screenshots/vam-mcp" in schema["properties"]["path"]["description"]
     assert "path" not in CORE_TOOLS["vam_core_screenshot"].required
 
 
@@ -3054,7 +3056,7 @@ async def test_a_capture_reply_also_says_where_the_file_is_on_disk(tmp_path: obj
 async def test_a_default_screenshot_reports_its_absolute_path_in_the_hubs_folder(
     tmp_path: object,
 ) -> None:
-    # The hub's default shots live in Saves/vam_mcp/screenshots, which only the hub may name.
+    # The hub's default shots live in Saves/screenshots/vam-mcp (owner, 2026-12-13).
     from pathlib import Path
 
     from vam_mcp.paths import WriteScope
@@ -3080,7 +3082,7 @@ async def test_a_default_screenshot_reports_its_absolute_path_in_the_hubs_folder
     assert res.ok, res.error
     assert isinstance(res.content, dict)
     absolute = Path(res.content["absolutePath"])
-    assert absolute.parent == (root / "Saves" / "vam_mcp" / "screenshots").resolve()
+    assert absolute.parent == (root / "Saves" / "screenshots" / "vam-mcp").resolve()
 
 
 # --- refusal audit phase 6b: S6 (cut items said) and S7 (a clamped limit said) --------------------
@@ -3172,7 +3174,7 @@ async def test_a_failed_screenshot_still_says_what_it_pruned(tmp_path: object) -
     from vam_mcp.paths import WriteScope
 
     root = Path(str(tmp_path))
-    shots = root / "Saves" / "vam_mcp" / "screenshots"
+    shots = root / "Saves" / "screenshots" / "vam-mcp"
     shots.mkdir(parents=True)
     for i in range(ct.SHOT_KEEP + 3):
         f = shots / f"screenshot-old-{i:04d}.jpg"

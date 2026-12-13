@@ -11,6 +11,7 @@ from typing import Any
 
 import pytest
 
+from tests.discovery_sweeps import register_row
 from tests.test_plugin_identity import SUBJECT, URL, _row
 from vam_mcp.app import HubApp, build_hub
 from vam_mcp.discovery import diff_manifests
@@ -26,10 +27,7 @@ def _app() -> HubApp:
 
 
 def _register(app: HubApp, **row: Any) -> PluginManifestRegistered:
-    (event,) = diff_manifests([_row(**row)]).events
-    assert isinstance(event, PluginManifestRegistered)
-    apply_hub_event(event, app.registry, app.trust)
-    return event
+    return register_row(app, _row(**row))
 
 
 def _visible(app: HubApp, provider_id: str) -> bool:
@@ -117,6 +115,21 @@ def test_a_WIRE_stall_finds_a_package_provider_and_purges_the_PACKAGE_grant() ->
     assert not app.registry.has_provider(event.provider_id)
     # The plugin froze the game: re-enabling ANY host of it is a fresh human decision.
     assert not _visible(app, other_host.provider_id)
+
+
+def test_a_stall_on_a_copy_that_is_not_the_lead_withdraws_the_plugin_and_its_grant() -> None:
+    # D-088: one provider holds every copy's host; a stall names one host. A copy other than the
+    # one whose manifest defines the tools must purge the approval too (final review minor).
+    app = _app()
+    (event,) = diff_manifests([_row(atom="Person"), _row(atom="Person#2")]).events
+    assert isinstance(event, PluginManifestRegistered) and len(event.host_keys) == 2
+    apply_hub_event(event, app.registry, app.trust)
+    _grant(app, event.provider_id)
+    assert _visible(app, event.provider_id)
+    apply_hub_event(_wire_stall(atom="Person#2"), app.registry, app.trust)
+    assert not app.registry.has_provider(event.provider_id)
+    apply_hub_event(event, app.registry, app.trust)
+    assert not _visible(app, event.provider_id)  # the approval went with it
 
 
 async def test_invoke_is_authorized_by_the_package_grant() -> None:
@@ -213,3 +226,14 @@ def test_a_stall_that_matches_no_provider_is_LOGGED(caplog: pytest.LogCaptureFix
             app.trust,
         )
     assert "plugin_stall" in caplog.text and "4:atom|1:X|plugin#9_Z" in caplog.text
+
+
+def test_a_plugin_tools_title_leads_with_the_plugin_name() -> None:
+    # Owner, 2026-12-11: a client's settings and prompts read "EchoTools: Echo", so a person can
+    # tell which plugin a tool belongs to. The grant still binds the plugin's own titles.
+    app = _app()
+    event = _register(app)
+    _grant(app, event.provider_id)
+    titles = [t.title for t in app.router.published_tools() if t.provider_id == event.provider_id]
+    assert titles and all(title.startswith("EchoTools: ") for title in titles)
+    assert all(not d.title.startswith("EchoTools: ") for d in event.declarations)

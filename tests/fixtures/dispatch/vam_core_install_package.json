@@ -1,5 +1,39 @@
 {
  "cases": {
+  "bad:dependencies": {
+   "authorizations": [],
+   "definition": {
+    "calls": [
+     [
+      "vam_core_install_package",
+      {
+       "dependencies": "not-a-boolean",
+       "package": "Probe.Pack"
+      }
+     ]
+    ],
+    "lease_held": false,
+    "refuse": false,
+    "replies": [
+     "vam_core_install_package",
+     "default"
+    ],
+    "setup": ""
+   },
+   "errors": [
+    {
+     "category": "bad_request",
+     "details": null,
+     "message": "vam_core_install_package: dependencies: 'not-a-boolean' is not of type 'boolean'",
+     "tool": "vam_core_install_package",
+     "type": "HubToolError"
+    }
+   ],
+   "frames": [],
+   "outcome": "HubToolError: vam_core_install_package: dependencies: 'not-a-boolean' is not of type 'boolean'",
+   "results": [],
+   "timeouts": []
+  },
   "bad:file": {
    "authorizations": [],
    "definition": {
@@ -31,40 +65,6 @@
    ],
    "frames": [],
    "outcome": "HubToolError: vam_core_install_package: file: 12345 is not of type 'string'",
-   "results": [],
-   "timeouts": []
-  },
-  "bad:network": {
-   "authorizations": [],
-   "definition": {
-    "calls": [
-     [
-      "vam_core_install_package",
-      {
-       "network": "not-a-boolean",
-       "package": "Probe.Pack"
-      }
-     ]
-    ],
-    "lease_held": false,
-    "refuse": false,
-    "replies": [
-     "vam_core_install_package",
-     "default"
-    ],
-    "setup": ""
-   },
-   "errors": [
-    {
-     "category": "bad_request",
-     "details": null,
-     "message": "vam_core_install_package: network: 'not-a-boolean' is not of type 'boolean'",
-     "tool": "vam_core_install_package",
-     "type": "HubToolError"
-    }
-   ],
-   "frames": [],
-   "outcome": "HubToolError: vam_core_install_package: network: 'not-a-boolean' is not of type 'boolean'",
    "results": [],
    "timeouts": []
   },
@@ -198,6 +198,8 @@
       "alreadyInstalled": true,
       "bytes": 163,
       "declaredSize": 163,
+      "dependenciesComplete": false,
+      "dependenciesNote": "the Hub gave no usable resource id for this package, so its dependencies were not looked up; install the resource by id instead",
       "installed": false,
       "note": "already installed (the same file); nothing was written",
       "package": "Probe.Pack",
@@ -260,6 +262,8 @@
       "alreadyInstalled": true,
       "bytes": 163,
       "declaredSize": 163,
+      "dependenciesComplete": false,
+      "dependenciesNote": "the Hub gave no usable resource id for this package, so its dependencies were not looked up; install the resource by id instead",
       "installed": false,
       "note": "the content IS installed, but the package refresh failed; VaM will not see it until one succeeds or it restarts",
       "package": "Probe.Pack",

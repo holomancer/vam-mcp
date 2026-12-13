@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
+import pytest
+
 from vam_mcp.discovery import derive_provider_id, diff_manifests
-from vam_mcp.models import PermissionClass, ProviderKind
+from vam_mcp.models import MAX_TOOL_NAME_LEN, PermissionClass, ProviderKind, namespace_prefix
 from vam_mcp.registry import ProviderRegistry
 from vam_mcp.transport import PluginManifestRegistered, ProviderUnregistered
 
@@ -90,6 +93,22 @@ def test_hosts_that_differ_only_by_scope_get_distinct_ids() -> None:
     assert len(res.providers) == 2 and not res.skipped
 
 
+def test_app_scope_row_is_accepted() -> None:
+    # A BepInEx plugin's tools live outside any atom: the bridge reports scope "app" with the
+    # plugin's GUID in `atom` (app-scope spec 6.2), and the row must route back unchanged.
+    row = _row(atom="holomancer.vammcp.apptoolssample", storable="vamMcp")
+    row["scope"] = "app"
+    res = diff_manifests([row])
+    assert len(res.events) == 1 and not res.skipped
+    prov = next(iter(res.providers.values()))
+    assert prov.provider_id
+    assert prov.route == {
+        "atom": "holomancer.vammcp.apptoolssample",
+        "storable": "vamMcp",
+        "scope": "app",
+    }
+
+
 def test_an_atom_scoped_row_without_a_uid_is_dropped() -> None:
     # Scope "atom" with no uid is unroutable -- refuse rather than invent a host.
     assert diff_manifests([_row(atom="")]).providers == {}
@@ -125,7 +144,7 @@ def test_a_withdrawn_provider_is_unregistered() -> None:
     second = diff_manifests([_row()], previous=first.providers)  # B vanished
     withdrawn = [e for e in second.events if isinstance(e, ProviderUnregistered)]
     assert len(withdrawn) == 1
-    assert withdrawn[0].provider_id == derive_provider_id("B", "plugin#0_Example")
+    assert withdrawn[0].provider_id == next(p for p, v in first.providers.items() if v.atom == "B")
 
 
 def test_a_re_advertised_manifest_replaces_the_previous_declaration() -> None:
@@ -183,6 +202,40 @@ def test_distinct_hosts_can_never_collide_on_a_provider_id() -> None:
     assert len(res.providers) == 2 and not res.skipped  # both publish, neither is shadowed
 
 
+def test_a_digest_split_can_never_merge_two_plugins_into_one_provider() -> None:
+    # SECURITY (final review C1): "Alice.Tool" and "alice.tool" slug alike, so the victim is moved
+    # to its digest form "alice-tool-<d>". A third plugin whose READABLE id is exactly that string
+    # must not be merged with the victim: one provider would carry the victim's subject (its
+    # grant) and route an `instance` call to the attacker's code. Both are left out instead.
+    import hashlib
+
+    from vam_mcp.discovery import app_trust_subject
+
+    def app_row(guid: str, store_id: str) -> dict[str, Any]:
+        return {
+            "atom": guid,
+            "storable": store_id,
+            "scope": "app",
+            "manifest": _manifest(),
+            "callable": "true",
+            "plugin": {"name": guid, "version": "1.0"},
+        }
+
+    victim_subject = app_trust_subject("Alice.Tool", "vamMcp")
+    digest = hashlib.sha256(victim_subject.encode("utf-8")).hexdigest()[:8]
+    rows = [
+        app_row("Alice.Tool", "vamMcp"),
+        app_row("alice.tool", "vamMcp"),
+        app_row("alice-tool", digest),
+    ]
+    res = diff_manifests(rows)
+    merged = f"alice-tool-{digest}"
+    assert merged not in res.providers
+    for provider in res.providers.values():
+        assert len(provider.hosts) == 1  # no provider mixes two plugins' copies
+    assert any(pid == merged and "different plugins" in why for pid, why in res.skipped)
+
+
 def test_a_provider_that_is_not_callable_is_never_published() -> None:
     # A manifest without the full 4-storable ABI would be listed and then fail at call time.
     res = diff_manifests([{**_row(), "callable": "false"}])
@@ -217,7 +270,7 @@ async def test_a_discovered_plugin_tool_routes_to_the_plugin_call_abi_op() -> No
     t = MockVamTransport()
     t.on_call("plugin-call", handler)
     trust = TrustStore()
-    trust.opt_in(provider.provider_id, "h1")
+    trust.opt_in(provider.subject, "h1")  # a grant names the subject, not the id
     policy = PolicyEngine()
     # An OPAQUE plugin call (no storable to key on) fails closed to the AUDIO class by design
     # (P1-17 MAJOR-1): we cannot tell if it makes sound, and the audio rule is out-of-band-only.
@@ -231,7 +284,7 @@ async def test_a_discovered_plugin_tool_routes_to_the_plugin_call_abi_op() -> No
         registry=reg,
         trust=trust,
         provider_content_hash=lambda _p: "h1",
-        plugin_routes={provider.provider_id: provider.route},
+        plugin_routes={provider.provider_id: provider.routes},
     )
     try:
         tool = next(t.name for t in reg.list_tools() if t.provider_id != "core")
@@ -280,9 +333,8 @@ async def test_a_plugin_without_a_route_is_refused_not_guessed() -> None:
     disc = diff_manifests([_row()])
     for ev in disc.events:
         reg.apply_event(ev)
-    pid = next(iter(disc.providers))
     trust = TrustStore()
-    trust.opt_in(pid, "h1")
+    trust.opt_in(next(iter(disc.providers.values())).subject, "h1")
     policy = PolicyEngine()
     queue = SerialOpQueue()
     queue.start()
@@ -301,3 +353,46 @@ async def test_a_plugin_without_a_route_is_refused_not_guessed() -> None:
         assert not res.ok and res.category == D011Category.PROVIDER_ERROR.value
     finally:
         await queue.aclose()
+
+
+# --- App scope (BepInEx plugins): identity -------------------------------------------------------
+
+
+def _app_row(guid: str, storable: str = "vamMcp", **plugin: str) -> dict[str, Any]:
+    row = _row(atom=guid, storable=storable)
+    row["scope"] = "app"
+    row["plugin"] = {
+        "name": plugin.get("name", "App Tools Sample"),
+        "version": plugin.get("version", "1.0.0"),
+    }
+    return row
+
+
+def test_app_trust_subject_is_length_prefixed() -> None:
+    from vam_mcp.discovery import app_trust_subject
+
+    assert app_trust_subject("a/b", "c") == "bepinex:3:a/b:1:c"
+    # A field boundary cannot be forged from inside a field.
+    assert app_trust_subject("a", "b:1:c") != app_trust_subject("a:1:b", "c")
+
+
+def test_app_row_is_identified_by_guid_and_storable_with_the_plugins_version() -> None:
+    from vam_mcp.discovery import app_trust_subject
+
+    (prov,) = diff_manifests([_app_row("holomancer.x", version="2.3.4")]).providers.values()
+    assert prov.subject == app_trust_subject("holomancer.x", "vamMcp")
+    assert prov.version == "2.3.4"
+    assert prov.plugin_name == "App Tools Sample"
+    # The id is the plugin's GUID (spec section 10).
+    assert prov.provider_id == "holomancer-x"
+
+
+@pytest.mark.parametrize("guids", [("x/y", "x y", "x:y")])
+def test_app_provider_ids_are_distinct_and_tool_names_valid(guids: tuple[str, ...]) -> None:
+    ids = []
+    for prov in diff_manifests([_app_row(guid) for guid in guids]).providers.values():
+        ids.append(prov.provider_id)
+        assert re.fullmatch(r"[a-z0-9-]+", prov.provider_id)
+        name = namespace_prefix(ProviderKind.PLUGIN, prov.provider_id) + "echo"
+        assert len(name) <= MAX_TOOL_NAME_LEN
+    assert len(set(ids)) == len(ids) == len(guids)

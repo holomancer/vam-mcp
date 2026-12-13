@@ -522,6 +522,25 @@ def test_check_also_compiles_the_plugin_side_sample_and_its_fixture_with_the_lib
     ]
 
 
+def test_check_also_compiles_the_bepinex_app_tools_sample_with_the_library(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    # App scope: the BepInEx sample is the reference VPB copies, built WITH the helper library, so
+    # it must keep compiling against the same references as the bridge.
+    root = _make_vam(tmp_path / "VaM")
+    monkeypatch.setattr(bp, "framework_csc", lambda: ["csc"])
+    builds: list[tuple[list[str], str]] = []
+
+    def build(srcs: list[str], out: str, **_k: object) -> int:
+        builds.append(([Path(s).name for s in srcs], Path(out).name))
+        return 0
+
+    monkeypatch.setattr(bp, "build", build)
+    assert bp.main(["--vam-root", str(root), "--check"]) == 0
+    by_out = dict((out, srcs) for srcs, out in builds)
+    assert sorted(by_out["vam_mcp_app_tools_sample.dll"]) == ["AppToolsSample.cs", "VamMcpTools.cs"]
+
+
 # --- Task 14a review ----------------------------------------------------------------------------
 
 

@@ -72,7 +72,9 @@ def _router(
         registry=registry,
         trust=trust if trust is not None else TrustStore(),
         provider_content_hash=lambda _p: "h1",
-        plugin_routes={"acme": {"atom": "Person", "storable": "plugin#0_acme", "scope": "atom"}},
+        plugin_routes={
+            "acme": {"Person": {"atom": "Person", "storable": "plugin#0_acme", "scope": "atom"}}
+        },
         commit_tokens=CommitTokenStore(),
         scene_hash=scene_hash,
     )

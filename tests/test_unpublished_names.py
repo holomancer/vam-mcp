@@ -183,7 +183,7 @@ class Rig:
             registry=self.registry,
             trust=self.trust,
             provider_content_hash=lambda _p: "h1",
-            plugin_routes={"acme": {"atom": "Person", "storable": "plugin#0_acme"}},
+            plugin_routes={"acme": {"Person": {"atom": "Person", "storable": "plugin#0_acme"}}},
             commit_tokens=CommitTokenStore(),
             scene_hash=scene_hash,
             write_scope=WriteScope(root),

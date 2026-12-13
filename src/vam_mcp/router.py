@@ -30,7 +30,7 @@ import logging
 import tempfile
 import time
 from collections.abc import Awaitable, Callable, Mapping
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -78,7 +78,7 @@ from vam_mcp.lease_gate import (
 )
 from vam_mcp.link_diagnosis import LinkDiagnosis
 from vam_mcp.meta_tools import filter_tools, health, list_capabilities
-from vam_mcp.models import PermissionClass, ProviderKind, ToolDefinition
+from vam_mcp.models import PermissionClass, ProviderKind, ToolDefinition, namespace_prefix
 from vam_mcp.plugin_trust import PluginTrust, PluginTrustError
 from vam_mcp.plugin_update import apply_quietly
 from vam_mcp.registry import ProviderRegistry
@@ -769,7 +769,17 @@ class HubRouter:
         registry-only listing read 0 tools on a real hub."""
         always = hub_tool_definitions()
         names = {d.name for d in always}
-        return [*always, *(t for t in self.visible_tools() if t.name not in names)]
+        return [*always, *(self._titled(t) for t in self.visible_tools() if t.name not in names)]
+
+    def _titled(self, tool: ToolDefinition) -> ToolDefinition:
+        """A plugin's tool, titled after the plugin ("EchoTools: Echo"; owner, 2026-12-11), so a
+        client's settings and prompts say which plugin it belongs to. Only what is PUBLISHED: the
+        registry keeps the plugin's own title, which is what its grant hash covers."""
+        name = self.registry.name_of(tool.provider_id) if tool.kind is ProviderKind.PLUGIN else ""
+        if not name:
+            return tool
+        local = tool.name.removeprefix(namespace_prefix(tool.kind, tool.provider_id))
+        return replace(tool, title=f"{name}: {tool.title or local}")
 
     async def route(
         self,
@@ -887,7 +897,7 @@ class HubRouter:
     def _check_target_arguments(self, target: str, arguments: Mapping[str, Any]) -> None:
         """A vam_invoke target's arguments against its own schema (a merged tool's: its mode, and
         that mode's member's), refused as the direct call refuses them. A third-party plugin's
-        schema is never compiled (`check_registry_arguments`)."""
+        schema is never compiled as declared (`check_registry_arguments`)."""
         try:
             resolved = _merges.resolve(target, arguments)
         except _merges.ModeError as exc:
@@ -2750,6 +2760,10 @@ def _hub_validators() -> dict[str, Draft202012Validator]:
 #: Compiled validators for FIRST-PARTY registry tools (adapters), keyed by name and rebuilt when the
 #: published schema object changes (a re-registered provider).
 _registry_validators: dict[str, tuple[int, Draft202012Validator]] = {}
+#: The same for PLUGIN tools, over the rebuilt schema; None = not checkable, left to the plugin.
+#: Keyed on the declared schema OBJECT, held here: the validator holds only the rebuilt copy, so an
+#: id() alone could be reused by a reloaded plugin's new schema (review of the minors fix).
+_plugin_validators: dict[str, tuple[object, Draft202012Validator | None]] = {}
 
 
 def check_registry_arguments(tool: ToolDefinition, arguments: Mapping[str, Any]) -> None:
@@ -2757,10 +2771,12 @@ def check_registry_arguments(tool: ToolDefinition, arguments: Mapping[str, Any])
     checks nothing, and P0-11 covered only the fixed hub surface -- so a first-party ADAPTER tool
     (the VPB tag tools, two of which write) took a wrong type or an unknown key to the wire.
 
-    A third-party PLUGIN tool is deliberately NOT checked here: its schema is untrusted manifest
-    text, and compiling it would hand a stranger's `pattern` regexes to the event loop (D-041).
+    A third-party PLUGIN tool's schema is untrusted manifest text, so it is never compiled as
+    declared (a stranger's `pattern` regex on the event loop, D-041): it is rebuilt from the
+    regex-free allow-list first (`plugin_schema.checkable_input_schema`, D-088 amendment).
     """
     if tool.kind is ProviderKind.PLUGIN:
+        _check_plugin_arguments(tool, arguments)
         return
     from vam_mcp import vpb_adapter
 
@@ -2778,6 +2794,23 @@ def check_registry_arguments(tool: ToolDefinition, arguments: Mapping[str, Any])
             Draft202012Validator(tool.input_schema or {"type": "object"}),
         )
         _registry_validators[tool.name] = cached
+    error = jsonschema.exceptions.best_match(cached[1].iter_errors(dict(arguments)))
+    if error is None:
+        return
+    where = ".".join(str(p) for p in error.absolute_path) or "(arguments)"
+    raise HubToolError(f"{tool.name}: {where}: {error.message}", category="bad_request")
+
+
+def _check_plugin_arguments(tool: ToolDefinition, arguments: Mapping[str, Any]) -> None:
+    cached = _plugin_validators.get(tool.name)
+    if cached is None or cached[0] is not tool.input_schema:
+        from vam_mcp.plugin_schema import checkable_input_schema
+
+        schema = checkable_input_schema(tool.input_schema or {"type": "object"})
+        cached = (tool.input_schema, Draft202012Validator(schema) if schema else None)
+        _plugin_validators[tool.name] = cached
+    if cached[1] is None:
+        return
     error = jsonschema.exceptions.best_match(cached[1].iter_errors(dict(arguments)))
     if error is None:
         return
