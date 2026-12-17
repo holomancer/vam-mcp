@@ -29,6 +29,13 @@ Everything else here is the owner's to do, in order.
    and the release check again. `python scripts/release_check.py --release --tag v<version>` is
    the tag-time form: it also requires the cut `## [<version>]` section and a tag that names this
    version.
+
+   **Then run CI on a runner before you tag.** While hosted CI is paused, the release run is
+   otherwise the first time the release's tests meet a GitHub runner, and a runner is not this
+   machine. 1.2.0's first two tag runs failed in tests that passed locally: on a runner the user
+   is the built-in Administrator, `TEMP` is an 8.3 short path, and a folder made inside a private
+   one keeps explicit access entries. After the public sync, run `gh workflow run ci.yml --repo
+   holomancer/vam-mcp --ref main` and tag only once it is green.
 4. **Merge to `main`, then tag it.** The tag is `v` plus the version, numbers only: `v0.0.1`.
    `src/vam_mcp/updater.py` reads `v1.2.3` as (1, 2, 3) and treats anything else (`v0.1-rc1`,
    `nightly`, a date) as "cannot compare". Every job of the workflow refuses to run from anything
