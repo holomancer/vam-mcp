@@ -1139,6 +1139,12 @@ CFG_KEY = "vam:BepInEx/config/vam.mcp.bridge.cfg"
         ("D:P(D;;FA;;;S-1-5-21-1-2-3-1002)(A;;FA;;;S-1-5-21-1-2-3-1001)", False),  # deny is odd
         ("D:P(D;;FA;;;S-1-5-21-1-2-3-1001)(A;;FA;;;S-1-5-21-1-2-3-1001)", False),  # one SID, deny
         ("D:P(A;;FA;;;SY)", False),  # an alias is no owner
+        # A GitHub-hosted runner's user is the machine's built-in Administrator (Azure renames
+        # RID 500 to `runneradmin`), which SDDL writes as the alias LA: one account, so owner-only.
+        ("D:PAI(A;OICI;FA;;;LA)", True),
+        ("D:P(A;;FA;;;LA)(A;;FR;;;S-1-5-21-1-2-3-1001)", False),  # two accounts
+        ("D:P(A;;FA;;;BA)", False),  # the Administrators GROUP is not one account
+        ("D:P(A;;FA;;;LG)", False),  # the built-in Guest is never the owner
         ("D:NO_ACCESS_CONTROL", False),  # a null DACL lets everyone in
         ("D:P", False),  # no access at all is not "the owner's"
         ("", False),

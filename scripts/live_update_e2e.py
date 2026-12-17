@@ -808,18 +808,24 @@ RESTORED_MARKER = "restored.json"
 _DACL_SECURITY_INFORMATION = 4
 _SDDL_REVISION_1 = 1
 _ACE = re.compile(r"\(([^()]*)\)")
+#: SDDL aliases that name ONE account, not a group (see owner_only_sddl).
+_ONE_ACCOUNT_ALIASES = frozenset({"LA"})
 
 
 def owner_only_sddl(sddl: str | None) -> bool:
     """Does this DACL, as SDDL, let in exactly one account, by allow entries only? What
     `auth.restrict_to_owner` leaves, and what a file inherits from a folder it restricted. A null
-    DACL (everyone), an empty one (no one), a deny entry or a well-known alias is not owner-only."""
+    DACL (everyone), an empty one (no one), a deny entry or a well-known alias is not owner-only,
+    except LA: the machine's built-in Administrator, ONE account, which is the user on a
+    GitHub-hosted runner (Azure renames RID 500 to `runneradmin`) and SDDL always writes as LA."""
     if not sddl or not sddl.startswith("D:"):
         return False
     sids: set[str] = set()
     for ace in _ACE.findall(sddl):
         parts = ace.split(";")
-        if len(parts) < 6 or parts[0] != "A" or not parts[5].startswith("S-"):
+        if len(parts) < 6 or parts[0] != "A":
+            return False
+        if not parts[5].startswith("S-") and parts[5] not in _ONE_ACCOUNT_ALIASES:
             return False
         sids.add(parts[5])
     return len(sids) == 1
@@ -1040,7 +1046,10 @@ def take_snapshot(roots: Mapping[str, Path], into: Path) -> Manifest:
     if not owner_only_now(into):
         if made:
             into.rmdir()
-        raise HarnessError(f"could not make {into} owner-only; nothing copied")
+        raise HarnessError(
+            f"could not make {into} owner-only (its access list reads {dacl_sddl(into)!r});"
+            " nothing copied"
+        )
     for key in manifest.files:
         name, path = split_key(key, bases)
         copy = into / "files" / name / key.partition(":")[2]
