@@ -346,6 +346,13 @@ The source is public on GitHub so you can read exactly what it does, but because
 
 </details>
 
+<details>
+<summary>Why isn't this on the VaM Hub?</summary>
+
+![The VaM Hub support ticket, 9 to 11 December 2026: VaM staff say the Hub won't take resources that include AI instructions or that let an AI change VaM or files on the user's PC, and after a follow-up, that the decision is final.](branding/hub/02_hub_rejection.webp)
+
+</details>
+
 ## Credits
 VaM MCP is not made or endorsed by MeshedVR. It's built on [MCP](https://modelcontextprotocol.io), the open standard AI apps use to call outside tools, and on BepInEx. Plugin commands are found through AcidBubbles' Keybindings protocol where available (not a dependency - VaM MCP can interact with any plugin).
 
