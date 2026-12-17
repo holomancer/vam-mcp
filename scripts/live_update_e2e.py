@@ -911,7 +911,9 @@ def _hash_file(path: Path) -> str:
 
 
 def _same_folder(a: Path | str, b: Path | str) -> bool:
-    return os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
+    # realpath, not abspath: an 8.3 short name (a GitHub runner's TEMP is C:\Users\RUNNER~1) and
+    # its long name are one folder.
+    return os.path.normcase(os.path.realpath(a)) == os.path.normcase(os.path.realpath(b))
 
 
 def _inside(path: Path, folder: Path) -> bool:
@@ -1044,11 +1046,11 @@ def take_snapshot(roots: Mapping[str, Path], into: Path) -> Manifest:
     into.mkdir(parents=True, exist_ok=True)
     _restrict(into)
     if not owner_only_now(into):
+        acl = dacl_sddl(into)  # read before the folder goes, or the message names None
         if made:
             into.rmdir()
         raise HarnessError(
-            f"could not make {into} owner-only (its access list reads {dacl_sddl(into)!r});"
-            " nothing copied"
+            f"could not make {into} owner-only (its access list reads {acl!r}); nothing copied"
         )
     for key in manifest.files:
         name, path = split_key(key, bases)

@@ -259,6 +259,23 @@ def _module_dir(tmp_path: Path, serve: Path, log: Path) -> Path:
 
 
 @pytest.fixture
+def tmp_path() -> Iterator[Path]:
+    """This module's own tmp_path: a folder that INHERITS its access list, as a user's VaM and
+    %LOCALAPPDATA% folders do. pytest's is private (0o700), and on a GitHub runner a folder made
+    inside it gets explicit entries that `auth.restrict_to_owner` keeps, so the harness rightly
+    refuses to snapshot there (1.2.0 release run). Measured on the runner: after `icacls /reset`
+    a child inherits, and restricting it leaves one account."""
+    import tempfile
+
+    folder = Path(tempfile.mkdtemp(prefix="vam-e2e-")).resolve()  # long names, as pytest gives
+    subprocess.run(["icacls", str(folder), "/reset"], capture_output=True, check=False)
+    try:
+        yield folder
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+
+
+@pytest.fixture
 def served(tmp_path: Path) -> Iterator[tuple[Path, Path, Path]]:
     serve, log = tmp_path / "serve", tmp_path / "fetch-log.jsonl"
     e2e.write_served_release(serve, "1.2.1", _assets("1.2.1"))
@@ -1904,3 +1921,30 @@ def test_restore_removes_every_update_file_a_run_leaves_in_the_state_folder(
     _write(state, left)
     assert _main("restore", *_scope(vam, state), "--snapshot", str(snap), "--write") == 0
     assert _tree(state) == before
+
+
+def test_this_modules_tmp_path_inherits_like_a_profile_folder(tmp_path: Path) -> None:
+    # The 1.2.0 release run: pytest's own tmp_path is a private (0o700) folder, and on a GitHub
+    # runner a folder made inside one carries EXPLICIT SYSTEM / Administrators / OWNER RIGHTS
+    # entries, which `icacls /inheritance:r` keeps, so no snapshot there could be owner-only. A
+    # user's VaM and %LOCALAPPDATA% folders inherit; this module's tmp_path must too.
+    sddl = e2e.dacl_sddl(tmp_path)
+    assert sddl is not None and not sddl.startswith("D:P")
+    aces = re.findall(r"\(([^()]*)\)", sddl)
+    assert aces and all("ID" in ace.split(";")[1] for ace in aces), sddl
+
+
+def test_a_folder_named_by_its_short_8dot3_name_is_the_same_folder(tmp_path: Path) -> None:
+    # The 1.2.0 release run: a GitHub runner's TEMP is C:\Users\RUNNER~1\..., so a snapshot's
+    # resolved root and the same folder as typed differed, and check-run refused its own run.
+    import ctypes
+
+    folder = tmp_path / "a long folder name"
+    folder.mkdir()
+    buf = ctypes.create_unicode_buffer(1024)
+    assert ctypes.windll.kernel32.GetShortPathNameW(str(folder), buf, 1024)
+    short = buf.value
+    if short == str(folder):
+        pytest.skip("this volume makes no 8.3 names")
+    assert e2e._same_folder(short, folder) and e2e._same_folder(folder, short)
+    assert not e2e._same_folder(short, tmp_path)
