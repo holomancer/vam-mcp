@@ -855,6 +855,26 @@ def did_not_load(vam_root: Path, *, vam_starts: VamStarts, now: float) -> str | 
     return version if any(at < s <= now - LOAD_GRACE_S for s in starts) else None
 
 
+def installed_not_loaded(vam_root: Path) -> str | None:
+    """The version the last apply installed while this VaM still runs an older build (VaM's
+    news calls it "applied": it loads at VaM's next start); None otherwise."""
+    applied = applied_version(vam_root)
+    running = running_version(vam_root)
+    if applied is not None and running is not None and is_newer(running, applied) is True:
+        return applied
+    return None
+
+
+def staged_version(vam_root: Path) -> str | None:
+    """The version staged and waiting for VaM to close (`pending.json`); None when none is, or
+    its record cannot be read. What `vam_health` and VaM's news call "staged"."""
+    try:
+        pending = _read_record(pending_path(vam_root))
+    except (OSError, ValueError):
+        return None
+    return pending.version if pending is not None else None
+
+
 def update_status(
     vam_root: Path, *, vam_starts: VamStarts | None = None, now: float | None = None
 ) -> dict[str, str] | None:
@@ -876,14 +896,11 @@ def update_status(
                 "back) to put the previous plugin back"
             ),
         }
-    try:
-        pending = _read_record(pending_path(vam_root))
-    except (OSError, ValueError):
-        pending = None
-    if pending is not None:
+    staged = staged_version(vam_root)
+    if staged is not None:
         return {
             "state": "staged",
-            "version": pending.version,
+            "version": staged,
             "how": "it is installed once VaM is closed, and loads at VaM's next start",
         }
     return None
@@ -926,11 +943,13 @@ def apply_quietly(
 
     if not pending_path(vam_root).exists():
         return None
+    settings: Mapping[str, str] = dict(os.environ) if env is None else env
     try:
-        with _one_at_a_time(dict(os.environ) if env is None else env):
+        with _one_at_a_time(settings):
             out, failure = _apply_reporting(
                 vam_root, lease_file=lease_file, requester=requester, ops=ops, alive=alive
             )
+            _note_installed(settings, out)
     except UpdateBusy:
         logger.info(
             "plugin update: an update or rollback is running, so the staged plugin was not "
@@ -940,6 +959,26 @@ def apply_quietly(
     if failure is not None:
         logger.warning("plugin update: %s", failure)
     return out
+
+
+def _note_installed(env: Mapping[str, str], out: PluginApply | None) -> None:
+    """G7 of the 1.2.0 live run (D-097): once the applier (a pass, or the launch hook) installed a
+    staged plugin, auto-update's record of that version says `applied`, not `staged`
+    (`auto_update.note_plugin_installed`; any other record is left alone). The caller holds the
+    update lock, as that write needs. Never fails the install it follows: a record that cannot be
+    written is logged in fixed words, and the pass's own "already" holds for either result."""
+    if out is None or out.state != "applied":
+        return
+    from vam_mcp import auto_update  # auto_update imports this module
+
+    try:
+        auto_update.note_plugin_installed(auto_update.state_path(env), out.version, now=time.time())
+    except Exception as exc:  # noqa: BLE001 - the plugin is installed; only the record lags
+        logger.warning(
+            "plugin update: auto-update's record of %s could not be marked applied (%s)",
+            out.version,
+            type(exc).__name__,
+        )
 
 
 def _apply_reporting(
@@ -1039,6 +1078,7 @@ def _applier_pass(
             out, failure = _apply_reporting(
                 root, lease_file=lease_file, requester=requester, ops=ops
             )
+            _note_installed(env, out)
     except UpdateBusy:
         logger.debug("plugin update: an update or rollback is running; this pass is skipped")
         return None

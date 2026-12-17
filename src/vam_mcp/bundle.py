@@ -29,6 +29,7 @@ import re
 import secrets
 import sys
 import time
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -91,31 +92,65 @@ def self_command(executable: str | None = None) -> list[str]:
     return [sys.executable if executable is None else executable, "-m", "vam_mcp"]
 
 
-def command_line(*args: str) -> str:
-    """How a PERSON runs a vam-mcp command from this install, for a message to show them: the
-    release bundle has no `vam-mcp` command (its build strips every .exe but Python's), so there it
-    is the bundle's own Python and boot.py by their real paths; `vam-mcp ...` anywhere else
-    (review of #310, I2)."""
-    found = find_bundle()
-    tail = " ".join(args)
-    if found is None:
-        return f"vam-mcp {tail}"
-    return f'"{found.python}" "{found.boot}" {tail}'
-
-
 #: A path a Windows shell (cmd or PowerShell) takes as one word without quotes.
 _BARE_WORD = re.compile(r"[A-Za-z0-9_.:\\/-]+", re.ASCII)
 
 
+def shell_command(paths: Sequence[str], tail: str = "") -> str:
+    """A command line a PERSON pastes into a terminal: ``paths`` (the program, and the script it
+    runs, if any), then ``tail`` (the arguments, as written). THE rule for every command line the
+    hub shows a person (review round 2 of the 1.2.0 update wording):
+
+    * a path no character of which needs quoting is shown bare, so the line runs as-is in both
+      PowerShell and cmd (#311 review: quoted only where a path needs it);
+    * when a path must be quoted, the line is for PowerShell, the shell our docs send people to:
+      the path goes in single quotes, inside which PowerShell expands nothing (in double quotes a
+      `$` or a backtick in the path would, review round 3: `Joe$Home` ran another file), with any
+      `'` doubled; and the line starts with `& `, PowerShell's call operator, without which it
+      reads a line that starts with a quoted string as a value and the next word as a parse error
+      ("Unexpected token"). cmd has neither the call operator nor single quotes, so such a line is
+      PowerShell's only.
+    """
+    words = [p if _BARE_WORD.fullmatch(p) else "'" + p.replace("'", "''") + "'" for p in paths]
+    line = " ".join(words)
+    if words != list(paths):
+        line = f"& {line}"
+    return f"{line} {tail}" if tail else line
+
+
+def command_line(*args: str) -> str:
+    """How a PERSON runs a vam-mcp command from this install, for a message to show them: the
+    release bundle has no `vam-mcp` command (its build strips every .exe but Python's), so there it
+    is the bundle's own Python and boot.py by their real paths (:func:`shell_command`); `vam-mcp
+    ...` anywhere else (review of #310, I2)."""
+    found = find_bundle()
+    tail = " ".join(args)
+    if found is None:
+        return f"vam-mcp {tail}"
+    return shell_command((str(found.python), str(found.boot)), tail)
+
+
+def python_command_line(tail: str) -> str:
+    """How a PERSON runs THIS process's own Python with arguments ``tail`` (:func:`shell_command`):
+    the one interpreter that has this VaM MCP installed, whatever is on PATH."""
+    return shell_command((sys.executable,), tail)
+
+
+def module_command_line(*args: str) -> str:
+    """How a PERSON runs a vam-mcp command with THIS process's own Python, for an install that may
+    have no `vam-mcp` on PATH (a source checkout's or pip's environment): `<python> -m vam_mcp
+    ...` (:func:`python_command_line`). The release bundle's own form is :func:`command_line`
+    (review round 1 of the 1.2.0 update wording, I1)."""
+    return python_command_line("-m vam_mcp " + " ".join(args))
+
+
 def readable_command() -> str:
-    """:func:`command_line`'s command for the CLI's own help (its argparse `prog`), quoted only
-    where a path needs it (#311 review): every `usage:` line and argparse error starts with it,
-    so it stays what to type, and a bundle in a folder without spaces reads without quotes."""
+    """:func:`command_line`'s command for the CLI's own help (its argparse `prog`): every `usage:`
+    line and argparse error starts with it, so it stays what to type (:func:`shell_command`)."""
     found = find_bundle()
     if found is None:
         return "vam-mcp"
-    words = (str(found.python), str(found.boot))
-    return " ".join(w if _BARE_WORD.fullmatch(w) else f'"{w}"' for w in words)
+    return shell_command((str(found.python), str(found.boot)))
 
 
 def _pointer(bundle: Bundle) -> dict[str, object]:

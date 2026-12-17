@@ -136,6 +136,23 @@ namespace VamMcp
         /// <summary>What Update does each frame for the update notice.</summary>
         internal void T_ObserveUpdateNotice() { ObserveUpdateNotice(); }
 
+        // --- 1.2 spec B: the update controls ---
+        /// <summary>What the last verified heartbeat said about the controls (null: none offered).</summary>
+        internal UpdateStatus T_UpdateStatus { get { return _updateStatus; } }
+        /// <summary>The news the message log works from.</summary>
+        internal UpdateNotice T_UpdateNotice { get { return _updateNotice; } }
+        /// <summary>Update now pressed, as its button does.</summary>
+        internal void T_PressUpdate() { PressUpdate(); }
+        /// <summary>Runs between a press's read of the controls and its write (final review M5).</summary>
+        internal void T_SetMidPress(System.Action hook) { _midPress = hook; }
+        /// <summary>What the last Layout pass decided: Update drawn disabled.</summary>
+        internal bool T_GuiUpdateBusy { get { return _guiUpdateBusy; } }
+        /// <summary>The send path a press takes, called directly: true when a frame went out.</summary>
+        internal bool T_RequestUpdate(string mode, string setting, bool on)
+        {
+            return SendUpdateRequest(mode, setting, on);
+        }
+
         /// <summary>What Awake does when `bridge / enabled` is off.</summary>
         internal void T_SetDisabled() { _disabled = true; }
 
@@ -153,6 +170,10 @@ namespace VamMcp
 
         /// <summary>Pretend a link is UP. `_stream` non-null IS the connected signal the indicator
         /// reads, so this drives the real condition rather than a parallel flag that could drift.</summary>
+        /// Only the connection's stream, as RunConnection stores it on connect: it never touches
+        /// the link (final review M3). Send writes only to the stream a link was begun with, so a
+        /// test that wants its link on this stream sets the stream FIRST and then calls
+        /// T_BeginLink, in production's order.
         internal void T_SetStream(System.IO.Stream stream) { _stream = stream; }
         internal void T_SetRunning(bool running) { _running = running; }
 
@@ -205,6 +226,29 @@ namespace VamMcp
         internal void T_LinkEnded() { NoteLinkEnded(); }
         internal FrameAction T_HandleHubFrame(HubTrust trust, Frame frame) { return HandleHubFrame(trust, frame); }
         internal int T_AiSessions { get { return _aiSessions; } }
+        // --- D-094: the update-only link ---
+        /// <summary>The wire protocol this bridge speaks (tests never pin it).</summary>
+        internal const string T_ProtocolVersion = ProtocolVersion;
+        /// <summary>The one write path every frame takes (its update-only guard included).</summary>
+        internal void T_Send(Frame frame) { Send(frame); }
+        /// <summary>What the read loop does as a link starts: the link's trust is the guard's.</summary>
+        /// <summary>What the read loop does before the first frame: the link is this trust with
+        /// the connection's current stream.</summary>
+        internal void T_BeginLink(HubTrust trust) { BeginLink(trust, _stream); }
+        /// <summary>The handshake, written as the connection thread writes it.</summary>
+        internal string T_SendHandshake(System.IO.Stream stream, string token) { return SendHandshake(stream, token); }
+        /// <summary>The link's end exactly as RunConnection's `finally` runs it.</summary>
+        internal void T_EndLink() { EndLink(); }
+        /// <summary>Runs between Send's read of the link and its write (Round 2; wave B round 2).</summary>
+        internal void T_SetMidSend(System.Action hook) { _midSend = hook; }
+        /// <summary>Runs between EndLink's two writes (the teardown race, Round 2).</summary>
+        internal void T_SetBetweenEndLinkWrites(System.Action hook) { _betweenEndLinkWrites = hook; }
+        /// <summary>What RunConnection does once a link's read loop has ended.</summary>
+        internal bool T_AfterLink(HubTrust trust, bool untrusted)
+        {
+            _running = true;   // as in T_ReportRefusal: shutdown stays silent, which is not tested here
+            return AfterLink(trust, untrusted);
+        }
         internal void T_CheckAgain() { CheckAgain(); }
         internal bool T_RetryWoken() { return _retryNow.WaitOne(0); }
         internal void T_SetClipboardSink(System.Action<string> sink) { _setClipboard = sink; }

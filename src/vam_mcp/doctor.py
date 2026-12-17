@@ -21,6 +21,7 @@ import json
 import os
 import platform
 import sys
+import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -38,6 +39,10 @@ class Check:
     status: Status
     detail: str
     fix: str = ""
+    #: G11 of the 1.2.0 live run (D-100): this check reports a release newer than what runs, so
+    #: the verdict says an update is waiting. News, never a problem: the status stays `info` and
+    #: the exit code is untouched. Not a JSON key: the check's detail and fix carry it there.
+    update_waiting: bool = False
 
     def as_dict(self) -> dict[str, str]:
         return {"name": self.name, "status": self.status, "detail": self.detail, "fix": self.fix}
@@ -167,17 +172,37 @@ def _unknown_settings(env: Mapping[str, str]) -> Check:
     )
 
 
-def _update_check(env: Mapping[str, str]) -> Check:
-    """The two update settings (update-channel spec 7.1). Reads the environment only: doctor makes
-    no internet request. A value it cannot read is a warning, not a failure, because the hub
-    still starts; its automatic check is then off."""
-    from vam_mcp.operator_config import OperatorConfigError, load_update_settings
-    from vam_mcp.update_check import read_state, skip_reason, state_path, state_summary
+def _update_check(env: Mapping[str, str], vam_root: Path | None) -> Check:
+    """The two update settings (update-channel spec 7.1) and what auto-update did (1.2 spec A7).
+    Doctor makes no internet request. A value it cannot read is a warning, not a failure, because
+    the hub still starts; its automatic check is then off.
+
+    The settings are read LIVE, as the hub's pass and `vam_health` read them (D-090), and the
+    auto-update part is health's own block (`update_check.auto_update_block`), so doctor and
+    health never disagree (the review of Task 5).
+
+    G11 of the 1.2.0 live run (D-100): a release newer than this VaM MCP or the plugin installed
+    in ``vam_root`` leads the line, naming the half behind, and the fix is health's own
+    `update.how` (`update_check.waiting_update`, the same builder), never a second copy."""
+    from vam_mcp.operator_config import (
+        OperatorConfigError,
+        live_update_settings,
+        load_update_settings,
+    )
+    from vam_mcp.update_check import (
+        auto_update_block,
+        read_state,
+        skip_reason,
+        state_path,
+        state_summary,
+        waiting_update,
+    )
 
     try:
-        settings = load_update_settings(env)
+        load_update_settings(env)  # an environment value it cannot read: named, with its value
     except OperatorConfigError as exc:
         return Check("updates", "warn", str(exc), "set it to true or false, or remove it")
+    settings = live_update_settings(env, config_path=None)
     check = "on" if settings.check else f"off ({settings.off_by})"
     auto = "on" if settings.auto else "off"
     # Why no request is made even with the switch on (no release source yet, a source checkout),
@@ -185,7 +210,42 @@ def _update_check(env: Mapping[str, str]) -> Check:
     why = skip_reason(env) if settings.check else ""
     detail = f"automatic check {check}{f', but none is made: {why}' if why else ''}; "
     detail += f"auto_update {auto}; last check: {state_summary(read_state(state_path(env)))}"
-    return Check("updates", "info", detail)
+    block = auto_update_block(env, settings, now=time.time(), restart_pending=None)
+    if block is not None:
+        detail += _auto_update_detail(block)
+    waiting = waiting_update(env, vam_root=vam_root)
+    if waiting is None:
+        return Check("updates", "info", detail)
+    update = waiting.update
+    behind = []
+    if update["hub_behind"]:
+        behind.append(f"this VaM MCP ({waiting.hub})")
+    if update["plugin_behind"]:
+        behind.append(f"VaM's plugin ({waiting.plugin})")
+    news = f"VaM MCP {update['latest']} is out, newer than {' and '.join(behind)}; "
+    return Check("updates", "info", news + detail, update["how"], update_waiting=True)
+
+
+def _auto_update_detail(block: Mapping[str, Any]) -> str:
+    """Health's `auto_update` block as doctor's words: why it is blocked, the broken config file,
+    what it last did and when a failure tries again (only while the pass would wait for it)."""
+    text = ""
+    if block.get("blocked"):
+        text += f"; auto-update blocked: {block['blocked']}"
+    if block.get("config_error"):
+        text += f"; {block['config_error']}"
+    if block.get("other_source"):
+        text += f"; auto-update applies nothing: {block['other_source']}"
+    if block.get("state_unreadable"):
+        text += f"; {block['state_unreadable']}"
+    last = block.get("last")
+    if last:
+        why = last.get("error") or last.get("reason")
+        text += f"; last auto-update: {last['version']} {last['result']}"
+        text += f"{f' ({why})' if why else ''} at {last['at']}"
+    if block.get("next_try"):
+        text += f"; tries again after {block['next_try']}"
+    return text
 
 
 def _plugin_token(root: Path) -> tuple[str | None, str]:
@@ -337,6 +397,7 @@ def run_checks(
 
     source: Mapping[str, str] = os.environ if env is None else env
     probe = probes or default_probes()
+    found = resolve_vam_root(source)  # resolved once: the update check reads its plugin too
     checks = [
         Check(
             "vam-mcp",
@@ -346,9 +407,8 @@ def run_checks(
         _config_file_check(source),
         _settings(source),
         _unknown_settings(source),
-        _update_check(source),
+        _update_check(source, found.root),
     ]
-    found = resolve_vam_root(source)
     if found.root is None:
         checks.append(
             Check(
@@ -396,5 +456,8 @@ def render(checks: list[Check]) -> str:
         if c.fix:
             lines.append(f"         fix: {c.fix}")
     failed = sum(c.status == "fail" for c in checks)
-    lines.append("all good" if not failed else f"{failed} problem(s) to fix")
+    verdict = "all good" if not failed else f"{failed} problem(s) to fix"
+    if any(c.update_waiting for c in checks):
+        verdict += "; an update is waiting"  # D-100: news beside the verdict, never a problem
+    lines.append(verdict)
     return "\n".join(lines)

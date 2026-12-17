@@ -38,6 +38,18 @@ idle, `shared_hub.request_restart`) and the plugin (swapped now if VaM is closed
 the hub's applier). Outside the bundle the hub half says what to run for that install and the
 plugin is still updated. One update or rollback runs at a time per user.
 
+THE RELEASE'S PROTOCOL (1.2 spec A5, F2). Every release from 1.2.0 names its wire and attach
+protocol in `protocol.json` inside the update package (:func:`release_protocol`). An apply reads
+it from the VERIFIED package before anything is switched. A hub that does not update itself
+refuses a plugin that speaks another wire protocol than it does (:class:`ProtocolMismatch`,
+"update the hub first"): that plugin could never link to it. So does a bundle asked for the
+plugin half alone while its hub is behind. Then the package is downloaded only to read that
+file, and never unpacked; a hub at or above the release is not asked (it speaks the release's
+wire). A bundle applying both halves applies such a release (a plugin staged while VaM runs is
+covered by the update-only link) and the reply says `"protocol": {"wire", "changed"}`. A
+release that names no protocol (1.0.0 to 1.1.0, or an unreadable file) counts as the same
+protocol for a person's apply; only auto-update is conservative about it.
+
 WHAT A MESSAGE MAY SAY: hub-written words, local folders, and versions that passed
 `updater.parse_version`. Never the network's text: no URL, no transport error, nothing a server
 sent (spec 7.5).
@@ -51,6 +63,7 @@ from __future__ import annotations
 import contextlib
 import hashlib
 import io
+import json
 import logging
 import msvcrt
 import os
@@ -69,6 +82,7 @@ from pathlib import Path
 from typing import Any
 
 from vam_mcp import lease, plugin_update
+from vam_mcp.auth import WIRE_PROTOCOL
 from vam_mcp.bundle import (
     Bundle,
     find_bundle,
@@ -116,10 +130,80 @@ _REPLACING = ".replacing-"
 _DEVICES = re.compile(r"(?:CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])(?:\..*)?", re.IGNORECASE)
 #: What reading a damaged zip member can raise besides OSError.
 _UNREADABLE = (zipfile.BadZipFile, zlib.error, EOFError, RuntimeError, ValueError)
+#: The update package's entry naming the release's protocols (scripts/build_bundle.py writes it).
+PROTOCOL_FILE = "protocol.json"
+#: The most `protocol.json` may hold; the real one is about 30 bytes.
+MAX_PROTOCOL_BYTES = 4 * 1024
+#: A rollback's record in `auto-update.json` is tried this many times, this far apart (about 2 s
+#: in all: a Windows sharing violation while another hub or `doctor` reads it is brief), before
+#: the versions it left go into the pending note beside it (PR A residual 1).
+RECORD_TRIES = 5
+RECORD_PAUSE_S = 0.5
+_sleep = time.sleep  # a seam: the tests count the pauses instead of waiting them out
+#: A wire protocol a release may name: short and plain, so it can be repeated in a message.
+_WIRE = re.compile(r"[0-9A-Za-z._-]{1,20}", re.ASCII)
+#: The largest attach protocol a release may name.
+_MAX_ATTACH = 2**31 - 1
 
 
 class ApplyError(UpdateError):
     """An update or rollback was refused or failed; the message says why, in hub words only."""
+
+
+class ProtocolMismatch(ApplyError):
+    """Spec F2: the plugin half would speak another wire protocol than this hub, which cannot
+    update itself, so the plugin would never link to it. Nothing was changed."""
+
+    #: What the in-VaM update controls show for it (the `updateResult` vocabulary).
+    result = "hub_first"
+
+
+@dataclass(frozen=True)
+class ReleaseProtocol:
+    """The protocols a release's code speaks: ``wire`` (hub <-> VaM's plugin, `auth.WIRE_PROTOCOL`)
+    and ``attach`` (AI app's proxy <-> the shared hub, `shared_hub.ATTACH_PROTOCOL`)."""
+
+    wire: str
+    attach: int
+
+
+def release_protocol(app_zip: bytes) -> ReleaseProtocol | None:
+    """The protocols the update package ``app_zip`` names in its top-level `protocol.json`; None
+    when it names none it can be trusted for: no such file (releases 1.0.0 to 1.1.0), not a zip,
+    over :data:`MAX_PROTOCOL_BYTES` (declared or read), not UTF-8 JSON, not an object, ``wire`` not
+    a plain string of 1 to 20 letters, digits, dots, dashes or underscores, ``attach`` not a
+    non-negative int (a bool is not one). Never raises: the bytes passed a digest check, but a
+    hostile or broken file must read as "nothing", never crash an apply."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(app_zip)) as archive:
+            info = archive.getinfo(PROTOCOL_FILE)
+            if info.file_size > MAX_PROTOCOL_BYTES:
+                return None
+            with archive.open(info) as member:
+                # A header can lie about the size, so the read is capped too. Three guards
+                # overlap here: the declared size above, this cap, and zipfile's own stop at the
+                # declared size (its CRC check then fails). A mutant removing any ONE of them
+                # survives the 5 KiB and the lying-header tests; that is the point of the overlap.
+                raw = member.read(MAX_PROTOCOL_BYTES + 1)
+    except Exception:  # noqa: BLE001 - a hostile member must read as "nothing", never raise
+        # Review of Task 1, finding 1: a list of zip errors was not enough. A ZIP_LZMA member with
+        # bad filter properties raised `_lzma.LZMAError`, and each decompressor has its own; the
+        # promise is "never raises", so anything reading the member raises reads as no protocol.
+        return None
+    if len(raw) > MAX_PROTOCOL_BYTES:
+        return None
+    try:
+        doc = json.loads(raw.decode("utf-8"))
+    except (ValueError, RecursionError):
+        return None
+    if not isinstance(doc, dict):
+        return None
+    wire, attach = doc.get("wire"), doc.get("attach")
+    if not isinstance(wire, str) or _WIRE.fullmatch(wire) is None:
+        return None
+    if type(attach) is not int or not 0 <= attach <= _MAX_ATTACH:
+        return None
+    return ReleaseProtocol(wire=wire, attach=attach)
 
 
 @dataclass(frozen=True)
@@ -584,6 +668,8 @@ class Install:
     knows none. ``requester``: who the plugin swap takes the VaM lease as (the calling agent's
     session, so a lease it holds is kept). ``fetch`` is used only by a check and an apply, never by
     a rollback. ``restart`` asks the shared hub to restart once idle; True when one answered.
+    ``restart_detached`` asks it to restart once idle AND no AI app is attached: the auto-update
+    pass uses it for a release of another attach protocol, which an attached app cannot follow.
     """
 
     env: Mapping[str, str]
@@ -596,6 +682,7 @@ class Install:
     alive: lease.PidAlive | None = None
     restart: Callable[[], bool] | None = None
     try_out: TryOut = try_out
+    restart_detached: Callable[[], bool] | None = None
     repo: str = DEFAULT_REPO
 
 
@@ -613,7 +700,15 @@ def _one_at_a_time(env: Mapping[str, str], *, wait: float = 0.0) -> Iterator[Non
     file is never deleted: deleting it by name could delete a lock file another updater holds."""
     from vam_mcp.shared_hub import state_dir
 
-    path = state_dir(env) / LOCK_NAME
+    with holding_lock(state_dir(env) / LOCK_NAME, wait=wait):
+        yield
+
+
+@contextlib.contextmanager
+def holding_lock(path: Path, *, wait: float = 0.0) -> Iterator[None]:
+    """:func:`_one_at_a_time`'s lock, named by its file (``<state folder>/`` :data:`LOCK_NAME`):
+    for a caller that knows the state folder by a file in it rather than by its environment
+    (`auto_update.update_state`). Raises :class:`UpdateBusy` once ``wait`` is up."""
     deadline = time.monotonic() + wait
     if not (_IN_PROCESS.acquire(timeout=wait) if wait > 0 else _IN_PROCESS.acquire(blocking=False)):
         raise UpdateBusy(path)
@@ -658,11 +753,81 @@ def _latest(install: Install, fetch: Fetch) -> Release | None:
 
 
 def _hub_version(install: Install) -> str:
+    return hub_version(install.bundle)
+
+
+def hub_version(bundle: Bundle | None) -> str:
+    """The hub's version as an update judges it: in a bundle, the one `current.json` names (a
+    switched hub waits only for its restart); otherwise this process's own."""
     import vam_mcp
 
-    if install.bundle is not None:
-        return _running_version(install.bundle)
+    if bundle is not None:
+        return _running_version(bundle)
     return plain_version(vam_mcp.__version__) or vam_mcp.__version__
+
+
+@dataclass(frozen=True)
+class Left:
+    """What an apply of a release would still do, read from files only (never the network).
+
+    ``hub``: the hub half would be downloaded and switched (behind, and this hub updates itself).
+    ``hub_stuck``: the hub is behind and does not update itself (not the release bundle).
+    ``plugin``: the plugin half would be downloaded (the installed plugin is behind, and that
+    release is not the one staged). ``switched``: the hub half is done and waits only for the
+    hub's restart (`current.json` names the release or a later one, while this process runs an
+    older hub; VaM's news says "restarting"). ``plugin_waiting``: the plugin half is done and
+    waits only for VaM (staged at the release, or installed while VaM runs the older build;
+    VaM's news says "staged" or "applied")."""
+
+    hub: bool
+    hub_stuck: bool
+    plugin: bool
+    switched: bool
+    plugin_waiting: bool
+
+    @property
+    def waiting(self) -> bool:
+        """A half is done and waits only for a restart."""
+        return self.switched or self.plugin_waiting
+
+    @property
+    def behind(self) -> bool:
+        """Anything at all older than the release."""
+        return self.hub or self.hub_stuck or self.plugin or self.waiting
+
+
+def left_to_do(bundle: Bundle | None, vam_root: Path | None, version: str) -> Left:
+    """:class:`Left` for release ``version``, judged as :func:`apply` judges the halves (the hub
+    by :func:`hub_version`, the plugin by its installed DLL) plus what is already staged or
+    switched, so a press that would only download it again is answered without doing so, and
+    VaM's news (`update_check.update_news`) names what the hub waits for."""
+    import vam_mcp
+    from vam_mcp.update_check import installed_plugin
+
+    hub_behind = is_newer(hub_version(bundle), version) is True
+    switched = (
+        bundle is not None
+        and not hub_behind
+        and is_newer(plain_version(vam_mcp.__version__) or vam_mcp.__version__, version) is True
+    )
+    plugin = False
+    in_place = False
+    if vam_root is not None:
+        installed = installed_plugin(vam_root)
+        if installed is not None and is_newer(installed, version) is True:
+            if plugin_update.staged_version(vam_root) == version:
+                in_place = True  # staged: installed once VaM closes
+            else:
+                plugin = True
+        if plugin_update.installed_not_loaded(vam_root) == version:
+            in_place = True  # installed, while this VaM still runs the older build
+    return Left(
+        hub=hub_behind and bundle is not None,
+        hub_stuck=hub_behind and bundle is None,
+        plugin=plugin,
+        switched=switched,
+        plugin_waiting=in_place,
+    )
 
 
 def _plugin_version(install: Install) -> str | None:
@@ -717,28 +882,65 @@ def check(install: Install) -> dict[str, Any]:
 
 
 def apply(
-    install: Install, version: str, parts: str = "both", *, release: Release | None = None
+    install: Install,
+    version: str,
+    parts: str = "both",
+    *,
+    release: Release | None = None,
+    by_auto: bool = False,
+    wait: float | None = None,
 ) -> dict[str, Any]:
     """Install ``version`` -- which must be the latest release -- for ``parts``.
 
     Both halves are downloaded and verified BEFORE either is switched: a failure there changes
     nothing. Then the hub is unpacked, tried out and named current (the daemon restarts into it
     once idle), and the plugin is staged and swapped in if VaM is closed. ``release``: one the
-    caller already fetched (the CLI), so GitHub is asked once."""
+    caller already fetched (the CLI), so GitHub is asked once.
+
+    ``by_auto``: the auto-update pass is applying it. Otherwise a person or agent asked for this
+    version on purpose, so a rollback's record of it is dropped once the apply has run
+    (1.2 spec A4, `auto_update.forget_rollback`): auto-update may apply it again.
+
+    ``wait``: how long to wait for the update lock (default :data:`BUSY_WAIT_S`); the auto-update
+    pass does not wait (1.2 spec A8), and :class:`UpdateBusy` means its next pass tries again."""
+    _wanted(version, parts)  # a malformed ask is refused before the lock, as it always was
+    with _one_at_a_time(install.env, wait=BUSY_WAIT_S if wait is None else wait):
+        return apply_held(install, version, parts, release=release, by_auto=by_auto)
+
+
+def apply_held(
+    install: Install,
+    version: str,
+    parts: str = "both",
+    *,
+    release: Release | None = None,
+    by_auto: bool = False,
+) -> dict[str, Any]:
+    """:func:`apply` for a caller that ALREADY holds the update lock (:func:`_one_at_a_time`), the
+    lock :func:`apply` takes. The auto-update pass of another wire protocol takes it before the VaM
+    lease, in the plugin applier's order (review of Task 4, minor 2). Never call it outside it."""
+    want = _wanted(version, parts)
+    fetch = _fetch_of(install)
+    found = release if release is not None else _latest(install, fetch)
+    if found is None:
+        raise NotLatest("there is no public release yet; nothing was changed")
+    if want != found.version:
+        raise NotLatest(
+            f"{want} is not the latest release, {found.version}; nothing was changed. Ask "
+            f"the user about {found.version} before applying it"
+        )
+    out = _apply(install, found, parts, fetch)
+    if not by_auto:
+        _rollback_record(install.env, forget=(found.version,))
+    return out
+
+
+def _wanted(version: str, parts: str) -> str:
+    """``version`` in its plain form, or ApplyError for a malformed version or parts."""
     want = plain_version(version)
     if want is None or parts not in PARTS:
         raise ApplyError("apply needs a plain version number and parts both, hub or plugin")
-    fetch = _fetch_of(install)
-    with _one_at_a_time(install.env, wait=BUSY_WAIT_S):
-        found = release if release is not None else _latest(install, fetch)
-        if found is None:
-            raise NotLatest("there is no public release yet; nothing was changed")
-        if want != found.version:
-            raise NotLatest(
-                f"{want} is not the latest release, {found.version}; nothing was changed. Ask "
-                f"the user about {found.version} before applying it"
-            )
-        return _apply(install, found, parts, fetch)
+    return want
 
 
 def _apply(install: Install, release: Release, parts: str, fetch: Fetch) -> dict[str, Any]:
@@ -763,6 +965,20 @@ def _apply(install: Install, release: Release, parts: str, fetch: Fetch) -> dict
         plugin_download, out["plugin"] = _prepare_plugin(install, release, fetch)
         if plugin_download is not None:
             out["verified"][ASSET_NAME] = f"sha256:{plugin_download.sha256}"
+    # Spec F2: the release's protocol, read from its verified package before anything switches.
+    # A plugin never outruns its hub, on ANY install kind (review of Task 1, finding 3): when
+    # the plugin half would apply while the hub stays behind the release, the package is read
+    # (downloaded only for that) and another wire protocol refuses the apply. A hub at or above
+    # the release already speaks its wire, so then nothing is fetched (finding 2).
+    protocol: ReleaseProtocol | None = None
+    if hub_download is not None:
+        protocol = release_protocol(hub_download.data)
+    elif plugin_download is not None and is_newer(_hub_version(install), release.version) is True:
+        protocol = _protocol_only(release, fetch)
+        if protocol is not None and protocol.wire != WIRE_PROTOCOL:
+            raise _protocol_mismatch(install, release.version, protocol.wire)
+    if protocol is not None:
+        out["protocol"] = {"wire": protocol.wire, "changed": protocol.wire != WIRE_PROTOCOL}
     # 2. Then switched: the hub (tried out before it is named current), then the plugin.
     switched_to: str | None = None
     if hub_download is not None:
@@ -841,6 +1057,42 @@ def _prepare_hub(
             "how": _hub_how(),
         }
     return download_hub(install.bundle, release, fetch), {"state": "verified"}
+
+
+def _protocol_mismatch(install: Install, version: str, wire: str) -> ProtocolMismatch:
+    """Spec F2's refusal: the plugin would speak ``wire`` to a hub that stays on another one."""
+    if install.bundle is not None:
+        why = "this update leaves the hub behind"
+        first = f"apply {version} with parts both, which moves the hub too"
+    else:
+        why = "this hub does not update itself"
+        first = f"{_hub_how()}; then update the plugin"
+    return ProtocolMismatch(
+        f"VaM MCP's plugin {version} speaks wire protocol {wire}, and this hub speaks "
+        f"{WIRE_PROTOCOL} and {why}, so VaM could not connect to it with that plugin; nothing "
+        f"was changed. Update the hub first: {first}"
+    )
+
+
+def _protocol_only(release: Release, fetch: Fetch) -> ReleaseProtocol | None:
+    """Spec F2, when the hub half is not applied: the release's protocol, from its update
+    package downloaded and verified only to read `protocol.json`, never unpacked. A release
+    without the package, or without a digest for it (never downloaded,
+    :func:`updater.download_verified`), names none. A package that fails its size or digest check
+    refuses the apply: the release is not what it lists."""
+    name = APP_ASSET.format(version=release.version)
+    asset = release.assets.get(name)
+    if asset is None or declared_sha256(asset) is None:
+        return None
+    try:
+        data = download_verified(asset, fetch)
+    except UpdateError:
+        # G-066: fixed words, and no chained cause: the transport's text stays out of every log.
+        raise ApplyError(
+            f"{name} could not be downloaded, or did not match the size and sha256 release "
+            f"{release.version} lists, so its protocol cannot be read; nothing was changed"
+        ) from None
+    return release_protocol(data)
 
 
 def _prepare_plugin(
@@ -928,6 +1180,19 @@ def _after_hub(install: Install, version: str) -> str:
             asked = bool(install.restart())
         except Exception:  # noqa: BLE001 - the switch is done; the restart is the next step
             logger.debug("update: the restart request failed", exc_info=True)
+    return hub_restart_step(version, asked=asked)
+
+
+def hub_restart_step(version: str, *, asked: bool, pending: bool = False) -> str:
+    """What the hub's restart into ``version`` (switched in, plain) waits for: by itself once
+    idle when the shared hub answered the request (``asked``), and once every AI app has
+    disconnected when that restart waits for them (``pending``, D-091); otherwise a person
+    restarts it. ONE wording for an apply's `left` and `vam_health`'s `update.how` (G8 of the
+    1.2.0 live run, D-098). Hub-written text only."""
+    if pending:
+        from vam_mcp.auto_update import RESTART_PENDING
+
+        return RESTART_PENDING
     if asked:
         return (
             f"nothing for the hub: it restarts into VaM MCP {version} by itself once no call is "
@@ -948,16 +1213,87 @@ def rollback(install: Install, parts: str = "both") -> dict[str, Any]:
         raise ApplyError("rollback needs parts both, hub or plugin")
     with _one_at_a_time(install.env, wait=BUSY_WAIT_S):
         out: dict[str, Any] = {"mode": "rollback", "rolledBack": [], "left": []}
+        # 1.2 spec A4: the versions this rollback leaves are listed for auto-update never to
+        # apply again, and the ones it lands on are not (a person chose them, also when they roll
+        # back a rollback).
+        left: list[str] = []
+        landed: list[str] = []
         if parts in ("both", "hub"):
             out["hub"] = _rollback_hub(install, out)
+            if out["hub"]["state"] == "rolled_back":
+                left.append(out["hub"]["from"])
+                landed.append(out["hub"]["to"])
         if parts in ("both", "plugin"):
+            plugin_before = _plugin_left(install)
             out["plugin"] = _rollback_plugin(install, out)
+            if out["plugin"]["state"] == "rolled_back":
+                landed.append(out["plugin"]["to"])
+                if plugin_before is not None:
+                    left.append(plugin_before)
+                else:
+                    logger.warning(
+                        "update: the plugin version it rolled back from is unknown, so nothing "
+                        "was recorded for auto-update"
+                    )
+        noted = tuple(dict.fromkeys(left))
+        if (noted or landed) and not _rollback_record(
+            install.env, note=noted, forget=tuple(dict.fromkeys(landed))
+        ):
+            out["left"].extend(
+                f"auto-update could not record that {v} was rolled back, so it may install {v} "
+                "again; set auto_update = false to prevent that"
+                for v in noted
+            )
         hub = out.get("hub") or {}
         if hub.get("state") == "rolled_back":  # the restart, once and LAST (review M6)
             out["left"].insert(0, _after_hub(install, hub["to"]))
         if not out["rolledBack"]:
             out["left"].append("nothing was rolled back; each half says why")
         return out
+
+
+def _plugin_left(install: Install) -> str | None:
+    """The plugin version a rollback is about to leave: the installed DLL's, else the version the
+    plugin applier's record says it installed (it is only read while that is what is installed).
+    None when neither can be read."""
+    version = _plugin_version(install)
+    if version is not None or install.vam_root is None:
+        return version
+    try:
+        return plugin_update.applied_version(install.vam_root)
+    except Exception:  # noqa: BLE001 - "cannot tell" is the answer
+        return None
+
+
+def _rollback_record(
+    env: Mapping[str, str], *, note: tuple[str, ...] = (), forget: tuple[str, ...] = ()
+) -> bool:
+    """List the versions a rollback left and take off the ones a person chose on purpose, in
+    `auto-update.json` (1.2 spec A4), in one change. Called inside the update lock, after the
+    switch, so it uses the held variant. Tried :data:`RECORD_TRIES` times; then the versions left
+    are kept in the pending note beside the file, which the pass reads as rolled back and the next
+    write that lands folds in (PR A residual 1: a rollback's note dropped once was undone by the
+    pass after the rollback's own hub restart). False when the versions left could be kept in
+    neither: that is logged and never fails the update or rollback that already happened."""
+    from vam_mcp import auto_update  # here, not at the top: the auto-update pass imports this
+
+    path = auto_update.state_path(env)
+    failure = ""
+    for attempt in range(RECORD_TRIES):
+        if attempt:
+            _sleep(RECORD_PAUSE_S)
+        try:
+            auto_update.update_state_held(
+                path, lambda state: auto_update.with_rollbacks(state, note=note, forget=forget)
+            )
+        except Exception as exc:  # noqa: BLE001 - the switch is done; the record is housekeeping
+            failure = type(exc).__name__
+        else:
+            return True
+    logger.warning(
+        "update: auto-update's record of rolled-back versions could not be updated (%s)", failure
+    )
+    return bool(note) and auto_update.note_pending(path, note)
 
 
 def _rollback_hub(install: Install, out: dict[str, Any]) -> dict[str, Any]:
@@ -1026,20 +1362,61 @@ def hub_runner(
     """The running hub's `vam_mcp_update`: its own bundle and VaM install, the calling session's
     lease identity, and a restart request to the shared hub on ``port``."""
 
+    def run_one(arguments: Mapping[str, Any], requester: lease.Requester | None) -> dict[str, Any]:
+        install = hub_install(
+            env, vam_root=vam_root, lease_file=lease_file, port=port, requester=requester
+        )
+        return run(install, arguments)
+
+    return run_one
+
+
+def press_restart(
+    env: Mapping[str, str], port: int, *, detached_pending: Callable[[], bool]
+) -> Callable[[], bool]:
+    """The restart a press in VaM asks for when the hub already switched (D-092): the apply's
+    own request to the shared hub on ``port`` (:func:`hub_install`'s ``restart``), kept DETACHED
+    while ``detached_pending`` says a detached one waits. The newest request decides (D-091), so
+    a plain one would cut off the AI apps an auto-update meant to wait for. True when a daemon
+    answered."""
+
+    def ask() -> bool:
+        from vam_mcp.shared_hub import request_restart
+
+        return request_restart(env, port, until_detached=detached_pending())
+
+    return ask
+
+
+def hub_install(
+    env: Mapping[str, str],
+    *,
+    vam_root: Path | None,
+    lease_file: Path | None,
+    port: int,
+    requester: lease.Requester | None = None,
+) -> Install:
+    """What the running hub updates: its own bundle (None outside one) and VaM install, as
+    ``requester`` on the lease (default the hub's own, `plugin_update.hub_requester`), with a
+    restart request to the shared hub on ``port`` once the hub half is switched. Shared by
+    `vam_mcp_update` (:func:`hub_runner`) and the auto-update pass."""
+
     def restart() -> bool:
         from vam_mcp.shared_hub import request_restart
 
         return request_restart(env, port)
 
-    def run_one(arguments: Mapping[str, Any], requester: lease.Requester | None) -> dict[str, Any]:
-        install = Install(
-            env=env,
-            bundle=find_bundle(),
-            vam_root=vam_root,
-            lease_file=lease_file,
-            requester=requester if requester is not None else plugin_update.hub_requester(),
-            restart=restart,
-        )
-        return run(install, arguments)
+    def restart_detached() -> bool:
+        from vam_mcp.shared_hub import request_restart
 
-    return run_one
+        return request_restart(env, port, until_detached=True)
+
+    return Install(
+        env=env,
+        bundle=find_bundle(),
+        vam_root=vam_root,
+        lease_file=lease_file,
+        requester=requester if requester is not None else plugin_update.hub_requester(),
+        restart=restart,
+        restart_detached=restart_detached,
+    )

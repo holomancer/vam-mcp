@@ -54,6 +54,8 @@ def _setup(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, compare_rc: int) -> 
     monkeypatch.setattr(plugin_refs, "STAND_IN", stand_in)
     monkeypatch.setattr(plugin_refs, "MANIFEST", tmp_path / "refs" / "references.txt")
     monkeypatch.setattr(plugin_refs, "LOCK", tmp_path / "refs" / "stand-in.json")
+    monkeypatch.setattr(plugin_refs, "ASSEMBLIES", tmp_path / "refs" / "vam-assemblies.json")
+    monkeypatch.delenv("VAM_MCP_STOCK_DIR", raising=False)
     csc = ["dotnet", str(tmp_path / "sdk" / "9.9.9" / "Roslyn" / "bincore" / "csc.dll")]
     monkeypatch.setattr(bp, "roslyn_csc", lambda sdk=None, **k: csc)
 
@@ -136,6 +138,96 @@ def test_a_failed_record_writes_no_stand_in_lock(
     _setup(monkeypatch, tmp_path, compare_rc=1)
     assert plugin_refs.record(tmp_path / "VaM", None) == 1
     assert not plugin_refs.LOCK.exists()
+    assert not plugin_refs.ASSEMBLIES.exists()
+
+
+def _fake_vam(root: Path, acs: bytes) -> dict[str, bytes]:
+    files = {
+        f"VaM_Data/Managed/{n}": f"stock {n}".encode()
+        for n in ("mscorlib.dll", "System.dll", "System.Core.dll", "System.Xml.dll")
+    }
+    files["VaM_Data/Managed/UnityEngine.dll"] = b"stock UnityEngine"
+    files["VaM_Data/Managed/UnityEngine.CoreModule.dll"] = b"stock CoreModule"
+    files["VaM_Data/Managed/Assembly-CSharp.dll"] = acs
+    for n in ("BepInEx.dll", "0Harmony.dll", "0Harmony20.dll"):
+        files[f"BepInEx/core/{n}"] = f"stock {n}".encode()
+    for rel, data in files.items():
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_bytes(data)
+    return files
+
+
+def _digests(files: dict[str, bytes]) -> dict[str, str]:
+    return {rel: hashlib.sha256(data).hexdigest() for rel, data in files.items()}
+
+
+def test_record_writes_the_assemblies_it_built_against(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    # 2026-12-17: what stub_freshness grades against. Each reference DLL by its path under VaM.
+    _setup(monkeypatch, tmp_path, compare_rc=0)
+    files = _fake_vam(tmp_path / "VaM", b"stock Assembly-CSharp")
+    assert plugin_refs.record(tmp_path / "VaM", None) == 0
+    recorded = json.loads(plugin_refs.ASSEMBLIES.read_text(encoding="utf-8"))
+    assert recorded == _digests(files)
+
+
+def test_record_takes_a_stock_assembly_from_the_stock_folder(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # A patched install records the STOCK assembly, and builds and generates from it.
+    tool = _setup(monkeypatch, tmp_path, compare_rc=0)
+    files = _fake_vam(tmp_path / "VaM", b"patched Assembly-CSharp")
+    acs_bak = tmp_path / "VaM" / "VaM_Data" / "Managed" / "Assembly-CSharp.dll.bak"
+    acs_bak.write_bytes(b"whatever the patcher kept")
+    stock = tmp_path / "stock"
+    stock.mkdir()
+    (stock / "Assembly-CSharp.dll").write_bytes(b"stock Assembly-CSharp")
+    monkeypatch.setenv("VAM_MCP_STOCK_DIR", str(stock))
+    seen: list[bytes] = []
+
+    def build(sources: Any, out: str, **kwargs: Any) -> int:
+        if kwargs.get("vam_root") is not None:
+            acs = Path(kwargs["vam_root"]) / "VaM_Data" / "Managed" / "Assembly-CSharp.dll"
+            seen.append(acs.read_bytes())
+        Path(out).write_text("dll", encoding="utf-8")
+        return 0
+
+    monkeypatch.setattr(bp, "build", build)
+    real_tool = plugin_refs._run_tool
+
+    def gen_reads(*args: str) -> subprocess.CompletedProcess[str]:
+        if args[0] == "gen":
+            seen.append((Path(args[3]) / "Assembly-CSharp.dll").read_bytes())
+        return real_tool(*args)
+
+    monkeypatch.setattr(plugin_refs, "_run_tool", gen_reads)
+    assert plugin_refs.record(tmp_path / "VaM", None) == 0
+    assert seen == [b"stock Assembly-CSharp", b"stock Assembly-CSharp"]
+    files["VaM_Data/Managed/Assembly-CSharp.dll"] = b"stock Assembly-CSharp"
+    assert json.loads(plugin_refs.ASSEMBLIES.read_text(encoding="utf-8")) == _digests(files)
+    assert "Assembly-CSharp.dll" in capsys.readouterr().out
+    assert tool.calls  # the fake tool really ran
+    assert (tmp_path / "VaM" / "VaM_Data" / "Managed" / "Assembly-CSharp.dll").read_bytes() == (
+        b"patched Assembly-CSharp"
+    )
+
+
+def test_record_refuses_an_assembly_with_a_backup_beside_it(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Review M1: unasked, record would build the PATCHED assembly into the stand-in and its hash
+    # into the record, and from then on the gate would pass against the patch. A backup beside a
+    # reference means "maybe patched": record from stock only when told which file that is.
+    tool = _setup(monkeypatch, tmp_path, compare_rc=0)
+    _fake_vam(tmp_path / "VaM", b"patched Assembly-CSharp")
+    managed = tmp_path / "VaM" / "VaM_Data" / "Managed"
+    (managed / "Assembly-CSharp.dll.bak").write_bytes(b"stock Assembly-CSharp")
+    assert plugin_refs.record(tmp_path / "VaM", None) == 1
+    err = capsys.readouterr().err
+    assert "VaM_Data/Managed/Assembly-CSharp.dll" in err and "VAM_MCP_STOCK_DIR" in err
+    assert not any(c[0] == "build" for c in tool.calls)
+    assert not plugin_refs.ASSEMBLIES.exists() and not plugin_refs.LOCK.exists()
 
 
 _PROVEN_SDK = bp.proven_sdk() if hasattr(bp, "proven_sdk") else None

@@ -348,6 +348,10 @@ def _run_update(args: argparse.Namespace, env: dict[str, str] | None) -> int:
         reply = update_apply.apply(
             install, latest, "hub" if plugin_missing else "both", release=release
         )
+    except update_apply.ProtocolMismatch as exc:
+        # Spec F2: nothing failed and nothing changed; the hub must move first, and this says how.
+        print(f"update refused: {exc}")
+        return 2
     except UpdateError as exc:
         print(f"update failed: {exc}")
         return 2
@@ -672,7 +676,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--via",
         choices=("local", "uvx"),
         default="local",
-        help="local: this Python (a checkout or pip install); uvx: the published package",
+        help=(
+            "local: this Python (a checkout or pip install); uvx: the published package,"
+            " once VaM MCP is on PyPI (it is not yet)"
+        ),
     )
     connect.add_argument("--vam-root", default=None, help="set VAM_MCP_VAM_ROOT in the snippet")
 

@@ -1,0 +1,957 @@
+{
+  "why": "1.2 spec B2/B3 (plan Task 7): a press in VaM reaches the hub only as a re-gated update_requested, only from the attached connection that was offered the controls; a malformed one is said once, never with a traceback. Check has a five-minute floor on top of GitHub's rate limit; one apply at a time, off the event loop, as the hub on the lease, both halves; set refuses an environment override and writes config.toml where the hub reads it. The heartbeat offers the controls only from a hub that answers them, with results from the fixed list. Review fixes (D-092): a press re-downloads nothing staged or switched (update_apply.left_to_do), a hub that cannot update itself is hub_first, one runner call a minute, the floors start only on a request, a newer release than shown is checked not installed, the runner's reply picks the word, sets take turns, and older news never replaces newer. Round 2: a switched hub's news is restarting and a press answers started; a refusal before any download gives the apply floor back; a refresh that raises is failed; the check floor is taken before the request; a protocol refusal is remembered per release. Round 3: a press on a switched hub asks for the restart (kept detached while one waits), under the apply floor; NotLatest gives the floor back only when its refresh asked; a check that raises keeps the floor and is failed. Task 8 review: an apply whose plan raises is answered failed and logged (a catch-all under the narrower catches); a switch read that fails keeps the controls with the last switches read, or none yet: the switches are left out and VaM draws none. D-093 (the final review): update_check governs automatic requests only, so a person's Check now is marked by_person and shown while the switch is off (a mark that is not true reads as the daily check's); the heartbeat carries auto_update as stored; Check now asks from a source checkout; started keeps the slot while an apply runs; a news change clears the last answer but never started; a set has a 3 s floor per switch; news about a version rolled back from is marked updateRolledBack, beside the controls and sendable news only.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_update_wire.py",
+    "tests/test_dispatch.py",
+    "tests/test_client.py",
+    "tests/test_wire_fixtures.py",
+    "tests/test_update_check.py"
+  ],
+  "mutations": [
+    {
+      "name": "an extra field is allowed",
+      "file": "src/vam_mcp/dispatch.py",
+      "find": "    if not set(payload) <= _UPDATE_KEYS:\n        raise",
+      "replace": "    if False:\n        raise",
+      "within": "_update_requested"
+    },
+    {
+      "name": "check or apply may name a setting",
+      "file": "src/vam_mcp/dispatch.py",
+      "find": "        if setting is not None or on is not None:\n            raise",
+      "replace": "        if False:\n            raise",
+      "within": "_update_requested"
+    },
+    {
+      "name": "an unknown mode is a check",
+      "file": "src/vam_mcp/dispatch.py",
+      "find": "    if mode != \"set\":\n        raise WireError(\"update_requested: mode must be check, apply or set\")",
+      "replace": "    if mode != \"set\":\n        return UpdateRequested(\"check\", None, None)",
+      "within": "_update_requested"
+    },
+    {
+      "name": "a set may name any setting",
+      "file": "src/vam_mcp/dispatch.py",
+      "find": "    if not isinstance(setting, str) or setting not in UPDATE_SETTINGS:",
+      "replace": "    if not isinstance(setting, str):",
+      "within": "_update_requested"
+    },
+    {
+      "name": "on may be a number",
+      "file": "src/vam_mcp/dispatch.py",
+      "find": "    if (type(on) is not bool and type(on) is not str) or on not in _ON:",
+      "replace": "    if on not in _ON:",
+      "within": "_update_requested"
+    },
+    {
+      "name": "on may be anything truthy",
+      "file": "src/vam_mcp/dispatch.py",
+      "find": "    if (type(on) is not bool and type(on) is not str) or on not in _ON:\n        raise",
+      "replace": "    if on is None:\n        raise",
+      "within": "_update_requested"
+    },
+    {
+      "name": "a press is routed the old way",
+      "file": "src/vam_mcp/client.py",
+      "find": "            if frame.payload.get(\"event\") == UPDATE_REQUESTED:",
+      "replace": "            if False:",
+      "within": "_route"
+    },
+    {
+      "name": "a session never offered the controls may press",
+      "file": "src/vam_mcp/client.py",
+      "find": "        if not self._controls_offered:",
+      "replace": "        if False:",
+      "within": "_route_update_request"
+    },
+    {
+      "name": "any heartbeat offers the controls",
+      "file": "src/vam_mcp/client.py",
+      "find": "        if \"updateControls\" in frame.payload:",
+      "replace": "        if True:",
+      "within": "announce_ai_sessions"
+    },
+    {
+      "name": "a dropped press is said every time",
+      "file": "src/vam_mcp/client.py",
+      "find": "        if self._update_drop_said:",
+      "replace": "        if False:",
+      "within": "_drop_update_request"
+    },
+    {
+      "name": "a dropped press logs a traceback",
+      "file": "src/vam_mcp/client.py",
+      "find": "        logger.warning(\n            \"dropping an update_requested event from VaM: %s (said once per connection)\", why",
+      "replace": "        logger.exception(\n            \"dropping an update_requested event from VaM: %s (said once per connection)\", why",
+      "within": "_drop_update_request"
+    },
+    {
+      "name": "a press from a detached connection is heard",
+      "file": "src/vam_mcp/link.py",
+      "find": "        if handler is None or not heard:\n",
+      "replace": "        if handler is None:\n",
+      "within": "request_update"
+    },
+    {
+      "name": "a result outlives its session",
+      "file": "src/vam_mcp/link.py",
+      "find": "        self._update_result = None  # an answer belongs to the session that pressed\n",
+      "replace": "",
+      "within": "attach"
+    },
+    {
+      "name": "the link never offers the controls",
+      "file": "src/vam_mcp/link.py",
+      "find": "            controls=True,",
+      "replace": "            controls=False,",
+      "within": "_with_controls"
+    },
+    {
+      "name": "a VaM attached before the controls is not told",
+      "file": "src/vam_mcp/link.py",
+      "find": "        self._on_update = on_request\n        self._announce()\n",
+      "replace": "        self._on_update = on_request\n",
+      "within": "enable_update_controls"
+    },
+    {
+      "name": "a result outside the list is sent",
+      "file": "src/vam_mcp/wire.py",
+      "find": "        if update.result in UPDATE_RESULTS:",
+      "replace": "        if update.result:",
+      "within": "hub_status_frame"
+    },
+    {
+      "name": "every news offers the controls",
+      "file": "src/vam_mcp/wire.py",
+      "find": "    if update is not None and update.controls is True:",
+      "replace": "    if update is not None:",
+      "within": "hub_status_frame"
+    },
+    {
+      "name": "a press reaches the registry queue too",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "                link.request_update(client, event)\n                continue\n",
+      "replace": "                link.request_update(client, event)\n",
+      "within": "pump_connection"
+    },
+    {
+      "name": "the running hub offers no controls",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "        link.enable_update_controls(controls.switches, controls.request)\n",
+      "replace": "",
+      "within": "running_hub"
+    },
+    {
+      "name": "no check floor",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "        if last is not None and now - last < CHECK_FLOOR_S:",
+      "replace": "        if False:",
+      "within": "_check"
+    },
+    {
+      "name": "the floor is under five minutes",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "CHECK_FLOOR_S = 300.0",
+      "replace": "CHECK_FLOOR_S = 299.0",
+      "within": "CHECK_FLOOR_S"
+    },
+    {
+      "name": "the floor is over five minutes",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "CHECK_FLOOR_S = 300.0",
+      "replace": "CHECK_FLOOR_S = 301.0",
+      "within": "CHECK_FLOOR_S"
+    },
+    {
+      "name": "the floor is never started",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "        self._last_check = now\n        try:\n",
+      "replace": "        try:\n",
+      "within": "_check"
+    },
+    {
+      "name": "GitHub's rate-limit wait is ignored",
+      "file": "src/vam_mcp/update_check.py",
+      "find": "        if now < state.retry_at <= now + DAY_S + CLOCK_SLACK_S:\n            return state, False\n",
+      "replace": "",
+      "within": "check_now"
+    },
+    {
+      "name": "another hub checking is not busy",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "            return \"busy\", False  # another hub on this state folder",
+      "replace": "            return \"failed\", False  # another hub on this state folder",
+      "within": "_check_now"
+    },
+    {
+      "name": "a rate-limited answer is failed",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "        if state.retry_at > now:\n            return \"rate_limited\", asked\n        if state.failed:",
+      "replace": "        if False:\n            return \"rate_limited\", asked\n        if state.failed:",
+      "within": "_check_now"
+    },
+    {
+      "name": "a check is always checked",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "        return (\"checked\" if self._left(state.latest).behind else \"up_to_date\"), asked",
+      "replace": "        return \"checked\", asked",
+      "within": "_check_now"
+    },
+    {
+      "name": "two applies run at once",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "        if self._applying:\n            return \"busy\"",
+      "replace": "        if False:\n            return \"busy\"",
+      "within": "_apply"
+    },
+    {
+      "name": "an apply never marks itself running",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "        self._applying = True  # before any await",
+      "replace": "        self._applying = False  # before any await",
+      "within": "_apply"
+    },
+    {
+      "name": "no started",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "            report(\"started\")\n            result, keep_floor",
+      "replace": "            result, keep_floor",
+      "within": "_apply"
+    },
+    {
+      "name": "the apply runs on the event loop",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "            result, keep_floor = await asyncio.to_thread(self._apply_now, version)",
+      "replace": "            result, keep_floor = self._apply_now(version)",
+      "within": "_apply"
+    },
+    {
+      "name": "the update lock busy is failed",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "        except UpdateBusy:\n            return \"busy\"",
+      "replace": "        except UpdateBusy:\n            return \"failed\"",
+      "within": "_apply_now"
+    },
+    {
+      "name": "hub_first is failed",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "            return exc.result",
+      "replace": "            return \"failed\"",
+      "within": "_apply_now"
+    },
+    {
+      "name": "the apply is not as the hub on the lease",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "                plugin_update.hub_requester(),",
+      "replace": "                None,",
+      "within": "_apply_now"
+    },
+    {
+      "name": "the apply is the hub half only",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "\"parts\": \"both\"},",
+      "replace": "\"parts\": \"hub\"},",
+      "within": "_apply_now"
+    },
+    {
+      "name": "an environment override is ignored",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "        if env_overrides(self._env, setting):\n            return \"env_override\"",
+      "replace": "        if False:\n            return \"env_override\"",
+      "within": "_set_held"
+    },
+    {
+      "name": "the switch is written where the hub does not read",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "        path = config_path(self._env)  # where",
+      "replace": "        path = config_path(self._env).with_name(\"other.toml\")  # where",
+      "within": "_set_held"
+    },
+    {
+      "name": "a file it cannot change escapes",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "        except ConfigFileError as exc:\n            # Its text",
+      "replace": "        except KeyError as exc:\n            # Its text",
+      "within": "_set_held"
+    },
+    {
+      "name": "a saved switch does not wake the auto pass",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "        if result == \"saved\" and self._on_saved is not None:",
+      "replace": "        if False:",
+      "within": "respond"
+    },
+    {
+      "name": "a check that made no request starts the floor",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "        if not asked:\n            self._last_check = last",
+      "replace": "        if False:\n            self._last_check = last",
+      "within": "_check"
+    },
+    {
+      "name": "a check inside GitHub's wait counts as a request",
+      "file": "src/vam_mcp/update_check.py",
+      "find": "            return state, False\n",
+      "replace": "            return state, True\n",
+      "within": "check_now"
+    },
+    {
+      "name": "no release source counts as a request",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "            return \"failed\", False  # nowhere to ask",
+      "replace": "            return \"failed\", True  # nowhere to ask",
+      "within": "_check_now"
+    },
+    {
+      "name": "another hub checking counts as a request",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "            return \"busy\", False  # another hub on this state folder",
+      "replace": "            return \"busy\", True  # another hub on this state folder",
+      "within": "_check_now"
+    },
+    {
+      "name": "an apply runs with only the plugin left to download",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "        if left.hub or left.plugin:\n",
+      "replace": "        if left.hub:\n",
+      "within": "_plan"
+    },
+    {
+      "name": "an apply runs with only the hub left to download",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "        if left.hub or left.plugin:\n",
+      "replace": "        if left.plugin:\n",
+      "within": "_plan"
+    },
+    {
+      "name": "a hub that cannot update itself is up_to_date",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "        if left.hub_stuck:\n            return None, \"hub_first\"",
+      "replace": "        if left.hub_stuck:\n            return None, \"up_to_date\"",
+      "within": "_plan"
+    },
+    {
+      "name": "a staged plugin is up_to_date",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "        if left.plugin_waiting:\n            return None, None",
+      "replace": "        if left.plugin_waiting:\n            return None, \"up_to_date\"",
+      "within": "_plan"
+    },
+    {
+      "name": "a staged or switched release is downloaded again",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "        if left.hub or left.plugin:\n",
+      "replace": "        if left.hub or left.plugin or left.waiting:\n",
+      "within": "_plan"
+    },
+    {
+      "name": "a hub outside the bundle counts as one that updates itself",
+      "file": "src/vam_mcp/update_apply.py",
+      "find": "        hub=hub_behind and bundle is not None,",
+      "replace": "        hub=hub_behind,",
+      "within": "left_to_do"
+    },
+    {
+      "name": "any hub outside the bundle is stuck",
+      "file": "src/vam_mcp/update_apply.py",
+      "find": "        hub_stuck=hub_behind and bundle is None,",
+      "replace": "        hub_stuck=bundle is None,",
+      "within": "left_to_do"
+    },
+    {
+      "name": "a hub still behind is a switch",
+      "file": "src/vam_mcp/update_apply.py",
+      "find": "        and not hub_behind\n",
+      "replace": "",
+      "within": "left_to_do"
+    },
+    {
+      "name": "current.json naming this process's own version is a switch",
+      "file": "src/vam_mcp/update_apply.py",
+      "find": "        and is_newer(plain_version(vam_mcp.__version__) or vam_mcp.__version__, version) is True\n    )",
+      "replace": "    )",
+      "within": "left_to_do"
+    },
+    {
+      "name": "a staged plugin is downloaded again",
+      "file": "src/vam_mcp/update_apply.py",
+      "find": "            if plugin_update.staged_version(vam_root) == version:\n",
+      "replace": "            if False:\n",
+      "within": "left_to_do"
+    },
+    {
+      "name": "an older staged plugin counts as this release",
+      "file": "src/vam_mcp/update_apply.py",
+      "find": "            if plugin_update.staged_version(vam_root) == version:\n",
+      "replace": "            if plugin_update.staged_version(vam_root) is not None:\n",
+      "within": "left_to_do"
+    },
+    {
+      "name": "a plugin installed and not loaded is not waiting",
+      "file": "src/vam_mcp/update_apply.py",
+      "find": "        if plugin_update.installed_not_loaded(vam_root) == version:\n",
+      "replace": "        if False:\n",
+      "within": "left_to_do"
+    },
+    {
+      "name": "an installed plugin at the release is behind",
+      "file": "src/vam_mcp/update_apply.py",
+      "find": "        if installed is not None and is_newer(installed, version) is True:\n",
+      "replace": "        if installed is not None:\n",
+      "within": "left_to_do"
+    },
+    {
+      "name": "installed-not-loaded ignores what VaM runs",
+      "file": "src/vam_mcp/plugin_update.py",
+      "find": "    if applied is not None and running is not None and is_newer(running, applied) is True:\n        return applied\n",
+      "replace": "    if applied is not None:\n        return applied\n",
+      "within": "installed_not_loaded"
+    },
+    {
+      "name": "the apply floor is never checked",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "            if last is not None and now - last < APPLY_FLOOR_S:\n",
+      "replace": "            if False:\n",
+      "within": "_apply"
+    },
+    {
+      "name": "the apply floor is never started",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "            self._last_apply = now",
+      "replace": "            pass",
+      "within": "_apply"
+    },
+    {
+      "name": "the apply floor is six seconds",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "APPLY_FLOOR_S = 60.0",
+      "replace": "APPLY_FLOOR_S = 6.0",
+      "within": "APPLY_FLOOR_S"
+    },
+    {
+      "name": "a newer release installs nothing but fails",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "                word, asked = self._refresh_check()",
+      "replace": "                word, asked = \"failed\", True",
+      "within": "_apply_now"
+    },
+    {
+      "name": "a refresh that another hub holds is failed",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "            return \"busy\", False  # another hub is checking, and saves",
+      "replace": "            return \"failed\", False  # another hub is checking, and saves",
+      "within": "_refresh_check"
+    },
+    {
+      "name": "a refresh inside GitHub's wait is checked",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "        if state.retry_at > now:\n            return \"rate_limited\", asked\n        return (\"failed\" if",
+      "replace": "        if False:\n            return \"rate_limited\", asked\n        return (\"failed\" if",
+      "within": "_refresh_check"
+    },
+    {
+      "name": "a failed refresh is checked",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "        return (\"failed\" if state.failed else \"checked\"), asked",
+      "replace": "        return \"checked\", asked",
+      "within": "_refresh_check"
+    },
+    {
+      "name": "GitHub's rate limit on an apply is failed",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "        except updater.RateLimited:\n            return \"rate_limited\", True\n",
+      "replace": "",
+      "within": "_apply_now"
+    },
+    {
+      "name": "a hub not applied is a success",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "    if isinstance(hub, Mapping) and hub.get(\"state\") == \"not_applied\":",
+      "replace": "    if isinstance(hub, Mapping) and hub.get(\"state\") == \"never\":",
+      "within": "_outcome"
+    },
+    {
+      "name": "an apply that changed nothing is a success",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "    if not out.get(\"applied\") and not out.get(\"staged\"):",
+      "replace": "    if False:",
+      "within": "_outcome"
+    },
+    {
+      "name": "an apply that staged only is up_to_date",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "    if not out.get(\"applied\") and not out.get(\"staged\"):",
+      "replace": "    if not out.get(\"applied\"):",
+      "within": "_outcome"
+    },
+    {
+      "name": "the runner's reply is ignored",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "        return _outcome(out)",
+      "replace": "        return None",
+      "within": "_apply_now"
+    },
+    {
+      "name": "two sets do not take turns",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "        with self._set_lock:\n            return self._set_held(setting, on)",
+      "replace": "        return self._set_held(setting, on)",
+      "within": "_set"
+    },
+    {
+      "name": "older news replaces newer",
+      "file": "src/vam_mcp/link.py",
+      "find": "        if since < self._news_since:\n            return False\n",
+      "replace": "",
+      "within": "_keep_news"
+    },
+    {
+      "name": "the held news' order is not kept",
+      "file": "src/vam_mcp/link.py",
+      "find": "        self._news_since = since\n",
+      "replace": "",
+      "within": "_keep_news"
+    },
+    {
+      "name": "every token is the same",
+      "file": "src/vam_mcp/link.py",
+      "find": "        self._news_clock += 1\n",
+      "replace": "",
+      "within": "news_token"
+    },
+    {
+      "name": "a refresh always wins",
+      "file": "src/vam_mcp/link.py",
+      "find": "            if self._keep_news(fresh, since):",
+      "replace": "            if self._keep_news(fresh, self.news_token()):",
+      "within": "_send_count"
+    },
+    {
+      "name": "the applier pass's token is taken after its work",
+      "file": "src/vam_mcp/link.py",
+      "find": "        news = await asyncio.to_thread(work)\n        self.set_update_news(news, since=since)",
+      "replace": "        news = await asyncio.to_thread(work)\n        self.set_update_news(news)",
+      "within": "update_news_from"
+    },
+    {
+      "name": "a switched hub is available",
+      "file": "src/vam_mcp/update_check.py",
+      "find": "    if left.switched and not left.plugin:\n",
+      "replace": "    if False:\n",
+      "within": "update_news"
+    },
+    {
+      "name": "a switched hub with the plugin to download is restarting",
+      "file": "src/vam_mcp/update_check.py",
+      "find": "    if left.switched and not left.plugin:\n",
+      "replace": "    if left.switched:\n",
+      "within": "update_news"
+    },
+    {
+      "name": "restarting names the release, not what current.json names",
+      "file": "src/vam_mcp/update_check.py",
+      "find": "UpdateNews(read_current(where) or view[\"latest\"], \"restarting\")",
+      "replace": "UpdateNews(view[\"latest\"], \"restarting\")",
+      "within": "update_news"
+    },
+    {
+      "name": "restarting is not a state the wire sends",
+      "file": "src/vam_mcp/wire.py",
+      "find": "\"failed\", \"restarting\")",
+      "replace": "\"failed\")",
+      "within": "UPDATE_STATES"
+    },
+    {
+      "name": "a press on a switched hub clears the result",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "            return None, _RESTART\n",
+      "replace": "            return None, None\n",
+      "within": "_plan"
+    },
+    {
+      "name": "a press on a switched hub downloads",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "        if left.hub or left.plugin:\n",
+      "replace": "        if left.hub or left.plugin or left.switched:\n",
+      "within": "_plan"
+    },
+    {
+      "name": "the floor is never given back",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "            if not keep_floor:\n                self._last_apply = last",
+      "replace": "            if False:\n                self._last_apply = last",
+      "within": "_apply"
+    },
+    {
+      "name": "the floor is always given back",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "            if not keep_floor:\n                self._last_apply = last",
+      "replace": "            if True:\n                self._last_apply = last",
+      "within": "_apply"
+    },
+    {
+      "name": "a busy runner uses the floor",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "            return \"busy\", False  # the update lock",
+      "replace": "            return \"busy\", True  # the update lock",
+      "within": "_apply_now"
+    },
+    {
+      "name": "a newer release uses the floor",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "            return word, not asked",
+      "replace": "            return word, True",
+      "within": "_apply_now"
+    },
+    {
+      "name": "a failed download gives the floor back",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "            logger.warning(\"the update asked for in VaM did not go through: %s\", exc)\n            return \"failed\", True",
+      "replace": "            logger.warning(\"the update asked for in VaM did not go through: %s\", exc)\n            return \"failed\", False",
+      "within": "_apply_now"
+    },
+    {
+      "name": "a protocol refusal is not remembered",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "            self._refused[version] = exc.result\n",
+      "replace": "",
+      "within": "_apply_now"
+    },
+    {
+      "name": "a remembered refusal is not used",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "            if refused is not None:\n                return refused",
+      "replace": "            if False:\n                return refused",
+      "within": "_apply"
+    },
+    {
+      "name": "a refresh that raises escapes",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "            except Exception:  # noqa: BLE001 - a press must get an answer, whatever broke\n                logger.exception(\"the check after",
+      "replace": "            except ValueError:  # noqa: BLE001 - a press must get an answer, whatever broke\n                logger.exception(\"the check after",
+      "within": "_apply_now"
+    },
+    {
+      "name": "a refresh that raises is not logged",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "                logger.exception(\"the check after a newer release was found failed\")\n",
+      "replace": "                pass\n",
+      "within": "_apply_now"
+    },
+    {
+      "name": "an unreadable release is judged",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "        if release is None:\n            return Left(",
+      "replace": "        if False:\n            return Left(",
+      "within": "_left"
+    },
+    {
+      "name": "a newer release always gives the floor back",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "            return word, not asked",
+      "replace": "            return word, False",
+      "within": "_apply_now"
+    },
+    {
+      "name": "a refresh that raises gives the floor back",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "                logger.exception(\"the check after a newer release was found failed\")\n                return \"failed\", True",
+      "replace": "                logger.exception(\"the check after a newer release was found failed\")\n                return \"failed\", False",
+      "within": "_apply_now"
+    },
+    {
+      "name": "a refresh that another hub holds counts as a request",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "            return \"busy\", False  # another hub is checking, and saves",
+      "replace": "            return \"busy\", True  # another hub is checking, and saves",
+      "within": "_refresh_check"
+    },
+    {
+      "name": "a refresh inside GitHub's wait counts as a request",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "        if state.retry_at > now:\n            return \"rate_limited\", asked\n        return (\"failed\" if",
+      "replace": "        if state.retry_at > now:\n            return \"rate_limited\", True\n        return (\"failed\" if",
+      "within": "_refresh_check"
+    },
+    {
+      "name": "a check that raises escapes",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "        except Exception:  # noqa: BLE001 - a press must get an answer, whatever broke\n            # A request may have gone out",
+      "replace": "        except ValueError:  # noqa: BLE001 - a press must get an answer, whatever broke\n            # A request may have gone out",
+      "within": "_check"
+    },
+    {
+      "name": "a check that raises gives the floor back",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "            logger.exception(\"the update check asked for in VaM failed\")\n            return \"failed\"",
+      "replace": "            logger.exception(\"the update check asked for in VaM failed\")\n            self._last_check = last\n            return \"failed\"",
+      "within": "_check"
+    },
+    {
+      "name": "a check that raises is not logged",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "            logger.exception(\"the update check asked for in VaM failed\")\n",
+      "replace": "",
+      "within": "_check"
+    },
+    {
+      "name": "the restart is never asked for",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "            if version is None:\n                return await asyncio.to_thread(self._ask_restart)\n",
+      "replace": "",
+      "within": "_apply"
+    },
+    {
+      "name": "the restart marker leaks out as an answer",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "            if version is None and answer != _RESTART:\n",
+      "replace": "            if version is None:\n",
+      "within": "_apply"
+    },
+    {
+      "name": "a restart request does not use the floor",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "            self._last_apply = now\n            if version is None:\n",
+      "replace": "            if version is None:\n",
+      "within": "_apply"
+    },
+    {
+      "name": "a restart nobody answered is started",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "        if not asked:\n            logger.warning(\n                \"the restart asked for in VaM: no shared hub",
+      "replace": "        if False:\n            logger.warning(\n                \"the restart asked for in VaM: no shared hub",
+      "within": "_ask_restart"
+    },
+    {
+      "name": "a restart request that raises escapes",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "        except Exception:  # noqa: BLE001 - a press must get an answer, whatever broke\n            logger.warning(\"the restart asked for in VaM could not",
+      "replace": "        except ValueError:  # noqa: BLE001 - a press must get an answer, whatever broke\n            logger.warning(\"the restart asked for in VaM could not",
+      "within": "_ask_restart"
+    },
+    {
+      "name": "a restart answered is not started",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "            return \"failed\"\n        return \"started\"\n",
+      "replace": "            return \"failed\"\n        return \"up_to_date\"\n",
+      "within": "_ask_restart"
+    },
+    {
+      "name": "a press restart over a detached one is plain",
+      "file": "src/vam_mcp/update_apply.py",
+      "find": "        return request_restart(env, port, until_detached=detached_pending())",
+      "replace": "        return request_restart(env, port)",
+      "within": "ask"
+    },
+    {
+      "name": "a press whose plan raises gets no answer",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "        except Exception:  # noqa: BLE001 - a press must get an answer, whatever broke\n            # The catch-all under the narrower ones",
+      "replace": "        except ValueError:  # noqa: BLE001 - a press must get an answer, whatever broke\n            # The catch-all under the narrower ones",
+      "within": "respond"
+    },
+    {
+      "name": "a press whose plan raises is not logged",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "            logger.exception(\"answering the update press from VaM failed\")\n",
+      "replace": "",
+      "within": "respond"
+    },
+    {
+      "name": "a failed switch read forgets the last switches",
+      "file": "src/vam_mcp/link.py",
+      "find": "                logger.debug(\"could not read the update switches: %s\", type(exc).__name__)\n",
+      "replace": "                logger.debug(\"could not read the update switches: %s\", type(exc).__name__)\n                self._known_switches = None\n",
+      "within": "_send_count"
+    },
+    {
+      "name": "a failed switch read drops the controls until one works",
+      "file": "src/vam_mcp/link.py",
+      "find": "            news = self._with_controls(self._update_news, self._known_switches)\n",
+      "replace": "            if self._known_switches is not None:\n                news = self._with_controls(self._update_news, self._known_switches)\n",
+      "within": "_send_count"
+    },
+    {
+      "name": "a read that works again does not replace the remembered one",
+      "file": "src/vam_mcp/link.py",
+      "find": "                self._known_switches = await asyncio.to_thread(switches)\n",
+      "replace": "                self._known_switches = self._known_switches or await asyncio.to_thread(switches)\n",
+      "within": "_send_count"
+    },
+    {
+      "name": "an unread auto_update is sent as false",
+      "file": "src/vam_mcp/wire.py",
+      "find": "        if update.auto_update is not None:\n",
+      "replace": "        if True:\n",
+      "within": "hub_status_frame"
+    },
+    {
+      "name": "an unread update_check is sent as false",
+      "file": "src/vam_mcp/wire.py",
+      "find": "        if update.update_check is not None:\n",
+      "replace": "        if True:\n",
+      "within": "hub_status_frame"
+    },
+    {
+      "name": "a person's check is not marked",
+      "file": "src/vam_mcp/update_check.py",
+      "find": "new = replace(_ask(state, fetch, now, repo), by_person=True)",
+      "replace": "new = _ask(state, fetch, now, repo)",
+      "within": "check_now"
+    },
+    {
+      "name": "the view hides a person's check while the switch is off",
+      "file": "src/vam_mcp/update_check.py",
+      "find": "if not (settings.check or state.by_person) or state.failed:",
+      "replace": "if not settings.check or state.failed:",
+      "within": "update_view"
+    },
+    {
+      "name": "the view shows the daily check's answer while the switch is off",
+      "file": "src/vam_mcp/update_check.py",
+      "find": "if not (settings.check or state.by_person) or state.failed:",
+      "replace": "if state.failed:",
+      "within": "update_view"
+    },
+    {
+      "name": "a by_person mark that is not true reads as a person's",
+      "file": "src/vam_mcp/update_check.py",
+      "find": "by_person=doc.get(\"by_person\", False) is True,",
+      "replace": "by_person=bool(doc.get(\"by_person\", False)),",
+      "within": "read_state"
+    },
+    {
+      "name": "the by_person mark is not read back",
+      "file": "src/vam_mcp/update_check.py",
+      "find": "by_person=doc.get(\"by_person\", False) is True,",
+      "replace": "by_person=False,",
+      "within": "read_state"
+    },
+    {
+      "name": "the heartbeat sends auto_update as applied, not stored",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "auto = settings.auto_stored if self._the_bundle() is not None else None",
+      "replace": "auto = settings.auto if self._the_bundle() is not None else None",
+      "within": "switches"
+    },
+    {
+      "name": "D-095: a hub that is not the bundle sends an auto-update switch",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "auto = settings.auto_stored if self._the_bundle() is not None else None",
+      "replace": "auto = settings.auto_stored",
+      "within": "switches"
+    },
+    {
+      "name": "auto_stored is forced off with the check",
+      "file": "src/vam_mcp/operator_config.py",
+      "find": "off_by=ENV_UPDATE_CHECK, auto_stored=auto)",
+      "replace": "off_by=ENV_UPDATE_CHECK, auto_stored=False)",
+      "within": "load_update_settings"
+    },
+    {
+      "name": "Check now from a source checkout makes no request",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "        if updater.RELEASE_SOURCE == \"none\":\n            return \"failed\", False  # nowhere to ask",
+      "replace": "        if updater.RELEASE_SOURCE == \"none\" or __import__(\"vam_mcp.update_check\").update_check.install_kind() == \"source\":\n            return \"failed\", False  # nowhere to ask",
+      "within": "_check_now"
+    },
+    {
+      "name": "a press during an apply replaces started",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "        if self._applying:\n            if report not in self._told_started:  # a bridge pressing on is remembered once\n                self._told_started.append(report)\n            report(\"started\")\n            return result\n",
+      "replace": "",
+      "within": "respond"
+    },
+    {
+      "name": "a press after an apply still reports started",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "        report(result)\n        # The apply that ended",
+      "replace": "        report(\"started\" if result is None else result)\n        # The apply that ended",
+      "within": "respond"
+    },
+    {
+      "name": "a set has no floor",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "        if last is not None and now - last < SET_FLOOR_S:\n            return \"rate_limited\"",
+      "replace": "        if False:\n            return \"rate_limited\"",
+      "within": "_set_floor"
+    },
+    {
+      "name": "the set floor is one for both switches",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "        last = self._last_set.get(setting)",
+      "replace": "        last = max(self._last_set.values(), default=None)",
+      "within": "_set_floor"
+    },
+    {
+      "name": "a set inside the floor moves it",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "            return \"rate_limited\"\n        self._last_set[setting] = now",
+      "replace": "            self._last_set[setting] = now\n            return \"rate_limited\"\n        self._last_set[setting] = now",
+      "within": "_set_floor"
+    },
+    {
+      "name": "the set floor is two seconds",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "SET_FLOOR_S = 3.0",
+      "replace": "SET_FLOOR_S = 2.0",
+      "within": "SET_FLOOR_S"
+    },
+    {
+      "name": "a news change keeps the last answer",
+      "file": "src/vam_mcp/link.py",
+      "find": "            if self._update_result != \"started\":\n                self._update_result = None\n",
+      "replace": "",
+      "within": "set_update_news"
+    },
+    {
+      "name": "a news change clears started too",
+      "file": "src/vam_mcp/link.py",
+      "find": "            if self._update_result != \"started\":\n                self._update_result = None\n",
+      "replace": "            self._update_result = None\n",
+      "within": "set_update_news"
+    },
+    {
+      "name": "news about a rolled-back version is not marked",
+      "file": "src/vam_mcp/update_check.py",
+      "find": "rolled_back=view[\"latest\"] in left_by_rollback",
+      "replace": "rolled_back=False",
+      "within": "update_news"
+    },
+    {
+      "name": "every available news is marked rolled back",
+      "file": "src/vam_mcp/update_check.py",
+      "find": "rolled_back=view[\"latest\"] in left_by_rollback",
+      "replace": "rolled_back=True",
+      "within": "update_news"
+    },
+    {
+      "name": "the rolled-back mark is sent without news",
+      "file": "src/vam_mcp/wire.py",
+      "find": "if update.rolled_back is True and \"latestRelease\" in payload:",
+      "replace": "if update.rolled_back is True:",
+      "within": "hub_status_frame"
+    },
+    {
+      "name": "the rolled-back mark is never sent",
+      "file": "src/vam_mcp/wire.py",
+      "find": "if update.rolled_back is True and \"latestRelease\" in payload:",
+      "replace": "if False:",
+      "within": "hub_status_frame"
+    },
+    {
+      "name": "the rolled-back mark is sent as a number",
+      "file": "src/vam_mcp/wire.py",
+      "find": "payload[\"updateRolledBack\"] = True",
+      "replace": "payload[\"updateRolledBack\"] = 1",
+      "within": "hub_status_frame"
+    }
+  ]
+}

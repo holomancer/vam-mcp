@@ -24,7 +24,9 @@ failure would produce a FALSE GREEN --
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -402,3 +404,200 @@ def test_a_kill_names_the_test_that_failed() -> None:
     assert failure_summary(conftest) == "E   ValueError: no record: ['x']"
     assert failure_summary("all good\n") == ""
     assert len(failure_summary("FAILED " + "x" * 500)) == 160
+
+
+# --- a mutant that hangs (security wave A, round 2) ----------------------------------------------
+# A mutation that made a test wait forever stalled a sweep for four hours: nothing bounded a
+# mutant's run. Now each one is stopped at a multiple of the baseline's time, with a floor, and
+# counted KILLED with a TIMEOUT label (a hang is the mutation being noticed, loudly).
+
+
+class _Clock:
+    def __init__(self, *steps: float) -> None:
+        self._steps = list(steps)
+        self.now = 0.0
+
+    def __call__(self) -> float:
+        if self._steps:
+            self.now += self._steps.pop(0)
+        return self.now
+
+
+def test_a_mutant_run_gets_a_multiple_of_the_baseline_as_its_timeout(tmp_path: Path) -> None:
+    from scripts.mutate import TIMEOUT_FACTOR
+
+    _write(tmp_path, "prod.py", "a = 1\n")
+    spec = _spec(tmp_path, Mutation(name="m", file="prod.py", find="a = 1", replace="a = 9"))
+    seen: list[float | None] = []
+
+    def runner(s: MutationSpec) -> int:
+        seen.append(s.timeout_s)
+        return 1 if "a = 9" in (s.root / "prod.py").read_text(encoding="utf-8") else 0
+
+    run_sweep(spec, runner, clock=_Clock(0.0, 100.0))  # the baseline took 100 s
+    assert TIMEOUT_FACTOR == 5
+    assert seen == [None, 500.0, 500.0]  # the baseline unbounded; the mutant and the restore check
+
+
+def test_a_fast_baseline_still_gets_the_floor(tmp_path: Path) -> None:
+    from scripts.mutate import TIMEOUT_FLOOR_S
+
+    _write(tmp_path, "prod.py", "a = 1\n")
+    spec = _spec(tmp_path, Mutation(name="m", file="prod.py", find="a = 1", replace="a = 9"))
+    seen: list[float | None] = []
+
+    def runner(s: MutationSpec) -> int:
+        seen.append(s.timeout_s)
+        return 1 if "a = 9" in (s.root / "prod.py").read_text(encoding="utf-8") else 0
+
+    run_sweep(spec, runner, clock=_Clock(0.0, 2.0))
+    assert TIMEOUT_FLOOR_S == 120
+    assert seen[1:] == [120.0, 120.0]
+
+
+def test_a_mutant_that_HANGS_is_stopped_and_counted_KILLED_by_TIMEOUT(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from scripts.mutate import MutantTimedOut
+
+    prod = _write(tmp_path, "prod.py", "a = 1\n")
+    spec = _spec(tmp_path, Mutation(name="hangs", file="prod.py", find="a = 1", replace="a = 9"))
+
+    def runner(s: MutationSpec) -> int:
+        if "a = 9" in (s.root / "prod.py").read_text(encoding="utf-8"):
+            raise MutantTimedOut(s.timeout_s or 0.0)
+        return 0
+
+    result = run_sweep(spec, runner, clock=_Clock(0.0, 1.0))
+    assert result.killed == ["hangs"] and result.timed_out == ["hangs"]
+    assert result.ok
+    assert prod.read_text(encoding="utf-8") == "a = 1\n"
+    assert "KILLED   | hangs | TIMEOUT after 120 s" in capsys.readouterr().out
+
+
+def test_a_restore_check_that_HANGS_is_a_failed_restore(tmp_path: Path) -> None:
+    from scripts.mutate import MutantTimedOut
+
+    _write(tmp_path, "prod.py", "a = 1\n")
+    spec = _spec(tmp_path, Mutation(name="m", file="prod.py", find="a = 1", replace="a = 9"))
+    calls = {"n": 0}
+
+    def runner(s: MutationSpec) -> int:
+        calls["n"] += 1
+        if calls["n"] == 3:
+            raise MutantTimedOut(s.timeout_s or 0.0)
+        return 1 if "a = 9" in (s.root / "prod.py").read_text(encoding="utf-8") else 0
+
+    result = run_sweep(spec, runner, clock=_Clock(0.0, 1.0))
+    assert result.killed == ["m"] and result.timed_out == []
+    assert not result.restored_clean and not result.ok
+
+
+def test_the_real_runner_stops_a_command_at_its_timeout(tmp_path: Path) -> None:
+    import time
+
+    from scripts.mutate import MutantTimedOut
+
+    spec = MutationSpec(
+        root=tmp_path,
+        command=[sys.executable, "-c", "import time; time.sleep(45)"],
+        mutations=[],
+        timeout_s=1.0,
+    )
+    started = time.monotonic()
+    with pytest.raises(MutantTimedOut):
+        subprocess_runner(spec)
+    assert time.monotonic() - started < 30
+
+
+# --- round 3: an interrupted sweep, a child that will not die, and shared build servers ---------
+
+#: Sleeps while the swept file holds the mutation, exits 0 otherwise.
+_SLEEPS_WHEN_MUTATED = (
+    "import sys, time\nsys.exit(0) if open('prod.py').read() != 'a = 9\\n' else time.sleep(60)\n"
+)
+
+
+def test_an_INTERRUPTED_run_kills_its_child_and_still_restores(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Ctrl-C during a mutant's run: the source is restored (rule 5) AND the run's process is
+    # stopped -- before, it was left running, still reading the mutated tree.
+    import subprocess
+
+    prod = _write(tmp_path, "prod.py", "a = 1\n")
+    started: list[subprocess.Popen[str]] = []
+
+    real_popen = subprocess.Popen
+
+    class Interrupted(real_popen):  # type: ignore[misc,valid-type]
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            super().__init__(*args, **kwargs)
+            started.append(self)
+
+        def communicate(self, *args: Any, **kwargs: Any) -> Any:
+            if len(started) == 2 and self is started[1]:
+                import time
+
+                time.sleep(1.0)  # the child is running, sleeping on the mutated file
+                raise KeyboardInterrupt
+            return super().communicate(*args, **kwargs)
+
+    monkeypatch.setattr(subprocess, "Popen", Interrupted)
+    spec = MutationSpec(
+        root=tmp_path,
+        command=[sys.executable, "-c", _SLEEPS_WHEN_MUTATED],
+        mutations=[Mutation(name="m", file="prod.py", find="a = 1", replace="a = 9")],
+    )
+    try:
+        with pytest.raises(KeyboardInterrupt):
+            run_sweep(spec)
+        assert prod.read_text(encoding="utf-8") == "a = 1\n"
+        assert started[1].poll() is not None  # stopped, not left sleeping
+    finally:
+        for process in started:
+            if process.poll() is None:
+                process.kill()
+                process.wait()
+
+
+def test_a_child_whose_output_cannot_be_collected_after_the_kill_is_SAID(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    import subprocess
+
+    from scripts.mutate import _kill_tree
+
+    class Stuck(subprocess.Popen):  # type: ignore[type-arg]
+        def communicate(self, *args: object, **kwargs: object) -> tuple[str, str]:
+            raise subprocess.TimeoutExpired(self.args, 30)
+
+    process = Stuck([sys.executable, "-c", "import time; time.sleep(60)"])
+    try:
+        _kill_tree(process)
+        assert process.wait(timeout=30) is not None
+        assert "could not collect the stopped run's output" in capsys.readouterr().out
+    finally:
+        if process.poll() is None:
+            process.kill()
+
+
+def test_a_run_never_reuses_a_shared_build_server(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # taskkill /T stops a run's whole tree; an MSBuild node or the compiler server another session
+    # shares would be in it. So no run starts or reuses one (round 3).
+    # The opposite values first: under a sweep this test runs in a child of mutate.py, which
+    # already set them, so a run that merely inherited its parent's would pass by accident.
+    monkeypatch.setenv("MSBUILDDISABLENODEREUSE", "0")
+    monkeypatch.setenv("UseSharedCompilation", "true")
+    monkeypatch.setenv("DOTNET_CLI_USE_MSBUILD_SERVER", "1")
+    check = (
+        "import os, sys\n"
+        "ok = os.environ.get('MSBUILDDISABLENODEREUSE') == '1'"
+        " and os.environ.get('UseSharedCompilation') == 'false'"
+        " and os.environ.get('DOTNET_CLI_USE_MSBUILD_SERVER') == '0'\n"
+        "sys.exit(0 if ok else 7)\n"
+    )
+    spec = MutationSpec(root=tmp_path, command=[sys.executable, "-c", check], mutations=[])
+    assert subprocess_runner(spec) == 0

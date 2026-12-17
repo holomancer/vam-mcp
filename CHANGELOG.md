@@ -8,6 +8,158 @@ release.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-17
+
+This release is about updates. The hub can now install a new release by itself. That is on by
+default for the release zip's install, and you can turn it off. VaM's setup screen gets Update now
+and Check now buttons, so you can update without asking your AI app. And when the hub and the plugin end up on different link
+protocols, VaM can still take the update that brings them back together, where before it was
+simply turned away.
+
+Before you update:
+
+- 1.1.0 can't install updates by itself, so install this one the usual way: ask your AI app to
+  run `vam_mcp_update`, or run `vam-mcp update --apply`. A pip, uvx, source or Claude Desktop
+  extension install is updated the way you installed it. From 1.2.0 on, a release zip install
+  installs later updates by itself, and you can also press Update now in VaM.
+- The hub and the plugin still speak the same link protocol as 1.1.0, so you can update them one
+  at a time. A 1.1.0 plugin works with a 1.2.0 hub, and a 1.2.0 plugin with a 1.1.0 hub; the
+  Updates section in VaM shows only when both halves are 1.2.0 or newer.
+- Once you're on 1.2.0, later releases install by themselves. To keep updating by hand, set
+  `auto_update = false` in `config.toml`, or press "Turn auto-update off" in VaM's setup screen.
+- If you read the hub's log, a few lines about refused VaM connections are worded differently.
+  The last item under Changed lists them.
+
+### Added
+- Auto-update, on by default. The hub installs a release its daily check found, by itself, the
+  same way `vam_mcp_update` does, unless you set `auto_update = false` in `config.toml` (or
+  `VAM_MCP_AUTO_UPDATE=false`); it also stays off while `update_check` is off. It works only for
+  the release zip's install; a pip, uvx, source or Claude Desktop extension install is updated the
+  way it was installed, and VaM's setup screen shows no auto-update switch for it. A release it
+  applied or staged is not tried again; a failed one is retried after a day, even across a hub
+  restart; and a version you rolled back is never installed again by itself, even when the file
+  that remembers it was written by a newer version or can't be read for a moment. If that file
+  is damaged, it installs nothing until you update or roll back by hand, and health says so. It
+  installs only a release from this hub's own release source; one the update check's file names
+  from anywhere else is left alone, and `vam_health` says so. A release that changes the link
+  protocol between the hub and VaM is never installed while VaM runs; it waits until VaM is closed
+  and then updates both halves together (and if no VaM lease file is known, it waits and health
+  says so). A release that doesn't say which protocol it speaks (1.1.0 and older) is left to you.
+  `vam_health` has a new `auto_update` block, shown while it is on or after it did
+  something: whether it is on, what it last did and why (a plugin it staged while VaM ran reads
+  `applied` once the hub has installed it), when it tries again, and whether the
+  restart into a new version is waiting for your AI apps to disconnect. `vam-mcp doctor` shows
+  the last result too. The `update` block in `vam_health` keeps its keys: for a release you
+  rolled back from, `auto_update` is false and `how` says so and how you can still install it,
+  and while the hub only waits to restart into a release it has installed, `how` says what that
+  restart waits for instead of telling you to download the release again. The hub's log says
+  once per version, at INFO, when auto-update leaves a release alone because you rolled back
+  from it, its record already has a result for that version, or it comes from somewhere other
+  than the releases the hub checks.
+- Update controls inside VaM, for a plugin linked to a 1.2 or newer hub. VaM MCP's setup screen
+  (F1, then "Open setup screen") has an Updates section: what is waiting, Update now, Check now,
+  and buttons for `auto_update` and `update_check` that write `config.toml`. Update now installs
+  both halves the same way `vam_mcp_update` does, without asking your AI app, since it is you
+  pressing it in your own VaM; Check now asks GitHub at once and shows what it found, even with the
+  daily check off. When a release is waiting and no AI app is connected, a small update panel opens
+  by itself, once per version and state, with Update now, Not now and a way to the settings. A
+  setting that an environment variable sets can't be changed from VaM, and the screen says so.
+  When the hub has installed a release and only waits to restart into it, VaM says it is
+  restarting, and Update now asks it again to restart as soon as nothing is using it. The message
+  log line for a new release names the Update now button. A 1.1 plugin keeps working with a 1.2
+  hub and shows none of this.
+- An update-only link between halves on different link protocols. A VaM whose plugin proves the
+  hub's token, but speaks another protocol, is no longer just turned away: the hub links it for
+  updates only, so a 1.2 or newer plugin hears what is waiting and can ask for the update that
+  fixes the mismatch, and nothing else (no tools, no plugin tools, VaM still shows as not
+  connected); an older plugin says the versions differ, as it did before. `vam_health`
+  says so, with a new `link_cause`, `update_only`: "VaM's plugin speaks protocol X; this hub
+  speaks Y; VaM can still take updates". Anything that does not prove the token is refused
+  exactly as before, and a link on the same protocol is unchanged, byte for byte.
+- `VamMcpTools.cs` (library version 2): `InstantWhen` marks the calls of a Job tool that finish on
+  their first step, such as a mode that only reads or an undo. Such a call answers at once, even
+  while another of the plugin's jobs is running; before, it was refused as busy until that job
+  finished. A plugin built with version 1 behaves as before.
+
+### Changed
+- When a release is waiting, `vam_health`'s `update.how` names the easy ways to install it: Update
+  now in VaM's setup screen (when the plugin VaM runs is 1.2 or newer), asking your AI app
+  (`vam_mcp_update`), or a command you can run for your kind of install, as VaM's message log
+  does. Claude Desktop's extension gets no command, since it has none to run. It no longer says
+  to download and extract the release zip by hand. `vam_health`'s update advice now shows the
+  full path of your install's Python, which can include your Windows user name. `vam-mcp doctor`
+  now says which half is behind and gives the same ways as its fix, and its verdict reads "all
+  good; an update is waiting"; the exit code is unchanged.
+- `update_check` and `auto_update` take effect without restarting the hub. The hub reads them
+  again before each daily check and each auto-update pass, from `config.toml` when that is where
+  they were set; a value set in the environment still wins. If `config.toml` stops being readable
+  while the hub runs, the update settings the environment doesn't set count as off until it is
+  fixed, and `vam_health` names the file (`auto_update.config_error`) rather than a setting.
+- After a rollback from this version to 1.1, the 1.1 hub logs one warning that
+  `VAM_MCP_FILE_KEYS is not a VaM MCP setting`. It is harmless: an AI app that started this
+  version still passes that variable, which says which settings came from `config.toml`, to the
+  hub it starts, and 1.1 ignores it.
+- What a program dialling the hub's VaM port sees is unchanged, except that a VaM which proves the
+  token on another protocol now gets the update-only link (above). The hub's own log lines and
+  `vam_health` text for a refused connection changed in these cases (see Security for why): a
+  protocol that is not a short plain word is written as "(unreadable)"; an unknown frame type is
+  called unknown, without its name; a refusal reason is one line of at most 400 characters;
+  deeply nested data reads "nested too deeply"; a connection reset before its handshake is done
+  reads "channel closed before handshake"; and any other failure while accepting a connection
+  names only the kind of error, with the hub's own place in the code but not the error's text.
+
+### Fixed
+- A `vam-mcp call` run from a Claude session that holds the VaM lease no longer gives that lease
+  up when it finishes. Before, if no AI app of that session was connected to the hub, the call's
+  exit released the lease, so a script holding VaM for a batch could lose it to the next session
+  in line. A call now gives back only a lease it took itself, and not if the session has since
+  released it and taken it again. The lease file gains an optional `hold_id` for this.
+- A lease read that finds the lease file missing while another writer is replacing it no longer
+  reads the lease as free (D-064, amended). On Windows, under load, the file can be absent for a
+  few milliseconds (up to 82 ms measured) while the replace is in progress, with its `.tmp` still
+  beside it. The read now waits that out, within the same one-second window as before. Before,
+  `vam_health` and `vam_lease status` could report a held lease as free for a moment, and the
+  memory monitor could find no record of the VaM it watched and stop watching it. A lease file
+  that never existed is still free at once, and so is one whose only trace is a `.tmp` at least
+  3 seconds old, left by a writer that stopped before its replace.
+- A command VaM MCP shows you to run (in update advice, `vam-mcp doctor`'s fixes, the hub's
+  messages and `--help`) now runs when pasted into PowerShell. Before, a release zip's command
+  always put its paths in quotes, which PowerShell rejects at the start of a line. Paths that need
+  no quotes are now shown bare, so the line also runs in cmd; a path with a space goes in single
+  quotes and the line starts with `& `, PowerShell's way to run it.
+- Update advice no longer names `uvx vam-mcp@latest` or `pip install -U vam-mcp`. VaM MCP is not on
+  PyPI, so both failed. A pip install is now told to reinstall from the new release's source.
+
+### Security
+- A program on your PC that does not have the hub's token can no longer write text of its choosing
+  into the hub's log or into `vam_health`, which your AI app reads. When such a program dialled
+  the hub's VaM port, the hub repeated the protocol it claimed, or the frame type it sent, word
+  for word and at any length. Now a protocol that is not a short plain word reads
+  "(unreadable)", and an unknown frame type is named only as unknown.
+- A handshake dated a little ahead of the hub's clock can no longer be replayed once the hub has
+  forgotten its nonce: a nonce is now kept for as long as its handshake still counts as fresh,
+  to the last instant.
+- A connection to the hub's VaM port that sends deeply nested data is now refused like any
+  other bad handshake. Before, each such connection wrote an error with a full traceback to
+  the hub's log and was left open. Any other unexpected error while accepting a connection is
+  now handled the same way, and a refusal reason is always one line of at most 400 characters.
+- If the hub itself fails while handling a VaM connection, `vam_health` now says it is a hub bug
+  instead of suggesting a token mismatch, and the hub's log shows where it failed. A failure
+  after VaM has proved the token is no longer counted as a refusal. A connection that is reset
+  before its handshake is done (VaM closing mid-dial, a port scan) is reported as a connection
+  that closed early, not as a hub bug.
+- Until the hub proves it knows the token, the VaM plugin now sends it nothing but its own
+  handshake. Before, if another program took the hub's port while the hub was restarting, VaM
+  could send that program replies left over from the last connection (scene state, capture
+  data) and its stall reports, which name atoms and storables. A reply that was on its way as
+  one connection ended and the next began also no longer reaches the new connection: VaM writes
+  each reply only to the connection it was checked against. In the same way, a press of an
+  update button goes only to the hub whose heartbeat offered the buttons, never to a hub that
+  connected after it.
+- A request still waiting in VaM when its connection to the hub ends is now dropped with that
+  connection. The hub had already told your AI app the call failed, so running it afterwards
+  could apply it twice when the app retried.
+
 ## [1.1.0] - 2026-12-13
 
 This release does two new things. BepInEx plugins can now publish their own tools, and installing

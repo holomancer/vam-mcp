@@ -13,6 +13,7 @@ import base64
 import json
 import os
 import subprocess
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +23,7 @@ import vam_mcp.auth as auth_module
 from vam_mcp.auth import (
     AuthError,
     BridgeInfo,
+    HandshakeResult,
     HandshakeVerifier,
     build_hub_ack,
     check_http_origin,
@@ -185,10 +187,230 @@ def test_verifier_prunes_expired_nonces_so_the_cache_does_not_grow() -> None:
     assert len(v._seen) == 1  # the first (expired) nonce was pruned
 
 
+def test_a_future_dated_frame_is_refused_on_replay_after_the_prune() -> None:
+    # Wave A (M5): a frame dated ahead of the hub's clock stays fresh until its OWN ts + max_age.
+    # Its nonce expired at now + max_age, so once pruned the same frame was accepted again.
+    tok = generate_token()
+    clock = {"t": NOW}
+    v = HandshakeVerifier(tok, PROTOCOL, max_age_s=30.0, clock=lambda: clock["t"])
+    frame = _proof_handshake(tok, ts=str(NOW + 25.0))
+    assert v.verify(frame).ok
+    clock["t"] = NOW + 31.0  # past now + max_age at accept time, but the ts is still fresh
+    replay = v.verify(frame)
+    assert not replay.ok and replay.reason == "replayed nonce"
+    clock["t"] = NOW + 56.0  # past ts + max_age: stale now, and its nonce may go
+    assert v.verify(frame).reason == "stale or invalid timestamp"
+    assert v.verify(_proof_handshake(tok, ts=str(NOW + 56.0))).ok
+    assert frame["nonce"] not in v._seen
+
+
+def test_a_frame_replayed_at_exactly_its_last_fresh_instant_is_refused() -> None:
+    # Wave A round 2: freshness accepts an age of exactly max_age, so the nonce must still be
+    # spent then. The prune dropped it at exp <= now, one step early.
+    tok = generate_token()
+    clock = {"t": NOW}
+    v = HandshakeVerifier(tok, PROTOCOL, max_age_s=30.0, clock=lambda: clock["t"])
+    frame = _proof_handshake(tok, ts=str(NOW))
+    assert v.verify(frame).ok
+    clock["t"] = NOW + 29.0
+    assert v.verify(frame).reason == "replayed nonce"
+    clock["t"] = NOW + 30.0  # age exactly max_age: still fresh, so still spent
+    assert v.verify(frame).reason == "replayed nonce"
+    clock["t"] = NOW + 30.5  # stale now; the nonce may go
+    assert v.verify(frame).reason == "stale or invalid timestamp"
+    assert v.verify(_proof_handshake(tok, ts=str(NOW + 30.5))).ok
+    assert frame["nonce"] not in v._seen
+
+
+def test_a_past_dated_frame_expires_its_nonce_at_now_plus_max_age_as_before() -> None:
+    tok = generate_token()
+    clock = {"t": NOW}
+    v = HandshakeVerifier(tok, PROTOCOL, max_age_s=30.0, clock=lambda: clock["t"])
+    frame = _proof_handshake(tok, ts=str(NOW - 20.0))
+    assert v.verify(frame).ok
+    assert v._seen[frame["nonce"]] == NOW + 30.0
+
+
 def test_verifier_refuses_a_direct_token() -> None:
     tok = generate_token()
     payload = {"protocol": PROTOCOL, "role": "vam", "token": tok}
     assert not HandshakeVerifier(tok, PROTOCOL, clock=lambda: NOW).verify(payload).ok
+
+
+# --- the update-only link (1.2 spec C, D-094) ---------------------------------------------------
+# Order: token provisioned, role, proof shape, proof, freshness, single-use nonce, THEN protocol. A
+# peer that fails any check before the protocol is told what 1.1 told it, and 1.1 checked the
+# protocol first: so a peer on another protocol that fails anything is told "protocol mismatch".
+
+OTHER = "2"
+
+
+class _Offering(HandshakeVerifier):
+    """The verifier of a listener that offers the update-only link (`net.serve_vam`)."""
+
+    def __init__(self, token: str) -> None:
+        super().__init__(token, PROTOCOL, clock=lambda: NOW)
+
+    def verify(
+        self, payload: Mapping[str, object], *, allow_update_only: bool = True
+    ) -> HandshakeResult:
+        return super().verify(payload, allow_update_only=allow_update_only)
+
+
+def test_a_verifier_that_offers_no_update_only_link_is_1_1_and_spends_no_nonce() -> None:
+    # Round 1: a listener without the update-only handler refuses BEFORE the nonce is spent, so
+    # the same proven frame is refused exactly as 1.1 refused it.
+    tok = generate_token()
+    v = HandshakeVerifier(tok, PROTOCOL, clock=lambda: NOW)
+    frame = _proof_handshake(tok, protocol=OTHER, nonce="unspent")
+    res = v.verify(frame)
+    assert not res.ok and res.reason == "protocol mismatch" and not res.update_only
+    assert "unspent" not in v._seen
+    assert v.verify(frame, allow_update_only=True).update_only  # still unspent: it opens now
+
+
+def test_a_proven_fresh_peer_on_another_protocol_is_update_only() -> None:
+    tok = generate_token()
+    res = _Offering(tok).verify(_proof_handshake(tok, protocol=OTHER))
+    assert res.ok and res.update_only is True and res.role == "vam" and res.reason is None
+
+
+def test_a_protocol_equal_peer_is_never_update_only() -> None:
+    tok = generate_token()
+    res = _Offering(tok).verify(_proof_handshake(tok))
+    assert res.ok and res.update_only is False
+
+
+def test_the_stateless_check_alone_never_opens_an_update_only_link() -> None:
+    # Without freshness and the single-use nonce a proof is replayable: only the verifier, which
+    # has both, may say update-only. The stateless check says what 1.1 said.
+    tok = generate_token()
+    res = verify_handshake(
+        _proof_handshake(tok, protocol=OTHER), expected_token=tok, expected_protocol=PROTOCOL
+    )
+    assert not res.ok and res.reason == "protocol mismatch" and res.update_only is False
+
+
+@pytest.mark.parametrize(
+    "change",
+    [{"role": "hub"}, {"proof": "00" * 32}, {"proof": None, "nonce": None, "ts": None}],
+)
+def test_the_stateless_check_tells_another_protocol_protocol_mismatch_whatever_else_failed(
+    change: dict[str, object],
+) -> None:
+    # What 1.1 said to the same frame: it checked the protocol first. (Sweep survivor, D-094.)
+    tok = generate_token()
+    frame = {**_proof_handshake(tok, protocol=OTHER), **change}
+    frame = {k: v for k, v in frame.items() if v is not None}
+    res = verify_handshake(frame, expected_token=tok, expected_protocol=PROTOCOL)
+    assert not res.ok and res.reason == "protocol mismatch" and res.update_only is False
+
+
+@pytest.mark.parametrize(
+    ("change", "reason_if_equal"),
+    [
+        ({"role": "hub"}, "unexpected role"),
+        ({"proof": "00" * 32}, "proof verification failed"),
+        ({"proof": None, "nonce": None, "ts": None}, "no valid credential (proof required)"),
+        ({"ts": None}, "malformed proof/nonce/ts"),
+        ({"ts": str(NOW - 120.0)}, "stale or invalid timestamp"),
+        ({"ts": "soon"}, "stale or invalid timestamp"),
+    ],
+)
+def test_another_protocol_failing_any_earlier_check_is_told_protocol_mismatch(
+    change: dict[str, object], reason_if_equal: str
+) -> None:
+    tok = generate_token()
+    ts = change.get("ts")
+    for protocol, reason in ((PROTOCOL, reason_if_equal), (OTHER, "protocol mismatch")):
+        # A changed ts is proven too: only its freshness is wrong.
+        made = _proof_handshake(
+            tok, protocol=protocol, nonce="n-1", ts=ts if isinstance(ts, str) else str(NOW)
+        )
+        payload: dict[str, object] = dict(made)
+        for key, value in change.items():
+            if key == "ts" and value is not None:
+                continue
+            if value is None:
+                payload.pop(key)
+            else:
+                payload[key] = value
+        res = _Offering(tok).verify(payload)
+        assert not res.ok and res.reason == reason and res.update_only is False, protocol
+
+
+def test_an_update_only_link_spends_its_nonce() -> None:
+    tok = generate_token()
+    v = _Offering(tok)
+    frame = _proof_handshake(tok, protocol=OTHER)
+    assert v.verify(frame).update_only
+    replay = v.verify(frame)
+    # The replay is told what 1.1 told every frame on another protocol.
+    assert not replay.ok and replay.reason == "protocol mismatch" and not replay.update_only
+
+
+def test_a_nonce_an_equal_link_spent_never_opens_an_update_only_link() -> None:
+    tok = generate_token()
+    v = _Offering(tok)
+    assert v.verify(_proof_handshake(tok, nonce="once")).ok
+    res = v.verify(_proof_handshake(tok, nonce="once", protocol=OTHER))
+    assert not res.ok and res.reason == "protocol mismatch"
+
+
+def test_a_refused_frame_on_another_protocol_never_spends_its_nonce() -> None:
+    # As in 1.1: only a link that opens spends a nonce. A frame refused for its role leaves the
+    # nonce for the right frame.
+    tok = generate_token()
+    v = _Offering(tok)
+    bad = {**_proof_handshake(tok, nonce="kept", protocol=OTHER), "role": "hub"}
+    assert v.verify(bad).reason == "protocol mismatch"
+    assert v.verify(_proof_handshake(tok, nonce="kept", protocol=OTHER)).update_only
+
+
+@pytest.mark.parametrize(
+    "protocol",
+    ["", "2" * 40, "2\n<b>x</b>", " 2", "٢", None, 2, 2.0, True, ["2"], {"v": "2"}],
+)
+def test_a_protocol_that_is_not_a_plain_word_never_opens_an_update_only_link(
+    protocol: object,
+) -> None:
+    tok = generate_token()
+    v = _Offering(tok)
+    payload: dict[str, object] = dict(_proof_handshake(tok, nonce="plain"))
+    if protocol is None:
+        payload.pop("protocol")
+    else:
+        payload["protocol"] = protocol
+    res = v.verify(payload)
+    assert not res.ok and res.reason == "protocol mismatch" and not res.update_only
+    # ... and its nonce is not spent: the same nonce on the right protocol still links.
+    assert v.verify(_proof_handshake(tok, nonce="plain")).ok
+
+
+def test_an_unprovisioned_hub_opens_nothing_on_any_protocol() -> None:
+    for protocol in (PROTOCOL, OTHER):
+        res = _Offering("").verify(_proof_handshake("", protocol=protocol))
+        assert not res.ok and res.reason == "hub token not provisioned" and not res.update_only
+
+
+def test_the_update_only_ack_adds_exactly_update_only_and_the_hub_version() -> None:
+    tok, client_nonce = generate_token(), generate_nonce()
+    ack = build_hub_ack(tok, client_nonce, protocol=PROTOCOL, update_only=True, hub_version="9.8.7")
+    assert list(ack) == ["protocol", "role", "nonce", "proof", "updateOnly", "hubVersion"]
+    assert ack["updateOnly"] is True and ack["hubVersion"] == "9.8.7"
+    assert ack["protocol"] == PROTOCOL and ack["role"] == "hub"
+    assert verify_proof(tok, client_nonce, str(ack["proof"]))
+
+
+def test_a_protocol_equal_ack_is_the_1_1_ack_whatever_version_is_passed() -> None:
+    ack = build_hub_ack(VECTOR_TOKEN, ACK_CLIENT_NONCE, protocol=PROTOCOL, hub_version="9.8.7")
+    assert list(ack) == ["protocol", "role", "nonce", "proof"]
+    assert ack["proof"] == ACK_PROOF
+
+
+def test_an_update_only_ack_needs_the_hub_version() -> None:
+    with pytest.raises(ValueError):
+        build_hub_ack(VECTOR_TOKEN, ACK_CLIENT_NONCE, protocol=PROTOCOL, update_only=True)
 
 
 # --- mutual auth (plugin <- hub) ------------------------------------------------------------------

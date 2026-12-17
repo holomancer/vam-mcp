@@ -1277,5 +1277,6 @@ def test_touch_unbind_and_the_background_release_pass_the_short_windows(
     w = gate_mod.BEST_EFFORT_TIMEOUT_S
     full = {"read_timeout": w, "lock_timeout": w, "replace_timeout": w}
     assert seen[0] == ("heartbeat", {"now": gate.now, **full})
-    assert seen[1] == ("release", full)  # unbind, on the event loop
-    assert seen[2] == ("release", {"lock_timeout": w})  # its background retry: full read/replace
+    # A proxy (not a one-shot call) releases its session's lease whatever hold it is (D-096).
+    assert seen[1] == ("release", {**full, "only": None})  # unbind, on the event loop
+    assert seen[2] == ("release", {"lock_timeout": w, "only": None})  # background: full windows

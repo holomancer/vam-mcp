@@ -7,7 +7,7 @@
 Give your AI assistant of choice full control over VaM.
 
 ## How to install
-`Replace C:\VaM with your own VaM folder.`
+`Replace C:\VaM with your own VaM folder. If its path has a space in it, put each path in single quotes and & first in PowerShell, like & 'D:\My Games\VaM\vam-mcp\python\python.exe' 'D:\My Games\VaM\vam-mcp\boot.py' doctor.`
 
 <details>
 <summary>Let your agent install VaM MCP</summary>
@@ -35,7 +35,7 @@ Or do it yourself:
 <details>
 <summary>Claude Desktop</summary>
 
-Drag `C:\VaM\vam-mcp\vam-mcp-1.1.0.mcpb` onto Settings > Desktop app > Extensions, then set your VaM folder in the extension's settings. Every tool starts at "Needs approval"; to let the read-only ones through, go to Settings > Desktop app > Extensions > Manage > VaM MCP, then Read-only tools > Always allow.
+Drag `C:\VaM\vam-mcp\vam-mcp-1.2.0.mcpb` onto Settings > Desktop app > Extensions, then set your VaM folder in the extension's settings. Every tool starts at "Needs approval"; to let the read-only ones through, go to Settings > Desktop app > Extensions > Manage > VaM MCP, then Read-only tools > Always allow.
 
 </details>
 
@@ -297,6 +297,21 @@ Every tool VaM MCP offers, grouped by area. Your AI app shows them with these na
 </details>
 
 <details>
+<summary>Updates</summary>
+
+VaM MCP asks GitHub once a day whether there's a newer release. When there is, `vam_health` tells your agent, and VaM's setup screen (F1, then "Open setup screen" under VaM MCP) shows it in its Updates section.
+
+If you installed from the release zip, new releases install by themselves. The AI-app half switches over as soon as nothing is using it. VaM's half waits until you close VaM, then goes in. If a new version gives you trouble, ask your agent to roll it back, or run `C:\VaM\vam-mcp\python\python.exe C:\VaM\vam-mcp\boot.py update --rollback`. A version you rolled back is never installed again by itself.
+
+To update only when you choose, press "Turn auto-update off" in the setup screen, or put `auto_update = false` in `%LOCALAPPDATA%\vam-mcp\config.toml`. You can then update with Update now in the setup screen, by asking your agent, which uses `vam_mcp_update` (your AI app asks you every time), or with VaM closed, by running `C:\VaM\vam-mcp\python\python.exe C:\VaM\vam-mcp\boot.py update --apply`. To stop the daily check as well, set `update_check = false`.
+
+The Claude Desktop extension and pip, uvx or source installs don't install updates by themselves. Update them the way you installed them.
+
+Coming from 1.1.0? It can't install updates by itself, so do this one by hand: ask your agent to update VaM MCP, or run `C:\VaM\vam-mcp\python\python.exe C:\VaM\vam-mcp\boot.py update --apply`. Later releases then install by themselves.
+
+</details>
+
+<details>
 <summary>Safety and privacy</summary>
 
 ![How VaM MCP connects](branding/hub/01_how_it_connects.png)
@@ -305,7 +320,7 @@ Tool permissions are managed in your AI app. Every tool is marked as read-only o
 
 Loading, overwriting or restoring a scene and deleting an atom happen in two steps, a preview and then the real thing, and loading or restoring saves a checkpoint of the open scene first. A look or file it replaces goes to `Saves/vam_mcp/replaced` instead of being deleted. Muting, unmuting and volume all go through one tool, so block that one if you never want it touching your sound. Tools a plugin of yours offers stay hidden until you approve that plugin, and again after each update.
 
-It only listens on your own PC, so ChatGPT and the claude.ai website can't use it, because their connectors run in the vendor's cloud. Anything a tool sends back goes to your AI app and on to whoever runs its model, screenshots and the names of your scenes and looks included.
+It only listens on your own PC, so ChatGPT and the claude.ai website can't use it, because their connectors run in the vendor's cloud. Once a day it asks GitHub for the latest release and, if you installed from the release zip, installs it by itself; Updates, above, says how to turn either off. An update is installed only after each file's size and sha256 match what the GitHub release lists. Anything a tool sends back goes to your AI app and on to whoever runs its model, screenshots and the names of your scenes and looks included.
 
 If you want to use VaM yourself while an agent is connected, tell it. VaM MCP has a managed lease system to ensure multiple agents wait their turn. If you take the lease yourself, it runs out after 4 hours. An agent's runs out about 10 minutes after the agent stops. This lets you run multiple agents on multiple tasks, particularly helpful for development.
 
@@ -327,7 +342,7 @@ Copy one helper file into your plugin, [VamMcpTools.cs](plugins/mcp-tools-sample
 
 When something's missing, VaM opens a panel that says which half and what to do about it, with a Copy button for each command. The *Details* button on the VaM MCP badge at the top left brings it back after you close it, and the same text goes to VaM's Message Log, which is how you'd read it in VR.
 
-You can also run `C:\VaM\vam-mcp\python\python.exe C:\VaM\vam-mcp\boot.py doctor` in PowerShell. It checks the VaM folder, BepInEx, the plugin, its token and whether VaM is running, prints a fix under each problem and changes nothing.
+You can also run `C:\VaM\vam-mcp\python\python.exe C:\VaM\vam-mcp\boot.py doctor` in PowerShell. It checks the VaM folder, BepInEx, the plugin, its token and whether VaM is running, prints a fix under each problem and changes nothing. If a newer release is waiting, it says so and how to install it.
 
 If you report a problem, paste what it prints with `--json` on the end. That has your folder paths in it, so edit your Windows user name out if you mind.
 

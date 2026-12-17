@@ -131,6 +131,34 @@ namespace VamMcp.Tests
             Assert.False(Judged(Ack("whatever", protocol: "3")).Verified);
         }
 
+        // D-094: a PROVEN ack on another protocol is the update-only link only when it says
+        // `updateOnly` with a JSON true. Without it (a lenient or future hub, or a garbled key),
+        // today's Skew stands: the link drops, the screen names both protocols.
+        [Theory]
+        [InlineData(null)]
+        [InlineData("false")]
+        [InlineData("1")]
+        [InlineData("yes")]
+        [InlineData("")]
+        public void Ack_without_updateOnly_is_skew_as_before(string updateOnly)
+        {
+            JSONClass ack = Ack(VamMcpBridge.ProveToken(Token, OurNonce), protocol: "3");
+            if (updateOnly != null) ack["updateOnly"] = updateOnly;
+            ack["hubVersion"] = "99.0.0";
+            var trust = Judged(ack);
+
+            Assert.False(trust.UpdateOnly);
+            Assert.False(trust.Proven);
+            Assert.False(trust.Verified);
+            Assert.Equal("3", trust.SkewedProtocol);
+            using (var w = new VamWorld())
+            {
+                Assert.False(w.Bridge.T_AfterLink(trust, true));
+                Assert.Equal(SetupState.Skew, w.Bridge.T_SetupState());
+                Assert.Contains("protocol 3", w.Bridge.T_LinkRefusal);
+            }
+        }
+
         // --- the three messages ------------------------------------------------------------------
 
         static string Refusal(VamWorld w, VamMcpBridge.HubTrust trust, bool untrusted)

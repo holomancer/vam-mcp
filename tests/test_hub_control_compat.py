@@ -168,6 +168,21 @@ def test_current_code_controls_a_hub_whatever_its_state_file_says_about_versions
     assert hub10.received == [GOLDEN_CONTROL[command]["request"]]
 
 
+def test_a_detached_restart_is_refused_by_a_10_hub_never_run_as_a_plain_one(
+    hub10: _Hub10, tmp_path: Path
+) -> None:
+    """The detached restart (auto-update to another attach protocol) is a command a 1.0 hub does
+    not know: it answers "unknown request", so the request fails closed rather than restarting
+    under attached AI apps."""
+    env = _env(tmp_path)
+    path = state_path(env, 8760)
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({**GOLDEN_STATE, "client_port": hub10.port}), "utf-8")
+    assert not shared_hub.request_restart(env, 8760, until_detached=True)
+    assert len(hub10.received) == 1
+    assert hub10.received[0][shared_hub.CONTROL_KEY] not in GOLDEN_CONTROL
+
+
 @pytest.mark.parametrize(
     "broken",
     [

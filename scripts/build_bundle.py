@@ -12,6 +12,9 @@ every BepInEx plugin installs:
     vam-mcp/app/<v>/                   the vam_mcp wheel and its locked dependencies
 
 The auto-update package is the contents of `app/<v>/`: what an update downloads (spec 7.2).
+Both carry `protocol.json` at the top of the app entries (`{"wire": <auth.WIRE_PROTOCOL>,
+"attach": <shared_hub.ATTACH_PROTOCOL>}`, 1.2 spec A5), so a hub reads the release's protocols
+from the verified download before it applies anything (`update_apply.release_protocol`).
 
 How the app folder is made (the spike's way, spec 5.1): `uv pip install --target` for Windows x64
 and CPython 3.14, whatever the build host runs. `requirements.lock` goes in with `--require-hashes
@@ -34,6 +37,7 @@ Usage:  python scripts/build_bundle.py --plugin VamMcpBridge.dll [--out dist]
 from __future__ import annotations
 
 import argparse
+import ast
 import contextlib
 import csv
 import hashlib
@@ -93,6 +97,15 @@ _PYD_TAG = re.compile(r"\.(cp\d+)-(win32|win_amd64|win_arm64)\.pyd$", re.IGNOREC
 _VERSION = re.compile(r"(?:0|[1-9][0-9]{0,5})(?:\.(?:0|[1-9][0-9]{0,5})){0,3}", re.ASCII)
 #: Windows' reserved device names, which no entry may be called (with any extension).
 _DEVICES = re.compile(r"(?:CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])(?:\..*)?", re.IGNORECASE)
+#: The app entry naming the release's protocols (`update_apply.PROTOCOL_FILE`, pinned equal by
+#: tests/test_build_bundle.py: the build cannot import vam_mcp, see :func:`protocol_json`).
+PROTOCOL_FILE = "protocol.json"
+#: Each key of `protocol.json`: the module of the SHIPPED app that defines it, its constant, and
+#: the type it must have.
+_PROTOCOL_SOURCES: tuple[tuple[str, str, str, type], ...] = (
+    ("wire", "vam_mcp/auth.py", "WIRE_PROTOCOL", str),
+    ("attach", "vam_mcp/shared_hub.py", "ATTACH_PROTOCOL", int),
+)
 
 
 class BuildError(RuntimeError):
@@ -261,6 +274,44 @@ def check_app(app: Path) -> None:
             raise BuildError(f"{rel} comes from no wheel built for CPython 3.14 on win_amd64")
 
 
+def _module_constant(module: Path, name: str) -> object:
+    """The literal a module-level ``name = <literal>`` assigns in ``module``, without running it."""
+    try:
+        tree = ast.parse(module.read_bytes(), filename=str(module))
+    except (OSError, SyntaxError, ValueError) as exc:
+        raise BuildError(f"cannot read {name} from {module.name}: {exc}") from exc
+    for node in tree.body:
+        if isinstance(node, ast.Assign):
+            targets, value = node.targets, node.value
+        elif isinstance(node, ast.AnnAssign) and node.value is not None:
+            targets, value = [node.target], node.value
+        else:
+            continue
+        if any(isinstance(t, ast.Name) and t.id == name for t in targets):
+            try:
+                return ast.literal_eval(value)
+            except ValueError as exc:
+                raise BuildError(f"{module.name}'s {name} is not a literal") from exc
+    raise BuildError(f"{module.name} assigns no {name}")
+
+
+def protocol_json(app: Path) -> bytes:
+    """`protocol.json` for the app in ``app``: the wire and attach protocol THE SHIPPED CODE
+    speaks, read from its own source with `ast` (spec A5). Not imported: the release job runs this
+    script with none of vam_mcp's dependencies installed, and the shipped wheel is the truth, not
+    whatever vam_mcp the build host has. Refuses, naming the constant, an app that names none."""
+    doc: dict[str, object] = {}
+    for key, module, name, kind in _PROTOCOL_SOURCES:
+        path = app / module
+        if not path.is_file():
+            raise BuildError(f"the app has no {module}, so it names no {name}")
+        value = _module_constant(path, name)
+        if type(value) is not kind:  # exactly: True is an int, and must not pass as one
+            raise BuildError(f"{module}'s {name} is {value!r}, not a {kind.__name__}")
+        doc[key] = value
+    return (json.dumps(doc, sort_keys=True) + "\n").encode("utf-8")
+
+
 def check_entries(entries: Sequence[tuple[str, bytes]]) -> None:
     """Every entry relative, plain, unique, and at most MAX_ENTRY_CHARS; no stray executable."""
     seen: set[str] = set()
@@ -360,7 +411,7 @@ def build(
         scrub_install(app)
         strip_app(app)
         check_app(app)
-        app_entries = _files(app)
+        app_entries = [*_files(app), (PROTOCOL_FILE, protocol_json(app))]
     current = (json.dumps({"version": version}) + "\n").encode("utf-8")
     full = [
         (PLUGIN_ENTRY, dll),

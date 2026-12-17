@@ -42,7 +42,7 @@ from pathlib import Path
 
 from mcp.server.stdio import stdio_server
 
-from vam_mcp import plugin_update, update_apply
+from vam_mcp import auto_update, plugin_update, update_apply
 from vam_mcp.app import HubApp, build_hub
 from vam_mcp.auth import (
     BRIDGE_INFO_NAME,
@@ -56,6 +56,7 @@ from vam_mcp.auth import (
     write_bridge_info,
 )
 from vam_mcp.bundle import command_line
+from vam_mcp.client import VamClient
 from vam_mcp.configure import ENV_VAM_ROOT, bridge_cfg_path
 from vam_mcp.hub import pump_events
 from vam_mcp.hub_install import consent_read_opener
@@ -77,12 +78,14 @@ from vam_mcp.transport import (
     PluginManifestRegistered,
     ProviderStalled,
     ProviderUnregistered,
+    UpdateRequested,
     VamDisconnected,
     VamEvent,
     VamTransport,
 )
 from vam_mcp.trust_persistence import ENV_TRUST_FILE, resolve_trust_path
 from vam_mcp.update_check import health_info, run_daily, update_news
+from vam_mcp.update_controls import UpdateControls
 from vam_mcp.vpb_adapter import sync_vpb_adapter
 from vam_mcp.wire import UpdateNews
 
@@ -185,6 +188,11 @@ async def pump_connection(
         hook_task = asyncio.create_task(_run_hook())
     try:
         async for event in client.events():
+            if isinstance(event, UpdateRequested):
+                # 1.2 spec B3: a press in VaM goes to the update controls, never into the
+                # registry's stream; the link hears it only from the attached connection.
+                link.request_update(client, event)
+                continue
             link.post_event(event)
     except Exception as exc:  # noqa: BLE001 - a dropped link must not kill the hub
         logger.warning("VaM event stream ended: %s", exc)
@@ -193,6 +201,48 @@ async def pump_connection(
             hook_task.cancel()
         link.detach()
         logger.info("VaM disconnected")
+
+
+async def pump_update_only(
+    link: VamLink,
+    client: VamTransport,
+    *,
+    hang_up: Callable[[], Awaitable[None]],
+) -> None:
+    """Own one update-only connection (1.2 spec C, D-094): a VaM whose plugin speaks another wire
+    protocol and proved the token. It is NEVER attached: it becomes the link's one update-only
+    session (replacing, and hanging up, an older one), hears the status heartbeat, and its
+    `update_requested` presses go to the same update controls as the attached VaM's. Every other
+    event is refused, said once, and reaches nothing: no provider, tool or plugin manifest from it
+    ever reaches the registry. ``hang_up`` ends this connection when a newer one replaces it."""
+    replaced = link.open_update_only(client, hang_up)
+    if replaced is not None:
+        try:
+            await replaced()
+        except Exception:  # noqa: BLE001 - the old one is gone either way
+            logger.debug("could not hang up the replaced update-only VaM link", exc_info=True)
+    refused_said = False
+    try:
+        async for event in client.events():
+            if isinstance(event, UpdateRequested):
+                link.request_update(client, event)  # the one thing it may do
+                continue
+            if isinstance(event, VamDisconnected):
+                continue  # the transport's own end-of-link note, not something VaM sent
+            if not refused_said:
+                refused_said = True
+                logger.warning(
+                    "refusing a %s from an update-only VaM link: it may only ask for an update "
+                    "(said once per connection)",
+                    type(event).__name__,
+                )
+    except Exception as exc:  # noqa: BLE001 - a dropped link must not kill the hub
+        logger.debug("update-only VaM link ended: %s", exc)
+    finally:
+        link.close_update_only(client)
+        # DEBUG (Round 1): a 1.0-1.1 bridge opens and closes one every 30 s. The link itself is
+        # said once per cause, by the listener (`net._note_update_only`).
+        logger.debug("update-only VaM link closed")
 
 
 #: Events that can change the trust store, so a persist is worth a disk write. A
@@ -283,6 +333,10 @@ async def running_hub(
     async def on_vam(client: VamTransport) -> None:
         await pump_connection(link, client, on_attach=sync_adapters)
 
+    async def on_update_only(client: VamClient) -> None:
+        # 1.2 spec C (D-094): a VaM on another protocol that proved the token. Never attached.
+        await pump_update_only(link, client, hang_up=client.aclose)
+
     # AUTHENTICATE THE DIAL-IN. `HandshakeVerifier` existed since P1-07 and had NO production
     # caller, so the runtime ran in what `serve_vam` calls "the pre-auth dev window": ANY local
     # process could connect and impersonate VaM, answering the agent's tool calls with whatever it
@@ -332,6 +386,7 @@ async def running_hub(
             verifier=verifier,
             protocol=PROTOCOL_VERSION,
             explain_refusal=explain_refusal,
+            update_only=on_update_only,
         )
     except BaseException:
         # The hub lost the port. Its op-queue worker is already running and nothing else will end
@@ -429,15 +484,35 @@ async def running_hub(
         # request, runs that request in a worker thread, and makes none at all while the release
         # source is "none", the switch is off or this is a source checkout. Two hubs on one state
         # folder share it.
-        tasks.append(asyncio.create_task(run_daily(hub_env)))
+        # 1.2 spec A2: each of its answers wakes the auto-update pass (below).
+        auto_wake = asyncio.Event()
+        tasks.append(asyncio.create_task(run_daily(hub_env, on_answer=auto_wake.set)))
         # ... and what it found, in vam_health: file reads only, never the network. The VaM
         # install is the one resolved once at start, for the write scope (None: none known), so
         # a health call never searches the drives again (G-067). `plugin_running` is the bridge's
         # marker only while that bridge is attached or a VaM from this install runs (G-069).
         scope = hub.dispatcher.write_scope
         known_root = scope.vam_root if scope is not None else None
+
+        # D-091: whether a restart into another attach protocol waits for the AI apps, as
+        # the shared hub's daemon says (it sets `router.restart_pending`; unset: none waits).
+        def restart_pending() -> bool:
+            pending = hub.router.restart_pending
+            return pending is not None and pending()
+
+        # G8 (D-098): whether the daemon took a restart request, so a switched hub's
+        # `update.how` says it restarts by itself once idle (unset: none was asked).
+        def restart_asked() -> bool:
+            asked = hub.router.restart_asked
+            return asked is not None and asked()
+
         hub.router.update_info = functools.partial(
-            health_info, hub_env, vam_root=known_root, attached=lambda: link.connected
+            health_info,
+            hub_env,
+            vam_root=known_root,
+            attached=lambda: link.connected,
+            restart_pending=restart_pending,
+            restart_asked=restart_asked,
         )
 
         # P6-09: the VaM lease, located beside the SAME install the write scope resolved (or at
@@ -465,8 +540,8 @@ async def running_hub(
         # otherwise). Each pass also tells VaM what is behind (spec 7.4.2), on the heartbeat it
         # already gets. After attach_coordination: it needs the lease file.
         async def tell_vam(root: Path) -> None:
-            news = await asyncio.to_thread(update_news, hub_env, vam_root=root)
-            link.set_update_news(news)
+            await link.update_news_from(lambda: update_news(hub_env, vam_root=root))
+            auto_wake.set()  # each applier tick is an auto-update pass too (1.2 spec A3)
 
         # Review I3: a VaM that connects is told the news as it is now, never the cached value
         # (up to a minute old: "install 0.0.2" said to the 0.0.2 bridge that just loaded).
@@ -487,6 +562,51 @@ async def running_hub(
                 )
             )
         )
+        # 1.2 spec A (plan Task 4): auto-update, on by default (D-095). A minute after start,
+        # after each answer of the daily check and on each applier tick, it applies the cached
+        # release to this hub's own bundle unless the owner turned it off (re-read live each
+        # pass); never a GitHub request of its own, once per version, a failure waits a day. As the
+        # hub itself on the lease (`plugin_update.hub_requester`), like the applier.
+        update_lease = gate.path if gate is not None else None
+
+        def auto_install() -> update_apply.Install:
+            return update_apply.hub_install(
+                hub_env,
+                vam_root=known_root,
+                lease_file=update_lease,
+                port=listen_port,
+                requester=plugin_update.hub_requester(),
+            )
+
+        tasks.append(
+            asyncio.create_task(
+                auto_update.run_auto_update(
+                    hub_env,
+                    install_factory=auto_install,
+                    world_now=lambda install: auto_update.world_of(
+                        install, ai_sessions=link.ai_sessions
+                    ),
+                    sessions_now=lambda: link.ai_sessions,
+                    wake=auto_wake,
+                )
+            )
+        )
+        # 1.2 spec B2/B3: the update controls in VaM. Every heartbeat now offers them, with the
+        # switches as this hub applies them; a press from the attached VaM checks, applies (the
+        # `vam_mcp_update` runner above, as the hub on the lease) or sets a switch in config.toml,
+        # and the answer rides on the next heartbeat. A switch saved wakes the auto-update pass.
+        controls = UpdateControls(
+            hub_env,
+            vam_root=known_root,
+            report=link.set_update_result,
+            run_update=hub.router.update_runner,
+            on_saved=auto_wake.set,
+            # A press on a switched hub asks the shared hub on this port to restart (D-092).
+            restart=update_apply.press_restart(
+                hub_env, listen_port, detached_pending=restart_pending
+            ),
+        )
+        link.enable_update_controls(controls.switches, controls.request)
         sockets = getattr(server, "sockets", None) or ()
         bound = sockets[0].getsockname()[1] if sockets else listen_port
         yield RunningHub(hub=hub, vam_port=int(bound), discovery=discovery, link=link)
@@ -709,9 +829,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     """
     args = list(sys.argv[1:] if argv is None else argv)
     # D-049: the config file joins the environment before anything reads a setting, so every loader
-    # and the hub daemon this process may spawn see the same values. A bad file stops the hub and
-    # every command except the ways OUT -- `doctor` (which reports it), `hub stop`, `uninstall`
-    # and help/version -- which warn and run, because a broken setup is when people need them.
+    # and the hub daemon this process may spawn see the same values; with them goes
+    # VAM_MCP_FILE_KEYS, naming the keys the file supplied, so that daemon can re-read the update
+    # switches from the file while an environment variable still wins (spec F1). A bad file stops
+    # the hub and every command except the ways OUT -- `doctor` (which reports it), `hub stop`,
+    # `uninstall` and help/version -- which warn and run, because a broken setup is when people
+    # need them.
     from vam_mcp.config_file import ConfigFileError, apply_config_file
 
     try:

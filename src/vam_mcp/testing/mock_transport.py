@@ -25,7 +25,7 @@ from vam_mcp.transport import (
     VamTimeout,
     VamUnavailable,
 )
-from vam_mcp.wire import UpdateNews
+from vam_mcp.wire import UpdateNews, hub_status_frame
 
 CallHandler = Callable[[dict[str, Any]], Awaitable[VamResponse]]
 
@@ -53,6 +53,8 @@ class MockVamTransport:
         self.announced: list[int] = []
         #: ... and the update news each of those announcements carried (None: nothing behind).
         self.announced_news: list[UpdateNews | None] = []
+        #: ... and each one as the heartbeat payload the hub's encoder makes of it (1.2 spec B2).
+        self.heartbeats: list[dict[str, Any]] = []
 
     # --- scripting API (test side) ---------------------------------------------------------
 
@@ -139,6 +141,8 @@ class MockVamTransport:
     async def announce_ai_sessions(self, count: int, update: UpdateNews | None = None) -> None:
         self.announced.append(count)
         self.announced_news.append(update)
+        # What the wire would carry, through the hub's own encoder (1.2 spec B2: the controls).
+        self.heartbeats.append(hub_status_frame(count, update=update).payload)
 
     async def call(
         self, tool: str, arguments: dict[str, Any], *, timeout: float | None = None

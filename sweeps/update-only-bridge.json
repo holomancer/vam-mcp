@@ -1,0 +1,404 @@
+{
+  "why": "D-094 bridge side (Task 11, spec C3, F3, F4): role, proof, THEN protocol, so updateOnly is believed only from a proven ack; a proven ack on another protocol with updateOnly (a JSON true, nothing else) is the update-only link, on ours the 1.1 link whatever else it says; the update-only link never dispatches a request and is never upgraded by a later ack; the hub's version and protocol are kept only when they look like versions; a heartbeat goes AT ONCE on the update-only ack (the hub's peer_spoke) and on every read timeout after, past the unproven peer's deadline; the link that ends is no refusal and resets the back-off; one guard on the write path lets only a heartbeat and update_requested out; the guard follows the link's own trust, registered by the read loop before the first frame, so it holds from the moment the update-only ack is accepted and lets go when the link ends (Round 1), held with its stream as ONE link reference, so a send writes only to the stream of the trust it judged by: a send racing the teardown never writes a stale response (Round 2) and a proven old link's response never reaches the next connection's socket (wave B round 2); VaM shows the UpdateOnly state (never NoAiApp/Linked); Update is offered only when the news offers it (CanUpdate), in either version order, never on version order alone, never without the controls, never beside staged or applied; with no news the screen points to Check now (only when it is drawn) and the manual step; 'restart VaM to finish' only for staged or applied news about another build (Round 1); before the hub proves itself only the handshake goes out, by its own path to its own connection's stream and never through the guard (wave B round 2), and a request queued on a link that ended is dropped with it (Task 12 wave B, M1/M2); a press goes only to the link whose heartbeat offered the controls, never to a link proven after the press read them, and a press ends with that link rather than waiting for a heartbeat (final review M5); the link's end is pinned by what production does, the ended link's own stream getting nothing (M3); the frozen subset's bytes.",
+  "command": [
+    "dotnet",
+    "test",
+    "tests/csharp/",
+    "--filter",
+    "FullyQualifiedName~HubTrustTests|FullyQualifiedName~VersionSkewTests|FullyQualifiedName~SetupScreenTests|FullyQualifiedName~UpdateOnlySubsetTests|FullyQualifiedName~UpdateNoticeTests|FullyQualifiedName~AckDeadlineTests"
+  ],
+  "mutations": [
+    {
+      "name": "the role is not checked",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                if (payload[\"role\"].Value != \"hub\") return AckKind.Invalid;\n",
+      "replace": "",
+      "within": "ReadAck"
+    },
+    {
+      "name": "the proof is not checked before updateOnly is believed",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                if (!FixedTimeEquals(ProveToken(_token, _nonce), proof)) return AckKind.Invalid;\n",
+      "replace": "",
+      "within": "ReadAck"
+    },
+    {
+      "name": "updateOnly is read before the protocol-equal link",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                if (payload[\"protocol\"].Value == _ourProtocol) return AckKind.Linked;\n",
+      "replace": "                if (payload[\"updateOnly\"].Value == \"true\") return AckKind.UpdateOnly;\n                if (payload[\"protocol\"].Value == _ourProtocol) return AckKind.Linked;\n",
+      "within": "ReadAck"
+    },
+    {
+      "name": "any proven ack on another protocol is update-only",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                return payload[\"updateOnly\"].Value == \"true\" ? AckKind.UpdateOnly : AckKind.Invalid;\n",
+      "replace": "                return AckKind.UpdateOnly;\n",
+      "within": "ReadAck"
+    },
+    {
+      "name": "a proven skewed ack is the attached link",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                return payload[\"updateOnly\"].Value == \"true\" ? AckKind.UpdateOnly : AckKind.Invalid;\n",
+      "replace": "                return payload[\"updateOnly\"].Value == \"true\" ? AckKind.UpdateOnly : AckKind.Linked;\n",
+      "within": "ReadAck"
+    },
+    {
+      "name": "the protocol is compared to the constant, not our own",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                if (payload[\"protocol\"].Value == _ourProtocol) return AckKind.Linked;\n",
+      "replace": "                if (payload[\"protocol\"].Value == ProtocolVersion) return AckKind.Linked;\n",
+      "within": "ReadAck"
+    },
+    {
+      "name": "skew is noted against the constant, not our own protocol",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                if (claimed == _ourProtocol) return; // matched: the failure was elsewhere\n",
+      "replace": "                if (claimed == ProtocolVersion) return; // matched: the failure was elsewhere\n",
+      "within": "NoteSkew"
+    },
+    {
+      "name": "an update-only link dispatches requests",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                    // later ack never upgrades it to the attached link.\n                    return FrameAction.Ignore;\n",
+      "replace": "                    // later ack never upgrades it to the attached link.\n                    return frame.Type == FrameType.Request ? FrameAction.Dispatch : FrameAction.Ignore;\n",
+      "within": "Judge"
+    },
+    {
+      "name": "an update-only link is judged as a fresh one",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                if (_updateOnly)\n                {\n",
+      "replace": "                if (false)\n                {\n",
+      "within": "Judge"
+    },
+    {
+      "name": "the hub version is kept unchecked",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                        _hubVersion = LooksLikeVersion(version, MaxHubVersionChars) ? version : null;\n",
+      "replace": "                        _hubVersion = version;\n",
+      "within": "Judge"
+    },
+    {
+      "name": "the hub protocol is kept unchecked",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                        _hubProtocol = LooksLikeProtocolVersion(protocol) ? protocol : null;\n",
+      "replace": "                        _hubProtocol = protocol;\n",
+      "within": "Judge"
+    },
+    {
+      "name": "an update-only ack drops the link",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                        _updateOnly = true;\n                        return FrameAction.Ignore;\n",
+      "replace": "                        _updateOnly = true;\n                        return FrameAction.DropLink;\n",
+      "within": "Judge"
+    },
+    {
+      "name": "Proven is only the attached link",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            internal bool Proven { get { return _verified || _updateOnly; } }\n",
+      "replace": "            internal bool Proven { get { return _verified; } }\n",
+      "within": "HubTrust"
+    },
+    {
+      "name": "the handshake ignores its protocol",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            p[\"protocol\"] = protocol;\n",
+      "replace": "            p[\"protocol\"] = ProtocolVersion;\n",
+      "within": "BuildHandshake"
+    },
+    {
+      "name": "no heartbeat at once on the update-only ack",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                    if (!updateOnlyBefore && trust.UpdateOnly) SendHeartbeat();\n",
+      "replace": "",
+      "within": "ReadLink"
+    },
+    {
+      "name": "a heartbeat at once on any proof",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                    if (!updateOnlyBefore && trust.UpdateOnly) SendHeartbeat();\n",
+      "replace": "                    if (!updateOnlyBefore && trust.Proven) SendHeartbeat();\n",
+      "within": "ReadLink"
+    },
+    {
+      "name": "a read timeout on the update-only link sends no heartbeat",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                        trust.Proven, _clockMs() - connectedAt, heartbeatMs);\n",
+      "replace": "                        trust.Verified, _clockMs() - connectedAt, heartbeatMs);\n",
+      "within": "ReadLink"
+    },
+    {
+      "name": "a late update-only ack is dropped as unproven",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "                if (!untrusted && OnReadTimeout(trust.Proven, _clockMs() - connectedAt, heartbeatMs)\n",
+      "replace": "                if (!untrusted && OnReadTimeout(trust.Verified, _clockMs() - connectedAt, heartbeatMs)\n",
+      "within": "ReadLink"
+    },
+    {
+      "name": "an update-only link that ends is a refusal",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            if (!trust.Proven) ReportRefusal(trust, untrusted);\n",
+      "replace": "            if (!trust.Verified) ReportRefusal(trust, untrusted);\n",
+      "within": "AfterLink"
+    },
+    {
+      "name": "an update-only link that ends keeps the backoff",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            return trust.Proven;\n",
+      "replace": "            return trust.Verified;\n",
+      "within": "AfterLink"
+    },
+    {
+      "name": "no send guard on the update-only link",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            if (link.Trust.UpdateOnly && !UpdateOnlyMaySend(frame)) return;\n",
+      "replace": "",
+      "within": "SendOn"
+    },
+    {
+      "name": "the guard follows the setup screen's flag, not the link's trust",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            if (link.Trust.UpdateOnly && !UpdateOnlyMaySend(frame)) return;\n",
+      "replace": "            if (_linkUpdateOnly && !UpdateOnlyMaySend(frame)) return;\n",
+      "within": "SendOn"
+    },
+    {
+      "name": "the link's trust is never registered",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            _link = new HubLink(stream, trust);\n",
+      "replace": "",
+      "within": "BeginLink"
+    },
+    {
+      "name": "the read loop never hands its trust to the guard",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            BeginLink(trust, stream);  // before any frame: the guard holds once an ack is accepted\n",
+      "replace": "",
+      "within": "ReadLink"
+    },
+    {
+      "name": "the link ending keeps its trust as the guard's",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            _link = null;             // and the send guard waits for the next link\n",
+      "replace": "",
+      "within": "NoteLinkEnded"
+    },
+    {
+      "name": "Send writes to the connection's stream, not its link's (wave B round 2)",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            WriteFrame(link.Stream, frame);\n",
+      "replace": "            var s = _stream;\n            if (s == null) return;\n            WriteFrame(s, frame);\n",
+      "within": "SendOn"
+    },
+    {
+      "name": "a link that proved nothing is sent everything (M1)",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            if (link == null || !link.Trust.Proven) return;\n",
+      "replace": "            if (link == null) return;\n",
+      "within": "SendOn"
+    },
+    {
+      "name": "the handshake goes through the send guard (wave B round 2)",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            WriteFrame(stream, new Frame(\n",
+      "replace": "            Send(new Frame(\n",
+      "within": "SendHandshake"
+    },
+    {
+      "name": "the gate opens for the attached link only (M1)",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            if (link == null || !link.Trust.Proven) return;\n",
+      "replace": "            if (link == null || !link.Trust.Verified) return;\n",
+      "within": "SendOn"
+    },
+    {
+      "name": "a request from an ended link stays queued (M2)",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            lock (_queueLock) { while (_requests.Count > 0) _requests.Dequeue(); }\n",
+      "replace": "",
+      "within": "EndLink"
+    },
+    {
+      "name": "any event passes the guard",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            return frame.Type == FrameType.Event && frame.Payload[\"event\"].Value == UpdateRequestedEvent;\n",
+      "replace": "            return frame.Type == FrameType.Event;\n",
+      "within": "UpdateOnlyMaySend"
+    },
+    {
+      "name": "a heartbeat does not pass the guard",
+      "file": "bepinex/VamMcpBridge.cs",
+      "find": "            if (frame.Type == FrameType.Heartbeat) return true;\n",
+      "replace": "",
+      "within": "UpdateOnlyMaySend"
+    },
+    {
+      "name": "the link ending keeps the update-only state",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            _linkUpdateOnly = false;  // D-094: the next link has said nothing yet\n",
+      "replace": "",
+      "within": "NoteLinkEnded"
+    },
+    {
+      "name": "an update-only link reads as connected",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            if (_linkUpdateOnly) return SetupState.UpdateOnly;\n",
+      "replace": "",
+      "within": "CurrentSetupState"
+    },
+    {
+      "name": "an update-only link keeps an old refusal",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            _hubVersion = trust.HubVersion;\n            _refusalKind = RefusalNone;\n",
+      "replace": "            _hubVersion = trust.HubVersion;\n",
+      "within": "NoteUpdateOnlyLink"
+    },
+    {
+      "name": "heartbeats are read only from the attached link",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            if (frame.Type == FrameType.Heartbeat && trust.Proven)\n",
+      "replace": "            if (frame.Type == FrameType.Heartbeat && trust.Verified)\n",
+      "within": "HandleHubFrame"
+    },
+    {
+      "name": "the update-only state needs no help",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "                || s == SetupState.Skew || s == SetupState.NoAiApp || s == SetupState.UpdateOnly;\n",
+      "replace": "                || s == SetupState.Skew || s == SetupState.NoAiApp;\n",
+      "within": "NeedsHelp"
+    },
+    {
+      "name": "restart is said without news",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            return status != null && status.News && (ReferenceEquals(status.State, UpdateText.Staged)\n",
+      "replace": "            return status != null && (ReferenceEquals(status.State, UpdateText.Staged)\n",
+      "within": "UpdateOnlyRestartFinishes"
+    },
+    {
+      "name": "staged news says no restart",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            return status != null && status.News && (ReferenceEquals(status.State, UpdateText.Staged)\n",
+      "replace": "            return status != null && status.News && (false\n",
+      "within": "UpdateOnlyRestartFinishes"
+    },
+    {
+      "name": "applied news says no restart",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "                || ReferenceEquals(status.State, UpdateText.Applied));\n",
+      "replace": "                || false);\n",
+      "within": "UpdateOnlyRestartFinishes"
+    },
+    {
+      "name": "Update offered by the controls alone, with no news",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            return status != null && status.CanUpdate;\n",
+      "replace": "            return status != null;\n",
+      "within": "UpdateOnlyOffersUpdate"
+    },
+    {
+      "name": "Update offered without the controls",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            return status != null && status.CanUpdate;\n",
+      "replace": "            return status == null || status.CanUpdate;\n",
+      "within": "UpdateOnlyOffersUpdate"
+    },
+    {
+      "name": "the restart step is never said",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            if (restart)\n                return m.Step(",
+      "replace": "            if (false)\n                return m.Step(",
+      "within": "ForUpdateOnly"
+    },
+    {
+      "name": "the Check now step is never said",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            if (!offered && canCheck)\n",
+      "replace": "            if (false)\n",
+      "within": "ForUpdateOnly"
+    },
+    {
+      "name": "the Check now step is said with no Check now drawn",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            if (!offered && canCheck)\n",
+      "replace": "            if (!offered)\n",
+      "within": "ForUpdateOnly"
+    },
+    {
+      "name": "the Check now step is said beside Update now",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            if (!offered && canCheck)\n",
+      "replace": "            if (canCheck)\n",
+      "within": "ForUpdateOnly"
+    },
+    {
+      "name": "the manual step is dropped beside Check now",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            if (!offered) return m.Step(OlderPartStep(hubVersion, ourVersion), null);\n",
+      "replace": "            if (!offered) return canCheck ? m : m.Step(OlderPartStep(hubVersion, ourVersion), null);\n",
+      "within": "ForUpdateOnly"
+    },
+    {
+      "name": "Check now is never known to be drawn",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "                UpdateOnlyRestartFinishes(status), UpdateOnlyOffersUpdate(status), status != null);\n",
+      "replace": "                UpdateOnlyRestartFinishes(status), UpdateOnlyOffersUpdate(status), false);\n",
+      "within": "MessageFor"
+    },
+    {
+      "name": "the screen does not follow the controls arriving",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "                        || _shownMessageOffered != offered || _shownMessageCanCheck != canCheck)))\n",
+      "replace": "                        || _shownMessageOffered != offered)))\n",
+      "within": "SetupMessageFor"
+    },
+    {
+      "name": "the update-only screen offers Check again",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "                    : \"\"),\n                false);\n",
+      "replace": "                    : \"\"),\n                true);\n",
+      "within": "ForUpdateOnly"
+    },
+    {
+      "name": "the update-only screen follows nothing a heartbeat says",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "                || _shownMessagePort != port || (state == SetupState.UpdateOnly\n",
+      "replace": "                || _shownMessagePort != port || (false\n",
+      "within": "SetupMessageFor"
+    },
+    {
+      "name": "the update-only screen is the plain one",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            if (state != SetupState.UpdateOnly) return SetupText.For(state, skew, ProtocolVersion, port);\n",
+      "replace": "            return SetupText.For(state, skew, ProtocolVersion, port);\n",
+      "within": "MessageFor"
+    },
+    {
+      "name": "a press goes to the current link, not its controls' link (final review M5)",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "                SendOn(s.Link, Wire.Event(UpdateRequestPayload(mode, setting, on)));\n",
+      "replace": "                Send(Wire.Event(UpdateRequestPayload(mode, setting, on)));\n",
+      "within": "SendUpdateRequestOn"
+    },
+    {
+      "name": "the controls do not record the link they came on (final review M5)",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "            HubLink link = _link;\n            UpdateStatus current = _updateStatus;\n",
+      "replace": "            HubLink link = null;\n            UpdateStatus current = _updateStatus;\n",
+      "within": "NoteUpdateControls"
+    },
+    {
+      "name": "a press outlives the link it went to (final review M5)",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "                && (beats != _pressBeat || !ReferenceEquals(_link, _pressLink)\n",
+      "replace": "                && (beats != _pressBeat\n",
+      "within": "ReadUpdateForGui"
+    },
+    {
+      "name": "a press does not remember its link (final review M5)",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "            _pressLink = on;\n",
+      "replace": "",
+      "within": "PressUpdate"
+    }
+  ]
+}

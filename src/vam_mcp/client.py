@@ -20,7 +20,7 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import suppress
 from typing import Any, Protocol
 
-from vam_mcp.dispatch import build_request, translate_event
+from vam_mcp.dispatch import UPDATE_REQUESTED, build_request, translate_event
 from vam_mcp.errors import TIMEOUT_TIERS, OpClass, map_op_result
 from vam_mcp.transport import VamEvent, VamResponse, VamTimeout, VamUnavailable
 from vam_mcp.untrusted_text import neutralize
@@ -170,8 +170,15 @@ class VamClient:
         idle_timeout: float | None = None,
         disconnected_hint: Callable[[], str] | None = None,
         clock: Callable[[], float] = time.monotonic,
+        update_only: bool = False,
     ) -> None:
         self._channel = channel
+        # 1.2 spec C (D-094): a VaM on another wire protocol, linked for updates only. It hears
+        # the status heartbeat and may send `update_requested`; it is sent no op, and every other
+        # frame it sends is refused, said once per connection.
+        self._update_only = update_only
+        self._refusal_said = False
+        self._peer_spoke = False
         # P7-05: the latest runtime status a heartbeat carried, and when it arrived.
         self._clock = clock
         self._runtime: dict[str, Any] | None = None
@@ -189,6 +196,12 @@ class VamClient:
         self._events: asyncio.Queue[VamEvent | None] = asyncio.Queue()
         self._read_task: asyncio.Task[None] | None = None
         self._closed = False
+        # 1.2 spec B3: a press in VaM (`update_requested`) is heard only once THIS connection was
+        # offered the controls (a heartbeat with `updateControls`), so a bridge that sends one
+        # early, or to a hub that offers none, reaches nothing. One line per connection about a
+        # press that was dropped, never a traceback: VaM sends it per press.
+        self._controls_offered = False
+        self._update_drop_said = False
 
     @property
     def connected(self) -> bool:
@@ -222,6 +235,9 @@ class VamClient:
         the budget its own queue tier allowed, and the hub reported a timeout for work that was
         still legitimately running (P3-22, observed live).
         """
+        if self._update_only:
+            # Never attached, so nothing should ask; refused before the wire if anything does.
+            raise VamUnavailable(f"cannot call {tool!r}: this VaM is linked for updates only")
         if self._closed:
             # P4-14: the old message was `cannot call 'X': VaM not connected` and nothing else, so a
             # user who had installed one half of a two-component product had no idea which half.
@@ -254,7 +270,12 @@ class VamClient:
         7.4.2) what is behind, if anything; nothing once closed."""
         if self._closed:
             return
-        await self._channel.send(encode_frame(hub_status_frame(count, update=update)))
+        frame = hub_status_frame(count, update=update)
+        if "updateControls" in frame.payload:
+            # Before the send: VaM can only answer a frame it has, so a press read after this
+            # line was made with the controls in hand.
+            self._controls_offered = True
+        await self._channel.send(encode_frame(frame))
 
     async def aclose(self) -> None:
         self._channel.close()
@@ -302,12 +323,25 @@ class VamClient:
             return await self._channel.receive()
         return await asyncio.wait_for(self._channel.receive(), self._idle_timeout)
 
+    @property
+    def peer_spoke(self) -> bool:
+        """Whether VaM has sent a frame since the handshake: a peer that used its link, unlike a
+        1.0-1.1 bridge that hangs up on the update-only ack without a word (D-094)."""
+        return self._peer_spoke
+
     def _route(self, frame: Frame) -> None:
+        self._peer_spoke = True
+        if self._update_only:
+            self._route_update_only(frame)
+            return
         if frame.type is FrameType.RESPONSE:
             fut = self._pending.pop(frame.id, None) if frame.id is not None else None
             if fut is not None and not fut.done():
                 fut.set_result(frame.payload)
         elif frame.type is FrameType.EVENT:
+            if frame.payload.get("event") == UPDATE_REQUESTED:
+                self._route_update_request(frame)
+                return
             try:
                 self._events.put_nowait(translate_event(frame))
             except WireError:
@@ -317,6 +351,47 @@ class VamClient:
             if status is not None:
                 self._runtime, self._runtime_at = status, self._clock()
         # unknown-id RESPONSE, PROGRESS, HANDSHAKE: keepalive/liveness, no dispatch here.
+
+    def _route_update_only(self, frame: Frame) -> None:
+        """D-094: on an update-only link, a heartbeat is liveness and `update_requested` is a
+        press (gated as on any link); anything else is refused, said once per connection, without
+        a traceback and without the peer's own words."""
+        if frame.type is FrameType.HEARTBEAT:
+            return
+        if frame.type is FrameType.EVENT and frame.payload.get("event") == UPDATE_REQUESTED:
+            self._route_update_request(frame)
+            return
+        if self._refusal_said:
+            logger.debug("refusing a %s frame on an update-only VaM link", frame.type.value)
+            return
+        self._refusal_said = True
+        logger.warning(
+            "refusing a %s frame on an update-only VaM link: VaM's plugin speaks another protocol, "
+            "so it may only ask for an update (said once per connection)",
+            frame.type.value,
+        )
+
+    def _route_update_request(self, frame: Frame) -> None:
+        """1.2 spec B3: a press in VaM, heard only after this connection was offered the controls,
+        and only in the shape `translate_event` re-gates. Anything else is dropped."""
+        if not self._controls_offered:
+            self._drop_update_request("this connection was not offered the update controls")
+            return
+        try:
+            event = translate_event(frame)
+        except WireError as exc:
+            self._drop_update_request(str(exc))
+            return
+        self._events.put_nowait(event)
+
+    def _drop_update_request(self, why: str) -> None:
+        if self._update_drop_said:
+            logger.debug("dropping an update_requested event from VaM: %s", why)
+            return
+        self._update_drop_said = True
+        logger.warning(
+            "dropping an update_requested event from VaM: %s (said once per connection)", why
+        )
 
     @property
     def runtime_status(self) -> dict[str, Any] | None:

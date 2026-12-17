@@ -31,7 +31,14 @@ does not depend on it.
 
 A read has three outcomes, and an implementation must keep them apart:
 
-- **No file:** FREE, as above.
+- **No file:** FREE, as above, but only once no replace can be in flight. On Windows, under load,
+  a read can find NO file while a writer's rename is blocked (measured 2026-12-16: gaps up to
+  81 ms, with `vam_lease.json.tmp` still there). So a read that finds no file looks at
+  `vam_lease.json.tmp` first, then at `vam_lease.json` again. If the file is there by now, or the
+  `.tmp` was last written less than **3 s** ago (a writer's replace window plus a second), it
+  retries as for an unreadable file (below), and is unreadable, never FREE, if that lasts its
+  whole window. Otherwise (no `.tmp`, or an older, left-over one) it reads once more at once, and a
+  second miss in a row is FREE.
 - **Unparseable** (the bytes are not UTF-8 JSON, or not an object): FREE, overwritten by the next
   writer, as above.
 - **Unreadable** (the file is there but the read itself fails): NOT free. On Windows a read that
@@ -75,8 +82,8 @@ A read has three outcomes, and an implementation must keep them apart:
 |---|---|
 | `version` | `1`. A reader that sees a HIGHER version must not write the file (it would drop fields it does not know). |
 | `generation` | Incremented by 1 every time the holder SESSION changes. Re-acquiring your own lease does not bump it. |
-| `holder` | `null` when nobody holds it. `kind` is `"agent"` or `"human"`; `via` is `"vam-mcp"` or `"vamctl"` (the earlier prototype tool). A human holder also carries `expires_utc`. |
-| `queue` | FIFO of sessions waiting. Each entry is unique by `session`. OPTIONAL in an entry: `started`, the queued process's creation time (Windows FILETIME ticks, as `vam.started`), written when it can be read. |
+| `holder` | `null` when nobody holds it. `kind` is `"agent"` or `"human"`; `via` is `"vam-mcp"` or `"vamctl"` (the earlier prototype tool). A human holder also carries `expires_utc`. OPTIONAL: `hold_id`, a random id vam-mcp gives each acquisition (D-096), so a release can tell it from a later hold of the same session; other writers may omit it, and readers must preserve it. |
+| `queue` | FIFO of sessions waiting. Each entry is unique by `session`. OPTIONAL in an entry: `started`, the queued process's creation time (Windows FILETIME ticks, as `vam.started`), written when it can be read; and `hold_id`, as in `holder`. |
 | `vam` | The VaM process the launch commands started, and who started it. Written only by `vam-mcp vam launch\|close` and the hub's `vam_process` tool (the same functions, D-040). OPTIONAL (G-019): `launcher_pid` + `launcher_started` (the launcher's claude process and its creation time), written only when the identity IS `claude:<launcher_pid>`; and `conversation`, the launcher's Claude conversation id, written only with them. Since 2026-11-20 also `log` (the launch's `-logFile`, for `keepLogs`; re-checked as a `.log` under the VaM root before it is copied) and `monitor` (the launch monitor's limits in GiB, its `progress` -- the summary peaks and when they were saved, every 10 readings -- and a `stopFailed` when a watchdog stop did not take), so a restarted hub resumes it and says it `resumed`, with the gap when known. |
 | `lastRun` | OPTIONAL (2026-11-20). What the last run left: written at a close, a watchdog stop, or a monitored VaM exiting on its own -- `closedUtc`, `pid`, `launchedBy`, `vamWasRunning`, and when present `logs` (the kept-logs folder and what was copied, missing or failed), `monitor` (the run's summary: `peakPrivateBytes`, `peakWorkingSetBytes`, `peakCommitBytes` as sampled; `osPeakPrivateBytes`, `osPeakWorkingSetBytes`, `osCommitPeakBytes` as the OS kept them; `minAvailableBytes`), `stoppedBy`/`reason`/`atBytes`/`afterS`, `exited`. A forced close records the process it closed: its launcher and monitor only when the record WAS that process. A close made without the monitor (the CLI) gets the monitor's figures added when the monitor ends. Read by `vam_process` status; the next launch REMOVES it. |
 | `last_generation` | OPTIONAL. Session -> the `generation` at which it last acquired. Lets a stateless caller (each call of a command-line tool is a fresh process) tell whether someone else used VaM since. Readers that do not know it must preserve it when writing back; readers must tolerate its absence. |
@@ -138,7 +145,16 @@ tool, not a safety stop). Only a motion driver STOP is never gated.
 
 **Release.** Clear `holder` (leave `generation` alone). A session releases explicitly, and the hub
 auto-releases when the last proxy carrying that session id disconnects (this also drops a lease
-the same session took through another tool: the session ended).
+the same session took through another tool: the session ended). A `vam-mcp call` (or `plugin
+call`) connection is not such a proxy, and does not count when the hub asks whether the last proxy
+left: its attach hello says `"one_shot": true`. Its disconnect releases only the one acquisition
+that connection made itself (a free lease it took, or the queue entry it made, named by its
+`hold_id`), and only while that same hold is still in the file and no proxy of its session is
+connected, checked and released under the lock. A call never ends a lease it did not take: not one
+its session holds by another route, and not one its session released and took again, or that
+lapsed and was taken again, after the call took it (D-096). Known limit: a call that took the
+lease and reattaches to the next hub after a hub restart (G-022) owes nothing there, so that lease
+lapses on its heartbeat TTL instead.
 
 **Human.** A `kind: "human"` holder means the user is driving VaM by hand; agents queue behind it.
 It is set and cleared at the user's request: a command they run (`vam-mcp lease human on|off`) or

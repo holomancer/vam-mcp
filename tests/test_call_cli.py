@@ -340,7 +340,8 @@ def test_the_real_hub_session_starts_the_proxy_with_the_whole_environment(
     monkeypatch.setattr(mcp, "ClientSession", Session)
     env = {"VAM_LEASE_SESSION": "claude:7", "PATH": "p"}
     assert run_cli(["call", "vam_health"], env=env) == 0
-    assert seen[0].env == env
+    # The whole environment, and the one-shot marker its proxy's attach hello carries (D-096).
+    assert seen[0].env == {**env, "VAM_LEASE_ONE_SHOT": "1"}
     assert seen[0].command == sys.executable and seen[0].args == ["-m", "vam_mcp"]
 
 

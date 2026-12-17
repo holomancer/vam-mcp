@@ -104,7 +104,7 @@
     {
       "name": "anyone can release the holder's lease",
       "file": "src/vam_mcp/lease.py",
-      "find": "        held = bool(doc[\"holder\"]) and doc[\"holder\"].get(\"session\") == session",
+      "find": "        held = bool(doc[\"holder\"]) and ours(doc[\"holder\"])",
       "replace": "        held = bool(doc[\"holder\"])",
       "within": "release"
     },
@@ -142,6 +142,27 @@
       "find": "    if on and not (HUMAN_MIN_HOURS <= hours <= HUMAN_MAX_HOURS):",
       "replace": "    if False:",
       "within": "set_human"
+    },
+    {
+      "name": "D-096 review round 1: release ignores the hold it is asked to end",
+      "file": "src/vam_mcp/lease.py",
+      "find": "            return only is None or entry.get(\"hold_id\") == only\n",
+      "replace": "            return True\n",
+      "within": "ours"
+    },
+    {
+      "name": "D-096 review round 1: every acquisition has the same hold id",
+      "file": "src/vam_mcp/lease.py",
+      "find": "    return secrets.token_hex(8)\n",
+      "replace": "    return \"same\"\n",
+      "within": "new_hold_id"
+    },
+    {
+      "name": "D-096 review round 1: the lease status shows the hold id",
+      "file": "src/vam_mcp/lease.py",
+      "find": "        \"holder\": shown(holder),",
+      "replace": "        \"holder\": holder,",
+      "within": "status"
     }
   ]
 }

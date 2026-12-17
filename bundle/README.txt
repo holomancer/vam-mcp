@@ -26,4 +26,15 @@ Any other AI app
 Then start VaM and your AI app. VaM shows "VaM MCP" at the top left and links within 30 seconds.
 If it doesn't, run vam-mcp\python\python.exe vam-mcp\boot.py doctor from the same folder.
 
+Updates
+  This install checks GitHub once a day and installs a new release by itself: the AI-app half
+  as soon as nothing is using it, VaM's half once you close VaM. VaM's setup screen (F1, then
+  "Open setup screen" under VaM MCP) shows what is waiting and has Update now and
+  "Turn auto-update off". To undo an update, from the same folder:
+
+    vam-mcp\python\python.exe vam-mcp\boot.py update --rollback
+
+  A version you rolled back is never installed again by itself. Settings and more:
+  https://github.com/holomancer/vam-mcp#more-info (Updates).
+
 Licence: see LICENSE.txt.

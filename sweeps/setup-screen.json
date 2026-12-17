@@ -1,11 +1,11 @@
 {
-  "why": "Task 13b (spec 9b) and its review: each link state maps to its screen; a state must hold before it opens the panel or reaches the message log, and nothing is observed before VaM's SuperController exists; drawing follows the LIVE state so an attaching AI app clears the screen at once; the panel opens the first time a state needs help, stays closed for a state the user closed, reopens from the status line and honours the openAutomatically setting; a count is believed only from a verified hub; Check again resets the back-off, wakes the retry without doubling, and shows Checking...; shutdown wakes the wait; Copy puts the exact (durable) command on the clipboard; the mismatch screen names the port.",
+  "why": "Task 13b (spec 9b) and its review: each link state maps to its screen; a state must hold before it opens the panel or reaches the message log, and nothing is observed before VaM's SuperController exists; drawing follows the LIVE state so an attaching AI app clears the screen at once; the panel opens the first time a state needs help, stays closed for a state the user closed, reopens from the status line and honours the openAutomatically setting; a count is believed only from a verified hub; Check again resets the back-off, wakes the retry without doubling, and shows Checking...; shutdown wakes the wait; Copy puts the exact (durable) command on the clipboard; the mismatch screen names the port. 1.2 (spec B1-B4, D-092): the update controls -- drawn and sent only for a hub that offered updateControls, values outside the fixed vocabularies ignored, Update one press and disabled until the next heartbeat (or while an apply runs), restarting worded and never dropped by the own-build filter, the compact panel only while no AI app is attached (held and live), never mid-capture, once per version and state, Not now per version, and announced.json readable by 1.1 and never echoing a tampered value. Task 8 review: Update comes back after PressAnswerMs with no answer (measured from the press, across the tick wrap); a press with no open link sends nothing and leaves Update enabled; the record is read once, not every frame. D-093 (the final review): auto-update on with the check off is worded as waiting for the check (only a check stated off); news marked updateRolledBack (a JSON true only, and a change of the mark alone is a new status) never opens the compact panel by itself; Not now never hides failed, and failed can be closed itself; restarting never says now; env_override names a hub an older version started.",
   "command": [
     "dotnet",
     "test",
     "tests/csharp/",
     "--filter",
-    "FullyQualifiedName~SetupScreenTests|FullyQualifiedName~ConnectionRetryTests|FullyQualifiedName~VersionSkewTests|FullyQualifiedName~HubTrustTests|FullyQualifiedName~AckDeadlineTests"
+    "FullyQualifiedName~SetupScreenTests|FullyQualifiedName~ConnectionRetryTests|FullyQualifiedName~VersionSkewTests|FullyQualifiedName~HubTrustTests|FullyQualifiedName~AckDeadlineTests|FullyQualifiedName~UpdateNoticeTests|FullyQualifiedName~WireFixtureTests.TheUpdateRequested"
   ],
   "mutations": [
     {
@@ -221,22 +221,22 @@
     {
       "name": "the copy button copies the step text",
       "file": "bepinex/SetupScreen.cs",
-      "find": "_buttonStyle, _copyWidth)) CopyToClipboard(step.Copy);",
-      "replace": "_buttonStyle, _copyWidth)) CopyToClipboard(step.Text);",
+      "find": "_buttonStyle, _copyOptions)) CopyToClipboard(step.Copy);",
+      "replace": "_buttonStyle, _copyOptions)) CopyToClipboard(step.Text);",
       "within": "DrawPanelContent"
     },
     {
       "name": "close does not close",
       "file": "bepinex/SetupScreen.cs",
-      "find": "            if (GUILayout.Button(\"Close\", _buttonStyle)) _setup.Close();\n",
-      "replace": "            if (GUILayout.Button(\"Close\", _buttonStyle)) { }\n",
+      "find": "            if (GUILayout.Button(\"Close\", _buttonStyle, NoOptions)) _setup.Close();\n",
+      "replace": "            if (GUILayout.Button(\"Close\", _buttonStyle, NoOptions)) { }\n",
       "within": "DrawPanelContent"
     },
     {
       "name": "the check again button does nothing",
       "file": "bepinex/SetupScreen.cs",
-      "find": "                else if (GUILayout.Button(\"Check again\", _buttonStyle)) CheckAgain();\n",
-      "replace": "                else if (GUILayout.Button(\"Check again\", _buttonStyle)) { }\n",
+      "find": "                else if (GUILayout.Button(\"Check again\", _buttonStyle, NoOptions)) CheckAgain();\n",
+      "replace": "                else if (GUILayout.Button(\"Check again\", _buttonStyle, NoOptions)) { }\n",
       "within": "DrawPanelContent"
     },
     {
@@ -389,8 +389,8 @@
     {
       "name": "the panel reads _checking live",
       "file": "bepinex/SetupScreen.cs",
-      "find": "                if (_guiChecking) GUILayout.Label(\"Checking...\", _textStyle);\n",
-      "replace": "                if (_checking) GUILayout.Label(\"Checking...\", _textStyle);\n",
+      "find": "                if (_guiChecking) GUILayout.Label(\"Checking...\", _textStyle, NoOptions);\n",
+      "replace": "                if (_checking) GUILayout.Label(\"Checking...\", _textStyle, NoOptions);\n",
       "within": "DrawPanelContent"
     },
     {
@@ -403,14 +403,14 @@
     {
       "name": "step text is built on every draw",
       "file": "bepinex/SetupScreen.cs",
-      "find": "                GUILayout.Label(step.Numbered, _textStyle);\n",
-      "replace": "                GUILayout.Label((i + 1) + \". \" + step.Text, _textStyle);\n",
+      "find": "                GUILayout.Label(step.Numbered, _textStyle, NoOptions);\n",
+      "replace": "                GUILayout.Label((i + 1) + \". \" + step.Text, _textStyle, NoOptions);\n",
       "within": "DrawPanelContent"
     },
     {
       "name": "the Copy width option is built on every draw",
       "file": "bepinex/SetupScreen.cs",
-      "find": "GUILayout.Button(\"Copy\", _buttonStyle, _copyWidth)",
+      "find": "GUILayout.Button(\"Copy\", _buttonStyle, _copyOptions)",
       "replace": "GUILayout.Button(\"Copy\", _buttonStyle, GUILayout.Width(fs * 5f))",
       "within": "DrawPanelContent"
     },
@@ -448,6 +448,398 @@
       "find": "            return elapsedMs > AckDeadlineMs(heartbeatMs)\n",
       "replace": "            return elapsedMs >= AckDeadlineMs(heartbeatMs)\n",
       "within": "OnReadTimeout"
+    },
+    {
+      "name": "update controls: any value of updateControls is the capability",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "bool offered = payload[\"updateControls\"].Value == \"1\";",
+      "replace": "bool offered = true;",
+      "within": "NoteUpdateStatus"
+    },
+    {
+      "name": "update controls: a heartbeat without the capability keeps the old controls",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "                _updateStatus = null;\n                return;\n",
+      "replace": "                return;\n",
+      "within": "NoteUpdateControls"
+    },
+    {
+      "name": "update controls: a switch outside true/false is guessed",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "            if (raw != \"true\" && raw != \"false\") return -1;\n",
+      "replace": "",
+      "within": "WireSwitch"
+    },
+    {
+      "name": "update controls: an unknown result word is kept",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "                case Started: return Started;\n                default: return null;",
+      "replace": "                case Started: return Started;\n                default: return word;",
+      "within": "KnownResult"
+    },
+    {
+      "name": "update controls: heartbeats are not counted, so a press is never answered",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "            _hubBeats++;\n",
+      "replace": "",
+      "within": "NoteUpdateStatus"
+    },
+    {
+      "name": "update controls: the press reads the beat after its send",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "            int beat = _hubBeats;\n            HubLink on = SendUpdateRequestOn(UpdateModeApply, null, false);\n            if (on == null) return;\n            _pressLink = on;\n            _pressBeat = beat;",
+      "replace": "            HubLink on = SendUpdateRequestOn(UpdateModeApply, null, false);\n            if (on == null) return;\n            _pressLink = on;\n            _pressBeat = _hubBeats;",
+      "within": "PressUpdate"
+    },
+    {
+      "name": "update controls: Update is not disabled after a press",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "            _pressPending = true;\n",
+      "replace": "",
+      "within": "PressUpdate"
+    },
+    {
+      "name": "update controls: a press stays disabled after its answer",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "                && (beats != _pressBeat || !ReferenceEquals(_link, _pressLink)\n",
+      "replace": "                && (!ReferenceEquals(_link, _pressLink)\n",
+      "within": "ReadUpdateForGui"
+    },
+    {
+      "name": "update controls: started does not disable Update",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "_guiUpdateBusy = _pressPending || (s != null && ReferenceEquals(s.Result, UpdateText.Started));",
+      "replace": "_guiUpdateBusy = _pressPending;",
+      "within": "ReadUpdateForGui"
+    },
+    {
+      "name": "update controls: Update is offered in a state waiting for VaM",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "CanUpdate = News && (ReferenceEquals(state, UpdateText.Available)\n                || ReferenceEquals(state, UpdateText.Restarting));",
+      "replace": "CanUpdate = News;",
+      "within": "UpdateStatus"
+    },
+    {
+      "name": "update controls: restarting offers no Update",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "\n                || ReferenceEquals(state, UpdateText.Restarting));",
+      "replace": ");",
+      "within": "UpdateStatus"
+    },
+    {
+      "name": "update controls: the own-build filter drops restarting",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "            if (ReferenceEquals(state, UpdateText.Restarting)) return true;\n",
+      "replace": "",
+      "within": "AboutAnotherBuild"
+    },
+    {
+      "name": "update controls: restarting is not a known state",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "                case Restarting: return Restarting;\n",
+      "replace": "",
+      "within": "KnownState"
+    },
+    {
+      "name": "update panel: opens before the no-AI-app state has held",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "if (_setup.State != SetupState.NoAiApp || CurrentSetupState() != SetupState.NoAiApp) return;",
+      "replace": "if (CurrentSetupState() != SetupState.NoAiApp) return;",
+      "within": "ObserveUpdatePanel"
+    },
+    {
+      "name": "update panel: opens while an AI app is attached (live)",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "if (_setup.State != SetupState.NoAiApp || CurrentSetupState() != SetupState.NoAiApp) return;",
+      "replace": "if (_setup.State != SetupState.NoAiApp) return;",
+      "within": "ObserveUpdatePanel"
+    },
+    {
+      "name": "update panel: Not now is not honoured",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "            if (NotNowCovers(s.Version, s.State)) return;\n",
+      "replace": "",
+      "within": "ObserveUpdatePanel"
+    },
+    {
+      "name": "update panel: opens again for a version and state it opened for",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "            if (s.Version == _panelShownVersion && ReferenceEquals(s.State, _panelShownState)) return;\n",
+      "replace": "",
+      "within": "ObserveUpdatePanel"
+    },
+    {
+      "name": "update panel: what it opened for is not remembered",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "            _panelShownVersion = s.Version;\n            _panelShownState = s.State;\n            WriteAnnounced();\n",
+      "replace": "",
+      "within": "ObserveUpdatePanel"
+    },
+    {
+      "name": "update panel: drawn for news it was not opened for",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "_guiUpdatePanel = s != null && s.News && s.Version == _panelVersion\n                && ReferenceEquals(s.State, _panelState);",
+      "replace": "_guiUpdatePanel = s != null && s.News;",
+      "within": "ReadUpdateForGui"
+    },
+    {
+      "name": "update panel: Not now does not close it",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "            _panelVersion = null;\n            _panelState = null;\n",
+      "replace": "",
+      "within": "NotNow"
+    },
+    {
+      "name": "update panel: Not now is not remembered across a restart",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "            _panelState = null;\n            WriteAnnounced();\n",
+      "replace": "            _panelState = null;\n",
+      "within": "NotNow"
+    },
+    {
+      "name": "update panel: Not now is offered after Not now",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "if (s.News && !NotNowCovers(s.Version, s.State)\n",
+      "replace": "if (s.News\n",
+      "within": "DrawUpdateSection"
+    },
+    {
+      "name": "update panel: its settings button does nothing",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "GUILayout.Button(UpdateText.SettingsLabel, _buttonStyle, NoOptions)) _setup.RequestOpen();",
+      "replace": "GUILayout.Button(UpdateText.SettingsLabel, _buttonStyle, NoOptions)) { }",
+      "within": "DrawUpdateSection"
+    },
+    {
+      "name": "update log: never names the Update button",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "UpdateText.For(n.State, n.Version, n.Controls)",
+      "replace": "UpdateText.For(n.State, n.Version, false)",
+      "within": "SayNotice"
+    },
+    {
+      "name": "update log: names the Update button to a hub without it",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "UpdateText.For(n.State, n.Version, n.Controls)",
+      "replace": "UpdateText.For(n.State, n.Version, true)",
+      "within": "SayNotice"
+    },
+    {
+      "name": "update wire: on is written inverted",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "p[\"on\"] = on ? \"true\" : \"false\";",
+      "replace": "p[\"on\"] = on ? \"false\" : \"true\";",
+      "within": "UpdateRequestPayload"
+    },
+    {
+      "name": "update wire: set names no setting",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "                p[\"setting\"] = setting;\n",
+      "replace": "",
+      "within": "UpdateRequestPayload"
+    },
+    {
+      "name": "update controls: a link that ends keeps them",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            _updateStatus = null;  // 1.2 spec B2: the next hub has offered no controls yet\n",
+      "replace": "",
+      "within": "NoteLinkEnded"
+    },
+    {
+      "name": "update section: not in the setup window",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "                DrawUpdateSection(false);\n",
+      "replace": "",
+      "within": "DrawPanelContent"
+    },
+    {
+      "name": "update section: a switch sends the value it shows",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "SendUpdateRequest(UpdateModeSet, setting, !on);",
+      "replace": "SendUpdateRequest(UpdateModeSet, setting, on);",
+      "within": "DrawSwitch"
+    },
+    {
+      "name": "update section: a switch the hub did not state is drawn",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "            if (value < 0) return;\n",
+      "replace": "",
+      "within": "DrawSwitch"
+    },
+    {
+      "name": "update section: Check now sends apply",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "                SendUpdateRequest(UpdateModeCheck, null, false);",
+      "replace": "                SendUpdateRequest(UpdateModeApply, null, false);",
+      "within": "DrawUpdateSection"
+    },
+    {
+      "name": "update section: the answer is not drawn",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "            if (s.ResultLine != null) GUILayout.Label(s.ResultLine, _textStyle, NoOptions);\n",
+      "replace": "",
+      "within": "DrawUpdateSection"
+    },
+    {
+      "name": "announced: a tampered Not now is believed and written back",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "                if (LooksLikeVersion(notNow, MaxReleaseChars)) _notNowVersion = notNow;",
+      "replace": "                _notNowVersion = notNow;",
+      "within": "ReadAnnounced"
+    },
+    {
+      "name": "announced: a tampered panel version is believed and written back",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "                if (shownState != null && LooksLikeVersion(shownVersion, MaxReleaseChars))",
+      "replace": "                if (shownState != null)",
+      "within": "ReadAnnounced"
+    },
+    {
+      "name": "announced: the 1.1 keys are dropped when the new ones are written",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "                    json += Field(\"version\", _announcedVersion) + \", \" + Field(\"state\", _announcedState);",
+      "replace": "                    json += \"\";",
+      "within": "WriteAnnounced"
+    },
+    {
+      "name": "update controls: a press with no answer waits forever",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "                    || unchecked(_clockMs() - _pressAtMs) >= PressAnswerMs))\n",
+      "replace": "                    || false))\n",
+      "within": "ReadUpdateForGui"
+    },
+    {
+      "name": "update controls: the press wait is a millisecond longer",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "unchecked(_clockMs() - _pressAtMs) >= PressAnswerMs))",
+      "replace": "unchecked(_clockMs() - _pressAtMs) > PressAnswerMs))",
+      "within": "ReadUpdateForGui"
+    },
+    {
+      "name": "update controls: the press wait breaks when the tick counter wraps",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "unchecked(_clockMs() - _pressAtMs) >= PressAnswerMs))",
+      "replace": "(long)_clockMs() - _pressAtMs >= PressAnswerMs))",
+      "within": "ReadUpdateForGui"
+    },
+    {
+      "name": "update controls: the press wait is not measured from the press",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "            _pressAtMs = _clockMs();\n",
+      "replace": "",
+      "within": "PressUpdate"
+    },
+    {
+      "name": "update controls: the press wait is twelve seconds",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "        internal const int PressAnswerMs = 120000;",
+      "replace": "        internal const int PressAnswerMs = 12000;",
+      "within": "Field"
+    },
+    {
+      "name": "update controls: a press with no link counts as sent",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "            if (s == null || s.Link == null || _stream == null) return null;\n",
+      "replace": "            if (s == null || s.Link == null) return null;\n",
+      "within": "SendUpdateRequestOn"
+    },
+    {
+      "name": "announced: the record is read again every frame",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "            if (_announcedRead) return;\n",
+      "replace": "",
+      "within": "EnsureAnnouncedRead"
+    },
+    {
+      "name": "update section: auto-update on never says it waits",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "AutoOnLine = check == 0 ? UpdateText.AutoUpdateWaits : UpdateText.AutoUpdateOn;",
+      "replace": "AutoOnLine = UpdateText.AutoUpdateOn;",
+      "within": "UpdateStatus"
+    },
+    {
+      "name": "update section: an unstated check counts as off",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "AutoOnLine = check == 0 ? UpdateText.AutoUpdateWaits : UpdateText.AutoUpdateOn;",
+      "replace": "AutoOnLine = check != 1 ? UpdateText.AutoUpdateWaits : UpdateText.AutoUpdateOn;",
+      "within": "UpdateStatus"
+    },
+    {
+      "name": "update section: the switch draws the plain on line",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "DrawSwitch(s.AutoUpdate, SettingAutoUpdate, s.AutoOnLine, UpdateText.AutoUpdateOff,",
+      "replace": "DrawSwitch(s.AutoUpdate, SettingAutoUpdate, UpdateText.AutoUpdateOn, UpdateText.AutoUpdateOff,",
+      "within": "DrawUpdateSection"
+    },
+    {
+      "name": "update controls: the rolled-back mark is not read",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "bool rolledBack = payload[\"updateRolledBack\"].Value == \"true\";",
+      "replace": "bool rolledBack = false;",
+      "within": "NoteUpdateControls"
+    },
+    {
+      "name": "update controls: any rolled-back value counts",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "bool rolledBack = payload[\"updateRolledBack\"].Value == \"true\";",
+      "replace": "bool rolledBack = !string.IsNullOrEmpty(payload[\"updateRolledBack\"].Value);",
+      "within": "NoteUpdateControls"
+    },
+    {
+      "name": "update controls: the mark alone changing is not a new status",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": " && RolledBack == rolledBack;",
+      "replace": ";",
+      "within": "Says"
+    },
+    {
+      "name": "update panel: opens by itself for a rolled-back version",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "if (s == null || !s.News || s.RolledBack) return;",
+      "replace": "if (s == null || !s.News) return;",
+      "within": "ObserveUpdatePanel"
+    },
+    {
+      "name": "update panel: Not now hides failed",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "return version == _notNowVersion && !ReferenceEquals(state, UpdateText.Failed);",
+      "replace": "return version == _notNowVersion;",
+      "within": "NotNowCovers"
+    },
+    {
+      "name": "update panel: Not now covers every version",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "return version == _notNowVersion && !ReferenceEquals(state, UpdateText.Failed);",
+      "replace": "return !ReferenceEquals(state, UpdateText.Failed);",
+      "within": "NotNowCovers"
+    },
+    {
+      "name": "update panel: no Not now on a failed panel after Not now",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "if (s.News && !NotNowCovers(s.Version, s.State)\n",
+      "replace": "if (s.News && s.Version != _notNowVersion\n",
+      "within": "DrawUpdateSection"
+    },
+    {
+      "name": "update text: restarting says the panel restarts it now",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "\" asks it to restart as soon as nothing is \"\n                        + \"using it.\";",
+      "replace": "\" asks it to restart now.\";",
+      "within": "Short"
+    },
+    {
+      "name": "update text: the restarting log line says now",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "\" To ask it to restart as soon as nothing is using it, \"",
+      "replace": "\" To restart it now, \"",
+      "within": "For"
+    },
+    {
+      "name": "update text: env_override forgets an older proxy",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "+ \"VaM MCP), or VaM MCP was started by an older version; restart your AI app.\";",
+      "replace": "+ \"VaM MCP).\";",
+      "within": "ResultText"
     }
   ]
 }

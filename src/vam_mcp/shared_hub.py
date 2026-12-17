@@ -39,6 +39,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import errno
+import functools
 import hashlib
 import json
 import logging
@@ -102,12 +103,33 @@ MAX_ATTACH_LINE = 4096
 MAX_MESSAGE_BYTES = 64 * 1024 * 1024
 
 ATTACH_KEY = "vam_mcp_attach"
+#: D-096 (G6): the attach hello's key for a ONE-SHOT attach, a `vam-mcp call` (or `plugin call`)
+#: connection, whose detach ends only a lease it took itself (`LeaseGate.unbind`). Sent only as
+#: JSON true and only by such a proxy, so every other hello is unchanged; a hub that does not know
+#: the key ignores it, and that hub releases as before.
+ONE_SHOT_KEY = "one_shot"
+#: ... and how `call_cli` tells the proxy it starts to send it. Beside `VAM_LEASE_SESSION` (the
+#: identity the lease is keyed on), not a `VAM_MCP_*` name: it is no setting (no unknown-setting
+#: warning, no config key, not in the settings fingerprint), and the proxy drops it from the
+#: environment of a daemon it starts.
+ENV_ONE_SHOT = "VAM_LEASE_ONE_SHOT"
 CONTROL_KEY = "vam_mcp_control"
+#: D-091: the control command for a restart that also waits until no AI app is attached: an
+#: auto-update to another attach protocol, which an attached app cannot follow. Not a 1.0
+#: command, so a 1.0 hub answers it "unknown request" and the request fails closed (never a plain
+#: restart).
+RESTART_DETACHED = "restart_detached"
 #: The attach protocol: what an attach hello carries under ATTACH_KEY, and what the daemon writes
 #: in its state file (update-channel spec 7.2). Raise it whenever a proxy and a daemon of different
 #: versions could no longer work together. After an update the daemon restarts into the new
 #: version, but each AI app's proxy keeps the code it started with: a proxy and a daemon whose
 #: numbers differ say "restart your AI app to finish the update" instead of failing.
+#: THE RELEASE THAT RAISES IT must also fix the proxy's AttachRefused message and its retry: an AI
+#: app started while an auto-update's detached restart waits (`RESTART_DETACHED`, D-091) meets the
+#: OLD daemon, is refused, and is told to restart itself, which cannot help while another app stays
+#: attached; and `_reattach` treats AttachRefused as terminal, so it never tries the new daemon
+#: once the restart happens. It should say the hub restarts once the other apps disconnect, and
+#: retry until then (PR A final review, minor 3).
 ATTACH_PROTOCOL = 1
 #: The words every attach-protocol mismatch ends with.
 RESTART_APP = "restart your AI app to finish the update"
@@ -227,15 +249,35 @@ def config_fingerprint(env: Mapping[str, str] | None = None) -> str:
     The state-dir variable is excluded: it is how the daemon was FOUND, so it always matches. A
     blank value or a host's `${...}` placeholder counts as unset, because that is what it means: a
     Claude Desktop extension passes one for a setting the user left blank (P3-3 review M4).
+
+    The two update switches and `VAM_MCP_FILE_KEYS` are excluded too (spec A6, D-090): the hub
+    re-reads the switches while it runs, so a different value no longer needs a restart to take
+    effect.
+    That changes the digest for an install that sets either switch, so a 1.0-1.1 proxy meeting this
+    hub (or this proxy meeting a 1.0-1.1 hub) can see a mismatch. A mismatch has only ever printed
+    :func:`settings_mismatch_note` (and a doctor warning); nothing refuses, restarts or respawns
+    on it, as `test_a_proxy_meeting_an_older_daemon_fingerprint_is_benign` shows with real
+    processes.
     """
+    from vam_mcp.config_file import ENV_FILE_KEYS
+    from vam_mcp.operator_config import ENV_AUTO_UPDATE, ENV_UPDATE_CHECK
+
+    ignored = (
+        # Where the hub was found, and where its config file is: neither defines the hub (the
+        # file's VALUES are merged into the variables and counted there, D-049).
+        ENV_STATE_DIR,
+        "VAM_MCP_CONFIG",
+        # Read live, not fixed at the start (A6), and the marker that says where from (F1).
+        ENV_UPDATE_CHECK,
+        ENV_AUTO_UPDATE,
+        ENV_FILE_KEYS,
+    )
     source = os.environ if env is None else env
     items = sorted(
         (k, v)
         for k, v in source.items()
         if k.startswith("VAM_MCP_")
-        # Where the hub was found, and where its config file is: neither defines the hub (the
-        # file's VALUES are merged into the variables and counted there, D-049).
-        and k not in (ENV_STATE_DIR, "VAM_MCP_CONFIG")
+        and k not in ignored
         and v.strip()
         and not v.strip().startswith("${")
     )
@@ -860,10 +902,20 @@ class _Sessions:
 
 #: How often a waiting restart looks again at running calls and the lease.
 RESTART_POLL_S = 0.5
+#: How often a detached restart (D-091) looks again while attached AI apps are ALL that hold it:
+#: that can last hours, so the lease file is not read twice a second meanwhile (the review of
+#: Task 5). A detach is then seen within this, not within :data:`RESTART_POLL_S`.
+RESTART_ATTACHED_POLL_S = 3.0
 
 
 async def restart_when_idle(
-    gate: StopGate, sessions: _Sessions, lease: Any, *, poll_s: float = RESTART_POLL_S
+    gate: StopGate,
+    sessions: _Sessions,
+    lease: Any,
+    *,
+    poll_s: float = RESTART_POLL_S,
+    until_detached: Callable[[], bool] = lambda: False,
+    attached_poll_s: float = RESTART_ATTACHED_POLL_S,
 ) -> None:
     """Stop this daemon once no call is running and no VaM lease is validly held (an agent's or
     the human's), so its sessions' proxies start the version `current.json` names now
@@ -877,20 +929,46 @@ async def restart_when_idle(
     only while no call runs, and trusted only if no call began during it (`StopGate.begun`). A
     lease another process writes (`vam-mcp lease human on` in a terminal) after the read's sample
     lands after the decision: it is a file, and the new daemon honours it.
+
+    ``until_detached`` (read each look: the newest request says): also wait until no AI session
+    is attached. `current.json` then names a version of another attach protocol (an auto-update,
+    re-review of Task 4); an app attached at the restart could not follow it. Checked in the same
+    step as the stop, so one attaching during the lease read is seen. While attached apps are all
+    that hold it, it looks again every ``attached_poll_s`` instead of every ``poll_s``.
     """
+
+    def attached() -> bool:
+        return until_detached() and sessions.active > 0
+
+    said_attached = False
     while not sessions.stop.is_set():
         begun = gate.begun
         if gate.in_flight > 0:
             await asyncio.sleep(poll_s)
             continue
+        # Read while an app is attached too, so the log can say when an attached app is the ONLY
+        # thing it waits for (Task 5, controller ruling 2).
         held = await asyncio.to_thread(lease_blocks_restart, lease)
-        if not held and gate.in_flight == 0 and gate.begun == begun:
+        if not held and gate.in_flight == 0 and gate.begun == begun and not attached():
             gate.stopping.set()
-            logger.info("restarting: no call running and no lease held")
+            if until_detached():
+                logger.info("restarting: no call running, no lease held and no AI app attached")
+            else:
+                logger.info("restarting: no call running and no lease held")
             sessions.stop.set()
             sessions.changed.set()
             return
-        await asyncio.sleep(poll_s)
+        only_apps = not held and gate.in_flight == 0 and attached()
+        if only_apps and not said_attached:
+            said_attached = True
+            logger.info(
+                "the restart into the new version waits until no AI app is attached (%d "
+                "attached): it speaks another attach protocol, which they could not follow",
+                sessions.active,
+            )
+        # Held by attached AI apps alone: look less often (``attached_poll_s``). The stop itself
+        # is still decided above, in one step with the attached check.
+        await asyncio.sleep(max(poll_s, attached_poll_s) if only_apps else poll_s)
 
 
 def _wire_monitor(router: Any, sessions: _Sessions) -> None:
@@ -987,6 +1065,23 @@ async def _serve_sessions(
     stop_gate = StopGate()
     #: The one waiting restart, once asked for (a second request joins it).
     restarting: list[asyncio.Future[None]] = []
+    #: Whether it also waits until no AI app is attached: the NEWEST request says, since it is
+    #: the one that matches what `current.json` names now.
+    until_detached = [False]
+
+    def restart_pending() -> bool:
+        """A restart is asked for, not done yet, and waits for the AI apps to disconnect: what
+        `vam_health` says in `auto_update.restart_pending` (Task 5, controller ruling 2)."""
+        return bool(restarting) and not restarting[0].done() and until_detached[0]
+
+    router.restart_pending = restart_pending
+
+    def restart_asked() -> bool:
+        """A restart is asked for and not done yet (G8, D-098): `update.how` then says the hub
+        restarts by itself once idle."""
+        return bool(restarting) and not restarting[0].done()
+
+    router.restart_asked = restart_asked
 
     async def on_client(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         try:
@@ -1019,15 +1114,29 @@ async def _serve_sessions(
             sessions.stop.set()
             sessions.changed.set()
             return
-        if hello.get(CONTROL_KEY) == "restart":
+        if hello.get(CONTROL_KEY) in ("restart", RESTART_DETACHED):
             # Update-channel spec 7.2: restart into the version current.json names, once idle.
+            until_detached[0] = hello.get(CONTROL_KEY) == RESTART_DETACHED
+            if until_detached[0]:
+                logger.info(
+                    "asked to restart once no AI app is attached (an auto-update switched to "
+                    "another attach protocol); %d attached now",
+                    sessions.active,
+                )
             _send_line(writer, {"restarting": True})
             with contextlib.suppress(ConnectionError):
                 await writer.drain()
             writer.close()
             if not restarting:
                 restarting.append(
-                    asyncio.ensure_future(restart_when_idle(stop_gate, sessions, router.lease))
+                    asyncio.ensure_future(
+                        restart_when_idle(
+                            stop_gate,
+                            sessions,
+                            router.lease,
+                            until_detached=lambda: until_detached[0],
+                        )
+                    )
                 )
             return
         # ping_hub depends on this answer, and on its place: AFTER the token and the control key,
@@ -1062,7 +1171,8 @@ async def _serve_sessions(
         logger.info("%s attached (%d active)", principal, sessions.active)
         gate = router.lease
         if gate is not None:
-            gate.bind(principal, bound)
+            # D-096: a `vam-mcp call` attach ends on its detach only a lease it took itself.
+            gate.bind(principal, bound, one_shot=one_shot_from_hello(hello))
         try:
             _send_line(writer, {"attached": True, "principal": principal, "pid": os.getpid()})
             await writer.drain()
@@ -1084,7 +1194,9 @@ async def _serve_sessions(
             if list_changed is not None:
                 running.hub.notifier.detach(list_changed)
             if gate is not None:
-                gate.unbind(principal)  # releases the session's lease if this was its last proxy
+                # Releases the session's lease if this was its last proxy (a one-shot call: only
+                # one it took itself, D-096).
+                gate.unbind(principal)
             sessions.close(writer)
             logger.info("%s detached (%d active)", principal, sessions.active)
             with contextlib.suppress(Exception):
@@ -1112,6 +1224,13 @@ async def _serve_sessions(
         client_port,
         linger,
     )
+    from vam_mcp.config_file import file_keys, known_variables
+
+    supplied = file_keys(env) & known_variables()  # a name no setting has is not repeated
+    if supplied:
+        # Names only, never a value (one may be a token). The update switches among them are
+        # re-read from the file while the hub runs (spec A6); the rest held from the start.
+        logger.info("settings the config file supplied: %s", ", ".join(sorted(supplied)))
     if on_ready is not None:
         on_ready(state)
     try:
@@ -1168,15 +1287,24 @@ class AttachRefused(AttachFailed):
 
 
 def attach_hello(
-    *, identity: tuple[str, int], token: str, conversation: str = ""
+    *, identity: tuple[str, int], token: str, conversation: str = "", one_shot: bool = False
 ) -> dict[str, Any]:
     """A proxy's attach request: the token and the Claude session it speaks for (D4: required).
-    `conversation` (G-019): the Claude conversation id, sent only when there is one."""
+    `conversation` (G-019): the Claude conversation id, sent only when there is one. `one_shot`
+    (D-096): the proxy of a `vam-mcp call`, sent only then."""
     hello: dict[str, Any] = {ATTACH_KEY: ATTACH_PROTOCOL, "token": token}
     hello["session"], hello["session_pid"] = identity
     if conversation:
         hello["conversation"] = conversation
+    if one_shot:
+        hello[ONE_SHOT_KEY] = True
     return hello
+
+
+def one_shot_from_hello(hello: dict[str, Any]) -> bool:
+    """Is this attach a one-shot `vam-mcp call` (D-096)? Only JSON true says so; anything else
+    is a proxy, which releases its session's lease on its last detach as always."""
+    return hello.get(ONE_SHOT_KEY) is True
 
 
 def requester_from_hello(hello: dict[str, Any]) -> Requester | str:
@@ -1201,6 +1329,7 @@ def try_attach(
     identity: tuple[str, int],
     timeout: float = 3.0,
     conversation: str = "",
+    one_shot: bool = False,
 ) -> tuple[socket.socket, str] | None:
     """Connect + authenticate to a recorded daemon. Returns (socket, principal), or None when no
     hub answers as the one the state file names (start one). Raises :class:`AttachRefused` when
@@ -1217,7 +1346,9 @@ def try_attach(
     except OSError:
         return None
     try:
-        hello = attach_hello(identity=identity, token=state.token, conversation=conversation)
+        hello = attach_hello(
+            identity=identity, token=state.token, conversation=conversation, one_shot=one_shot
+        )
         sock.sendall((json.dumps(hello) + "\n").encode("utf-8"))
         reply = _recv_line(sock)
         doc = json.loads(reply.decode("utf-8")) if reply else {}
@@ -1295,10 +1426,18 @@ def stop_daemon(env: Mapping[str, str] | None = None, port: int | None = None) -
     return _control(env, port, "stop").get("stopping") is True
 
 
-def request_restart(env: Mapping[str, str] | None = None, port: int | None = None) -> bool:
+def request_restart(
+    env: Mapping[str, str] | None = None,
+    port: int | None = None,
+    *,
+    until_detached: bool = False,
+) -> bool:
     """Ask a running daemon to restart once idle (:func:`restart_when_idle`), so its sessions
-    move to the version `current.json` names. False when none answered."""
-    return _control(env, port, "restart").get("restarting") is True
+    move to the version `current.json` names. False when none answered. ``until_detached``: also
+    once no AI app is attached (:data:`RESTART_DETACHED`; a hub before 1.2 does not know it and
+    answers False, so nothing restarts)."""
+    command = RESTART_DETACHED if until_detached else "restart"
+    return _control(env, port, command).get("restarting") is True
 
 
 def spawn_daemon(env: Mapping[str, str], log: Path) -> subprocess.Popen[bytes]:
@@ -1425,19 +1564,24 @@ def connect_or_spawn(
             "when that is set)"
         )
     conversation = conversation_id(env)  # G-019
+    one_shot = env.get(ENV_ONE_SHOT) == "1"  # D-096: the proxy of a `vam-mcp call`
+    attach = functools.partial(
+        try_attach, identity=identity, conversation=conversation, one_shot=one_shot
+    )
 
     state = read_state(path)
     if state is not None:
-        attached = try_attach(state, identity=identity, conversation=conversation)
+        attached = attach(state)
         if attached is not None:
             return attached[0], attached[1], state
 
-    proc = spawn(env, log)
+    # The marker is this proxy's, never the daemon's: no other attach of that hub is one-shot.
+    proc = spawn({k: v for k, v in env.items() if k != ENV_ONE_SHOT}, log)
     deadline = time.monotonic() + wait_s
     while time.monotonic() < deadline:
         state = read_state(path)
         if state is not None:
-            attached = try_attach(state, identity=identity, conversation=conversation)
+            attached = attach(state)
             if attached is not None:
                 return attached[0], attached[1], state
         code = proc.poll()
@@ -1450,13 +1594,7 @@ def connect_or_spawn(
             grace_until = time.monotonic() + EXIT_GRACE_S
             while time.monotonic() < deadline:
                 state = read_state(path)
-                if (
-                    state is not None
-                    and (
-                        attached := try_attach(state, identity=identity, conversation=conversation)
-                    )
-                    is not None
-                ):
+                if state is not None and (attached := attach(state)) is not None:
                     return attached[0], attached[1], state
                 if not live_claims(env, vam_port) and time.monotonic() >= grace_until:
                     break

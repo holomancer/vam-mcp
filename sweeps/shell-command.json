@@ -1,0 +1,58 @@
+{
+  "why": "Review round 2 of the 1.2.0 update wording: every command line the hub shows a person (bundle.shell_command, under command_line, module_command_line and readable_command) runs where it is pasted. A path that needs no quotes is shown bare, so the line runs in PowerShell and cmd; a quoted path starts the line with `& `, without which PowerShell reads it as a parse error. test_bundle runs the lines in the real shells.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_bundle.py",
+    "tests/test_update_tool.py"
+  ],
+  "mutations": [
+    {
+      "name": "a quoted path is shown without PowerShell's call operator again",
+      "file": "src/vam_mcp/bundle.py",
+      "find": "        line = f\"& {line}\"",
+      "replace": "        pass",
+      "within": "shell_command"
+    },
+    {
+      "name": "every path is quoted, even one that needs no quotes",
+      "file": "src/vam_mcp/bundle.py",
+      "find": "    words = [p if _BARE_WORD.fullmatch(p) else \"'\" + p.replace(\"'\", \"''\") + \"'\" for p in paths]",
+      "replace": "    words = [\"'\" + p.replace(\"'\", \"''\") + \"'\" for p in paths]",
+      "within": "shell_command"
+    },
+    {
+      "name": "the call operator starts a bare line too, which cmd cannot run",
+      "file": "src/vam_mcp/bundle.py",
+      "find": "    if words != list(paths):",
+      "replace": "    if True:",
+      "within": "shell_command"
+    },
+    {
+      "name": "this Python's own command skips the rule",
+      "file": "src/vam_mcp/bundle.py",
+      "find": "    return shell_command((sys.executable,), tail)",
+      "replace": "    return f'\"{sys.executable}\" ' + tail",
+      "within": "python_command_line"
+    },
+    {
+      "name": "review round 3, M2: a quoted path goes in double quotes again, where PowerShell expands $",
+      "file": "src/vam_mcp/bundle.py",
+      "find": "    words = [p if _BARE_WORD.fullmatch(p) else \"'\" + p.replace(\"'\", \"''\") + \"'\" for p in paths]",
+      "replace": "    words = [p if _BARE_WORD.fullmatch(p) else f'\"{p}\"' for p in paths]",
+      "within": "shell_command"
+    },
+    {
+      "name": "review round 3, M2: a quote in a path is not doubled",
+      "file": "src/vam_mcp/bundle.py",
+      "find": "    words = [p if _BARE_WORD.fullmatch(p) else \"'\" + p.replace(\"'\", \"''\") + \"'\" for p in paths]",
+      "replace": "    words = [p if _BARE_WORD.fullmatch(p) else \"'\" + p + \"'\" for p in paths]",
+      "within": "shell_command"
+    }
+  ]
+}

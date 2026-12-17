@@ -11,7 +11,8 @@ loaded or run) that proves it. See bepinex/refs/README.md.
     python scripts/plugin_refs.py record --vam-root <VaM> [--sdk VER]
         (local, after a plugin change that adds or drops a reference) build against VaM, regenerate
         the stand-in, build against it, require the two DLLs to be the same, THEN write the stand-in
-        and the manifest. A difference writes nothing.
+        and the manifest. A difference writes nothing. On a patched VaM, set VAM_MCP_STOCK_DIR to
+        a folder of stock assemblies: each one there is used in place of the installed one.
 
 `check` and `compare` run anywhere with a .NET SDK (a hosted runner included); `record` needs VaM.
 """
@@ -20,10 +21,14 @@ from __future__ import annotations
 
 import argparse
 import glob
+import hashlib
+import json
+import os
 import shutil
 import subprocess
 import sys
 import tempfile
+from collections.abc import Mapping
 from pathlib import Path
 
 try:
@@ -40,6 +45,15 @@ MANIFEST = ROOT / "bepinex" / "refs" / "references.txt"
 LOCK = ROOT / "bepinex" / "refs" / "stand-in.json"
 #: The output NAME is the assembly's name, which is part of the bytes: always this one.
 DLL_NAME = "VamMcpBridge.dll"
+#: The VaM the stand-in was recorded from: each reference DLL's SHA-256, by its path under the VaM
+#: folder. The release builds for STOCK VaM, and a community performance patch rewrites
+#: Assembly-CSharp.dll in place (keeping the original as `Assembly-CSharp.dll.bak`), so
+#: stub_freshness grades against exactly these assemblies, never whatever is installed.
+ASSEMBLIES = ROOT / "bepinex" / "refs" / "vam-assemblies.json"
+#: A folder of stock VaM assemblies: a DLL there is used in place of the installed one of its name.
+STOCK_DIR_ENV = "VAM_MCP_STOCK_DIR"
+#: What a build against VaM and the generator read, under the VaM folder.
+_REF_DIRS = ("VaM_Data/Managed", "BepInEx/core")
 
 #: The built tool, once per process: one build, then the DLL itself is run, so nothing a build
 #: prints is read as the tool's answer.
@@ -104,14 +118,74 @@ def plugin_sources() -> list[str]:
     return sorted(glob.glob(str(Path(bp.BEPINEX) / "*.cs")))
 
 
-def record(vam_root: Path, sdk: str | None) -> int:
+def sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def valid_assembly_key(rel: str) -> bool:
+    """A record key is one file name directly in one of the reference folders, in forward slashes.
+    Anything else (absolute, `..`, a deeper or other folder) could make a scratch copy write outside
+    its temp folder -- on Windows `dest / "C:/..."` IS that absolute path -- so it is refused."""
+    parent, _, name = rel.rpartition("/")
+    return parent in _REF_DIRS and bool(name) and name not in (".", "..") and "\\" not in name
+
+
+def assembly_digests(vam_root: Path) -> dict[str, str]:
+    """Each reference DLL a build against `vam_root` uses: its SHA-256, by its path under VaM."""
+    found, _missing = bp.references(vam_root)
+    return {Path(p).relative_to(vam_root).as_posix(): sha256(Path(p)) for p in found}
+
+
+def with_replacements(vam_root: Path, replace: Mapping[str, Path], dest: Path) -> Path:
+    """`vam_root` itself when `replace` is empty. Otherwise a copy of its reference folders' DLLs at
+    `dest`, with each `replace` key (a path under VaM) taken from its value: the install itself is
+    never written."""
+    if not replace:
+        return vam_root
+    for rel in _REF_DIRS:
+        (dest / rel).mkdir(parents=True)
+        for dll in (vam_root / rel).glob("*.dll"):
+            shutil.copyfile(dll, dest / rel / dll.name)
+    for rel, src in replace.items():
+        shutil.copyfile(src, dest / rel)
+    return dest
+
+
+def _write_assemblies(digests: Mapping[str, str]) -> None:
+    text = json.dumps(dict(sorted(digests.items())), indent=2) + "\n"
+    ASSEMBLIES.write_text(text, encoding="utf-8", newline="\n")
+
+
+def record(vam_root: Path, sdk: str | None, environ: Mapping[str, str] | None = None) -> int:
     """Build against VaM, regenerate the stand-in from that build, build against the stand-in, and
     only when `compare` says the two are the same, replace bepinex/refs/src and write the manifest
-    from the VaM build. Returns 0 only then; otherwise nothing committed changes."""
+    from the VaM build, and the assemblies it was built from. Returns 0 only then; otherwise nothing
+    committed changes. A DLL in `VAM_MCP_STOCK_DIR` is used in place of the installed one."""
     csc = bp.roslyn_csc(sdk)
     if csc is None:
         print("record needs a .NET SDK (`dotnet`, or the --sdk one)", file=sys.stderr)
         return 2
+    stock = (os.environ if environ is None else environ).get(STOCK_DIR_ENV)
+    replace: dict[str, Path] = {}
+    maybe_patched: list[str] = []
+    for rel in assembly_digests(vam_root):
+        installed = vam_root / rel
+        copy = Path(stock) / installed.name if stock else None
+        if copy is not None and copy.is_file():
+            replace[rel] = copy
+            print(f"using the stock {rel} from {copy}")
+        elif any(installed.parent.glob(glob.escape(installed.name) + ".bak*")):
+            maybe_patched.append(rel)
+    if maybe_patched:
+        # A patcher keeps the original beside what it rewrote. Recording the installed file then
+        # would put a PATCHED assembly into the stand-in and its hash into the record, and the gate
+        # would pass against the patch from then on. Only the user knows which file is stock.
+        for rel in maybe_patched:
+            print(f"{rel} has a backup beside it, so it may be patched, and the stand-in is "
+                  f"recorded from stock VaM. Put the stock file (the installed one or the backup, "
+                  f"whichever is stock) in a folder, set {STOCK_DIR_ENV} to it, and record "
+                  f"again. Nothing was recorded.", file=sys.stderr)  # fmt: skip
+        return 1
     sources = plugin_sources()
     with tempfile.TemporaryDirectory() as tmp:
         real = Path(tmp) / "real" / DLL_NAME
@@ -119,6 +193,7 @@ def record(vam_root: Path, sdk: str | None) -> int:
         fresh = Path(tmp) / "src"
         real.parent.mkdir()
         stub.parent.mkdir()
+        vam_root = with_replacements(vam_root, replace, Path(tmp) / "vam")
         if bp.build(sources, str(real), vam_root=vam_root, csc=csc, deterministic=True,
                     record=False):  # fmt: skip
             print("the build against VaM failed: nothing was recorded", file=sys.stderr)
@@ -150,7 +225,8 @@ def record(vam_root: Path, sdk: str | None) -> int:
             shutil.copyfile(new, STAND_IN / new.name)
         MANIFEST.write_text(manifest.stdout, encoding="utf-8", newline="\n")
         bp.write_stand_in_lock(STAND_IN, LOCK, bp.sdk_of(csc))
-    print(f"recorded {MANIFEST}, {LOCK} and {STAND_IN} from the build against {vam_root}")
+        _write_assemblies(assembly_digests(vam_root))
+    print(f"recorded {MANIFEST}, {LOCK}, {ASSEMBLIES} and {STAND_IN} from the build against VaM")
     return 0
 
 

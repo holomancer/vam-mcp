@@ -9,6 +9,7 @@ one warning, as it names any `VAM_MCP_*` variable no setting reads (pre-release 
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -125,12 +126,14 @@ class TestAnUnknownSettingIsNamed:
             build_policy(env)
         assert caplog.records == []
 
-    def test_the_known_variables_are_every_setting_the_file_takes_and_its_own_two(self) -> None:
+    def test_the_known_variables_are_every_setting_the_file_takes_and_its_own_three(self) -> None:
         from vam_mcp import config_file as cf
 
+        # The file's own path, where it lives, and the marker naming the keys it supplied (F1).
         assert cf.known_variables() == {f"VAM_MCP_{k.upper()}" for k in cf.KEYS} | {
             "VAM_MCP_CONFIG",
             "VAM_MCP_STATE_DIR",
+            "VAM_MCP_FILE_KEYS",
         }
 
     def test_nothing_else_lists_retired_settings(self) -> None:
@@ -144,10 +147,21 @@ class TestAnUnknownSettingIsNamed:
 
 class TestTheUpdateSettings:
     """Update-channel spec 7.1: `update_check` (default ON) governs only the automatic check;
-    `auto_update` (default OFF) means nothing while the check is off."""
+    `auto_update` (default ON since D-095) means nothing while the check is off."""
 
-    def test_the_check_is_on_and_auto_update_off_by_default(self) -> None:
-        assert load_update_settings({}) == UpdateSettings(check=True, auto=False, off_by="")
+    def test_the_check_and_auto_update_are_on_by_default(self) -> None:
+        assert load_update_settings({}) == UpdateSettings(
+            check=True, auto=True, off_by="", auto_stored=True
+        )
+
+    def test_a_blank_auto_update_is_the_default_on(self) -> None:
+        # A Claude Desktop extension leaves an unanswered setting as its placeholder.
+        for raw in ("", "${user_config.auto_update}"):
+            assert load_update_settings({"VAM_MCP_AUTO_UPDATE": raw}).auto is True
+
+    def test_auto_update_off_stays_off(self) -> None:
+        s = load_update_settings({"VAM_MCP_AUTO_UPDATE": "false"})
+        assert (s.check, s.auto, s.auto_stored) == (True, False, False)
 
     @pytest.mark.parametrize("word", ["0", "false", "no", "off", "FALSE"])
     def test_update_check_off_means_no_automatic_request(self, word: str) -> None:
@@ -156,18 +170,171 @@ class TestTheUpdateSettings:
 
     def test_auto_update_on_with_the_check_on(self) -> None:
         got = load_update_settings({"VAM_MCP_AUTO_UPDATE": "yes"})
-        assert got == UpdateSettings(check=True, auto=True, off_by="")
+        assert got == UpdateSettings(check=True, auto=True, off_by="", auto_stored=True)
 
     def test_auto_update_without_the_check_is_off(self) -> None:
         s = load_update_settings({"VAM_MCP_UPDATE_CHECK": "off", "VAM_MCP_AUTO_UPDATE": "on"})
         assert s.auto is False
+        # D-093: what was set is kept beside it, for VaM's switch to show.
+        assert s.auto_stored is True
+        # Unset, it is stored on (the default), so VaM's switch says it waits for the check.
+        s = load_update_settings({"VAM_MCP_UPDATE_CHECK": "off"})
+        assert (s.auto, s.auto_stored) == (False, True)
 
     @pytest.mark.parametrize("blank", ["", "  ", "${user_config.update_check}"])
     def test_a_blank_or_placeholder_is_the_default(self, blank: str) -> None:
         # A Claude Desktop extension passes the placeholder for a setting the user left alone.
         got = load_update_settings({"VAM_MCP_UPDATE_CHECK": blank, "VAM_MCP_AUTO_UPDATE": blank})
-        assert got == UpdateSettings(check=True, auto=False, off_by="")
+        assert got == UpdateSettings(check=True, auto=True, off_by="", auto_stored=True)
 
     def test_a_word_it_does_not_know_is_refused_naming_the_setting(self) -> None:
         with pytest.raises(OperatorConfigError, match="VAM_MCP_AUTO_UPDATE"):
             load_update_settings({"VAM_MCP_AUTO_UPDATE": "sometimes"})
+
+
+class TestTheUpdateSettingsAreLive:
+    """Spec A6 / F1: the auto-update pass re-reads `update_check` and `auto_update` each time. A
+    value that came from `config.toml` (the proxy names those keys in `VAM_MCP_FILE_KEYS`) is read
+    from the file again now; a value from the real environment wins; with no marker (an older proxy
+    started this hub) every value present counts as the environment's."""
+
+    def _start(self, tmp_path: Path, text: str, env: dict[str, str] | None = None) -> Any:
+        """What the entry point does at start: merge the file into the environment."""
+        from vam_mcp import config_file as cf
+
+        path = tmp_path / "config.toml"
+        path.write_text(text, encoding="utf-8")
+        started = {"VAM_MCP_STATE_DIR": str(tmp_path), **(env or {})}
+        cf.apply_config_file(started)
+        return started, path
+
+    def test_file_value_is_reread_live(self, tmp_path: Path) -> None:
+        from vam_mcp.operator_config import live_update_settings
+
+        env, path = self._start(tmp_path, "auto_update = true\n")
+        # Before: the start-time snapshot and the live read agree.
+        assert env["VAM_MCP_AUTO_UPDATE"] == "true"
+        assert live_update_settings(env, config_path=path).auto is True
+        path.write_text("auto_update = false\n", encoding="utf-8")
+        # The snapshot still says true; the live read follows the file.
+        assert load_update_settings(env).auto is True
+        assert live_update_settings(env, config_path=path).auto is False
+        path.write_text("update_check = false\nauto_update = true\n", encoding="utf-8")
+        got = live_update_settings(env, config_path=path)
+        assert (got.check, got.auto, got.off_by) == (False, False, "VAM_MCP_UPDATE_CHECK")
+        path.unlink()  # a file taken away: its keys go back to their defaults
+        assert live_update_settings(env, config_path=path) == UpdateSettings(
+            True, True, "", auto_stored=True
+        )
+        # None means "where this environment says the file is".
+        path.write_text("auto_update = true\n", encoding="utf-8")
+        assert live_update_settings(env, config_path=None).auto is True
+
+    def test_a_key_added_to_the_file_after_start_is_read_live(self, tmp_path: Path) -> None:
+        from vam_mcp.operator_config import live_update_settings
+
+        env, path = self._start(tmp_path, "")
+        assert live_update_settings(env, config_path=path).auto is True  # D-095: on by default
+        path.write_text("auto_update = false\n", encoding="utf-8")
+        assert live_update_settings(env, config_path=path).auto is False
+
+    def test_env_value_beats_the_file(self, tmp_path: Path) -> None:
+        from vam_mcp.operator_config import env_overrides, live_update_settings
+
+        env, path = self._start(
+            tmp_path, "update_check = true\nauto_update = true\n", {"VAM_MCP_AUTO_UPDATE": "off"}
+        )
+        assert live_update_settings(env, config_path=path).auto is False
+        assert env_overrides(env, "VAM_MCP_AUTO_UPDATE") is True
+        assert env_overrides(env, "VAM_MCP_UPDATE_CHECK") is False  # this one came from the file
+        assert env_overrides(env, "auto_update") is True  # the file's own key names it too
+        path.write_text("update_check = false\nauto_update = true\n", encoding="utf-8")
+        assert live_update_settings(env, config_path=path).check is False
+
+    def test_no_marker_means_env_override(self, tmp_path: Path) -> None:
+        from vam_mcp.operator_config import env_overrides, live_update_settings
+
+        # What a 1.0-1.1 proxy hands its daemon: the file's values merged in, and no marker.
+        path = tmp_path / "config.toml"
+        path.write_text("auto_update = false\n", encoding="utf-8")
+        env = {"VAM_MCP_STATE_DIR": str(tmp_path), "VAM_MCP_AUTO_UPDATE": "true"}
+        assert "VAM_MCP_FILE_KEYS" not in env
+        assert env_overrides(env, "VAM_MCP_AUTO_UPDATE") is True
+        assert live_update_settings(env, config_path=path).auto is True
+        # A blank marker is no marker; an absent key is never an override.
+        assert env_overrides({**env, "VAM_MCP_FILE_KEYS": " "}, "VAM_MCP_AUTO_UPDATE") is True
+        assert env_overrides(env, "VAM_MCP_UPDATE_CHECK") is False
+        assert env_overrides({"VAM_MCP_UPDATE_CHECK": "${user_config.x}"}, "update_check") is False
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "auto_update = 'yes'\n",  # a wrong type
+            "auto_update = true\nnot toml at all\n",  # not TOML
+            "auto_update = true\ntypo_key = 1\n",  # an unknown key
+        ],
+    )
+    def test_a_broken_file_turns_both_off_and_never_raises(self, tmp_path: Path, text: str) -> None:
+        from vam_mcp.operator_config import live_update_settings
+
+        env, path = self._start(tmp_path, "update_check = true\nauto_update = true\n")
+        assert live_update_settings(env, config_path=path).auto is True  # before: on
+        path.write_text(text, encoding="utf-8")
+        got = live_update_settings(env, config_path=path)
+        assert (got.check, got.auto) == (False, False)
+
+    def test_a_broken_file_is_named_as_the_reason_not_the_variable(self, tmp_path: Path) -> None:
+        from vam_mcp.operator_config import live_update_settings
+
+        env, path = self._start(tmp_path, "update_check = true\nauto_update = true\n")
+        assert live_update_settings(env, config_path=path).file_error == ""  # before: none
+        path.write_text("auto_update = 'SECRET-VALUE'\n", encoding="utf-8")
+        got = live_update_settings(env, config_path=path)
+        assert (got.check, got.auto) == (False, False)
+        # The file turned the check off, so the file is what off_by names, not the variable.
+        assert got.off_by == str(path)
+        assert str(path) in got.file_error and "auto_update" in got.file_error
+        assert "SECRET-VALUE" not in got.file_error  # the value never travels (a token might)
+        # Fixed again: the reason goes away.
+        path.write_text("auto_update = true\n", encoding="utf-8")
+        assert live_update_settings(env, config_path=path) == UpdateSettings(
+            True, True, "", auto_stored=True
+        )
+
+    def test_a_broken_file_with_the_check_pinned_keeps_the_check_and_says_why_auto_is_off(
+        self, tmp_path: Path
+    ) -> None:
+        from vam_mcp.operator_config import live_update_settings
+
+        env, path = self._start(tmp_path, "auto_update = true\n", {"VAM_MCP_UPDATE_CHECK": "on"})
+        path.write_text("not toml at all\n", encoding="utf-8")
+        got = live_update_settings(env, config_path=path)
+        assert (got.check, got.auto, got.off_by) == (True, False, "")
+        assert str(path) in got.file_error
+
+    @pytest.mark.parametrize("bad", ["VAM_MCP_AUTO_UPDATE", "VAM_MCP_UPDATE_CHECK"])
+    def test_a_bad_env_word_turns_both_off_and_never_raises(self, tmp_path: Path, bad: str) -> None:
+        from vam_mcp.operator_config import live_update_settings
+
+        env = {"VAM_MCP_STATE_DIR": str(tmp_path), bad: "sometimes"}
+        got = live_update_settings(env, config_path=tmp_path / "config.toml")
+        assert (got.check, got.auto) == (False, False)
+        assert got.off_by == bad  # the variable whose word it could not read
+        assert got.file_error == ""
+
+    @pytest.mark.parametrize(
+        "marker", [",,", "VAM_MCP_AUTO_UPDATE,,", " VAM_MCP_AUTO_UPDATE , x", "\x00,\n"]
+    )
+    def test_a_hostile_marker_never_raises(self, tmp_path: Path, marker: str) -> None:
+        from vam_mcp.operator_config import env_overrides, live_update_settings
+
+        env = {
+            "VAM_MCP_STATE_DIR": str(tmp_path),
+            "VAM_MCP_AUTO_UPDATE": "false",
+            "VAM_MCP_FILE_KEYS": marker,
+        }
+        listed = "VAM_MCP_AUTO_UPDATE" in marker
+        assert env_overrides(env, "VAM_MCP_AUTO_UPDATE") is (not listed)
+        # Listed: read from the (absent) file, so the default (on, D-095); else the
+        # environment's false.
+        assert live_update_settings(env, config_path=tmp_path / "none.toml").auto is listed

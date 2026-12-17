@@ -105,15 +105,15 @@
     {
       "name": "the daemon does not bind the session from the hello",
       "file": "src/vam_mcp/shared_hub.py",
-      "find": "            gate.bind(principal, bound)",
+      "find": "            gate.bind(principal, bound, one_shot=one_shot_from_hello(hello))",
       "replace": "            pass",
       "within": "on_client"
     },
     {
       "name": "the daemon never unbinds a departing proxy",
       "file": "src/vam_mcp/shared_hub.py",
-      "find": "                gate.unbind(principal)  # releases the session's lease if this was its last proxy",
-      "replace": "                pass",
+      "find": "                gate.unbind(principal)\n",
+      "replace": "                pass\n",
       "within": "on_client"
     },
     {
@@ -136,6 +136,55 @@
       "find": "                return self._needs_lease(target, inner if isinstance(inner, Mapping) else {})\n",
       "replace": "                return self._needs_lease(target, {})\n",
       "within": "_needs_lease"
+    },
+    {
+      "name": "D-096: a one-shot call's detach ends a lease it did not take",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "            if one_shot and hold is None:\n                return  # D-096: a call that took nothing ends nothing\n",
+      "replace": "",
+      "within": "unbind"
+    },
+    {
+      "name": "D-096: a queue entry a one-shot call made is not its own",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "        took = result.taken or result.queued\n",
+      "replace": "        took = result.taken\n",
+      "within": "_took"
+    },
+    {
+      "name": "D-096: the hub binds every attach as a proxy",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "            gate.bind(principal, bound, one_shot=one_shot_from_hello(hello))\n",
+      "replace": "            gate.bind(principal, bound)\n",
+      "within": "on_client"
+    },
+    {
+      "name": "D-096 review round 1: a call's detach ends whatever hold its session has",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "                only=hold,\n",
+      "replace": "                only=None,\n",
+      "within": "unbind"
+    },
+    {
+      "name": "D-096 review round 1: a one-shot call counts as a proxy",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "        return any(r.session == session and p not in self._one_shot for p, r in self._bound.items())",
+      "replace": "        return any(r.session == session for p, r in self._bound.items())",
+      "within": "_carried"
+    },
+    {
+      "name": "D-096 review round 1: a call remembers no hold of its own",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "                    self._owes[principal] = result.hold\n",
+      "replace": "                    pass\n",
+      "within": "_took"
+    },
+    {
+      "name": "D-096 review round 1: vam_lease acquire shows the hold id",
+      "file": "src/vam_mcp/lease_gate.py",
+      "find": "                \"holder\": _lease.shown(result.holder),",
+      "replace": "                \"holder\": result.holder,",
+      "within": "tool"
     }
   ]
 }

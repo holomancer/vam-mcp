@@ -10,6 +10,7 @@ holds or queues for the lease. Process effects are injected -- zero real process
 from __future__ import annotations
 
 import asyncio
+import copy
 import dataclasses
 import json
 from dataclasses import dataclass, field
@@ -711,7 +712,10 @@ async def test_a_memory_reading_never_blocks_the_event_loop(rig: Any) -> None:
     router.memory_ops = MemoryOps(base.process_memory, slow, base.pagefile_in_use, base.responding)
     task = asyncio.ensure_future(router.route("me", "c", "vam_process", {"mode": "memory"}))
     started = time.monotonic()
-    await asyncio.sleep(0.05)  # the reading starts now -- in a worker thread, not here
+    # The reading starts in a worker thread, after route()'s own thread hops: wait for its signal,
+    # not for a fixed 0.05 s those hops can outlast on a loaded machine. On the loop, it would
+    # block it until the gate's 5 s timeout, and the check below fails.
+    await _until(stalled.is_set)
     assert time.monotonic() - started < 1.0
     assert stalled.is_set() and not gate.is_set()
     gate.set()
@@ -816,21 +820,40 @@ async def test_a_lost_load_shows_the_bridges_record(rig: Any) -> None:
     assert load["state"] == "lost" and load["bridgeRecord"] == record
 
 
-async def test_wait_returns_the_done_view_for_a_detached_load(rig: Any) -> None:
+def _end_the_load_once_wait_blocks_on_it(
+    monkeypatch: pytest.MonkeyPatch, tracker: Any, end: Any
+) -> list[bool]:
+    """Run `end` (finish or forget the tracked load) while the wait is blocked on that load, and
+    return a list that holds True once it ran. Ordered by the wait itself, never by a timer: a
+    `sleep(0.05)` that did this raced the wait's lease hop, which runs BEFORE the wait decides
+    what it waits on, and lost it on a loaded machine (2026-12-16)."""
+    real = tracker.wait_done
+    ran: list[bool] = []
+
+    async def wait_done(timeout: float) -> bool:
+        if not ran and tracker.in_flight() is not None:
+            ran.append(True)
+            asyncio.get_running_loop().call_soon(end)  # lands while the real wait is parked
+        return bool(await real(timeout))
+
+    monkeypatch.setattr(tracker, "wait_done", wait_done)
+    return ran
+
+
+async def test_wait_returns_the_done_view_for_a_detached_load(
+    rig: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
     router, fake = rig
     router.dispatcher.transport.set_response(
         "get_state", {"ready": "true", "loading": "false", "scene": "TGC"}
     )
     tracker = _tracker(router)
     tracker.begin("load-1", "load_scene", "s")
-
-    async def later() -> None:
-        await asyncio.sleep(0.05)
-        tracker.finish(REPLY, load_id="load-1")
-
-    task = asyncio.ensure_future(later())
+    ran = _end_the_load_once_wait_blocks_on_it(
+        monkeypatch, tracker, lambda: tracker.finish(REPLY, load_id="load-1")
+    )
     out = await router.route("me", "c", "vam_process", {"mode": "wait", "timeout": 5})
-    await task
+    assert ran == [True]
     assert out["ready"] is True and out["load"]["state"] == "done"
     assert out["load"]["settleS"] == 40.0
 
@@ -1102,7 +1125,9 @@ async def test_a_watchdog_stop_with_a_naive_timestamp_does_not_break_status(rig:
     assert load["state"] == "lost"
 
 
-async def test_a_wait_whose_load_a_launch_forgot_returns_no_load(rig: Any) -> None:
+async def test_a_wait_whose_load_a_launch_forgot_returns_no_load(
+    rig: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
     # Review M6: a wait blocked on a load that another session's launch forgot must not return
     # `load: {}`.
     router, fake = rig
@@ -1111,14 +1136,9 @@ async def test_a_wait_whose_load_a_launch_forgot_returns_no_load(rig: Any) -> No
     )
     tracker = _tracker(router)
     tracker.begin("load-1", "load_scene", "s")
-
-    async def later() -> None:
-        await asyncio.sleep(0.05)
-        tracker.forget()
-
-    task = asyncio.ensure_future(later())
+    ran = _end_the_load_once_wait_blocks_on_it(monkeypatch, tracker, tracker.forget)
     out = await router.route("me", "c", "vam_process", {"mode": "wait", "timeout": 5})
-    await task
+    assert ran == [True]  # forgotten while the wait was blocked on it, not before it began
     assert out["ready"] is True and "load" not in out
 
 
@@ -1186,17 +1206,35 @@ def _write_line(log: Path) -> None:
         f.write("[Info] something\n" + BENCH_LINE + "\n")
 
 
-async def test_wait_returns_the_line_from_this_launch_with_precision(rig: Any) -> None:
+def _write_line_after_an_empty_poll(monkeypatch: pytest.MonkeyPatch, log: Path) -> list[bool]:
+    """Write the result line right after the wait's first look at the log found nothing, and
+    return a list that holds True once it did. Ordered by the wait's own poll, never by a timer: a
+    `sleep(0.05)` writer raced that first poll and won it on a loaded machine (py3.12 full gate,
+    2026-12-16), so the wait saw the line on its first look and reported an upper bound instead of
+    `precisionS`."""
+    from vam_mcp.vam_benchmark import find_result as real
+
+    wrote: list[bool] = []
+
+    def find_result(path: Path, since: float | None) -> str | None:
+        line = real(path, since)
+        if line is None and not wrote:
+            wrote.append(True)
+            _write_line(log)  # the next poll is the first to see it
+        return line
+
+    monkeypatch.setattr("vam_mcp.router.find_result", find_result)  # the name the wait polls
+    return wrote
+
+
+async def test_wait_returns_the_line_from_this_launch_with_precision(
+    rig: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
     router, fake = rig
     launched = await _bench_launch(router, fake)
-
-    async def later() -> None:
-        await asyncio.sleep(0.05)
-        _write_line(launched["logPath"])
-
-    task = asyncio.ensure_future(later())
+    wrote = _write_line_after_an_empty_poll(monkeypatch, launched["logPath"])
     out = await router.route("me", "c", "vam_process", {"mode": "wait", "timeout": 5})
-    await task
+    assert wrote == [True]
     assert out["benchmark"] == "BenchmarkBaseline" and out["raw"] == BENCH_LINE
     assert out["result"]["fps"] == 306.40 and out["result"]["totTimeMs"] == 2.74
     assert out["secondsAfterLaunch"] == pytest.approx(64.6, abs=0.01)
@@ -1285,7 +1323,9 @@ async def test_a_benchmark_wait_and_launch_say_what_they_mean(rig: Any) -> None:
     assert "benchmark" in d.description and len(d.description) <= 400
 
 
-async def test_a_missing_start_time_never_reads_as_gone(rig: Any) -> None:
+async def test_a_missing_start_time_never_reads_as_gone(
+    rig: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
     # Final review M1: started None (unreadable at launch) is not "another process".
     from vam_mcp import lease as lease_mod
 
@@ -1294,14 +1334,14 @@ async def test_a_missing_start_time_never_reads_as_gone(rig: Any) -> None:
     doc = lease_mod.read_doc(router.lease.path)
     doc["vam"]["started"] = None
     lease_mod.write_doc(router.lease.path, doc)
-
-    async def later() -> None:
-        await asyncio.sleep(0.05)
-        _write_line(launched["logPath"])
-
-    task = asyncio.ensure_future(later())
+    # The line comes only after a look that found none, so the liveness check runs with the
+    # missing start time (a line already there would skip it and prove nothing).
+    wrote = _write_line_after_an_empty_poll(monkeypatch, launched["logPath"])
     out = await router.route("me", "c", "vam_process", {"mode": "wait", "timeout": 5})
-    await task
+    assert wrote == [True] and out["raw"] == BENCH_LINE
+    # precisionS needs a poll that found VaM ALIVE: a missing start time read as "gone" reaches
+    # the line only through M2's one more look, which leaves an upper bound instead.
+    assert out["precisionS"] == 0.01 and "upperBound" not in out
     assert "secondsAfterLaunch" not in out and "secondsAfterLaunch" in out["reasons"]
 
 
@@ -1364,7 +1404,9 @@ async def test_the_benchmark_lease_read_runs_off_the_event_loop(
 # --- B + C together (merge, 2026-11-20) ---------------------------------------------------------
 
 
-async def test_a_scene_load_in_a_benchmark_launched_vam_is_what_wait_returns(rig: Any) -> None:
+async def test_a_scene_load_in_a_benchmark_launched_vam_is_what_wait_returns(
+    rig: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
     # A benchmark launch is recorded, then a scene is loaded into that VaM: the load the caller
     # just committed is what wait owes them, not the benchmark's result line.
     router, fake = rig
@@ -1374,14 +1416,11 @@ async def test_a_scene_load_in_a_benchmark_launched_vam_is_what_wait_returns(rig
     )
     tracker = _tracker(router)
     tracker.begin("load-1", "load_scene", "s")
-
-    async def later() -> None:
-        await asyncio.sleep(0.05)
-        tracker.finish(REPLY, load_id="load-1")
-
-    task = asyncio.ensure_future(later())
+    ran = _end_the_load_once_wait_blocks_on_it(
+        monkeypatch, tracker, lambda: tracker.finish(REPLY, load_id="load-1")
+    )
     out = await router.route("me", "c", "vam_process", {"mode": "wait", "timeout": 5})
-    await task
+    assert ran == [True]
     assert out["load"]["state"] == "done" and "benchmark" not in out
 
 
@@ -1522,6 +1561,49 @@ async def test_a_vr_block_that_crashes_gives_the_full_shape_masked_and_no_warnin
     assert len(fake.launched) == 1
 
 
+FRESH_XR_REPORT = {"fps": 72.0, "physicsSpeed": 1.0, "ageSeconds": 0.0, "xr": {"enabled": True}}
+
+
+class _RouterAsyncio:
+    """The router's `asyncio`, with a hook on `sleep`; everything else is asyncio's own."""
+
+    def __init__(self, on_sleep: Any) -> None:
+        self._on_sleep = on_sleep
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(asyncio, name)
+
+    async def sleep(self, delay: float, result: Any = None) -> Any:
+        self._on_sleep()
+        return await asyncio.sleep(delay, result)
+
+
+def _heartbeat_once_the_vr_wait_sleeps(
+    monkeypatch: pytest.MonkeyPatch, router: Any, report: dict[str, Any]
+) -> list[bool]:
+    """Deliver `report` as the runtime status when the VR wait, past its ready moment, first
+    SLEEPS -- which it does only after refusing the report standing at ready. Returns a list that
+    holds True once it did. A wait that took that report sleeps never, so it builds its block from
+    it and the test sees it. Ordered by the wait itself: a `sleep(0.2)` heartbeat that landed before
+    ready (a slow machine) passed without the wait judging the report it found at ready."""
+    real = router._vr_block_after_ready
+    armed: list[bool] = []
+    sent: list[bool] = []
+
+    def on_sleep() -> None:
+        if armed and not sent:
+            sent.append(True)
+            router.dispatcher.transport.runtime_status = copy.deepcopy(report)  # shared constant
+
+    async def after_ready() -> dict[str, Any]:
+        armed.append(True)  # the router's sleeps from here on are this wait's heartbeat polls
+        return dict(await real())
+
+    monkeypatch.setattr(router, "_vr_block_after_ready", after_ready)
+    monkeypatch.setattr("vam_mcp.router.asyncio", _RouterAsyncio(on_sleep))
+    return sent
+
+
 async def test_the_vr_wait_holds_for_a_heartbeat_newer_than_ready(
     rig: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1537,19 +1619,9 @@ async def test_the_vr_wait_holds_for_a_heartbeat_newer_than_ready(
     transport = router.dispatcher.transport
     transport.set_response("get_state", {"ready": True, "loading": False})
     transport.runtime_status = {"mainThreadStalled": True, "measuredAgoSec": 9.0}
-
-    async def heartbeat() -> None:
-        await asyncio.sleep(0.2)
-        transport.runtime_status = {
-            "fps": 72.0,
-            "physicsSpeed": 1.0,
-            "ageSeconds": 0.0,
-            "xr": {"enabled": True},
-        }
-
-    task = asyncio.create_task(heartbeat())
+    sent = _heartbeat_once_the_vr_wait_sleeps(monkeypatch, router, FRESH_XR_REPORT)
     done = await router.route("me", "c", "vam_process", {"mode": "wait", "timeout": 5})
-    await task
+    assert sent == [True]
     assert done["vr"]["vam"] == {"known": True, "enabled": True}
 
 
@@ -1589,19 +1661,9 @@ async def test_the_vr_wait_ignores_a_report_from_before_ready(
         "ageSeconds": 5.0,
         "xr": {"enabled": False},
     }
-
-    async def heartbeat() -> None:
-        await asyncio.sleep(0.2)
-        transport.runtime_status = {
-            "fps": 72.0,
-            "physicsSpeed": 1.0,
-            "ageSeconds": 0.0,
-            "xr": {"enabled": True},
-        }
-
-    task = asyncio.create_task(heartbeat())
+    sent = _heartbeat_once_the_vr_wait_sleeps(monkeypatch, router, FRESH_XR_REPORT)
     done = await router.route("me", "c", "vam_process", {"mode": "wait", "timeout": 5})
-    await task
+    assert sent == [True]
     assert done["vr"]["vam"] == {"known": True, "enabled": True}
 
 

@@ -13,6 +13,7 @@ because the file lives in it.
 
 from __future__ import annotations
 
+import contextlib
 from pathlib import Path
 from typing import Any
 
@@ -59,6 +60,49 @@ def test_apply_writes_the_merge_into_the_environment(tmp_path: Path) -> None:
     applied = cf.apply_config_file(env)
     assert applied == tmp_path / "config.toml"
     assert env["VAM_MCP_VAM_ROOT"] == "C:/VaM" and env["VAM_MCP_PORT"] == "9000"
+
+
+def test_apply_records_the_keys_the_file_supplied(tmp_path: Path) -> None:
+    # Spec F1: inside the daemon a merged file value looks like an environment value, so the entry
+    # point names the keys the FILE supplied in a marker the spawned daemon inherits.
+    _write(tmp_path, 'vam_root = "C:/VaM"\nport = 8761\nauto_update = true\n')
+    env = {"VAM_MCP_STATE_DIR": str(tmp_path), "VAM_MCP_PORT": "9000"}
+    cf.apply_config_file(env)
+    assert env["VAM_MCP_FILE_KEYS"] == "VAM_MCP_AUTO_UPDATE,VAM_MCP_VAM_ROOT"
+    assert cf.file_keys(env) == {"VAM_MCP_AUTO_UPDATE", "VAM_MCP_VAM_ROOT"}
+
+
+def test_no_file_and_an_env_only_start_write_no_marker(tmp_path: Path) -> None:
+    env = {"VAM_MCP_STATE_DIR": str(tmp_path)}
+    cf.apply_config_file(env)
+    assert "VAM_MCP_FILE_KEYS" not in env and cf.file_keys(env) == frozenset()
+    _write(tmp_path, "port = 8761\n")
+    env = {"VAM_MCP_STATE_DIR": str(tmp_path), "VAM_MCP_PORT": "9000"}
+    cf.apply_config_file(env)  # the environment won every key: the file supplied none
+    assert "VAM_MCP_FILE_KEYS" not in env
+
+
+def test_the_daemons_own_start_keeps_the_marker_it_inherited(tmp_path: Path) -> None:
+    # `hub serve` runs the entry point again: by then the file's values are already in its
+    # environment, so the file supplies nothing new, and the proxy's marker must survive that.
+    _write(tmp_path, "auto_update = true\nupdate_check = true\n")
+    proxy = {"VAM_MCP_STATE_DIR": str(tmp_path), "VAM_MCP_UPDATE_CHECK": "true"}
+    cf.apply_config_file(proxy)
+    assert proxy["VAM_MCP_FILE_KEYS"] == "VAM_MCP_AUTO_UPDATE"
+    daemon = dict(proxy)
+    cf.apply_config_file(daemon)
+    assert daemon["VAM_MCP_FILE_KEYS"] == "VAM_MCP_AUTO_UPDATE"
+    # And when the file gained a key in between (or a hub restarts into a new daemon after an
+    # edit), the new key joins the inherited list instead of replacing it.
+    _write(tmp_path, "auto_update = true\nupdate_check = true\nhub_linger = 5\n")
+    restarted = dict(daemon)
+    cf.apply_config_file(restarted)
+    assert restarted["VAM_MCP_FILE_KEYS"] == "VAM_MCP_AUTO_UPDATE,VAM_MCP_HUB_LINGER"
+
+
+def test_the_marker_is_not_a_file_key(tmp_path: Path) -> None:
+    with pytest.raises(cf.ConfigFileError, match="unknown setting 'file_keys'"):
+        cf.load_config(_write(tmp_path, 'file_keys = "VAM_MCP_AUTO_UPDATE"\n'))
 
 
 def test_the_entry_point_refuses_to_start_on_a_bad_file(
@@ -144,8 +188,9 @@ def test_every_VAM_MCP_setting_in_the_code_has_a_key() -> None:
         found |= set(re.findall(r'^[A-Z_]+ = "(VAM_MCP_[A-Z_]+)"$', path.read_text("utf-8"), re.M))
     # Every variable the code names is known: no other is warned about as unknown (D8).
     assert cf.known_variables() == found
-    # Not settings for the file: the file's own path and where it lives.
-    found -= {"VAM_MCP_CONFIG", "VAM_MCP_STATE_DIR"}
+    # Not settings for the file: the file's own path, where it lives, and the marker the entry
+    # point writes naming the keys the file supplied (F1).
+    found -= {"VAM_MCP_CONFIG", "VAM_MCP_STATE_DIR", "VAM_MCP_FILE_KEYS"}
     assert {f"VAM_MCP_{k.upper()}" for k in cf.KEYS} == found
 
 
@@ -308,3 +353,260 @@ def test_a_key_from_an_earlier_version_is_an_unknown_setting(tmp_path: Path) -> 
     path = _write(tmp_path, 'deny_packages = ["Some.Creator.Pack"]\nhub_linger = 30\n')
     with pytest.raises(cf.ConfigFileError, match="unknown setting 'deny_packages'"):
         cf.load_config(path)
+
+
+# ---- set_bool: the writer behind the in-VaM update switches (spec B5) ----
+
+
+def _bytes(tmp_path: Path, data: bytes) -> Path:
+    path = tmp_path / "config.toml"
+    path.write_bytes(data)
+    return path
+
+
+def test_set_bool_replaces_in_place_keeping_comments_and_crlf(tmp_path: Path) -> None:
+    before = (
+        b"# my settings\r\n"
+        b"\r\n"
+        b"vam_root = 'D:/Games/VaM'  # where VaM lives\r\n"
+        b"  auto_update   =   false   # off for now\r\n"
+        b"hub_linger = 60\r\n"
+    )
+    path = _bytes(tmp_path, before)
+    cf.set_bool(path, "auto_update", True)
+    assert path.read_bytes() == before.replace(b"false", b"true")
+    lf = _bytes(tmp_path, b"# c\nupdate_check = true\nhub_linger = 5\n")
+    cf.set_bool(lf, "update_check", False)
+    assert lf.read_bytes() == b"# c\nupdate_check = false\nhub_linger = 5\n"
+
+
+def test_set_bool_keeps_a_BOM_and_a_missing_final_newline(tmp_path: Path) -> None:
+    path = _bytes(tmp_path, b"\xef\xbb\xbfauto_update = true")
+    cf.set_bool(path, "auto_update", False)
+    assert path.read_bytes() == b"\xef\xbb\xbfauto_update = false"
+
+
+def test_set_bool_appends_when_absent(tmp_path: Path) -> None:
+    crlf = _bytes(tmp_path, b"hub_linger = 60\r\n")
+    cf.set_bool(crlf, "auto_update", True)
+    assert crlf.read_bytes() == b"hub_linger = 60\r\nauto_update = true\r\n"
+    bare = _bytes(tmp_path, b"hub_linger = 60")  # no final newline: the new line starts on its own
+    cf.set_bool(bare, "auto_update", False)
+    assert bare.read_bytes() == b"hub_linger = 60\nauto_update = false\n"
+
+
+def test_set_bool_appends_above_the_first_table_so_it_stays_top_level(tmp_path: Path) -> None:
+    path = _bytes(tmp_path, b"hub_linger = 60\n[extra]\nx = 1\n")
+    cf.set_bool(path, "auto_update", True)
+    assert path.read_bytes() == b"hub_linger = 60\nauto_update = true\n[extra]\nx = 1\n"
+    import tomllib
+
+    assert tomllib.loads(path.read_text("utf-8"))["auto_update"] is True
+
+
+def test_set_bool_creates_the_file(tmp_path: Path) -> None:
+    path = tmp_path / "state" / "config.toml"
+    cf.set_bool(path, "update_check", False)
+    assert path.read_bytes() == b"update_check = false\n"
+
+
+def test_set_bool_refuses_a_broken_file_and_leaves_it(tmp_path: Path) -> None:
+    cases = [
+        (b"auto_update = = true\n", "not valid TOML"),
+        (b"hub_linger = 'x\n", "not valid TOML"),
+        (b"\xff\xfe auto_update = true\n", "not UTF-8"),
+    ]
+    for data, why in cases:
+        path = _bytes(tmp_path, data)
+        with pytest.raises(cf.ConfigFileError, match=why):
+            cf.set_bool(path, "auto_update", True)
+        assert path.read_bytes() == data
+        assert [p.name for p in tmp_path.iterdir()] == ["config.toml"]  # no temp file left
+
+
+def test_set_bool_refuses_an_unknown_key(tmp_path: Path) -> None:
+    for key in ("vam_root", "hub_linger", "nope", "state_dir"):  # not a boolean setting
+        path = tmp_path / f"{key}.toml"
+        with pytest.raises(cf.ConfigFileError, match=key):
+            cf.set_bool(path, key, True)
+        assert not path.exists()
+
+
+def test_set_bool_refuses_a_value_that_is_not_a_bool(tmp_path: Path) -> None:
+    path = _bytes(tmp_path, b"auto_update = false\n")
+    with pytest.raises(cf.ConfigFileError, match="must be a boolean"):
+        cf.set_bool(path, "auto_update", "true")  # type: ignore[arg-type]
+    assert path.read_bytes() == b"auto_update = false\n"
+
+
+def test_set_bool_refuses_a_line_that_is_not_a_boolean_and_says_which_key(tmp_path: Path) -> None:
+    secret = b"auto_update = 'hunter2'\n"
+    path = _bytes(tmp_path, secret)
+    with pytest.raises(cf.ConfigFileError, match="auto_update") as info:
+        cf.set_bool(path, "auto_update", True)
+    assert "hunter2" not in str(info.value)  # the message never carries a value
+    assert path.read_bytes() == secret
+
+
+def test_set_bool_ignores_a_same_named_key_inside_a_table(tmp_path: Path) -> None:
+    before = b"[other]\nauto_update = false\n[[list]]\nauto_update = false\n"
+    path = _bytes(tmp_path, before)
+    cf.set_bool(path, "auto_update", True)
+    assert path.read_bytes() == b"auto_update = true\n" + before
+
+
+@pytest.mark.parametrize(
+    "decoy",
+    [
+        b'note = """\nauto_update = false\n"""\n',
+        b"note = '''\n[table]\nauto_update = false\n'''\n",
+        b"names = [\n  'a',\n  'auto_update = false',\n]\n",
+        b"# auto_update = false\n",
+        b'q = "an escaped \\" quote ["\nr = \'a\\b [\'\n',
+        b'q = """a \\""" b [\nauto_update = false\n"""\n',
+    ],
+)
+def test_set_bool_is_not_fooled_by_a_decoy_line(tmp_path: Path, decoy: bytes) -> None:
+    import tomllib
+
+    path = _bytes(tmp_path, decoy)
+    cf.set_bool(path, "auto_update", True)
+    data = tomllib.loads(path.read_text("utf-8"))
+    assert data["auto_update"] is True
+    assert decoy in path.read_bytes()  # every original byte is still there, in order
+
+
+def test_set_bool_finds_a_quoted_key(tmp_path: Path) -> None:
+    path = _bytes(tmp_path, b'"auto_update" = false\n')
+    cf.set_bool(path, "auto_update", True)
+    assert path.read_bytes() == b'"auto_update" = true\n'
+
+
+def test_set_bool_never_writes_through_a_symlink(tmp_path: Path) -> None:
+    real = tmp_path / "real.toml"
+    real.write_bytes(b"auto_update = false\n")
+    link = tmp_path / "config.toml"
+    try:
+        link.symlink_to(real)
+    except OSError:
+        pytest.skip("this account cannot create symlinks")
+    with pytest.raises(cf.ConfigFileError, match="symlink"):
+        cf.set_bool(link, "auto_update", True)
+    assert real.read_bytes() == b"auto_update = false\n"
+    assert link.is_symlink()
+
+
+def test_a_failed_replace_leaves_the_file_and_no_temp(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import vam_mcp.bundle as bundle
+
+    def boom(source: str, target: Path) -> None:
+        raise PermissionError("held open")
+
+    monkeypatch.setattr(bundle, "replace_retrying", boom)
+    path = _bytes(tmp_path, b"auto_update = false\n")
+    with pytest.raises(cf.ConfigFileError, match="config.toml"):
+        cf.set_bool(path, "auto_update", True)
+    assert path.read_bytes() == b"auto_update = false\n"
+    assert [p.name for p in tmp_path.iterdir()] == ["config.toml"]
+
+
+def test_written_file_reads_back_the_value(tmp_path: Path) -> None:
+    path = tmp_path / "config.toml"
+    cf.set_bool(path, "auto_update", True)
+    assert cf.load_config(path) == {"VAM_MCP_AUTO_UPDATE": "true"}
+    cf.set_bool(path, "update_check", False)
+    cf.set_bool(path, "auto_update", False)
+    assert cf.load_config(path) == {"VAM_MCP_AUTO_UPDATE": "false", "VAM_MCP_UPDATE_CHECK": "false"}
+
+
+def test_a_written_switch_takes_effect_on_the_next_live_read(tmp_path: Path) -> None:
+    from vam_mcp.operator_config import live_update_settings
+
+    path = tmp_path / "config.toml"
+    env = {"VAM_MCP_STATE_DIR": str(tmp_path)}
+    cf.set_bool(path, "update_check", True)
+    assert live_update_settings(env, config_path=path).auto is True  # D-095: on by default
+    cf.set_bool(path, "auto_update", False)
+    assert live_update_settings(env, config_path=path).auto is False
+    cf.set_bool(path, "auto_update", True)
+    now = live_update_settings(env, config_path=path)
+    assert (now.check, now.auto) == (True, True)
+    cf.set_bool(path, "auto_update", False)
+    assert live_update_settings(env, config_path=path).auto is False
+
+
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        # an escaped quote must not end the string early and leave the scanner inside a bracket
+        (b'q = "esc \\" ["\nauto_update = false\n', b'q = "esc \\" ["\nauto_update = true\n'),
+        # a nested array's inner line starts with [ but is not a table
+        (b"m = [\n  [1, 2],\n]\n", b"m = [\n  [1, 2],\n]\nauto_update = true\n"),
+    ],
+)
+def test_set_bool_reads_tricky_lines_the_way_toml_does(
+    tmp_path: Path, before: bytes, after: bytes
+) -> None:
+    path = _bytes(tmp_path, before)
+    cf.set_bool(path, "auto_update", True)
+    assert path.read_bytes() == after
+
+
+def test_set_bool_proves_its_own_result_and_refuses_a_misread(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # If the line scanner ever picked a line inside a string, the edit would change another
+    # setting's value. The read-back check must catch that: nothing is written.
+    monkeypatch.setattr(cf, "_scan_top_level", lambda lines: [True] * len(lines))
+    before = b'note = """\nauto_update = false\n"""\n'
+    path = _bytes(tmp_path, before)
+    with pytest.raises(cf.ConfigFileError, match="safely"):
+        cf.set_bool(path, "auto_update", True)
+    assert path.read_bytes() == before
+
+
+def test_set_bool_adds_no_byte_to_a_file_that_starts_with_a_table(tmp_path: Path) -> None:
+    # No final newline and the first line is the table: nothing above it, so nothing to terminate.
+    path = _bytes(tmp_path, b"[t]\nx = 1")
+    cf.set_bool(path, "auto_update", True)
+    assert path.read_bytes() == b"auto_update = true\n[t]\nx = 1"
+
+
+def test_set_bool_adds_above_the_comment_that_introduces_the_first_table(tmp_path: Path) -> None:
+    path = _bytes(tmp_path, b"a = 1\n\n# the extras\n# more\n[t]\nx = 1\n")
+    cf.set_bool(path, "auto_update", True)
+    assert path.read_bytes() == b"a = 1\n\nauto_update = true\n# the extras\n# more\n[t]\nx = 1\n"
+    tail = _bytes(tmp_path, b"a = 1\n# a closing note\n")  # no table: the comment is not an intro
+    cf.set_bool(tail, "auto_update", True)
+    assert tail.read_bytes() == b"a = 1\n# a closing note\nauto_update = true\n"
+
+
+def test_set_bool_never_leaks_the_temp_descriptor(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import os
+    import tempfile
+
+    seen: list[int] = []
+    real_mkstemp = tempfile.mkstemp
+
+    def spy(*args: Any, **kwargs: Any) -> tuple[int, str]:
+        fd, name = real_mkstemp(*args, **kwargs)
+        seen.append(fd)
+        return fd, name
+
+    def boom(*args: Any, **kwargs: Any) -> Any:
+        raise OSError("no handle")
+
+    monkeypatch.setattr(tempfile, "mkstemp", spy)
+    monkeypatch.setattr(os, "fdopen", boom)
+    path = _bytes(tmp_path, b"auto_update = false\n")
+    with contextlib.suppress(cf.ConfigFileError):
+        cf.set_bool(path, "auto_update", True)
+    assert seen
+    for fd in seen:
+        with pytest.raises(OSError):
+            os.fstat(fd)  # closed
+    assert [p.name for p in tmp_path.iterdir() if p.name.endswith(".tmp")] == []

@@ -889,18 +889,86 @@ def write_fixtures(docs: dict[str, dict[str, Any]]) -> None:
 SPECIAL_FILES = frozenset({"envelope.json", "hub-status.json"})
 
 
+#: 1.2 spec B2: a heartbeat offering the in-VaM update controls, with every field set.
+CONTROLS_NEWS = UpdateNews(
+    "1.2.0", "available", auto_update=True, update_check=True, result="saved", controls=True
+)
+
+
+#: Task 8 review: the controls from a hub that could not read its switches (none read yet).
+UNREAD_NEWS = UpdateNews("1.2.0", "available", auto_update=None, update_check=None, controls=True)
+
+
+#: D-093: the controls with news about a version the person rolled back from.
+ROLLED_BACK_NEWS = UpdateNews(
+    "1.2.0", "available", auto_update=True, update_check=True, controls=True, rolled_back=True
+)
+
+
 def hub_status_doc() -> dict[str, Any]:
-    """The hub's AI-session count heartbeat (spec 9b), bytes as the wire carries them; and the
-    same heartbeat carrying update news (update-channel spec 7.4.2)."""
+    """The hub's AI-session count heartbeat (spec 9b), bytes as the wire carries them; the same
+    heartbeat carrying update news (update-channel spec 7.4.2); and (1.2 spec B2) one that also
+    offers the update controls. The first two are what 1.0-1.1 bridges were built against; a
+    1.1-era bridge reads the third's count and news and ignores the rest (UpdateNoticeTests).
+    The fourth (D-092) says the hub waits to restart into a release; a 1.1-era bridge keeps the
+    link and the count, and says nothing for a state it does not know. The fifth offers the
+    controls with no switch values (the hub could not read them): the Update section stays. The
+    sixth (D-093) marks the news as a version the person rolled back from: VaM's compact panel
+    does not open by itself for it."""
     news = UpdateNews("1.2.0", "available")
+    restarting = UpdateNews("1.2.0", "restarting")
     return {
         "heartbeat": encode_frame(hub_status_frame(2)).hex(),
         "heartbeatUpdate": encode_frame(hub_status_frame(2, update=news)).hex(),
+        "heartbeatControls": encode_frame(hub_status_frame(2, update=CONTROLS_NEWS)).hex(),
+        "heartbeatRestarting": encode_frame(hub_status_frame(2, update=restarting)).hex(),
+        "heartbeatControlsUnread": encode_frame(hub_status_frame(2, update=UNREAD_NEWS)).hex(),
+        "heartbeatRolledBack": encode_frame(hub_status_frame(2, update=ROLLED_BACK_NEWS)).hex(),
     }
 
 
 def write_hub_status() -> None:
     _write_json(OUT / "hub-status.json", hub_status_doc())
+
+
+#: 1.2 spec B3: the `update_requested` events the bridge sends, in its own encoding (VaM's
+#: SimpleJSON: compact, no id, a bool written as text). The hub reads them
+#: (tests/test_update_wire.py), and the bridge's builder must make exactly these bytes.
+UPDATE_REQUESTS: dict[str, dict[str, str]] = {
+    "update_requested_check": {"event": "update_requested", "mode": "check"},
+    "update_requested_apply": {"event": "update_requested", "mode": "apply"},
+    "update_requested_set_auto_on": {
+        "event": "update_requested",
+        "mode": "set",
+        "setting": "auto_update",
+        "on": "true",
+    },
+    "update_requested_set_check_off": {
+        "event": "update_requested",
+        "mode": "set",
+        "setting": "update_check",
+        "on": "false",
+    },
+}
+
+
+def update_request_doc(payload: dict[str, str]) -> dict[str, str]:
+    body = json.dumps({"type": "event", "payload": payload}, separators=(",", ":"))
+    raw = body.encode("utf-8")
+    return {"frame": (len(raw).to_bytes(4, "big") + raw).hex()}
+
+
+def write_update_requests() -> None:
+    for name, payload in UPDATE_REQUESTS.items():
+        _write_json(OUT / "events" / f"{name}.json", update_request_doc(payload))
+
+
+def stale_update_requests() -> list[str]:
+    return [
+        name
+        for name, payload in UPDATE_REQUESTS.items()
+        if _read(OUT / "events" / f"{name}.json") != update_request_doc(payload)
+    ]
 
 
 def write_envelope() -> None:
@@ -959,6 +1027,7 @@ def main(argv: list[str] | None = None) -> int:
         stale += [f"{n} (no such tool or sender)" for n in extra]
         if _read(OUT / "hub-status.json") != hub_status_doc():
             stale.append("hub-status")
+        stale += [f"events/{name}" for name in stale_update_requests()]
         if stale:
             print(
                 "stale wire fixtures (run: python scripts/wire_fixtures.py --record): "
@@ -974,6 +1043,7 @@ def main(argv: list[str] | None = None) -> int:
         write_fixtures(docs)
         write_envelope()
         write_hub_status()
+        write_update_requests()
         if not opts.record:
             print(f"wrote {len(docs)} wire fixtures (requests only; replies unchanged)")
             return 0

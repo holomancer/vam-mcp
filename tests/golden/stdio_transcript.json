@@ -223,6 +223,7 @@
     "response": {
       "isError": false,
       "keys": [
+        "auto_update",
         "capability_level",
         "catalogue",
         "lease",
@@ -236,6 +237,7 @@
         "versions"
       ],
       "structuredKeys": [
+        "auto_update",
         "capability_level",
         "catalogue",
         "lease",

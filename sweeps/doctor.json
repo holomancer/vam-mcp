@@ -237,6 +237,48 @@
       "find": "        f\"{', '.join(names)} {'is' if len(names) == 1 else 'are'} not read by VaM MCP, so \"",
       "replace": "        f\"{', '.join(n + '=' + env[n] for n in names)} {'is' if len(names) == 1 else 'are'} not read by VaM MCP, so \"",
       "within": "_unknown_settings"
+    },
+    {
+      "name": "G11/D-100: a waiting release gets an empty fix again",
+      "file": "src/vam_mcp/doctor.py",
+      "find": "    return Check(\"updates\", \"info\", news + detail, update[\"how\"], update_waiting=True)",
+      "replace": "    return Check(\"updates\", \"info\", news + detail, \"\", update_waiting=True)",
+      "within": "_update_check"
+    },
+    {
+      "name": "G11/D-100: a waiting release is a warning",
+      "file": "src/vam_mcp/doctor.py",
+      "find": "    return Check(\"updates\", \"info\", news + detail, update[\"how\"], update_waiting=True)",
+      "replace": "    return Check(\"updates\", \"warn\", news + detail, update[\"how\"], update_waiting=True)",
+      "within": "_update_check"
+    },
+    {
+      "name": "G11/D-100: a waiting release fails the exit code",
+      "file": "src/vam_mcp/doctor.py",
+      "find": "    return 1 if any(c.status == \"fail\" for c in checks) else 0",
+      "replace": "    return 1 if any(c.status == \"fail\" or c.update_waiting for c in checks) else 0",
+      "within": "exit_code"
+    },
+    {
+      "name": "G11/D-100: the verdict reads all good beside a waiting release",
+      "file": "src/vam_mcp/doctor.py",
+      "find": "        verdict += \"; an update is waiting\"  # D-100: news beside the verdict, never a problem",
+      "replace": "        pass",
+      "within": "render"
+    },
+    {
+      "name": "G11/D-100: the update line does not name the plugin behind",
+      "file": "src/vam_mcp/doctor.py",
+      "find": "        behind.append(f\"VaM's plugin ({waiting.plugin})\")",
+      "replace": "        pass",
+      "within": "_update_check"
+    },
+    {
+      "name": "review round 1, M2: doctor never learns the plugin VaM runs",
+      "file": "src/vam_mcp/update_check.py",
+      "find": "            plugin_update.running_now(vam_root, attached=False, vam_starts=vam_starts)",
+      "replace": "            None",
+      "within": "waiting_update"
     }
   ]
 }

@@ -305,11 +305,11 @@ def tool_declarations() -> list[ToolDeclaration]:
             local_name="load_stats",
             title="VPB's own scene-load timings",
             description=(
-                "Read VPB's own timings of recent scene loads from its newest log: its total and "
-                "end reason, lifecycle, end detection, settle, frame and memory stats, plugin-"
-                "creation cost, and the per-phase timings when VPB's [SceneLoad] "
-                "ProfileScenePhases is on. last: how many loads (default 1); path: one scene's. "
-                "Reads only. " + _ONLY
+                "Read VPB's own timings of recent scene loads from its newest log: total, end "
+                "reason, lifecycle, end detection, settle, frames, memory, plugin-creation cost, "
+                "and per-phase timings when VPB's [SceneLoad] ProfileScenePhases is on. last: how "
+                "many loads (default 1); path: one scene's. VPB's own "
+                "measure_performance (last_scene_load) reads the last load live. " + _ONLY
             ),
             input_schema=_LOAD_STATS_SCHEMA,
         ),

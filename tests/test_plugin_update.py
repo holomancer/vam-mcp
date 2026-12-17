@@ -647,6 +647,131 @@ def test_the_launch_hook_skips_its_install_while_an_update_holds_the_lock(
     assert target(root).read_bytes() != OLD and not pending.exists()
 
 
+# --- G7 (the 1.2.0 live run, D-097): auto-update's record follows the applier's install ----------
+
+
+def _auto_record(tmp_path: Path, last: Any) -> tuple[dict[str, str], Path]:
+    """A state folder whose auto-update.json says ``last`` (None: no file), and a version a
+    rollback left, which must survive any rewrite."""
+    from vam_mcp import auto_update
+
+    env = {"VAM_MCP_STATE_DIR": str(tmp_path / "state")}
+    path = auto_update.state_path(env)
+    path.parent.mkdir(parents=True)
+    if last is not None:
+        auto_update.write_state(path, auto_update.AutoState(last=last, rolled_back_from=("0.9.0",)))
+    return env, path
+
+
+def _applier_once(root: Path, lease_file: Path, env: dict[str, str]) -> PluginApply | None:
+    return plugin_update._applier_pass(
+        root, lease_file, ME, FakeVaM().ops(), env, plugin_update._Backoff(), lambda: 0.0
+    )
+
+
+def _launch_hook(root: Path, lease_file: Path, env: dict[str, str]) -> PluginApply | None:
+    return plugin_update.apply_quietly(
+        root, lease_file=lease_file, requester=ME, ops=FakeVaM().ops(), alive=lambda _p: True,
+        env=env,
+    )  # fmt: skip
+
+
+@pytest.mark.parametrize("install", [_applier_once, _launch_hook], ids=["applier", "launch"])
+def test_installing_the_plugin_auto_STAGED_records_it_APPLIED(
+    tmp_path: Path, lease_file: Path, install: Any
+) -> None:
+    from vam_mcp import auto_update
+
+    env, path = _auto_record(tmp_path, auto_update.Last("1.1.0", 1000.0, "staged"))
+    root = staged_root(tmp_path)
+    assert auto_update.read_state(path).last.result == "staged"  # type: ignore[union-attr]
+    out = install(root, lease_file, env)
+    assert out is not None and out.state == "applied" and out.version == "1.1.0"
+    state = auto_update.read_state(path)
+    assert state.last is not None
+    assert (state.last.version, state.last.result) == ("1.1.0", "applied")
+    assert state.last.at > 1000.0  # when it was applied
+    assert state.rolled_back_from == ("0.9.0",)  # the rest of the record kept
+
+
+@pytest.mark.parametrize(
+    "last",
+    [
+        ("1.2.0", "staged"),  # another version's record: never rewritten
+        ("1.1.0", "failed"),
+        ("1.1.0", "held"),
+        ("1.1.0", "applied"),
+    ],
+)
+def test_any_other_record_is_left_as_it_is(
+    tmp_path: Path, lease_file: Path, last: tuple[str, str]
+) -> None:
+    from vam_mcp import auto_update
+
+    env, path = _auto_record(tmp_path, auto_update.Last(last[0], 1000.0, last[1]))
+    before = path.read_bytes()
+    root = staged_root(tmp_path)
+    out = _applier_once(root, lease_file, env)
+    assert out is not None and out.state == "applied"
+    assert path.read_bytes() == before
+
+
+def test_with_no_record_none_is_written(tmp_path: Path, lease_file: Path) -> None:
+    env, path = _auto_record(tmp_path, None)
+    out = _applier_once(staged_root(tmp_path), lease_file, env)
+    assert out is not None and out.state == "applied"
+    assert not path.exists()
+
+
+def test_a_torn_record_reads_as_no_staged_record_and_is_left_alone(
+    tmp_path: Path, lease_file: Path
+) -> None:
+    # The plain look before the lock reads a torn file as damaged, with no `last`, so this case
+    # stops there; the gate on a damaged record is the next test's.
+    env, path = _auto_record(tmp_path, None)
+    path.write_bytes(b'{"last": {"version": "1.1.0", "result": "staged"')  # torn
+    out = _applier_once(staged_root(tmp_path), lease_file, env)
+    assert out is not None and out.state == "applied"
+    assert path.read_bytes() == b'{"last": {"version": "1.1.0", "result": "staged"'
+
+
+def test_a_record_made_damaged_by_its_pending_note_is_never_written_over(
+    tmp_path: Path, lease_file: Path
+) -> None:
+    # Review round 1, ruling 5: `last` reads `staged` for this version, but the pending
+    # rollback note beside it is damaged, so what it listed is unknown (PR A residual 2). The
+    # record passes the look and reaches `update_state_held`, whose damaged-record gate must
+    # write nothing: neither the record nor the note changes.
+    from vam_mcp import auto_update
+
+    env, path = _auto_record(tmp_path, auto_update.Last("1.1.0", 1000.0, "staged"))
+    note = auto_update.pending_path(path)
+    note.write_bytes(b'{"rolled_back_from": ["1.1')  # torn
+    record = path.read_bytes()
+    seen = auto_update.read_state(path)
+    assert seen.damaged and seen.last is not None and seen.last.result == "staged"  # before
+    out = _applier_once(staged_root(tmp_path), lease_file, env)
+    assert out is not None and out.state == "applied"
+    assert path.read_bytes() == record
+    assert note.read_bytes() == b'{"rolled_back_from": ["1.1'
+
+
+def test_a_record_that_cannot_be_written_never_fails_the_install(
+    tmp_path: Path, lease_file: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from vam_mcp import auto_update
+
+    env, path = _auto_record(tmp_path, auto_update.Last("1.1.0", 1000.0, "staged"))
+
+    def busy(*_a: Any, **_k: Any) -> Any:
+        raise PermissionError("held by another program")
+
+    monkeypatch.setattr(auto_update, "write_state", busy)
+    root = staged_root(tmp_path)
+    out = _applier_once(root, lease_file, env)
+    assert out is not None and out.state == "applied" and target(root).read_bytes() == NEW
+
+
 # --- G-070: at once when VaM exits, and backing off a failure that lasts --------------------------
 
 

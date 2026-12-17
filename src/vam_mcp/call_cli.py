@@ -80,10 +80,20 @@ async def hub_session(env: dict[str, str]) -> AsyncIterator[ToolCaller]:
     from mcp.client.stdio import stdio_client
 
     command = self_command()  # through boot.py in a release bundle (update-channel spec 5.1)
-    params = StdioServerParameters(command=command[0], args=command[1:], env=env)
+    params = StdioServerParameters(command=command[0], args=command[1:], env=proxy_env(env))
     async with stdio_client(params) as (read, write), ClientSession(read, write) as session:
         await session.initialize()
         yield session
+
+
+def proxy_env(env: dict[str, str]) -> dict[str, str]:
+    """The environment of this command's proxy: ``env`` and the one-shot marker (D-096, G6). The
+    command attaches as its Claude session, which may hold the VaM lease by another route (a
+    script, a vamctl), so its proxy tells the hub it is one-shot: its detach then ends only a
+    lease it took itself."""
+    from vam_mcp.shared_hub import ENV_ONE_SHOT
+
+    return {**env, ENV_ONE_SHOT: "1"}
 
 
 def leaf_messages(exc: BaseException) -> list[str]:

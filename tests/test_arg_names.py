@@ -133,7 +133,7 @@ def test_the_hub_and_the_bridge_speak_the_same_protocol() -> None:
 
 
 @pytest.mark.parametrize("bridge", ["2", "0", "1.0", ""])
-def test_a_bridge_on_another_protocol_is_refused_at_the_handshake(bridge: str) -> None:
+def test_a_bridge_on_another_protocol_is_never_attached_at_the_handshake(bridge: str) -> None:
     # D-073: a DLL from before the renames speaks "2". Its proof is good; its protocol is not. (The
     # other way round, the bridge refusing a hub on "2", is VersionSkewTests in tests/csharp.)
     from vam_mcp.auth import HandshakeVerifier, prove_token
@@ -145,9 +145,16 @@ def test_a_bridge_on_another_protocol_is_refused_at_the_handshake(bridge: str) -
     good = {"protocol": PROTOCOL_VERSION, "role": "vam", "nonce": nonce, "ts": ts, "proof": proof}
     assert HandshakeVerifier(token, PROTOCOL_VERSION, clock=lambda: 1000.0).verify(good).ok
     verdict = HandshakeVerifier(token, PROTOCOL_VERSION, clock=lambda: 1000.0).verify(
-        {**good, "protocol": bridge}
+        {**good, "protocol": bridge}, allow_update_only=True
     )
-    assert not verdict.ok and verdict.reason == "protocol mismatch"
+    # D-094 (1.2): a PROVEN bridge on another protocol is never attached; it may only get the
+    # update-only link, and only when it names its protocol as a plain word. Anything else is
+    # refused as before.
+    if bridge:
+        assert verdict.ok and verdict.update_only, verdict
+    else:
+        assert not verdict.ok and verdict.reason == "protocol mismatch"
+        assert not verdict.update_only
 
 
 def test_serve_vam_defaults_to_the_current_protocol() -> None:

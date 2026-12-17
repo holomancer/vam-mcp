@@ -31,12 +31,14 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
 import subprocess
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlsplit
 
 from vam_mcp.paths import hub_store_dir
@@ -101,35 +103,57 @@ def verify_proof(token: str, challenge: str, proof: str) -> bool:
 
 @dataclass(frozen=True)
 class HandshakeResult:
-    """The outcome of verifying an inbound handshake. ``ok`` gates the whole session."""
+    """The outcome of verifying an inbound handshake. ``ok`` gates the whole session.
+
+    ``update_only`` (1.2 spec C, D-094): the peer PROVED the token, freshly, with an unused nonce,
+    but speaks another wire protocol. ``ok`` is then True and the session is the narrow update-only
+    one: never attached, `update_requested` only. A caller that does not offer that session must
+    refuse it as 1.1 did (`net._perform_handshake`)."""
 
     ok: bool
     reason: str | None = None
     role: str | None = None
+    update_only: bool = False
 
 
-def verify_handshake(
-    payload: Mapping[str, object],
-    *,
-    expected_token: str,
-    expected_protocol: str,
-    expected_role: str = "vam",
+#: 1.1's refusal for a peer on another protocol, whatever else was wrong with its frame (1.1
+#: checked the protocol first). Kept for every such peer that does not prove itself (D-094).
+PROTOCOL_MISMATCH = "protocol mismatch"
+
+#: What a wire protocol may look like to open an update-only link: a short plain word ("1", "2").
+#: Anything else is refused as 1.1 refused it, so no odd text a peer chose reaches a log line or
+#: `vam_health` through the update-only path (`plain_protocol`).
+_PLAIN_PROTOCOL = re.compile(r"[0-9A-Za-z][0-9A-Za-z._-]{0,15}", re.ASCII)
+
+
+def plain_protocol(value: object) -> str | None:
+    """``value`` when it is a protocol word an update-only link may name, else None. The one gate:
+    the verifier opens nothing for another value, and the diagnosis prints nothing else."""
+    if isinstance(value, str) and _PLAIN_PROTOCOL.fullmatch(value) is not None:
+        return value
+    return None
+
+
+#: How the hub names a protocol a peer sent that is not a plain word (wave A, I1).
+UNREADABLE_PROTOCOL = "(unreadable)"
+
+
+def shown_protocol(value: object) -> str:
+    """The protocol a peer claimed, as the hub's log and health may say it: a plain word as it is,
+    "" for none (not a string, or empty), anything else `UNREADABLE_PROTOCOL`. An unproven peer
+    chooses this text, so repeating it would let a process without the token write, without
+    limit, into the log and into the vam_health text an AI agent reads (wave A, I1). One gate,
+    shared with the verifier's (`plain_protocol`), never copied."""
+    if not isinstance(value, str) or not value:
+        return ""
+    return plain_protocol(value) or UNREADABLE_PROTOCOL
+
+
+def _credential(
+    payload: Mapping[str, object], *, expected_token: str, expected_role: str
 ) -> HandshakeResult:
-    """Verify the first-frame handshake crypto + fields, fail-closed. Never raises on hostile input.
-
-    This is the STATELESS check (protocol/role/credential). Replay resistance (fresh ``ts`` +
-    single-use ``nonce``) is layered on by :class:`HandshakeVerifier`, which the hub accept loop
-    uses. A success requires a provisioned hub token, an exact protocol + role match, and the one
-    credential: a ``proof`` over ``f"{nonce}.{ts}"`` (token off-wire). A ``token`` in the payload is
-    never read.
-    """
-    if not expected_token:
-        return HandshakeResult(False, "hub token not provisioned")
-
-    protocol = payload.get("protocol")
-    if not isinstance(protocol, str) or protocol != expected_protocol:
-        return HandshakeResult(False, "protocol mismatch")
-
+    """Role, proof shape, proof: everything stateless but the protocol, in that order. The caller
+    has checked the hub token is provisioned. Never raises on hostile input."""
     role = payload.get("role")
     if not isinstance(role, str) or role != expected_role:
         return HandshakeResult(False, "unexpected role")
@@ -146,6 +170,36 @@ def verify_handshake(
     return HandshakeResult(True, None, role)
 
 
+def _protocol_equal(payload: Mapping[str, object], expected_protocol: str) -> bool:
+    protocol = payload.get("protocol")
+    return isinstance(protocol, str) and protocol == expected_protocol
+
+
+def verify_handshake(
+    payload: Mapping[str, object],
+    *,
+    expected_token: str,
+    expected_protocol: str,
+    expected_role: str = "vam",
+) -> HandshakeResult:
+    """Verify the first-frame handshake crypto + fields, fail-closed. Never raises on hostile input.
+
+    This is the STATELESS check (role/credential/protocol). Replay resistance (fresh ``ts`` +
+    single-use ``nonce``) is layered on by :class:`HandshakeVerifier`, which the hub accept loop
+    uses. A success requires a provisioned hub token, a role match, the one credential (a ``proof``
+    over ``f"{nonce}.{ts}"``, token off-wire; a ``token`` in the payload is never read) and an
+    exact protocol match. Checked in that order (1.2 spec C), and a peer on another protocol is
+    told "protocol mismatch" whatever else failed, as 1.1 told it. Never update-only: without
+    freshness and the single-use nonce a proof is replayable, so only the verifier may say so.
+    """
+    if not expected_token:
+        return HandshakeResult(False, "hub token not provisioned")
+    res = _credential(payload, expected_token=expected_token, expected_role=expected_role)
+    if not _protocol_equal(payload, expected_protocol):
+        return HandshakeResult(False, PROTOCOL_MISMATCH)
+    return res
+
+
 @dataclass
 class HandshakeVerifier:
     """Stateful hub-side handshake verifier: :func:`verify_handshake` + anti-replay.
@@ -153,6 +207,14 @@ class HandshakeVerifier:
     Every accepted frame must have a timestamp within ``max_age_s`` of the injected clock and a
     single-use ``nonce`` (a captured frame is rejected on replay, and the nonce cache is pruned by
     expiry). Unconditional (D6): the proof is the only credential, so there is no path to exempt.
+
+    1.2 spec C (D-094): the protocol is checked LAST, after the token, the role, the proof's shape,
+    the proof, the freshness and the nonce. A peer that passes all of those on another protocol
+    (a plain word, `plain_protocol`) is ``update_only``, and its nonce is spent. A peer that fails
+    any of them is refused with exactly the reason 1.1 gave the same frame: 1.1 checked the
+    protocol first, so on another protocol that is always "protocol mismatch", and no nonce is
+    spent by a refusal. Only a caller that offers the update-only link passes
+    ``allow_update_only``; without it such a peer is refused as 1.1 refused it, its nonce unspent.
     """
 
     expected_token: str
@@ -162,28 +224,45 @@ class HandshakeVerifier:
     clock: Callable[[], float] = time.time
     _seen: dict[str, float] = field(default_factory=dict, init=False, repr=False)
 
-    def verify(self, payload: Mapping[str, object]) -> HandshakeResult:
-        res = verify_handshake(
-            payload,
-            expected_token=self.expected_token,
-            expected_protocol=self.expected_protocol,
-            expected_role=self.expected_role,
+    def verify(
+        self, payload: Mapping[str, object], *, allow_update_only: bool = False
+    ) -> HandshakeResult:
+        if not self.expected_token:
+            return HandshakeResult(False, "hub token not provisioned")
+        equal = _protocol_equal(payload, self.expected_protocol)
+
+        def refuse(reason: str) -> HandshakeResult:
+            # What 1.1 said to this frame: on another protocol, its protocol was all it heard.
+            return HandshakeResult(False, reason if equal else PROTOCOL_MISMATCH)
+
+        res = _credential(
+            payload, expected_token=self.expected_token, expected_role=self.expected_role
         )
         if not res.ok:
-            return res
-        # Freshness and single use for EVERY accepted frame. `ok` implies the nonce is a str
-        # (verify_handshake checked it); refused anyway if not, so no edit can open a frame that
+            return refuse(res.reason or PROTOCOL_MISMATCH)
+        # Freshness and single use for EVERY frame that opens anything. `ok` implies the nonce is
+        # a str (_credential checked it); refused anyway if not, so no edit can open a frame that
         # skips both checks.
         nonce = payload.get("nonce")
         if not isinstance(nonce, str):
-            return HandshakeResult(False, "malformed proof/nonce/ts")
+            return refuse("malformed proof/nonce/ts")
         now = self.clock()
         self._prune(now)
         if not self._fresh(payload.get("ts"), now):
-            return HandshakeResult(False, "stale or invalid timestamp")
+            return refuse("stale or invalid timestamp")
         if nonce in self._seen:
-            return HandshakeResult(False, "replayed nonce")
-        self._seen[nonce] = now + self.max_age_s
+            return refuse("replayed nonce")
+        # Only THEN the protocol. Another one opens nothing where no update-only link is offered,
+        # nor when it is not a plain word: refused before the nonce is spent, as in 1.1.
+        if not equal and not allow_update_only:
+            return HandshakeResult(False, PROTOCOL_MISMATCH)
+        if not equal and plain_protocol(payload.get("protocol")) is None:
+            return HandshakeResult(False, PROTOCOL_MISMATCH)
+        # Spent until its frame is stale: a frame dated ahead of the clock stays fresh until
+        # ITS ts + max_age, so expiring the nonce sooner reopened it to replay (wave A, M5).
+        self._seen[nonce] = max(float(str(payload.get("ts"))), now) + self.max_age_s
+        if not equal:
+            return HandshakeResult(True, None, res.role, update_only=True)
         return res
 
     def _fresh(self, ts: object, now: float) -> bool:
@@ -196,20 +275,39 @@ class HandshakeVerifier:
         return abs(now - t) <= self.max_age_s
 
     def _prune(self, now: float) -> None:
-        for n in [n for n, exp in self._seen.items() if exp <= now]:
+        # Strictly past: a frame aged exactly max_age is still fresh, so its nonce is still
+        # spent (security wave A, round 2).
+        for n in [n for n, exp in self._seen.items() if exp < now]:
             del self._seen[n]
 
 
-def build_hub_ack(token: str, client_nonce: str, *, protocol: str) -> dict[str, str]:
+def build_hub_ack(
+    token: str,
+    client_nonce: str,
+    *,
+    protocol: str,
+    update_only: bool = False,
+    hub_version: str | None = None,
+) -> dict[str, Any]:
     """The hub's half of mutual auth: prove token knowledge over the plugin's (fresh) nonce, plus a
     fresh hub nonce for the plugin's reciprocal proof in the full exchange. Replay-safe because the
-    plugin picks ``client_nonce`` per connection."""
-    return {
+    plugin picks ``client_nonce`` per connection.
+
+    ``update_only`` (1.2 spec C, F3; D-094): the ack to a proven peer on another protocol adds
+    exactly `updateOnly: true` and `hubVersion`, after the 1.1 keys. Any other ack is the 1.1 ack,
+    key for key, whatever ``hub_version`` says (tests/fixtures/update_only, never edited)."""
+    ack: dict[str, Any] = {
         "protocol": protocol,
         "role": "hub",
         "nonce": generate_nonce(),
         "proof": prove_token(token, client_nonce),
     }
+    if update_only:
+        if not hub_version:
+            raise ValueError("an update-only ack names the hub's version")
+        ack["updateOnly"] = True
+        ack["hubVersion"] = hub_version
+    return ack
 
 
 # --- Origin/Host allowlist (MCP HTTP surface; DNS-rebinding defense) ------------------------------

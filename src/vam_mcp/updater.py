@@ -404,11 +404,20 @@ def _parse_assets(entries: object, repo: str) -> dict[str, ReleaseAsset]:
 #: The API's own self-link for a release: `https://api.github.com/repos/<owner>/<name>/releases/<id>`.
 #: GitHub's owner names are letters, digits and single hyphens; a repository's name adds `.` and
 #: `_`, but is never `.` or `..`.
+_OWNER = r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})"
+_NAME = r"[A-Za-z0-9_.-]{1,100}"
 _SELF_LINK = re.compile(
-    r"https://api\.github\.com/repos/([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))/"
-    r"([A-Za-z0-9_.-]{1,100})/releases/[0-9]{1,20}",
-    re.ASCII,
+    rf"https://api\.github\.com/repos/({_OWNER})/({_NAME})/releases/[0-9]{{1,20}}", re.ASCII
 )
+_REPO = re.compile(rf"({_OWNER})/({_NAME})", re.ASCII)
+
+
+def valid_repo(repo: object) -> bool:
+    """Is ``repo`` a repository name ("owner/name") in GitHub's shape? The one gate for a repo the
+    API answer names (:func:`_answer_repo`) and one read back from the daily check's cache
+    (`update_check.read_state`, G-078), so the two cannot drift apart (evidence rule 11)."""
+    m = _REPO.fullmatch(repo) if isinstance(repo, str) else None
+    return m is not None and m.group(2) not in (".", "..")
 
 
 def _answer_repo(doc: Mapping[str, object]) -> str | None:
@@ -423,9 +432,10 @@ def _answer_repo(doc: Mapping[str, object]) -> str | None:
     from the same answer, so binding to the name it gives is no weaker."""
     link = doc.get("url")
     m = _SELF_LINK.fullmatch(link) if isinstance(link, str) else None
-    if m is None or m.group(2) in (".", ".."):
+    if m is None:
         return None
-    return f"{m.group(1)}/{m.group(2)}"
+    repo = f"{m.group(1)}/{m.group(2)}"
+    return repo if valid_repo(repo) else None
 
 
 def parse_release(payload: bytes, *, etag: str = "", repo: str = RELEASE_SOURCE) -> Release:

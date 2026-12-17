@@ -13,8 +13,9 @@ this repository, in a download, or on a runner.
 | `src/<Assembly>.cs` | one stand-in per referenced assembly: `mscorlib`, `System`, `System.Core`, `Assembly-CSharp`, `BepInEx`, the `UnityEngine.*` modules, `UnityEngine.UI` |
 | `references.txt` | the manifest: every AssemblyRef (name, version, public key token), TypeRef and MemberRef the plugin makes, recorded from the build against VaM's REAL assemblies |
 | `stand-in.json` | what the proof used: the .NET SDK (`sdk`) and each `src/*.cs` file's SHA-256 (`sources`) |
+| `vam-assemblies.json` | the VaM it was recorded from: each reference DLL's SHA-256, by its path under the VaM folder (hashes only, no VaM bytes) |
 
-All three are GENERATED. Never edit them by hand: a hand edit fails the hosted check below. The
+All four are GENERATED. Never edit them by hand: a hand edit fails the hosted check below. The
 manifest alone would not catch every edit (a constant or enum value is inlined into the plugin, so
 changing one changes no reference), which is why the check also compares each stand-in file with
 `stand-in.json`.
@@ -38,7 +39,12 @@ DLL built against VaM's real assemblies. Three checks hold that:
    a test keeps the two equal).
 3. **`stub_freshness` keeps the stand-in honest locally.** With VaM installed it regenerates the
    stand-in to a temp folder and names any committed file that differs, then compares the two
-   builds again.
+   builds again. It grades against the assemblies in `vam-assemblies.json`, since the release
+   builds for stock VaM. A community performance patch rewrites `Assembly-CSharp.dll` and keeps
+   the original as `Assembly-CSharp.dll.bak`. When an installed assembly's hash differs, the
+   check uses, in a scratch copy, the file with the recorded hash: the one of that name in
+   `VAM_MCP_STOCK_DIR`, else a `<name>.bak*` beside it. If neither has that hash, it reports
+   CANNOT GRADE (exit 2), not drift: from here, a patch and a VaM update look the same.
 
 ## When to re-record
 
@@ -50,7 +56,9 @@ Then, on a machine with VaM:
 python scripts/plugin_refs.py record --vam-root C:/path/to/VaM
 ```
 
-and commit `bepinex/refs/`. If `record` reports a difference, the generator is missing a rule:
+and commit `bepinex/refs/`. Record from STOCK VaM. On a patched install, set
+`VAM_MCP_STOCK_DIR` to a folder holding the stock files: each DLL there is used in place of the
+installed one of the same name. If `record` reports a difference, the generator is missing a rule:
 find the root cause (the report shows where the two disassemblies part); never patch a stand-in.
 
 ## How the generator decides what to declare

@@ -1,5 +1,5 @@
 {
-  "why": "The harness on itself. A mutation tool that reports KILLED for mutations it never applied is worse than none, because a green sweep is exactly the evidence someone quotes to justify shipping -- so every rule in its own docstring is broken here on purpose, and something must notice. `command` names the venv interpreter explicitly, as every CI gate in this repo does; a bare `python` on this machine is a system 3.14 without the test dependencies.",
+  "why": "The harness on itself. A mutation tool that reports KILLED for mutations it never applied is worse than none, because a green sweep is exactly the evidence someone quotes to justify shipping -- so every rule in its own docstring is broken here on purpose, and something must notice. `command` names the venv interpreter explicitly, as every CI gate in this repo does; a bare `python` on this machine is a system 3.14 without the test dependencies. Security wave A, round 2: each mutant's run is stopped at TIMEOUT_FACTOR times the baseline's run time (never under TIMEOUT_FLOOR_S) and counted KILLED with a TIMEOUT label; a restore check that hangs is a failed restore.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -47,8 +47,8 @@
     {
       "name": "the restore check is asserted rather than measured",
       "file": "scripts/mutate.py",
-      "find": "    outcome.restored_clean = runner(spec) == 0",
-      "replace": "    outcome.restored_clean = True",
+      "find": "    outcome.restored_clean = _run_mutant(runner, spec) == (False, False)\n",
+      "replace": "    outcome.restored_clean = True\n",
       "within": "run_sweep"
     },
     {
@@ -85,6 +85,104 @@
       "find": "    outcome = Outcome()\n    for mutation in spec.mutations:",
       "replace": "    outcome = Outcome()\n    for mutation in spec.mutations:\n        runner(spec)",
       "within": "run_sweep"
+    },
+    {
+      "name": "a mutant stopped at its timeout is not a kill",
+      "file": "scripts/mutate.py",
+      "find": "    except MutantTimedOut:\n        return True, True\n",
+      "replace": "    except MutantTimedOut:\n        return False, True\n",
+      "within": "_run_mutant"
+    },
+    {
+      "name": "a timed-out kill loses its TIMEOUT label",
+      "file": "scripts/mutate.py",
+      "find": "            outcome.timed_out.append(mutation.name)\n",
+      "replace": "",
+      "within": "run_sweep"
+    },
+    {
+      "name": "the timeout ignores the baseline",
+      "file": "scripts/mutate.py",
+      "find": "    return float(max(TIMEOUT_FLOOR_S, TIMEOUT_FACTOR * baseline_s))\n",
+      "replace": "    return float(TIMEOUT_FLOOR_S)\n",
+      "within": "mutant_timeout_s"
+    },
+    {
+      "name": "the timeout has no floor",
+      "file": "scripts/mutate.py",
+      "find": "    return float(max(TIMEOUT_FLOOR_S, TIMEOUT_FACTOR * baseline_s))\n",
+      "replace": "    return float(TIMEOUT_FACTOR * baseline_s)\n",
+      "within": "mutant_timeout_s"
+    },
+    {
+      "name": "a smaller timeout factor",
+      "file": "scripts/mutate.py",
+      "find": "TIMEOUT_FACTOR = 5\n",
+      "replace": "TIMEOUT_FACTOR = 4\n",
+      "within": "TIMEOUT_FACTOR"
+    },
+    {
+      "name": "a lower timeout floor",
+      "file": "scripts/mutate.py",
+      "find": "TIMEOUT_FLOOR_S = 120\n",
+      "replace": "TIMEOUT_FLOOR_S = 60\n",
+      "within": "TIMEOUT_FLOOR_S"
+    },
+    {
+      "name": "the real runner never stops a command",
+      "file": "scripts/mutate.py",
+      "find": "            stdout, stderr = process.communicate(timeout=spec.timeout_s)\n",
+      "replace": "            stdout, stderr = process.communicate()\n",
+      "within": "subprocess_runner"
+    },
+    {
+      "name": "a restore check that hangs crashes the sweep",
+      "file": "scripts/mutate.py",
+      "find": "    outcome.restored_clean = _run_mutant(runner, spec) == (False, False)\n",
+      "replace": "    outcome.restored_clean = runner(spec) == 0\n",
+      "within": "run_sweep"
+    },
+    {
+      "name": "an interrupted run is left running",
+      "file": "scripts/mutate.py",
+      "find": "        except BaseException:\n",
+      "replace": "        except MutantTimedOut:\n",
+      "within": "subprocess_runner"
+    },
+    {
+      "name": "a run may reuse another session's build server",
+      "file": "scripts/mutate.py",
+      "find": "            env={**os.environ, **RUN_ENVIRONMENT},\n",
+      "replace": "            env=None,\n",
+      "within": "subprocess_runner"
+    },
+    {
+      "name": "a run may reuse an MSBuild node",
+      "file": "scripts/mutate.py",
+      "find": "    \"MSBUILDDISABLENODEREUSE\": \"1\",\n",
+      "replace": "    \"MSBUILDDISABLENODEREUSE\": \"0\",\n",
+      "within": "RUN_ENVIRONMENT"
+    },
+    {
+      "name": "a run may use the shared compiler",
+      "file": "scripts/mutate.py",
+      "find": "    \"UseSharedCompilation\": \"false\",\n",
+      "replace": "    \"UseSharedCompilation\": \"true\",\n",
+      "within": "RUN_ENVIRONMENT"
+    },
+    {
+      "name": "a run may use the MSBuild server",
+      "file": "scripts/mutate.py",
+      "find": "    \"DOTNET_CLI_USE_MSBUILD_SERVER\": \"0\",\n",
+      "replace": "    \"DOTNET_CLI_USE_MSBUILD_SERVER\": \"1\",\n",
+      "within": "RUN_ENVIRONMENT"
+    },
+    {
+      "name": "a stopped run whose output never comes is not said",
+      "file": "scripts/mutate.py",
+      "find": "        _say(f\"could not collect the stopped run's output (pid {process.pid}) within 30 s\")\n",
+      "replace": "        pass\n",
+      "within": "_kill_tree"
     }
   ]
 }

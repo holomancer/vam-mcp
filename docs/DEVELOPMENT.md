@@ -290,8 +290,10 @@ for VPB tags, VPB's own Tag Editor). And a two-call operation's
 commit token belongs to the connection that previewed, so
 run the preview and its `_commit` as two lines of one `--stream` (each line is
 `{"tool": ..., "arguments": {...}}`, UTF-8). Run from a Claude session, a script shares that
-session's lease, and its exit leaves the lease alone while the session's own vam server is
-connected; run by hand, keep VaM across a batch by using `--stream`, with `vam_lease` acquire first
+session's lease, and its exit gives back only a lease that run took itself, and only while that
+same hold stands and the session's vam server is not connected: a lease the session already held,
+or took again since (through its vam server, a script or `vam_lease`), stays held; run by hand,
+keep VaM across a batch by using `--stream`, with `vam_lease` acquire first
 and release last. The undo stack (`vam_core_undo`) is kept the same way: per Claude session (the
 lease's session id), not per connection. So a change a `vam-mcp call` makes from a Claude session
 lands on that session's stack, shows in its `vam_core_undo {"mode": "list"}`, and can be taken
@@ -321,10 +323,12 @@ a different file. Set your client to ask before that tool if you want a say.
 
 The hub checks this repository's GitHub releases once a day (the first check a minute after it
 starts) and remembers the answer in `<state dir>/update-check.json`. When a release is newer than
-the hub or the plugin, `vam_health` says so, with what to do, and your agent tells you once. It
-updates only when you ask: the `vam_mcp_update` tool, which your AI app asks you about every time
-(it is gated by name, like installs and plugin approval, and `vam_invoke` and `vam-mcp call`
-refuse it).
+the hub or the plugin, `vam_health` says so, with what to do, and your agent tells you once.
+A release zip install also updates itself (`auto_update`, below, on by default). Otherwise, or
+with `auto_update` turned off, it updates only when someone asks: an agent through
+the `vam_mcp_update` tool, which your AI app asks you about every time (it is gated by name, like
+installs and plugin approval, and `vam_invoke` and `vam-mcp call` refuse it), a person at a
+terminal (`vam-mcp update`, below), or a person pressing Update now in VaM (below).
 
 - `check` asks GitHub and changes nothing.
 - `apply` takes the version `check` reported, which must be the latest. It downloads both halves
@@ -348,15 +352,58 @@ vam-mcp update --rollback   # put back what the last update replaced; no network
 
 Only the release zip's hub updates itself. A hub installed with pip or uvx, a source checkout, or
 Claude Desktop's extension is updated the way it was installed; `apply` says how, and still
-updates the plugin. Before the first public release, `vam-mcp update` says "no public release
-yet".
+updates the plugin. VaM MCP is not on PyPI, so a pip install's hub is reinstalled from the new
+release's source (its Source code archive, or `git pull` in a checkout). Where `vam-mcp` is not
+on PATH, run it as `python -m vam_mcp update` with the Python VaM MCP is installed in;
+`vam_health`'s `update.how` spells the command for the install it runs from, and names none for
+the extension. Before the first public release, `vam-mcp update` says "no public release yet".
+
+**In VaM.** The setup screen (F1, then "Open setup screen" under VaM MCP) has an Updates section
+while the plugin is linked to a 1.2 or newer hub: what is waiting, Update now, Check now, and the
+two settings below as buttons that write `config.toml`. Update now runs the same `apply` as the
+tool, for both halves, without asking your AI app: it is you pressing a button in your own VaM.
+Check now asks GitHub at once, even with the daily check off or from a source checkout, and shows
+what it found. A setting the environment sets can't be changed there, and the screen says so.
+When a release is waiting and no AI app is connected, a small update panel opens by itself, once
+per version and state; "Not now" keeps it shut for that version, though a failed update still
+shows, and it never opens by itself for a version you rolled back from. When the hub has
+installed a release and only waits to restart into it, the screen says "restarting", and Update
+now asks it again to restart as soon as nothing is using it. A press gets its answer on the next
+heartbeat. Check now waits five minutes between requests, Update now a minute between installs,
+and each setting three seconds between writes.
 
 **The two settings** (in `config.toml` or the environment, below):
 
 - `update_check` (`VAM_MCP_UPDATE_CHECK`), **on** by default: the daily check. Off, the hub makes no
-  request of its own; `vam_mcp_update` and `vam-mcp update` still check when asked.
-- `auto_update` (`VAM_MCP_AUTO_UPDATE`), **off** by default. It is read and reported, but nothing
-  applies an update by itself in this version.
+  request of its own; `vam_mcp_update`, `vam-mcp update` and Check now in VaM still check when
+  asked, and what Check now finds is shown.
+- `auto_update` (`VAM_MCP_AUTO_UPDATE`), **on** by default, and does nothing while `update_check`
+  is off (VaM's setup screen then says it waits for the daily check). Turn it off with
+  `auto_update = false` in `config.toml`, or the button in VaM's setup screen. On, the hub
+  applies a release the daily check found, by itself, the same way `apply` does, with these
+  limits:
+  - Only the release zip's install. A pip, uvx, source or Claude Desktop extension install is
+    updated the way it was installed; `vam_health` says so in `auto_update.blocked`, and VaM's
+    setup screen shows no auto-update switch for such a hub.
+  - A release that was applied or staged is not tried again. A failed one is retried after a
+    day (a hub restart does not reset that wait), and a version you rolled back is never applied
+    again by itself (a newer one is).
+  - A release that speaks another wire protocol is never applied while VaM runs: it waits, held,
+    and both halves are applied together once VaM is closed. One with another attach protocol
+    waits while an AI app is attached, and its restart waits until every AI app has disconnected.
+  - A release that does not say which protocol it speaks (1.1.0 and older) is never applied by
+    itself; you can still apply it.
+
+  `vam_health` shows an `auto_update` block while it is on or has done something: `on`, the last
+  result (`applied`, `staged`, `held` with a `reason`, `failed` with an `error`) and when, the
+  next try after a failure, and whether a restart waits for AI apps to disconnect. `vam-mcp doctor`
+  shows the last result too. What it did is kept in `<state dir>/auto-update.json`.
+
+Both settings take effect without restarting the hub: the hub reads them again before each check
+and each auto-update pass, from `config.toml` when the file set them. A value set in the real
+environment still wins. If `config.toml` becomes unreadable while the hub runs, each setting the
+environment does not set counts as off until the file is fixed, and `vam_health` names the file in
+`auto_update.config_error` (`vam-mcp doctor` says what is wrong with it).
 
 No automatic check is made from a source checkout (a git clone installed with `-e`).
 
@@ -394,7 +441,7 @@ is as exposed as one in your MCP client's config: both are readable by anything 
 | `VAM_MCP_VAM_ROOT` | Which VaM install to use. Needed when more than one is present **or when detection misses yours** (it only knows a few common folder names) -- detection **refuses rather than guessing**, because provisioning into one install while you run the other fails silently. Without a known root, tools that write files refuse and the lease gates nothing. |
 | `VAM_MCP_SELF_PROVISION` | Let the hub write the link token into `<VaM>/BepInEx/config/vam.mcp.bridge.cfg` and its per-run `<VaM>/claude_mcp/bridge_info.json` on startup, so there is no command to run (`true`/`false`, **default on**). It MERGES the config rather than overwriting it, removes its `bridge_info.json` when it stops (and a stale one that would shadow a pinned token), and **refuses if it finds more than one VaM install** rather than guessing. Two hubs on different ports sharing one install take turns: the later one's token wins. |
 | `VAM_MCP_UPDATE_CHECK` | Let the hub ask GitHub once a day whether a newer VaM MCP has been released, and say so in `vam_health` (`true`/`false`, **default on**). The first check is a minute after the hub starts, the answer is remembered in `<state dir>/update-check.json`, and nothing is installed by it. It governs only this automatic check: `vam-mcp update` always checks. No check is made from a source checkout (a git clone installed with `-e`); the Claude Desktop extension is checked like any other install. |
-| `VAM_MCP_AUTO_UPDATE` | Apply a release the daily check finds without asking (`true`/`false`, **default off**, and off whenever `VAM_MCP_UPDATE_CHECK` is). Read and reported (`vam_health`, `doctor`) but not acted on yet: nothing applies an update automatically in this version. |
+| `VAM_MCP_AUTO_UPDATE` | Apply a release the daily check finds without asking (`true`/`false`, **default on**, and off whenever `VAM_MCP_UPDATE_CHECK` is). Only the release zip's install; a release applied or staged is not tried again and a failed one is retried after a day; a release of another wire protocol only while VaM is closed ("Updates" above). Read again before each pass, so a change in `config.toml` needs no restart. |
 
 ### Enabling a third-party plugin
 
@@ -434,11 +481,14 @@ vam-mcp trust opt-out <plugin>
 
 Start with **`vam-mcp doctor`** in a terminal. It reads your settings, the VaM folder, BepInEx, the
 plugin, its link token, the lease, the shared hub and whether VaM is running, and prints a fix
-under each problem. It writes nothing and never prints a token; it exits 1 when something needs
-fixing, and `vam-mcp doctor --json` is the same report to paste into an issue (it contains your
-folder paths, which can include your Windows user name: edit them out if you mind). Doctor checks
-the terminal's own `VAM_MCP_*` settings; your MCP client may give the hub different ones, and when a
-running hub was started with different settings, doctor says so.
+under each problem. When a release newer than this VaM MCP or the installed plugin is waiting, its
+`updates` line says which half is behind, its fix gives the same routes as `vam_health`'s
+`update.how`, and the verdict reads "all good; an update is waiting": news, not a problem, so the
+exit code does not change. It writes nothing and never prints a token; it exits 1 when something
+needs fixing, and `vam-mcp doctor --json` is the same report to paste into an issue (it contains
+your folder paths, which can include your Windows user name: edit them out if you mind). Doctor
+checks the terminal's own `VAM_MCP_*` settings; your MCP client may give the hub different ones,
+and when a running hub was started with different settings, doctor says so.
 
 When VaM is not connected, the `vam_health` tool names ONE cause and the action for it. The causes:
 
@@ -451,6 +501,7 @@ When VaM is not connected, the `vam_health` tool names ONE cause and the action 
 | `token_mismatch` | Hub and plugin hold DIFFERENT tokens; the plugin is refused. | Run `vam-mcp configure` to issue one token to both, then restart VaM. |
 | `waiting_for_vam` | Everything is installed; VaM is simply not running. | Start VaM. If it is running, check its log for `VaM MCP`. |
 | `refused_handshake` | VaM dialled in and the hub turned it away (a bad token or a protocol mismatch). | Follow the reason `vam_health` gives; usually re-run `vam-mcp configure` or update the plugin. |
+| `update_only` | VaM proved the token but its plugin speaks another link protocol, so the hub linked it for updates only (1.2). | Update both halves (`vam_mcp_update`, or Update in VaM's setup screen), then restart VaM. |
 
 If a tool you expect is missing, your client is showing the list it fetched when it connected:
 `vam_list_tools` shows the live list, and `vam_invoke {name, arguments}` calls a tool by name.
@@ -533,6 +584,18 @@ what you run when you add a guard and want evidence the guard is load-bearing. T
 already caught: a `finally` that could be replaced by an `except` with no test noticing, and a
 sweep whose own command excluded the file holding the test it needed (a survivor that meant
 "mis-scoped sweep", not "unprotected code" -- the tool now says so when it reports one).
+
+A mutant that makes a test hang no longer stalls the sweep: each mutant's run is stopped after five
+times the clean baseline's run time (never under two minutes) and counted KILLED with a `TIMEOUT`
+label, and the summary line says how many kills were timeouts. A `TIMEOUT` kill still means a test
+waited with no deadline, so give that wait one: the test should fail the mutation, not outlast it.
+
+Stopping a run stops its whole process tree (`taskkill /T` on Windows), and so does interrupting
+the sweep (Ctrl-C). An MSBuild node or the C# compiler server reused by a run would be in that
+tree and might belong to another session's build, so `scripts/mutate.py` runs every command with
+`MSBUILDDISABLENODEREUSE=1`, `UseSharedCompilation=false` (MSBuild reads it as the property, as
+`-p:UseSharedCompilation=false` would set it) and `DOTNET_CLI_USE_MSBUILD_SERVER=0`. That is its
+`RUN_ENVIRONMENT`, the one place to change it; the sweep specs need nothing.
 
 ### Building the plugin yourself
 

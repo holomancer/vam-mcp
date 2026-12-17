@@ -309,11 +309,243 @@ async def test_a_call_during_the_lease_read_holds_the_restart(began: bool) -> No
     assert gate.stopping.is_set() and sessions.stop.is_set()
 
 
+async def test_a_detached_restart_waits_for_an_ai_app_that_attached_after_the_request() -> None:
+    """The coordinator's follow-on to the review of Task 4: after an auto-update flipped
+    current.json to another attach protocol, an AI app attaching before the restart would be cut
+    off into a daemon it cannot speak to. That restart waits until no AI session is attached."""
+    gate, sessions = StopGate(), _Sessions(linger=60)
+    gate.begin()  # a call runs: the request waits for idle, with no AI app attached yet
+    task = asyncio.ensure_future(
+        restart_when_idle(
+            gate, sessions, None, poll_s=0.02, attached_poll_s=0.05, until_detached=lambda: True
+        )
+    )
+    await asyncio.sleep(0.1)
+    assert not task.done()
+    sessions.open()  # an AI app attaches after the flip and the request
+    gate.end()  # idle now
+    await asyncio.sleep(0.3)
+    assert not gate.stopping.is_set() and not sessions.stop.is_set()  # the old daemon serves on
+    sessions.close()  # it detaches
+    await asyncio.wait_for(task, 5)
+    assert gate.stopping.is_set() and sessions.stop.is_set()  # then the restart happens
+
+
+async def test_a_plain_restart_does_not_wait_for_attached_ai_apps() -> None:
+    # An equal attach protocol: the proxies hold their calls and attach again (D-046).
+    gate, sessions = StopGate(), _Sessions(linger=60)
+    sessions.open()
+    await asyncio.wait_for(restart_when_idle(gate, sessions, None, poll_s=0.02), 5)
+    assert sessions.stop.is_set() and sessions.active == 1
+
+
+class _AttachingLease:
+    """An AI app attaches on the event loop while the restart's lease read runs in its thread."""
+
+    def __init__(self, sessions: _Sessions, loop: asyncio.AbstractEventLoop) -> None:
+        self.sessions, self.loop, self.attached = sessions, loop, False
+
+    def status(self) -> dict[str, Any]:
+        if not self.attached:
+            self.attached = True
+            done = threading.Event()
+
+            def attach() -> None:
+                self.sessions.open()
+                done.set()
+
+            self.loop.call_soon_threadsafe(attach)
+            assert done.wait(5)
+        return {"available": True, "holder": None}
+
+
+async def test_an_ai_app_attaching_during_the_lease_read_holds_a_detached_restart() -> None:
+    gate, sessions = StopGate(), _Sessions(linger=60)
+    lease = _AttachingLease(sessions, asyncio.get_running_loop())
+    task = asyncio.ensure_future(
+        restart_when_idle(
+            gate, sessions, lease, poll_s=0.02, attached_poll_s=0.05, until_detached=lambda: True
+        )
+    )
+    await asyncio.sleep(0.3)
+    assert lease.attached and not sessions.stop.is_set()  # seen after the read, in one step
+    sessions.close()
+    await asyncio.wait_for(task, 5)
+    assert sessions.stop.is_set()
+
+
 async def test_restart_does_not_wait_when_nothing_is_gated() -> None:
     sessions = _Sessions(linger=60)
     lease = _Lease({"available": False, "reason": "no VaM root"})
     await asyncio.wait_for(restart_when_idle(StopGate(), sessions, lease, poll_s=0.02), 5)
     assert sessions.stop.is_set()
+
+
+def _said(caplog: pytest.LogCaptureFixture, text: str) -> list[str]:
+    return [
+        r.getMessage()
+        for r in caplog.records
+        if r.name == "vam_mcp.shared_hub" and r.levelname == "INFO" and text in r.getMessage()
+    ]
+
+
+async def test_a_detached_restart_says_once_that_it_waits_for_ai_apps(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    # Controller ruling 2 (Task 5): a restart held only by an attached AI app is visible in the
+    # hub's log, once, and the restart that follows says it waited for them.
+    caplog.set_level("INFO", logger="vam_mcp.shared_hub")
+    gate, sessions = StopGate(), _Sessions(linger=60)
+    sessions.open()
+    task = asyncio.ensure_future(
+        restart_when_idle(
+            gate, sessions, None, poll_s=0.02, attached_poll_s=0.05, until_detached=lambda: True
+        )
+    )
+    await asyncio.sleep(0.3)  # many looks
+    assert not task.done()
+    assert len(_said(caplog, "waits until no AI app is attached")) == 1
+    sessions.close()
+    await asyncio.wait_for(task, 5)
+    assert _said(caplog, "restarting: no call running, no lease held and no AI app attached")
+
+
+class _CountingLease:
+    """A free lease that counts how often the restart reads it."""
+
+    def __init__(self) -> None:
+        self.reads = 0
+
+    def status(self) -> dict[str, Any]:
+        self.reads += 1
+        return {"available": True, "holder": None}
+
+
+async def test_a_restart_waiting_only_for_ai_apps_looks_less_often() -> None:
+    # Review of Task 5, minor 2: an AI app can stay attached for hours; the lease file is not
+    # read every poll meanwhile. The stop is still decided in one step with the attached check.
+    gate, sessions = StopGate(), _Sessions(linger=60)
+    sessions.open()
+    lease = _CountingLease()
+    task = asyncio.ensure_future(
+        restart_when_idle(
+            gate,
+            sessions,
+            lease,
+            poll_s=0.01,
+            attached_poll_s=0.2,
+            until_detached=lambda: True,
+        )
+    )
+    await asyncio.sleep(0.5)
+    assert not task.done()
+    assert 1 <= lease.reads <= 5, lease.reads  # 0.01 s polls would have read ~50 times
+    sessions.close()
+    await asyncio.wait_for(task, 5)
+    assert gate.stopping.is_set() and sessions.stop.is_set()
+
+
+async def test_a_restart_held_by_the_lease_keeps_its_poll(tmp_path: Path) -> None:
+    # Only a hold by attached AI apps alone backs off: a held lease is looked at every poll.
+    lease = _Lease({"available": True, "holder": {"session": "s", "kind": "agent"}})
+    reads = [0]
+    real = lease.status
+
+    def counted() -> dict[str, Any]:
+        reads[0] += 1
+        return real()
+
+    lease.status = counted  # type: ignore[method-assign]
+    gate, sessions = StopGate(), _Sessions(linger=60)
+    sessions.open()
+    task = asyncio.ensure_future(
+        restart_when_idle(
+            gate, sessions, lease, poll_s=0.01, attached_poll_s=5.0, until_detached=lambda: True
+        )
+    )
+    await asyncio.sleep(0.3)
+    assert reads[0] >= 10, reads[0]
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+
+
+async def test_a_restart_held_by_a_call_does_not_blame_ai_apps(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    # "Only because an AI app is attached": a running call holds it, so nothing is said of apps.
+    caplog.set_level("INFO", logger="vam_mcp.shared_hub")
+    gate, sessions = StopGate(), _Sessions(linger=60)
+    gate.begin()
+    sessions.open()
+    task = asyncio.ensure_future(
+        restart_when_idle(
+            gate, sessions, None, poll_s=0.02, attached_poll_s=0.05, until_detached=lambda: True
+        )
+    )
+    await asyncio.sleep(0.2)
+    assert not _said(caplog, "AI app")
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+
+
+async def test_a_plain_restart_says_what_it_always_said(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level("INFO", logger="vam_mcp.shared_hub")
+    sessions = _Sessions(linger=60)
+    sessions.open()
+    await asyncio.wait_for(restart_when_idle(StopGate(), sessions, None, poll_s=0.02), 5)
+    assert _said(caplog, "restarting: no call running and no lease held")
+    assert not _said(caplog, "AI app")
+
+
+def test_the_daemon_logs_a_detached_request_and_health_shows_it_pending(
+    hub: Any, caplog: pytest.LogCaptureFixture
+) -> None:
+    # Controller ruling 2 (Task 5), through the production daemon: the request is logged when it
+    # arrives, and `vam_health` says the new version waits for the AI apps to disconnect.
+    caplog.set_level("INFO", logger="vam_mcp.shared_hub")
+    state, _ = hub
+    attached = shared_hub.try_attach(state, identity=_hub_tests.ME)
+    assert attached is not None
+    sock = attached[0]
+    sock.settimeout(_hub_tests.READ_DEADLINE_S)
+
+    def health(rid: int) -> dict[str, Any]:
+        call = {
+            "jsonrpc": "2.0",
+            "id": rid,
+            "method": "tools/call",
+            "params": {"name": "vam_health", "arguments": {}},
+        }
+        sock.sendall((json.dumps(call) + "\n").encode())
+        while True:
+            doc = json.loads(reader.readline())
+            if doc.get("id") == rid:
+                out: dict[str, Any] = json.loads(doc["result"]["content"][0]["text"])
+                return out
+
+    reader = _hub_tests._session(sock)
+    try:
+        initialized = {"jsonrpc": "2.0", "method": "notifications/initialized"}
+        sock.sendall((json.dumps(initialized) + "\n").encode())
+        assert "restart_pending" not in health(2).get("auto_update", {})
+        assert hub.routers[-1].restart_asked() is False  # G8 (D-098)
+        with socket.create_connection(("127.0.0.1", state.client_port), timeout=5) as control:
+            asked = {"token": state.token, shared_hub.CONTROL_KEY: shared_hub.RESTART_DETACHED}
+            control.sendall((json.dumps(asked) + "\n").encode())
+            assert json.loads(shared_hub._recv_line(control)) == {"restarting": True}
+        assert _said(caplog, "asked to restart once no AI app is attached")
+        pending = health(3)["auto_update"]["restart_pending"]
+        assert "AI app" in pending
+        assert hub.routers[-1].restart_pending() is True
+        assert hub.routers[-1].restart_asked() is True  # G8: `update.how` says it restarts
+    finally:
+        reader.close()  # the file holds the socket open too
+        sock.close()
+    _hub_tests._wait_for(lambda: hub.routers[-1].restart_pending() is False, 30)
 
 
 def test_a_commit_token_from_the_old_daemon_is_refused_not_run() -> None:
@@ -523,6 +755,56 @@ def test_a_restart_request_waits_for_the_human_lease_on_a_real_daemon(
         session.close()
 
 
+def _wait_for_a_new_daemon(env: dict[str, str], port: int, old: Any, limit: float) -> bool:
+    deadline = time.monotonic() + limit
+    while time.monotonic() < deadline:
+        now = read_state(shared_hub.state_path(env, port))
+        if now is None or now.pid != old.pid:
+            return True
+        time.sleep(0.1)
+    return False
+
+
+def test_a_detached_restart_waits_for_the_attached_session_on_a_real_daemon(
+    two_versions: tuple[Rig, dict[str, str], int],
+) -> None:
+    rig, env, port = two_versions
+    real_app(rig, "1.0.0")
+    session = _Session(rig, env)
+    try:
+        session.send(INIT)
+        assert "result" in session.reply(1)
+        state = read_state(shared_hub.state_path(env, port))
+        assert state is not None
+        assert shared_hub.request_restart(env, port, until_detached=True)
+        assert not _wait_for_a_new_daemon(env, port, state, 2.0)  # attached: the same daemon
+        assert session.proc.poll() is None
+    finally:
+        session.close()
+    assert _wait_for_a_new_daemon(env, port, state, 30.0), "no restart once it detached"
+
+
+def test_the_newest_restart_request_says_whether_it_waits_for_ai_apps(
+    two_versions: tuple[Rig, dict[str, str], int],
+) -> None:
+    # A plain request after a detached one: the version current.json now names speaks the
+    # running attach protocol again (a person applied another), so the restart need not wait.
+    rig, env, port = two_versions
+    real_app(rig, "1.0.0")
+    session = _Session(rig, env)
+    try:
+        session.send(INIT)
+        assert "result" in session.reply(1)
+        state = read_state(shared_hub.state_path(env, port))
+        assert state is not None
+        assert shared_hub.request_restart(env, port, until_detached=True)
+        assert not _wait_for_a_new_daemon(env, port, state, 1.0)
+        assert shared_hub.request_restart(env, port)
+        assert _wait_for_a_new_daemon(env, port, state, 30.0)
+    finally:
+        session.close()
+
+
 @pytest.mark.parametrize("in_bundle", [True, False])
 def test_a_mismatch_names_the_stop_command_this_install_has_and_promises_nothing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, in_bundle: bool
@@ -534,7 +816,7 @@ def test_a_mismatch_names_the_stop_command_this_install_has_and_promises_nothing
     if in_bundle:
         rig = make_bundle(tmp_path / "VaM")
         monkeypatch.setattr(sys, "executable", str(rig.python))
-        stop = f'"{rig.python}" "{rig.boot}" hub stop'
+        stop = f"{rig.python} {rig.boot} hub stop"
     else:
         monkeypatch.setattr(sys, "executable", str(tmp_path / "venv" / "python.exe"))
         stop = "vam-mcp hub stop"

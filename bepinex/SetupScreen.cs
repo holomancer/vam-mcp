@@ -13,6 +13,8 @@
 //   Skew     the hub acked on another protocol      -> the two halves are different versions
 //   NoAiApp  linked, and the hub says 0 AI sessions  -> the hub runs, but no AI app uses it
 //   Linked   linked, and an AI app is attached      -> nothing: the screen goes away
+//   UpdateOnly the hub PROVED itself on another     -> VaM is not connected, but can still take
+//            protocol and said updateOnly (D-094)      updates: only the update controls are live
 // `Unknown` is before the first attempt has an outcome, so nothing flashes up at startup.
 //
 // A STATE MUST HOLD before it opens the panel or reaches the message log (HoldMs). Some are
@@ -27,7 +29,8 @@
 // that needs help also writes the same words to the message log, once.
 //
 // The words are fixed here, ASCII, and never come from the network: the only outside values are a
-// protocol version HubTrust has checked is digits and dots, and the port from our own config.
+// protocol version HubTrust has checked is digits and dots, the update-only hub's version (checked
+// the same way), and the port from our own config.
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -36,7 +39,7 @@ using UnityEngine;
 
 namespace VamMcp
 {
-    public enum SetupState { Unknown, Linked, NoHub, Refused, Skew, NoAiApp }
+    public enum SetupState { Unknown, Linked, NoHub, Refused, Skew, NoAiApp, UpdateOnly }
 
     internal sealed class SetupStep
     {
@@ -156,6 +159,8 @@ namespace VamMcp
                         + ", and this plugin speaks " + ourProtocol + ".",
                         true)
                         .Step(OlderPartStep(hubProtocol, ourProtocol), null);
+                case SetupState.UpdateOnly:
+                    return ForUpdateOnly(hubProtocol, ourProtocol, null, VamMcpBridge.PluginVersion, false, false, false);
                 case SetupState.NoAiApp:
                     return new SetupMessage(
                         "No AI app is connected",
@@ -186,6 +191,47 @@ namespace VamMcp
                 "This plugin has not reached the VaM MCP server yet. If that lasts, this screen says "
                 + "what is missing.",
                 true);
+        }
+
+        // D-094 / 1.2 spec C3, F3: the update-only link. The title doubles as the badge text.
+        internal const string UpdateOnlyTitle = "Not connected, but VaM can still take updates";
+        const string PressUpdate = "Press " + UpdateText.UpdateNowLabel + " below";
+        const string PressCheck = "Press " + UpdateText.CheckNowLabel + " below";
+
+        /// <summary>The update-only link's screen. `staged`: the hub reports the plugin update
+        /// staged, so the one step is to restart VaM (spec F3: only then). `offered`: Update is
+        /// drawn below (the hub offered the controls and the version order allows it); without it
+        /// the step is the manual one Skew gives. No Check again: the link is up.</summary>
+        internal static SetupMessage ForUpdateOnly(string hubProtocol, string ourProtocol, string hubVersion,
+            string ourVersion, bool restart, bool offered, bool canCheck)
+        {
+            var m = new SetupMessage(
+                UpdateOnlyTitle,
+                "VaM's plugin speaks protocol " + ourProtocol + "; the VaM MCP server speaks protocol "
+                + (hubProtocol ?? "(unknown)") + ". They come from different VaM MCP releases, so VaM is "
+                + "not connected and your AI app cannot use it, but VaM can still take updates."
+                + (hubVersion != null
+                    ? " The server is VaM MCP " + hubVersion + "; this plugin is " + ourVersion + "."
+                    : ""),
+                false);
+            if (restart)
+                return m.Step("Restart VaM to finish: the new plugin is downloaded, and it is installed "
+                    + "while VaM is closed.", null);
+            // Round 1: no news, no Update. Check now (drawn while the hub offers the controls)
+            // asks the server to look; the manual step is there either way.
+            if (!offered && canCheck)
+                m.Step(PressCheck + ": the server looks for a newer VaM MCP release, and "
+                    + UpdateText.UpdateNowLabel + " appears here when there is one to take.", null);
+            if (!offered) return m.Step(OlderPartStep(hubVersion, ourVersion), null);
+            int order = CompareVersions(hubVersion, ourVersion);
+            return m.Step(order > 0
+                ? "This plugin is the older one. " + PressUpdate + ": the server downloads the newer "
+                    + "plugin, and restarting VaM then finishes the update."
+                : order < 0
+                    ? "The server is the older one. " + PressUpdate + ": the server updates itself if it "
+                        + "was installed from the VaM MCP release zip, and otherwise says how to update it."
+                    : PressUpdate + " to bring both to the same VaM MCP release.",
+                null);
         }
 
         static string OlderPartStep(string hub, string ours)
@@ -251,7 +297,7 @@ namespace VamMcp
         internal static bool NeedsHelp(SetupState s)
         {
             return s == SetupState.NoHub || s == SetupState.Refused
-                || s == SetupState.Skew || s == SetupState.NoAiApp;
+                || s == SetupState.Skew || s == SetupState.NoAiApp || s == SetupState.UpdateOnly;
         }
 
         /// <summary>Record this frame's state at `nowMs` (a millisecond tick). True when a state that
@@ -315,6 +361,12 @@ namespace VamMcp
         volatile int _aiSessions = -1;  // the hub's count; -1 = not said yet (before its first)
         volatile int _refusalKind;      // why the last attempt was refused (Refusal* above)
         volatile string _skewProtocol;  // the hub's protocol when it was Skew (checked digits+dots)
+        //: D-094: the setup screen shows the update-only link (the hub proved itself on another
+        //: protocol). Its protocol is in _skewProtocol and its version, checked, in _hubVersion,
+        //: both written before the flag. The send guard does not read this flag: it follows the
+        //: link's own trust (_link), which holds from the moment the ack is accepted.
+        volatile bool _linkUpdateOnly;
+        volatile string _hubVersion;
         volatile bool _checking;        // "Check again" was pressed; no outcome yet
         bool _setupAutoOpen = true;
         BepInEx.Configuration.ConfigEntry<bool> cSetupAutoOpen;
@@ -327,12 +379,22 @@ namespace VamMcp
         // and a message only when its state does.
         int _styleFs = -1;
         GUIStyle _textStyle, _titleStyle, _buttonStyle, _statusStyle, _statusButtonStyle;
-        GUILayoutOption _copyWidth;
+        //: The Copy button's width, as the options array itself: built inline, `params` made a new
+        //: one-element array on every OnGUI call.
+        GUILayoutOption[] _copyOptions;
+        //: What every other layout call passes for its `params GUILayoutOption[]`. Left out, the
+        //: compiler builds the empty array: against VaM's mscorlib, which has no Array.Empty, that
+        //: is `new GUILayoutOption[0]` on every call (net10.0's tests share one, so AllocProbe
+        //: cannot see it). scripts/source_lint.py refuses a layout call without it.
+        static readonly GUILayoutOption[] NoOptions = new GUILayoutOption[0];
         SetupMessage _shownMessage;
         SetupState _shownMessageState = SetupState.Unknown;
         //: The rest of what the message says: a skewed hub's protocol and our port.
         string _shownMessageSkew;
         int _shownMessagePort;
+        //: The update-only screen's other inputs (D-094).
+        string _shownMessageHubVersion;
+        bool _shownMessageRestart, _shownMessageOffered, _shownMessageCanCheck;
         Vector2 _setupScroll;
         //: What OnGUI draws from, read on its Layout pass (see OnGUI).
         SetupState _guiLive = SetupState.Unknown;
@@ -398,13 +460,13 @@ namespace VamMcp
         /// With the bridge turned off OnGUI draws nothing, so the button would do nothing.</summary>
         void DrawSetupSetting(BepInEx.Configuration.ConfigEntryBase entry)
         {
-            GUILayout.BeginVertical();
+            GUILayout.BeginVertical(NoOptions);
             if (cSetupAutoOpen != null)
-                cSetupAutoOpen.Value = GUILayout.Toggle(cSetupAutoOpen.Value, SetupAutoOpenLabel);
+                cSetupAutoOpen.Value = GUILayout.Toggle(cSetupAutoOpen.Value, SetupAutoOpenLabel, NoOptions);
             if (_disabled)
                 GUILayout.Label("VaM MCP is turned off (enabled = false in vam.mcp.bridge.cfg; "
-                    + "restart VaM after changing it).");
-            else if (GUILayout.Button(OpenSetupLabel))
+                    + "restart VaM after changing it).", NoOptions);
+            else if (GUILayout.Button(OpenSetupLabel, NoOptions))
                 _setup.RequestOpen();
             GUILayout.EndVertical();
         }
@@ -413,6 +475,8 @@ namespace VamMcp
         {
             if (!_linkAttempted) return SetupState.Unknown;
             if (_linkVerified) return _aiSessions == 0 ? SetupState.NoAiApp : SetupState.Linked;
+            // D-094: never NoAiApp or Linked, whatever the hub's count: VaM is not connected.
+            if (_linkUpdateOnly) return SetupState.UpdateOnly;
             switch (_refusalKind)
             {
                 case RefusalClosed:
@@ -436,7 +500,7 @@ namespace VamMcp
             _setup.AutoOpen = _setupAutoOpen;
             SetupState state = CurrentSetupState();
             if (!_setup.Observe(state, _clockMs())) return;
-            SetupMessage m = SetupText.For(state, _skewProtocol, ProtocolVersion, HubPort);
+            SetupMessage m = MessageFor(state, _skewProtocol, HubPort, _updateStatus);
             if (m != null) SuperController.LogMessage(m.AsText());
         }
 
@@ -466,6 +530,9 @@ namespace VamMcp
         {
             _linkVerified = false;
             _aiSessions = -1;
+            _updateStatus = null;  // 1.2 spec B2: the next hub has offered no controls yet
+            _linkUpdateOnly = false;  // D-094: the next link has said nothing yet
+            _link = null;             // and the send guard waits for the next link
         }
 
         /// <summary>One frame from the hub: judge it, and keep what the setup screen needs. A count
@@ -483,12 +550,59 @@ namespace VamMcp
                 _linkAttempted = true;
                 _checking = false;
             }
-            if (frame.Type == FrameType.Heartbeat && trust.Verified)
+            if (trust.UpdateOnly && !_linkUpdateOnly) NoteUpdateOnlyLink(trust);
+            if (frame.Type == FrameType.Heartbeat && trust.Proven)
             {
                 NoteHubStatus(frame.Payload);
                 NoteUpdateStatus(frame.Payload);  // update channel, spec 7.4.2
             }
             return action;
+        }
+
+        /// <summary>D-094: the hub proved itself on another protocol and linked us for updates
+        /// only. Said once in the log (fixed words and checked versions only); the setup screen
+        /// follows from the state.</summary>
+        void NoteUpdateOnlyLink(HubTrust trust)
+        {
+            _skewProtocol = trust.HubProtocol;
+            _hubVersion = trust.HubVersion;
+            _refusalKind = RefusalNone;
+            _linkUpdateOnly = true;
+            _linkAttempted = true;
+            _checking = false;
+            Log("linked for updates only: the VaM MCP server speaks protocol "
+                + (trust.HubProtocol ?? "(unknown)") + ", this plugin speaks " + ProtocolVersion
+                + "; VaM is not connected, but can still take updates");
+        }
+
+        /// <summary>The screen for a state. The update-only one also says what the hub's version
+        /// and its last heartbeat allow (restart VaM; Update offered; Check now drawn).</summary>
+        SetupMessage MessageFor(SetupState state, string skew, int port, UpdateStatus status)
+        {
+            if (state != SetupState.UpdateOnly) return SetupText.For(state, skew, ProtocolVersion, port);
+            return SetupText.ForUpdateOnly(skew, ProtocolVersion, _hubVersion, PluginVersion,
+                UpdateOnlyRestartFinishes(status), UpdateOnlyOffersUpdate(status), status != null);
+        }
+
+        /// <summary>Spec F3: the hub reports the plugin update staged, or installed and waiting
+        /// for VaM ("applied", Round 1), as news about another build, so restarting VaM finishes
+        /// it. Nothing else says "restart".</summary>
+        internal static bool UpdateOnlyRestartFinishes(UpdateStatus status)
+        {
+            return status != null && status.News && (ReferenceEquals(status.State, UpdateText.Staged)
+                || ReferenceEquals(status.State, UpdateText.Applied));
+        }
+
+        /// <summary>Spec F3 on the update-only link: Update is offered when the news offers it
+        /// (CanUpdate: news about another build, "available" or "restarting"), in either version
+        /// order -- the hub brings the plugin forward, or updates itself, or says how. Version
+        /// order alone offers nothing (Round 1): with no news the hub has no release to apply
+        /// and answers up_to_date, so the screen points to Check now instead. The same rule as
+        /// the attached link's button; never without the controls (D-092, Review Focus 4), and
+        /// never beside staged or applied (restart VaM instead).</summary>
+        internal static bool UpdateOnlyOffersUpdate(UpdateStatus status)
+        {
+            return status != null && status.CanUpdate;
         }
 
         void NoteHubStatus(SimpleJSON.JSONNode payload)
@@ -576,6 +690,7 @@ namespace VamMcp
             if (_liveTitle == null || _liveTitleState != state || _liveTitleSkew != skew
                 || _liveTitlePort != port)
             {
+                // The title does not depend on the update-only facts, only on the state.
                 SetupMessage m = SetupText.For(state, skew, ProtocolVersion, port);
                 _liveTitle = m != null ? SetupMessage.BadgePrefix + m.Title : null;
                 _liveTitleState = state;
@@ -589,13 +704,27 @@ namespace VamMcp
         {
             string skew = _skewProtocol;
             int port = HubPort;
+            // D-094: the update-only screen also follows the hub's version and what the last
+            // heartbeat allows. From what OnGUI read on Layout (_guiUpdate), so both passes draw
+            // the same message; compared, not rebuilt, every call.
+            UpdateStatus status = _guiUpdate;
+            string hubVersion = _hubVersion;
+            bool restart = UpdateOnlyRestartFinishes(status);
+            bool offered = UpdateOnlyOffersUpdate(status);
+            bool canCheck = status != null;
             if (_shownMessage == null || _shownMessageState != state || _shownMessageSkew != skew
-                || _shownMessagePort != port)
+                || _shownMessagePort != port || (state == SetupState.UpdateOnly
+                    && (_shownMessageHubVersion != hubVersion || _shownMessageRestart != restart
+                        || _shownMessageOffered != offered || _shownMessageCanCheck != canCheck)))
             {
-                _shownMessage = SetupText.For(state, skew, ProtocolVersion, port);
+                _shownMessage = MessageFor(state, skew, port, status);
                 _shownMessageState = state;
                 _shownMessageSkew = skew;
                 _shownMessagePort = port;
+                _shownMessageHubVersion = hubVersion;
+                _shownMessageRestart = restart;
+                _shownMessageOffered = offered;
+                _shownMessageCanCheck = canCheck;
             }
             return _shownMessage;
         }
@@ -738,7 +867,7 @@ namespace VamMcp
             _statusButtonStyle.fontSize = _statusStyle.fontSize;
             _badgeStyle = new GUIStyle();
             _badgeStyle.normal.background = _panelFill;
-            _copyWidth = GUILayout.Width(fs * 5f);
+            _copyOptions = new[] { GUILayout.Width(fs * 5f) };
             _measuredMessage = null;
             _badgeMeasured = null;
         }
@@ -839,33 +968,40 @@ namespace VamMcp
             SetupMessage m = _panelMessage;
             if (m == null) return;
             int fs = _styleFs;
-            GUILayout.Label(PanelHeading, _headingStyle);
+            GUILayout.Label(PanelHeading, _headingStyle, NoOptions);
             GUILayout.Space(fs * 0.25f);
             _setupScroll = GUILayout.BeginScrollView(_setupScroll, _scrollOptions);
-            GUILayout.Label(m.Title, _titleStyle);
+            GUILayout.Label(m.Title, _titleStyle, NoOptions);
             GUILayout.Space(fs * 0.5f);
-            GUILayout.Label(m.Body, _textStyle);
+            GUILayout.Label(m.Body, _textStyle, NoOptions);
             for (int i = 0; i < m.Steps.Count; i++)
             {
                 SetupStep step = m.Steps[i];
                 GUILayout.Space(fs * 0.6f);
-                GUILayout.Label(step.Numbered, _textStyle);
+                GUILayout.Label(step.Numbered, _textStyle, NoOptions);
                 if (step.Copy == null) continue;
-                GUILayout.BeginHorizontal();
-                GUILayout.Label(step.Copy, _codeStyle);
-                if (GUILayout.Button("Copy", _buttonStyle, _copyWidth)) CopyToClipboard(step.Copy);
+                GUILayout.BeginHorizontal(NoOptions);
+                GUILayout.Label(step.Copy, _codeStyle, NoOptions);
+                if (GUILayout.Button("Copy", _buttonStyle, _copyOptions)) CopyToClipboard(step.Copy);
                 GUILayout.EndHorizontal();
             }
             GUILayout.EndScrollView();
+            // 1.2 spec B1: the Update section, from a linked hub that offers the controls (no
+            // capability, nothing drawn: a 1.0-1.1 hub cannot answer a press).
+            if (_guiUpdate != null)
+            {
+                GUILayout.Space(fs * 0.75f);
+                DrawUpdateSection(false);
+            }
             GUILayout.Space(fs * 0.75f);
-            GUILayout.BeginHorizontal();
+            GUILayout.BeginHorizontal(NoOptions);
             if (m.CanRetry)
             {
-                if (_guiChecking) GUILayout.Label("Checking...", _textStyle);
-                else if (GUILayout.Button("Check again", _buttonStyle)) CheckAgain();
+                if (_guiChecking) GUILayout.Label("Checking...", _textStyle, NoOptions);
+                else if (GUILayout.Button("Check again", _buttonStyle, NoOptions)) CheckAgain();
             }
             GUILayout.FlexibleSpace();
-            if (GUILayout.Button("Close", _buttonStyle)) _setup.Close();
+            if (GUILayout.Button("Close", _buttonStyle, NoOptions)) _setup.Close();
             GUILayout.EndHorizontal();
             // Dragged by its heading strip, so a click on the text or a button stays a click.
             GUI.DragWindow(new Rect(0f, 0f, 10000f, fs * 1.6f));

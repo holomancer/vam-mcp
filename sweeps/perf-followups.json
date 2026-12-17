@@ -32,8 +32,8 @@
     {
       "name": "acquire never says it took the lease",
       "file": "src/vam_mcp/lease.py",
-      "find": "                True, doc[\"generation\"], doc[\"holder\"], generations_since=since, taken=True\n",
-      "replace": "                True, doc[\"generation\"], doc[\"holder\"], generations_since=since, taken=False\n",
+      "find": "                taken=True,\n                hold=doc[\"holder\"][\"hold_id\"],\n",
+      "replace": "                taken=False,\n                hold=doc[\"holder\"][\"hold_id\"],\n",
       "within": "acquire"
     },
     {

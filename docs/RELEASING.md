@@ -15,8 +15,13 @@ Everything else here is the owner's to do, in order.
    `bepinex/VamMcpBridge.cs`. `vam-mcp update` reads the version out of the INSTALLED plugin DLL
    and compares it with the release tag, so a plugin that lags tells every user an update is
    waiting, forever.
-2. **Cut the CHANGELOG.** Rename `## [Unreleased]` to `## [<version>] - <date>` and start a new,
-   empty `## [Unreleased]` above it.
+2. **Cut the CHANGELOG, and check the user docs against it.** Rename `## [Unreleased]` to
+   `## [<version>] - <date>` and start a new, empty `## [Unreleased]` above it. Then read every
+   entry of the cut section against the docs users read: `README.md` (install, "More info", the
+   tool list and count), `bundle/README.txt`, `docs/PERMISSIONS.md` and `docs/SUPPORT.md`. Each
+   change a user would notice (a default, a setting, a tool, something shown in VaM, something
+   that goes online or changes files by itself) must be described there, not only in the
+   CHANGELOG and `docs/DEVELOPMENT.md` (AGENTS.md, Conventions). Fix any gap before tagging.
 3. **Run the checks.** `python scripts/release_check.py` (version agreement across all three,
    CHANGELOG section, SPDX headers, smoke-suite coverage, among others), then every gate in
    `.github/workflows/ci.yml`, each as its own command, all green. Before it builds anything, the

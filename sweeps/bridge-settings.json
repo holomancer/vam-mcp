@@ -74,8 +74,8 @@
     {
       "name": "the row's toggle does not change the setting",
       "file": "bepinex/SetupScreen.cs",
-      "find": "                cSetupAutoOpen.Value = GUILayout.Toggle(cSetupAutoOpen.Value, SetupAutoOpenLabel);\n",
-      "replace": "                GUILayout.Toggle(cSetupAutoOpen.Value, SetupAutoOpenLabel);\n",
+      "find": "                cSetupAutoOpen.Value = GUILayout.Toggle(cSetupAutoOpen.Value, SetupAutoOpenLabel, NoOptions);\n",
+      "replace": "                GUILayout.Toggle(cSetupAutoOpen.Value, SetupAutoOpenLabel, NoOptions);\n",
       "within": "DrawSetupSetting"
     },
     {

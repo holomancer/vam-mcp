@@ -59,6 +59,9 @@ class LinkCause(StrEnum):
     #: VaM DIALLED and THIS HUB rejected it. The only cause here that is OBSERVED rather than
     #: inferred, which is why it outranks every check below -- see `diagnose_link`.
     REFUSED_HANDSHAKE = "refused_handshake"
+    #: 1.2 spec C (D-094): VaM proved the token on ANOTHER wire protocol, and this hub gave it the
+    #: update-only link: VaM can take updates, nothing else. Observed, like a refusal.
+    UPDATE_ONLY = "update_only"
 
 
 #: The action for each cause. Written as an INSTRUCTION, not a description of the problem: the whole
@@ -110,6 +113,16 @@ REFUSAL_LOG_REPEAT_S = 600.0
 #: ("malformed handshake frame: ..."), so the table is bounded; the oldest-logged cause goes first.
 REFUSAL_CAUSES_KEPT = 64
 
+#: How much of a refusal reason the log and health say. Every reason the hub gives is far
+#: shorter; a peer can shape part of some (a malformed frame's), so they are bounded too.
+REFUSAL_REASON_MAX_LEN = 400
+
+#: How many protocol words an update-only link keeps a cause of its own for (wave A, M4).
+#: A real hub sees one or two bridge builds; past this, the words share one cause.
+UPDATE_ONLY_WORDS_KEPT = 4
+#: The cause every later word shares. Not a plain word, so no peer's word is ever it.
+OTHER_UPDATE_ONLY_WORDS = "(other protocols)"
+
 
 @dataclass
 class _CauseState:
@@ -138,13 +151,20 @@ class RefusalLog:
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self._last: RefusalRecord | None = None
+        #: The update-only link that is open now (wave A, M3). While it lasts health names it,
+        #: as it says "connected" for an attached VaM: a refusal of some other dial-in meanwhile
+        #: (a process without the token) is recorded and logged, but does not replace it.
+        self._live: RefusalRecord | None = None
         self.count = 0
         self._repeat_s = repeat_s
         self._clock = clock
-        self._causes: dict[tuple[str, str], _CauseState] = {}
+        #: A cause is (reason, detail, protocol): the protocol only for an update-only link, so a
+        #: refusal's cause stays 1.1's (reason, detail) and its log lines with it.
+        self._causes: dict[tuple[str, str, str], _CauseState] = {}
         self._since_success = 0
-        #: Bumped by every `clear()`. A refusal explained in a worker thread passes the generation
-        #: it started in, so one that finishes after a later dial-in authenticated is dropped.
+        #: Bumped by every `clear()` and every update-only link. A refusal explained in a worker
+        #: thread passes the generation it started in, so one that finishes after a later dial-in
+        #: authenticated, or was linked for updates (D-094), is dropped.
         self.generation = 0
 
     def record(
@@ -154,6 +174,7 @@ class RefusalLog:
         detail: str = "",
         *,
         generation: int | None = None,
+        update_only: bool = False,
     ) -> int | None:
         """Keep this refusal and say whether to LOG it.
 
@@ -163,14 +184,27 @@ class RefusalLog:
 
         A `generation` older than the current one means a dial-in authenticated while this refusal
         was being explained: the refusal no longer describes the link, so it is dropped (None).
+
+        ``update_only`` (D-094): not a refusal but an update-only link (VaM proved the token on
+        another protocol). Kept and throttled the same way, so health names it and a bridge that
+        redials every 30 s is logged once; not counted among the refusals a success reports. Its
+        cause includes the protocol the peer named, so one that changes protocol is said again,
+        and it starts a new generation: a refusal begun before it no longer describes the link.
         """
         if generation is not None and generation != self.generation:
             return None
-        self._last = RefusalRecord(reason=reason, peer_protocol=peer_protocol, detail=detail)
-        self.count += 1
-        self._since_success += 1
+        if update_only:
+            self.generation += 1
+        self._last = RefusalRecord(
+            reason=reason, peer_protocol=peer_protocol, detail=detail, update_only=update_only
+        )
+        if update_only:
+            self._live = self._last
+        if not update_only:
+            self.count += 1
+            self._since_success += 1
         now = self._clock()
-        cause = (reason, detail)
+        cause = (reason, detail, self._update_only_word(peer_protocol) if update_only else "")
         state = self._causes.get(cause)
         if state is not None and now - state.logged_at < self._repeat_s:
             state.unlogged += 1
@@ -185,19 +219,43 @@ class RefusalLog:
         state.logged_at, state.unlogged = now, 0
         return since
 
+    def _update_only_word(self, peer_protocol: str) -> str:
+        """An update-only cause's protocol part. Only the first `UPDATE_ONLY_WORDS_KEPT` words get
+        a cause of their own; every later one shares `OTHER_UPDATE_ONLY_WORDS`. A token holder
+        that changed word on every dial was a new cause each time: one WARNING per dial, and the
+        64-entry table emptied of every real cause (wave A, M4)."""
+        # A refusal's cause has no protocol part, so the causes that have one are update-only's.
+        own = {c[2] for c in self._causes if c[2] and c[2] != OTHER_UPDATE_ONLY_WORDS}
+        if peer_protocol in own or len(own) < UPDATE_ONLY_WORDS_KEPT:
+            return peer_protocol
+        return OTHER_UPDATE_ONLY_WORDS
+
     def clear(self) -> int:
         """A handshake succeeded (or a test resets): forget the refusal, and return how many
         dial-ins were refused since the last success, so the hub can say the link came back."""
         refused = self._since_success
         self._last = None
+        self._live = None
         self._causes.clear()
         self._since_success = 0
         self.generation += 1
         return refused
 
+    def end_update_only(self, record: RefusalRecord, *, forget: bool = True) -> None:
+        """The update-only session ``record`` describes has ended: it no longer wins over a later
+        refusal (wave A, M3). With ``forget`` it is also forgotten, so health stops naming a link
+        that is gone (D-094, Round 1); without (a 1.0-1.1 bridge that hung up without a word, to
+        redial) health keeps naming it until something newer is recorded. Only if it is still
+        THE record: a newer session's, or a refusal since, is the newer observation and stays."""
+        if self._live is record:
+            self._live = None
+        if forget and self._last is record:
+            self._last = None
+
     @property
     def last(self) -> RefusalRecord | None:
-        return self._last
+        """What health names: the live update-only link while there is one, else the newest."""
+        return self._live if self._live is not None else self._last
 
 
 #: The hub's own refusal log. One process, one listener, one record.
@@ -230,11 +288,17 @@ def _refusal_action(refusal: RefusalRecord, hub_protocol: str) -> str:
     Saying only "refused" would repeat the original complaint one level down: a state named, and
     the diagnosis left to the reader.
     """
-    detail = refusal.reason or "no reason recorded"
+    from vam_mcp.auth import shown_protocol
+    from vam_mcp.untrusted_text import one_line
+
+    # One line, bounded, whatever the record holds (security wave A, round 2).
+    detail = one_line(refusal.reason, REFUSAL_REASON_MAX_LEN) or "no reason recorded"
     versions = ""
-    if refusal.peer_protocol or hub_protocol:
+    # Rendered here too, whatever the record holds: never a peer's raw text (wave A, I1).
+    claimed = shown_protocol(refusal.peer_protocol)
+    if claimed or hub_protocol:
         versions = (
-            f" The plugin claimed protocol {refusal.peer_protocol or '(none)'}; "
+            f" The plugin claimed protocol {claimed or '(none)'}; "
             f"this hub speaks {hub_protocol or '(unset)'}."
         )
     if not _protocols_match(refusal, hub_protocol):
@@ -257,6 +321,22 @@ def _refusal_action(refusal: RefusalRecord, hub_protocol: str) -> str:
     return f"VaM DID dial in and this hub refused it: {detail}.{versions}{fix}"
 
 
+def _update_only_action(record: RefusalRecord, hub_protocol: str) -> str:
+    """What health says about an update-only link (D-094): the two protocols, that VaM can still
+    take updates, and how. The peer's protocol goes through the verifier's own gate
+    (`auth.plain_protocol`) again here, so no other text a peer sent is ever printed."""
+    from vam_mcp.auth import plain_protocol
+
+    theirs = plain_protocol(record.peer_protocol) or "(unreadable)"
+    ours = plain_protocol(hub_protocol) or "(unset)"
+    return (
+        f"VaM's plugin speaks protocol {theirs}; this hub speaks {ours}; VaM can still take "
+        "updates. The two halves are different VaM MCP versions: update both (vam_mcp_update, "
+        "or Update in VaM's VaM MCP setup screen where the plugin offers it), then restart VaM. "
+        "If the plugin update is already staged, restarting VaM finishes it."
+    )
+
+
 @dataclass(frozen=True)
 class RefusalRecord:
     """A dial-in THIS HUB rejected: the reason it gave, and the protocol the peer claimed.
@@ -273,6 +353,9 @@ class RefusalRecord:
     #: G-030: what the hub could tell about a refused PROOF -- which token source it matches
     #: (`explain_refused_proof`). Empty when there was nothing to say.
     detail: str = ""
+    #: 1.2 spec C (D-094): not a refusal -- VaM proved the token on another wire protocol and got
+    #: the update-only link (`peer_protocol` is the protocol it named).
+    update_only: bool = False
 
 
 @dataclass(frozen=True)
@@ -475,6 +558,18 @@ def diagnose_link(
     """
     if connected:
         return LinkDiagnosis(LinkCause.CONNECTED, "", ())
+
+    if last_refusal is not None and last_refusal.update_only:
+        return LinkDiagnosis(
+            LinkCause.UPDATE_ONLY,
+            _update_only_action(last_refusal, hub_protocol),
+            (
+                ("vamDialledIn", True),
+                ("hubRefusedIt", False),
+                ("protocolsMatch", False),
+                ("updateOnlyLink", True),
+            ),
+        )
 
     if last_refusal is not None:
         return LinkDiagnosis(

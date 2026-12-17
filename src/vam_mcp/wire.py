@@ -63,19 +63,49 @@ def encode_frame(frame: Frame) -> bytes:
 
 
 #: What `updateState` may say (update-channel spec 7.4.2; the bridge words each one itself).
-UPDATE_STATES = ("available", "staged", "applied", "failed")
+#: "restarting" (D-092): the hub switched to `latestRelease` and restarts into it once idle; a
+#: 1.1 bridge ignores a state it does not know, so it is additive.
+UPDATE_STATES = ("available", "staged", "applied", "failed", "restarting")
 #: The longest `latestRelease` sent. The bridge ignores a longer one too.
 MAX_RELEASE_CHARS = 20
 _RELEASE = re.compile(r"[0-9]+(?:\.[0-9]+)*", re.ASCII)
+#: What `updateResult` may say: the hub's answer to a press in VaM (1.2 spec B3, F2). The bridge
+#: words each one itself; nothing else is ever sent. "started": an apply began (its end state
+#: comes through `updateState`).
+UPDATE_RESULTS = (
+    "checked",
+    "up_to_date",
+    "busy",
+    "rate_limited",
+    "failed",
+    "env_override",
+    "saved",
+    "hub_first",
+    "started",
+)
 
 
 @dataclass(frozen=True)
 class UpdateNews:
     """Something is behind: a release ``latest_release`` (a plain version), and where the plugin
-    update stands (``update_state``, one of :data:`UPDATE_STATES`)."""
+    update stands (``update_state``, one of :data:`UPDATE_STATES`); both "" when nothing is.
+
+    ``controls`` (1.2 spec B2): this hub answers a press in VaM, so the heartbeat also carries the
+    two switches as the hub applies them now (``auto_update``, ``update_check``), the capability
+    `updateControls`, and ``result``, the answer to the last press (one of
+    :data:`UPDATE_RESULTS`, None for none). False (the default): the 1.1 frame exactly. A switch
+    the hub could not read is None, and left out of the frame (the bridge draws no switch it was
+    not told). ``rolled_back`` (D-093): the news names a version the person rolled back from
+    (auto-update's `rolled_back_from`), so VaM does not open its update panel for it by itself;
+    sent as `updateRolledBack` only beside the controls and sendable news."""
 
     latest_release: str
     update_state: str
+    auto_update: bool | None = False
+    update_check: bool | None = False
+    result: str | None = None
+    controls: bool = False
+    rolled_back: bool = False
 
 
 def _sendable(news: UpdateNews) -> bool:
@@ -96,23 +126,49 @@ def hub_status_frame(ai_sessions: int, *, update: UpdateNews | None = None) -> F
     A HEARTBEAT, never a request: the bridge answers nothing for it (after the handshake it
     dispatches only requests). A COUNT and nothing else about sessions: the bridge has no use for
     who is attached, and a frame that never carries it cannot leak it into VaM's log. The update
-    fields are a version and a fixed word, never other text.
+    fields are a version and a fixed word, never other text; the 1.2 controls fields (B2) are
+    two booleans, the number 1 and a word from :data:`UPDATE_RESULTS`.
     """
     payload: dict[str, Any] = {"aiSessions": max(0, int(ai_sessions))}
     if update is not None and _sendable(update):
         payload["latestRelease"] = update.latest_release
         payload["updateState"] = update.update_state
+    if update is not None and update.controls is True:
+        # 1.2 spec B2: only a hub that handles `update_requested` says so, and a 1.2 bridge sends
+        # one only to a hub that did (a 1.0-1.1 hub logs an unknown event kind). Old bridges
+        # read the keys they know and ignore these. JSON booleans, and the capability a number.
+        if update.auto_update is not None:
+            payload["autoUpdate"] = update.auto_update is True
+        if update.update_check is not None:
+            payload["updateCheck"] = update.update_check is True
+        payload["updateControls"] = 1
+        if update.result in UPDATE_RESULTS:
+            payload["updateResult"] = update.result
+        if update.rolled_back is True and "latestRelease" in payload:
+            # D-093: a JSON boolean, and only true is sent; a 1.2 bridge reads anything else as
+            # not rolled back, an older one ignores the key.
+            payload["updateRolledBack"] = True
     return Frame(type=FrameType.HEARTBEAT, payload=payload)
 
 
 def _decode_body(body: bytes) -> Frame:
     try:
         obj: Any = json.loads(body)
-        ftype = FrameType(obj["type"])
+        kind = obj["type"]
         fid = obj.get("id")
         payload = obj.get("payload")
     except (json.JSONDecodeError, KeyError, ValueError, TypeError) as exc:
         raise WireError(f"malformed frame: {exc}") from exc
+    except RecursionError as exc:
+        # json recurses once per nesting level: a frame of nested arrays escaped every handler
+        # above as a traceback per dial (security wave A, round 2). A malformed frame like any.
+        raise WireError("malformed frame: nested too deeply") from exc
+    try:
+        ftype = FrameType(kind)
+    except (ValueError, TypeError) as exc:
+        # Never the peer's text: before a handshake this reason reaches the hub's log and the
+        # vam_health text an AI agent reads, from a peer that has proved nothing (wave A, I1).
+        raise WireError("malformed frame: unknown frame type") from exc
     # Shape-validate against the annotations (the base parser is security-critical): a hostile peer
     # must not hand downstream a non-string id or a non-object payload.
     if fid is not None and not isinstance(fid, str):

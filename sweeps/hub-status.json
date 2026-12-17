@@ -27,8 +27,8 @@
     {
       "name": "a closed client still sends",
       "file": "src/vam_mcp/client.py",
-      "find": "        if self._closed:\n            return\n        await self._channel.send(encode_frame(hub_status_frame(count, update=update)))",
-      "replace": "        await self._channel.send(encode_frame(hub_status_frame(count, update=update)))",
+      "find": "        if self._closed:\n            return\n        frame = hub_status_frame(count, update=update)",
+      "replace": "        frame = hub_status_frame(count, update=update)",
       "within": "announce_ai_sessions"
     },
     {
@@ -55,15 +55,15 @@
     {
       "name": "a failed send escapes",
       "file": "src/vam_mcp/link.py",
-      "find": "        try:\n            await inner.announce_ai_sessions(self._ai_sessions, self._update_news)\n        except Exception as exc:  # noqa: BLE001 - a dropped link is the pump's to report, not ours\n            logger.debug(\"could not tell VaM the AI-session count: %s\", exc)",
-      "replace": "        await inner.announce_ai_sessions(self._ai_sessions, self._update_news)",
-      "within": "_send_count"
+      "find": "        try:\n            await inner.announce_ai_sessions(count, news)\n        except Exception as exc:  # noqa: BLE001 - a dropped link is the pump's to report, not ours\n            logger.debug(\"could not tell VaM the AI-session count: %s\", exc)",
+      "replace": "        await inner.announce_ai_sessions(count, news)",
+      "within": "_send_to"
     },
     {
       "name": "a transport without the method raises",
       "file": "src/vam_mcp/link.py",
-      "find": "        if not isinstance(inner, AnnouncesAiSessions):\n",
-      "replace": "        if inner is None:\n",
+      "find": "            if isinstance(t, AnnouncesAiSessions):\n",
+      "replace": "            if t is not None:\n",
       "within": "_announce"
     },
     {
@@ -118,16 +118,16 @@
     {
       "name": "the same update news is sent again",
       "file": "src/vam_mcp/link.py",
-      "find": "        if news == self._update_news:\n            return\n",
+      "find": "        if news == self._update_news:\n            return False\n",
       "replace": "",
-      "within": "set_update_news"
+      "within": "_keep_news"
     },
     {
       "name": "the update news is not carried on the heartbeat",
       "file": "src/vam_mcp/link.py",
-      "find": "await inner.announce_ai_sessions(self._ai_sessions, self._update_news)\n        except",
-      "replace": "await inner.announce_ai_sessions(self._ai_sessions)\n        except",
-      "within": "_send_count"
+      "find": "await inner.announce_ai_sessions(count, news)\n        except",
+      "replace": "await inner.announce_ai_sessions(count)\n        except",
+      "within": "_send_to"
     },
     {
       "name": "an attach re-sends the cached update news",
@@ -139,8 +139,8 @@
     {
       "name": "a failing news source leaves the stale news to be sent",
       "file": "src/vam_mcp/link.py",
-      "find": "                self._update_news = None\n",
-      "replace": "                pass\n",
+      "find": "                fresh = None\n",
+      "replace": "                fresh = self._update_news\n",
       "within": "_send_count"
     },
     {

@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "vam-mcp"
-version = "1.1.0"
+version = "1.2.0"
 description = "MCP server exposing Virt-A-Mate's live control surface to AI agents"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -77,3 +77,7 @@ addopts = "-q"
 asyncio_mode = "auto"
 # Repo root on the path so tests can import the dev-only `scripts` namespace (e.g. source_lint).
 pythonpath = ["."]
+# Registered, so a run with --strict-markers knows them.
+markers = [
+    "reaches_catch_all: the test is written to reach UpdateControls.respond's catch-all (tests/test_update_wire.py)",
+]

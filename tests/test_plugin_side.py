@@ -45,4 +45,4 @@ def test_count_atoms_output_schema_is_published_whole() -> None:
 
 
 def test_the_manifest_records_the_library_version() -> None:
-    assert json.loads(GOLDEN.read_text(encoding="utf-8"))["library"] == "VamMcpTools/1"
+    assert json.loads(GOLDEN.read_text(encoding="utf-8"))["library"] == "VamMcpTools/2"

@@ -25,6 +25,12 @@ from scripts.build_bundle import BuildError
 
 REPO = Path(__file__).resolve().parents[1]
 VERSION = "1.2.3"
+#: The real modules that name the protocols, shipped in the fake vam_mcp wheel as they are, so
+#: the build reads the protocol from the code it ships, not from a copy of the values.
+SHIPPED_PROTOCOL_SOURCES = {
+    f"vam_mcp/{name}": (REPO / "src" / "vam_mcp" / name).read_bytes()
+    for name in ("auth.py", "shared_hub.py")
+}
 PTH = b"python314.zip\r\n.\r\n\r\n# Uncomment to run site.main() automatically\r\n#import site\r\n"
 
 
@@ -84,7 +90,14 @@ class Wheels:
     standing in for `uv pip install --target` (it unpacks the wheels; it leaves a `bin/` launcher
     and a `__pycache__` the way an installer can)."""
 
-    def __init__(self, folder: Path, dep_files: dict[str, bytes] | None = None, *, dep_tag: str):
+    def __init__(
+        self,
+        folder: Path,
+        dep_files: dict[str, bytes] | None = None,
+        *,
+        dep_tag: str,
+        app_files: dict[str, bytes] | None = None,
+    ):
         folder.mkdir(parents=True, exist_ok=True)
         self.folder = folder
         self.app = _wheel(
@@ -95,6 +108,7 @@ class Wheels:
             {
                 "vam_mcp/__init__.py": f'__version__ = "{VERSION}"\n'.encode(),
                 "vam_mcp/__main__.py": b"print('hub')\n",
+                **(SHIPPED_PROTOCOL_SOURCES if app_files is None else app_files),
             },
         )
         files = dep_files or {
@@ -265,6 +279,76 @@ def test_the_app_zip_is_the_contents_of_the_version_folder(
         in_full = {n[len(prefix) :]: f.read(n) for n in f.namelist() if n.startswith(prefix)}
         in_app = {n: a.read(n) for n in a.namelist()}
     assert in_app == in_full and "vam_mcp/__init__.py" in in_app
+
+
+def test_both_zips_carry_protocol_json(built: tuple[Path, Path, Wheels]) -> None:
+    """Spec A5: every release names the wire and attach protocol of the code it ships, in the
+    app entries, so the update package and the Hub zip both carry it."""
+    from vam_mcp import auth, shared_hub, update_apply
+
+    full, app, _ = built
+    with zipfile.ZipFile(full) as f, zipfile.ZipFile(app) as a:
+        in_full = f.read(f"vam-mcp/app/{VERSION}/protocol.json")
+        in_app = a.read("protocol.json")
+    assert in_full == in_app
+    assert json.loads(in_app) == {"wire": auth.WIRE_PROTOCOL, "attach": shared_hub.ATTACH_PROTOCOL}
+    assert build_bundle.PROTOCOL_FILE == update_apply.PROTOCOL_FILE == "protocol.json"
+    # The hub's reader reads what the build writes.
+    assert update_apply.release_protocol(app.read_bytes()) == update_apply.ReleaseProtocol(
+        wire=auth.WIRE_PROTOCOL, attach=shared_hub.ATTACH_PROTOCOL
+    )
+
+
+def test_the_protocol_is_read_from_this_checkouts_real_source() -> None:
+    """The build cannot import vam_mcp (the release job installs none of its dependencies), so it
+    reads the two constants from the shipped source. A refactor that makes either one something
+    the reader cannot see fails here, not in the release job."""
+    from vam_mcp import auth, shared_hub
+
+    doc = json.loads(build_bundle.protocol_json(REPO / "src"))
+    assert doc == {"wire": auth.WIRE_PROTOCOL, "attach": shared_hub.ATTACH_PROTOCOL}
+    assert isinstance(doc["wire"], str) and type(doc["attach"]) is int
+
+
+@pytest.mark.parametrize(
+    ("files", "why"),
+    [
+        ({}, "auth.py"),
+        (
+            {"vam_mcp/auth.py": b"X = 1\n", **{"vam_mcp/shared_hub.py": b"ATTACH_PROTOCOL = 1\n"}},
+            "WIRE_PROTOCOL",
+        ),
+        (
+            {
+                "vam_mcp/auth.py": b"WIRE_PROTOCOL = 1\n",
+                "vam_mcp/shared_hub.py": b"ATTACH_PROTOCOL = 1\n",
+            },
+            "WIRE_PROTOCOL",
+        ),
+        (
+            {
+                "vam_mcp/auth.py": b'WIRE_PROTOCOL = "1"\n',
+                "vam_mcp/shared_hub.py": b"ATTACH_PROTOCOL = True\n",
+            },
+            "ATTACH_PROTOCOL",
+        ),
+        (
+            {
+                "vam_mcp/auth.py": b'WIRE_PROTOCOL = "1"\n',
+                "vam_mcp/shared_hub.py": b"ATTACH_PROTOCOL = len('x')\n",
+            },
+            "ATTACH_PROTOCOL",
+        ),
+    ],
+    ids=["no-sources", "no-wire", "wire-not-str", "attach-bool", "attach-not-literal"],
+)
+def test_an_app_that_names_no_protocol_stops_the_build(
+    tmp_path: Path, plugin: Path, files: dict[str, bytes], why: str
+) -> None:
+    wheels = Wheels(tmp_path / "wheels", dep_tag="cp314-cp314-win_amd64", app_files=files)
+    with pytest.raises(BuildError, match=why):
+        _build(tmp_path, plugin, wheels)
+    assert not (tmp_path / "dist").exists() or not list((tmp_path / "dist").glob("*.zip"))
 
 
 def test_a_wrong_hash_stops_the_build(tmp_path: Path, plugin: Path) -> None:

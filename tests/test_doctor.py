@@ -10,6 +10,7 @@ hub's own resolvers and the link diagnosis's actions, so doctor cannot disagree 
 from __future__ import annotations
 
 import json
+import time
 from pathlib import Path
 from typing import Any
 
@@ -479,7 +480,7 @@ def test_doctor_names_the_settings_and_makes_no_request(
 
     on = _by_name(run_checks(_env(root, tmp_path), probes=_probes()))["updates"]
     assert on.status == "info"
-    assert "automatic check on" in on.detail and "auto_update off" in on.detail
+    assert "automatic check on" in on.detail and "auto_update on" in on.detail  # D-095
 
     off = _by_name(
         run_checks(
@@ -511,3 +512,260 @@ def test_doctor_shows_the_cached_check_and_why_none_is_made(tmp_path: Path) -> N
     # A source checkout makes no automatic check (D-075: the source names this repo now), and
     # doctor says why.
     assert "none is made: this is a source checkout" in got.detail
+
+
+def test_doctor_shows_the_last_auto_update(tmp_path: Path) -> None:
+    # 1.2 spec A7 (plan Task 5): what auto-update last did, and when it tries again, from its
+    # file; nothing is fetched. No record: nothing is said about it.
+    from vam_mcp import auto_update
+
+    root = _vam(tmp_path / "VaM", token="abc")
+    env = _env(root, tmp_path, VAM_MCP_AUTO_UPDATE="true")
+    got = _by_name(run_checks(env, probes=_probes()))["updates"]
+    assert "auto_update on" in got.detail and "last auto-update" not in got.detail
+    auto_update.write_state(
+        auto_update.state_path(env),
+        auto_update.AutoState(
+            last=auto_update.Last("1.2.0", time.time(), "failed", error="digest mismatch"),
+            next_try_at=time.time() + 3600,
+        ),
+    )
+    got = _by_name(run_checks(env, probes=_probes()))["updates"]
+    assert "last auto-update: 1.2.0 failed (digest mismatch)" in got.detail
+    assert "tries again after" in got.detail
+    assert got.status == "info"
+    held = auto_update.Last("1.2.0", time.time(), "held", reason="vam_running")
+    auto_update.write_state(auto_update.state_path(env), auto_update.AutoState(last=held))
+    got = _by_name(run_checks(env, probes=_probes()))["updates"]
+    assert "last auto-update: 1.2.0 held (vam_running)" in got.detail
+    assert "tries again" not in got.detail
+
+
+def test_doctor_promises_no_retry_the_pass_would_not_wait_for(tmp_path: Path) -> None:
+    # Review of Task 5, minor 1: a wait more than a day out (the clock moved back) is not kept
+    # by the pass (`auto_update.waiting`) and not shown by health; doctor agrees.
+    from vam_mcp import auto_update
+
+    root = _vam(tmp_path / "VaM", token="abc")
+    env = _env(root, tmp_path, VAM_MCP_AUTO_UPDATE="true")
+    auto_update.write_state(
+        auto_update.state_path(env),
+        auto_update.AutoState(
+            last=auto_update.Last("1.2.0", time.time(), "failed", error="digest mismatch"),
+            next_try_at=time.time() + 10 * 86400,
+        ),
+    )
+    got = _by_name(run_checks(env, probes=_probes()))["updates"]
+    assert "last auto-update: 1.2.0 failed (digest mismatch)" in got.detail
+    assert "tries again" not in got.detail
+
+
+def test_doctor_says_why_a_non_bundle_is_blocked_as_health_does(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from vam_mcp import auto_update, update_check
+
+    monkeypatch.setattr(update_check, "install_kind", lambda: "package")
+    root = _vam(tmp_path / "VaM", token="abc")
+    got = _by_name(run_checks(_env(root, tmp_path, VAM_MCP_AUTO_UPDATE="true"), probes=_probes()))
+    assert auto_update.BLOCKED["package"] in got["updates"].detail
+    off = _by_name(run_checks(_env(root, tmp_path, VAM_MCP_AUTO_UPDATE="false"), probes=_probes()))[
+        "updates"
+    ]
+    assert "installs update through" not in off.detail  # nothing is blocked while it is off
+    # D-095: on by default, so a package install is told how it updates without asking.
+    default = _by_name(run_checks(_env(root, tmp_path), probes=_probes()))["updates"]
+    assert auto_update.BLOCKED["package"] in default.detail
+
+
+def test_doctor_reads_the_update_settings_live_and_names_a_broken_file(tmp_path: Path) -> None:
+    # Review of Task 5, minor 1: doctor reads the settings as the pass and health do. A
+    # config.toml edited since the hub started (the marker says the value came from it) wins,
+    # and a broken one is named by its path, never a value, and no switch is blamed.
+    root = _vam(tmp_path / "VaM", token="abc")
+    config = tmp_path / "state" / "config.toml"
+    config.parent.mkdir(parents=True, exist_ok=True)
+    config.write_text("auto_update = false\n", encoding="utf-8")
+    started = _env(
+        root,
+        tmp_path,
+        VAM_MCP_AUTO_UPDATE="true",
+        VAM_MCP_FILE_KEYS="VAM_MCP_AUTO_UPDATE",
+    )
+    got = _by_name(run_checks(started, probes=_probes()))["updates"]
+    assert "auto_update off" in got.detail
+    config.write_text('auto_update = "secret-value"\n', encoding="utf-8")
+    got = _by_name(run_checks(_env(root, tmp_path), probes=_probes()))["updates"]
+    assert str(config) in got.detail and "could not be read" in got.detail
+    assert "secret-value" not in got.detail
+    assert "VAM_MCP_UPDATE_CHECK" not in got.detail and "VAM_MCP_AUTO_UPDATE" not in got.detail
+
+
+# --- G11 of the 1.2.0 live run: a waiting release is named, with how to install it -------------
+
+#: Health's routes for this test's install, written out (evidence rule 2): the release zip in the
+#: test's VaM folder, and a 1.2.0 plugin, which has Update now.
+ROUTES = (
+    "press Update now in VaM MCP's setup screen (F1, then Open setup screen under VaM MCP), ask "
+    "your AI app to update VaM MCP (its vam_mcp_update tool), or with VaM closed run "
+)
+
+
+def _routes(env: dict[str, str]) -> str:
+    """:data:`ROUTES` with the release zip's own command, by the real paths under ``env``'s VaM."""
+    home = Path(env["VAM_MCP_VAM_ROOT"]) / "vam-mcp"
+    assert " " not in str(home), "precondition: a path shown bare"
+    return ROUTES + f"`{home / 'python' / 'python.exe'} {home / 'boot.py'} update --apply`"
+
+
+def _versioned(root: Path, version: str) -> None:
+    """VaM's plugin DLL with ``version`` in its `[BepInPlugin]` blob, as the updater reads it."""
+    from vam_mcp.updater import PLUGIN_GUID, PLUGIN_NAME
+
+    def ser(s: str) -> bytes:
+        return bytes([len(s)]) + s.encode("utf-8")
+
+    blob = b"\x01\x00" + ser(PLUGIN_GUID) + ser(PLUGIN_NAME) + ser(version) + b"\x00\x00"
+    dll = root / "BepInEx" / "plugins" / "VamMcpBridge.dll"
+    dll.write_bytes(b"MZ" + b"\x00" * (64 * 1024) + blob + b"\x00" * 64)
+
+
+def _waiting(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, plugin: str, latest: str, **extra: str
+) -> dict[str, str]:
+    import sys
+
+    from vam_mcp import update_check
+    from vam_mcp.update_check import CheckState, state_path, write_state
+
+    root = _vam(tmp_path / "VaM", token="abc")
+    _versioned(root, plugin)
+    # This process runs as the release zip's Python in that VaM folder (`find_bundle`'s layout).
+    home = root / "vam-mcp"
+    (home / "python").mkdir(parents=True)
+    (home / "app").mkdir()
+    (home / "boot.py").write_text("", encoding="utf-8")
+    (home / "python" / "python314._pth").write_text("python314.zip\n.\n", encoding="utf-8")
+    monkeypatch.setattr(sys, "executable", str(home / "python" / "python.exe"))
+    assert update_check.install_kind() == "bundle"
+    env = _env(root, tmp_path, **extra)
+    write_state(state_path(env), CheckState(checked_at=1_800_000_000.0, latest=latest))
+    return env
+
+
+@pytest.mark.parametrize("auto", ["false", "true"])
+def test_a_waiting_release_is_named_with_how_to_install_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, auto: str
+) -> None:
+    # Run 3, A2: doctor showed "last check: latest release 1.2.1", an empty fix and "all good",
+    # and never said 1.2.1 was newer than the 1.2.0 it runs, or how to install it.
+    from vam_mcp import __version__, update_check
+
+    env = _waiting(tmp_path, monkeypatch, plugin="1.2.0", latest="99.0.0", VAM_MCP_AUTO_UPDATE=auto)
+    checks = run_checks(env, probes=_probes())
+    got = _by_name(checks)["updates"]
+    assert got.detail.startswith(
+        f"VaM MCP 99.0.0 is out, newer than this VaM MCP ({__version__}) and VaM's plugin "
+        "(1.2.0); automatic check on; "
+    )
+    assert got.fix == _routes(env)
+    # One builder with health (evidence rule 11): the same text `vam_health` gives.
+    assert got.fix == update_check.health_info(env)["update"]["how"]
+    assert got.status == "info" and exit_code(checks) == 0  # news, never a problem
+    assert render(checks).splitlines()[-1] == "all good; an update is waiting"
+    assert f"         fix: {_routes(env)}" in render(checks).splitlines()
+
+
+@pytest.mark.parametrize(
+    ("plugin", "behind"),
+    [
+        ("98.0.0", "this VaM MCP ({hub}) and VaM's plugin (98.0.0)"),
+        ("99.0.0", "this VaM MCP ({hub})"),
+    ],
+)
+def test_the_update_line_names_the_half_that_is_behind(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, plugin: str, behind: str
+) -> None:
+    from vam_mcp import __version__
+
+    env = _waiting(tmp_path, monkeypatch, plugin=plugin, latest="99.0.0")
+    got = _by_name(run_checks(env, probes=_probes()))["updates"]
+    assert got.detail.startswith(
+        f"VaM MCP 99.0.0 is out, newer than {behind.format(hub=__version__)}; automatic check"
+    )
+
+
+def test_only_the_plugin_behind_is_named_alone(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import vam_mcp
+
+    monkeypatch.setattr(vam_mcp, "__version__", "99.0.0")  # this VaM MCP is the release
+    env = _waiting(tmp_path, monkeypatch, plugin="1.2.0", latest="99.0.0")
+    got = _by_name(run_checks(env, probes=_probes()))["updates"]
+    assert got.detail.startswith(
+        "VaM MCP 99.0.0 is out, newer than VaM's plugin (1.2.0); automatic check"
+    )
+    assert got.fix == _routes(env)
+
+
+def test_update_now_is_judged_by_the_plugin_vam_runs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Review round 1, M2: 1.2.0 installed while VaM still runs the 1.1 plugin it loaded, whose
+    # setup screen has no Update now. The same judgment as health's (one builder).
+    from vam_mcp import plugin_update
+
+    env = _waiting(tmp_path, monkeypatch, plugin="1.2.0", latest="99.0.0")
+    root = Path(env["VAM_MCP_VAM_ROOT"])
+    (root / "vam-mcp" / "loaded.json").write_text('{"version": "1.1.0"}', encoding="utf-8")
+    monkeypatch.setattr(plugin_update, "real_vam_starts", lambda _root: [1.0])
+    got = _by_name(run_checks(env, probes=_probes()))["updates"]
+    routes = _routes(env)
+    assert routes.startswith("press Update now")
+    assert got.fix == routes[routes.index("ask your AI app") :]  # the same routes, less the button
+
+
+def test_no_waiting_release_leaves_the_verdict_and_the_fix_as_they_were(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from vam_mcp import __version__
+
+    env = _waiting(tmp_path, monkeypatch, plugin=__version__, latest=__version__)
+    checks = run_checks(env, probes=_probes())
+    got = _by_name(checks)["updates"]
+    assert got.detail.startswith("automatic check on; ") and got.fix == ""
+    assert render(checks).splitlines()[-1] == "all good"
+
+
+def test_a_waiting_release_beside_a_problem_keeps_the_exit_code(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from vam_mcp.cli import run_cli
+
+    env = _waiting(tmp_path, monkeypatch, plugin="1.2.0", latest="99.0.0")
+    (Path(env["VAM_MCP_VAM_ROOT"]) / "BepInEx" / "core" / "BepInEx.dll").unlink()
+    monkeypatch.setattr(doctor, "default_probes", lambda: _probes())
+    assert run_cli(["doctor"], env=env) == 1
+    assert capsys.readouterr().out.splitlines()[-1] == "1 problem(s) to fix; an update is waiting"
+    assert run_cli(["doctor", "--json"], env=env) == 1
+    data: dict[str, Any] = json.loads(capsys.readouterr().out)
+    updates = next(c for c in data["checks"] if c["name"] == "updates")
+    assert updates["fix"] == _routes(env) and updates["status"] == "info"
+    assert updates["detail"].startswith("VaM MCP 99.0.0 is out, newer than this VaM MCP")
+    assert set(updates) == {"name", "status", "detail", "fix"}  # the JSON keys are unchanged
+    assert data["ok"] is False  # the missing BepInEx, not the update
+
+
+def test_the_json_form_of_a_waiting_release_is_still_ok(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from vam_mcp.cli import run_cli
+
+    env = _waiting(tmp_path, monkeypatch, plugin="1.2.0", latest="99.0.0")
+    monkeypatch.setattr(doctor, "default_probes", lambda: _probes())
+    assert run_cli(["doctor", "--json"], env=env) == 0
+    data: dict[str, Any] = json.loads(capsys.readouterr().out)
+    assert data["ok"] is True and set(data) == {"ok", "checks"}
+    updates = next(c for c in data["checks"] if c["name"] == "updates")
+    assert updates["fix"] == _routes(env)

@@ -60,8 +60,8 @@
     {
       "name": "a peer dripping bytes is never held to the deadline",
       "file": "bepinex/VamMcpBridge.cs",
-      "find": "                if (!untrusted && OnReadTimeout(trust.Verified, _clockMs() - connectedAt, heartbeatMs)\n",
-      "replace": "                if (false && OnReadTimeout(trust.Verified, _clockMs() - connectedAt, heartbeatMs)\n",
+      "find": "                if (!untrusted && OnReadTimeout(trust.Proven, _clockMs() - connectedAt, heartbeatMs)\n",
+      "replace": "                if (false && OnReadTimeout(trust.Proven, _clockMs() - connectedAt, heartbeatMs)\n",
       "within": "ReadLink"
     },
     {

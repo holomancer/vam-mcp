@@ -242,3 +242,13 @@ def test_codex_TOML_survives_a_character_outside_the_BMP() -> None:
     text = snippet("codex", entry)
     doc = tomllib.loads(text[text.index("[mcp_servers.vam]") :])
     assert doc["mcp_servers"]["vam"]["env"]["VAM_MCP_VAM_ROOT"] == "C:\\VaM \U0001f600"
+
+
+def test_connect_help_says_uvx_needs_a_package_not_published_yet(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # vam-mcp is not on PyPI (docs/DEVELOPMENT.md), so --help must not offer uvx as if it worked.
+    with pytest.raises(SystemExit):
+        run_cli(["connect", "--help"], env={})
+    out = " ".join(capsys.readouterr().out.split())
+    assert "uvx: the published package, once VaM MCP is on PyPI (it is not yet)" in out

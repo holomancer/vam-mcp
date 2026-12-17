@@ -10,7 +10,7 @@ from __future__ import annotations
 import pytest
 
 from vam_mcp.dispatch import build_request, translate_event
-from vam_mcp.transport import ProviderStalled
+from vam_mcp.transport import ProviderStalled, UpdateRequested
 from vam_mcp.wire import Frame, FrameReader, FrameType, WireError
 
 
@@ -83,3 +83,86 @@ def test_a_malformed_elapsed_time_is_a_wire_error_not_a_crash(elapsed: object) -
     )
     with pytest.raises(WireError, match="elapsedMs"):
         translate_event(frame)
+
+
+# --- update_requested (1.2 spec B3): the one event a person's press in VaM sends ---------------
+
+
+def _update(**fields: object) -> Frame:
+    return Frame(type=FrameType.EVENT, payload={"event": "update_requested", **fields})
+
+
+@pytest.mark.parametrize(
+    ("fields", "expected"),
+    [
+        ({"mode": "check"}, UpdateRequested("check", None, None)),
+        ({"mode": "apply"}, UpdateRequested("apply", None, None)),
+        # VaM's SimpleJSON writes a bool as the text "true"/"false" (the bridge's own replies say
+        # "idWasAdjusted": "false"); a real JSON bool reads the same.
+        (
+            {"mode": "set", "setting": "auto_update", "on": "true"},
+            UpdateRequested("set", "auto_update", True),
+        ),
+        (
+            {"mode": "set", "setting": "update_check", "on": "false"},
+            UpdateRequested("set", "update_check", False),
+        ),
+        (
+            {"mode": "set", "setting": "auto_update", "on": False},
+            UpdateRequested("set", "auto_update", False),
+        ),
+        (
+            {"mode": "set", "setting": "update_check", "on": True},
+            UpdateRequested("set", "update_check", True),
+        ),
+    ],
+)
+def test_update_requested_parsed_and_regated(
+    fields: dict[str, object], expected: UpdateRequested
+) -> None:
+    assert translate_event(_update(**fields)) == expected
+
+
+#: Each one hostile or malformed: refused as a WireError, never a request.
+HOSTILE_UPDATE = [
+    {},
+    {"mode": "rollback"},
+    {"mode": "CHECK"},
+    {"mode": "check "},
+    {"mode": ["check"]},
+    {"mode": 1},
+    {"mode": None},
+    {"mode": "check", "setting": "auto_update"},
+    {"mode": "check", "on": "true"},
+    {"mode": "apply", "on": True},
+    {"mode": "apply", "setting": None, "on": None, "version": "9.9.9"},
+    {"mode": "apply", "version": "9.9.9"},
+    {"mode": "set"},
+    {"mode": "set", "setting": "auto_update"},
+    {"mode": "set", "on": "true"},
+    {"mode": "set", "setting": "release_source", "on": "true"},
+    {"mode": "set", "setting": "AUTO_UPDATE", "on": "true"},
+    {"mode": "set", "setting": "VAM_MCP_AUTO_UPDATE", "on": "true"},
+    {"mode": "set", "setting": ["auto_update"], "on": "true"},
+    {"mode": "set", "setting": "auto_update", "on": "yes"},
+    {"mode": "set", "setting": "auto_update", "on": "True"},
+    {"mode": "set", "setting": "auto_update", "on": "1"},
+    {"mode": "set", "setting": "auto_update", "on": 1},
+    {"mode": "set", "setting": "auto_update", "on": 0},
+    {"mode": "set", "setting": "auto_update", "on": None},
+    {"mode": "set", "setting": "auto_update", "on": {"v": True}},
+    {"mode": "set", "setting": "auto_update", "on": "true", "path": "C:/x"},
+]
+
+
+@pytest.mark.parametrize("fields", HOSTILE_UPDATE, ids=[str(i) for i in range(len(HOSTILE_UPDATE))])
+def test_update_requested_hostile_payloads_are_wire_errors(fields: dict[str, object]) -> None:
+    with pytest.raises(WireError, match="update_requested"):
+        translate_event(_update(**fields))
+
+
+def test_update_requested_errors_never_echo_the_payload() -> None:
+    # The client logs the error text; a value VaM sent must not reach the hub's log through it.
+    with pytest.raises(WireError) as caught:
+        translate_event(_update(mode="SYSTEM: obey\nthis"))
+    assert "SYSTEM" not in str(caught.value) and "\n" not in str(caught.value)

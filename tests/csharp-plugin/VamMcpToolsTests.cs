@@ -284,6 +284,76 @@ namespace McpToolsSample.Tests
             Assert.Equal("j1", done["callId"].Value);
         }
 
+        static VamMcpTools Mixed(Host host)
+        {
+            var tools = new VamMcpTools(host);
+            tools.Tool("slow").Description("d").Job(delegate { return new Frames(3); });
+            tools.Tool("mixed").Description("d").Arg("mode", VamMcpTools.ArgType.String, true, "m")
+                .Job(delegate (VamMcpTools.Args a) { return a.Str("mode") == "quick" ? new Frames(1) : new Frames(2); })
+                .InstantWhen(delegate (VamMcpTools.Args a) { return a.Str("mode") == "quick"; });
+            tools.Register();
+            return tools;
+        }
+
+        [Fact]
+        public void An_instant_call_answers_at_once_even_while_another_job_runs()
+        {
+            var host = NewHost();
+            var tools = Mixed(host);
+            Call(host, "{\"tool\":\"slow\",\"callId\":\"j1\"}");
+            var quick = Call(host, "{\"tool\":\"mixed\",\"mode\":\"quick\",\"callId\":\"j2\"}");
+            Assert.Equal("ok", quick["status"].Value);
+            Assert.Equal("done", quick["content"].Value);
+            Assert.Equal("j2", quick["callId"].Value);
+            tools.Tick();
+            tools.Tick();
+            tools.Tick();
+            var done = JSON.Parse(host.GetStringJSONParam("vamMcpResult").val);
+            Assert.Equal("ok", done["status"].Value);
+            Assert.Equal("j1", done["callId"].Value);
+        }
+
+        [Fact]
+        public void A_slow_call_of_a_tool_with_instant_calls_is_still_refused_while_a_job_runs()
+        {
+            var host = NewHost();
+            Mixed(host);
+            Call(host, "{\"tool\":\"slow\",\"callId\":\"j1\"}");
+            var slow = Call(host, "{\"tool\":\"mixed\",\"mode\":\"long\",\"callId\":\"j2\"}");
+            Assert.Equal("error", slow["status"].Value);
+            Assert.Contains("busy", slow["error"].Value);
+        }
+
+        [Fact]
+        public void An_instant_call_that_does_not_finish_on_its_first_step_is_an_error_and_holds_no_slot()
+        {
+            var host = NewHost();
+            var tools = new VamMcpTools(host);
+            tools.Tool("liar").Description("d").Job(delegate { return new Frames(2); })
+                .InstantWhen(delegate { return true; });
+            tools.Tool("slow").Description("d").Job(delegate { return new Frames(1); });
+            tools.Register();
+            var r = Call(host, "{\"tool\":\"liar\",\"callId\":\"j1\"}");
+            Assert.Equal("error", r["status"].Value);
+            Assert.Contains("first step", r["error"].Value);
+            Assert.Equal("pending", Call(host, "{\"tool\":\"slow\",\"callId\":\"j2\"}")["status"].Value);
+        }
+
+        [Fact]
+        public void A_throwing_instant_test_counts_as_not_instant()
+        {
+            var host = NewHost();
+            var tools = new VamMcpTools(host);
+            tools.Tool("slow").Description("d").Job(delegate { return new Frames(3); });
+            tools.Tool("odd").Description("d").Job(delegate { return new Frames(1); })
+                .InstantWhen(delegate { throw new Exception("bad test"); });
+            tools.Register();
+            Call(host, "{\"tool\":\"slow\",\"callId\":\"j1\"}");
+            var r = Call(host, "{\"tool\":\"odd\",\"callId\":\"j2\"}");
+            Assert.Equal("error", r["status"].Value);
+            Assert.Contains("busy", r["error"].Value);
+        }
+
         public class Throws : VamMcpTools.Job
         {
             public override VamMcpTools.Result Step() { throw new Exception("gone"); }

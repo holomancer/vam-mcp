@@ -3,7 +3,8 @@
 
 * :func:`build_request` - a hub->VaM REQUEST frame + its correlation id.
 * :func:`translate_event` - a VaM->hub EVENT frame -> a typed :class:`~vam_mcp.transport.VamEvent`,
-  **fail-closed** on a malformed or unknown event. The bridge sends one kind, ``plugin_stall``.
+  **fail-closed** on a malformed or unknown event. The bridge sends ``plugin_stall``, and from
+  1.2 ``update_requested`` (a person's press in VaM, spec B3), only to a hub that offered it.
   Providers register and withdraw through the plugin sweep (`discovery.diff_manifests`), which
   knows each one's host; no event can register one (pre-release cleanup A).
 
@@ -19,8 +20,18 @@ import uuid
 from typing import Any
 
 from vam_mcp.discovery import derive_provider_id
-from vam_mcp.transport import ProviderStalled, VamEvent
+from vam_mcp.transport import ProviderStalled, UpdateRequested, VamEvent
 from vam_mcp.wire import Frame, FrameType, WireError, encode_frame
+
+#: 1.2 spec B3: the event a press of Update, Check or an update switch in VaM sends.
+UPDATE_REQUESTED = "update_requested"
+#: Every key an `update_requested` payload may have; any other refuses it (spec F4 freezes it).
+_UPDATE_KEYS = frozenset({"event", "mode", "setting", "on"})
+#: The switches a press may set: the config file's keys, nothing else.
+UPDATE_SETTINGS = ("auto_update", "update_check")
+#: How `on` may arrive: VaM's SimpleJSON writes a bool as the text "true"/"false"; a JSON bool
+#: reads the same. Nothing else ("1", "yes", "True") is a bool here.
+_ON = {"true": True, "false": False, True: True, False: False}
 
 
 def build_request(tool: str, arguments: dict[str, Any]) -> tuple[str, bytes]:
@@ -56,7 +67,33 @@ def translate_event(frame: Frame) -> VamEvent:
             host=_req_str(payload, "host"),
             elapsed_ms=_elapsed_ms(payload.get("elapsedMs")),
         )
+    if kind == UPDATE_REQUESTED:
+        return _update_requested(payload)
     raise WireError(f"unknown event kind {kind!r}")
+
+
+def _update_requested(payload: dict[str, Any]) -> UpdateRequested:
+    """1.2 spec B3, re-gated field by field: `mode` check | apply | set; only set names a
+    `setting` (a known switch) and `on` (a bool); no other key. The error text is fixed, never a
+    value from the payload (the client logs it)."""
+    if not set(payload) <= _UPDATE_KEYS:
+        raise WireError("update_requested has a field it may not have")
+    mode = payload.get("mode")
+    setting = payload.get("setting")
+    on = payload.get("on")
+    if mode == "check" or mode == "apply":
+        if setting is not None or on is not None:
+            raise WireError("update_requested: only mode set names a setting")
+        return UpdateRequested("check" if mode == "check" else "apply", None, None)
+    if mode != "set":
+        raise WireError("update_requested: mode must be check, apply or set")
+    if not isinstance(setting, str) or setting not in UPDATE_SETTINGS:
+        raise WireError("update_requested: set names auto_update or update_check")
+    if (type(on) is not bool and type(on) is not str) or on not in _ON:
+        raise WireError("update_requested: set needs on, true or false")
+    return UpdateRequested(
+        "set", "auto_update" if setting == "auto_update" else "update_check", _ON[on]
+    )
 
 
 def _elapsed_ms(value: object) -> int:

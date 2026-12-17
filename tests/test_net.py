@@ -310,3 +310,78 @@ async def test_handshake_gate_rejects_a_replayed_handshake() -> None:
     finally:
         server.close()
         await server.wait_closed()
+
+
+# --- 1.2 spec C (D-094): the update-only link -----------------------------------------------------
+
+
+async def test_a_proven_dial_in_on_another_protocol_reaches_only_the_update_only_handler() -> None:
+    token = generate_token()
+    attached: list[VamClient] = []
+    update_only: list[VamClient] = []
+    done = asyncio.Event()
+
+    async def handler(client: VamClient) -> None:  # pragma: no cover - must never be entered
+        attached.append(client)
+
+    async def on_update_only(client: VamClient) -> None:
+        update_only.append(client)
+        done.set()
+        await asyncio.sleep(0.2)
+
+    server = await serve_vam(
+        handler, port=0, verifier=HandshakeVerifier(token, "1"), update_only=on_update_only
+    )
+    try:
+        reader, writer = await asyncio.open_connection("127.0.0.1", await _port_of(server))
+        plugin = _Plugin(reader, writer)
+        frame, nonce = _handshake_frame(token, protocol="2")
+        await plugin.send(frame)
+        ack = await asyncio.wait_for(plugin.recv(), 2.0)
+        assert ack.payload["updateOnly"] is True and ack.payload["protocol"] == "1"
+        assert verify_proof(token, nonce, ack.payload["proof"])  # still mutual
+        await asyncio.wait_for(done.wait(), 2.0)
+        assert attached == []
+        # The client it gets sends no op: it is linked for updates only.
+        with pytest.raises(VamUnavailable, match="updates only"):
+            await update_only[0].call("vam_core_get_param", {"name": "x"}, timeout=1.0)
+        plugin.close()
+    finally:
+        server.close()
+        await server.wait_closed()
+
+
+async def test_an_update_only_link_clears_no_refusal() -> None:
+    # The link it describes is still down: the refusals before it stay counted, so the first
+    # real link afterwards still says how many there were.
+    from vam_mcp.link_diagnosis import REFUSALS
+
+    token = generate_token()
+
+    async def handler(_client: VamClient) -> None:
+        pass
+
+    async def on_update_only(_client: VamClient) -> None:
+        pass
+
+    REFUSALS.clear()
+    REFUSALS.record("an earlier refusal", "1")
+    generation = REFUSALS.generation
+    server = await serve_vam(
+        handler, port=0, verifier=HandshakeVerifier(token, "1"), update_only=on_update_only
+    )
+    try:
+        reader, writer = await asyncio.open_connection("127.0.0.1", await _port_of(server))
+        plugin = _Plugin(reader, writer)
+        await plugin.send(_handshake_frame(token, protocol="2")[0])
+        await asyncio.wait_for(plugin.recv(), 2.0)
+        plugin.close()
+        # Not cleared: the earlier refusal is still counted (Round 1: the update-only record does
+        # start a new generation, so a refusal still being explained is dropped).
+        assert REFUSALS.generation == generation + 1
+        assert REFUSALS.last is not None and REFUSALS.last.update_only
+        assert REFUSALS.clear() == 1  # the earlier refusal, and only it
+    finally:
+        REFUSALS.clear()
+        server.close()
+        await server.wait_closed()

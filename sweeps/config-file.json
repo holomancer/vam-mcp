@@ -11,6 +11,7 @@
     "tests/test_config_file.py",
     "tests/test_doctor.py",
     "tests/test_shared_hub.py::TestSettings",
+    "tests/test_shared_hub.py::TestTheUpdateSettingsAreLive::test_fingerprint_ignores_the_update_settings",
     "tests/test_no_arm.py",
     "tests/test_operator_config.py"
   ],
@@ -47,8 +48,8 @@
       "name": "broken TOML is swallowed",
       "file": "src/vam_mcp/config_file.py",
       "find": "        raise ConfigFileError(f\"{path} is not valid TOML: {exc}\") from exc",
-      "replace": "        return {}",
-      "within": "load_config"
+      "replace": "        data = {}",
+      "within": "_read_toml"
     },
     {
       "name": "the file beats the environment",
@@ -104,14 +105,14 @@
       "file": "src/vam_mcp/config_file.py",
       "find": "    except UnicodeDecodeError as exc:\n",
       "replace": "    except KeyError as exc:\n",
-      "within": "load_config"
+      "within": "_read_toml"
     },
     {
       "name": "a BOM is rejected",
       "file": "src/vam_mcp/config_file.py",
-      "find": "        text = path.read_text(encoding=\"utf-8-sig\")",
-      "replace": "        text = path.read_text(encoding=\"utf-8\")",
-      "within": "load_config"
+      "find": "    bom = _BOM if raw.startswith(_BOM) else b\"\"",
+      "replace": "    bom = b\"\"",
+      "within": "_read_toml"
     },
     {
       "name": "an explicit missing file is ignored",
@@ -165,8 +166,15 @@
     {
       "name": "the config path changes the fingerprint",
       "file": "src/vam_mcp/shared_hub.py",
-      "find": "        and k not in (ENV_STATE_DIR, \"VAM_MCP_CONFIG\")",
-      "replace": "        and k != ENV_STATE_DIR",
+      "find": "        \"VAM_MCP_CONFIG\",\n",
+      "replace": "",
+      "within": "config_fingerprint"
+    },
+    {
+      "name": "the update switches change the fingerprint",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "        ENV_UPDATE_CHECK,\n        ENV_AUTO_UPDATE,\n        ENV_FILE_KEYS,\n",
+      "replace": "",
       "within": "config_fingerprint"
     },
     {
@@ -207,9 +215,240 @@
     {
       "name": "the state directory is not a known variable",
       "file": "src/vam_mcp/config_file.py",
-      "find": "    return frozenset({f\"VAM_MCP_{key.upper()}\" for key in KEYS} | {ENV_CONFIG, ENV_STATE_DIR})\n",
-      "replace": "    return frozenset({f\"VAM_MCP_{key.upper()}\" for key in KEYS} | {ENV_CONFIG})\n",
+      "find": "| {ENV_CONFIG, ENV_STATE_DIR, ENV_FILE_KEYS}\n",
+      "replace": "| {ENV_CONFIG, ENV_FILE_KEYS}\n",
       "within": "known_variables"
+    },
+    {
+      "name": "the marker is not a known variable",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "| {ENV_CONFIG, ENV_STATE_DIR, ENV_FILE_KEYS}\n",
+      "replace": "| {ENV_CONFIG, ENV_STATE_DIR}\n",
+      "within": "known_variables"
+    },
+    {
+      "name": "the daemon's own start drops the marker it inherited",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "    listed = file_keys(target) | supplied.keys()\n",
+      "replace": "    listed = set(supplied.keys())\n",
+      "within": "apply_config_file"
+    },
+    {
+      "name": "no marker is written",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "        target[ENV_FILE_KEYS] = \",\".join(sorted(listed))\n",
+      "replace": "        pass\n",
+      "within": "apply_config_file"
+    },
+    {
+      "name": "the environment no longer wins over the file",
+      "file": "src/vam_mcp/operator_config.py",
+      "find": "    return name not in file_keys(env)\n",
+      "replace": "    return False\n",
+      "within": "env_overrides"
+    },
+    {
+      "name": "no marker means the file wins",
+      "file": "src/vam_mcp/operator_config.py",
+      "find": "    return name not in file_keys(env)\n",
+      "replace": "    return bool(file_keys(env)) and name not in file_keys(env)\n",
+      "within": "env_overrides"
+    },
+    {
+      "name": "a broken file leaves the defaults (the check on)",
+      "file": "src/vam_mcp/operator_config.py",
+      "find": "            loaded = dict.fromkeys(unpinned, \"false\")\n",
+      "replace": "            loaded = {}\n",
+      "within": "live_update_settings"
+    },
+    {
+      "name": "a broken file keeps the start-time values",
+      "file": "src/vam_mcp/operator_config.py",
+      "find": "            loaded = dict.fromkeys(unpinned, \"false\")\n",
+      "replace": "            loaded = dict(env)\n",
+      "within": "live_update_settings"
+    },
+    {
+      "name": "the live read uses the start-time snapshot",
+      "file": "src/vam_mcp/operator_config.py",
+      "find": "            loaded = load_config(path)\n",
+      "replace": "            loaded = dict(env)\n",
+      "within": "live_update_settings"
+    },
+    {
+      "name": "a bad word raises",
+      "file": "src/vam_mcp/operator_config.py",
+      "find": "        settings = load_update_settings(values)\n    except OperatorConfigError:\n",
+      "replace": "        settings = load_update_settings(values)\n    except ZeroDivisionError:\n",
+      "within": "live_update_settings"
+    },
+    {
+      "name": "a bad word blames the check whichever variable held it",
+      "file": "src/vam_mcp/operator_config.py",
+      "find": "        return UpdateSettings(check=False, auto=False, off_by=bad)\n",
+      "replace": "        return UpdateSettings(check=False, auto=False, off_by=ENV_UPDATE_CHECK)\n",
+      "within": "live_update_settings"
+    },
+    {
+      "name": "a broken file is blamed on the variable",
+      "file": "src/vam_mcp/operator_config.py",
+      "find": "    off_by = str(path) if ENV_UPDATE_CHECK in unpinned else settings.off_by\n",
+      "replace": "    off_by = settings.off_by\n",
+      "within": "live_update_settings"
+    },
+    {
+      "name": "a broken file gives no reason",
+      "file": "src/vam_mcp/operator_config.py",
+      "find": "    return dataclasses.replace(settings, off_by=off_by, file_error=problem)\n",
+      "replace": "    return dataclasses.replace(settings, off_by=off_by)\n",
+      "within": "live_update_settings"
+    },
+    {
+      "name": "a broken file blames itself even when the check is pinned on",
+      "file": "src/vam_mcp/operator_config.py",
+      "find": "    off_by = str(path) if ENV_UPDATE_CHECK in unpinned else settings.off_by\n",
+      "replace": "    off_by = str(path)\n",
+      "within": "live_update_settings"
+    },
+    {
+      "name": "set_bool writes any key",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "    if KEYS.get(key) != _BOOL:\n",
+      "replace": "    if False:\n",
+      "within": "set_bool"
+    },
+    {
+      "name": "set_bool writes a non-bool value",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "    if not isinstance(value, bool):\n        raise ConfigFileError(f\"{path}: {key} must be",
+      "replace": "    if False:\n        raise ConfigFileError(f\"{path}: {key} must be",
+      "within": "set_bool"
+    },
+    {
+      "name": "set_bool follows a symlink",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "    if path.is_symlink():\n",
+      "replace": "    if False:\n",
+      "within": "set_bool"
+    },
+    {
+      "name": "set_bool drops the BOM",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "Path(tmp).write_bytes(bom + new_text.encode(\"utf-8\"))",
+      "replace": "Path(tmp).write_bytes(new_text.encode(\"utf-8\"))",
+      "within": "set_bool"
+    },
+    {
+      "name": "set_bool ignores table boundaries",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "        (i for i, line in enumerate(lines) if starts[i] and line.lstrip(\" \\t\").startswith(\"[\")),\n        len(lines),",
+      "replace": "        (i for i, line in enumerate(lines) if False),\n        len(lines),",
+      "within": "set_bool"
+    },
+    {
+      "name": "set_bool edits a key inside a string or array",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "        if not (starts[i] and any_value.match(lines[i])):",
+      "replace": "        if not any_value.match(lines[i]):",
+      "within": "set_bool"
+    },
+    {
+      "name": "set_bool appends with LF into a CRLF file",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "        eol = \"\\r\\n\" if \"\\r\\n\" in text else \"\\n\"",
+      "replace": "        eol = \"\\n\"",
+      "within": "set_bool"
+    },
+    {
+      "name": "set_bool loses the trailing comment",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "        lines[i] = found.group(1) + literal + found.group(2)",
+      "replace": "        lines[i] = found.group(1) + literal + \"\\n\"",
+      "within": "set_bool"
+    },
+    {
+      "name": "set_bool skips the read-back check",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "    if not ok:\n",
+      "replace": "    if False:\n",
+      "within": "set_bool"
+    },
+    {
+      "name": "set_bool overwrites a non-boolean line",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "        if found is None:\n            raise",
+      "replace": "        if False:\n            raise",
+      "within": "set_bool"
+    },
+    {
+      "name": "set_bool writes in place, not atomically",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "            replace_retrying(tmp, path)",
+      "replace": "            path.write_bytes(bom + new_text.encode(\"utf-8\"))",
+      "within": "set_bool"
+    },
+    {
+      "name": "set_bool leaves its temp file behind",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "            with contextlib.suppress(OSError):\n                os.unlink(tmp)\n            raise\n    except OSError as exc:\n        raise ConfigFileError(f\"{path} could not be written",
+      "replace": "            raise\n    except OSError as exc:\n        raise ConfigFileError(f\"{path} could not be written",
+      "within": "set_bool"
+    },
+    {
+      "name": "set_bool appends below a table",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "        lines.insert(insert_at, f\"{key} = {literal}{eol}\")",
+      "replace": "        lines.append(f\"{key} = {literal}{eol}\")",
+      "within": "set_bool"
+    },
+    {
+      "name": "scanner ignores multi-line strings",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "            if c in \"\\\"'\":\n                if line.startswith(c * 3, i):",
+      "replace": "            if c in \"\\\"'\":\n                if False:",
+      "within": "_scan_top_level"
+    },
+    {
+      "name": "scanner ignores arrays",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "            if c in \"[{\":\n                depth += 1",
+      "replace": "            if c in \"[{\":\n                depth += 0",
+      "within": "_scan_top_level"
+    },
+    {
+      "name": "scanner ignores escapes in a string",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "                    i += 2 if (c == '\"' and line[i] == \"\\\\\") else 1",
+      "replace": "                    i += 1",
+      "within": "_scan_top_level"
+    },
+    {
+      "name": "set_bool adds a byte to a file that starts with a table",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "        if insert_at > 0 and not lines[insert_at - 1].endswith(\"\\n\"):",
+      "replace": "        if lines and not lines[insert_at - 1].endswith(\"\\n\"):",
+      "within": "set_bool"
+    },
+    {
+      "name": "set_bool puts the key between a table and its introducing comment",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "        and starts[insert_at - 1]\n        and lines[insert_at - 1].lstrip(\" \\t\").startswith(\"#\")",
+      "replace": "        and False",
+      "within": "set_bool"
+    },
+    {
+      "name": "set_bool treats a closing comment as an introduction",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "        first_table < len(lines)\n        and insert_at > 0",
+      "replace": "        insert_at > 0",
+      "within": "set_bool"
+    },
+    {
+      "name": "set_bool leaks the temp descriptor",
+      "file": "src/vam_mcp/config_file.py",
+      "find": "        os.close(fd)  # at once",
+      "replace": "        pass  # at once",
+      "within": "set_bool"
     }
   ]
 }

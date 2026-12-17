@@ -20,13 +20,16 @@ from __future__ import annotations
 
 import contextlib
 import json
+import math
 import os
 import re
+import secrets
 import time
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from time import time as _wall_clock  # a `.tmp`'s age; tests patch `lease.time` for the waits
 from typing import Any
 
 from vam_mcp.procs import UNKNOWN, pid_alive, process_started  # shared with the hub's start race
@@ -64,6 +67,11 @@ REPLACE_TIMEOUT_S = 2.0
 #: hub makes these reads in worker threads (review M1).
 READ_RETRY_S = 0.01
 READ_TIMEOUT_S = 1.0
+#: D-064 amended (2026-12-16): a `.tmp` written longer ago than this is a LEFTOVER, never a replace
+#: in flight. `write_doc` writes it, then replaces within its replace window (REPLACE_TIMEOUT_S at
+#: most), and one blocked rename lasts well under a second (82 ms measured). The `.tmp`'s age, not
+#: a caller's read window, says "its writer is gone": a short window must never read as free.
+LEFTOVER_TMP_S = REPLACE_TIMEOUT_S + 1.0
 LOCK_TIMEOUT_S = 5.0
 LOCK_STALE_S = 10.0
 
@@ -334,16 +342,29 @@ def read_raw(path: Path, *, timeout: float | None = None) -> str | None:
     unreadable at once, since waiting cannot fix it. Bytes that are not UTF-8 raise ValueError
     (UnicodeDecodeError): that is a CORRUPT file, the callers' "unparseable" case, not this one.
 
+    A MISSING file is tried again the same way while a replace may be in flight
+    (`_replace_in_flight`, D-064 amended 2026-12-16): on Windows the name can be gone for as long as
+    a writer's rename call blocks. Otherwise it is read once more at once, and missing twice in a
+    row is None: a file that never existed is None without a wait.
+
     The wait BLOCKS the calling thread: a caller on the hub's event loop runs this in a worker
     thread, or passes a short ``timeout`` (review M1: one stalled loop stalls every session)."""
     window = READ_TIMEOUT_S if timeout is None else timeout
     deadline = time.monotonic() + window
+    missing_once = False
     while True:
         try:
             return path.read_text(encoding="utf-8")
-        except FileNotFoundError:
-            return None
-        except PermissionError as exc:
+        except (PermissionError, FileNotFoundError) as exc:
+            if isinstance(exc, FileNotFoundError) and not _replace_in_flight(path):
+                if missing_once:
+                    return None
+                # Once more, at once: between this read and the looks one replace can end and the
+                # NEXT begin (its `.tmp` written after the look for it), so one miss with no write
+                # in sight is not yet "missing" (#361 review I2).
+                missing_once = True
+                continue
+            missing_once = False
             if time.monotonic() < deadline:
                 time.sleep(READ_RETRY_S)
                 continue
@@ -352,10 +373,43 @@ def read_raw(path: Path, *, timeout: float | None = None) -> str | None:
             raise LeaseUnreadable(_unreadable_message(path, exc, window)) from exc
 
 
+def _replace_in_flight(path: Path) -> bool:
+    """After a read found no file: may a writer's replace be in flight? (D-064 amended 2026-12-16)
+
+    Measured on Windows 11 10.0.26300 (D-064's amendment; `scripts/g045_rename_gap_probe.py`):
+    beside a rewriting process the name is sometimes GONE while `<file>.tmp` is still there, for as
+    long as the rename call blocks (gaps up to 81 ms seen), with os.replace, FileRenameInfo and
+    POSIX FileRenameInfoEx alike, and never for a file nobody renames. Read as "missing", that is a
+    held lease read as free and a VaM record read as gone (the memory monitor then stops).
+
+    The `.tmp` is looked at FIRST, then the file: a replace that lands between the two looks leaves
+    the file there. Yes when the file is there by now, or the `.tmp` was written less than
+    LEFTOVER_TMP_S ago (a write under way). An older `.tmp` is a leftover (its writer died, or gave
+    up on its replace; the next write rewrites it), so no. A look that cannot be made counts as a
+    write made just now: wait, never "free"."""
+    written = _modified(path.with_name(path.name + ".tmp"))
+    if _modified(path) is not None:
+        return True
+    return written is not None and _wall_clock() - written < LEFTOVER_TMP_S
+
+
+def _modified(p: Path) -> float | None:
+    """When `p` was last written; None when it is not there; +inf when that cannot be told (it
+    then counts as written just now: a write may be under way, so the reader waits)."""
+    try:
+        return os.stat(p).st_mtime
+    except (FileNotFoundError, NotADirectoryError):
+        return None
+    except OSError:
+        return math.inf
+
+
 def _unreadable_message(path: Path, exc: OSError, window: float) -> str:
     """What was tried, and that it is retriable. Nothing about writes: a read cannot know what its
     caller already wrote (review m1); a caller that knows says so."""
-    waited = f" (tried for {window:g}s)" if isinstance(exc, PermissionError) else ""
+    waited = (
+        f" (tried for {window:g}s)" if isinstance(exc, (PermissionError, FileNotFoundError)) else ""
+    )
     return f"the lease file {path} could not be read right now{waited}: {exc}; retriable"
 
 
@@ -459,6 +513,13 @@ class AcquireResult:
     #: a one-shot call that took it implicitly can hand it back when it ends. A lease the session
     #: held but let lapse (past its TTL) counts as free: it is taken again, so given back too.
     taken: bool = False
+    #: True when THIS call put the session in the queue (False when it was there already), so a
+    #: one-shot attach that queued can drop the entry it made, and only that one (D-096).
+    queued: bool = False
+    #: The `hold_id` of the hold THIS call took, or of the queue entry it made ("" otherwise): a
+    #: one-shot attach gives back only that one, and only while it is still in the file (D-096,
+    #: review round 1; :func:`release`'s ``only``).
+    hold: str = ""
 
     @property
     def used_by_someone_else(self) -> bool:
@@ -541,19 +602,27 @@ def acquire(
                 "via": me.via,
                 "acquired_utc": iso(t),
                 "heartbeat_utc": iso(t),
+                "hold_id": new_hold_id(),
             }
             write_doc(path, doc)
             return AcquireResult(
-                True, doc["generation"], doc["holder"], generations_since=since, taken=True
+                True,
+                doc["generation"],
+                doc["holder"],
+                generations_since=since,
+                taken=True,
+                hold=doc["holder"]["hold_id"],
             )
 
-        if not any(q.get("session") == me.session for q in queue):
+        queued = not any(q.get("session") == me.session for q in queue)
+        if queued:
             entry: dict[str, Any] = {
                 "session": me.session,
                 "pid": me.pid,
                 "label": me.label,
                 "via": me.via,
                 "since_utc": iso(t),
+                "hold_id": new_hold_id(),
             }
             started = process_started(me.pid)
             if started is not None and started > 0:  # not UNKNOWN: a time is recorded or none
@@ -562,7 +631,25 @@ def acquire(
         position = 1 + [q.get("session") for q in queue].index(me.session)
         write_doc(path, doc)
         valid = holder if holder_valid(holder, t, alive) else None
-        return AcquireResult(False, doc["generation"], valid, position=position)
+        hold = str(queue[-1]["hold_id"]) if queued else ""
+        return AcquireResult(
+            False, doc["generation"], valid, position=position, queued=queued, hold=hold
+        )
+
+
+def shown(entry: Mapping[str, Any] | None) -> dict[str, Any] | None:
+    """A holder or queue entry as a tool shows it: without `hold_id`, which only the gate's
+    release reads (D-096, review round 1). A tool's result keeps the shape it had before."""
+    if entry is None:
+        return None
+    return {k: v for k, v in entry.items() if k != "hold_id"}
+
+
+def new_hold_id() -> str:
+    """A fresh `hold_id`: names ONE acquisition (a hold or a queue entry), so a release can tell
+    it from a later one of the same session, even one in the same second (D-096, review round
+    1). Random, not secret: it grants nothing."""
+    return secrets.token_hex(8)
 
 
 def heartbeat(
@@ -595,8 +682,12 @@ def release(
     lock_timeout: float | None = None,
     replace_timeout: float | None = None,
     unless: Callable[[], bool] | None = None,
+    only: str | None = None,
 ) -> bool:
     """Clear the holder if `session` holds it, and drop `session` from the queue either way.
+    ``only``: a `hold_id` (`AcquireResult.hold`): clear the holder and drop a queue entry only
+    when they ARE that one acquisition, checked under the lock with the write (D-096, review
+    round 1: a one-shot call gives back what it took, never a hold its session took again since).
     ``read_timeout`` / ``lock_timeout`` / ``replace_timeout``: shorter windows, for a best-effort
     caller on an event loop (together they bound how long it can wait: the lock's holder may
     itself be waiting out a read, and a reader holding the file delays the replace).
@@ -606,10 +697,16 @@ def release(
         if unless is not None and unless():
             return False
         doc = read_doc(path, timeout=read_timeout)
-        held = bool(doc["holder"]) and doc["holder"].get("session") == session
+
+        def ours(entry: Mapping[str, Any]) -> bool:
+            if entry.get("session") != session:
+                return False
+            return only is None or entry.get("hold_id") == only
+
+        held = bool(doc["holder"]) and ours(doc["holder"])
         if held:
             doc["holder"] = None
-        queue = [q for q in doc["queue"] if q.get("session") != session]
+        queue = [q for q in doc["queue"] if not (isinstance(q, dict) and ours(q))]
         changed = held or len(queue) != len(doc["queue"])
         doc["queue"] = queue
         if changed:
@@ -629,8 +726,8 @@ def status(path: Path, *, now: Clock = utc_now, alive: PidAlive = pid_alive) -> 
     view: dict[str, Any] = {
         "path": str(path),
         "generation": doc["generation"],
-        "holder": holder,
-        "queue": _live_queue(doc, alive, now()),
+        "holder": shown(holder),
+        "queue": [shown(q) for q in _live_queue(doc, alive, now())],
         "vam": doc.get("vam"),
     }
     lapsed = lapsed_human(doc, now)

@@ -426,6 +426,15 @@ class HubRouter:
     #: (`update_check.health_info`, wired by the runtime). None: `versions` carries the hub's own
     #: version and the protocol, and there is no `update` (tests, and any router built without one).
     update_info: Callable[[], Mapping[str, Any]] | None = None
+    #: 1.2 (Task 5, controller ruling 2): is a restart into another attach protocol waiting for
+    #: every AI app to disconnect (`shared_hub.RESTART_DETACHED`)? Set by the shared hub's daemon,
+    #: which owns that restart, and read by the runtime's `update_info`. None: no daemon (tests,
+    #: an in-process hub), so nothing is pending.
+    restart_pending: Callable[[], bool] | None = None
+    #: G8 of the 1.2.0 live run (D-098): has the shared hub taken a restart request it has not
+    #: carried out yet (it restarts into the switched version once idle)? Set by the daemon, read
+    #: by the runtime's `update_info` for `update.how`. None: no daemon, so none was asked.
+    restart_asked: Callable[[], bool] | None = None
     #: Update-channel spec 7.3: runs `vam_mcp_update` with (arguments, the calling session's lease
     #: requester or None), in a worker thread. Wired by the runtime (`update_apply.hub_runner`:
     #: this hub's bundle and VaM install). None (tests, a router built without one) refuses it.
@@ -1118,6 +1127,10 @@ class HubRouter:
                 # A staged plugin update, or one VaM started without loading (with the rollback).
                 if info.get("plugin_update"):
                     out["plugin_update"] = dict(info["plugin_update"])
+                # 1.2 spec A7: what auto-update did and why, while it is on or has done anything
+                # (`auto_update.health_view`). Beside `update`, whose `auto_update` boolean stays.
+                if info.get("auto_update"):
+                    out["auto_update"] = dict(info["auto_update"])
             else:
                 import vam_mcp
 
@@ -1750,7 +1763,7 @@ class HubRouter:
         """`vam_mcp_update`: the client's prompt is the human decision, so `apply` names the
         version it installs, and nothing reaches this tool by another name (vam_invoke and
         `vam-mcp call` refuse it). The plugin swap takes the lease as the calling session."""
-        from vam_mcp.update_apply import NotLatest, UpdateBusy
+        from vam_mcp.update_apply import NotLatest, ProtocolMismatch, UpdateBusy
         from vam_mcp.updater import RateLimited, UpdateError
 
         if arguments.get("mode") == "apply" and not arguments.get("version"):
@@ -1771,7 +1784,8 @@ class HubRouter:
             raise HubToolError(str(exc), D011Category.QUEUE_FULL.value) from exc
         except RateLimited as exc:
             raise HubToolError(str(exc), D011Category.RATE_LIMITED.value) from exc
-        except NotLatest as exc:
+        except (NotLatest, ProtocolMismatch) as exc:
+            # ProtocolMismatch (spec F2): the hub must be updated first; the reason says how.
             raise HubToolError(str(exc), D011Category.PRECONDITION_FAILED.value) from exc
         except UpdateError as exc:
             raise HubToolError(str(exc), D011Category.PROVIDER_ERROR.value) from exc

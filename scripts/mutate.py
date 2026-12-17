@@ -31,6 +31,11 @@ A HAZARD THE RULES CANNOT COVER: a mutant that makes a test HANG hangs the sweep
 out is a kill that skips rule 5's `finally`, leaving the mutation on disk (it happened, 2026-10-08:
 shared-hub.json mutation 4, on an untracked file git could not restore). So a test under a sweep
 must put a DEADLINE on every blocking read -- a withheld message must fail the test, not stall it.
+The harness now backs that up (2026-12-15: a refusal-logging mutant hung a sweep for four hours):
+each mutant's run is stopped after `TIMEOUT_FACTOR` times the baseline's run time, never less than
+`TIMEOUT_FLOOR_S`, its process tree killed and the source restored in the `finally`, and it is
+counted KILLED with a TIMEOUT label. A hang is the mutation being noticed -- but the label says a
+test lacked a deadline, which is worth fixing too.
 
 USAGE
     python scripts/mutate.py sweeps/<name>.json          # run one sweep, exit 1 on any survivor
@@ -60,9 +65,13 @@ leaving a mutant that silently probes nothing -- or probes the wrong thing.
 
 from __future__ import annotations
 
+import contextlib
+import dataclasses
 import json
+import os
 import subprocess
 import sys
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -70,8 +79,33 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
+#: A mutant's run may take this many times the baseline's before it is stopped...
+TIMEOUT_FACTOR = 5
+#: ...and never less than this: a fast baseline must not turn one slow run into a kill.
+TIMEOUT_FLOOR_S = 120
+
+
+#: Set for every run (round 3). `_kill_tree` stops a run's whole process tree, and an MSBuild
+#: node or the C# compiler server that the run reused could belong to another session's build:
+#: so no run starts or reuses one. MSBuild reads environment variables as properties, so
+#: `UseSharedCompilation=false` reaches every project the way `-p:` would.
+RUN_ENVIRONMENT = {
+    "MSBUILDDISABLENODEREUSE": "1",
+    "UseSharedCompilation": "false",
+    "DOTNET_CLI_USE_MSBUILD_SERVER": "0",
+}
+
+
 class HarnessError(RuntimeError):
     """The sweep cannot be trusted to mean anything -- a dirty baseline, or a malformed spec."""
+
+
+class MutantTimedOut(Exception):
+    """A run went past its spec's `timeout_s` and was stopped. For a mutant: KILLED, by TIMEOUT."""
+
+    def __init__(self, seconds: float) -> None:
+        super().__init__(f"stopped after {seconds:.0f} s")
+        self.seconds = seconds
 
 
 @dataclass(frozen=True)
@@ -89,6 +123,8 @@ class MutationSpec:
     root: Path
     command: list[str]
     mutations: list[Mutation]
+    #: How long one run may take; None (the baseline) is unbounded. `run_sweep` sets it.
+    timeout_s: float | None = None
 
 
 @dataclass
@@ -97,6 +133,8 @@ class Outcome:
     puts each into exactly one and a test pins that."""
 
     killed: list[str] = field(default_factory=list)
+    #: The kills that were a run stopped at its timeout (each also in `killed`).
+    timed_out: list[str] = field(default_factory=list)
     survived: list[str] = field(default_factory=list)
     #: Anchor missing, file missing, or a no-op replacement -- the sweep could not ASK the question.
     errors: list[str] = field(default_factory=list)
@@ -163,8 +201,14 @@ def subprocess_runner(spec: MutationSpec) -> int:
     try:
         # errors="replace": a test that prints text the console code page lacks (CJK, emoji)
         # must not make the decoder fail and leave stdout None mid-sweep (found on #315).
-        completed = subprocess.run(
-            command, cwd=spec.root, capture_output=True, text=True, errors="replace"
+        process = subprocess.Popen(
+            command,
+            cwd=spec.root,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            errors="replace",
+            env={**os.environ, **RUN_ENVIRONMENT},
         )
     except OSError as exc:
         # A traceback here would blame the harness for the spec's command. Name both.
@@ -173,8 +217,52 @@ def subprocess_runner(spec: MutationSpec) -> int:
             "path relative to the repo root."
         ) from exc
     global LAST_FAILURE
-    LAST_FAILURE = failure_summary(completed.stdout + "\n" + completed.stderr)
-    return completed.returncode
+    with process:
+        try:
+            stdout, stderr = process.communicate(timeout=spec.timeout_s)
+        except subprocess.TimeoutExpired as exc:
+            _kill_tree(process)
+            LAST_FAILURE = ""
+            raise MutantTimedOut(spec.timeout_s or 0.0) from exc
+        except BaseException:
+            # Ctrl-C (or anything else) mid-run: the run is stopped too, never left reading a
+            # tree the `finally` in `run_sweep` is about to restore (round 3).
+            _kill_tree(process)
+            raise
+    LAST_FAILURE = failure_summary(stdout + "\n" + stderr)
+    return process.returncode
+
+
+def _kill_tree(process: subprocess.Popen[str]) -> None:
+    """Stop a run that went past its timeout, with everything it started: a test host left
+    holding the output pipes would block the harness as surely as the hang did. Only this run's
+    own process tree, by its pid."""
+    if sys.platform == "win32":
+        subprocess.run(
+            ["taskkill", "/F", "/T", "/PID", str(process.pid)],
+            capture_output=True,
+            check=False,
+        )
+    with contextlib.suppress(OSError):
+        process.kill()
+    try:
+        process.communicate(timeout=30)
+    except subprocess.TimeoutExpired:
+        # Something it started still holds the output pipes. Said, not leaked (round 3).
+        _say(f"could not collect the stopped run's output (pid {process.pid}) within 30 s")
+
+
+def mutant_timeout_s(baseline_s: float) -> float:
+    """How long a mutant's run may take, from how long the clean baseline took."""
+    return float(max(TIMEOUT_FLOOR_S, TIMEOUT_FACTOR * baseline_s))
+
+
+def _run_mutant(runner: Runner, spec: MutationSpec) -> tuple[bool, bool]:
+    """Run a mutant: (killed, by TIMEOUT). A run stopped at its timeout is a kill."""
+    try:
+        return runner(spec) != 0, False
+    except MutantTimedOut:
+        return True, True
 
 
 def load_spec(path: Path, *, root: Path = REPO_ROOT) -> MutationSpec:
@@ -215,13 +303,22 @@ def load_spec(path: Path, *, root: Path = REPO_ROOT) -> MutationSpec:
     return MutationSpec(root=root, command=command, mutations=mutations)
 
 
-def run_sweep(spec: MutationSpec, runner: Runner = subprocess_runner) -> Outcome:
+def run_sweep(
+    spec: MutationSpec,
+    runner: Runner = subprocess_runner,
+    *,
+    clock: Callable[[], float] = time.monotonic,
+) -> Outcome:
     """Apply each mutation in turn, run the command, restore, and report where each landed."""
+    started = clock()
     if runner(spec) != 0:
         raise HarnessError(
             "baseline is NOT clean: the command fails before anything is mutated, so every "
             "mutation would be 'killed' for free. Fix the suite first."
         )
+    baseline_s = clock() - started
+    spec = dataclasses.replace(spec, timeout_s=mutant_timeout_s(baseline_s))
+    _say(f"baseline took {baseline_s:.0f} s; a run is stopped after {spec.timeout_s:.0f} s")
 
     outcome = Outcome()
     for mutation in spec.mutations:
@@ -250,20 +347,25 @@ def run_sweep(spec: MutationSpec, runner: Runner = subprocess_runner) -> Outcome
         LAST_FAILURE = ""  # an injected runner never sets it: no stale name from an earlier run
         try:
             _write(target, mutated)
-            failed = runner(spec) != 0
+            failed, timed_out = _run_mutant(runner, spec)
         finally:
             # Rule 5. Production source on the user's disk -- restored whatever happened above,
             # including a KeyboardInterrupt.
             _write(target, original)
 
-        if failed:
+        if failed and timed_out:
+            outcome.killed.append(mutation.name)
+            outcome.timed_out.append(mutation.name)
+            _say(f"KILLED   | {mutation.name} | TIMEOUT after {spec.timeout_s:.0f} s")
+        elif failed:
             outcome.killed.append(mutation.name)
             _say(f"KILLED   | {mutation.name}" + (f" | by {LAST_FAILURE}" if LAST_FAILURE else ""))
         else:
             outcome.survived.append(mutation.name)
             _say(f"SURVIVED | {mutation.name}")
 
-    outcome.restored_clean = runner(spec) == 0
+    # A restore check that hangs is a failed one: the tree is not shown to be where it started.
+    outcome.restored_clean = _run_mutant(runner, spec) == (False, False)
     if not outcome.restored_clean:
         _say(
             "!! RESTORE CHECK FAILED: the suite does not pass with every mutation reverted. The "
@@ -302,8 +404,9 @@ def main(argv: list[str]) -> int:
     _say(f"{len(spec.mutations)} mutation(s) | {' '.join(spec.command)}")
     outcome = run_sweep(spec)
     total = len(spec.mutations)
+    timeouts = f" ({len(outcome.timed_out)} by TIMEOUT)" if outcome.timed_out else ""
     _say(
-        f"--- {len(outcome.killed)}/{total} killed"
+        f"--- {len(outcome.killed)}/{total} killed{timeouts}"
         f" | survived: {', '.join(outcome.survived) or 'none'}"
         f" | errors: {', '.join(outcome.errors) or 'none'} ---"
     )

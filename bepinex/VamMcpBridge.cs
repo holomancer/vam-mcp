@@ -26,7 +26,7 @@ namespace VamMcp
 {
     // The version literal is read back by release_check and the update check; PluginVersion
     // (UpdateNotice.cs) repeats it for the loaded marker, and a test pins the two equal.
-    [BepInPlugin("vam.mcp.bridge", "VaM MCP", "1.1.0")]
+    [BepInPlugin("vam.mcp.bridge", "VaM MCP", "1.2.0")]
     public partial class VamMcpBridge : BaseUnityPlugin
     {
         const string ProtocolVersion = "1";
@@ -64,6 +64,13 @@ namespace VamMcp
         // nothing and made the link state untestable -- a NetworkStream cannot be constructed without a
         // socket, and the P4-14 indicator's whole contract is "drawn only while this is null".
         Stream _stream;
+        //: D-094: the current link -- its stream AND its trust, as ONE reference -- the send
+        //: guard's one source. Registered before the link's first frame is read, so the guard
+        //: holds from the moment the trust accepts an update-only ack (Round 1). One reference,
+        //: read once, so Send writes only to the stream of the trust it judged by: never a proven
+        //: old link's verdict on a new connection's socket (security wave B round 2). Null
+        //: between links.
+        volatile HubLink _link;
         readonly object _writeLock = new object();
         readonly object _queueLock = new object();
         readonly Queue<Frame> _requests = new Queue<Frame>();
@@ -292,6 +299,8 @@ namespace VamMcp
         {
             _panelShownBefore = _panelShown;
             _panelShown = false;
+            _updateShownBefore = _updateShown;
+            _updateShown = false;
             if (_captureBusy || _disabled) return;
             // READ ONCE, ON LAYOUT (final review 2026-11-18). IMGUI calls this for Layout and then
             // for each event, and GUILayout needs the same controls in both. The link state and
@@ -304,6 +313,7 @@ namespace VamMcp
                 _guiLive = CurrentSetupState();
                 _guiLinked = _stream != null;
                 _guiChecking = _checking;
+                ReadUpdateForGui();  // 1.2 spec B: the update controls, read on Layout too
                 // An AI app attaching ends a request made before it did (final review 2026-12-04):
                 // the held state still says "needs help" for HoldMs, and the request kept that
                 // panel up into the app's first screenshots. A request made while already linked
@@ -335,6 +345,13 @@ namespace VamMcp
                 DrawSetupPanel(panel);
                 return;
             }
+            // 1.2 spec B4: the compact update panel, only while linked with no AI app attached.
+            // The LIVE state, like the panel above: an app attaching hides it at once. Never during
+            // a capture (`_captureBusy`, above). Today an attached app already returned above
+            // (linked and fine), and every unlinked state has no update status, so no sweep can
+            // kill this `live` check (setup-screen.json leaves it out); it is kept so a future
+            // path past that return cannot put the panel into an AI app's screenshots.
+            if (_guiUpdatePanel && live == SetupState.NoAiApp) DrawUpdatePanel();
             // Linked and fine, panel asked for: no badge (it would say "waiting"). Unreachable today
             // (a request always opens the panel, drawn and returned above), so no sweep can kill it;
             // kept so a future path that leaves the panel closed cannot put a badge on a working link.
@@ -505,6 +522,7 @@ namespace VamMcp
         /// 2026-11-18): the ack deadline was unit-tested only as a pure function.</summary>
         internal bool ReadLink(Stream stream, HubTrust trust, int heartbeatMs)
         {
+            BeginLink(trust, stream);  // before any frame: the guard holds once an ack is accepted
             var reader = new FrameReader();
             var buf = new byte[65536];
             bool untrusted = false;
@@ -519,7 +537,7 @@ namespace VamMcp
                     // fires while the main thread is wedged in a plugin.
                     CheckForStall();
                     ReadTimeoutAction next = OnReadTimeout(
-                        trust.Verified, _clockMs() - connectedAt, heartbeatMs);
+                        trust.Proven, _clockMs() - connectedAt, heartbeatMs);
                     if (next == ReadTimeoutAction.Heartbeat) SendHeartbeat();
                     else if (next == ReadTimeoutAction.DropLink) untrusted = true;
                     continue;
@@ -527,6 +545,7 @@ namespace VamMcp
                 if (n <= 0) break; // peer closed
                 foreach (var frame in reader.Feed(buf, n))
                 {
+                    bool updateOnlyBefore = trust.UpdateOnly;
                     // Judge, plus what the setup screen keeps (spec 9b: verified, the count).
                     FrameAction action = HandleHubFrame(trust, frame);
                     if (action == FrameAction.DropLink)
@@ -536,11 +555,17 @@ namespace VamMcp
                     }
                     if (action == FrameAction.Dispatch)
                         lock (_queueLock) { _requests.Enqueue(frame); }
+                    // D-094: a heartbeat AT ONCE on the update-only ack, not at the first read
+                    // timeout. The hub lets a peer's update-only record go only once the peer has
+                    // said something (`VamClient.peer_spoke`), because a 1.0-1.1 bridge hangs up on
+                    // that ack without a word; a 1.2 bridge that waited would look like one. The
+                    // attached link keeps the 1.1 timing.
+                    if (!updateOnlyBefore && trust.UpdateOnly) SendHeartbeat();
                     // response/event/heartbeat from the hub: no VaM-side dispatch.
                 }
                 // A peer that keeps sending bytes never times a read out, so the deadline is checked
                 // here too: dripping part of a frame must not hold an unproven link open.
-                if (!untrusted && OnReadTimeout(trust.Verified, _clockMs() - connectedAt, heartbeatMs)
+                if (!untrusted && OnReadTimeout(trust.Proven, _clockMs() - connectedAt, heartbeatMs)
                         == ReadTimeoutAction.DropLink)
                     untrusted = true;
             }
@@ -572,13 +597,12 @@ namespace VamMcp
                 // start, so two reads could straddle a rewrite of bridge_info.json and leave us
                 // expecting an ack over a token we did not prove with -- dropping a good link.
                 string token = HandshakeToken();
-                var trust = new HubTrust(token, SendHandshake(token));
+                var trust = new HubTrust(token, SendHandshake(stream, token));
                 Log("connected");
                 _linkRefusal = null;
 
                 bool untrusted = ReadLink(stream, trust, cHeartbeatMs.Value);
-                if (!trust.Verified) ReportRefusal(trust, untrusted);
-                return trust.Verified;
+                return AfterLink(trust, untrusted);
             }
             finally
             {
@@ -589,9 +613,17 @@ namespace VamMcp
                 // everywhere it is checked -- so the P4-14 indicator silently stopped appearing for
                 // the rest of the session after the first mid-link failure, and `Send` would try to
                 // write to a dead socket instead of returning early.
-                _stream = null;
-                NoteLinkEnded();  // spec 9b: the next hub has not proved itself nor said its count
+                EndLink();
             }
+        }
+
+        /// <summary>A link's read loop ended. A hub that never proved itself is reported as a
+        /// refusal; one that did, on either link (D-094: the update-only link is no refusal), is
+        /// what the reconnect pacing treats as a success.</summary>
+        bool AfterLink(HubTrust trust, bool untrusted)
+        {
+            if (!trust.Proven) ReportRefusal(trust, untrusted);
+            return trust.Proven;
         }
 
         // P4-14 state 3: WHAT THE PLUGIN SAYS WHEN THE HUB WILL NOT LINK, and why one of these three
@@ -746,8 +778,15 @@ namespace VamMcp
         /// </summary>
         internal static JSONClass BuildHandshake(string token, string nonce, string ts)
         {
+            return BuildHandshake(token, nonce, ts, ProtocolVersion);
+        }
+
+        /// <summary>The same, on `protocol`: the frozen update-only fixtures' bridge speaks another
+        /// one (tests/fixtures/update_only/subset.json, D-094).</summary>
+        internal static JSONClass BuildHandshake(string token, string nonce, string ts, string protocol)
+        {
             var p = new JSONClass();
-            p["protocol"] = ProtocolVersion;
+            p["protocol"] = protocol;
             p["role"] = "vam";
             p["nonce"] = nonce;
             p["ts"] = ts;
@@ -784,16 +823,49 @@ namespace VamMcp
         {
             readonly string _token;
             readonly string _nonce;
-            bool _verified;
+            //: The protocol this bridge speaks. Always ProtocolVersion in the plugin; the frozen
+            //: update-only fixtures (tests/fixtures/update_only/) play a bridge on another one.
+            readonly string _ourProtocol;
+            //: Both written on the read thread and read by the main thread's send guard (Proven,
+            //: through the link Send read), so both volatile: the guard must never act on a stale
+            //: verdict (final review M7).
+            volatile bool _verified;
+            volatile bool _updateOnly;
             string _skewedProtocol;
+            string _hubProtocol;
+            string _hubVersion;
 
-            internal HubTrust(string token, string nonce)
+            internal HubTrust(string token, string nonce) : this(token, nonce, ProtocolVersion) { }
+
+            internal HubTrust(string token, string nonce, string ourProtocol)
             {
                 _token = token;
                 _nonce = nonce;
+                _ourProtocol = ourProtocol;
             }
 
+            /// <summary>The hub proved itself on OUR protocol: the attached link, whose requests
+            /// are dispatched.</summary>
             internal bool Verified { get { return _verified; } }
+
+            /// <summary>D-094: the hub proved itself on ANOTHER protocol and said `updateOnly`. The
+            /// link stays up for the update controls alone: nothing it sends is ever dispatched,
+            /// and this bridge sends it only heartbeats and `update_requested`.</summary>
+            internal bool UpdateOnly { get { return _updateOnly; } }
+
+            /// <summary>The hub proved the token, on either link: it is told our heartbeat.</summary>
+            internal bool Proven { get { return _verified || _updateOnly; } }
+
+            /// <summary>The update-only hub's protocol, only when it looks like a version (it is
+            /// shown in VaM); null otherwise.</summary>
+            internal string HubProtocol { get { return _hubProtocol; } }
+
+            /// <summary>The update-only hub's `hubVersion` (spec F3), only when it looks like a
+            /// release version; null otherwise. Never echoed unless it passed that gate.</summary>
+            internal string HubVersion { get { return _hubVersion; } }
+
+            //: The longest `hubVersion` believed: the same bound as `latestRelease`.
+            const int MaxHubVersionChars = MaxReleaseChars;
 
             /// <summary>P4-14 state 3. The protocol version an ack CLAIMED, but only when it looked
             /// like a version AND differed from ours. Null in every other case -- an absent, empty or
@@ -825,7 +897,7 @@ namespace VamMcp
                 if (payload["role"].Value != "hub") return;
                 string claimed = payload["protocol"].Value;
                 if (!LooksLikeProtocolVersion(claimed)) return;
-                if (claimed == ProtocolVersion) return; // matched: the failure was elsewhere
+                if (claimed == _ourProtocol) return; // matched: the failure was elsewhere
                 _skewedProtocol = claimed;
             }
 
@@ -841,27 +913,61 @@ namespace VamMcp
                 return diff == 0;
             }
 
-            /// <summary>True only for an ack that proves token knowledge over OUR nonce.</summary>
-            internal bool AckIsValid(JSONNode payload)
+            internal enum AckKind { Invalid, Linked, UpdateOnly }
+
+            /// <summary>What an ack proves. D-094: role, proof, THEN protocol, so `updateOnly` is
+            /// read only from an ack that has already proved token knowledge over OUR nonce. An
+            /// unproven ack is Invalid whatever it says, exactly as in 1.1.</summary>
+            internal AckKind ReadAck(JSONNode payload)
             {
-                if (payload == null) return false;
-                if (payload["role"].Value != "hub") return false;
-                if (payload["protocol"].Value != ProtocolVersion) return false;
+                if (payload == null) return AckKind.Invalid;
+                if (payload["role"].Value != "hub") return AckKind.Invalid;
                 string proof = payload["proof"].Value;
                 // SimpleJSON hands back a default node for a MISSING key, so an absent proof arrives
                 // here as "" rather than null -- rejected explicitly, not left to the compare.
-                if (string.IsNullOrEmpty(proof)) return false;
-                return FixedTimeEquals(ProveToken(_token, _nonce), proof);
+                if (string.IsNullOrEmpty(proof)) return AckKind.Invalid;
+                if (!FixedTimeEquals(ProveToken(_token, _nonce), proof)) return AckKind.Invalid;
+                // Our protocol: the 1.1 link, whatever else the ack says (a 1.1 bridge ignores the
+                // extra keys too, and a hub sends updateOnly only on another protocol).
+                if (payload["protocol"].Value == _ourProtocol) return AckKind.Linked;
+                // Another protocol: `updateOnly` as the text "true", or it is today's Skew. VaM's
+                // SimpleJSON keeps a JSON true as that text and has no bool node, so it cannot tell
+                // it from the JSON string "true": both count. The proof above, over our nonce, is
+                // what makes that safe (security wave B, M6).
+                return payload["updateOnly"].Value == "true" ? AckKind.UpdateOnly : AckKind.Invalid;
+            }
+
+            /// <summary>True only for an ack that proves token knowledge over OUR nonce, on OUR
+            /// protocol: the attached link.</summary>
+            internal bool AckIsValid(JSONNode payload)
+            {
+                return ReadAck(payload) == AckKind.Linked;
             }
 
             internal FrameAction Judge(Frame frame)
             {
                 if (frame == null) return FrameAction.DropLink;
+                if (_updateOnly)
+                {
+                    // D-094: nothing is dispatched on this link, ever -- a request included, and a
+                    // later ack never upgrades it to the attached link.
+                    return FrameAction.Ignore;
+                }
                 if (!_verified)
                 {
                     // Anything other than a valid ack, FIRST, from a peer that has not proved itself.
                     if (frame.Type != FrameType.Handshake) return FrameAction.DropLink;
-                    if (!AckIsValid(frame.Payload))
+                    AckKind kind = ReadAck(frame.Payload);
+                    if (kind == AckKind.UpdateOnly)
+                    {
+                        string protocol = frame.Payload["protocol"].Value;
+                        _hubProtocol = LooksLikeProtocolVersion(protocol) ? protocol : null;
+                        string version = frame.Payload["hubVersion"].Value;
+                        _hubVersion = LooksLikeVersion(version, MaxHubVersionChars) ? version : null;
+                        _updateOnly = true;
+                        return FrameAction.Ignore;
+                    }
+                    if (kind != AckKind.Linked)
                     {
                         NoteSkew(frame.Payload);
                         return FrameAction.DropLink;
@@ -876,15 +982,52 @@ namespace VamMcp
 
         /// <summary>Sends the handshake and returns the nonce it challenged the hub with, which the
         /// caller needs to verify the ack. Returned rather than stored in a field so the pairing is
-        /// per-connection by construction and cannot go stale across a reconnect.</summary>
-        string SendHandshake(string token)
+        /// per-connection by construction and cannot go stale across a reconnect.
+        ///
+        /// Written by the connection thread straight to THIS connection's stream, not through
+        /// Send: it is the one frame that goes out before the hub proves anything, and only the
+        /// thread that opened the connection knows which stream it belongs to (wave B round 2).
+        /// </summary>
+        string SendHandshake(Stream stream, string token)
         {
             string nonce = FreshNonce();
-            Send(new Frame(
+            WriteFrame(stream, new Frame(
                 FrameType.Handshake,
                 null,
                 BuildHandshake(token, nonce, UnixTimestamp())));
             return nonce;
+        }
+
+        /// <summary>D-094: what the update-only link may carry from this side (the frozen subset,
+        /// tests/fixtures/update_only/subset.json): a heartbeat, or an `update_requested` event.</summary>
+        internal static bool UpdateOnlyMaySend(Frame frame)
+        {
+            if (frame == null) return false;
+            if (frame.Type == FrameType.Heartbeat) return true;
+            return frame.Type == FrameType.Event && frame.Payload["event"].Value == UpdateRequestedEvent;
+        }
+
+        /// <summary>This link -- its stream with its trust -- is what Send follows (D-094). The
+        /// read loop registers it before it reads the link's first frame, so it is in place
+        /// before an ack is accepted.</summary>
+        void BeginLink(HubTrust trust, Stream stream)
+        {
+            _link = new HubLink(stream, trust);
+        }
+
+        /// <summary>A link's stream and the trust that judges what may be written to it, fixed
+        /// together for the link's life. Immutable: a Send that read it holds a consistent
+        /// pair however the link ends meanwhile.</summary>
+        internal sealed class HubLink
+        {
+            internal readonly Stream Stream;
+            internal readonly HubTrust Trust;
+
+            internal HubLink(Stream stream, HubTrust trust)
+            {
+                Stream = stream;
+                Trust = trust;
+            }
         }
 
         void SendHeartbeat()
@@ -898,12 +1041,70 @@ namespace VamMcp
             return Wire.Heartbeat(RuntimeStatusPayload());
         }
 
+        /// <summary>The link's end, as RunConnection's `finally` runs it: the connected signal
+        /// (`_stream`), then the link, then the queue (M2).
+        ///
+        /// The ORDER OF THE FIRST TWO DOES NOT MATTER, and no test can tell it (security wave B).
+        /// Send never reads `_stream`: it writes to the stream its one link reference carries, or
+        /// to nothing when there is no proven link. A send racing the teardown therefore writes
+        /// either to the ending link's own socket, under that link's own guard, or nowhere. The
+        /// sweep mutant that flips the order was dropped as equivalent (evidence rule 5).
+        /// `A_send_mid_teardown_lets_no_stale_response_through` still pins the property itself.
+        /// </summary>
+        void EndLink()
+        {
+            _stream = null;
+            if (_betweenEndLinkWrites != null) _betweenEndLinkWrites();
+            NoteLinkEnded();  // spec 9b: the next hub has not proved itself nor said its count
+            // Security wave B, M2: the hub failed every pending call of this link with
+            // VamUnavailable, so a request still queued from it must never run: the agent was
+            // told it failed and may retry it (applied twice), or the next link is update-only
+            // and never sees the result. An op already taken off the queue finishes; its answer
+            // reaches only a proven link, which drops an unknown id.
+            // Dequeue rather than Clear: Count and Dequeue are already among the plugin's recorded
+            // references (bepinex/refs), Clear is not.
+            lock (_queueLock) { while (_requests.Count > 0) _requests.Dequeue(); }
+        }
+
+        //: Tests only: run between Send's read of the link and its write, and between EndLink's
+        //: two writes, so a test can interleave a link's end and a send at exactly those points
+        //: (Round 2; wave B round 2). Null in the plugin: a null check each, no allocation.
+        Action _midSend;
+        Action _betweenEndLinkWrites;
+
         void Send(Frame frame)
         {
-            var s = _stream;
-            if (s == null) return;
+            // One guard on the one write path, so no caller can forget it. ONE read of the link:
+            // the stream it writes to is the one whose trust it judged by, so however a link ends
+            // and the next connects meanwhile, a verdict never crosses to another socket (wave B
+            // round 2; before, the trust and the stream were two reads, and a proven old link's
+            // trust could open the next connection's socket before that peer proved anything).
+            HubLink link = _link;
+            if (_midSend != null) _midSend();
+            SendOn(link, frame);
+        }
+
+        /// <summary>Send, to the link given: the guard is that link's trust, and the write goes
+        /// to that link's stream alone. A press names the link its controls came on (M5).</summary>
+        void SendOn(HubLink link, Frame frame)
+        {
+            // Security wave B, M1: until the hub proves itself (no link registered yet, or its
+            // trust has accepted nothing), nothing goes out -- our handshake goes by its own path
+            // (SendHandshake). Whatever answered the TCP connect -- a squatter on the port in a
+            // hub's restart gap -- gets no response left from the last link, no late async reply,
+            // no stall report. No hub reads anything but our first frame before its ack, so
+            // nothing on the wire changes.
+            if (link == null || !link.Trust.Proven) return;
+            // D-094: the update-only link carries our heartbeat and `update_requested`, nothing
+            // else -- no response (a manifest is one), no stall or other event, no progress.
+            if (link.Trust.UpdateOnly && !UpdateOnlyMaySend(frame)) return;
+            WriteFrame(link.Stream, frame);
+        }
+
+        void WriteFrame(Stream stream, Frame frame)
+        {
             byte[] bytes = Wire.Encode(frame);
-            lock (_writeLock) { s.Write(bytes, 0, bytes.Length); }
+            lock (_writeLock) { stream.Write(bytes, 0, bytes.Length); }
         }
 
         // --- main thread (dispatch + response write) --------------------------------------------

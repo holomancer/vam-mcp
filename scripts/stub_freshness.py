@@ -18,11 +18,21 @@ committed file that differs, then requires the build against the committed stand
 against VaM (`plugin_refs compare`) and the VaM build to match the manifest. SKIPPED, like the
 member check, without VaM or a .NET SDK.
 
-Usage: python scripts/stub_freshness.py
+The stand-in is graded against the VaM it was recorded from (bepinex/refs/vam-assemblies.json),
+because the release builds for stock VaM. An installed assembly with another SHA-256 (a performance
+patch rewrites Assembly-CSharp.dll) is replaced, in a scratch copy, by the recorded one: from
+VAM_MCP_STOCK_DIR, or the patcher's `<name>.bak*` beside it. With no such copy the check CANNOT
+GRADE (exit 2): neither a pass nor drift, since a patch and a VaM update look the same from here.
+The member check above still probes the INSTALLED assemblies: its question is whether the plugin's
+stub declares anything the VaM it runs in lacks, and a patch that drops a member should fail it.
+
+Usage: python scripts/stub_freshness.py    (exit 0 OK or SKIPPED, 1 drift, 2 cannot grade)
 """
 
 from __future__ import annotations
 
+import glob
+import json
 import os
 import re
 import subprocess
@@ -326,7 +336,70 @@ def _real_members(type_name: str) -> set[str] | None:
     return names or None
 
 
-def stand_in_fresh(vam_root: Path) -> list[str]:
+_FIX = "re-record with `python scripts/plugin_refs.py record --vam-root <VaM>`"
+
+
+class CannotGrade(Exception):
+    """An installed assembly is not the one the stand-in was recorded from, and no copy of the
+    recorded one was found: a patched install and a VaM update look the same from here."""
+
+
+def _recorded_copy(vam_root: Path, rel: str, want: str, environ: Mapping[str, str]) -> Path | None:
+    """A file whose SHA-256 is `want`: the one of that name in VAM_MCP_STOCK_DIR, else a
+    `<name>.bak*` beside the installed one (where a patcher keeps the original). Only the hash
+    decides: a backup of an older patch is never taken for stock."""
+    installed = vam_root / rel
+    candidates = sorted(installed.parent.glob(glob.escape(installed.name) + ".bak*"))
+    stock = environ.get(plugin_refs.STOCK_DIR_ENV)
+    if stock:
+        candidates.insert(0, Path(stock) / installed.name)
+    for candidate in candidates:
+        if candidate.is_file() and plugin_refs.sha256(candidate) == want:
+            return candidate
+    return None
+
+
+def graded_assemblies(vam_root: Path, environ: Mapping[str, str]) -> dict[str, Path] | None:
+    """What to grade with in place of the installed assemblies, by path under VaM (empty: the
+    install IS the recorded VaM). None when the record cannot be read. Raises CannotGrade when an
+    installed assembly differs from the record and no copy of the recorded one is found."""
+    try:
+        recorded = json.loads(plugin_refs.ASSEMBLIES.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(recorded, dict) or not all(
+        plugin_refs.valid_assembly_key(k) and isinstance(v, str) for k, v in recorded.items()
+    ):
+        return None
+    installed = plugin_refs.assembly_digests(vam_root)
+    replace: dict[str, Path] = {}
+    ungraded: list[str] = []
+    stock = plugin_refs.STOCK_DIR_ENV
+    for rel in sorted(set(recorded) | set(installed)):
+        want, have = recorded.get(rel), installed.get(rel)
+        if want == have:
+            continue
+        if want is None:
+            ungraded.append(f"{rel} is not in {plugin_refs.ASSEMBLIES.name}: if VaM itself "
+                            f"changed, {_FIX}")  # fmt: skip
+            continue
+        copy = _recorded_copy(vam_root, rel, want, environ)
+        if copy is None:
+            ungraded.append(
+                f"{rel} is not the assembly the stand-in was recorded from (installed sha256 "
+                f"{have[:12] if have else 'missing'}, recorded {want[:12]}), and no copy of the "
+                f"recorded one is in {stock} or beside it ({Path(rel).name}.bak*). If it is "
+                f"patched, point {stock} at a folder holding the stock file; if VaM itself "
+                f"changed, {_FIX}"
+            )
+            continue
+        replace[rel] = copy
+    if ungraded:
+        raise CannotGrade("\n".join(ungraded))
+    return replace
+
+
+def stand_in_fresh(vam_root: Path, environ: Mapping[str, str] | None = None) -> list[str]:
     """D-081: what is wrong with the committed stand-in against `vam_root` (empty: nothing).
 
     Regenerates the stand-in from a build against VaM into a temp folder and names each committed
@@ -335,8 +408,10 @@ def stand_in_fresh(vam_root: Path) -> list[str]:
     manifest's references. Writes nothing (`plugin_refs.py record` is what re-records).
 
     Builds with the SDK the stand-in was proven with (bepinex/refs/stand-in.json), and names each
-    stand-in file that differs from that record: the release refuses those too."""
-    fix = "re-record with `python scripts/plugin_refs.py record --vam-root <VaM>`"
+    stand-in file that differs from that record: the release refuses those too. Grades against the
+    recorded VaM assemblies (graded_assemblies; CannotGrade when they are not to be had)."""
+    environ = os.environ if environ is None else environ
+    fix = _FIX
     sdk = bp.proven_sdk(plugin_refs.LOCK)
     csc = bp.roslyn_csc(sdk) if sdk else None
     if csc is None:
@@ -344,6 +419,17 @@ def stand_in_fresh(vam_root: Path) -> list[str]:
                 f"installed: install it, or {fix}"]  # fmt: skip
     committed = Path(plugin_refs.STAND_IN)
     problems: list[str] = list(bp.stand_in_drift(committed, plugin_refs.LOCK))
+    try:
+        replace = graded_assemblies(vam_root, environ)
+    except CannotGrade as exc:
+        if not problems:
+            raise
+        # Drift seen without VaM stays drift (exit 1); the rest is named, not hidden.
+        return problems + [f"the rest cannot be graded: {line}" for line in str(exc).splitlines()]
+    if replace is None:
+        problems.append(f"cannot read {plugin_refs.ASSEMBLIES.name}, the record of the VaM "
+                        f"assemblies the stand-in was generated from; {fix}")  # fmt: skip
+        replace = {}
     sources = plugin_refs.plugin_sources()
     with tempfile.TemporaryDirectory() as tmp:
         real = Path(tmp) / "real" / plugin_refs.DLL_NAME
@@ -351,6 +437,7 @@ def stand_in_fresh(vam_root: Path) -> list[str]:
         fresh = Path(tmp) / "src"
         real.parent.mkdir()
         stub.parent.mkdir()
+        vam_root = plugin_refs.with_replacements(vam_root, replace, Path(tmp) / "vam")
         if bp.build(sources, str(real), vam_root=vam_root, csc=csc, deterministic=True,
                     record=False):  # fmt: skip
             return ["the build against VaM failed"]
@@ -381,6 +468,12 @@ def stand_in_fresh(vam_root: Path) -> list[str]:
         checked = plugin_refs._run_tool("check", str(real), str(plugin_refs.MANIFEST))
         if checked.returncode != 0:
             problems.append(f"the manifest is stale; {fix}:\n{checked.stdout}")
+    # Last, so it is not lost in the build output: a backup of an OLD stock VaM looks exactly like
+    # this after a real VaM update, and only the person running the check knows which it is.
+    for rel, copy in replace.items():
+        print(f"NOTE: graded with {copy} in place of the installed {rel}, which is not the "
+              f"recorded one (patched?). If VaM itself was updated, this graded the OLD VaM: "
+              f"re-record from the new one.")  # fmt: skip
     return problems
 
 
@@ -393,6 +486,12 @@ def _stand_in_main() -> int:
     except RuntimeError as exc:  # the Cecil tool could not be built or run
         print(f"SKIPPED: the stand-in check ({exc})")
         return 0
+    except CannotGrade as exc:
+        for line in str(exc).splitlines():
+            print(f"STAND-IN CANNOT GRADE: {line}")
+        print("--- stand-in freshness CANNOT GRADE: this VaM is not the one the stand-in was "
+              "recorded from (neither a pass nor drift) ---")  # fmt: skip
+        return 2
     for problem in problems:
         print(f"STAND-IN DRIFT: {problem}")
     if problems:
@@ -404,7 +503,9 @@ def _stand_in_main() -> int:
 
 def main() -> int:
     members = _member_main()
-    return 1 if _stand_in_main() or members else 0
+    stand_in = _stand_in_main()
+    # Drift anywhere is a failure (1); otherwise a cannot-grade (2) is what is reported.
+    return 1 if members or stand_in == 1 else stand_in
 
 
 def _member_main() -> int:

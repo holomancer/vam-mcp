@@ -552,6 +552,103 @@ def _wire_alias_violations(source: str, path: str) -> list[Violation]:
     return out
 
 
+# Task 8 review: AN IMGUI LAYOUT CALL PASSES ITS OPTIONS ARRAY. GUILayout's Label, Button, Toggle,
+# BeginHorizontal, Window and the rest end in `params GUILayoutOption[]`, and a call that leaves it
+# out makes the COMPILER build the empty array. Against net10.0 (the C# test tier) that is the
+# shared `Array.Empty<T>()`, so AllocProbe sees nothing; against VaM's mscorlib, which has no
+# `Array.Empty` (it is not in bepinex/refs/references.txt), Roslyn emits `new GUILayoutOption[0]`
+# for every such call, every frame, in the shipped DLL. So in the bridge every layout call passes
+# an options array itself: `NoOptions`, or a cached `...Options` array, as its LAST argument.
+#
+# A whole-file pass, not a line rule: a call's options often sit on its next line (Window).
+# GUILayoutUtility's GetRect and GetAspectRect end in the same params array, so they are held to
+# the same rule. An alias (`using GL = UnityEngine.GUILayout;`) or a static import would hide every
+# call from it, so both are refused outright: the bridge names the class at each call.
+_LAYOUT_CALL = re.compile(
+    r"(?<![\w.])(?:UnityEngine\s*\.\s*)?(GUILayout(?:Utility)?)\s*\.\s*(\w+)\s*\("
+)
+_LAYOUT_ALIAS = re.compile(
+    r"\busing\s+(?:static\s+)?(?:\w+\s*=\s*)?(?:global\s*::\s*)?(?:UnityEngine\s*\.\s*)?"
+    r"GUILayout(?:Utility)?\s*;"
+)
+_LAYOUT_ALIAS_REASON = (
+    "alias or static import of GUILayout/GUILayoutUtility: it hides each call from the layout "
+    "options rule - name the class at the call"
+)
+#: Members with no params array, per class: nothing to pass. Anything else must pass options.
+_LAYOUT_NO_PARAMS: dict[str, frozenset[str]] = {
+    "GUILayoutUtility": frozenset({"GetLastRect"}),
+    "GUILayout": frozenset(
+        {
+            "Space",
+            "FlexibleSpace",
+            "EndHorizontal",
+            "EndVertical",
+            "EndScrollView",
+            "BeginArea",
+            "EndArea",
+            "Width",
+            "Height",
+            "MinWidth",
+            "MaxWidth",
+            "MinHeight",
+            "MaxHeight",
+            "ExpandWidth",
+            "ExpandHeight",
+        }
+    ),
+}
+#: The last argument names an options array: `NoOptions`, `this._copyOptions`, `_panelOptions`.
+_OPTIONS_ARG = re.compile(r"(?:this\s*\.\s*)?\w*Options")
+_LAYOUT_REASON = (
+    "GUILayout(Utility) call without its GUILayoutOption[] argument: VaM's mscorlib builds a "
+    "new empty array for it on every call - pass NoOptions (or a cached ...Options array) last"
+)
+
+
+def _layout_arguments(code: str, start: int) -> list[str] | None:
+    """The top-level arguments of the call whose `(` is just before ``start``, in ``code`` whose
+    strings are already blanked (`_STRING_OR_CHAR`); None when the call does not close."""
+    args: list[str] = []
+    depth = 0
+    begin = start
+    for i in range(start, len(code)):
+        c = code[i]
+        if c in "([{":
+            depth += 1
+        elif c in ")]}" and depth > 0:
+            depth -= 1
+        elif c == ")" or (c == "," and depth == 0):
+            args.append(code[begin:i].strip())
+            begin = i + 1
+            if c == ")":
+                return [a for a in args if a]
+    return None
+
+
+def _layout_option_violations(source: str, path: str) -> list[Violation]:
+    """Every GUILayout or GUILayoutUtility call in ``source`` whose last argument is not an
+    options array, and every alias or static import of either class."""
+    lines = source.splitlines()
+    # Strings blanked (a comma or paren in one is not code), then the line's `//` comment out,
+    # which empties a whole comment line too, so a commented-out call is not a call. Line
+    # numbers are kept.
+    code = "\n".join(_TRAILING_COMMENT.sub("", _STRING_OR_CHAR.sub('""', line)) for line in lines)
+    out: list[Violation] = []
+    for match in _LAYOUT_ALIAS.finditer(code):
+        lineno = code.count("\n", 0, match.start()) + 1
+        out.append(Violation(path, lineno, _LAYOUT_ALIAS_REASON, lines[lineno - 1].strip()))
+    for match in _LAYOUT_CALL.finditer(code):
+        if match.group(2) in _LAYOUT_NO_PARAMS[match.group(1)]:
+            continue
+        args = _layout_arguments(code, match.end())
+        if args and _OPTIONS_ARG.fullmatch(args[-1]):
+            continue
+        lineno = code.count("\n", 0, match.start()) + 1
+        out.append(Violation(path, lineno, _LAYOUT_REASON, lines[lineno - 1].strip()))
+    return out
+
+
 @dataclass(frozen=True)
 class Violation:
     file: str
@@ -565,8 +662,10 @@ def scan(
     *,
     path: str = "<str>",
     extra: list[tuple[Matcher, str]] | None = None,
+    layout_options: bool = False,
 ) -> list[Violation]:
-    """Return every banned-API violation in ``source`` (line comments are ignored)."""
+    """Return every banned-API violation in ``source`` (line comments are ignored).
+    ``layout_options``: also refuse a GUILayout call without its options array (the bridge)."""
     out: list[Violation] = []
     rules: list[tuple[Matcher, str]] = [*BANNED, *(extra or [])]
     for lineno, line in enumerate(source.splitlines(), start=1):
@@ -576,6 +675,8 @@ def scan(
             if pattern.search(line) and not _exempt(path, line, reason):
                 out.append(Violation(path, lineno, reason, line.strip()))
     out.extend(_wire_alias_violations(source, path))
+    if layout_options:
+        out.extend(_layout_option_violations(source, path))
     return out
 
 
@@ -587,17 +688,24 @@ def _shown(path: str) -> str:
         return path
 
 
-def scan_dir(directory: str, *, extra: list[tuple[Matcher, str]] | None = None) -> list[Violation]:
+def scan_dir(
+    directory: str,
+    *,
+    extra: list[tuple[Matcher, str]] | None = None,
+    layout_options: bool = False,
+) -> list[Violation]:
     violations: list[Violation] = []
     for path in sorted(glob.glob(os.path.join(directory, "*.cs"))):
         with open(path, encoding="utf-8") as f:
-            violations.extend(scan(f.read(), path=_shown(path), extra=extra))
+            violations.extend(
+                scan(f.read(), path=_shown(path), extra=extra, layout_options=layout_options)
+            )
     return violations
 
 
 def main() -> int:
     violations = (
-        scan_dir(BEPINEX)
+        scan_dir(BEPINEX, layout_options=True)
         + scan_dir(EXAMPLES, extra=MVRSCRIPT_BANNED)
         + scan_dir(VAM_FIXTURES, extra=MVRSCRIPT_BANNED)
         + scan_dir(SAMPLE, extra=MVRSCRIPT_BANNED)

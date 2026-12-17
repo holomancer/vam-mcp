@@ -6,6 +6,8 @@ On Windows a read of `vam_lease.json` that meets `write_doc`'s `os.replace` fail
 PermissionError for a millisecond or so (measured: 48 and 69 in 5 s beside a rewriting process,
 windows 1.5 ms median, 8.3 ms max, nothing else ever failed). The lenient `read_doc` used to turn
 that into "FREE, nothing recorded"; a read-modify-write then wrote `empty_doc()` plus its change.
+Under load the read can also find the file MISSING mid-replace (2026-12-16, D-064 amended); that
+section drives the real gap state on disk.
 
 The first test drives the REAL mechanism (a child process rewriting the file); the rest use G-042's
 seam, `tests.lease_reads.unreadable_here`, which fails the next N reads exactly as the race does,
@@ -135,7 +137,9 @@ def test_a_read_beside_a_REAL_rewriting_process_never_loses_the_record(
         while time.monotonic() < deadline and writer.poll() is None:
             try:
                 json.loads(path.read_text(encoding="utf-8"))  # the raw read: does it meet one?
-            except PermissionError:
+            except (PermissionError, FileNotFoundError):
+                # Both are the replace: a sharing violation, or (2026-12-16, under load) the name
+                # missing while the rename is in flight. Either one is a met race.
                 met += 1
             reads += 1
             doc = lease.read_doc(path)
@@ -247,6 +251,202 @@ def test_any_other_os_error_is_unreadable_at_once(
     with pytest.raises(LeaseUnreadable):
         lease.read_doc(path)
     assert len(calls) == 1
+
+
+# -- a read that finds the file MISSING while a replace is in flight (2026-12-16) -----------------
+#
+# Measured on the dev machine (Windows 11 10.0.26300): a reader beside a rewriting process sometimes
+# finds NO `vam_lease.json` while `vam_lease.json.tmp` is still there, for as long as the writer's
+# rename call is blocked (gaps up to 81 ms seen), with os.replace, FileRenameInfo and POSIX
+# FileRenameInfoEx alike; never for a file nobody renames. A miss there is a replace, not "free".
+
+
+def _tmp(path: Path) -> Path:
+    return path.with_name(path.name + ".tmp")
+
+
+def _in_the_gap(path: Path, monkeypatch: pytest.MonkeyPatch, lands_after: int) -> list[float]:
+    """The state a reader meets mid-replace: the file gone, its `.tmp` beside it. The replace
+    LANDS in the reader's `lands_after`-th retry sleep. Returns the sleeps, so a test can see it
+    waited."""
+    os.replace(path, _tmp(path))
+    sleeps: list[float] = []
+
+    def sleep(s: float) -> None:
+        sleeps.append(s)
+        if len(sleeps) == lands_after:
+            os.replace(_tmp(path), path)
+
+    monkeypatch.setattr(lease, "time", SimpleNamespace(monotonic=time.monotonic, sleep=sleep))
+    return sleeps
+
+
+@pytest.mark.parametrize(
+    "read",
+    [
+        lambda p: lease.read_doc(p),
+        lambda p: lease.read_doc_strict(p),
+        lambda p: lease.status(p, now=at(), alive=alive),  # health's view: holder and vam
+    ],
+    ids=["read_doc", "read_doc_strict", "status"],
+)
+def test_a_read_that_finds_the_file_MISSING_mid_replace_waits_for_it(
+    path: Path, monkeypatch: pytest.MonkeyPatch, read: object
+) -> None:
+    sleeps = _in_the_gap(path, monkeypatch, lands_after=3)
+    doc = read(path)  # type: ignore[operator]
+    assert len(sleeps) >= 3  # it really met the gap, and waited it out
+    assert doc["holder"]["session"] == "claude:101"  # never "free"
+    assert doc["vam"]["monitor"]["maxPrivateGiB"] == 20.0  # never "no record"
+
+
+def test_a_replace_that_LANDS_between_the_miss_and_the_look_is_read_again(
+    path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The read missed the file, then the replace finished: no `.tmp` is left, but the file is
+    # there now. That is a read to make again, not a missing file.
+    assert not _tmp(path).exists()
+    real = Path.read_text
+    missed: list[Path] = []
+
+    def read_text(self: Path, *args: object, **kwargs: object) -> str:
+        if self == path and not missed:
+            missed.append(self)
+            raise FileNotFoundError(2, "No such file or directory", str(self))
+        return real(self, *args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(Path, "read_text", read_text)
+    assert lease.read_doc(path)["holder"]["session"] == "claude:101"
+    assert missed == [path]
+
+
+def test_a_file_that_NEVER_existed_is_free_at_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sleeps: list[float] = []
+    monkeypatch.setattr(
+        lease, "time", SimpleNamespace(monotonic=time.monotonic, sleep=sleeps.append)
+    )
+    nowhere = tmp_path / "claude_coord" / "vam_lease.json"
+    assert lease.read_doc(nowhere) == lease.empty_doc()
+    assert lease.read_doc_strict(nowhere) == lease.empty_doc()
+    assert lease.read_raw(tmp_path / "vam_lease.json") is None
+    assert sleeps == []  # no write under way, so nothing to wait for
+
+
+def _aged(p: Path, seconds: float) -> Path:
+    """`p` as if last written `seconds` ago."""
+    then = time.time() - seconds
+    os.utime(p, (then, then))
+    return p
+
+
+def test_a_LEFTOVER_tmp_with_no_file_is_free_at_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A writer that died, or gave up, between writing its `.tmp` and the replace: an hour-old `.tmp`
+    # is no write under way, so the file is missing, as the SPEC reads it: free, without a wait.
+    sleeps: list[float] = []
+    monkeypatch.setattr(
+        lease, "time", SimpleNamespace(monotonic=time.monotonic, sleep=sleeps.append)
+    )
+    p = tmp_path / "vam_lease.json"
+    _tmp(p).write_text(json.dumps(busy_doc()), encoding="utf-8")
+    _aged(_tmp(p), 3600)
+    assert lease.read_doc(p) == lease.empty_doc()
+    assert lease.read_doc_strict(p) == lease.empty_doc()
+    assert sleeps == []
+
+
+@pytest.mark.parametrize(
+    "read",
+    [
+        lambda p: lease.read_raw(p, timeout=0.05),
+        lambda p: lease.read_doc(p, timeout=0.05),
+    ],
+    ids=["read_raw", "read_doc"],
+)
+def test_a_FRESH_tmp_that_outlasts_a_SHORT_window_is_unreadable_never_free(
+    path: Path, read: object
+) -> None:
+    # #361 review I1: the caller's window is no measure of a rename (82 ms seen > 50 ms). A `.tmp`
+    # written moments ago is a write under way however short the window: unreadable, retriable.
+    os.replace(path, _tmp(path))  # the gap, and it does not land within the window
+    with pytest.raises(LeaseUnreadable, match=r"tried for 0\.05s"):
+        read(path)  # type: ignore[operator]
+
+
+@pytest.mark.parametrize(
+    ("age", "free"),
+    [(2.5, False), (3.5, True)],
+    ids=["2.5s-a-write-still-under-way", "3.5s-a-leftover"],
+)
+def test_a_tmp_is_a_LEFTOVER_only_past_the_replace_window_plus_a_second(
+    path: Path, age: float, free: bool
+) -> None:
+    # Pinned literals (evidence rule 2): write_doc may retry its replace for 2 s after writing the
+    # `.tmp`, so a `.tmp` under 3 s old may still be replaced; one older is left over.
+    os.replace(path, _tmp(path))
+    _aged(_tmp(path), age)
+    if free:
+        assert lease.read_raw(path, timeout=0.05) is None
+    else:
+        with pytest.raises(LeaseUnreadable):
+            lease.read_raw(path, timeout=0.05)
+
+
+def test_a_NEXT_replace_that_begins_between_the_looks_is_read_again(
+    path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # #361 review I2: the read misses during one replace, that replace ends (no `.tmp`) before the
+    # look for it, and the NEXT replace takes the name away before the look for the file. Both
+    # looks find nothing, yet the lease is held: the read is made once more before "missing".
+    hidden = path.with_name("elsewhere.json")
+    real = Path.read_text
+    reads: list[Path] = []
+
+    def read_text(self: Path, *args: object, **kwargs: object) -> str:
+        if self == path:
+            reads.append(self)
+            if len(reads) == 1:
+                os.replace(path, hidden)  # both looks will find nothing
+                raise FileNotFoundError(2, "No such file or directory", str(self))
+            if hidden.exists():
+                os.replace(hidden, path)  # the next replace has landed
+        return real(self, *args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(Path, "read_text", read_text)
+    assert lease.read_doc(path)["holder"]["session"] == "claude:101"
+    assert len(reads) == 2
+
+
+def test_a_look_that_CANNOT_be_made_waits_never_free(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A stat that fails other than "not found" cannot tell a write under way from none: wait, and
+    # say unreadable, never "free". Only the stat lease.py makes (its reads use pathlib's own).
+    def stat(p: object) -> os.stat_result:
+        raise PermissionError(13, "Permission denied", str(p))
+
+    monkeypatch.setattr(lease, "os", SimpleNamespace(stat=stat))
+    with pytest.raises(LeaseUnreadable, match=r"tried for 0\.05s"):
+        lease.read_raw(tmp_path / "vam_lease.json", timeout=0.05)
+
+
+def test_a_file_that_STAYS_unopenable_while_it_is_there_is_unreadable_never_free(
+    path: Path, short_window: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Every open says "not found", yet the file is there: whatever this is, it is not "free".
+    real = Path.read_text
+
+    def read_text(self: Path, *args: object, **kwargs: object) -> str:
+        if self == path:
+            raise FileNotFoundError(2, "No such file or directory", str(self))
+        return real(self, *args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(Path, "read_text", read_text)
+    with pytest.raises(LeaseUnreadable, match=r"tried for 0\.05s"):
+        lease.read_doc(path)
 
 
 # -- the SPEC's FREE semantics are unchanged ------------------------------------------------------

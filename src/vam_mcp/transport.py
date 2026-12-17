@@ -18,9 +18,9 @@ and the multi-frame poll/progress protocol are all pinned by the P1 wire ADR - o
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
-from dataclasses import dataclass
-from typing import Any, Protocol, runtime_checkable
+from collections.abc import AsyncIterator, Callable
+from dataclasses import dataclass, field
+from typing import Any, Literal, Protocol, runtime_checkable
 
 from vam_mcp.models import ToolDeclaration
 from vam_mcp.wire import UpdateNews
@@ -123,7 +123,34 @@ class VamDisconnected:
     reason: str
 
 
-VamEvent = PluginManifestRegistered | ProviderUnregistered | ProviderStalled | VamDisconnected
+@dataclass(frozen=True)
+class UpdateRequested:
+    """A person pressed Update, Check or an update switch in VaM (1.2 spec B3).
+
+    ``mode`` "check" (look for a release now), "apply" (install the latest, both halves) or "set"
+    (``setting`` "auto_update" or "update_check" to ``on``). ``setting`` and ``on`` are None for
+    the other modes. `dispatch.translate_event` re-gates every field; the client accepts it only
+    from a session it offered the controls to, and the runtime routes it to the update controls,
+    never into the registry's event stream.
+    """
+
+    mode: Literal["check", "apply", "set"]
+    setting: Literal["auto_update", "update_check"] | None = None
+    on: bool | None = None
+    #: Where this press's answer goes (D-094, Round 2): set by `VamLink.request_update` for the
+    #: VaM that pressed, so an answer reported later (a check waits on GitHub, an apply says
+    #: "started") reaches that VaM whoever pressed since. None: the controls' own `report`. Not
+    #: part of the press's identity, and never on the wire.
+    answer_to: Callable[[str | None], None] | None = field(default=None, compare=False, repr=False)
+
+
+VamEvent = (
+    PluginManifestRegistered
+    | ProviderUnregistered
+    | ProviderStalled
+    | VamDisconnected
+    | UpdateRequested
+)
 
 
 @runtime_checkable

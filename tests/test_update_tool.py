@@ -45,11 +45,15 @@ OLD_DLL = dll("1.0.0", salt=b"old")
 NEW_DLL = dll(NEW, salt=b"new")
 
 
-def _app_zip(version: str = NEW) -> bytes:
+def _app_zip(version: str = NEW, *, wire: str | None = None) -> bytes:
+    """An update package; ``wire``: the wire protocol its `protocol.json` names (None: it has
+    none, like releases 1.0.0 to 1.1.0)."""
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("vam_mcp/__init__.py", f"__version__ = {version!r}\n")
         z.writestr("vam_mcp/__main__.py", f"print('vam-mcp {version}')\n")
+        if wire is not None:
+            z.writestr("protocol.json", json.dumps({"wire": wire, "attach": 1}))
     return buf.getvalue()
 
 
@@ -402,8 +406,216 @@ def test_a_uvx_or_mcpb_hub_applies_the_plugin_and_explains_the_hub(
     out = update_apply.apply(_install(tmp_path, vam_root, server, in_bundle=False), NEW)
     assert out["hub"]["state"] == "not_applied" and "Claude Desktop" in out["hub"]["how"]
     assert out["applied"] == [f"plugin {NEW}"] and _plugin(vam_root) == NEW_DLL
-    assert server.downloads() == [BASE + "VamMcpBridge.dll"]  # the update package is never fetched
+    # Spec F2: the update package is fetched (and verified) only to read the release's protocol;
+    # this one names none (releases 1.0.0 to 1.1.0), which a person's apply takes as the same.
+    assert sorted(server.downloads()) == [BASE + "VamMcpBridge.dll", BASE + APP]
+    assert "protocol" not in out
+    assert sorted(p.name for p in _bundle(vam_root).app.iterdir()) == ["1.0.0"]  # never unpacked
     assert any("Claude Desktop" in step for step in out["left"])
+
+
+# -- the release's protocol: a plugin never outruns a hub that cannot update itself (spec F2) -----
+
+#: A wire protocol no hub speaks.
+OTHER_WIRE = "99"
+
+
+def _not_a_bundle(monkeypatch: pytest.MonkeyPatch) -> None:
+    from vam_mcp import update_check
+
+    monkeypatch.setattr(update_check, "install_kind", lambda: "mcpb")
+    monkeypatch.setattr("vam_mcp.__version__", "1.0.0")
+
+
+@pytest.mark.parametrize("parts", ["both", "plugin"])
+def test_non_bundle_refuses_a_plugin_with_another_wire_protocol(
+    tmp_path: Path, vam_root: Path, monkeypatch: pytest.MonkeyPatch, parts: str
+) -> None:
+    from vam_mcp.update_apply import ProtocolMismatch
+
+    _not_a_bundle(monkeypatch)
+    server = Server(files={APP: _app_zip(wire=OTHER_WIRE), "VamMcpBridge.dll": NEW_DLL})
+    before = tree(tmp_path)
+    with pytest.raises(ProtocolMismatch) as e:
+        update_apply.apply(_install(tmp_path, vam_root, server, in_bundle=False), NEW, parts)
+    assert e.value.result == "hub_first"
+    message = str(e.value)
+    assert "update the hub first" in message.lower() and "Claude Desktop" in message
+    assert OTHER_WIRE in message and "nothing was changed" in message
+    # Nothing staged, swapped or unpacked: only the (empty, unlocked) lock file is new.
+    after = tree(tmp_path)
+    after.pop(f"state/{update_apply.LOCK_NAME}")
+    assert after == before
+    assert _plugin(vam_root) == OLD_DLL
+    assert not (vam_root / "vam-mcp" / "staged").exists()
+    assert BASE + APP in server.downloads()  # it was read from the verified package
+
+
+def test_non_bundle_applies_a_plugin_with_the_same_wire_protocol(
+    tmp_path: Path, vam_root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from vam_mcp.auth import WIRE_PROTOCOL
+
+    _not_a_bundle(monkeypatch)
+    server = Server(files={APP: _app_zip(wire=WIRE_PROTOCOL), "VamMcpBridge.dll": NEW_DLL})
+    out = update_apply.apply(_install(tmp_path, vam_root, server, in_bundle=False), NEW)
+    assert out["applied"] == [f"plugin {NEW}"] and _plugin(vam_root) == NEW_DLL
+    assert out["protocol"] == {"wire": WIRE_PROTOCOL, "changed": False}
+
+
+def test_non_bundle_refuses_when_the_package_fails_its_digest(
+    tmp_path: Path, vam_root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A package that does not match what the release lists is not read as "no protocol": the
+    release is wrong, so nothing is changed."""
+    _not_a_bundle(monkeypatch)
+    server = Server()
+    server.served[APP] = _app_zip(wire=OTHER_WIRE)  # not what the release's digest says
+    with pytest.raises(UpdateError, match="nothing was changed"):
+        update_apply.apply(_install(tmp_path, vam_root, server, in_bundle=False), NEW)
+    assert _plugin(vam_root) == OLD_DLL
+    assert not (vam_root / "vam-mcp" / "staged").exists()
+
+
+def test_non_bundle_at_the_release_version_never_fetches_the_package(
+    tmp_path: Path, vam_root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Review of Task 1, finding 2: a hub already at the release speaks its wire protocol (the
+    state hub_first's advice leads to), so the 15 MB package is not fetched to read it."""
+    _not_a_bundle(monkeypatch)
+    monkeypatch.setattr("vam_mcp.__version__", NEW)
+    server = Server(files={APP: _app_zip(wire=OTHER_WIRE), "VamMcpBridge.dll": NEW_DLL})
+    out = update_apply.apply(_install(tmp_path, vam_root, server, in_bundle=False), NEW)
+    assert out["applied"] == [f"plugin {NEW}"] and _plugin(vam_root) == NEW_DLL
+    assert server.downloads() == [BASE + "VamMcpBridge.dll"]
+    assert "protocol" not in out
+
+
+def test_bundle_parts_plugin_refuses_another_wire_while_the_hub_is_behind(
+    tmp_path: Path, vam_root: Path
+) -> None:
+    """Review of Task 1, finding 3: a plugin never outruns its hub on ANY install kind. A bundle
+    asked for the plugin half alone, its hub still behind, refuses a plugin of another wire."""
+    from vam_mcp.update_apply import ProtocolMismatch
+
+    server = Server(files={APP: _app_zip(wire=OTHER_WIRE), "VamMcpBridge.dll": NEW_DLL})
+    bundle = _bundle(vam_root)
+    before = tree(tmp_path)
+    with pytest.raises(ProtocolMismatch) as e:
+        update_apply.apply(_install(tmp_path, vam_root, server), NEW, "plugin")
+    assert e.value.result == "hub_first"
+    message = str(e.value)
+    assert "update the hub first" in message.lower() and "parts both" in message, message
+    assert OTHER_WIRE in message and "nothing was changed" in message
+    after = tree(tmp_path)
+    after.pop(f"state/{update_apply.LOCK_NAME}")
+    assert after == before  # nothing staged, swapped or unpacked
+    assert _plugin(vam_root) == OLD_DLL and read_current(bundle) == "1.0.0"
+    assert sorted(p.name for p in bundle.app.iterdir()) == ["1.0.0"]
+
+
+def test_bundle_parts_plugin_applies_the_same_wire_while_the_hub_is_behind(
+    tmp_path: Path, vam_root: Path
+) -> None:
+    from vam_mcp.auth import WIRE_PROTOCOL
+
+    server = Server(files={APP: _app_zip(wire=WIRE_PROTOCOL), "VamMcpBridge.dll": NEW_DLL})
+    out = update_apply.apply(_install(tmp_path, vam_root, server), NEW, "plugin")
+    assert out["applied"] == [f"plugin {NEW}"] and _plugin(vam_root) == NEW_DLL
+    assert out["protocol"] == {"wire": WIRE_PROTOCOL, "changed": False}
+    assert read_current(_bundle(vam_root)) == "1.0.0"  # the hub half was not asked for
+    assert sorted(p.name for p in _bundle(vam_root).app.iterdir()) == ["1.0.0"]  # never unpacked
+
+
+def test_bundle_with_the_hub_switched_applies_another_wire_plugin_without_a_refusal(
+    tmp_path: Path, vam_root: Path
+) -> None:
+    """Task 7 review round 3, item 4: a bundle whose current.json already names the release (the
+    hub waits for its restart) judges the hub half by current.json, so the hub is not behind and
+    the plugin of another wire is applied, never refused as "leaves the hub behind"; the package
+    is not even fetched. The running hub moves to that wire at its restart."""
+    from vam_mcp.bundle import set_current
+
+    server = Server(files={APP: _app_zip(wire=OTHER_WIRE), "VamMcpBridge.dll": NEW_DLL})
+    bundle = _bundle(vam_root)
+    set_current(bundle, NEW)
+    out = update_apply.apply(_install(tmp_path, vam_root, server), NEW)
+    assert out["hub"]["state"] == "unchanged"
+    assert out["applied"] == [f"plugin {NEW}"] and _plugin(vam_root) == NEW_DLL
+    assert BASE + APP not in server.downloads()
+
+
+def test_non_bundle_with_the_plugin_current_never_fetches_the_package(
+    tmp_path: Path, vam_root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _not_a_bundle(monkeypatch)
+    (vam_root / "BepInEx" / "plugins" / "VamMcpBridge.dll").write_bytes(NEW_DLL)
+    server = Server(files={APP: _app_zip(wire=OTHER_WIRE), "VamMcpBridge.dll": NEW_DLL})
+    out = update_apply.apply(_install(tmp_path, vam_root, server, in_bundle=False), NEW)
+    assert out["plugin"]["state"] == "unchanged" and server.downloads() == []
+
+
+@pytest.mark.parametrize("vam_pids", [[], [4242]], ids=["vam-closed", "vam-running"])
+@pytest.mark.parametrize("same", [True, False], ids=["same-wire", "other-wire"])
+def test_bundle_apply_reports_a_protocol_change(
+    tmp_path: Path, vam_root: Path, same: bool, vam_pids: list[int]
+) -> None:
+    """Spec F2: a bundle hub applies a release of another wire protocol (the hub switches, the
+    plugin is swapped or staged; the update-only link covers the gap) and says so."""
+    from vam_mcp.auth import WIRE_PROTOCOL
+
+    wire = WIRE_PROTOCOL if same else OTHER_WIRE
+    package = _app_zip(wire=wire)
+    server = Server(files={APP: package, "VamMcpBridge.dll": NEW_DLL})
+    out = update_apply.apply(_install(tmp_path, vam_root, server, vam_pids=vam_pids), NEW)
+    assert out["protocol"] == {"wire": wire, "changed": not same}
+    assert read_current(_bundle(vam_root)) == NEW
+    assert out["applied"][0] == f"hub {NEW}"
+    assert out["plugin"]["state"] == ("staged" if vam_pids else "applied")
+    assert server.downloads().count(BASE + APP) == 1  # read from the one verified download
+
+
+def test_bundle_apply_of_a_release_without_protocol_json_still_applies(
+    tmp_path: Path, vam_root: Path
+) -> None:
+    out = update_apply.apply(_install(tmp_path, vam_root, Server()), NEW)
+    assert out["applied"] == [f"hub {NEW}", f"plugin {NEW}"] and "protocol" not in out
+
+
+async def test_tool_maps_protocol_mismatch() -> None:
+    from vam_mcp.errors import is_retriable
+    from vam_mcp.update_apply import ProtocolMismatch
+
+    reason = "the hub speaks wire protocol 1; update the hub first"
+
+    def runner(_a: Any, _r: Any) -> dict[str, Any]:
+        raise ProtocolMismatch(reason)
+
+    with pytest.raises(HubToolError) as e:
+        await _route({"mode": "apply", "version": NEW}, runner)
+    assert e.value.category == "precondition_failed" and not is_retriable(e.value.category)
+    assert reason in str(e.value)
+
+
+def test_cli_says_update_the_hub_first(
+    tmp_path: Path, vam_root: Path, monkeypatch: pytest.MonkeyPatch, capsys: Any
+) -> None:
+    import vam_mcp.cli as cli_module
+    from vam_mcp.cli import run_cli
+
+    _not_a_bundle(monkeypatch)
+    server = Server(files={APP: _app_zip(wire=OTHER_WIRE), "VamMcpBridge.dll": NEW_DLL})
+    monkeypatch.setattr(cli_module, "find_bundle", lambda: None)
+    monkeypatch.setattr(cli_module, "release_fetch", lambda: server)
+    monkeypatch.setattr(cli_module, "_update_process_ops", lambda: FakeVaM().ops())
+    monkeypatch.setenv("VAM_LEASE_SESSION", "test:cli")
+    monkeypatch.setenv("VAM_MCP_STATE_DIR", str(tmp_path / "state"))
+    code = run_cli(["update", "--apply", "--vam-root", str(vam_root)])
+    out = capsys.readouterr().out
+    assert code == 2, out
+    assert "update refused" in out and "update the hub first" in out.lower(), out
+    assert "update failed" not in out, out
+    assert _plugin(vam_root) == OLD_DLL
 
 
 def test_a_second_apply_while_one_runs_is_refused_retriable(
@@ -821,8 +1033,10 @@ async def test_a_real_reply_passes_the_scan_unflagged(tmp_path: Path, vam_root: 
 
 @pytest.fixture
 def in_the_bundle(vam_root: Path, monkeypatch: pytest.MonkeyPatch) -> Bundle:
-    """This process runs as the release bundle's Python (the bundle has no `vam-mcp` command)."""
+    """This process runs as the release bundle's Python (the bundle has no `vam-mcp` command), in
+    a folder whose path needs no quotes, so every command is shown bare (`bundle.shell_command`)."""
     bundle = _bundle(vam_root)
+    assert " " not in str(bundle.root), "precondition: a path shown bare"
     monkeypatch.setattr(sys, "executable", str(bundle.python))
     return bundle
 
@@ -833,7 +1047,7 @@ def test_the_command_is_spelled_for_this_install(in_the_bundle: Bundle) -> None:
     from vam_mcp.bundle import command_line
     from vam_mcp.shared_hub import hub_stop_command
 
-    spelled = f'"{in_the_bundle.python}" "{in_the_bundle.boot}"'
+    spelled = f"{in_the_bundle.python} {in_the_bundle.boot}"
     assert command_line("update", "--rollback") == f"{spelled} update --rollback"
     assert hub_stop_command() == f"{spelled} hub stop"
 
@@ -853,17 +1067,29 @@ def test_every_recovery_line_in_a_bundle_names_the_bundles_command(
     from vam_mcp import plugin_update, update_check
     from vam_mcp.call_cli import gated_refusal
 
-    spelled = f'"{in_the_bundle.python}" "{in_the_bundle.boot}"'
+    spelled = f"{in_the_bundle.python} {in_the_bundle.boot}"
     monkeypatch.setattr(plugin_update, "did_not_load", lambda *_a, **_k: "2.0.0")
     failed = plugin_update.update_status(vam_root, vam_starts=lambda: [])
     assert failed is not None and f"{spelled} update --rollback" in failed["how"]
-    # A bundle with only the plugin behind (the hub half is the bundle's own line).
-    how = update_check.how_to_update("package", hub_behind=False, plugin_behind=True)
+    # A bundle with only the plugin behind.
+    how = update_check.how_to_update("bundle", hub_behind=False, plugin_behind=True)
     assert f"{spelled} update --apply" in how
     refusal = gated_refusal(TOOL)
     assert refusal is not None and f"{spelled} update --apply" in refusal["message"]
     for text in (failed["how"], how, refusal["message"]):
         assert "`vam-mcp update" not in text, text
+
+
+def test_the_routes_name_the_bundles_own_command_by_its_real_path(in_the_bundle: Bundle) -> None:
+    # G11 of the 1.2.0 live run: the bundle's Python and boot.py by their real paths (review
+    # round 1, M4: a bundle install always finds its bundle, so there is no generic form).
+    from vam_mcp import update_check
+
+    spelled = f"{in_the_bundle.python} {in_the_bundle.boot}"
+    how = update_check.how_to_update("bundle", hub_behind=True, plugin_behind=True, plugin="1.2.0")
+    assert how.endswith(f"or with VaM closed run `{spelled} update --apply`")
+    assert how.startswith("press Update now in VaM MCP's setup screen")
+    assert "<VaM>" not in how
 
 
 def test_the_cli_offers_the_bundles_own_apply_command(
@@ -875,7 +1101,7 @@ def test_the_cli_offers_the_bundles_own_apply_command(
     monkeypatch.setattr(cli_module, "release_fetch", lambda: Server())
     assert run_cli(["update", "--vam-root", str(vam_root)]) == 0
     out = capsys.readouterr().out
-    assert f'"{in_the_bundle.python}" "{in_the_bundle.boot}" update --apply' in out
+    assert f"{in_the_bundle.python} {in_the_bundle.boot} update --apply" in out
     assert "`vam-mcp update" not in out
 
 
@@ -910,7 +1136,7 @@ def test_every_hub_and_setup_line_in_a_bundle_names_the_bundles_command(
     # the release zip does not ship.
     from vam_mcp import plugin_update, shared_hub
 
-    spelled = f'"{in_the_bundle.python}" "{in_the_bundle.boot}"'
+    spelled = f"{in_the_bundle.python} {in_the_bundle.boot}"
     owner = shared_hub.PortOwner(4242, "python.exe")
     lines = [
         shared_hub.already_running_reason(8760, owner),
@@ -945,7 +1171,7 @@ def test_the_link_advice_in_a_bundle_names_the_bundles_configure(
     )
     from vam_mcp.link_diagnosis import LinkCause, action_for, diagnose_link
 
-    spelled = f'"{in_the_bundle.python}" "{in_the_bundle.boot}" configure'
+    spelled = f"{in_the_bundle.python} {in_the_bundle.boot} configure"
     for cause in (
         LinkCause.NO_VAM_ROOT,
         LinkCause.NO_BEPINEX,
@@ -963,7 +1189,7 @@ def test_the_link_advice_in_a_bundle_names_the_bundles_configure(
 def test_the_hub_log_lines_in_a_bundle_name_the_bundles_commands(in_the_bundle: Bundle) -> None:
     from vam_mcp import runtime
 
-    spelled = f'"{in_the_bundle.python}" "{in_the_bundle.boot}"'
+    spelled = f"{in_the_bundle.python} {in_the_bundle.boot}"
     warning = runtime.provisioning_warning("two VaM installs found")
     assert f"{spelled} configure --vam-root <your VaM folder>" in warning
     assert "two VaM installs found" in warning and not _bare(warning)
@@ -989,7 +1215,7 @@ def test_the_ambiguous_fingerprint_refusal_in_a_bundle_names_the_bundles_trust(
     with pytest.raises(plugin_trust.PluginTrustError) as refused:
         trust.approve("same")
     text = str(refused.value)
-    assert f'"{in_the_bundle.python}" "{in_the_bundle.boot}" trust' in text and not _bare(text)
+    assert f"{in_the_bundle.python} {in_the_bundle.boot} trust" in text and not _bare(text)
 
 
 def test_the_cli_lines_in_a_bundle_name_the_bundles_commands(
@@ -998,7 +1224,7 @@ def test_the_cli_lines_in_a_bundle_name_the_bundles_commands(
     from vam_mcp.cli import build_parser, run_cli
     from vam_mcp.trust_persistence import PENDING_FILE_NAME
 
-    spelled = f'"{in_the_bundle.python}" "{in_the_bundle.boot}"'
+    spelled = f"{in_the_bundle.python} {in_the_bundle.boot}"
     # `call`'s usage line, its commit-token line and the gated refusal.
     assert run_cli(["call"]) != 0
     assert run_cli(["call", "vam_core_load_scene_commit", "{}"]) != 0
@@ -1039,12 +1265,14 @@ def test_the_help_quotes_a_bundle_path_only_where_it_must(
     spaced = make_bundle(tmp_path / "My Games" / "VaM", version="1.0.0")
     monkeypatch.setattr(sys, "executable", str(spaced.python))
     parser = build_parser()
-    assert parser.prog == f'"{spaced.python}" "{spaced.boot}"'  # a space: quoted, still typable
+    # A space: quoted, and called with `&` so it still runs when pasted into PowerShell (review
+    # round 2 of the 1.2.0 update wording).
+    assert parser.prog == f"& '{spaced.python}' '{spaced.boot}'"
     # A subcommand's usage line names the same command, and so does argparse's error line.
     with pytest.raises(SystemExit):
         run_cli(["trust", "opt-in"])
     err = capsys.readouterr().err
-    assert f'usage: "{spaced.python}" "{spaced.boot}" trust opt-in' in err, err
+    assert f"usage: & '{spaced.python}' '{spaced.boot}' trust opt-in" in err, err
 
 
 @pytest.mark.parametrize("with_env", [True, False], ids=["env", "no-env"])

@@ -31,8 +31,25 @@ namespace VamMcp.Tests
                 }
             }
             foreach (string st in new[] { UpdateText.Available, UpdateText.Staged,
-                UpdateText.Applied, UpdateText.Failed })
+                UpdateText.Applied, UpdateText.Failed, UpdateText.Restarting })
+            {
                 yield return Regex.Replace(UpdateText.For(st, "1.2.0"), "`[^`]*`", "");
+                yield return Regex.Replace(UpdateText.For(st, "1.2.0", false), "`[^`]*`", "");
+                yield return UpdateText.Short(st, "1.2.0");
+            }
+            // 1.2 spec B: the update controls' own words.
+            foreach (string r in new[] { UpdateText.Checked, UpdateText.UpToDate, UpdateText.Busy,
+                UpdateText.RateLimited, UpdateText.Failed, UpdateText.EnvOverride, UpdateText.Saved,
+                UpdateText.HubFirst, UpdateText.Started })
+                yield return UpdateText.ResultText(r);
+            foreach (string l in new[] { UpdateText.SectionTitle, UpdateText.UpdateNowLabel,
+                UpdateText.CheckNowLabel, UpdateText.NotNowLabel, UpdateText.UpdatingLabel,
+                UpdateText.SettingsLabel, UpdateText.AutoUpdateOn, UpdateText.AutoUpdateOff,
+                UpdateText.AutoUpdateWaits,
+                UpdateText.UpdateCheckOn, UpdateText.UpdateCheckOff, UpdateText.TurnAutoUpdateOn,
+                UpdateText.TurnAutoUpdateOff, UpdateText.TurnUpdateCheckOn, UpdateText.TurnUpdateCheckOff,
+                UpdateText.NothingWaiting })
+                yield return l;
             // Review of D-084, M11: the most-seen badge line, both F1 rows and the turned-off label.
             using (var w = new VamWorld())
             {

@@ -357,6 +357,19 @@ def strip_hidden(text: str) -> str:
     return INVISIBLE_RE.sub("", CONTROL_RE.sub("", text))
 
 
+#: Line breaks and tabs: not hidden (`CONTROL_RE` keeps them for prose), but each would let text
+#: a peer chose start a forged line of its own in a log. With them the C1 controls, U+0080-U+009F:
+#: U+0085 (NEL) is a line break to `str.splitlines` and to some log viewers (wave A, round 3).
+_LINE_BREAKS_RE = re.compile(r"[\t\n\r\x80-\x9f]")
+
+
+def one_line(value: Any, max_len: int) -> str:
+    """Text a peer may have shaped, for one line of a log or one sentence of health: hidden
+    characters stripped, line breaks and tabs made spaces, capped at ``max_len``. Text with none
+    of those and within the cap comes back unchanged."""
+    return _LINE_BREAKS_RE.sub(" ", strip_hidden(str(value)))[:max_len]
+
+
 def clean_prose(text: str) -> str:
     """Prose as an agent may read it: hidden characters stripped, capped at PROSE_MAX_LEN."""
     return strip_hidden(text)[:PROSE_MAX_LEN]

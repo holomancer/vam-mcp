@@ -1,0 +1,147 @@
+{
+  "why": "Task 8 review: in the bridge every GUILayout call passes its GUILayoutOption[] (NoOptions or a cached ...Options array) last. Left out, VaM's mscorlib (no Array.Empty) builds a new empty array per call per frame, which the net10.0 C# tests cannot see; this lint is the only guard. Mutants on the rule, and on the bridge source, which the gate must refuse. Widened: GUILayoutUtility's params calls (GetRect, GetAspectRect) are held to the same rule, and an alias or static import of either class is refused. tests/test_shipped_il.py reads the shipped build's IL as the name-proof check.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-q",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_source_lint.py"
+  ],
+  "mutations": [
+    {
+      "name": "the bridge is not scanned for layout options",
+      "file": "scripts/source_lint.py",
+      "find": "        scan_dir(BEPINEX, layout_options=True)\n",
+      "replace": "        scan_dir(BEPINEX)\n",
+      "within": "main"
+    },
+    {
+      "name": "the layout rule is never applied",
+      "file": "scripts/source_lint.py",
+      "find": "    if layout_options:\n        out.extend(_layout_option_violations(source, path))\n",
+      "replace": "",
+      "within": "scan"
+    },
+    {
+      "name": "Label counts as a member with no options",
+      "file": "scripts/source_lint.py",
+      "find": "        \"Space\",\n",
+      "replace": "        \"Space\",\n        \"Label\",\n",
+      "within": "_LAYOUT_NO_PARAMS"
+    },
+    {
+      "name": "any last argument counts as the options",
+      "file": "scripts/source_lint.py",
+      "find": "        if args and _OPTIONS_ARG.fullmatch(args[-1]):\n",
+      "replace": "        if args:\n",
+      "within": "_layout_option_violations"
+    },
+    {
+      "name": "an options name anywhere in the call counts",
+      "file": "scripts/source_lint.py",
+      "find": "        if args and _OPTIONS_ARG.fullmatch(args[-1]):\n",
+      "replace": "        if args and any(_OPTIONS_ARG.fullmatch(a) for a in args):\n",
+      "within": "_layout_option_violations"
+    },
+    {
+      "name": "a string is read as code",
+      "file": "scripts/source_lint.py",
+      "find": "    code = \"\\n\".join(_TRAILING_COMMENT.sub(\"\", _STRING_OR_CHAR.sub('\"\"', line)) for line in lines)\n",
+      "replace": "    code = \"\\n\".join(_TRAILING_COMMENT.sub(\"\", line) for line in lines)\n",
+      "within": "_layout_option_violations"
+    },
+    {
+      "name": "a trailing comment is code",
+      "file": "scripts/source_lint.py",
+      "find": "    code = \"\\n\".join(_TRAILING_COMMENT.sub(\"\", _STRING_OR_CHAR.sub('\"\"', line)) for line in lines)\n",
+      "replace": "    code = \"\\n\".join(_STRING_OR_CHAR.sub('\"\"', line) for line in lines)\n",
+      "within": "_layout_option_violations"
+    },
+    {
+      "name": "a nested call's comma splits the arguments",
+      "file": "scripts/source_lint.py",
+      "find": "        if c in \"([{\":\n            depth += 1\n",
+      "replace": "        if c in \"[{\":\n            depth += 1\n",
+      "within": "_layout_arguments"
+    },
+    {
+      "name": "the violation names the wrong line",
+      "file": "scripts/source_lint.py",
+      "find": "        lineno = code.count(\"\\n\", 0, match.start()) + 1\n        out.append(Violation(path, lineno, _LAYOUT_REASON,",
+      "replace": "        lineno = code.count(\"\\n\", 0, match.start())\n        out.append(Violation(path, lineno, _LAYOUT_REASON,",
+      "within": "_layout_option_violations"
+    },
+    {
+      "name": "a fully qualified call is not seen",
+      "file": "scripts/source_lint.py",
+      "find": "r\"(?<![\\w.])(?:UnityEngine\\s*\\.\\s*)?(GUILayout(?:Utility)?)\\s*",
+      "replace": "r\"(?<![\\w.])(GUILayout(?:Utility)?)\\s*",
+      "within": "_LAYOUT_CALL"
+    },
+    {
+      "name": "the bridge's update section leaves out its options",
+      "file": "bepinex/UpdateNotice.cs",
+      "find": "            GUILayout.Label(s.Line, _textStyle, NoOptions);\n",
+      "replace": "            GUILayout.Label(s.Line, _textStyle);\n",
+      "within": "DrawUpdateSection"
+    },
+    {
+      "name": "the setup window's button row leaves out its options",
+      "file": "bepinex/SetupScreen.cs",
+      "find": "            if (GUILayout.Button(\"Close\", _buttonStyle, NoOptions)) _setup.Close();\n",
+      "replace": "            if (GUILayout.Button(\"Close\", _buttonStyle)) _setup.Close();\n",
+      "within": "DrawPanelContent"
+    },
+    {
+      "name": "GUILayoutUtility is not checked",
+      "file": "scripts/source_lint.py",
+      "find": "r\"(?<![\\w.])(?:UnityEngine\\s*\\.\\s*)?(GUILayout(?:Utility)?)\\s*\\.\\s*(\\w+)\\s*\\(\"",
+      "replace": "r\"(?<![\\w.])(?:UnityEngine\\s*\\.\\s*)?(GUILayout)\\s*\\.\\s*(\\w+)\\s*\\(\"",
+      "within": "_LAYOUT_CALL"
+    },
+    {
+      "name": "GetLastRect is held to the options rule",
+      "file": "scripts/source_lint.py",
+      "find": "    \"GUILayoutUtility\": frozenset({\"GetLastRect\"}),\n",
+      "replace": "    \"GUILayoutUtility\": frozenset(),\n",
+      "within": "_LAYOUT_NO_PARAMS"
+    },
+    {
+      "name": "an alias of the layout classes is allowed",
+      "file": "scripts/source_lint.py",
+      "find": "    for match in _LAYOUT_ALIAS.finditer(code):\n",
+      "replace": "    for match in _LAYOUT_ALIAS.finditer(\"\"):\n",
+      "within": "_layout_option_violations"
+    },
+    {
+      "name": "a static import of the layout classes is allowed",
+      "file": "scripts/source_lint.py",
+      "find": "r\"\\busing\\s+(?:static\\s+)?(?:\\w+\\s*=\\s*)?",
+      "replace": "r\"\\busing\\s+(?:\\w+\\s*=\\s*)?",
+      "within": "_LAYOUT_ALIAS"
+    },
+    {
+      "name": "an alias of GUILayoutUtility is allowed",
+      "file": "scripts/source_lint.py",
+      "find": "    r\"GUILayout(?:Utility)?\\s*;\"",
+      "replace": "    r\"GUILayout\\s*;\"",
+      "within": "_LAYOUT_ALIAS"
+    },
+    {
+      "name": "BeginArea is held to the options rule",
+      "file": "scripts/source_lint.py",
+      "find": "            \"BeginArea\",\n",
+      "replace": "",
+      "within": "_LAYOUT_NO_PARAMS"
+    },
+    {
+      "name": "a this.-qualified options array is refused",
+      "file": "scripts/source_lint.py",
+      "find": "_OPTIONS_ARG = re.compile(r\"(?:this\\s*\\.\\s*)?\\w*Options\")",
+      "replace": "_OPTIONS_ARG = re.compile(r\"\\w*Options\")",
+      "within": "_OPTIONS_ARG"
+    }
+  ]
+}

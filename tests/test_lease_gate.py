@@ -8,7 +8,7 @@ transport (a scripted mock) and the injected clock/liveness the lease rules are 
 from __future__ import annotations
 
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -17,8 +17,14 @@ import pytest
 from vam_mcp.cli import run_cli
 from vam_mcp.commit_token import CommitTokenStore
 from vam_mcp.core_tools import CoreDispatcher
-from vam_mcp.lease import Requester, acquire, read_doc
-from vam_mcp.lease_gate import LeaseGate, lease_gate_for
+from vam_mcp.lease import TTL_S, Requester, acquire, read_doc, release
+from vam_mcp.lease_gate import (
+    LEFT_DURING_CHECK,
+    LeaseGate,
+    LeaseHeld,
+    SessionLeft,
+    lease_gate_for,
+)
 from vam_mcp.models import PermissionClass, ProviderKind, ToolDeclaration
 from vam_mcp.op_queue import SerialOpQueue
 from vam_mcp.paths import WriteScope
@@ -264,6 +270,246 @@ class TestDisconnect:
         rig.gate.unbind("session-1")
         holder = read_doc(rig.path)["holder"]
         assert holder is not None and holder["session"] == ME.session
+
+
+class TestOneShotCalls:
+    """G6 (the 1.2.0 live run, D-096): `vam-mcp call` attaches as its Claude session, the same
+    identity that may hold the lease by another route (a script's lease, a vamctl). Its detach
+    released that lease three times in one run. A one-shot attach ends only what it took itself:
+    a free lease it took, or a queue entry it made. A proxy (a real AI app) still releases its
+    session's lease when it is the last to leave."""
+
+    @staticmethod
+    def _gate(tmp_path: Path) -> tuple[LeaseGate, Path]:
+        path = tmp_path / "vam_lease.json"
+        return LeaseGate(path, now=lambda: T0, alive=alive), path
+
+    def test_a_call_never_ends_a_lease_its_session_took_another_way(self, tmp_path: Path) -> None:
+        gate, path = self._gate(tmp_path)
+        assert acquire(path, ME, now=lambda: T0, alive=alive).taken  # the session's own route
+        gate.bind("call-1", ME, one_shot=True)
+        gate.touch("call-1")  # a read (`call vam_health`)
+        assert gate.require("call-1") is False  # a write: held already, nothing taken
+        assert read_doc(path)["holder"]["session"] == ME.session  # before the detach
+        gate.unbind("call-1")
+        holder = read_doc(path)["holder"]
+        assert holder is not None and holder["session"] == ME.session
+
+    def test_a_call_that_TOOK_a_free_lease_gives_it_back_when_it_leaves(
+        self, tmp_path: Path
+    ) -> None:
+        gate, path = self._gate(tmp_path)
+        gate.bind("call-1", ME, one_shot=True)
+        assert gate.require("call-1") is True
+        assert read_doc(path)["holder"]["session"] == ME.session
+        gate.unbind("call-1")
+        assert read_doc(path)["holder"] is None
+
+    def test_a_call_that_QUEUED_drops_its_queue_entry_when_it_leaves(self, tmp_path: Path) -> None:
+        gate, path = self._gate(tmp_path)
+        assert acquire(path, OTHER, now=lambda: T0, alive=alive).granted
+        gate.bind("call-1", ME, one_shot=True)
+        with pytest.raises(LeaseHeld):
+            gate.require("call-1")
+        assert [q["session"] for q in read_doc(path)["queue"]] == [ME.session]
+        gate.unbind("call-1")
+        assert read_doc(path)["queue"] == []  # never a ghost at the head of the line
+        assert read_doc(path)["holder"]["session"] == OTHER.session
+
+    def test_a_call_leaves_a_queue_entry_its_session_made_another_way(self, tmp_path: Path) -> None:
+        gate, path = self._gate(tmp_path)
+        assert acquire(path, OTHER, now=lambda: T0, alive=alive).granted
+        assert acquire(path, ME, now=lambda: T0, alive=alive).position == 1  # queued by itself
+        gate.bind("call-1", ME, one_shot=True)
+        with pytest.raises(LeaseHeld):
+            gate.require("call-1")
+        gate.unbind("call-1")
+        assert [q["session"] for q in read_doc(path)["queue"]] == [ME.session]
+
+    def test_no_tool_result_shows_a_hold_id(self, tmp_path: Path) -> None:
+        # Review round 1: `hold_id` is the gate's, in the file only. vam_lease and vam_health keep
+        # the holder and queue shapes they had (the recorded dispatch fixtures pin them too).
+        gate, path = self._gate(tmp_path)
+        assert acquire(path, OTHER, now=lambda: T0, alive=alive).granted
+        gate.bind("p", ME)
+        queued = gate.tool("p", {"mode": "acquire"})
+        assert "hold_id" in read_doc(path)["holder"] and "hold_id" in read_doc(path)["queue"][0]
+        assert "hold_id" not in queued["holder"]
+        view = gate.status("p")
+        assert "hold_id" not in view["holder"] and "hold_id" not in view["queue"][0]
+        assert release(path, OTHER.session)
+        granted = gate.tool("p", {"mode": "acquire"})
+        assert granted["granted"] is True and "hold_id" not in granted["holder"]
+
+    def test_turning_the_human_lease_off_shows_no_hold_id(self, tmp_path: Path) -> None:
+        # Review round 2: with an agent holding, `vam_lease_human off` returns that holder as it is.
+        gate, path = self._gate(tmp_path)
+        assert acquire(path, OTHER, now=lambda: T0, alive=alive).granted
+        assert "hold_id" in read_doc(path)["holder"]
+        result = gate.set_human(False)
+        assert result["holder"]["session"] == OTHER.session
+        assert "hold_id" not in result["holder"]
+
+    def test_a_LABELLED_acquire_by_a_call_is_its_own_and_is_given_back(
+        self, tmp_path: Path
+    ) -> None:
+        gate, path = self._gate(tmp_path)
+        gate.bind("call-1", ME, one_shot=True)
+        assert gate.tool("call-1", {"mode": "acquire", "label": "batch"})["granted"] is True
+        gate.unbind("call-1")
+        assert read_doc(path)["holder"] is None
+
+    def test_a_PROXY_that_took_the_lease_still_releases_it_after_a_call_came_and_went(
+        self, tmp_path: Path
+    ) -> None:
+        gate, path = self._gate(tmp_path)
+        gate.bind("proxy", ME)
+        gate.bind("call-1", ME, one_shot=True)
+        assert gate.require("proxy") is True
+        gate.unbind("call-1")
+        assert read_doc(path)["holder"]["session"] == ME.session  # the proxy still carries it
+        gate.unbind("proxy")
+        assert read_doc(path)["holder"] is None
+
+    @pytest.mark.parametrize("route", ["proxy", "script"])
+    def test_the_last_PROXY_leaving_releases_as_before_whatever_calls_remain(
+        self, tmp_path: Path, route: str
+    ) -> None:
+        # Review round 1, ruling 2: one-shot calls are not proxies. The last real proxy's detach
+        # releases the session's lease as it did before D-096, calls bound or not; a call that
+        # took nothing then gives back nothing.
+        gate, path = self._gate(tmp_path)
+        gate.bind("proxy", ME)
+        gate.bind("call-1", ME, one_shot=True)
+        if route == "proxy":
+            assert gate.require("proxy") is True
+        else:  # the reviewer's probe B: the session holds it by another route
+            assert acquire(path, ME, now=lambda: T0, alive=alive).taken
+        gate.unbind("proxy")
+        assert read_doc(path)["holder"] is None
+        assert acquire(path, OTHER, now=lambda: T0, alive=alive).taken  # the next session's
+        gate.unbind("call-1")
+        assert read_doc(path)["holder"]["session"] == OTHER.session
+
+    def test_a_call_that_took_the_lease_leaves_it_while_a_PROXY_of_its_session_stays(
+        self, tmp_path: Path
+    ) -> None:
+        gate, path = self._gate(tmp_path)
+        gate.bind("proxy", ME)
+        gate.bind("call-1", ME, one_shot=True)
+        assert gate.require("call-1") is True
+        gate.unbind("call-1")
+        assert read_doc(path)["holder"]["session"] == ME.session  # the proxy keeps it
+        gate.unbind("proxy")
+        assert read_doc(path)["holder"] is None
+
+    @pytest.mark.parametrize("how", ["released and taken again", "lapsed and taken again"])
+    def test_a_call_never_ends_a_hold_its_session_took_AGAIN_after_it(
+        self, tmp_path: Path, how: str
+    ) -> None:
+        # Review round 1, ruling 1 (the reviewer's probe C): the call took the free lease, then
+        # the script released and re-took it outside the gate (lease_op.py, vamctl), or it lapsed
+        # on its TTL and was taken again. The generation is unchanged and the session the same;
+        # the call's exit must not end that new hold. Same second, same pid: only the hold's id
+        # tells them apart.
+        clock = [T0]
+        path = tmp_path / "vam_lease.json"
+        gate = LeaseGate(path, now=lambda: clock[0], alive=alive)
+        gate.bind("call-1", ME, one_shot=True)
+        assert gate.require("call-1") is True
+        first = read_doc(path)["holder"]
+        if how == "released and taken again":
+            assert release(path, ME.session)
+        else:
+            clock[0] = T0 + timedelta(seconds=TTL_S + 1)
+        assert acquire(path, ME, now=lambda: clock[0], alive=alive).taken
+        again = read_doc(path)
+        assert again["generation"] == 1 and again["holder"]["pid"] == first["pid"]
+        gate.unbind("call-1")
+        holder = read_doc(path)["holder"]
+        assert holder is not None and holder["session"] == ME.session
+
+    def test_a_call_that_QUEUED_leaves_a_hold_its_session_then_took_another_way(
+        self, tmp_path: Path
+    ) -> None:
+        gate, path = self._gate(tmp_path)
+        assert acquire(path, OTHER, now=lambda: T0, alive=alive).granted
+        gate.bind("call-1", ME, one_shot=True)
+        with pytest.raises(LeaseHeld):
+            gate.require("call-1")
+        assert release(path, OTHER.session)
+        assert acquire(path, ME, now=lambda: T0, alive=alive).taken  # the script's own route
+        gate.unbind("call-1")
+        assert read_doc(path)["holder"]["session"] == ME.session
+
+    def test_a_call_reattached_after_a_hub_restart_owes_nothing_so_the_lease_lapses_on_its_TTL(
+        self, tmp_path: Path
+    ) -> None:
+        # Review round 1, ruling 3 (a known limit, D-096): a `--stream` call that took the lease
+        # keeps it across a G-022 hub restart, but the new hub does not know the call took it, so
+        # the call's exit there leaves it to the heartbeat TTL (600 s).
+        old, path = self._gate(tmp_path)
+        old.bind("call-1", ME, one_shot=True)
+        assert old.require("call-1") is True
+        old.hub_closing()
+        old.unbind("call-1")
+        assert read_doc(path)["holder"]["session"] == ME.session  # G-022: kept for the reattach
+        new, _ = self._gate(tmp_path)
+        new.bind("call-1b", ME, one_shot=True)  # the same call, attached to the next hub
+        assert new.require("call-1b") is False  # held already: nothing taken here
+        new.unbind("call-1b")
+        assert read_doc(path)["holder"]["session"] == ME.session
+
+    def test_a_call_that_leaves_DURING_a_check_after_taking_the_lease_is_told_the_truth(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # Review round 1, ruling 4: the call took the lease on an earlier write, so its close
+        # gives it back; LEFT_DURING_CHECK must not say the session keeps it.
+        gate, path = self._gate(tmp_path)
+        gate.bind("call-1", ME, one_shot=True)
+        assert gate.require("call-1") is True
+
+        def leaving(*args: Any, **kwargs: Any) -> Any:
+            got = acquire(*args, **kwargs)
+            gate.unbind("call-1")
+            return got
+
+        monkeypatch.setattr("vam_mcp.lease_gate.acquire", leaving)
+        with pytest.raises(SessionLeft) as left:
+            gate.require("call-1")
+        assert read_doc(path)["holder"] is None  # its own hold went back as it closed
+        assert str(left.value) == LEFT_DURING_CHECK
+        assert "keeps" not in LEFT_DURING_CHECK
+        assert "only a lease this connection took itself goes back" in LEFT_DURING_CHECK
+
+    def test_after_an_explicit_release_a_call_no_longer_owns_a_lease_taken_again_elsewhere(
+        self, tmp_path: Path
+    ) -> None:
+        gate, path = self._gate(tmp_path)
+        gate.bind("call-1", ME, one_shot=True)
+        assert gate.require("call-1") is True
+        assert gate.tool("call-1", {"mode": "release"}) == {"released": True}
+        assert acquire(path, ME, now=lambda: T0, alive=alive).taken  # the session's own route
+        gate.unbind("call-1")
+        assert read_doc(path)["holder"]["session"] == ME.session
+
+    def test_a_call_that_leaves_DURING_its_check_takes_nothing_and_gives_back_nothing(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        gate, path = self._gate(tmp_path)
+        assert acquire(path, ME, now=lambda: T0, alive=alive).taken
+        gate.bind("call-1", ME, one_shot=True)
+
+        def leaving(*args: Any, **kwargs: Any) -> Any:
+            got = acquire(*args, **kwargs)
+            gate.unbind("call-1")  # its connection closed while the check ran
+            return got
+
+        monkeypatch.setattr("vam_mcp.lease_gate.acquire", leaving)
+        with pytest.raises(SessionLeft) as left:
+            gate.require("call-1")
+        assert "given back" not in str(left.value)
+        assert read_doc(path)["holder"]["session"] == ME.session
 
 
 def test_the_lease_file_is_the_SPEC_format(tmp_path: Path) -> None:

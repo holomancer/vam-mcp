@@ -86,6 +86,13 @@ a test fails if they fall behind the code):
 - `vam_trust_plugin`: approving lets a third-party plugin's code run as tools, and plugin code can do anything VaM can, the network included: destructive and open-world so every client asks. Approving or revoking the same plugin again changes nothing more. clear_quarantine lets a plugin that once froze VaM run again (what a VaM restart does)
 <!-- careful-ask:end -->
 
+Update now in VaM MCP's own setup screen inside VaM installs a release without asking your AI app,
+by design: it is you pressing a button in your own VaM, not an agent. So denying `vam_mcp_update`
+in your client stops agents but not that button. A release zip install also installs new
+releases by itself (auto-update, on by default). To stay on the version you have, set
+`auto_update = false` in `config.toml` (or press "Turn auto-update off" in the setup screen) and
+don't press Update now. Turning off `update_check` stops the daily check, and auto-update with it.
+
 Changed (2026-12-03, D-080): the VPB tag tools are split by risk. `vam_adapter_vpb_tag_delete`
 (deleting a tag or a tag category, merging tags) asks in every client profile's careful list and is
 client-gated (`vam_invoke` and `vam-mcp call` refuse it). `vam_adapter_vpb_tag_edit` no longer asks

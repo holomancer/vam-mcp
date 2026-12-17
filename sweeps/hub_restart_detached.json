@@ -1,0 +1,128 @@
+{
+  "why": "Re-review of Task 4, the coordinator's follow-on: once an auto-update flipped current.json to another attach protocol, an AI app attaching before the restart would be cut off into a daemon it cannot speak to. The detached restart (a control command a 1.0 hub refuses, so it fails closed) waits until no AI app is attached, checked in the same step as the stop, and the newest request says whether it waits. Task 5 adds its visibility: the request, a hold only by attached AI apps (once) and the restart are logged, and vam_health says the restart is pending.",
+  "command": [
+    ".venv/Scripts/python.exe",
+    "-m",
+    "pytest",
+    "-x",
+    "-p",
+    "no:cacheprovider",
+    "tests/test_update_restart.py",
+    "tests/test_hub_control_compat.py",
+    "tests/test_auto_update.py"
+  ],
+  "mutations": [
+    {
+      "name": "an attached AI app never holds a detached restart",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "        return until_detached() and sessions.active > 0",
+      "replace": "        return False",
+      "within": "attached"
+    },
+    {
+      "name": "an AI app attaching during the lease read is not seen",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "        if not held and gate.in_flight == 0 and gate.begun == begun and not attached():",
+      "replace": "        if not held and gate.in_flight == 0 and gate.begun == begun:",
+      "within": "restart_when_idle"
+    },
+    {
+      "name": "the daemon does not know the detached restart",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "        if hello.get(CONTROL_KEY) in (\"restart\", RESTART_DETACHED):",
+      "replace": "        if hello.get(CONTROL_KEY) == \"restart\":",
+      "within": "on_client"
+    },
+    {
+      "name": "a detached request restarts like a plain one",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "            until_detached[0] = hello.get(CONTROL_KEY) == RESTART_DETACHED",
+      "replace": "            until_detached[0] = False",
+      "within": "on_client"
+    },
+    {
+      "name": "a plain request does not undo a waiting detached one",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "            until_detached[0] = hello.get(CONTROL_KEY) == RESTART_DETACHED",
+      "replace": "            until_detached[0] = until_detached[0] or hello.get(CONTROL_KEY) == RESTART_DETACHED",
+      "within": "on_client"
+    },
+    {
+      "name": "the waiting restart is not told the request's wish",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "                            until_detached=lambda: until_detached[0],",
+      "replace": "                            until_detached=lambda: False,",
+      "within": "on_client"
+    },
+    {
+      "name": "request_restart sends a plain restart when asked for a detached one",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "    command = RESTART_DETACHED if until_detached else \"restart\"",
+      "replace": "    command = \"restart\"",
+      "within": "request_restart"
+    },
+    {
+      "name": "the hub's install asks for a plain restart as the detached one",
+      "file": "src/vam_mcp/update_apply.py",
+      "find": "        return request_restart(env, port, until_detached=True)",
+      "replace": "        return request_restart(env, port)",
+      "within": "restart_detached"
+    },
+    {
+      "name": "health never hears that a detached restart is pending",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "        return bool(restarting) and not restarting[0].done() and until_detached[0]",
+      "replace": "        return False",
+      "within": "restart_pending"
+    },
+    {
+      "name": "a finished restart still reads as pending",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "        return bool(restarting) and not restarting[0].done() and until_detached[0]",
+      "replace": "        return bool(restarting) and until_detached[0]",
+      "within": "restart_pending"
+    },
+    {
+      "name": "a restart held by attached AI apps says so on every look",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "            said_attached = True",
+      "replace": "            said_attached = False",
+      "within": "restart_when_idle"
+    },
+    {
+      "name": "the restart line does not name the detach condition",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "            if until_detached():",
+      "replace": "            if False:",
+      "within": "restart_when_idle"
+    },
+    {
+      "name": "the daemon does not log a detached request",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "            if until_detached[0]:",
+      "replace": "            if False:",
+      "within": "on_client"
+    },
+    {
+      "name": "a restart held only by AI apps reads the lease every poll",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "        await asyncio.sleep(max(poll_s, attached_poll_s) if only_apps else poll_s)",
+      "replace": "        await asyncio.sleep(poll_s)",
+      "within": "restart_when_idle"
+    },
+    {
+      "name": "a restart held by the lease backs off as well",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "        await asyncio.sleep(max(poll_s, attached_poll_s) if only_apps else poll_s)",
+      "replace": "        await asyncio.sleep(max(poll_s, attached_poll_s))",
+      "within": "restart_when_idle"
+    },
+    {
+      "name": "D-098: the daemon never says a restart was asked",
+      "file": "src/vam_mcp/shared_hub.py",
+      "find": "        return bool(restarting) and not restarting[0].done()\n",
+      "replace": "        return False\n",
+      "within": "restart_asked"
+    }
+  ]
+}

@@ -1,0 +1,1079 @@
+{
+  "about": "What a 1.1 hub showed a peer for each handshake. NEVER EDIT (D-094): see README.md.",
+  "capturedAt": "fe4beb94",
+  "sameAs": "615cdcb0 (Release 1.1.0): auth.py, net.py and link_diagnosis.py byte-identical",
+  "hubProtocol": "1",
+  "cases": [
+    {
+      "name": "equal_proven",
+      "payload": {
+        "protocol": "1",
+        "role": "vam",
+        "nonce": "frozen-peer-nonce-1",
+        "ts": "1700000000.000",
+        "proof": "feb80490bd4159725081c69cc87204b619ed8ffe5e08f172779f902645916380"
+      },
+      "frame": "000000d37b2274797065223a202268616e647368616b65222c20226964223a206e756c6c2c20227061796c6f6164223a207b2270726f746f636f6c223a202231222c2022726f6c65223a202276616d222c20226e6f6e6365223a202266726f7a656e2d706565722d6e6f6e63652d31222c20227473223a2022313730303030303030302e303030222c202270726f6f66223a202266656238303439306264343135393732353038316336396363383732303462363139656438666665356530386631373237373966393032363435393136333830227d7d",
+      "setup": [],
+      "hubToken": "update-only-fixture-token",
+      "proven": false,
+      "observed": {
+        "received": "000000b87b2274797065223a202268616e647368616b65222c20226964223a206e756c6c2c20227061796c6f6164223a207b2270726f746f636f6c223a202231222c2022726f6c65223a2022687562222c20226e6f6e6365223a202266726f7a656e2d6875622d6e6f6e6365222c202270726f6f66223a202231623330363336623764336365353734336661623237663735643439346333306464366535353264383565643933323230643464623162666531643631346437227d7d",
+        "closed": true,
+        "handlerEntered": true,
+        "refusal": null,
+        "log": [],
+        "explained": []
+      }
+    },
+    {
+      "name": "equal_wrong_role",
+      "payload": {
+        "protocol": "1",
+        "role": "attacker",
+        "nonce": "frozen-peer-nonce-2",
+        "ts": "1700000000.000",
+        "proof": "03dc5af283ebc6292dc0fad9eb0f213bae1fa14bc8641e4cdd28d63ab7befc74"
+      },
+      "frame": "000000d87b2274797065223a202268616e647368616b65222c20226964223a206e756c6c2c20227061796c6f6164223a207b2270726f746f636f6c223a202231222c2022726f6c65223a202261747461636b6572222c20226e6f6e6365223a202266726f7a656e2d706565722d6e6f6e63652d32222c20227473223a2022313730303030303030302e303030222c202270726f6f66223a202230336463356166323833656263363239326463306661643965623066323133626165316661313462633836343165346364643238643633616237626566633734227d7d",
+      "setup": [],
+      "hubToken": "update-only-fixture-token",
+      "proven": false,
+      "observed": {
+        "received": "",
+        "closed": true,
+        "handlerEntered": false,
+        "refusal": {
+          "reason": "unexpected role",
+          "peerProtocol": "1",
+          "detail": "the explainer's sentence."
+        },
+        "log": [
+          "WARNING: rejecting VaM dial-in: unexpected role (VaM claimed protocol 1; this hub speaks 1) -- the explainer's sentence. While it repeats, this is logged again at most every 10 min."
+        ],
+        "explained": [
+          {
+            "proof": "03dc5af283ebc6292dc0fad9eb0f213bae1fa14bc8641e4cdd28d63ab7befc74",
+            "nonce": "frozen-peer-nonce-2",
+            "ts": "1700000000.000"
+          }
+        ]
+      }
+    },
+    {
+      "name": "equal_no_credential",
+      "payload": {
+        "protocol": "1",
+        "role": "vam"
+      },
+      "frame": "0000004e7b2274797065223a202268616e647368616b65222c20226964223a206e756c6c2c20227061796c6f6164223a207b2270726f746f636f6c223a202231222c2022726f6c65223a202276616d227d7d",
+      "setup": [],
+      "hubToken": "update-only-fixture-token",
+      "proven": false,
+      "observed": {
+        "received": "",
+        "closed": true,
+        "handlerEntered": false,
+        "refusal": {
+          "reason": "no valid credential (proof required)",
+          "peerProtocol": "1",
+          "detail": ""
+        },
+        "log": [
+          "WARNING: rejecting VaM dial-in: no valid credential (proof required) (VaM claimed protocol 1; this hub speaks 1). While it repeats, this is logged again at most every 10 min."
+        ],
+        "explained": []
+      }
+    },
+    {
+      "name": "equal_token_only",
+      "payload": {
+        "protocol": "1",
+        "role": "vam",
+        "token": "update-only-fixture-token"
+      },
+      "frame": "000000747b2274797065223a202268616e647368616b65222c20226964223a206e756c6c2c20227061796c6f6164223a207b2270726f746f636f6c223a202231222c2022726f6c65223a202276616d222c2022746f6b656e223a20227570646174652d6f6e6c792d666978747572652d746f6b656e227d7d",
+      "setup": [],
+      "hubToken": "update-only-fixture-token",
+      "proven": false,
+      "observed": {
+        "received": "",
+        "closed": true,
+        "handlerEntered": false,
+        "refusal": {
+          "reason": "no valid credential (proof required)",
+          "peerProtocol": "1",
+          "detail": ""
+        },
+        "log": [
+          "WARNING: rejecting VaM dial-in: no valid credential (proof required) (VaM claimed protocol 1; this hub speaks 1). While it repeats, this is logged again at most every 10 min."
+        ],
+        "explained": []
+      }
+    },
+    {
+      "name": "equal_malformed_proof",
+      "payload": {
+        "protocol": "1",
+        "role": "vam",
+        "nonce": 5,
+        "ts": "1700000000.000",
+        "proof": "x"
+      },
+      "frame": "000000807b2274797065223a202268616e647368616b65222c20226964223a206e756c6c2c20227061796c6f6164223a207b2270726f746f636f6c223a202231222c2022726f6c65223a202276616d222c20226e6f6e6365223a20352c20227473223a2022313730303030303030302e303030222c202270726f6f66223a202278227d7d",
+      "setup": [],
+      "hubToken": "update-only-fixture-token",
+      "proven": false,
+      "observed": {
+        "received": "",
+        "closed": true,
+        "handlerEntered": false,
+        "refusal": {
+          "reason": "malformed proof/nonce/ts",
+          "peerProtocol": "1",
+          "detail": "the explainer's sentence."
+        },
+        "log": [
+          "WARNING: rejecting VaM dial-in: malformed proof/nonce/ts (VaM claimed protocol 1; this hub speaks 1) -- the explainer's sentence. While it repeats, this is logged again at most every 10 min."
+        ],
+        "explained": [
+          {
+            "proof": "x",
+            "nonce": 5,
+            "ts": "1700000000.000"
+          }
+        ]
+      }
+    },
+    {
+      "name": "equal_wrong_proof",
+      "payload": {
+        "protocol": "1",
+        "role": "vam",
+        "nonce": "frozen-peer-nonce-3",
+        "ts": "1700000000.000",
+        "proof": "8a1899ef8a79ce5b6e2778064818c2372d76e8871908ca8d1e249daae6f49d93"
+      },
+      "frame": "000000d37b2274797065223a202268616e647368616b65222c20226964223a206e756c6c2c20227061796c6f6164223a207b2270726f746f636f6c223a202231222c2022726f6c65223a202276616d222c20226e6f6e6365223a202266726f7a656e2d706565722d6e6f6e63652d33222c20227473223a2022313730303030303030302e303030222c202270726f6f66223a202238613138393965663861373963653562366532373738303634383138633233373264373665383837313930386361386431653234396461616536663439643933227d7d",
+      "setup": [],
+      "hubToken": "update-only-fixture-token",
+      "proven": false,
+      "observed": {
+        "received": "",
+        "closed": true,
+        "handlerEntered": false,
+        "refusal": {
+          "reason": "proof verification failed",
+          "peerProtocol": "1",
+          "detail": "the explainer's sentence."
+        },
+        "log": [
+          "WARNING: rejecting VaM dial-in: proof verification failed (VaM claimed protocol 1; this hub speaks 1) -- the explainer's sentence. While it repeats, this is logged again at most every 10 min."
+        ],
+        "explained": [
+          {
+            "proof": "8a1899ef8a79ce5b6e2778064818c2372d76e8871908ca8d1e249daae6f49d93",
+            "nonce": "frozen-peer-nonce-3",
+            "ts": "1700000000.000"
+          }
+        ]
+      }
+    },
+    {
+      "name": "equal_non_ascii_proof",
+      "payload": {
+        "protocol": "1",
+        "role": "vam",
+        "nonce": "frozen-peer-nonce-4",
+        "ts": "1700000000.000",
+        "proof": "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9"
+      },
+      "frame": "000002137b2274797065223a202268616e647368616b65222c20226964223a206e756c6c2c20227061796c6f6164223a207b2270726f746f636f6c223a202231222c2022726f6c65223a202276616d222c20226e6f6e6365223a202266726f7a656e2d706565722d6e6f6e63652d34222c20227473223a2022313730303030303030302e303030222c202270726f6f66223a20225c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c7530306539227d7d",
+      "setup": [],
+      "hubToken": "update-only-fixture-token",
+      "proven": false,
+      "observed": {
+        "received": "",
+        "closed": true,
+        "handlerEntered": false,
+        "refusal": {
+          "reason": "proof verification failed",
+          "peerProtocol": "1",
+          "detail": "the explainer's sentence."
+        },
+        "log": [
+          "WARNING: rejecting VaM dial-in: proof verification failed (VaM claimed protocol 1; this hub speaks 1) -- the explainer's sentence. While it repeats, this is logged again at most every 10 min."
+        ],
+        "explained": [
+          {
+            "proof": "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9",
+            "nonce": "frozen-peer-nonce-4",
+            "ts": "1700000000.000"
+          }
+        ]
+      }
+    },
+    {
+      "name": "equal_stale_ts",
+      "payload": {
+        "protocol": "1",
+        "role": "vam",
+        "nonce": "frozen-peer-nonce-5",
+        "ts": "1699999000.000",
+        "proof": "40c70ffe6fac901b8f6dac455c1fb45a667fab4bda3c88769f0e0c297f274a36"
+      },
+      "frame": "000000d37b2274797065223a202268616e647368616b65222c20226964223a206e756c6c2c20227061796c6f6164223a207b2270726f746f636f6c223a202231222c2022726f6c65223a202276616d222c20226e6f6e6365223a202266726f7a656e2d706565722d6e6f6e63652d35222c20227473223a2022313639393939393030302e303030222c202270726f6f66223a202234306337306666653666616339303162386636646163343535633166623435613636376661623462646133633838373639663065306332393766323734613336227d7d",
+      "setup": [],
+      "hubToken": "update-only-fixture-token",
+      "proven": false,
+      "observed": {
+        "received": "",
+        "closed": true,
+        "handlerEntered": false,
+        "refusal": {
+          "reason": "stale or invalid timestamp",
+          "peerProtocol": "1",
+          "detail": "the explainer's sentence."
+        },
+        "log": [
+          "WARNING: rejecting VaM dial-in: stale or invalid timestamp (VaM claimed protocol 1; this hub speaks 1) -- the explainer's sentence. While it repeats, this is logged again at most every 10 min."
+        ],
+        "explained": [
+          {
+            "proof": "40c70ffe6fac901b8f6dac455c1fb45a667fab4bda3c88769f0e0c297f274a36",
+            "nonce": "frozen-peer-nonce-5",
+            "ts": "1699999000.000"
+          }
+        ]
+      }
+    },
+    {
+      "name": "equal_unreadable_ts",
+      "payload": {
+        "protocol": "1",
+        "role": "vam",
+        "nonce": "frozen-peer-nonce-6",
+        "ts": "yesterday",
+        "proof": "62330d55806e366d1660a000555cc29f7649f281ea804ad1b394246d7d61796f"
+      },
+      "frame": "000000ce7b2274797065223a202268616e647368616b65222c20226964223a206e756c6c2c20227061796c6f6164223a207b2270726f746f636f6c223a202231222c2022726f6c65223a202276616d222c20226e6f6e6365223a202266726f7a656e2d706565722d6e6f6e63652d36222c20227473223a2022796573746572646179222c202270726f6f66223a202236323333306435353830366533363664313636306130303035353563633239663736343966323831656138303461643162333934323436643764363137393666227d7d",
+      "setup": [],
+      "hubToken": "update-only-fixture-token",
+      "proven": false,
+      "observed": {
+        "received": "",
+        "closed": true,
+        "handlerEntered": false,
+        "refusal": {
+          "reason": "stale or invalid timestamp",
+          "peerProtocol": "1",
+          "detail": "the explainer's sentence."
+        },
+        "log": [
+          "WARNING: rejecting VaM dial-in: stale or invalid timestamp (VaM claimed protocol 1; this hub speaks 1) -- the explainer's sentence. While it repeats, this is logged again at most every 10 min."
+        ],
+        "explained": [
+          {
+            "proof": "62330d55806e366d1660a000555cc29f7649f281ea804ad1b394246d7d61796f",
+            "nonce": "frozen-peer-nonce-6",
+            "ts": "yesterday"
+          }
+        ]
+      }
+    },
+    {
+      "name": "equal_replayed_nonce",
+      "payload": {
+        "protocol": "1",
+        "role": "vam",
+        "nonce": "frozen-peer-nonce-7",
+        "ts": "1700000000.000",
+        "proof": "2d658b3d8475a7c9c174c6aa87bd4f9bf66f72fca9ea1e28cd448f713de9fcf8"
+      },
+      "frame": "000000d37b2274797065223a202268616e647368616b65222c20226964223a206e756c6c2c20227061796c6f6164223a207b2270726f746f636f6c223a202231222c2022726f6c65223a202276616d222c20226e6f6e6365223a202266726f7a656e2d706565722d6e6f6e63652d37222c20227473223a2022313730303030303030302e303030222c202270726f6f66223a202232643635386233643834373561376339633137346336616138376264346639626636366637326663613965613165323863643434386637313364653966636638227d7d",
+      "setup": [
+        "000000d37b2274797065223a202268616e647368616b65222c20226964223a206e756c6c2c20227061796c6f6164223a207b2270726f746f636f6c223a202231222c2022726f6c65223a202276616d222c20226e6f6e6365223a202266726f7a656e2d706565722d6e6f6e63652d37222c20227473223a2022313730303030303030302e303030222c202270726f6f66223a202232643635386233643834373561376339633137346336616138376264346639626636366637326663613965613165323863643434386637313364653966636638227d7d"
+      ],
+      "hubToken": "update-only-fixture-token",
+      "proven": false,
+      "observed": {
+        "received": "",
+        "closed": true,
+        "handlerEntered": false,
+        "refusal": {
+          "reason": "replayed nonce",
+          "peerProtocol": "1",
+          "detail": "the explainer's sentence."
+        },
+        "log": [
+          "WARNING: rejecting VaM dial-in: replayed nonce (VaM claimed protocol 1; this hub speaks 1) -- the explainer's sentence. While it repeats, this is logged again at most every 10 min."
+        ],
+        "explained": [
+          {
+            "proof": "2d658b3d8475a7c9c174c6aa87bd4f9bf66f72fca9ea1e28cd448f713de9fcf8",
+            "nonce": "frozen-peer-nonce-7",
+            "ts": "1700000000.000"
+          }
+        ]
+      }
+    },
+    {
+      "name": "equal_hub_token_not_provisioned",
+      "payload": {
+        "protocol": "1",
+        "role": "vam",
+        "nonce": "frozen-peer-nonce-8",
+        "ts": "1700000000.000",
+        "proof": "570a4fa0bda20bf56037a3d96dfc0e5383afdc3c22d4039bfa37ddb6044cee1b"
+      },
+      "frame": "000000d37b2274797065223a202268616e647368616b65222c20226964223a206e756c6c2c20227061796c6f6164223a207b2270726f746f636f6c223a202231222c2022726f6c65223a202276616d222c20226e6f6e6365223a202266726f7a656e2d706565722d6e6f6e63652d38222c20227473223a2022313730303030303030302e303030222c202270726f6f66223a202235373061346661306264613230626635363033376133643936646663306535333833616664633363323264343033396266613337646462363034346365653162227d7d",
+      "setup": [],
+      "hubToken": "",
+      "proven": false,
+      "observed": {
+        "received": "",
+        "closed": true,
+        "handlerEntered": false,
+        "refusal": {
+          "reason": "hub token not provisioned",
+          "peerProtocol": "1",
+          "detail": "the explainer's sentence."
+        },
+        "log": [
+          "WARNING: rejecting VaM dial-in: hub token not provisioned (VaM claimed protocol 1; this hub speaks 1) -- the explainer's sentence. While it repeats, this is logged again at most every 10 min."
+        ],
+        "explained": [
+          {
+            "proof": "570a4fa0bda20bf56037a3d96dfc0e5383afdc3c22d4039bfa37ddb6044cee1b",
+            "nonce": "frozen-peer-nonce-8",
+            "ts": "1700000000.000"
+          }
+        ]
+      }
+    },
+    {
+      "name": "other_proven",
+      "payload": {
+        "protocol": "2",
+        "role": "vam",
+        "nonce": "frozen-peer-nonce-20",
+        "ts": "1700000000.000",
+        "proof": "0aaeb8b6c29e3ca29190b7212cca44b86c82119cb9b1d6084a36496b4d01d898"
+      },
+      "frame": "000000d47b2274797065223a202268616e647368616b65222c20226964223a206e756c6c2c20227061796c6f6164223a207b2270726f746f636f6c223a202232222c2022726f6c65223a202276616d222c20226e6f6e6365223a202266726f7a656e2d706565722d6e6f6e63652d3230222c20227473223a2022313730303030303030302e303030222c202270726f6f66223a202230616165623862366332396533636132393139306237323132636361343462383663383231313963623962316436303834613336343936623464303164383938227d7d",
+      "setup": [],
+      "hubToken": "update-only-fixture-token",
+      "proven": true,
+      "observed": {
+        "received": "",
+        "closed": true,
+        "handlerEntered": false,
+        "refusal": {
+          "reason": "protocol mismatch",
+          "peerProtocol": "2",
+          "detail": "the explainer's sentence."
+        },
+        "log": [
+          "WARNING: rejecting VaM dial-in: protocol mismatch (VaM claimed protocol 2; this hub speaks 1) -- the explainer's sentence. While it repeats, this is logged again at most every 10 min."
+        ],
+        "explained": [
+          {
+            "proof": "0aaeb8b6c29e3ca29190b7212cca44b86c82119cb9b1d6084a36496b4d01d898",
+            "nonce": "frozen-peer-nonce-20",
+            "ts": "1700000000.000"
+          }
+        ]
+      }
+    },
+    {
+      "name": "other_wrong_proof",
+      "payload": {
+        "protocol": "2",
+        "role": "vam",
+        "nonce": "frozen-peer-nonce-21",
+        "ts": "1700000000.000",
+        "proof": "a0dc6f66c5d75f036fd02f999c0de3c2d8a876f3b185d47bb097c245f6e0ff2f"
+      },
+      "frame": "000000d47b2274797065223a202268616e647368616b65222c20226964223a206e756c6c2c20227061796c6f6164223a207b2270726f746f636f6c223a202232222c2022726f6c65223a202276616d222c20226e6f6e6365223a202266726f7a656e2d706565722d6e6f6e63652d3231222c20227473223a2022313730303030303030302e303030222c202270726f6f66223a202261306463366636366335643735663033366664303266393939633064653363326438613837366633623138356434376262303937633234356636653066663266227d7d",
+      "setup": [],
+      "hubToken": "update-only-fixture-token",
+      "proven": false,
+      "observed": {
+        "received": "",
+        "closed": true,
+        "handlerEntered": false,
+        "refusal": {
+          "reason": "protocol mismatch",
+          "peerProtocol": "2",
+          "detail": "the explainer's sentence."
+        },
+        "log": [
+          "WARNING: rejecting VaM dial-in: protocol mismatch (VaM claimed protocol 2; this hub speaks 1) -- the explainer's sentence. While it repeats, this is logged again at most every 10 min."
+        ],
+        "explained": [
+          {
+            "proof": "a0dc6f66c5d75f036fd02f999c0de3c2d8a876f3b185d47bb097c245f6e0ff2f",
+            "nonce": "frozen-peer-nonce-21",
+            "ts": "1700000000.000"
+          }
+        ]
+      }
+    },
+    {
+      "name": "other_no_credential",
+      "payload": {
+        "protocol": "2",
+        "role": "vam"
+      },
+      "frame": "0000004e7b2274797065223a202268616e647368616b65222c20226964223a206e756c6c2c20227061796c6f6164223a207b2270726f746f636f6c223a202232222c2022726f6c65223a202276616d227d7d",
+      "setup": [],
+      "hubToken": "update-only-fixture-token",
+      "proven": false,
+      "observed": {
+        "received": "",
+        "closed": true,
+        "handlerEntered": false,
+        "refusal": {
+          "reason": "protocol mismatch",
+          "peerProtocol": "2",
+          "detail": ""
+        },
+        "log": [
+          "WARNING: rejecting VaM dial-in: protocol mismatch (VaM claimed protocol 2; this hub speaks 1). While it repeats, this is logged again at most every 10 min."
+        ],
+        "explained": []
+      }
+    },
+    {
+      "name": "other_token_only",
+      "payload": {
+        "protocol": "2",
+        "role": "vam",
+        "token": "update-only-fixture-token"
+      },
+      "frame": "000000747b2274797065223a202268616e647368616b65222c20226964223a206e756c6c2c20227061796c6f6164223a207b2270726f746f636f6c223a202232222c2022726f6c65223a202276616d222c2022746f6b656e223a20227570646174652d6f6e6c792d666978747572652d746f6b656e227d7d",
+      "setup": [],
+      "hubToken": "update-only-fixture-token",
+      "proven": false,
+      "observed": {
+        "received": "",
+        "closed": true,
+        "handlerEntered": false,
+        "refusal": {
+          "reason": "protocol mismatch",
+          "peerProtocol": "2",
+          "detail": ""
+        },
+        "log": [
+          "WARNING: rejecting VaM dial-in: protocol mismatch (VaM claimed protocol 2; this hub speaks 1). While it repeats, this is logged again at most every 10 min."
+        ],
+        "explained": []
+      }
+    },
+    {
+      "name": "other_malformed_proof",
+      "payload": {
+        "protocol": "2",
+        "role": "vam",
+        "nonce": 5,
+        "ts": "1700000000.000",
+        "proof": "x"
+      },
+      "frame": "000000807b2274797065223a202268616e647368616b65222c20226964223a206e756c6c2c20227061796c6f6164223a207b2270726f746f636f6c223a202232222c2022726f6c65223a202276616d222c20226e6f6e6365223a20352c20227473223a2022313730303030303030302e303030222c202270726f6f66223a202278227d7d",
+      "setup": [],
+      "hubToken": "update-only-fixture-token",
+      "proven": false,
+      "observed": {
+        "received": "",
+        "closed": true,
+        "handlerEntered": false,
+        "refusal": {
+          "reason": "protocol mismatch",
+          "peerProtocol": "2",
+          "detail": "the explainer's sentence."
+        },
+        "log": [
+          "WARNING: rejecting VaM dial-in: protocol mismatch (VaM claimed protocol 2; this hub speaks 1) -- the explainer's sentence. While it repeats, this is logged again at most every 10 min."
+        ],
+        "explained": [
+          {
+            "proof": "x",
+            "nonce": 5,
+            "ts": "1700000000.000"
+          }
+        ]
+      }
+    },
+    {
+      "name": "other_proof_without_ts",
+      "payload": {
+        "protocol": "2",
+        "role": "vam",
+        "nonce": "frozen-peer-nonce-22",
+        "proof": "655f94f92ffcc67d18f7683bd87e557a2f1d8d30ab213f772bcec1ca0066aec3"
+      },
+      "frame": "000000bc7b2274797065223a202268616e647368616b65222c20226964223a206e756c6c2c20227061796c6f6164223a207b2270726f746f636f6c223a202232222c2022726f6c65223a202276616d222c20226e6f6e6365223a202266726f7a656e2d706565722d6e6f6e63652d3232222c202270726f6f66223a202236353566393466393266666363363764313866373638336264383765353537613266316438643330616232313366373732626365633163613030363661656333227d7d",
+      "setup": [],
+      "hubToken": "update-only-fixture-token",
+      "proven": false,
+      "observed": {
+        "received": "",
+        "closed": true,
+        "handlerEntered": false,
+        "refusal": {
+          "reason": "protocol mismatch",
+          "peerProtocol": "2",
+          "detail": "the explainer's sentence."
+        },
+        "log": [
+          "WARNING: rejecting VaM dial-in: protocol mismatch (VaM claimed protocol 2; this hub speaks 1) -- the explainer's sentence. While it repeats, this is logged again at most every 10 min."
+        ],
+        "explained": [
+          {
+            "proof": "655f94f92ffcc67d18f7683bd87e557a2f1d8d30ab213f772bcec1ca0066aec3",
+            "nonce": "frozen-peer-nonce-22"
+          }
+        ]
+      }
+    },
+    {
+      "name": "other_non_ascii_proof",
+      "payload": {
+        "protocol": "2",
+        "role": "vam",
+        "nonce": "frozen-peer-nonce-23",
+        "ts": "1700000000.000",
+        "proof": "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9"
+      },
+      "frame": "000002147b2274797065223a202268616e647368616b65222c20226964223a206e756c6c2c20227061796c6f6164223a207b2270726f746f636f6c223a202232222c2022726f6c65223a202276616d222c20226e6f6e6365223a202266726f7a656e2d706565722d6e6f6e63652d3233222c20227473223a2022313730303030303030302e303030222c202270726f6f66223a20225c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c75303065395c7530306539227d7d",
+      "setup": [],
+      "hubToken": "update-only-fixture-token",
+      "proven": false,
+      "observed": {
+        "received": "",
+        "closed": true,
+        "handlerEntered": false,
+        "refusal": {
+          "reason": "protocol mismatch",
+          "peerProtocol": "2",
+          "detail": "the explainer's sentence."
+        },
+        "log": [
+          "WARNING: rejecting VaM dial-in: protocol mismatch (VaM claimed protocol 2; this hub speaks 1) -- the explainer's sentence. While it repeats, this is logged again at most every 10 min."
+        ],
+        "explained": [
+          {
+            "proof": "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9",
+            "nonce": "frozen-peer-nonce-23",
+            "ts": "1700000000.000"
+          }
+        ]
+      }
+    },
+    {
+      "name": "other_wrong_role",
+      "payload": {
+        "protocol": "2",
+        "role": "hub",
+        "nonce": "frozen-peer-nonce-24",
+        "ts": "1700000000.000",
+        "proof": "e64b606829f4a6211c9a0360951975dd3fe0a34ebcb830f6ebe21b3a90b43110"
+      },
+      "frame": "000000d47b2274797065223a202268616e647368616b65222c20226964223a206e756c6c2c20227061796c6f6164223a207b2270726f746f636f6c223a202232222c2022726f6c65223a2022687562222c20226e6f6e6365223a202266726f7a656e2d706565722d6e6f6e63652d3234222c20227473223a2022313730303030303030302e303030222c202270726f6f66223a202265363462363036383239663461363231316339613033363039353139373564643366653061333465626362383330663665626532316233613930623433313130227d7d",
+      "setup": [],
+      "hubToken": "update-only-fixture-token",
+      "proven": false,
+      "observed": {
+        "received": "",
+        "closed": true,
+        "handlerEntered": false,
+        "refusal": {
+          "reason": "protocol mismatch",
+          "peerProtocol": "2",
+          "detail": "the explainer's sentence."
+        },
+        "log": [
+          "WARNING: rejecting VaM dial-in: protocol mismatch (VaM claimed protocol 2; this hub speaks 1) -- the explainer's sentence. While it repeats, this is logged again at most every 10 min."
+        ],
+        "explained": [
+          {
+            "proof": "e64b606829f4a6211c9a0360951975dd3fe0a34ebcb830f6ebe21b3a90b43110",
+            "nonce": "frozen-peer-nonce-24",
+            "ts": "1700000000.000"
+          }
+        ]
+      }
+    },
+    {
+      "name": "other_missing_role",
+      "payload": {
+        "protocol": "2",
+        "nonce": "frozen-peer-nonce-25",
+        "ts": "1700000000.000",
+        "proof": "05020db7d4601c97aba0851043aa77874c81530faf0f82674aa2eee9249b7148"
+      },
+      "frame": "000000c57b2274797065223a202268616e647368616b65222c20226964223a206e756c6c2c20227061796c6f6164223a207b2270726f746f636f6c223a202232222c20226e6f6e6365223a202266726f7a656e2d706565722d6e6f6e63652d3235222c20227473223a2022313730303030303030302e303030222c202270726f6f66223a202230353032306462376434363031633937616261303835313034336161373738373463383135333066616630663832363734616132656565393234396237313438227d7d",
+      "setup": [],
+      "hubToken": "update-only-fixture-token",
+      "proven": false,
+      "observed": {
+        "received": "",
+        "closed": true,
+        "handlerEntered": false,
+        "refusal": {
+          "reason": "protocol mismatch",
+          "peerProtocol": "2",
+          "detail": "the explainer's sentence."
+        },
+        "log": [
+          "WARNING: rejecting VaM dial-in: protocol mismatch (VaM claimed protocol 2; this hub speaks 1) -- the explainer's sentence. While it repeats, this is logged again at most every 10 min."
+        ],
+        "explained": [
+          {
+            "proof": "05020db7d4601c97aba0851043aa77874c81530faf0f82674aa2eee9249b7148",
+            "nonce": "frozen-peer-nonce-25",
+            "ts": "1700000000.000"
+          }
+        ]
+      }
+    },
+    {
+      "name": "other_stale_ts",
+      "payload": {
+        "protocol": "2",
+        "role": "vam",
+        "nonce": "frozen-peer-nonce-26",
+        "ts": "1699999000.000",
+        "proof": "580feca263d8007e938886f65b5993b10400fc64136c85d2b66e4fcd08682fb0"
+      },
+      "frame": "000000d47b2274797065223a202268616e647368616b65222c20226964223a206e756c6c2c20227061796c6f6164223a207b2270726f746f636f6c223a202232222c2022726f6c65223a202276616d222c20226e6f6e6365223a202266726f7a656e2d706565722d6e6f6e63652d3236222c20227473223a2022313639393939393030302e303030222c202270726f6f66223a202235383066656361323633643830303765393338383836663635623539393362313034303066633634313336633835643262363665346663643038363832666230227d7d",
+      "setup": [],
+      "hubToken": "update-only-fixture-token",
+      "proven": false,
+      "observed": {
+        "received": "",
+        "closed": true,
+        "handlerEntered": false,
+        "refusal": {
+          "reason": "protocol mismatch",
+          "peerProtocol": "2",
+          "detail": "the explainer's sentence."
+        },
+        "log": [
+          "WARNING: rejecting VaM dial-in: protocol mismatch (VaM claimed protocol 2; this hub speaks 1) -- the explainer's sentence. While it repeats, this is logged again at most every 10 min."
+        ],
+        "explained": [
+          {
+            "proof": "580feca263d8007e938886f65b5993b10400fc64136c85d2b66e4fcd08682fb0",
+            "nonce": "frozen-peer-nonce-26",
+            "ts": "1699999000.000"
+          }
+        ]
+      }
+    },
+    {
+      "name": "other_future_ts",
+      "payload": {
+        "protocol": "2",
+        "role": "vam",
+        "nonce": "frozen-peer-nonce-27",
+        "ts": "1700000100.000",
+        "proof": "43b9ca423d41d8f7cd52aa6830b84a935d34ff3dca7031b38458fc6ec148c2b1"
+      },
+      "frame": "000000d47b2274797065223a202268616e647368616b65222c20226964223a206e756c6c2c20227061796c6f6164223a207b2270726f746f636f6c223a202232222c2022726f6c65223a202276616d222c20226e6f6e6365223a202266726f7a656e2d706565722d6e6f6e63652d3237222c20227473223a2022313730303030303130302e303030222c202270726f6f66223a202234336239636134323364343164386637636435326161363833306238346139333564333466663364636137303331623338343538666336656331343863326231227d7d",
+      "setup": [],
+      "hubToken": "update-only-fixture-token",
+      "proven": false,
+      "observed": {
+        "received": "",
+        "closed": true,
+        "handlerEntered": false,
+        "refusal": {
+          "reason": "protocol mismatch",
+          "peerProtocol": "2",
+          "detail": "the explainer's sentence."
+        },
+        "log": [
+          "WARNING: rejecting VaM dial-in: protocol mismatch (VaM claimed protocol 2; this hub speaks 1) -- the explainer's sentence. While it repeats, this is logged again at most every 10 min."
+        ],
+        "explained": [
+          {
+            "proof": "43b9ca423d41d8f7cd52aa6830b84a935d34ff3dca7031b38458fc6ec148c2b1",
+            "nonce": "frozen-peer-nonce-27",
+            "ts": "1700000100.000"
+          }
+        ]
+      }
+    },
+    {
+      "name": "other_unreadable_ts",
+      "payload": {
+        "protocol": "2",
+        "role": "vam",
+        "nonce": "frozen-peer-nonce-28",
+        "ts": "yesterday",
+        "proof": "f8d29f91fa7b79efad0c109cf11710b404e0500e4fc136b556ea6061609f5b25"
+      },
+      "frame": "000000cf7b2274797065223a202268616e647368616b65222c20226964223a206e756c6c2c20227061796c6f6164223a207b2270726f746f636f6c223a202232222c2022726f6c65223a202276616d222c20226e6f6e6365223a202266726f7a656e2d706565722d6e6f6e63652d3238222c20227473223a2022796573746572646179222c202270726f6f66223a202266386432396639316661376237396566616430633130396366313137313062343034653035303065346663313336623535366561363036313630396635623235227d7d",
+      "setup": [],
+      "hubToken": "update-only-fixture-token",
+      "proven": false,
+      "observed": {
+        "received": "",
+        "closed": true,
+        "handlerEntered": false,
+        "refusal": {
+          "reason": "protocol mismatch",
+          "peerProtocol": "2",
+          "detail": "the explainer's sentence."
+        },
+        "log": [
+          "WARNING: rejecting VaM dial-in: protocol mismatch (VaM claimed protocol 2; this hub speaks 1) -- the explainer's sentence. While it repeats, this is logged again at most every 10 min."
+        ],
+        "explained": [
+          {
+            "proof": "f8d29f91fa7b79efad0c109cf11710b404e0500e4fc136b556ea6061609f5b25",
+            "nonce": "frozen-peer-nonce-28",
+            "ts": "yesterday"
+          }
+        ]
+      }
+    },
+    {
+      "name": "other_replayed_nonce_after_an_equal_link",
+      "payload": {
+        "protocol": "2",
+        "role": "vam",
+        "nonce": "frozen-peer-nonce-29",
+        "ts": "1700000000.000",
+        "proof": "4acef23632f4dc257284be26fd701ea49a87403887e3d755a1af1ad3e83934cb"
+      },
+      "frame": "000000d47b2274797065223a202268616e647368616b65222c20226964223a206e756c6c2c20227061796c6f6164223a207b2270726f746f636f6c223a202232222c2022726f6c65223a202276616d222c20226e6f6e6365223a202266726f7a656e2d706565722d6e6f6e63652d3239222c20227473223a2022313730303030303030302e303030222c202270726f6f66223a202234616365663233363332663464633235373238346265323666643730316561343961383734303338383765336437353561316166316164336538333933346362227d7d",
+      "setup": [
+        "000000d47b2274797065223a202268616e647368616b65222c20226964223a206e756c6c2c20227061796c6f6164223a207b2270726f746f636f6c223a202231222c2022726f6c65223a202276616d222c20226e6f6e6365223a202266726f7a656e2d706565722d6e6f6e63652d3239222c20227473223a2022313730303030303030302e303030222c202270726f6f66223a202234616365663233363332663464633235373238346265323666643730316561343961383734303338383765336437353561316166316164336538333933346362227d7d"
+      ],
+      "hubToken": "update-only-fixture-token",
+      "proven": false,
+      "observed": {
+        "received": "",
+        "closed": true,
+        "handlerEntered": false,
+        "refusal": {
+          "reason": "protocol mismatch",
+          "peerProtocol": "2",
+          "detail": "the explainer's sentence."
+        },
+        "log": [
+          "WARNING: rejecting VaM dial-in: protocol mismatch (VaM claimed protocol 2; this hub speaks 1) -- the explainer's sentence. While it repeats, this is logged again at most every 10 min."
+        ],
+        "explained": [
+          {
+            "proof": "4acef23632f4dc257284be26fd701ea49a87403887e3d755a1af1ad3e83934cb",
+            "nonce": "frozen-peer-nonce-29",
+            "ts": "1700000000.000"
+          }
+        ]
+      }
+    },
+    {
+      "name": "other_replayed_frame",
+      "payload": {
+        "protocol": "2",
+        "role": "vam",
+        "nonce": "frozen-peer-nonce-30",
+        "ts": "1700000000.000",
+        "proof": "2f5e0f09a2cecee3eef55fc4dcc0ed99e1b061e9c3866d45d90a5ec58525dffb"
+      },
+      "frame": "000000d47b2274797065223a202268616e647368616b65222c20226964223a206e756c6c2c20227061796c6f6164223a207b2270726f746f636f6c223a202232222c2022726f6c65223a202276616d222c20226e6f6e6365223a202266726f7a656e2d706565722d6e6f6e63652d3330222c20227473223a2022313730303030303030302e303030222c202270726f6f66223a202232663565306630396132636563656533656566353566633464636330656439396531623036316539633338363664343564393061356563353835323564666662227d7d",
+      "setup": [
+        "000000d47b2274797065223a202268616e647368616b65222c20226964223a206e756c6c2c20227061796c6f6164223a207b2270726f746f636f6c223a202232222c2022726f6c65223a202276616d222c20226e6f6e6365223a202266726f7a656e2d706565722d6e6f6e63652d3330222c20227473223a2022313730303030303030302e303030222c202270726f6f66223a202232663565306630396132636563656533656566353566633464636330656439396531623036316539633338363664343564393061356563353835323564666662227d7d"
+      ],
+      "hubToken": "update-only-fixture-token",
+      "proven": false,
+      "observed": {
+        "received": "",
+        "closed": true,
+        "handlerEntered": false,
+        "refusal": {
+          "reason": "protocol mismatch",
+          "peerProtocol": "2",
+          "detail": "the explainer's sentence."
+        },
+        "log": [
+          "WARNING: rejecting VaM dial-in: protocol mismatch (VaM claimed protocol 2; this hub speaks 1) -- the explainer's sentence. While it repeats, this is logged again at most every 10 min."
+        ],
+        "explained": [
+          {
+            "proof": "2f5e0f09a2cecee3eef55fc4dcc0ed99e1b061e9c3866d45d90a5ec58525dffb",
+            "nonce": "frozen-peer-nonce-30",
+            "ts": "1700000000.000"
+          }
+        ]
+      }
+    },
+    {
+      "name": "other_hub_token_not_provisioned",
+      "payload": {
+        "protocol": "2",
+        "role": "vam",
+        "nonce": "frozen-peer-nonce-31",
+        "ts": "1700000000.000",
+        "proof": "5c0f7eb4c83ee44dd2380a0d9eeb7f348eca4b27498e59fdb8f1f00d79bd4f94"
+      },
+      "frame": "000000d47b2274797065223a202268616e647368616b65222c20226964223a206e756c6c2c20227061796c6f6164223a207b2270726f746f636f6c223a202232222c2022726f6c65223a202276616d222c20226e6f6e6365223a202266726f7a656e2d706565722d6e6f6e63652d3331222c20227473223a2022313730303030303030302e303030222c202270726f6f66223a202235633066376562346338336565343464643233383061306439656562376633343865636134623237343938653539666462386631663030643739626434663934227d7d",
+      "setup": [],
+      "hubToken": "",
+      "proven": false,
+      "observed": {
+        "received": "",
+        "closed": true,
+        "handlerEntered": false,
+        "refusal": {
+          "reason": "hub token not provisioned",
+          "peerProtocol": "2",
+          "detail": "the explainer's sentence."
+        },
+        "log": [
+          "WARNING: rejecting VaM dial-in: hub token not provisioned (VaM claimed protocol 2; this hub speaks 1) -- the explainer's sentence. While it repeats, this is logged again at most every 10 min."
+        ],
+        "explained": [
+          {
+            "proof": "5c0f7eb4c83ee44dd2380a0d9eeb7f348eca4b27498e59fdb8f1f00d79bd4f94",
+            "nonce": "frozen-peer-nonce-31",
+            "ts": "1700000000.000"
+          }
+        ]
+      }
+    },
+    {
+      "name": "protocol_missing",
+      "payload": {
+        "role": "vam",
+        "nonce": "frozen-peer-nonce-40",
+        "ts": "1700000000.000",
+        "proof": "01f864b09a591abf318091a71e3a77f0d5e72adbd5cdc04f3014a4f1d9d5679b"
+      },
+      "frame": "000000c37b2274797065223a202268616e647368616b65222c20226964223a206e756c6c2c20227061796c6f6164223a207b22726f6c65223a202276616d222c20226e6f6e6365223a202266726f7a656e2d706565722d6e6f6e63652d3430222c20227473223a2022313730303030303030302e303030222c202270726f6f66223a202230316638363462303961353931616266333138303931613731653361373766306435653732616462643563646330346633303134613466316439643536373962227d7d",
+      "setup": [],
+      "hubToken": "update-only-fixture-token",
+      "proven": false,
+      "observed": {
+        "received": "",
+        "closed": true,
+        "handlerEntered": false,
+        "refusal": {
+          "reason": "protocol mismatch",
+          "peerProtocol": "",
+          "detail": "the explainer's sentence."
+        },
+        "log": [
+          "WARNING: rejecting VaM dial-in: protocol mismatch (VaM claimed protocol none; this hub speaks 1) -- the explainer's sentence. While it repeats, this is logged again at most every 10 min."
+        ],
+        "explained": [
+          {
+            "proof": "01f864b09a591abf318091a71e3a77f0d5e72adbd5cdc04f3014a4f1d9d5679b",
+            "nonce": "frozen-peer-nonce-40",
+            "ts": "1700000000.000"
+          }
+        ]
+      }
+    },
+    {
+      "name": "protocol_a_number",
+      "payload": {
+        "protocol": 2,
+        "role": "vam",
+        "nonce": "frozen-peer-nonce-41",
+        "ts": "1700000000.000",
+        "proof": "3b3498c3e6a43bd74bad7dd76bb81dc86d814ea4f55d061f16a46874b1e2dfb2"
+      },
+      "frame": "000000d27b2274797065223a202268616e647368616b65222c20226964223a206e756c6c2c20227061796c6f6164223a207b2270726f746f636f6c223a20322c2022726f6c65223a202276616d222c20226e6f6e6365223a202266726f7a656e2d706565722d6e6f6e63652d3431222c20227473223a2022313730303030303030302e303030222c202270726f6f66223a202233623334393863336536613433626437346261643764643736626238316463383664383134656134663535643036316631366134363837346231653264666232227d7d",
+      "setup": [],
+      "hubToken": "update-only-fixture-token",
+      "proven": false,
+      "observed": {
+        "received": "",
+        "closed": true,
+        "handlerEntered": false,
+        "refusal": {
+          "reason": "protocol mismatch",
+          "peerProtocol": "",
+          "detail": "the explainer's sentence."
+        },
+        "log": [
+          "WARNING: rejecting VaM dial-in: protocol mismatch (VaM claimed protocol none; this hub speaks 1) -- the explainer's sentence. While it repeats, this is logged again at most every 10 min."
+        ],
+        "explained": [
+          {
+            "proof": "3b3498c3e6a43bd74bad7dd76bb81dc86d814ea4f55d061f16a46874b1e2dfb2",
+            "nonce": "frozen-peer-nonce-41",
+            "ts": "1700000000.000"
+          }
+        ]
+      }
+    },
+    {
+      "name": "protocol_empty",
+      "payload": {
+        "protocol": "",
+        "role": "vam",
+        "nonce": "frozen-peer-nonce-42",
+        "ts": "1700000000.000",
+        "proof": "90c0009de290717bac751428622513f386189afda7d2f6a57c0efcf8af6eaa21"
+      },
+      "frame": "000000d37b2274797065223a202268616e647368616b65222c20226964223a206e756c6c2c20227061796c6f6164223a207b2270726f746f636f6c223a2022222c2022726f6c65223a202276616d222c20226e6f6e6365223a202266726f7a656e2d706565722d6e6f6e63652d3432222c20227473223a2022313730303030303030302e303030222c202270726f6f66223a202239306330303039646532393037313762616337353134323836323235313366333836313839616664613764326636613537633065666366386166366561613231227d7d",
+      "setup": [],
+      "hubToken": "update-only-fixture-token",
+      "proven": false,
+      "observed": {
+        "received": "",
+        "closed": true,
+        "handlerEntered": false,
+        "refusal": {
+          "reason": "protocol mismatch",
+          "peerProtocol": "",
+          "detail": "the explainer's sentence."
+        },
+        "log": [
+          "WARNING: rejecting VaM dial-in: protocol mismatch (VaM claimed protocol none; this hub speaks 1) -- the explainer's sentence. While it repeats, this is logged again at most every 10 min."
+        ],
+        "explained": [
+          {
+            "proof": "90c0009de290717bac751428622513f386189afda7d2f6a57c0efcf8af6eaa21",
+            "nonce": "frozen-peer-nonce-42",
+            "ts": "1700000000.000"
+          }
+        ]
+      }
+    },
+    {
+      "name": "protocol_hostile_text",
+      "payload": {
+        "protocol": "2\n<b>x</b>",
+        "role": "vam",
+        "nonce": "frozen-peer-nonce-43",
+        "ts": "1700000000.000",
+        "proof": "5c560583fd90ca97f45e8d2c6b6c2fd00ca5f5bd4925d26d18b6f0f14b46c114"
+      },
+      "frame": "000000de7b2274797065223a202268616e647368616b65222c20226964223a206e756c6c2c20227061796c6f6164223a207b2270726f746f636f6c223a2022325c6e3c623e783c2f623e222c2022726f6c65223a202276616d222c20226e6f6e6365223a202266726f7a656e2d706565722d6e6f6e63652d3433222c20227473223a2022313730303030303030302e303030222c202270726f6f66223a202235633536303538336664393063613937663435653864326336623663326664303063613566356264343932356432366431386236663066313462343663313134227d7d",
+      "setup": [],
+      "hubToken": "update-only-fixture-token",
+      "proven": false,
+      "observed": {
+        "received": "",
+        "closed": true,
+        "handlerEntered": false,
+        "refusal": {
+          "reason": "protocol mismatch",
+          "peerProtocol": "2\n<b>x</b>",
+          "detail": "the explainer's sentence."
+        },
+        "log": [
+          "WARNING: rejecting VaM dial-in: protocol mismatch (VaM claimed protocol 2\n<b>x</b>; this hub speaks 1) -- the explainer's sentence. While it repeats, this is logged again at most every 10 min."
+        ],
+        "explained": [
+          {
+            "proof": "5c560583fd90ca97f45e8d2c6b6c2fd00ca5f5bd4925d26d18b6f0f14b46c114",
+            "nonce": "frozen-peer-nonce-43",
+            "ts": "1700000000.000"
+          }
+        ]
+      }
+    },
+    {
+      "name": "protocol_too_long",
+      "payload": {
+        "protocol": "2222222222222222222222222222222222222222",
+        "role": "vam",
+        "nonce": "frozen-peer-nonce-44",
+        "ts": "1700000000.000",
+        "proof": "ebdd6456ab53a9e2e023d94c148fdb1249cd18d02b31af69f9b6a94dbbe2d9c3"
+      },
+      "frame": "000000fb7b2274797065223a202268616e647368616b65222c20226964223a206e756c6c2c20227061796c6f6164223a207b2270726f746f636f6c223a202232323232323232323232323232323232323232323232323232323232323232323232323232323232222c2022726f6c65223a202276616d222c20226e6f6e6365223a202266726f7a656e2d706565722d6e6f6e63652d3434222c20227473223a2022313730303030303030302e303030222c202270726f6f66223a202265626464363435366162353361396532653032336439346331343866646231323439636431386430326233316166363966396236613934646262653264396333227d7d",
+      "setup": [],
+      "hubToken": "update-only-fixture-token",
+      "proven": false,
+      "observed": {
+        "received": "",
+        "closed": true,
+        "handlerEntered": false,
+        "refusal": {
+          "reason": "protocol mismatch",
+          "peerProtocol": "2222222222222222222222222222222222222222",
+          "detail": "the explainer's sentence."
+        },
+        "log": [
+          "WARNING: rejecting VaM dial-in: protocol mismatch (VaM claimed protocol 2222222222222222222222222222222222222222; this hub speaks 1) -- the explainer's sentence. While it repeats, this is logged again at most every 10 min."
+        ],
+        "explained": [
+          {
+            "proof": "ebdd6456ab53a9e2e023d94c148fdb1249cd18d02b31af69f9b6a94dbbe2d9c3",
+            "nonce": "frozen-peer-nonce-44",
+            "ts": "1700000000.000"
+          }
+        ]
+      }
+    },
+    {
+      "name": "protocol_a_list",
+      "payload": {
+        "protocol": [
+          "2"
+        ],
+        "role": "vam",
+        "nonce": "frozen-peer-nonce-45",
+        "ts": "1700000000.000",
+        "proof": "cd15091aa33a328b6ed78db0d9227c8989fc815a642605c1356039615bfee12e"
+      },
+      "frame": "000000d67b2274797065223a202268616e647368616b65222c20226964223a206e756c6c2c20227061796c6f6164223a207b2270726f746f636f6c223a205b2232225d2c2022726f6c65223a202276616d222c20226e6f6e6365223a202266726f7a656e2d706565722d6e6f6e63652d3435222c20227473223a2022313730303030303030302e303030222c202270726f6f66223a202263643135303931616133336133323862366564373864623064393232376338393839666338313561363432363035633133353630333936313562666565313265227d7d",
+      "setup": [],
+      "hubToken": "update-only-fixture-token",
+      "proven": false,
+      "observed": {
+        "received": "",
+        "closed": true,
+        "handlerEntered": false,
+        "refusal": {
+          "reason": "protocol mismatch",
+          "peerProtocol": "",
+          "detail": "the explainer's sentence."
+        },
+        "log": [
+          "WARNING: rejecting VaM dial-in: protocol mismatch (VaM claimed protocol none; this hub speaks 1) -- the explainer's sentence. While it repeats, this is logged again at most every 10 min."
+        ],
+        "explained": [
+          {
+            "proof": "cd15091aa33a328b6ed78db0d9227c8989fc815a642605c1356039615bfee12e",
+            "nonce": "frozen-peer-nonce-45",
+            "ts": "1700000000.000"
+          }
+        ]
+      }
+    },
+    {
+      "name": "first_frame_an_update_request",
+      "payload": {
+        "event": "update_requested",
+        "mode": "apply"
+      },
+      "frame": "000000587b2274797065223a20226576656e74222c20226964223a206e756c6c2c20227061796c6f6164223a207b226576656e74223a20227570646174655f726571756573746564222c20226d6f6465223a20226170706c79227d7d",
+      "setup": [],
+      "hubToken": "update-only-fixture-token",
+      "proven": false,
+      "observed": {
+        "received": "",
+        "closed": true,
+        "handlerEntered": false,
+        "refusal": {
+          "reason": "first frame was event, not a handshake",
+          "peerProtocol": "",
+          "detail": ""
+        },
+        "log": [
+          "WARNING: rejecting VaM dial-in: first frame was event, not a handshake (VaM claimed protocol none; this hub speaks 1). While it repeats, this is logged again at most every 10 min."
+        ],
+        "explained": []
+      }
+    }
+  ]
+}

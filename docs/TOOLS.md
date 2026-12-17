@@ -14,7 +14,7 @@ Columns:
 
 | Tool | Title | Class | Hints | Effect | Wire op | Purpose |
 |---|---|---|---|---|---|---|
-| `vam_adapter_vpb_load_stats` | VPB's own scene-load timings | read | `R.I.` | first-party adapter (needs its app, e.g. VPB) | `-` | Read VPB's own timings of recent scene loads from its newest log: its total and end reason, lifecycle, end detection, settle, frame and memory stats, plugin-creation cost, and t... |
+| `vam_adapter_vpb_load_stats` | VPB's own scene-load timings | read | `R.I.` | first-party adapter (needs its app, e.g. VPB) | `-` | Read VPB's own timings of recent scene loads from its newest log: total, end reason, lifecycle, end detection, settle, frames, memory, plugin-creation cost, and per-phase timing... |
 | `vam_adapter_vpb_tag_delete` | Delete or merge VPB tags and tag categories | destructive | `.D..` | first-party adapter (needs its app, e.g. VPB) | `-` | Remove VPB tags or tag categories for good; your MCP client asks you first (its own permission). |
 | `vam_adapter_vpb_tag_edit` | Edit VPB gallery tags and tag categories | mutate | `..I.` | first-party adapter (needs its app, e.g. VPB) | `-` | Add, remove or rename VPB tags and tag categories; another mode undoes each; all read back. |
 | `vam_adapter_vpb_tags` | Read VPB gallery tags | read | `R.I.` | first-party adapter (needs its app, e.g. VPB) | `-` | Read VPB's gallery user tags and tag categories. |

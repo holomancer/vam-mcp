@@ -1,5 +1,5 @@
 {
-  "why": "G-045 / D-064 (2026-11-28): a lease read that meets a writer's os.replace on Windows (PermissionError for ~1.5 ms) is retried, bounded, and a read that stays unreadable is NEVER treated as FREE: read-modify-writes refuse with the file untouched, unlocked readers say 'unreadable' or refuse retriably. Each mutation is a way back to the old wipe-or-wrong-answer while tests stay green: no retry, an unbounded or mis-paced retry, an unreadable read read as missing or free, the strict read accepting a corrupt file, a reader that drops the 'unreadable' answer, a refusal that is not retriable, a waiting acquire that gives up at the first unreadable poll. Review fold: a lease read back ON the hub's event loop (one held file stalls every session), unbind's short window lost, a release that could not be made swallowed silently, the unreadable view or CLI exit that stops saying so, a keepLogs refusal that hides the logs it kept, a worker-thread release hook run off the loop. Second review: unbind's LOCK wait unbounded on the loop again, a touch that holds the lock for the whole read window, a lock timeout escaping unmapped, a lease granted to a session that left during the worker-thread acquire, a ghost binding, a cancelled close that keeps the lease it took. Re-review: a left session's QUEUE entry kept, a departed principal acting as the fallback id, the left give-back during a hub close, an unbind's blocked replace escaping or waiting, no background retry, a reattached session released, a touch's full lock wait, a give-back by the wrong session. Final review: a fallback identity's queue entry left behind, a background release that gives up at one unreadable read, a touch or give-back whose blocked replace escapes or waits, a left give-back that releases a reattached session. Not mutated, on purpose (said at the site): the background release's two hub-closing stops; dropping the loop condition is equivalent, dropping `unless` is killable only by timing. Convergence review: a close-caused detach marked as an ordinary departure (or not at all).",
+  "why": "G-045 / D-064 (2026-11-28): a lease read that meets a writer's os.replace on Windows (PermissionError for ~1.5 ms) is retried, bounded, and a read that stays unreadable is NEVER treated as FREE: read-modify-writes refuse with the file untouched, unlocked readers say 'unreadable' or refuse retriably. Each mutation is a way back to the old wipe-or-wrong-answer while tests stay green: no retry, an unbounded or mis-paced retry, an unreadable read read as missing or free, the strict read accepting a corrupt file, a reader that drops the 'unreadable' answer, a refusal that is not retriable, a waiting acquire that gives up at the first unreadable poll. Review fold: a lease read back ON the hub's event loop (one held file stalls every session), unbind's short window lost, a release that could not be made swallowed silently, the unreadable view or CLI exit that stops saying so, a keepLogs refusal that hides the logs it kept, a worker-thread release hook run off the loop. Second review: unbind's LOCK wait unbounded on the loop again, a touch that holds the lock for the whole read window, a lock timeout escaping unmapped, a lease granted to a session that left during the worker-thread acquire, a ghost binding, a cancelled close that keeps the lease it took. Re-review: a left session's QUEUE entry kept, a departed principal acting as the fallback id, the left give-back during a hub close, an unbind's blocked replace escaping or waiting, no background retry, a reattached session released, a touch's full lock wait, a give-back by the wrong session. Final review: a fallback identity's queue entry left behind, a background release that gives up at one unreadable read, a touch or give-back whose blocked replace escapes or waits, a left give-back that releases a reattached session. Not mutated, on purpose (said at the site): the background release's two hub-closing stops; dropping the loop condition is equivalent, dropping `unless` is killable only by timing. Convergence review: a close-caused detach marked as an ordinary departure (or not at all). D-064 amended (2026-12-16): a file found MISSING while a replace is in flight (its .tmp fresh, or the file back by the look) read as no file, one miss settled without the second read, a missing file made to wait, a leftover .tmp read as a write under way, a leftover judged by the caller's window or a drifted age, a look that cannot be made read as nothing there, the wait's message losing how long it tried.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -69,6 +69,76 @@
       "find": "        except OSError as exc:\n            raise LeaseUnreadable(_unreadable_message(path, exc, window)) from exc\n",
       "replace": "        except OSError:\n            return None\n",
       "within": "read_raw"
+    },
+    {
+      "name": "a file missing mid-replace reads as NO FILE again (D-064 amended)",
+      "file": "src/vam_mcp/lease.py",
+      "find": "            if isinstance(exc, FileNotFoundError) and not _replace_in_flight(path):\n",
+      "replace": "            if isinstance(exc, FileNotFoundError):\n",
+      "within": "read_raw"
+    },
+    {
+      "name": "one miss with no write in sight is settled as missing (no second read, #361 I2)",
+      "file": "src/vam_mcp/lease.py",
+      "find": "                if missing_once:\n",
+      "replace": "                if True:\n",
+      "within": "read_raw"
+    },
+    {
+      "name": "a missing file waits the whole window instead of a second read",
+      "file": "src/vam_mcp/lease.py",
+      "find": "                missing_once = True\n                continue\n",
+      "replace": "                missing_once = True\n",
+      "within": "read_raw"
+    },
+    {
+      "name": "the .tmp of a replace in flight is not looked at",
+      "file": "src/vam_mcp/lease.py",
+      "find": "    written = _modified(path.with_name(path.name + \".tmp\"))\n",
+      "replace": "    written = None\n",
+      "within": "_replace_in_flight"
+    },
+    {
+      "name": "a file back by the time of the look reads as missing",
+      "file": "src/vam_mcp/lease.py",
+      "find": "    if _modified(path) is not None:\n        return True\n",
+      "replace": "",
+      "within": "_replace_in_flight"
+    },
+    {
+      "name": "a leftover .tmp counts as a write under way (waits, then unreadable)",
+      "file": "src/vam_mcp/lease.py",
+      "find": "    return written is not None and _wall_clock() - written < LEFTOVER_TMP_S\n",
+      "replace": "    return written is not None\n",
+      "within": "_replace_in_flight"
+    },
+    {
+      "name": "a leftover is judged by the caller's window again: a short one reads as free (#361 I1)",
+      "file": "src/vam_mcp/lease.py",
+      "find": "LEFTOVER_TMP_S = REPLACE_TIMEOUT_S + 1.0\n",
+      "replace": "LEFTOVER_TMP_S = 0.05\n",
+      "within": "LEFTOVER_TMP_S"
+    },
+    {
+      "name": "the leftover age drifts past the pinned 3 s",
+      "file": "src/vam_mcp/lease.py",
+      "find": "LEFTOVER_TMP_S = REPLACE_TIMEOUT_S + 1.0\n",
+      "replace": "LEFTOVER_TMP_S = REPLACE_TIMEOUT_S + 2.0\n",
+      "within": "LEFTOVER_TMP_S"
+    },
+    {
+      "name": "a look that cannot be made counts as nothing there (free on doubt)",
+      "file": "src/vam_mcp/lease.py",
+      "find": "    except OSError:\n        return math.inf\n",
+      "replace": "    except OSError:\n        return None\n",
+      "within": "_modified"
+    },
+    {
+      "name": "a missing-file wait no longer says how long it tried",
+      "file": "src/vam_mcp/lease.py",
+      "find": "isinstance(exc, (PermissionError, FileNotFoundError))",
+      "replace": "isinstance(exc, PermissionError)",
+      "within": "_unreadable_message"
     },
     {
       "name": "read_doc treats an unreadable file as FREE again",
@@ -339,15 +409,15 @@
     {
       "name": "require keeps a lease granted to a session that left meanwhile",
       "file": "src/vam_mcp/lease_gate.py",
-      "find": "        if self._left_during(principal, who.session):\n            self._give_back_left(who)\n            raise SessionLeft(LEFT_DURING_ACQUIRE)\n",
-      "replace": "        if False:\n            self._give_back_left(who)\n            raise SessionLeft(LEFT_DURING_ACQUIRE)\n",
+      "find": "        self._took(principal, result)\n        if self._left_during(principal, who.session):\n",
+      "replace": "        self._took(principal, result)\n        if False:\n",
       "within": "require"
     },
     {
       "name": "a vam_lease acquire keeps a lease granted to a session that left meanwhile",
       "file": "src/vam_mcp/lease_gate.py",
-      "find": "            if self._left_during(principal, who.session):\n                self._give_back_left(who)\n                return refused\n",
-      "replace": "            if False:\n                self._give_back_left(who)\n                return refused\n",
+      "find": "            self._took(principal, result)\n            if self._left_during(principal, who.session):\n",
+      "replace": "            self._took(principal, result)\n            if False:\n",
       "within": "tool"
     },
     {
@@ -367,8 +437,8 @@
     {
       "name": "a session that left is given back only when GRANTED (its queue entry stays)",
       "file": "src/vam_mcp/lease_gate.py",
-      "find": "        if self._left_during(principal, who.session):\n            self._give_back_left(who)\n            raise SessionLeft(LEFT_DURING_ACQUIRE)\n",
-      "replace": "        if self._left_during(principal, who.session) and result.granted:\n            self._give_back_left(who)\n            raise SessionLeft(LEFT_DURING_ACQUIRE)\n",
+      "find": "        self._took(principal, result)\n        if self._left_during(principal, who.session):\n",
+      "replace": "        self._took(principal, result)\n        if self._left_during(principal, who.session) and result.granted:\n",
       "within": "require"
     },
     {
@@ -395,7 +465,7 @@
     {
       "name": "a release unbind could not make is never retried",
       "file": "src/vam_mcp/lease_gate.py",
-      "find": "            self._release_later(session)\n",
+      "find": "            self._release_later(session, only=hold)\n",
       "replace": "            pass\n",
       "within": "unbind"
     },
@@ -437,8 +507,8 @@
     {
       "name": "a never-bound principal's unbind releases a session",
       "file": "src/vam_mcp/lease_gate.py",
-      "find": "            if gone is None:\n                return  # never bound (D4): it acted as no session, so it holds nothing\n            session = gone.session\n",
-      "replace": "            session = gone.session if gone is not None else \"hub:x\"\n",
+      "find": "            if gone is None:\n                return  # never bound (D4): it acted as no session, so it holds nothing\n            if one_shot and hold is None:\n                return  # D-096: a call that took nothing ends nothing\n            session = gone.session\n",
+      "replace": "            if one_shot and hold is None:\n                return  # D-096: a call that took nothing ends nothing\n            session = gone.session if gone is not None else \"hub:x\"\n",
       "within": "unbind"
     },
     {
@@ -479,8 +549,8 @@
     {
       "name": "the left give-back releases a session that reattached while it waited",
       "file": "src/vam_mcp/lease_gate.py",
-      "find": "                released = release(\n                    self.path, who.session, unless=lambda: self._reattached(who.session)\n                )\n",
-      "replace": "                released = release(self.path, who.session)\n",
+      "find": "                    unless=lambda: self._reattached(who.session),\n",
+      "replace": "",
       "within": "_give_back_left"
     },
     {

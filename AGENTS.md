@@ -40,7 +40,18 @@ of its own, and a breaking one says so in [CHANGELOG.md](CHANGELOG.md). Always d
 - **The hub's state file and control protocol** (D-076): a newer vam-mcp can always stop and
   restart an older hub. Pinned by `tests/fixtures/hub_control/`.
 - **The exact protocol check at the handshake.** Users update the hub and the plugin separately,
-  so a version skew is refused, with its reason.
+  so a version skew is never attached. Since 1.2 (D-094) a skewed peer that PROVES the token gets
+  only the update-only link, and any other skewed peer is refused exactly as 1.1 refused it.
+  Pinned by `tests/fixtures/update_only/` (never edited) for what the PEER observes: the
+  bytes it receives, the hang-up, whether a session runs, the refusal reason and whether its
+  nonce is spent. The hub's own log lines and health record match 1.1 too, except where D-094's
+  security wave A changed them. Text a peer chose is made safe: a protocol that is not a plain
+  word reads "(unreadable)", an unknown frame type is not repeated, and a refusal reason is one
+  line of at most 400 characters. Hostile input that 1.1 met with an unhandled traceback is an
+  ordinary refusal: deeply nested data reads "nested too deeply", a reset before the handshake
+  is done reads "channel closed before handshake", and any other failure on the accept path is
+  refused naming the exception's class, with the hub's own stack frames in the log line but
+  never the exception's text. None of this changes what the peer observes.
 - **Other people's MCP client eras.** The initialize-handshake and sessionless eras are both served.
 - **VaM's and VPB's own formats and versions.**
 - **A proxy or hub process that outlives a code update on disk** (G-038: the daemon owns its log).
@@ -162,6 +173,13 @@ reasoning carefully and confidently at the time. Code and tests cite them by num
   ([docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#mutation-sweeps); in practice, below).
 - **Research in parallel where it is independent** and returns a digest, but never parallelise
   anything that touches a single running VaM instance: that lane is strictly serial.
+- **A change users notice updates the user docs in the same PR.** The project is public, so what
+  people read must match what ships: [README.md](README.md) (install, the "More info" sections,
+  the tool list), `bundle/README.txt` (inside the release zip), [docs/PERMISSIONS.md](docs/PERMISSIONS.md),
+  [docs/SUPPORT.md](docs/SUPPORT.md) and the CHANGELOG. That covers new or changed behaviour, a
+  default, a setting, a tool, anything a person sees in VaM, and anything that reaches the network
+  or changes files by itself. [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) and docs/TOOLS.md alone
+  are not enough: they are for developers. A release re-checks the lot (docs/RELEASING.md, step 2).
 
 ---
 
@@ -203,6 +221,9 @@ dotnet test tests/csharp/                              # the tier that EXECUTES 
 `stub_freshness`, `release_check` and `reflection_names` need a real VaM install
 (`stub_freshness` also a Cecil probe script, `VAM_MCP_PROBE_API`, or it reports SKIPPED), so they are
 LOCAL-ONLY (pytest runs reflection_names' live tests only where VaM and the .NET SDK are found).
+`stub_freshness` grades the stand-in against the STOCK VaM it was recorded from. On a patched
+install it needs the stock files (`VAM_MCP_STOCK_DIR`, or the patcher's `.bak` beside them), or
+it exits 2, CANNOT GRADE ([bepinex/refs/README.md](bepinex/refs/README.md)).
 **CI green is therefore not "all of them green"**: it is eight of them, on one Windows leg.
 
 D-081: the release builds the plugin on a hosted runner against the generated stand-in in

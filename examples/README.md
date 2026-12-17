@@ -81,6 +81,13 @@ answers the agent "pending" at once; your job's `Step()` runs once per `Tick()` 
 `VamMcpTools.Ok(...)` or `Error(...)`. One job runs at a time per plugin; a second call meanwhile is
 refused as busy. A handler that blocks freezes the whole game (see below).
 
+**Calls of a Job tool that finish at once (library version 2).** When some calls of a Job tool are
+done on their first step, such as a mode that only reads, or an undo, mark them with
+`.InstantWhen(delegate (VamMcpTools.Args a) { return a.Str("mode") == "status"; })`. Such a call
+runs and answers at once, even while another job of your plugin is running, instead of being
+refused as busy. Its job must then really finish on its first `Step()`. A plugin built with
+version 1 of the library behaves as before.
+
 **Keybindings commands (optional).** `.KeybindingCommand()` also publishes an argument-less tool as a
 Keybindings command (Keybindings carries actions only). Add this to your plugin, because Keybindings
 asks your script, not the library:

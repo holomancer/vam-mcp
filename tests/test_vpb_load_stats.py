@@ -188,6 +188,14 @@ def test_the_tool_is_declared_read_only() -> None:
     assert vpb_adapter.LOAD_STATS_TOOL in vpb_adapter.merged_names()  # refused while unbound
 
 
+def test_it_points_to_vpbs_own_live_reading_of_the_last_load() -> None:
+    """A VPB with its own tools publishes measure_performance, whose last_scene_load reads the load
+    live rather than from the log; an agent that sees both should know which answers what."""
+    decl = {d.local_name: d for d in vpb_adapter.tool_declarations()}["load_stats"]
+    assert "measure_performance" in decl.description
+    assert "last_scene_load" in decl.description
+
+
 def test_raw_lines_are_scanned_as_untrusted_log_prose() -> None:
     row = row_for(vpb_adapter.LOAD_STATS_TOOL)
     assert row.kind is Kind.PROSE and "log" in row.source.lower()

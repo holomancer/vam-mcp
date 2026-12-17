@@ -24,6 +24,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from tests import update_only_wire as w
 from vam_mcp.link_diagnosis import LinkCause, RefusalRecord, diagnose_link
 
 
@@ -150,8 +151,7 @@ async def test_the_SERVER_actually_records_what_it_refuses() -> None:
         assert REFUSALS.last.peer_protocol == "1"
     finally:
         REFUSALS.clear()
-        server.close()
-        await server.wait_closed()
+        await w.close_listener(server)
 
 
 def test_a_refusal_with_NO_protocol_claim_does_not_allege_version_skew(tmp_path: Path) -> None:
@@ -215,8 +215,7 @@ async def test_a_SUCCESSFUL_handshake_clears_the_record() -> None:
         writer.close()
     finally:
         REFUSALS.clear()
-        server.close()
-        await server.wait_closed()
+        await w.close_listener(server)
 
 
 def test_the_HUB_ITSELF_reports_the_refusal_not_just_the_pure_function() -> None:
@@ -249,3 +248,68 @@ def test_a_CONNECTED_link_ignores_a_stale_refusal(tmp_path: Path) -> None:
     )
 
     assert diagnosis.cause is LinkCause.CONNECTED
+
+
+def test_the_HUB_ITSELF_reports_an_update_only_link() -> None:
+    # 1.2 spec C (D-094): health names the mismatch through the same record and `_diagnose`.
+    from vam_mcp.app import _diagnose
+    from vam_mcp.link_diagnosis import REFUSALS
+
+    REFUSALS.clear()
+    try:
+        REFUSALS.record("update-only link", "2", update_only=True)
+        diagnosis = _diagnose(connected=False, env={})
+        assert diagnosis.cause is LinkCause.UPDATE_ONLY
+        assert diagnosis.action.startswith(
+            "VaM's plugin speaks protocol 2; this hub speaks 1; VaM can still take updates"
+        )
+        live = REFUSALS.last
+        assert live is not None
+        # Wave A (M3): while the link is live it wins over a later refusal, as an attached VaM
+        # does; once its session ends, the refusal is the newer observation, and says so.
+        REFUSALS.record("proof verification failed", "1")
+        assert _diagnose(connected=False, env={}).cause is LinkCause.UPDATE_ONLY
+        REFUSALS.end_update_only(live)
+        assert _diagnose(connected=False, env={}).cause is LinkCause.REFUSED_HANDSHAKE
+    finally:
+        REFUSALS.clear()
+
+
+async def test_a_SUCCESSFUL_handshake_clears_an_update_only_record() -> None:
+    # Once a VaM on the hub's own protocol links, the mismatch is over.
+    import asyncio
+    import time
+
+    from vam_mcp.auth import HandshakeVerifier, generate_nonce, generate_token, prove_token
+    from vam_mcp.link_diagnosis import REFUSALS
+    from vam_mcp.net import serve_vam
+    from vam_mcp.wire import Frame, FrameType, encode_frame
+
+    token = generate_token()
+    entered = asyncio.Event()
+
+    async def handler(_client: object) -> None:
+        entered.set()
+
+    REFUSALS.clear()
+    REFUSALS.record("update-only link", "2", update_only=True)
+    server = await serve_vam(handler, port=0, verifier=HandshakeVerifier(token, "1"))
+    try:
+        port = server.sockets[0].getsockname()[1]
+        reader, writer = await asyncio.open_connection("127.0.0.1", port)
+        nonce, ts = generate_nonce(), str(time.time())
+        payload = {
+            "protocol": "1",
+            "role": "vam",
+            "nonce": nonce,
+            "ts": ts,
+            "proof": prove_token(token, f"{nonce}.{ts}"),
+        }
+        writer.write(encode_frame(Frame(type=FrameType.HANDSHAKE, payload=payload)))
+        await writer.drain()
+        await asyncio.wait_for(entered.wait(), 2.0)
+        assert REFUSALS.last is None
+        writer.close()
+    finally:
+        REFUSALS.clear()
+        await w.close_listener(server)

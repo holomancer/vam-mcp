@@ -1,5 +1,5 @@
 {
-  "why": "Pre-release cleanup A, Task 3 (spec D4, D5, D6). The direct-token handshake, the identity-less attach, the stand-in `hub:<principal>` identity and `holds` were deleted; each mutation re-opens one of them, or loses a guard that shared their branch: a token or a nonce-less proof accepted, a replay or a stale frame accepted, a token riding a refusal, a non-ASCII attach token crashing on_client, an attach with no (or the human's) identity bound, a refusal swallowed so the proxy spawns a hub that loses the port, ping_hub refused, the stop notice withheld, a departed or never-bound principal acting as a made-up session, and a motion or frames run started as its session left that no release hook stops. Final fix wave: a pid past 32 bits accepted as an identity or raising out of pid_alive (M1, which failed every other session's lease check), and a refusal that says what did not happen -- a never-bound undo told its session left, a call that starts after its session left told a lease was taken and given back, or a waiting acquire that loses the reason it stopped for (M2).",
+  "why": "Pre-release cleanup A, Task 3 (spec D4, D5, D6). The direct-token handshake, the identity-less attach, the stand-in `hub:<principal>` identity and `holds` were deleted; each mutation re-opens one of them, or loses a guard that shared their branch: a token or a nonce-less proof accepted, a replay or a stale frame accepted, a token riding a refusal, a non-ASCII attach token crashing on_client, an attach with no (or the human's) identity bound, a refusal swallowed so the proxy spawns a hub that loses the port, ping_hub refused, the stop notice withheld, a departed or never-bound principal acting as a made-up session, and a motion or frames run started as its session left that no release hook stops. Final fix wave: a pid past 32 bits accepted as an identity or raising out of pid_alive (M1, which failed every other session's lease check), and a refusal that says what did not happen -- a never-bound undo told its session left, a call that starts after its session left told a lease was taken and given back, or a waiting acquire that loses the reason it stopped for (M2). 1.2 spec C (D-094), the update-only link: the protocol is checked last, after the token, the role, the proof, freshness and the nonce; a peer on another protocol that fails any of them is told what 1.1 told it (protocol mismatch, no nonce spent); only a plain protocol word opens it; the stateless check never does; an equal ack is the 1.1 ack; a listener without the handler refuses as 1.1; the session is never attached, sends no op, passes on only update_requested and says a refusal once; one session at a time, the older hung up, the attached link untouched; health names it without echoing the peer, and it is not a refusal and clears none. Round 1: a listener with no update-only handler refuses before the nonce is spent; a bridge redialling every 30 s is logged once and never touches the attached VaM's heartbeat or answer; each linked VaM sees only the answer to its own press; an update-only cause includes its protocol (a refusal's does not) and starts a new generation; health forgets an update-only link whose VaM spoke and left, and only that record. Round 2: each press carries where its answer goes, so an answer reported later reaches the VaM that pressed; started stays on the VaM whose apply runs, and its end clears the others it kept on started; a newer update-only session starts without the old one's answer unless that apply still runs; a replaced session is never sent the attached VaM's answer; the pump's failure is DEBUG. Round 3: an apply's end that comes after its update-only VaM left is kept for the next update-only VaM (once), so \"started\" never sticks; a late answer to a replaced attached VaM is dropped; a bridge pressing through an apply is remembered once. Security wave A: a refused peer's protocol is rendered in the log and in health, and an unknown frame type is never echoed (I1); a live update-only link wins over a later refusal until its session ends (M3); only four protocol words get an update-only cause of their own (M4); a nonce is spent until its frame is stale, max(ts, now) + max_age (M5). Security wave A, round 2: a nonce is pruned only strictly after its frame's last fresh instant.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -11,7 +11,12 @@
     "tests/test_attach_identity.py",
     "tests/test_auth.py",
     "tests/test_hub_restart_hold.py",
-    "tests/test_lease_gate.py"
+    "tests/test_lease_gate.py",
+    "tests/test_update_link.py",
+    "tests/test_net.py",
+    "tests/test_refused_dial_in.py",
+    "tests/test_arg_names.py",
+    "tests/test_update_wire.py"
   ],
   "mutations": [
     {
@@ -19,14 +24,14 @@
       "file": "src/vam_mcp/auth.py",
       "find": "    if proof is None and nonce is None and ts is None:\n        return HandshakeResult(False, \"no valid credential (proof required)\")\n",
       "replace": "    if proof is None and nonce is None and ts is None:\n        tok = payload.get(\"token\")\n        if isinstance(tok, str) and tok == expected_token:\n            return HandshakeResult(True, None, role)\n        return HandshakeResult(False, \"no valid credential (proof required)\")\n",
-      "within": "verify_handshake"
+      "within": "_credential"
     },
     {
       "name": "a proof missing its nonce or ts is not refused as malformed",
       "file": "src/vam_mcp/auth.py",
       "find": "    if not (isinstance(proof, str) and isinstance(nonce, str) and isinstance(ts, str)):\n",
       "replace": "    if not isinstance(proof, str):\n",
-      "within": "verify_handshake"
+      "within": "_credential"
     },
     {
       "name": "a replayed nonce is accepted",
@@ -391,6 +396,629 @@
       "find": "            doc = json.loads(_recv_line(sock).decode(\"utf-8\") or \"{}\")\n    except (OSError, ValueError, UnicodeDecodeError, RecursionError):\n",
       "replace": "            doc = json.loads(_recv_line(sock).decode(\"utf-8\") or \"{}\")\n    except (OSError, ValueError, UnicodeDecodeError):\n",
       "within": "_control"
+    },
+    {
+      "name": "the protocol is checked first again (a proven peer on another protocol is refused)",
+      "file": "src/vam_mcp/auth.py",
+      "find": "        equal = _protocol_equal(payload, self.expected_protocol)\n",
+      "replace": "        equal = _protocol_equal(payload, self.expected_protocol)\n        if not equal:\n            return HandshakeResult(False, PROTOCOL_MISMATCH)\n",
+      "within": "verify"
+    },
+    {
+      "name": "a refusal on another protocol says its real reason (not what 1.1 said)",
+      "file": "src/vam_mcp/auth.py",
+      "find": "            return HandshakeResult(False, reason if equal else PROTOCOL_MISMATCH)\n",
+      "replace": "            return HandshakeResult(False, reason)\n",
+      "within": "refuse"
+    },
+    {
+      "name": "the nonce is checked only on the hub's protocol (a replay on another is update-only)",
+      "file": "src/vam_mcp/auth.py",
+      "find": "        if nonce in self._seen:\n",
+      "replace": "        if equal and nonce in self._seen:\n",
+      "within": "verify"
+    },
+    {
+      "name": "freshness is checked only on the hub's protocol",
+      "file": "src/vam_mcp/auth.py",
+      "find": "        if not self._fresh(payload.get(\"ts\"), now):\n",
+      "replace": "        if equal and not self._fresh(payload.get(\"ts\"), now):\n",
+      "within": "verify"
+    },
+    {
+      "name": "an update-only link spends no nonce",
+      "file": "src/vam_mcp/auth.py",
+      "find": "        self._seen[nonce] = max(float(str(payload.get(\"ts\"))), now) + self.max_age_s\n        if not equal:\n",
+      "replace": "        if equal:\n            self._seen[nonce] = max(float(str(payload.get(\"ts\"))), now) + self.max_age_s\n        if not equal:\n",
+      "within": "verify"
+    },
+    {
+      "name": "any protocol value opens an update-only link",
+      "file": "src/vam_mcp/auth.py",
+      "find": "        if not equal and plain_protocol(payload.get(\"protocol\")) is None:\n",
+      "replace": "        if False:\n",
+      "within": "verify"
+    },
+    {
+      "name": "any string is a plain protocol word",
+      "file": "src/vam_mcp/auth.py",
+      "find": "    if isinstance(value, str) and _PLAIN_PROTOCOL.fullmatch(value) is not None:\n",
+      "replace": "    if isinstance(value, str):\n",
+      "within": "plain_protocol"
+    },
+    {
+      "name": "the stateless check gives a peer on another protocol its real reason",
+      "file": "src/vam_mcp/auth.py",
+      "find": "    if not _protocol_equal(payload, expected_protocol):\n        return HandshakeResult(False, PROTOCOL_MISMATCH)\n    return res\n",
+      "replace": "    if res.ok and not _protocol_equal(payload, expected_protocol):\n        return HandshakeResult(False, PROTOCOL_MISMATCH)\n    return res\n",
+      "within": "verify_handshake"
+    },
+    {
+      "name": "the stateless check opens an update-only link",
+      "file": "src/vam_mcp/auth.py",
+      "find": "    if not _protocol_equal(payload, expected_protocol):\n        return HandshakeResult(False, PROTOCOL_MISMATCH)\n    return res\n",
+      "replace": "    if not _protocol_equal(payload, expected_protocol):\n        return HandshakeResult(res.ok, res.reason, res.role, update_only=res.ok)\n    return res\n",
+      "within": "verify_handshake"
+    },
+    {
+      "name": "a protocol-equal ack carries the hub version",
+      "file": "src/vam_mcp/auth.py",
+      "find": "    if update_only:\n        if not hub_version:\n",
+      "replace": "    if update_only or hub_version:\n        if not hub_version:\n",
+      "within": "build_hub_ack"
+    },
+    {
+      "name": "an update-only peer reaches the attached handler",
+      "file": "src/vam_mcp/net.py",
+      "find": "                session = update_only\n",
+      "replace": "                pass\n",
+      "within": "_serve_connection"
+    },
+    {
+      "name": "an update-only link clears the refusals",
+      "file": "src/vam_mcp/net.py",
+      "find": "                noted = _note_update_only(accepted.peer_protocol, protocol)\n",
+      "replace": "                REFUSALS.clear()\n                noted = _note_update_only(accepted.peer_protocol, protocol)\n",
+      "within": "_serve_connection"
+    },
+    {
+      "name": "an update-only peer gets a full client",
+      "file": "src/vam_mcp/net.py",
+      "find": "update_only=linked_for_updates\n",
+      "replace": "update_only=False\n",
+      "within": "_serve_connection"
+    },
+    {
+      "name": "an update-only client routes every frame as an attached one",
+      "file": "src/vam_mcp/client.py",
+      "find": "        if self._update_only:\n            self._route_update_only(frame)\n            return\n",
+      "replace": "",
+      "within": "_route"
+    },
+    {
+      "name": "an update-only client sends ops",
+      "file": "src/vam_mcp/client.py",
+      "find": "        if self._update_only:\n            # Never attached",
+      "replace": "        if False:\n            # Never attached",
+      "within": "call"
+    },
+    {
+      "name": "an update-only client says every refused frame",
+      "file": "src/vam_mcp/client.py",
+      "find": "        if self._refusal_said:\n",
+      "replace": "        if False:\n",
+      "within": "_route_update_only"
+    },
+    {
+      "name": "an update-only client passes on any event",
+      "file": "src/vam_mcp/client.py",
+      "find": "        if frame.type is FrameType.EVENT and frame.payload.get(\"event\") == UPDATE_REQUESTED:\n",
+      "replace": "        if frame.type is FrameType.EVENT:\n",
+      "within": "_route_update_only"
+    },
+    {
+      "name": "an update-only session becomes the attached link",
+      "file": "src/vam_mcp/link.py",
+      "find": "        self._update_only = (session, hang_up)\n",
+      "replace": "        self._update_only = (session, hang_up)\n        self._inner = session\n",
+      "within": "open_update_only"
+    },
+    {
+      "name": "an older update-only session is never hung up",
+      "file": "src/vam_mcp/link.py",
+      "find": "        return previous[1] if previous is not None and previous[0] is not session else None\n",
+      "replace": "        return None\n",
+      "within": "open_update_only"
+    },
+    {
+      "name": "an older session's end closes the newer update-only session",
+      "file": "src/vam_mcp/link.py",
+      "find": "        if current is not None and current[0] is session:\n",
+      "replace": "        if current is not None:\n",
+      "within": "close_update_only"
+    },
+    {
+      "name": "a press from the update-only session is dropped",
+      "file": "src/vam_mcp/link.py",
+      "find": "        heard = source is self._inner or (update_only is not None and source is update_only[0])\n",
+      "replace": "        heard = source is self._inner\n",
+      "within": "request_update"
+    },
+    {
+      "name": "the update-only session hears no heartbeat",
+      "file": "src/vam_mcp/link.py",
+      "find": "        for t, is_update_only in ((inner, False), (update_only, True)):\n",
+      "replace": "        for t, is_update_only in ((inner, False),):\n",
+      "within": "_announce"
+    },
+    {
+      "name": "an update-only session's event reaches the registry",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "            if not refused_said:\n                refused_said = True\n",
+      "replace": "            link.post_event(event)\n            if not refused_said:\n                refused_said = True\n",
+      "within": "pump_update_only"
+    },
+    {
+      "name": "a replaced update-only session is not hung up",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "    if replaced is not None:\n        try:\n            await replaced()\n",
+      "replace": "    if False:\n        try:\n            await replaced()\n",
+      "within": "pump_update_only"
+    },
+    {
+      "name": "an ended update-only session stays the session",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "        link.close_update_only(client)\n",
+      "replace": "        pass\n",
+      "within": "pump_update_only"
+    },
+    {
+      "name": "the hub offers no update-only link",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "            update_only=on_update_only,\n",
+      "replace": "",
+      "within": "running_hub"
+    },
+    {
+      "name": "health reports an update-only link as a refused handshake",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "    if last_refusal is not None and last_refusal.update_only:\n",
+      "replace": "    if False:\n",
+      "within": "diagnose_link"
+    },
+    {
+      "name": "an update-only link counts as a refusal",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "        if not update_only:\n            self.count += 1\n",
+      "replace": "        if True:\n            self.count += 1\n",
+      "within": "record"
+    },
+    {
+      "name": "health echoes the peer's protocol unchecked",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "    theirs = plain_protocol(record.peer_protocol) or \"(unreadable)\"\n",
+      "replace": "    theirs = record.peer_protocol or \"(unreadable)\"\n",
+      "within": "_update_only_action"
+    },
+    {
+      "name": "a listener with no update-only handler lets the verifier open one",
+      "file": "src/vam_mcp/net.py",
+      "find": "    result = verifier.verify(first.payload, allow_update_only=update_only)\n",
+      "replace": "    result = verifier.verify(first.payload, allow_update_only=True)\n",
+      "within": "_perform_handshake"
+    },
+    {
+      "name": "a verifier that offers no update-only link opens one (spending the nonce)",
+      "file": "src/vam_mcp/auth.py",
+      "find": "        if not equal and not allow_update_only:\n",
+      "replace": "        if False:\n",
+      "within": "verify"
+    },
+    {
+      "name": "the verifier offers the update-only link by default",
+      "file": "src/vam_mcp/auth.py",
+      "find": "        self, payload: Mapping[str, object], *, allow_update_only: bool = False\n",
+      "replace": "        self, payload: Mapping[str, object], *, allow_update_only: bool = True\n",
+      "within": "verify"
+    },
+    {
+      "name": "every update-only session's end is logged at INFO again",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "        logger.debug(\"update-only VaM link closed\")\n",
+      "replace": "        logger.info(\"update-only VaM link closed\")\n",
+      "within": "pump_update_only"
+    },
+    {
+      "name": "an update-only open re-sends the attached VaM's heartbeat",
+      "file": "src/vam_mcp/link.py",
+      "find": "            self._update_only_result = None\n        self._update_only_kept = False\n        self._announce(refresh=True, update_only_alone=True)\n",
+      "replace": "            self._update_only_result = None\n        self._update_only_kept = False\n        self._announce(refresh=True)\n",
+      "within": "open_update_only"
+    },
+    {
+      "name": "an update-only open wipes the attached VaM's answer",
+      "file": "src/vam_mcp/link.py",
+      "find": "        self._update_only = (session, hang_up)\n        if self._update_only_result",
+      "replace": "        self._update_only = (session, hang_up)\n        self._update_result = None\n        if self._update_only_result",
+      "within": "open_update_only"
+    },
+    {
+      "name": "every linked VaM is shown every answer",
+      "file": "src/vam_mcp/link.py",
+      "find": "        if not is_update_only:\n            return news\n",
+      "replace": "        if True:\n            return news\n",
+      "within": "_answer_for"
+    },
+    {
+      "name": "a press never says whose answer it is",
+      "file": "src/vam_mcp/link.py",
+      "find": "        handler(dataclasses.replace(event, answer_to=answer_to))\n",
+      "replace": "        handler(event)\n",
+      "within": "request_update"
+    },
+    {
+      "name": "an update-only link starts no new generation (a refusal explained across it lands)",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "        if update_only:\n            self.generation += 1\n",
+      "replace": "",
+      "within": "record"
+    },
+    {
+      "name": "an update-only cause leaves out the protocol",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "        cause = (reason, detail, self._update_only_word(peer_protocol) if update_only else \"\")\n",
+      "replace": "        cause = (reason, detail, \"\")\n",
+      "within": "record"
+    },
+    {
+      "name": "a 1.1 refusal's cause gains the protocol",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "        cause = (reason, detail, self._update_only_word(peer_protocol) if update_only else \"\")\n",
+      "replace": "        cause = (reason, detail, self._update_only_word(peer_protocol))\n",
+      "within": "record"
+    },
+    {
+      "name": "an ended session forgets whatever record is newest",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "        if forget and self._last is record:\n",
+      "replace": "        if forget and self._last is not None:\n",
+      "within": "end_update_only"
+    },
+    {
+      "name": "health forgets an update-only link a silent bridge will redial",
+      "file": "src/vam_mcp/net.py",
+      "find": "                REFUSALS.end_update_only(noted, forget=client.peer_spoke)\n",
+      "replace": "                REFUSALS.end_update_only(noted, forget=True)\n",
+      "within": "_serve_connection"
+    },
+    {
+      "name": "health keeps naming an update-only link after its VaM left",
+      "file": "src/vam_mcp/net.py",
+      "find": "                REFUSALS.end_update_only(noted, forget=client.peer_spoke)\n",
+      "replace": "                REFUSALS.end_update_only(noted, forget=False)\n",
+      "within": "_serve_connection"
+    },
+    {
+      "name": "a peer that spoke is never noticed",
+      "file": "src/vam_mcp/client.py",
+      "find": "        self._peer_spoke = True\n",
+      "replace": "",
+      "within": "_route"
+    },
+    {
+      "name": "an update-only press is answered as the attached VaM's",
+      "file": "src/vam_mcp/link.py",
+      "find": "answer_to = _AnswerTo(self, source, update_only=source is not self._inner)",
+      "replace": "answer_to = _AnswerTo(self, source, update_only=False)",
+      "within": "request_update"
+    },
+    {
+      "name": "the controls answer every press to their own report",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "        report = event.answer_to if event.answer_to is not None else self._report\n",
+      "replace": "        report = self._report\n",
+      "within": "respond"
+    },
+    {
+      "name": "a VaM kept on started is never cleared",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "                other(None)\n",
+      "replace": "                pass\n",
+      "within": "respond"
+    },
+    {
+      "name": "the apply's own VaM is cleared after its answer",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "            if other != report:\n",
+      "replace": "            if True:\n",
+      "within": "respond"
+    },
+    {
+      "name": "the mid-apply started goes to the controls' own report",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "            report(\"started\")\n            result, keep_floor",
+      "replace": "            self._report(\"started\")\n            result, keep_floor",
+      "within": "_apply"
+    },
+    {
+      "name": "a press during an apply is never cleared at its end",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "            self._told_started.append(report)\n",
+      "replace": "",
+      "within": "respond"
+    },
+    {
+      "name": "a new update-only session inherits the old one's answer",
+      "file": "src/vam_mcp/link.py",
+      "find": "            self._update_only_result = None\n        self._update_only_kept = False\n        self._announce(refresh=True, update_only_alone=True)\n",
+      "replace": "            pass\n        self._update_only_kept = False\n        self._announce(refresh=True, update_only_alone=True)\n",
+      "within": "open_update_only"
+    },
+    {
+      "name": "a new update-only session loses the started of an apply still running",
+      "file": "src/vam_mcp/link.py",
+      "find": "        if self._update_only_result != \"started\" and not self._update_only_kept:\n            # Round 2: a newer session",
+      "replace": "        if not self._update_only_kept:\n            # Round 2: a newer session",
+      "within": "open_update_only"
+    },
+    {
+      "name": "a news change keeps the update-only VaM's answer",
+      "file": "src/vam_mcp/link.py",
+      "find": "            if self._update_only_result != \"started\":\n                self._update_only_result = None\n            self._announce()\n",
+      "replace": "            self._announce()\n",
+      "within": "set_update_news"
+    },
+    {
+      "name": "a replaced session's late answer lands on the new one",
+      "file": "src/vam_mcp/link.py",
+      "find": "        if current[0] is not session and self._update_only_result != \"started\":\n",
+      "replace": "        if False:\n",
+      "within": "_answer"
+    },
+    {
+      "name": "an old apply's end never reaches the session that inherited started",
+      "file": "src/vam_mcp/link.py",
+      "find": "        if current[0] is not session and self._update_only_result != \"started\":\n",
+      "replace": "        if current[0] is not session:\n",
+      "within": "_answer"
+    },
+    {
+      "name": "a replaced update-only session is sent the attached VaM's answer",
+      "file": "src/vam_mcp/link.py",
+      "find": "result=self._update_only_result if mine else None)",
+      "replace": "result=self._update_only_result if mine else news.result)",
+      "within": "_answer_for"
+    },
+    {
+      "name": "an update-only pump's failure is logged at WARNING again",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "        logger.debug(\"update-only VaM link ended: %s\", exc)\n",
+      "replace": "        logger.warning(\"update-only VaM link ended: %s\", exc)\n",
+      "within": "pump_update_only"
+    },
+    {
+      "name": "an update-only pump's failure is logged at INFO",
+      "file": "src/vam_mcp/runtime.py",
+      "find": "        logger.debug(\"update-only VaM link ended: %s\", exc)\n",
+      "replace": "        logger.info(\"update-only VaM link ended: %s\", exc)\n",
+      "within": "pump_update_only"
+    },
+    {
+      "name": "an apply's end after its update-only VaM left is dropped (started sticks)",
+      "file": "src/vam_mcp/link.py",
+      "find": "            if self._update_only_result == \"started\":\n                self._update_only_result = result\n                self._update_only_kept = True\n",
+      "replace": "            if self._update_only_result == \"started\":\n                pass\n",
+      "within": "_answer"
+    },
+    {
+      "name": "an end kept for the next update-only VaM is cleared when it opens",
+      "file": "src/vam_mcp/link.py",
+      "find": "        if self._update_only_result != \"started\" and not self._update_only_kept:\n",
+      "replace": "        if self._update_only_result != \"started\":\n",
+      "within": "open_update_only"
+    },
+    {
+      "name": "an end kept for the next update-only VaM is shown to every later one",
+      "file": "src/vam_mcp/link.py",
+      "find": "        self._update_only_kept = False\n        self._announce(",
+      "replace": "        self._announce(",
+      "within": "open_update_only"
+    },
+    {
+      "name": "any answer with no update-only session open is kept as if an apply's end",
+      "file": "src/vam_mcp/link.py",
+      "find": "            if self._update_only_result == \"started\":\n                self._update_only_result = result\n",
+      "replace": "            if True:\n                self._update_only_result = result\n",
+      "within": "_answer"
+    },
+    {
+      "name": "a late answer for a replaced attached VaM lands on the new one",
+      "file": "src/vam_mcp/link.py",
+      "find": "            if session is self._inner:\n                self.set_update_result(result)\n",
+      "replace": "            if True:\n                self.set_update_result(result)\n",
+      "within": "_answer"
+    },
+    {
+      "name": "a bridge pressing through an apply is remembered once per press",
+      "file": "src/vam_mcp/update_controls.py",
+      "find": "            if report not in self._told_started:",
+      "replace": "            if True:",
+      "within": "respond"
+    },
+    {
+      "name": "a refusal keeps and logs the peer's raw protocol",
+      "file": "src/vam_mcp/net.py",
+      "find": "    shown = shown_protocol(exc.peer_protocol)\n",
+      "replace": "    shown = exc.peer_protocol\n",
+      "within": "_note_refusal"
+    },
+    {
+      "name": "health repeats a refused peer's raw protocol",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "    claimed = shown_protocol(refusal.peer_protocol)\n",
+      "replace": "    claimed = refusal.peer_protocol\n",
+      "within": "_refusal_action"
+    },
+    {
+      "name": "any protocol text is shown as it is",
+      "file": "src/vam_mcp/auth.py",
+      "find": "    return plain_protocol(value) or UNREADABLE_PROTOCOL\n",
+      "replace": "    return value\n",
+      "within": "shown_protocol"
+    },
+    {
+      "name": "an empty protocol reads unreadable",
+      "file": "src/vam_mcp/auth.py",
+      "find": "    if not isinstance(value, str) or not value:\n",
+      "replace": "    if not isinstance(value, str):\n",
+      "within": "shown_protocol"
+    },
+    {
+      "name": "an unknown frame type echoes the peer's text",
+      "file": "src/vam_mcp/wire.py",
+      "find": "        raise WireError(\"malformed frame: unknown frame type\") from exc\n",
+      "replace": "        raise WireError(f\"malformed frame: {exc}\") from exc\n",
+      "within": "_decode_body"
+    },
+    {
+      "name": "a live update-only link is never kept apart",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "        if update_only:\n            self._live = self._last\n",
+      "replace": "        if update_only:\n            pass\n",
+      "within": "record"
+    },
+    {
+      "name": "health ignores the live update-only link",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "        return self._live if self._live is not None else self._last\n",
+      "replace": "        return self._last\n",
+      "within": "last"
+    },
+    {
+      "name": "a session's end leaves its link live",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "        if self._live is record:\n            self._live = None\n",
+      "replace": "        if self._live is record:\n            pass\n",
+      "within": "end_update_only"
+    },
+    {
+      "name": "an ended session ends whichever link is live",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "        if self._live is record:\n",
+      "replace": "        if self._live is not None:\n",
+      "within": "end_update_only"
+    },
+    {
+      "name": "a successful link leaves the update-only link live",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "        self._last = None\n        self._live = None\n",
+      "replace": "        self._last = None\n",
+      "within": "clear"
+    },
+    {
+      "name": "a silent update-only end leaves the link live",
+      "file": "src/vam_mcp/net.py",
+      "find": "            if noted is not None:\n                # Round 1 (D-094)",
+      "replace": "            if noted is not None and client.peer_spoke:\n                # Round 1 (D-094)",
+      "within": "_serve_connection"
+    },
+    {
+      "name": "every protocol word is a cause of its own",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "        if peer_protocol in own or len(own) < UPDATE_ONLY_WORDS_KEPT:\n",
+      "replace": "        if True:\n",
+      "within": "_update_only_word"
+    },
+    {
+      "name": "a kept word loses its own cause once the words are shared",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "        if peer_protocol in own or len(own) < UPDATE_ONLY_WORDS_KEPT:\n",
+      "replace": "        if len(own) < UPDATE_ONLY_WORDS_KEPT:\n",
+      "within": "_update_only_word"
+    },
+    {
+      "name": "more protocol words get a cause of their own",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "UPDATE_ONLY_WORDS_KEPT = 4\n",
+      "replace": "UPDATE_ONLY_WORDS_KEPT = 5\n",
+      "within": "UPDATE_ONLY_WORDS_KEPT"
+    },
+    {
+      "name": "a future-dated frame's nonce expires at now + max_age",
+      "file": "src/vam_mcp/auth.py",
+      "find": "        self._seen[nonce] = max(float(str(payload.get(\"ts\"))), now) + self.max_age_s\n",
+      "replace": "        self._seen[nonce] = now + self.max_age_s\n",
+      "within": "verify"
+    },
+    {
+      "name": "a past-dated frame's nonce expires at its own ts + max_age",
+      "file": "src/vam_mcp/auth.py",
+      "find": "        self._seen[nonce] = max(float(str(payload.get(\"ts\"))), now) + self.max_age_s\n",
+      "replace": "        self._seen[nonce] = float(str(payload.get(\"ts\"))) + self.max_age_s\n",
+      "within": "verify"
+    },
+    {
+      "name": "a nonce is pruned at exactly its frame's last fresh instant",
+      "file": "src/vam_mcp/auth.py",
+      "find": "        for n in [n for n, exp in self._seen.items() if exp < now]:\n",
+      "replace": "        for n in [n for n, exp in self._seen.items() if exp <= now]:\n",
+      "within": "_prune"
+    },
+    {
+      "name": "a refresh that changes the news tells no one new",
+      "file": "src/vam_mcp/link.py",
+      "find": "                targets = self._news_changed(targets, by_update_only=by_update_only)\n",
+      "replace": "                pass\n",
+      "within": "_send_count"
+    },
+    {
+      "name": "every refresh counts as a change of news",
+      "file": "src/vam_mcp/link.py",
+      "find": "            if self._keep_news(fresh, since):\n",
+      "replace": "            if self._keep_news(fresh, since) or True:\n",
+      "within": "_send_count"
+    },
+    {
+      "name": "an update-only open's refresh counts as the attached side's",
+      "file": "src/vam_mcp/link.py",
+      "find": "            self._send_count(targets, refresh=refresh, by_update_only=update_only_alone)\n",
+      "replace": "            self._send_count(targets, refresh=refresh, by_update_only=False)\n",
+      "within": "_announce"
+    },
+    {
+      "name": "the attached VaM is left out of news it never heard",
+      "file": "src/vam_mcp/link.py",
+      "find": "            return [*targets, (inner, False)]\n",
+      "replace": "            return targets\n",
+      "within": "_news_changed"
+    },
+    {
+      "name": "the attached VaM keeps an answer about the old news",
+      "file": "src/vam_mcp/link.py",
+      "find": "        if self._update_result != \"started\":\n            self._update_result = None\n        inner = self._inner",
+      "replace": "        inner = self._inner",
+      "within": "_news_changed"
+    },
+    {
+      "name": "the attached VaM's started is cleared by the other side's news",
+      "file": "src/vam_mcp/link.py",
+      "find": "        if self._update_result != \"started\":\n            self._update_result = None\n        inner = self._inner",
+      "replace": "        if True:\n            self._update_result = None\n        inner = self._inner",
+      "within": "_news_changed"
+    },
+    {
+      "name": "the update-only VaM keeps an answer about the old news",
+      "file": "src/vam_mcp/link.py",
+      "find": "        if not by_update_only:\n            if self._update_only_result != \"started\":\n                self._update_only_result = None\n",
+      "replace": "        if not by_update_only:\n",
+      "within": "_news_changed"
+    },
+    {
+      "name": "the update-only VaM's started is cleared by the other side's news",
+      "file": "src/vam_mcp/link.py",
+      "find": "        if not by_update_only:\n            if self._update_only_result != \"started\":\n                self._update_only_result = None\n",
+      "replace": "        if not by_update_only:\n            if True:\n                self._update_only_result = None\n",
+      "within": "_news_changed"
     }
   ]
 }

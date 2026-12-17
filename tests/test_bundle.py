@@ -171,3 +171,101 @@ def test_set_current_gives_up_on_a_reader_that_never_lets_go(
         set_current(bundle, "2.0.0")
     assert bundle.current.read_bytes() == before
     assert [p.name for p in bundle.root.iterdir() if p.name.startswith("current.json.")] == []
+
+
+# --- Review round 2 of the 1.2.0 update wording: a command shown to a person runs where pasted --
+# README and the setup screen send people to PowerShell, where a line that STARTS with a quoted
+# path is a parse error ("Unexpected token") unless it starts with `&`, the call operator. cmd
+# has no `&` call operator (it is the command separator there), so a path that needs no quotes
+# is shown bare, and that line runs as-is in both.
+
+
+def test_a_bundle_path_with_nothing_to_quote_is_shown_bare(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from vam_mcp.bundle import command_line, readable_command
+
+    rig = make_bundle(tmp_path / "VaM")
+    assert re.fullmatch(r"[A-Za-z0-9_.:\\/-]+", str(rig.root)), "precondition: a bare path"
+    monkeypatch.setattr(sys, "executable", str(rig.python))
+    assert command_line("update", "--apply") == f"{rig.python} {rig.boot} update --apply"
+    assert readable_command() == f"{rig.python} {rig.boot}"
+
+
+def test_a_bundle_path_that_must_be_quoted_starts_with_the_call_operator(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from vam_mcp.bundle import command_line, readable_command
+
+    rig = make_bundle(tmp_path / "My Games" / "VaM")
+    monkeypatch.setattr(sys, "executable", str(rig.python))
+    assert command_line("update", "--apply") == f"& '{rig.python}' '{rig.boot}' update --apply"
+    assert readable_command() == f"& '{rig.python}' '{rig.boot}'"
+
+
+@pytest.mark.parametrize("folder", ["venv", "my venv"])
+def test_this_pythons_own_command_follows_the_same_rule(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, folder: str
+) -> None:
+    from vam_mcp.bundle import module_command_line
+
+    exe = str(tmp_path / folder / "Scripts" / "python.exe")
+    monkeypatch.setattr(sys, "executable", exe)
+    shown = module_command_line("update", "--apply")
+    if " " in folder:
+        assert shown == f"& '{exe}' -m vam_mcp update --apply"
+    else:
+        assert shown == f"{exe} -m vam_mcp update --apply"
+
+
+def _run_pasted(shell: str, line: str, folder: Path) -> str:
+    """Paste ``line`` into Windows PowerShell 5.1 (a .ps1) or cmd (a .cmd): its stdout."""
+    import subprocess
+
+    if shell == "powershell":
+        script = folder / "pasted.ps1"
+        script.write_text(line + "\n", encoding="ascii")
+        argv = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script)]
+    else:
+        script = folder / "pasted.cmd"
+        script.write_text("@" + line + "\r\n", encoding="ascii")
+        argv = ["cmd", "/d", "/c", str(script)]
+    done = subprocess.run(argv, capture_output=True, text=True, timeout=60, check=False)
+    assert done.returncode == 0, (shell, line, done.stdout, done.stderr)
+    return done.stdout.strip()
+
+
+@pytest.mark.parametrize(
+    ("folder", "shells"),
+    [
+        ("bare", ["powershell", "cmd"]),
+        ("has space", ["powershell"]),
+        # Review round 3, M2: inside double quotes PowerShell would expand `$Home` (the user's
+        # home folder) and run another file; single quotes keep it, and a `'` is doubled.
+        ("Joe$Home O'Neil", ["powershell"]),
+    ],
+)
+def test_the_shown_line_runs_when_pasted(tmp_path: Path, folder: str, shells: list[str]) -> None:
+    # By effect (evidence rule 6): a real Python in each kind of folder, the line built by the
+    # same rule as every command the hub shows, run by the real shells on this PC.
+    from tests.bundle_rig import make_python
+    from vam_mcp.bundle import shell_command
+
+    python = make_python(tmp_path / folder / "python")
+    line = shell_command([str(python)], '-c "print(41 + 1)"')
+    assert line.startswith("& ") == (" " in folder)
+    for shell in shells:
+        assert _run_pasted(shell, line, tmp_path) == "42", shell
+
+
+def test_a_quote_in_a_path_is_doubled_inside_single_quotes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Review round 3, M2: PowerShell expands `$` and the backtick inside double quotes; inside
+    # single quotes nothing expands, and a `'` is written twice.
+    from vam_mcp.bundle import module_command_line
+
+    folder = tmp_path / "Joe$Home O'Neil"
+    monkeypatch.setattr(sys, "executable", str(folder / "python.exe"))
+    doubled = str(folder).replace("O'Neil", "O''Neil")
+    assert module_command_line("doctor") == f"& '{doubled}\\python.exe' -m vam_mcp doctor"

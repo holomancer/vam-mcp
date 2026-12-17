@@ -33,6 +33,7 @@ from vam_mcp.transport import (
     PluginManifestRegistered,
     ProviderStalled,
     ProviderUnregistered,
+    UpdateRequested,
     VamDisconnected,
     VamEvent,
 )
@@ -270,6 +271,10 @@ class ProviderRegistry:
             # else: unknown or first-party id - ignore (the wire may not remove first-party).
         elif isinstance(event, VamDisconnected):
             self.clear()
+        elif isinstance(event, UpdateRequested):
+            # A press in VaM (1.2 spec B3) changes no provider; `runtime.pump_connection` hands
+            # it to the update controls before it could get here.
+            return
         else:
             assert_never(event)
 

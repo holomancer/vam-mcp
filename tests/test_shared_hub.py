@@ -721,6 +721,120 @@ class TestTwoSessionsShareOneHub:
             shared_hub.stop_daemon(env, port)
 
 
+def _fingerprint_1_1(env: dict[str, str]) -> str:
+    """`config_fingerprint` exactly as 1.0.1 and 1.1.0 shipped it (615cdcb0,
+    src/vam_mcp/shared_hub.py:222): EVERY `VAM_MCP_*` variable but the state dir and the config
+    path, the update switches included. A copy on purpose, not an import: it stands for an older
+    install's code, which this branch cannot change."""
+    import hashlib
+
+    items = sorted(
+        (k, v)
+        for k, v in env.items()
+        if k.startswith("VAM_MCP_")
+        and k not in ("VAM_MCP_STATE_DIR", "VAM_MCP_CONFIG")
+        and v.strip()
+        and not v.strip().startswith("${")
+    )
+    return hashlib.sha256(json.dumps(items).encode("utf-8")).hexdigest()[:16]
+
+
+def _wait_log(path: Path, needle: str, timeout: float = 20.0) -> str:
+    deadline = time.monotonic() + timeout
+    text = ""
+    while time.monotonic() < deadline:
+        with contextlib.suppress(OSError):
+            text = path.read_text(encoding="utf-8", errors="replace")
+        if needle in text:
+            return text
+        time.sleep(0.1)
+    raise AssertionError(f"{needle!r} never reached {path}: {text[-2000:]}")
+
+
+class TestTheUpdateSettingsAreLive:
+    """Spec A6 / F1: the update switches are re-read live, so they leave the settings fingerprint,
+    and the proxy tells the daemon it spawns which keys came from `config.toml`."""
+
+    def test_spawned_daemon_receives_the_file_keys(self, tmp_path: Path) -> None:
+        # A REAL proxy spawns a REAL daemon. The file supplies update_check; auto_update is set in
+        # the environment too, so the environment wins it and it must NOT be listed. The daemon
+        # re-runs the entry point itself, where every file value is already present: a marker it
+        # computed on its own would be empty, so this passes only if the proxy handed it over.
+        port = _free_port()
+        env = _env(tmp_path, port, linger="30")
+        env["VAM_MCP_AUTO_UPDATE"] = "false"
+        state = Path(env["VAM_MCP_STATE_DIR"])
+        state.mkdir(parents=True, exist_ok=True)
+        (state / "config.toml").write_text(
+            "update_check = false\nauto_update = true\n", encoding="utf-8"
+        )
+        proxy = _start_proxy(env)
+        try:
+            assert "vam_core_list_atoms" in _tool_names(proxy)
+            text = _wait_log(shared_hub.log_path(env, port), "settings the config file supplied")
+        finally:
+            _close(proxy)
+        line = next(ln for ln in text.splitlines() if "settings the config file supplied" in ln)
+        assert "VAM_MCP_UPDATE_CHECK" in line, line
+        assert "VAM_MCP_AUTO_UPDATE" not in line, line
+        # The marker never reads as an unknown setting in the daemon (D8 warns about those).
+        assert "VAM_MCP_FILE_KEYS is not a VaM MCP setting" not in text
+
+    def test_fingerprint_ignores_the_update_settings(self) -> None:
+        base = {"VAM_MCP_PORT": "8760"}
+        live = {
+            **base,
+            "VAM_MCP_UPDATE_CHECK": "false",
+            "VAM_MCP_AUTO_UPDATE": "true",
+            "VAM_MCP_FILE_KEYS": "VAM_MCP_AUTO_UPDATE",
+        }
+        assert config_fingerprint(base) == config_fingerprint(live)
+        # Still a fingerprint of everything else (the precondition: it can differ at all).
+        assert config_fingerprint(live) != config_fingerprint({**live, "VAM_MCP_HUB_LINGER": "5"})
+        assert _fingerprint_1_1(live) != _fingerprint_1_1(base)
+
+    def test_a_proxy_meeting_an_older_daemon_fingerprint_is_benign(self, tmp_path: Path) -> None:
+        # What a fingerprint mismatch does (1.0.1, 1.1.0 and now: Proxy.run, doctor._hub_check):
+        # the proxy prints settings_mismatch_note to stderr and attaches anyway; nothing refuses,
+        # restarts or respawns on it. Shown with REAL processes: the daemon's advertised
+        # fingerprint is replaced by what a 1.1 daemon started with these settings advertises.
+        port = _free_port()
+        env = _env(tmp_path, port, linger="30")
+        env["VAM_MCP_UPDATE_CHECK"] = "true"
+        env["VAM_MCP_AUTO_UPDATE"] = "false"
+        first = _start_proxy(env)
+        second: subprocess.Popen[str] | None = None
+        err_second = ""
+        try:
+            names_first = _tool_names(first)
+            path = state_path(env, port)
+            running = read_state(path)
+            assert running is not None
+            older = _fingerprint_1_1(env)
+            # Preconditions: this daemon agrees with this proxy, and a 1.1 one would not.
+            assert running.fingerprint == config_fingerprint(env)
+            assert older != running.fingerprint
+            import dataclasses
+
+            write_state(path, dataclasses.replace(running, fingerprint=older))
+            second = _start_proxy(env)
+            names_second = _tool_names(second)
+            # The first session is still served by the same daemon.
+            _rpc(first, {"jsonrpc": "2.0", "id": 3, "method": "tools/list"})
+            assert "result" in _reply(first, 3)
+        finally:
+            err_first = _close(first)
+            if second is not None:
+                err_second = _close(second)
+        assert names_second == names_first and "vam_core_list_atoms" in names_second
+        assert shared_hub.settings_mismatch_note() in err_second, err_second
+        assert f"attached to shared hub pid {running.pid}" in err_second, err_second
+        assert shared_hub.settings_mismatch_note() not in err_first
+        # No restart and no second daemon: still the one hub, as advertised.
+        after = read_state(path)
+        assert after is None or after.pid == running.pid
+
+
 class TestAPortHeldBySomethingElseIsNamed:
     def test_the_session_is_DEGRADED_not_dead_and_names_the_cause(self, tmp_path: Path) -> None:
         # G-005 ask (b). "Connection closed" told the agent nothing; the cause must reach the
@@ -1826,6 +1940,101 @@ class TestTheDaemonSpeaksForEachSessionsLease:
         if last is not None:
             raise AssertionError("the lease never became readable to check its holder") from last
         raise AssertionError("the lease outlived the only session that held it")
+
+
+class TestAOneShotCallEndsOnlyWhatItTook:
+    """G6 (the 1.2.0 live run, D-096): `vam-mcp call` attached as its Claude session, the identity
+    that held the lease through a script, and its detach released that lease. Its proxy now says
+    it is one-shot in the attach hello (an additive key: an older hub ignores it, and a proxy's
+    hello is unchanged), and the hub binds it so."""
+
+    def test_only_a_one_shot_hello_carries_the_key(self) -> None:
+        hello = shared_hub.attach_hello(identity=("claude:1", 1), token="t", one_shot=True)
+        assert hello["one_shot"] is True
+        assert "one_shot" not in shared_hub.attach_hello(identity=("claude:1", 1), token="t")
+
+    @pytest.mark.parametrize(
+        ("hello", "one_shot"),
+        [
+            ({"one_shot": True}, True),
+            ({}, False),  # every proxy, and a 1.0-1.2.0 `call`: releases as before
+            ({"one_shot": "true"}, False),  # only the JSON true counts
+            ({"one_shot": 1}, False),
+            ({"one_shot": [True]}, False),
+        ],
+    )
+    def test_the_hub_reads_only_a_true_one_shot(
+        self, hello: dict[str, Any], one_shot: bool
+    ) -> None:
+        assert shared_hub.one_shot_from_hello(hello) is one_shot
+
+    def test_the_proxy_of_a_call_says_one_shot_and_no_other_does(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        seen: list[bool] = []
+
+        def attach(_state: HubState, **kwargs: Any) -> tuple[socket.socket, str]:
+            seen.append(kwargs["one_shot"])
+            return socket.socket(), "p"
+
+        monkeypatch.setattr(shared_hub, "read_state", lambda _p: object())
+        monkeypatch.setattr(shared_hub, "try_attach", attach)
+        env = {"VAM_MCP_STATE_DIR": str(tmp_path), "VAM_LEASE_SESSION": "claude:1"}
+        for marked in (False, True):
+            given = {**env, shared_hub.ENV_ONE_SHOT: "1"} if marked else env
+            sock, _p, _s = shared_hub.connect_or_spawn(given)
+            sock.close()
+        assert seen == [False, True]
+
+    def test_the_call_command_marks_its_proxy_one_shot(self) -> None:
+        from vam_mcp import call_cli
+
+        env = {"PATH": "x"}
+        assert call_cli.proxy_env(env) == {"PATH": "x", shared_hub.ENV_ONE_SHOT: "1"}
+        assert env == {"PATH": "x"}  # the caller's own copy is left alone
+
+    def test_the_marker_never_reaches_a_daemon_the_call_starts(self, tmp_path: Path) -> None:
+        spawned: list[dict[str, str]] = []
+
+        def spawn(env: Any, _log: Path) -> Any:
+            spawned.append(dict(env))
+            raise shared_hub.AttachFailed("stop here")
+
+        env = {
+            "VAM_MCP_STATE_DIR": str(tmp_path),
+            "VAM_LEASE_SESSION": "claude:1",
+            shared_hub.ENV_ONE_SHOT: "1",
+        }
+        with pytest.raises(shared_hub.AttachFailed):
+            shared_hub.connect_or_spawn(env, spawn=spawn)
+        assert spawned and shared_hub.ENV_ONE_SHOT not in spawned[0]
+        assert spawned[0]["VAM_LEASE_SESSION"] == "claude:1"
+
+    def test_a_call_from_a_session_holding_the_lease_leaves_it_held(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        # The whole production path: `call` starts the real proxy, which starts the real daemon.
+        # The lease is taken through the file, as the live run's script took it.
+        from vam_mcp import call_cli
+
+        port = _free_port()
+        env = _env(tmp_path, port, linger="60")
+        env["VAM_LEASE_SESSION"] = "claude:g6"
+        lease_file = Path(env["VAM_MCP_LEASE_FILE"])
+        assert lease.acquire(lease_file, Requester("claude:g6", os.getpid(), label="batch")).taken
+        assert call_cli.run_call("vam_health", "{}", stream=False, env=env) == 0
+        assert "lease" in json.loads(capsys.readouterr().out)
+        log = shared_hub.log_path(env, port)
+        deadline = time.monotonic() + READ_DEADLINE_S
+        while time.monotonic() < deadline:
+            with contextlib.suppress(OSError):
+                if " detached " in log.read_text(encoding="utf-8", errors="replace"):
+                    break
+            time.sleep(0.05)
+        else:
+            raise AssertionError("the call's session never detached")
+        holder = lease.read_doc(lease_file)["holder"]
+        assert holder is not None and holder["session"] == "claude:g6"
 
 
 class TestTheConversationTravelsWithTheIdentity:

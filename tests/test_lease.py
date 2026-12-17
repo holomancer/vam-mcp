@@ -223,6 +223,46 @@ class TestHeartbeatAndRelease:
         release(path, "claude:102")
         assert read_doc(path)["queue"] == []
 
+    def test_each_acquisition_has_its_own_hold_id(self, path: Path) -> None:
+        # D-096, review round 1: a hold taken again by the same session in the same second is
+        # another acquisition, and says so.
+        first = acquire(path, me(101), now=at(), alive=alive)
+        assert first.taken and first.hold and read_doc(path)["holder"]["hold_id"] == first.hold
+        refreshed = acquire(path, me(101), now=at(1), alive=alive)
+        assert not refreshed.taken and refreshed.hold == ""  # nothing new was taken
+        assert release(path, "claude:101")
+        again = acquire(path, me(101), now=at(), alive=alive)
+        assert again.taken and again.hold not in ("", first.hold)
+        queued = acquire(path, me(102), now=at(), alive=alive)
+        assert queued.queued and queued.hold == read_doc(path)["queue"][0]["hold_id"]
+        assert queued.hold != again.hold
+        assert acquire(path, me(102), now=at(), alive=alive).hold == ""  # queued already
+
+    def test_the_status_view_shows_no_hold_id(self, path: Path) -> None:
+        acquire(path, me(101), now=at(), alive=alive)
+        acquire(path, me(102), now=at(), alive=alive)
+        doc = read_doc(path)
+        assert "hold_id" in doc["holder"] and "hold_id" in doc["queue"][0]  # in the file
+        view = lease.status(path, now=at(), alive=alive)
+        assert view["holder"]["session"] == "claude:101" and "hold_id" not in view["holder"]
+        assert [q["session"] for q in view["queue"]] == ["claude:102"]
+        assert "hold_id" not in view["queue"][0]
+
+    def test_release_ONLY_ends_that_one_acquisition(self, path: Path) -> None:
+        first = acquire(path, me(101), now=at(), alive=alive).hold
+        assert release(path, "claude:101")
+        acquire(path, me(101), now=at(), alive=alive)  # taken again, same second
+        assert not release(path, "claude:101", only=first)
+        assert read_doc(path)["holder"]["session"] == "claude:101"
+        now_held = read_doc(path)["holder"]["hold_id"]
+        entry = acquire(path, me(102), now=at(), alive=alive).hold
+        assert not release(path, "claude:102", only="another")  # not its entry: kept
+        assert [q["session"] for q in read_doc(path)["queue"]] == ["claude:102"]
+        assert not release(path, "claude:102", only=entry)  # its own entry: dropped
+        assert read_doc(path)["queue"] == []
+        assert release(path, "claude:101", only=now_held)
+        assert read_doc(path)["holder"] is None
+
 
 class TestHuman:
     def test_the_human_PREEMPTS_an_agent_who_is_then_told_on_reacquire(self, path: Path) -> None:

@@ -11,8 +11,9 @@ A child process rewrites a lease doc in `dir` (default: a new temp folder; NEVER
 VaM's claude_coord) with `lease.write_doc` under `lease.locked`, in a loop. This process reads the
 same file in a loop, two ways per turn:
 
-- RAW, `Path.read_text` + `json.loads`: counts PermissionError and any other error. A failed raw
-  read is retried at once, in a tight loop, until it succeeds, and that time is the failure WINDOW;
+- RAW, `Path.read_text` + `json.loads`: counts PermissionError, FileNotFoundError and any other
+  error. A failed raw read is retried at once, in a tight loop, until it succeeds, and that time is
+  the failure WINDOW (one list per kind);
 - `lease.read_doc`: counts reads that lost the `vam.monitor` block (the G-045 bug: the old lenient
   read returned an empty doc), reads that raised `LeaseUnreadable` (a window longer than the
   retry), and how often its own retry slept (so a run where `read_doc` never met the race shows
@@ -23,6 +24,11 @@ that did not retry the raw read): 54 and 80 writes, ~35,000 reads, 48 and 69 raw
 and no other error; the 80-write run had 51 windows, 1.5 ms median and 8.3 ms longest. With the
 old `read_doc`, its lost-monitor count equalled the raw count (48, 73); since G-045 both
 `readDoc*` counts are 0. The replace race is a Windows effect: on POSIX every count is 0.
+
+2026-12-16 (Windows 11 10.0.26300, D-064 amended): under load the raw read ALSO meets the file
+MISSING, with its `.tmp` still beside it, for as long as the writer's rename call blocks (up to
+82 ms seen; about one rename in 15,000 with a reader that only asks for the attributes). Hence
+`rawMissing` and its windows; `readDocLostMonitor` must stay 0 with them.
 """
 
 from __future__ import annotations
@@ -56,12 +62,23 @@ def _writer(path: str, stop_at: float, counter: Any) -> None:
     counter.value = n
 
 
-def _raw_ok(path: Path) -> bool:
+def _raw_failure(path: Path) -> str | None:
+    """None when a raw read succeeds; else the kind of replace it met."""
     try:
         json.loads(path.read_text(encoding="utf-8"))
     except PermissionError:
-        return False
-    return True
+        return "permission"
+    except FileNotFoundError:
+        return "missing"
+    return None
+
+
+def _ms(values: list[float], pick: str) -> float:
+    if not values:
+        return 0
+    ordered = sorted(values)
+    value = ordered[len(ordered) // 2] if pick == "p50" else ordered[-1]
+    return round(value * 1000, 3)
 
 
 def main() -> int:
@@ -82,18 +99,20 @@ def main() -> int:
     counter = mp.Value("i", 0)
     proc = mp.Process(target=_writer, args=(str(path), stop_at, counter))
     proc.start()
-    reads = raw_permission = raw_other = lost = unreadable = 0
+    reads = raw_other = lost = unreadable = 0
+    raw = {"permission": 0, "missing": 0}
     other_kinds: dict[str, int] = {}
-    windows: list[float] = []
+    windows: dict[str, list[float]] = {"permission": [], "missing": []}
     while time.time() < stop_at:
         reads += 1
         try:
-            if not _raw_ok(path):
-                raw_permission += 1
+            kind = _raw_failure(path)
+            if kind is not None:
+                raw[kind] += 1
                 began = time.perf_counter()
-                while not _raw_ok(path):
-                    raw_permission += 1
-                windows.append(time.perf_counter() - began)
+                while (again := _raw_failure(path)) is not None:
+                    raw[again] += 1
+                windows[kind].append(time.perf_counter() - began)
         except (OSError, ValueError) as exc:
             raw_other += 1
             other_kinds[type(exc).__name__] = other_kinds.get(type(exc).__name__, 0) + 1
@@ -106,19 +125,21 @@ def main() -> int:
         if not isinstance(record, dict) or "monitor" not in record:
             lost += 1
     proc.join()
-    ordered = sorted(windows)
     print(
         json.dumps(
             {
                 "seconds": seconds,
                 "writes": counter.value,
                 "reads": reads,
-                "rawPermissionError": raw_permission,
+                "rawPermissionError": raw["permission"],
+                "rawMissing": raw["missing"],
                 "rawOther": raw_other,
                 "otherKinds": other_kinds,
-                "failureWindows": len(windows),
-                "p50WindowMs": round(ordered[len(ordered) // 2] * 1000, 3) if ordered else 0,
-                "maxWindowMs": round(max(ordered, default=0.0) * 1000, 3),
+                "failureWindows": len(windows["permission"]),
+                "p50WindowMs": _ms(windows["permission"], "p50"),
+                "maxWindowMs": _ms(windows["permission"], "max"),
+                "missingWindows": len(windows["missing"]),
+                "maxMissingWindowMs": _ms(windows["missing"], "max"),
                 "readDocRetries": retried[0],
                 "readDocLostMonitor": lost,
                 "readDocUnreadable": unreadable,

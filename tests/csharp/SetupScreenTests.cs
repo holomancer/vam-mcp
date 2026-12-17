@@ -37,6 +37,7 @@ namespace VamMcp.Tests
         static VamMcpBridge.HubTrust Verified(VamMcpBridge b)
         {
             var trust = Fresh();
+            b.T_BeginLink(trust);   // what the read loop does before the first frame (wave B, M1)
             b.T_HandleHubFrame(trust, F(FrameType.Handshake, Ack(VamMcpBridge.ProveToken(Token, OurNonce))));
             Assert.True(trust.Verified);
             return trust;
@@ -925,8 +926,8 @@ namespace VamMcp.Tests
             {
                 GUI.Stub_Reset();
                 GUILayout.Stub_Reset();
+                w.Bridge.T_SetConnected(true);   // the connection first, then its link (M3)
                 var trust = Verified(w.Bridge);
-                w.Bridge.T_SetConnected(true);
                 w.Bridge.T_HandleHubFrame(trust, F(FrameType.Heartbeat, Sessions("0")));
                 Held(w);
                 w.Bridge.T_OnGUI();
@@ -944,8 +945,8 @@ namespace VamMcp.Tests
             // Its first screenshot must be clean: drawing follows the LIVE state, not the held one.
             using (var w = new VamWorld())
             {
+                w.Bridge.T_SetConnected(true);   // the connection first, then its link (M3)
                 var trust = Verified(w.Bridge);
-                w.Bridge.T_SetConnected(true);
                 w.Bridge.T_HandleHubFrame(trust, F(FrameType.Heartbeat, Sessions("0")));
                 Held(w);
                 Assert.True(w.Bridge.T_Setup.IsOpen);
@@ -1059,6 +1060,598 @@ namespace VamMcp.Tests
                 Assert.Empty(GUI.Stub_Labels);
                 Assert.Empty(GUILayout.Stub_Labels);
             }
+        }
+
+        // --- 1.2 spec B1: the Update section ---------------------------------------------------
+
+        const string Newer = "99.0.0";
+
+        static JSONClass WithControls(string sessions, string auto, string check, string result)
+        {
+            var p = new JSONClass();
+            p["aiSessions"] = sessions;
+            p["latestRelease"] = Newer;
+            p["updateState"] = "available";
+            p["autoUpdate"] = auto;
+            p["updateCheck"] = check;
+            p["updateControls"] = "1";
+            if (result != null) p["updateResult"] = result;
+            return p;
+        }
+
+        /// <summary>Linked (an AI app attached), the setup screen asked for from F1.</summary>
+        static VamMcpBridge.HubTrust AskedFor(VamWorld w, MemoryStream sent, JSONClass first)
+        {
+            w.Bridge.T_SetStream(sent);   // the connection first, then its link (M3)
+            var trust = Verified(w.Bridge);
+            w.Bridge.T_HandleHubFrame(trust, F(FrameType.Heartbeat, first));
+            Redraw(w);   // a frame of the working link first: the F1 press comes after it
+            w.Bridge.T_Setup.RequestOpen();
+            return trust;
+        }
+
+        static void Redraw(VamWorld w)
+        {
+            GUI.Stub_Reset();
+            GUILayout.Stub_Reset();
+            Event.current.type = EventType.Layout;
+            w.Bridge.T_OnGUI();
+        }
+
+        static void Press(VamWorld w, string label)
+        {
+            Redraw(w);
+            Assert.Contains(label, GUILayout.Stub_Buttons);
+            GUILayout.Stub_Click = label;
+            w.Bridge.T_OnGUI();
+            Assert.Null(GUILayout.Stub_Click);
+        }
+
+        static List<JSONNode> SentEvents(MemoryStream sent)
+        {
+            byte[] bytes = sent.ToArray();
+            var payloads = new List<JSONNode>();
+            foreach (Frame f in new FrameReader().Feed(bytes, bytes.Length)) payloads.Add(f.Payload);
+            return payloads;
+        }
+
+        [Fact]
+        public void The_setup_window_has_an_update_section_from_a_hub_that_offers_it()
+        {
+            using (var w = new VamWorld())
+            {
+                AskedFor(w, new MemoryStream(), WithControls("1", "true", "false", null));
+                Redraw(w);
+                Assert.Contains("Connected", GUILayout.Stub_Labels);
+                Assert.Contains(UpdateText.Short(UpdateText.Available, Newer), GUILayout.Stub_Labels);
+                Assert.Contains(UpdateText.UpdateNowLabel, GUILayout.Stub_Buttons);
+                Assert.Contains(UpdateText.CheckNowLabel, GUILayout.Stub_Buttons);
+                Assert.Contains(UpdateText.NotNowLabel, GUILayout.Stub_Buttons);
+                // On, with the check off: it waits for the check (D-093).
+                Assert.Contains(UpdateText.AutoUpdateWaits, GUILayout.Stub_Labels);
+                Assert.Contains(UpdateText.TurnAutoUpdateOff, GUILayout.Stub_Buttons);
+                Assert.Contains(UpdateText.UpdateCheckOff, GUILayout.Stub_Labels);
+                Assert.Contains(UpdateText.TurnUpdateCheckOn, GUILayout.Stub_Buttons);
+                // The window's own actions stay last.
+                Assert.Equal("Close", GUILayout.Stub_Buttons[GUILayout.Stub_Buttons.Count - 1]);
+            }
+        }
+
+        [Fact]
+        public void No_buttons_without_the_capability()
+        {
+            // Review Focus 4: a 1.0-1.1 hub logs an event it does not know as a traceback, so a
+            // bridge sends `update_requested` only to a hub whose heartbeat said `updateControls`.
+            using (var w = new VamWorld())
+            {
+                var sent = new MemoryStream();
+                var old = new JSONClass();
+                old["aiSessions"] = "1";
+                old["latestRelease"] = Newer;
+                old["updateState"] = "available";
+                old["autoUpdate"] = "true";   // a switch without the capability is not enough
+                AskedFor(w, sent, old);
+                Redraw(w);
+                Assert.Contains("Connected", GUILayout.Stub_Labels);
+                foreach (string label in new[] { UpdateText.UpdateNowLabel, UpdateText.CheckNowLabel,
+                    UpdateText.NotNowLabel, UpdateText.TurnAutoUpdateOff, UpdateText.TurnAutoUpdateOn,
+                    UpdateText.TurnUpdateCheckOff, UpdateText.TurnUpdateCheckOn })
+                {
+                    Assert.DoesNotContain(label, GUILayout.Stub_Buttons);
+                    GUILayout.Stub_Click = label;
+                    w.Bridge.T_OnGUI();
+                    GUILayout.Stub_Click = null;
+                }
+                Assert.Equal(0, sent.Length);
+
+                // The send path itself refuses, whatever calls it.
+                Assert.False(w.Bridge.T_RequestUpdate(VamMcpBridge.UpdateModeApply, null, false));
+                Assert.False(w.Bridge.T_RequestUpdate(VamMcpBridge.UpdateModeCheck, null, false));
+                Assert.Equal(0, sent.Length);
+            }
+        }
+
+        [Fact]
+        public void A_link_that_ends_takes_the_controls_with_it()
+        {
+            using (var w = new VamWorld())
+            {
+                var sent = new MemoryStream();
+                AskedFor(w, sent, WithControls("1", "true", "true", null));
+                Assert.True(w.Bridge.T_RequestUpdate(VamMcpBridge.UpdateModeCheck, null, false));
+                Assert.Single(SentEvents(sent));
+                w.Bridge.T_LinkEnded();
+                Assert.False(w.Bridge.T_RequestUpdate(VamMcpBridge.UpdateModeCheck, null, false));
+                Assert.Single(SentEvents(sent));
+            }
+        }
+
+        [Fact]
+        public void Set_sends_the_setting_and_shows_env_override()
+        {
+            using (var w = new VamWorld())
+            {
+                var sent = new MemoryStream();
+                var trust = AskedFor(w, sent, WithControls("1", "false", "true", null));
+                Press(w, UpdateText.TurnAutoUpdateOn);
+                Press(w, UpdateText.TurnUpdateCheckOff);
+                Press(w, UpdateText.CheckNowLabel);
+                List<JSONNode> frames = SentEvents(sent);
+                Assert.Equal(3, frames.Count);
+                Assert.Equal("update_requested", frames[0]["event"].Value);
+                Assert.Equal("set", frames[0]["mode"].Value);
+                Assert.Equal("auto_update", frames[0]["setting"].Value);
+                Assert.Equal("true", frames[0]["on"].Value);
+                Assert.Equal("set", frames[1]["mode"].Value);
+                Assert.Equal("update_check", frames[1]["setting"].Value);
+                Assert.Equal("false", frames[1]["on"].Value);
+                Assert.Equal("check", frames[2]["mode"].Value);
+                Assert.False(((JSONClass)frames[2]).HasKey("setting"));
+                Assert.False(((JSONClass)frames[2]).HasKey("on"));
+
+                // The hub refused: the environment sets that switch. Fixed words, which say how.
+                w.Bridge.T_HandleHubFrame(trust, F(FrameType.Heartbeat,
+                    WithControls("1", "false", "true", "env_override")));
+                Redraw(w);
+                string said = UpdateText.ResultText(UpdateText.EnvOverride);
+                Assert.Contains(said, GUILayout.Stub_Labels);
+                Assert.Contains("VAM_MCP_AUTO_UPDATE", said);
+                Assert.Contains("VAM_MCP_UPDATE_CHECK", said);
+                Assert.Contains(UpdateText.AutoUpdateOff, GUILayout.Stub_Labels);
+
+                // Saved: the next heartbeat carries the switch as the hub now applies it.
+                w.Bridge.T_HandleHubFrame(trust, F(FrameType.Heartbeat,
+                    WithControls("1", "true", "true", "saved")));
+                Redraw(w);
+                Assert.Contains(UpdateText.ResultText(UpdateText.Saved), GUILayout.Stub_Labels);
+                Assert.Contains(UpdateText.AutoUpdateOn, GUILayout.Stub_Labels);
+                Assert.Contains(UpdateText.TurnAutoUpdateOff, GUILayout.Stub_Buttons);
+            }
+        }
+
+        [Fact]
+        public void Auto_update_on_with_the_check_off_says_it_waits_for_the_check()
+        {
+            // D-093: the hub sends auto_update as STORED. On with the daily check off, it installs
+            // nothing until the check is back on: the line says so, instead of "install by
+            // themselves" (wrong now) or "off" (wrong once the check is turned back on).
+            using (var w = new VamWorld())
+            {
+                var sent = new MemoryStream();
+                var trust = AskedFor(w, sent, WithControls("1", "true", "false", null));
+                Redraw(w);
+                Assert.Contains(UpdateText.AutoUpdateWaits, GUILayout.Stub_Labels);
+                Assert.DoesNotContain(UpdateText.AutoUpdateOn, GUILayout.Stub_Labels);
+                Assert.DoesNotContain(UpdateText.AutoUpdateOff, GUILayout.Stub_Labels);
+                Assert.Contains("waits for the daily check", UpdateText.AutoUpdateWaits);
+                Assert.Contains(UpdateText.UpdateCheckOff, GUILayout.Stub_Labels);
+                // Its button still turns auto-update off (the stored value is on).
+                Press(w, UpdateText.TurnAutoUpdateOff);
+                List<JSONNode> frames = SentEvents(sent);
+                Assert.Single(frames);
+                Assert.Equal("auto_update", frames[0]["setting"].Value);
+                Assert.Equal("false", frames[0]["on"].Value);
+                // With the check on, the plain line again.
+                w.Bridge.T_HandleHubFrame(trust, F(FrameType.Heartbeat, WithControls("1", "true", "true", null)));
+                Redraw(w);
+                Assert.Contains(UpdateText.AutoUpdateOn, GUILayout.Stub_Labels);
+                Assert.DoesNotContain(UpdateText.AutoUpdateWaits, GUILayout.Stub_Labels);
+                // Off stays off, whatever the check says.
+                w.Bridge.T_HandleHubFrame(trust, F(FrameType.Heartbeat, WithControls("1", "false", "false", null)));
+                Redraw(w);
+                Assert.Contains(UpdateText.AutoUpdateOff, GUILayout.Stub_Labels);
+                Assert.DoesNotContain(UpdateText.AutoUpdateWaits, GUILayout.Stub_Labels);
+                // A check the hub did not state is not taken for off.
+                w.Bridge.T_HandleHubFrame(trust, F(FrameType.Heartbeat, WithControls("1", "true", "maybe", null)));
+                Redraw(w);
+                Assert.Contains(UpdateText.AutoUpdateOn, GUILayout.Stub_Labels);
+            }
+        }
+
+        [Fact]
+        public void Env_override_also_names_a_hub_an_older_version_started()
+        {
+            // Review minor 8: a hub a 1.1 proxy started has no VAM_MCP_FILE_KEYS, so every value
+            // the file supplied reads as the environment's. The text names that case too.
+            string said = UpdateText.ResultText(UpdateText.EnvOverride);
+            Assert.Contains("or VaM MCP was started by an older version; restart your AI app", said);
+            Assert.Contains("VAM_MCP_AUTO_UPDATE", said);
+        }
+
+        [Fact]
+        public void A_switch_the_hub_did_not_state_is_not_drawn()
+        {
+            using (var w = new VamWorld())
+            {
+                AskedFor(w, new MemoryStream(), WithControls("1", "maybe", "true", null));
+                Redraw(w);
+                Assert.DoesNotContain(UpdateText.TurnAutoUpdateOn, GUILayout.Stub_Buttons);
+                Assert.DoesNotContain(UpdateText.TurnAutoUpdateOff, GUILayout.Stub_Buttons);
+                Assert.Contains(UpdateText.TurnUpdateCheckOff, GUILayout.Stub_Buttons);
+            }
+        }
+
+        [Fact]
+        public void A_hub_that_could_not_read_its_switches_keeps_the_section_without_them()
+        {
+            // Task 8 review: the hub's own frame (heartbeatControlsUnread) when its switch read
+            // failed before any read worked: the capability, the news, no switch values. The
+            // section stays (Update, Check, Not now) and draws no switch it was not told.
+            string path = Path.Combine(WireFixturesDir(), "hub-status.json");
+            byte[] bytes = FromHex(JSON.Parse(File.ReadAllText(path))["heartbeatControlsUnread"].Value);
+            List<Frame> frames = new FrameReader().Feed(bytes, bytes.Length);
+            Assert.Single(frames);
+            JSONNode payload = frames[0].Payload;
+            Assert.Equal("1", payload["updateControls"].Value);
+            var keys = new List<string>();
+            foreach (string k in ((JSONClass)payload).Keys) keys.Add(k);
+            Assert.DoesNotContain("autoUpdate", keys);
+            Assert.DoesNotContain("updateCheck", keys);
+            using (var w = new VamWorld())
+            {
+                var sent = new MemoryStream();
+                w.Bridge.T_SetStream(sent);   // the connection first, then its link (M3)
+                var trust = Verified(w.Bridge);
+                w.Bridge.T_HandleHubFrame(trust, frames[0]);
+                Redraw(w);
+                w.Bridge.T_Setup.RequestOpen();
+                Redraw(w);
+                Assert.Contains(UpdateText.SectionTitle, GUILayout.Stub_Labels);
+                Assert.Contains(UpdateText.CheckNowLabel, GUILayout.Stub_Buttons);
+                foreach (string label in new[] { UpdateText.TurnAutoUpdateOff, UpdateText.TurnAutoUpdateOn,
+                    UpdateText.TurnUpdateCheckOff, UpdateText.TurnUpdateCheckOn })
+                    Assert.DoesNotContain(label, GUILayout.Stub_Buttons);
+                foreach (string line in new[] { UpdateText.AutoUpdateOn, UpdateText.AutoUpdateOff,
+                    UpdateText.UpdateCheckOn, UpdateText.UpdateCheckOff })
+                    Assert.DoesNotContain(line, GUILayout.Stub_Labels);
+                Press(w, UpdateText.CheckNowLabel);
+                Assert.Single(SentEvents(sent));
+            }
+        }
+
+        [Fact]
+        public void The_setup_window_with_its_update_section_allocates_nothing_per_frame()
+        {
+            using (var w = new VamWorld())
+            {
+                AskedFor(w, new MemoryStream(), WithControls("1", "true", "true", "checked"));
+                for (int i = 0; i < 3; i++) Redraw(w);
+                GUI.Stub_Reset();
+                GUILayout.Stub_Reset();
+                System.Action frame = w.Bridge.T_OnGUI;
+                frame();
+                GUI.Stub_Reset();
+                GUILayout.Stub_Reset();
+                Assert.Equal(0, AllocProbe.Measure(frame));
+            }
+        }
+
+        // --- D-094: the update-only link (1.2 spec C3, F3) ----------------------------------------
+        //
+        // A proven hub on another protocol links for updates only. VaM is shown as NOT connected
+        // (no AI app can use it), the window names both protocols and says VaM can still take
+        // updates, and only the update controls are live. Update is offered by version order
+        // (spec F3: either way; a hub that cannot update itself answers hub_first), and "restart
+        // VaM to finish" appears only once the hub reports the plugin staged.
+
+        const string OtherProtocol = "77";
+        //: Older than this bridge whatever it is released as (no version-pinned tests).
+        const string Older = "0.0.1";
+        const string RestartToFinish = "Restart VaM to finish";
+
+        static JSONClass UpdateOnlyAck(string hubVersion)
+        {
+            JSONClass a = Ack(VamMcpBridge.ProveToken(Token, OurNonce), OtherProtocol);
+            a["updateOnly"] = "true";
+            if (hubVersion != null) a["hubVersion"] = hubVersion;
+            return a;
+        }
+
+        static JSONClass UpdateBeat(string sessions, string version, string state, string result = null,
+            bool controls = true)
+        {
+            var p = new JSONClass();
+            p["aiSessions"] = sessions;
+            if (version != null) p["latestRelease"] = version;
+            if (state != null) p["updateState"] = state;
+            if (controls)
+            {
+                p["autoUpdate"] = "false";
+                p["updateCheck"] = "true";
+                p["updateControls"] = "1";
+                if (result != null) p["updateResult"] = result;
+            }
+            return p;
+        }
+
+        /// <summary>Linked for updates only (hub `hubVersion`), `beat` heard, and the state held,
+        /// so the setup window is open by itself.</summary>
+        static VamMcpBridge.HubTrust UpdateOnlyLinked(VamWorld w, MemoryStream sent, string hubVersion,
+            JSONClass beat)
+        {
+            var trust = Fresh();
+            w.Bridge.T_SetStream(sent);
+            w.Bridge.T_BeginLink(trust);   // what the read loop does before the first frame
+            w.Bridge.T_HandleHubFrame(trust, F(FrameType.Handshake, UpdateOnlyAck(hubVersion)));
+            Assert.True(trust.UpdateOnly);
+            if (beat != null) w.Bridge.T_HandleHubFrame(trust, F(FrameType.Heartbeat, beat));
+            Held(w);
+            Assert.True(w.Bridge.T_Setup.IsOpen);
+            return trust;
+        }
+
+        static bool Drawn(string fragment)
+        {
+            foreach (string label in GUILayout.Stub_Labels)
+                if (label.Contains(fragment)) return true;
+            return false;
+        }
+
+        [Theory]
+        [InlineData("0")]
+        [InlineData("2")]
+        public void An_update_only_link_shows_VaM_as_not_connected(string sessions)
+        {
+            using (var w = new VamWorld())
+            {
+                SuperController.Stub_LoggedMessages.Clear();
+                UpdateOnlyLinked(w, new MemoryStream(), Newer, UpdateBeat(sessions, null, null));
+                // Neither NoAiApp nor Linked: VaM is not connected, whatever the hub's count.
+                Assert.Equal(SetupState.UpdateOnly, w.Bridge.T_SetupState());
+                Assert.True(SetupPanel.NeedsHelp(SetupState.UpdateOnly));
+                Redraw(w);
+                Assert.Contains(SetupText.UpdateOnlyTitle, GUILayout.Stub_Labels);
+                Assert.True(Drawn("VaM's plugin speaks protocol " + VamMcpBridge.T_ProtocolVersion
+                    + "; the VaM MCP server speaks protocol " + OtherProtocol));
+                Assert.True(Drawn("VaM is not connected"));
+                Assert.True(Drawn("VaM can still take updates"));
+                Assert.True(Drawn("The server is VaM MCP " + Newer + "; this plugin is "
+                    + VamMcpBridge.PluginVersion + "."));
+                // Only the update controls are live: the Updates section, no Check again.
+                Assert.Contains(UpdateText.SectionTitle, GUILayout.Stub_Labels);
+                Assert.DoesNotContain("Check again", GUILayout.Stub_Buttons);
+                // The VR path: the same words in VaM's message log, once.
+                Assert.Single(SuperController.Stub_LoggedMessages);
+                Assert.Contains(SetupText.UpdateOnlyTitle, SuperController.Stub_LoggedMessages[0]);
+            }
+        }
+
+        // Round 1 (review): Update is offered only when the news offers it (CanUpdate). Version
+        // order alone was a dead end: with no news the hub's `_plan` has no release to apply and
+        // answers "up_to_date" while VaM stays unconnected. The first two rows used to expect
+        // Update with no news; they now expect the Check now step. The order still picks the
+        // step's words when Update IS offered (F3: either way, whenever the hub knows a release).
+        [Theory]
+        [InlineData(Newer, null, false, "Press Check now below")]
+        [InlineData(Older, null, false, "Press Check now below")]
+        [InlineData(null, null, false, "Press Check now below")]
+        [InlineData(Newer, Newer, true, "This plugin is the older one. Press Update now")]
+        [InlineData(Older, Newer, true, "The server is the older one. Press Update now")]
+        [InlineData(null, Newer, true, "Press Update now below to bring both")]
+        public void Update_offered_by_version_order(string hubVersion, string news, bool offered, string step)
+        {
+            using (var w = new VamWorld())
+            {
+                var sent = new MemoryStream();
+                UpdateOnlyLinked(w, sent, hubVersion,
+                    UpdateBeat("0", news, news == null ? null : "available"));
+                Redraw(w);
+                Assert.True(Drawn(step), "no step saying: " + step);
+                Assert.Equal(offered, GUILayout.Stub_Buttons.Contains(UpdateText.UpdateNowLabel));
+                // Never "No update is waiting" beside a live Update button.
+                if (offered) Assert.DoesNotContain(UpdateText.NothingWaiting, GUILayout.Stub_Labels);
+                Assert.Equal(!offered, Drawn("Press Check now"));   // the one step or the other
+                if (!offered) return;
+                Press(w, UpdateText.UpdateNowLabel);
+                List<JSONNode> events = SentEvents(sent);
+                Assert.Single(events);
+                Assert.Equal("update_requested", events[0]["event"].Value);
+                Assert.Equal("apply", events[0]["mode"].Value);
+            }
+        }
+
+        // Round 1 (review): "applied" follows F3's staged rule. Its press has nothing to do (the
+        // hub's `plugin_waiting`, no answer), so Update beside it sat on "Updating..." for good.
+        // It used to be in the no-restart list below; it is a restart row now.
+        [Theory]
+        [InlineData(Newer, "staged")]
+        [InlineData(Older, "staged")]
+        [InlineData(Newer, "applied")]
+        [InlineData(Older, "applied")]
+        public void Restart_vam_only_when_staged(string hubVersion, string waiting)
+        {
+            using (var w = new VamWorld())
+            {
+                var trust = UpdateOnlyLinked(w, new MemoryStream(), hubVersion,
+                    UpdateBeat("0", Newer, waiting));
+                Redraw(w);
+                Assert.True(Drawn(RestartToFinish));
+                Assert.DoesNotContain(UpdateText.UpdateNowLabel, GUILayout.Stub_Buttons);
+
+                foreach (string state in new[] { "available", "restarting", "failed" })
+                {
+                    w.Bridge.T_HandleHubFrame(trust, F(FrameType.Heartbeat, UpdateBeat("0", Newer, state)));
+                    Redraw(w);
+                    Assert.False(Drawn(RestartToFinish), "restart offered for " + state);
+                }
+                // No news: no restart, and (Round 1) no Update either -- nothing to apply.
+                w.Bridge.T_HandleHubFrame(trust, F(FrameType.Heartbeat, UpdateBeat("0", null, null)));
+                Redraw(w);
+                Assert.False(Drawn(RestartToFinish));
+                Assert.DoesNotContain(UpdateText.UpdateNowLabel, GUILayout.Stub_Buttons);
+            }
+        }
+
+        [Fact]
+        public void With_no_news_the_update_only_screen_points_to_Check_now()
+        {
+            using (var w = new VamWorld())
+            {
+                var sent = new MemoryStream();
+                UpdateOnlyLinked(w, sent, Newer, UpdateBeat("0", null, null));
+                Redraw(w);
+                Assert.True(Drawn("Press Check now below"));
+                Assert.True(Drawn("Update now appears here"));
+                Assert.True(Drawn("This plugin is the older one. Replace VamMcpBridge.dll"));   // the manual way too
+                Assert.DoesNotContain(UpdateText.UpdateNowLabel, GUILayout.Stub_Buttons);
+                Press(w, UpdateText.CheckNowLabel);
+                List<JSONNode> events = SentEvents(sent);
+                Assert.Single(events);
+                Assert.Equal("check", events[0]["mode"].Value);
+            }
+        }
+
+        [Fact]
+        public void An_update_only_hub_that_offers_no_controls_is_sent_nothing()
+        {
+            // Review Focus 4 / D-092 on this link too: no `updateControls`, no update_requested.
+            using (var w = new VamWorld())
+            {
+                var sent = new MemoryStream();
+                UpdateOnlyLinked(w, sent, Newer, UpdateBeat("0", Newer, "available", controls: false));
+                Redraw(w);
+                Assert.DoesNotContain(UpdateText.UpdateNowLabel, GUILayout.Stub_Buttons);
+                Assert.DoesNotContain(UpdateText.SectionTitle, GUILayout.Stub_Labels);
+                Assert.True(Drawn("Replace VamMcpBridge.dll"));   // the manual way, as Skew says it
+                Assert.False(Drawn("Press Check now"));   // Round 1: no Check now is drawn to press
+                Assert.False(w.Bridge.T_RequestUpdate("apply", null, false));
+                Assert.Equal(0, sent.Length);
+            }
+        }
+
+        [Fact]
+        public void The_Check_now_step_follows_the_controls_arriving()
+        {
+            // The screen is built once and compared, not rebuilt every call: the controls
+            // arriving (Check now drawn) must change it even when nothing else did.
+            using (var w = new VamWorld())
+            {
+                var trust = UpdateOnlyLinked(w, new MemoryStream(), Newer,
+                    UpdateBeat("0", null, null, controls: false));
+                Redraw(w);
+                Assert.False(Drawn("Press Check now"));
+                w.Bridge.T_HandleHubFrame(trust, F(FrameType.Heartbeat, UpdateBeat("0", null, null)));
+                Redraw(w);
+                Assert.True(Drawn("Press Check now"));
+            }
+        }
+
+        [Fact]
+        public void Started_keeps_Update_disabled_on_the_update_only_link()
+        {
+            using (var w = new VamWorld())
+            {
+                UpdateOnlyLinked(w, new MemoryStream(), Newer, UpdateBeat("0", Newer, "available", "started"));
+                Redraw(w);
+                Assert.Contains(UpdateText.UpdatingLabel, GUILayout.Stub_Labels);
+                Assert.DoesNotContain(UpdateText.UpdateNowLabel, GUILayout.Stub_Buttons);
+            }
+        }
+
+        [Fact]
+        public void The_update_only_link_ending_leaves_the_state()
+        {
+            using (var w = new VamWorld())
+            {
+                // An earlier attempt was refused as skew; the update-only link replaced that, and
+                // its end is a link ending like any other (no refusal left over from before it).
+                var skewed = Fresh();
+                skewed.Judge(F(FrameType.Handshake, Ack("whatever", "3")));
+                w.Bridge.T_ReportRefusal(skewed, true);
+                Assert.Equal(SetupState.Skew, w.Bridge.T_SetupState());
+                UpdateOnlyLinked(w, new MemoryStream(), Newer, UpdateBeat("0", null, null));
+                w.Bridge.T_LinkEnded();
+                Assert.Equal(SetupState.NoHub, w.Bridge.T_SetupState());
+            }
+        }
+
+        [Fact]
+        public void The_attached_link_after_an_update_only_one_keeps_its_own_Update_rule()
+        {
+            // The hub updated itself and came back on our protocol: the update-only link's version
+            // order (the hub was newer) must not offer Update with nothing waiting.
+            using (var w = new VamWorld())
+            {
+                UpdateOnlyLinked(w, new MemoryStream(), Newer, UpdateBeat("0", null, null));
+                w.Bridge.T_LinkEnded();
+                AskedFor(w, new MemoryStream(), UpdateBeat("1", null, null));
+                Redraw(w);
+                Assert.Contains(UpdateText.SectionTitle, GUILayout.Stub_Labels);
+                Assert.DoesNotContain(UpdateText.UpdateNowLabel, GUILayout.Stub_Buttons);
+            }
+        }
+
+        [Fact]
+        public void Staged_news_about_this_very_build_says_no_restart()
+        {
+            // The own-build filter (AboutAnotherBuild) holds here too: "staged" names a version to
+            // move to, so news naming this plugin's own version is not a reason to restart.
+            using (var w = new VamWorld())
+            {
+                UpdateOnlyLinked(w, new MemoryStream(), Newer,
+                    UpdateBeat("0", VamMcpBridge.PluginVersion, "staged"));
+                Redraw(w);
+                Assert.False(Drawn(RestartToFinish));
+                // Round 1: no Update either (it used to be offered by version order alone).
+                Assert.DoesNotContain(UpdateText.UpdateNowLabel, GUILayout.Stub_Buttons);
+            }
+        }
+
+        [Fact]
+        public void The_update_only_window_allocates_nothing_per_frame()
+        {
+            using (var w = new VamWorld())
+            {
+                UpdateOnlyLinked(w, new MemoryStream(), Newer, UpdateBeat("0", Newer, "available", "checked"));
+                for (int i = 0; i < 3; i++) Redraw(w);
+                GUI.Stub_Reset();
+                GUILayout.Stub_Reset();
+                System.Action frame = w.Bridge.T_OnGUI;
+                frame();
+                GUI.Stub_Reset();
+                GUILayout.Stub_Reset();
+                Assert.Equal(0, AllocProbe.Measure(frame));
+            }
+        }
+
+        [Fact]
+        public void Every_update_only_screen_is_ASCII_and_offers_no_check_again()
+        {
+            foreach (string hub in new[] { Newer, Older, null })
+                foreach (bool restart in new[] { true, false })
+                    foreach (bool offered in new[] { true, false })
+                    foreach (bool checkFirst in new[] { true, false })
+                    {
+                        SetupMessage m = SetupText.ForUpdateOnly(OtherProtocol, "1", hub,
+                            VamMcpBridge.PluginVersion, restart, offered, checkFirst);
+                        Assert.False(m.CanRetry);
+                        AssertAscii(m.Title);
+                        AssertAscii(m.Body);
+                        foreach (SetupStep step in m.Steps) AssertAscii(step.Text);
+                    }
+            SetupMessage plain = SetupText.For(SetupState.UpdateOnly, OtherProtocol, "1", 8760);
+            Assert.Equal(SetupText.UpdateOnlyTitle, plain.Title);
+            Assert.Contains("(unknown)", SetupText.For(SetupState.UpdateOnly, null, "1", 8760).Body);
         }
 
         // --- helpers ----------------------------------------------------------------------------

@@ -157,6 +157,48 @@
       "find": "        if path is None or not os.path.normcase(os.path.realpath(path)).startswith(root):",
       "replace": "        if path is None:",
       "within": "real_vam_starts"
+    },
+    {
+      "name": "D-097: the applier's install leaves auto-update's staged record",
+      "file": "src/vam_mcp/plugin_update.py",
+      "find": "            _note_installed(env, out)\n",
+      "replace": "",
+      "within": "_applier_pass"
+    },
+    {
+      "name": "D-097: the launch hook's install leaves auto-update's staged record",
+      "file": "src/vam_mcp/plugin_update.py",
+      "find": "            _note_installed(settings, out)\n",
+      "replace": "",
+      "within": "apply_quietly"
+    },
+    {
+      "name": "D-097: a staged record of another version is marked applied",
+      "file": "src/vam_mcp/auto_update.py",
+      "find": "        return last is not None and last.version == wanted and last.result == \"staged\"\n",
+      "replace": "        return last is not None and last.result == \"staged\"\n",
+      "within": "is_staged"
+    },
+    {
+      "name": "D-097: a failed record of the version is marked applied",
+      "file": "src/vam_mcp/auto_update.py",
+      "find": "        return last is not None and last.version == wanted and last.result == \"staged\"\n",
+      "replace": "        return last is not None and last.version == wanted\n",
+      "within": "is_staged"
+    },
+    {
+      "name": "D-097 review round 1: the record change clears a damaged state",
+      "file": "src/vam_mcp/auto_update.py",
+      "find": "        return replace(state, last=replace(state.last, result=\"applied\", at=now))\n",
+      "replace": "        return replace(state, last=replace(state.last, result=\"applied\", at=now), damaged=\"\")\n",
+      "within": "change"
+    },
+    {
+      "name": "D-097 review round 1: a damaged record is written over",
+      "file": "src/vam_mcp/auto_update.py",
+      "find": "    if new.damaged:\n        return new\n",
+      "replace": "    if False:\n        return new\n",
+      "within": "update_state_held"
     }
   ]
 }

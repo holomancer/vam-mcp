@@ -1,5 +1,5 @@
 {
-  "why": "G-030 (2026-11-16): a refused VaM was logged once per 30 s dial for 50 minutes, and no line said which token it had proved. The hub now names the token source a refused proof matches (carrier, BepInEx config, neither -- files only, never a token) with advice for that cause, logs a refusal once per cause and then at most every ten minutes with a count, says when VaM gets through again, carries the explanation into vam_health, runs the explanation off the event loop, and resolves the install only for a foreign proof. A non-ASCII proof is refused instead of crashing the accept path.",
+  "why": "G-030 (2026-11-16): a refused VaM was logged once per 30 s dial for 50 minutes, and no line said which token it had proved. The hub now names the token source a refused proof matches (carrier, BepInEx config, neither -- files only, never a token) with advice for that cause, logs a refusal once per cause and then at most every ten minutes with a count, says when VaM gets through again, carries the explanation into vam_health, runs the explanation off the event loop, and resolves the install only for a foreign proof. A non-ASCII proof is refused instead of crashing the accept path. Security wave A, round 2: a deeply nested frame is a malformed frame, not a RecursionError out of the accept path; anything else that breaks that path is a refusal through the throttle with its writer closed, naming only the exception's class; a refusal reason is one bounded line in the log and in health (`untrusted_text.one_line`).",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -72,8 +72,8 @@
     {
       "name": "the detail is not part of the cause",
       "file": "src/vam_mcp/link_diagnosis.py",
-      "find": "        cause = (reason, detail)\n",
-      "replace": "        cause = (reason, \"\")\n",
+      "find": "        cause = (reason, detail, self._update_only_word(peer_protocol) if update_only else \"\")\n",
+      "replace": "        cause = (reason, \"\", self._update_only_word(peer_protocol) if update_only else \"\")\n",
       "within": "record"
     },
     {
@@ -93,8 +93,8 @@
     {
       "name": "the record drops the detail",
       "file": "src/vam_mcp/link_diagnosis.py",
-      "find": "        self._last = RefusalRecord(reason=reason, peer_protocol=peer_protocol, detail=detail)\n",
-      "replace": "        self._last = RefusalRecord(reason=reason, peer_protocol=peer_protocol)\n",
+      "find": "            reason=reason, peer_protocol=peer_protocol, detail=detail, update_only=update_only\n",
+      "replace": "            reason=reason, peer_protocol=peer_protocol, update_only=update_only\n",
       "within": "record"
     },
     {
@@ -254,8 +254,8 @@
     {
       "name": "a success does not start a new generation",
       "file": "src/vam_mcp/link_diagnosis.py",
-      "find": "        self.generation += 1\n",
-      "replace": "",
+      "find": "        self._since_success = 0\n        self.generation += 1\n",
+      "replace": "        self._since_success = 0\n",
       "within": "clear"
     },
     {
@@ -285,6 +285,314 @@
       "find": "    if generation is not None and generation != REFUSALS.generation:\n",
       "replace": "    if False:\n",
       "within": "_note_refusal"
+    },
+    {
+      "name": "a deeply nested frame escapes as RecursionError",
+      "file": "src/vam_mcp/wire.py",
+      "find": "    except RecursionError as exc:\n",
+      "replace": "    except ZeroDivisionError as exc:\n",
+      "within": "_decode_body"
+    },
+    {
+      "name": "an unforeseen error on the accept path escapes per dial",
+      "file": "src/vam_mcp/net.py",
+      "find": "        except Exception as exc:  # noqa: BLE001 - one dial must never take a traceback per dial\n",
+      "replace": "        except ZeroDivisionError as exc:  # noqa: BLE001 - one dial must never take a traceback per dial\n",
+      "within": "_on_connect"
+    },
+    {
+      "name": "the accept path leaves a broken dial's writer open",
+      "file": "src/vam_mcp/net.py",
+      "find": "            open_writers.discard(writer)\n            writer.close()\n",
+      "replace": "            open_writers.discard(writer)\n",
+      "within": "_on_connect"
+    },
+    {
+      "name": "the backstop's reason carries the exception's text",
+      "file": "src/vam_mcp/net.py",
+      "find": "                HandshakeRejected(f\"could not handle a VaM dial-in ({type(exc).__name__})\"),\n",
+      "replace": "                HandshakeRejected(f\"could not handle a VaM dial-in ({exc})\"),\n",
+      "within": "_on_connect"
+    },
+    {
+      "name": "a refusal reason is logged and kept unbounded",
+      "file": "src/vam_mcp/net.py",
+      "find": "    reason = one_line(str(exc), REFUSAL_REASON_MAX_LEN)\n",
+      "replace": "    reason = str(exc)\n",
+      "within": "_note_refusal"
+    },
+    {
+      "name": "health shows a refusal reason unbounded",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "    detail = one_line(refusal.reason, REFUSAL_REASON_MAX_LEN) or \"no reason recorded\"\n",
+      "replace": "    detail = refusal.reason or \"no reason recorded\"\n",
+      "within": "_refusal_action"
+    },
+    {
+      "name": "one_line keeps line breaks",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "    return _LINE_BREAKS_RE.sub(\" \", strip_hidden(str(value)))[:max_len]\n",
+      "replace": "    return strip_hidden(str(value))[:max_len]\n",
+      "within": "one_line"
+    },
+    {
+      "name": "one_line is uncapped",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "    return _LINE_BREAKS_RE.sub(\" \", strip_hidden(str(value)))[:max_len]\n",
+      "replace": "    return _LINE_BREAKS_RE.sub(\" \", strip_hidden(str(value)))\n",
+      "within": "one_line"
+    },
+    {
+      "name": "one_line keeps hidden characters",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "    return _LINE_BREAKS_RE.sub(\" \", strip_hidden(str(value)))[:max_len]\n",
+      "replace": "    return _LINE_BREAKS_RE.sub(\" \", str(value))[:max_len]\n",
+      "within": "one_line"
+    },
+    {
+      "name": "the reason cap cuts a real reason",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "REFUSAL_REASON_MAX_LEN = 400\n",
+      "replace": "REFUSAL_REASON_MAX_LEN = 40\n",
+      "within": "REFUSAL_REASON_MAX_LEN"
+    },
+    {
+      "name": "the reason cap lets a flood through",
+      "file": "src/vam_mcp/link_diagnosis.py",
+      "find": "REFUSAL_REASON_MAX_LEN = 400\n",
+      "replace": "REFUSAL_REASON_MAX_LEN = 4000\n",
+      "within": "REFUSAL_REASON_MAX_LEN"
+    },
+    {
+      "name": "a NEL in a reason starts a forged log line",
+      "file": "src/vam_mcp/untrusted_text.py",
+      "find": "_LINE_BREAKS_RE = re.compile(r\"[\\t\\n\\r\\x80-\\x9f]\")\n",
+      "replace": "_LINE_BREAKS_RE = re.compile(r\"[\\t\\n\\r]\")\n",
+      "within": "_LINE_BREAKS_RE"
+    },
+    {
+      "name": "the backstop's refusal gets the TOKEN advice",
+      "file": "src/vam_mcp/net.py",
+      "find": "                    HUB_FAULT_DETAIL,\n",
+      "replace": "                    \"\",\n",
+      "within": "_on_connect"
+    },
+    {
+      "name": "a fault after the ack is recorded as a refusal",
+      "file": "src/vam_mcp/net.py",
+      "find": "            if progress.accepted:\n",
+      "replace": "            if False:\n",
+      "within": "_on_connect"
+    },
+    {
+      "name": "the ack never marks the dial-in accepted",
+      "file": "src/vam_mcp/net.py",
+      "find": "            progress.accepted = True  # acked: the peer proved the token\n",
+      "replace": "",
+      "within": "_serve_connection"
+    },
+    {
+      "name": "with no verifier a hub fault is a refusal",
+      "file": "src/vam_mcp/net.py",
+      "find": "            progress.accepted = True  # no handshake to pass: whatever breaks is the hub's\n",
+      "replace": "            pass\n",
+      "within": "_serve_connection"
+    },
+    {
+      "name": "a fault after the ack is logged on every dial",
+      "file": "src/vam_mcp/net.py",
+      "find": "                if _HUB_FAULTS.should_log(exc):\n",
+      "replace": "                if True:\n",
+      "within": "_on_connect"
+    },
+    {
+      "name": "a fault after the ack loses its traceback",
+      "file": "src/vam_mcp/net.py",
+      "find": "        f\"{_capped_frames(exc.__traceback__, HUB_FAULT_FRAMES_KEPT)}\"\n",
+      "replace": "        \"\"\n",
+      "within": "_hub_fault_trace"
+    },
+    {
+      "name": "the backstop's warning loses its stack frames",
+      "file": "src/vam_mcp/net.py",
+      "find": "                    trace=_capped_frames(exc.__traceback__, REFUSAL_FRAMES_KEPT).rstrip(),\n",
+      "replace": "                    trace=\"\",\n",
+      "within": "_on_connect"
+    },
+    {
+      "name": "a refusal's frames never reach the log line",
+      "file": "src/vam_mcp/net.py",
+      "find": "    frames = f\"\\n{trace}\" if trace else \"\"\n",
+      "replace": "    frames = \"\"\n",
+      "within": "_note_refusal"
+    },
+    {
+      "name": "a hub fault is never logged again after its window",
+      "file": "src/vam_mcp/net.py",
+      "find": "        if logged_at is not None and now - logged_at < self._repeat_s:\n",
+      "replace": "        if logged_at is not None:\n",
+      "within": "should_log"
+    },
+    {
+      "name": "two faults raised on different lines share one cause",
+      "file": "src/vam_mcp/net.py",
+      "find": "            (where.lineno or 0) if where is not None else 0,\n",
+      "replace": "            0,\n",
+      "within": "should_log"
+    },
+    {
+      "name": "the hub fault log grows without bound",
+      "file": "src/vam_mcp/net.py",
+      "find": "            self._logged.clear()  # bounded; a cause logged again early is the cheap failure\n",
+      "replace": "            pass\n",
+      "within": "should_log"
+    },
+    {
+      "name": "a reset before the handshake reaches the backstop",
+      "file": "src/vam_mcp/net.py",
+      "find": "        except OSError as exc:\n",
+      "replace": "        except ZeroDivisionError as exc:\n",
+      "within": "_perform_handshake"
+    },
+    {
+      "name": "a reset before the handshake names the socket error",
+      "file": "src/vam_mcp/net.py",
+      "find": "            raise HandshakeRejected(CLOSED_BEFORE_HANDSHAKE) from exc\n",
+      "replace": "            raise HandshakeRejected(f\"reset: {exc}\") from exc\n",
+      "within": "_perform_handshake"
+    },
+    {
+      "name": "a handshake that times out is called a closed channel",
+      "file": "src/vam_mcp/net.py",
+      "find": "        except TimeoutError as exc:\n",
+      "replace": "        except ZeroDivisionError as exc:\n",
+      "within": "_perform_handshake"
+    },
+    {
+      "name": "a reset while the ack is sent reaches the backstop",
+      "file": "src/vam_mcp/net.py",
+      "find": "    except OSError as exc:\n        # Gone before",
+      "replace": "    except ZeroDivisionError as exc:\n        # Gone before",
+      "within": "_perform_handshake"
+    },
+    {
+      "name": "a reset while the ack is sent names the socket error",
+      "file": "src/vam_mcp/net.py",
+      "find": "        raise HandshakeRejected(CLOSED_BEFORE_HANDSHAKE) from exc\n    return _Accepted(",
+      "replace": "        raise HandshakeRejected(f\"reset: {exc}\") from exc\n    return _Accepted(",
+      "within": "_perform_handshake"
+    },
+    {
+      "name": "a fault after the ack logs its text as it came",
+      "file": "src/vam_mcp/net.py",
+      "find": "        return one_line(exc, REFUSAL_REASON_MAX_LEN)\n",
+      "replace": "        return str(exc)\n",
+      "within": "_exception_text"
+    },
+    {
+      "name": "a hub fault keeps every frame",
+      "file": "src/vam_mcp/net.py",
+      "find": "    kept = \"\".join(frames[-keep:])\n",
+      "replace": "    kept = \"\".join(frames)\n",
+      "within": "_capped_frames"
+    },
+    {
+      "name": "a hub fault keeps 60 frames",
+      "file": "src/vam_mcp/net.py",
+      "find": "HUB_FAULT_FRAMES_KEPT = 50\n",
+      "replace": "HUB_FAULT_FRAMES_KEPT = 60\n",
+      "within": "HUB_FAULT_FRAMES_KEPT"
+    },
+    {
+      "name": "dropped frames go unsaid",
+      "file": "src/vam_mcp/net.py",
+      "find": "    if dropped > 0:\n",
+      "replace": "    if False:\n",
+      "within": "_capped_frames"
+    },
+    {
+      "name": "the omitted line miscounts",
+      "file": "src/vam_mcp/net.py",
+      "find": "    dropped = len(frames) - keep\n",
+      "replace": "    dropped = len(frames)\n",
+      "within": "_capped_frames"
+    },
+    {
+      "name": "a hub fault's cause is not followed",
+      "file": "src/vam_mcp/net.py",
+      "find": "    if exc.__cause__ is not None:\n",
+      "replace": "    if False:\n",
+      "within": "_hub_fault_trace"
+    },
+    {
+      "name": "a hub fault's context is not followed",
+      "file": "src/vam_mcp/net.py",
+      "find": "    elif exc.__context__ is not None and not exc.__suppress_context__:\n",
+      "replace": "    elif False:\n",
+      "within": "_hub_fault_trace"
+    },
+    {
+      "name": "from None no longer hides the context",
+      "file": "src/vam_mcp/net.py",
+      "find": "    elif exc.__context__ is not None and not exc.__suppress_context__:\n",
+      "replace": "    elif exc.__context__ is not None:\n",
+      "within": "_hub_fault_trace"
+    },
+    {
+      "name": "a chained exception's text is logged",
+      "file": "src/vam_mcp/net.py",
+      "find": "    return f\"{text}\\n{label} {type(chained).__name__}:\\n{frames}\".rstrip()\n",
+      "replace": "    return f\"{text}\\n{label} {type(chained).__name__}:\\n{frames}{chained}\".rstrip()\n",
+      "within": "_hub_fault_trace"
+    },
+    {
+      "name": "a chained exception's frames are dropped",
+      "file": "src/vam_mcp/net.py",
+      "find": "    frames = _capped_frames(chained.__traceback__, HUB_FAULT_FRAMES_KEPT)\n",
+      "replace": "    frames = \"\"\n",
+      "within": "_hub_fault_trace"
+    },
+    {
+      "name": "a chained exception's frames are not capped",
+      "file": "src/vam_mcp/net.py",
+      "find": "    frames = _capped_frames(chained.__traceback__, HUB_FAULT_FRAMES_KEPT)\n",
+      "replace": "    frames = \"\".join(traceback.format_tb(chained.__traceback__))\n",
+      "within": "_hub_fault_trace"
+    },
+    {
+      "name": "an unprintable fault escapes the backstop",
+      "file": "src/vam_mcp/net.py",
+      "find": "    except Exception:  # noqa: BLE001 - any failure to print is printed as such\n",
+      "replace": "    except ZeroDivisionError:  # noqa: BLE001 - any failure to print is printed as such\n",
+      "within": "_exception_text"
+    },
+    {
+      "name": "an unprintable fault is described differently",
+      "file": "src/vam_mcp/net.py",
+      "find": "UNPRINTABLE_EXCEPTION = \"<exception str() failed>\"\n",
+      "replace": "UNPRINTABLE_EXCEPTION = \"<unprintable>\"\n",
+      "within": "UNPRINTABLE_EXCEPTION"
+    },
+    {
+      "name": "the pre-ack warning keeps 30 frames",
+      "file": "src/vam_mcp/net.py",
+      "find": "REFUSAL_FRAMES_KEPT = 20\n",
+      "replace": "REFUSAL_FRAMES_KEPT = 30\n",
+      "within": "REFUSAL_FRAMES_KEPT"
+    },
+    {
+      "name": "the pre-ack warning keeps the error's 50 frames",
+      "file": "src/vam_mcp/net.py",
+      "find": "                    trace=_capped_frames(exc.__traceback__, REFUSAL_FRAMES_KEPT).rstrip(),\n",
+      "replace": "                    trace=_capped_frames(exc.__traceback__, HUB_FAULT_FRAMES_KEPT).rstrip(),\n",
+      "within": "_on_connect"
+    },
+    {
+      "name": "the post-ack error keeps the warning's 20 frames",
+      "file": "src/vam_mcp/net.py",
+      "find": "        f\"{_capped_frames(exc.__traceback__, HUB_FAULT_FRAMES_KEPT)}\"\n",
+      "replace": "        f\"{_capped_frames(exc.__traceback__, REFUSAL_FRAMES_KEPT)}\"\n",
+      "within": "_hub_fault_trace"
     }
   ]
 }

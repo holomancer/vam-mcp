@@ -95,7 +95,7 @@
     {
       "name": "the real hub session does not pass the environment to the proxy",
       "file": "src/vam_mcp/call_cli.py",
-      "find": "args=command[1:], env=env)",
+      "find": "args=command[1:], env=proxy_env(env))",
       "replace": "args=command[1:])",
       "within": "hub_session"
     },
@@ -245,6 +245,13 @@
       "find": "        \"retriable\": is_retriable(category),",
       "replace": "        \"retriable\": False,",
       "within": "_error_structure"
+    },
+    {
+      "name": "D-096: the call's proxy is not marked one-shot",
+      "file": "src/vam_mcp/call_cli.py",
+      "find": "    return {**env, ENV_ONE_SHOT: \"1\"}\n",
+      "replace": "    return dict(env)\n",
+      "within": "proxy_env"
     }
   ]
 }

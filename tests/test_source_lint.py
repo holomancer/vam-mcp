@@ -558,3 +558,107 @@ def test_a_folder_on_another_drive_is_scanned_and_named_in_full(
     monkeypatch.setattr(sl, "HERE", other + "\\checkout")
     found = sl.scan_dir(str(tmp_path), extra=MVRSCRIPT_BANNED)
     assert [v.file for v in found] == [str(bad)]
+
+
+# --- Task 8 review: an IMGUI layout call passes its options array -------------------------------
+#
+# A GUILayout call that leaves out its `params GUILayoutOption[]` argument makes the compiler build
+# an empty array. Against net10.0 (the C# test tier) that is the shared Array.Empty, so AllocProbe
+# sees nothing; against VaM's mscorlib, which has no Array.Empty, it is `new GUILayoutOption[0]` on
+# every call, every frame. The bridge therefore passes an options array itself, always (NoOptions,
+# or a cached `...Options` array).
+
+_UNPASSED = [
+    "GUILayout.BeginHorizontal();",
+    'GUILayout.Label("x", _textStyle);',
+    "if (GUILayout.Button(UpdateText.NotNowLabel, _buttonStyle)) NotNow(v);",
+    "x = GUILayout.Toggle(on, Label);",
+    "GUILayout.BeginVertical();",
+    # The options argument split onto the next line is still read as the call's last argument.
+    '_r = GUILayout.Window(Id, _r, _draw, "",\n    _windowStyle);',
+    # A string holding a comma or a paren is one argument.
+    'GUILayout.Label("a, b (c)", _textStyle);',
+    # A style named like options is still a style: only the last argument counts.
+    "GUILayout.Label(text, _styleOptions, _textStyle);",
+    "UnityEngine.GUILayout.BeginHorizontal();",
+    # GUILayoutUtility's GetRect and GetAspectRect end in the same params array.
+    "Rect r = GUILayoutUtility.GetRect(10f, 10f);",
+    "Rect r = GUILayoutUtility.GetAspectRect(2f);",
+    "Rect r = UnityEngine.GUILayoutUtility.GetRect(content, _textStyle);",
+]
+
+
+@pytest.mark.parametrize("snippet", _UNPASSED)
+def test_a_layout_call_without_its_options_array_is_refused_in_the_bridge(snippet: str) -> None:
+    found = scan(snippet, layout_options=True)
+    assert [v.reason for v in found] == [found[0].reason] and "GUILayoutOption" in found[0].reason
+    assert not scan(snippet)  # the rule is the bridge's: other folders are not IMGUI code
+
+
+@pytest.mark.parametrize(
+    "snippet",
+    [
+        "GUILayout.BeginHorizontal(NoOptions);",
+        'GUILayout.Label("x", _textStyle, NoOptions);',
+        'if (GUILayout.Button("Copy", _buttonStyle, _copyOptions)) Copy();',
+        '_r = GUILayout.Window(Id, _r, _draw, "", _windowStyle,\n    _panelOptions);',
+        "_s = GUILayout.BeginScrollView(_s, _scrollOptions);",
+        # No params array to build: nothing to pass.
+        "GUILayout.Space(fs * 0.5f);",
+        "GUILayout.FlexibleSpace();",
+        "GUILayout.EndHorizontal();",
+        "_o = new[] { GUILayout.Width(fs * 5f) };",
+        "_o = new[] { GUILayout.Height(h) };",
+        "// GUILayout.BeginHorizontal();",
+        "Draw(); // GUILayout.BeginHorizontal();",
+        # A paren or comma inside a string or a nested call is not the call's own.
+        'GUILayout.Label("a)", _textStyle, NoOptions);',
+        "GUILayout.Label(Text(a, b), _textStyle, NoOptions);",
+        "UnityEngine.GUILayout.BeginHorizontal(NoOptions);",
+        "Rect r = GUILayoutUtility.GetRect(10f, 10f, NoOptions);",
+        "Rect r = GUILayoutUtility.GetLastRect();",
+        "GUILayout.BeginArea(new Rect(0f, 0f, 1f, 1f));",
+        'GUILayout.Label("x", _textStyle, this.NoOptions);',
+        # Not an alias of either class.
+        "using UnityEngine;",
+        "using Options = System.Collections.Generic.List<int>;",
+    ],
+)
+def test_a_layout_call_that_passes_its_options_is_allowed(snippet: str) -> None:
+    assert scan(snippet, layout_options=True) == []
+
+
+@pytest.mark.parametrize(
+    "snippet",
+    [
+        "using GL = UnityEngine.GUILayout;",
+        "using GL = global::UnityEngine.GUILayout;",
+        "    using GL = GUILayout;",
+        "using static UnityEngine.GUILayout;",
+        "using U = UnityEngine.GUILayoutUtility;",
+        "using static UnityEngine.GUILayoutUtility;",
+    ],
+)
+def test_an_alias_or_static_import_of_the_layout_classes_is_refused(snippet: str) -> None:
+    # Either would let `GL.Label("x")` or a bare `Label("x")` past the call rule, so the bridge
+    # names the class at every call.
+    found = scan(snippet + "\nvoid F() { }\n", layout_options=True)
+    assert [(v.line, "alias" in v.reason) for v in found] == [(1, True)]
+    assert not scan(snippet)
+
+
+def test_the_bridge_gate_refuses_a_planted_layout_call(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pytest.TempPathFactory
+) -> None:
+    import scripts.source_lint as sl
+
+    bad = tmp_path / "Bad.cs"  # type: ignore[operator]
+    bad.write_text("void Draw() {\n    GUILayout.BeginHorizontal();\n}\n", encoding="utf-8")
+    monkeypatch.setattr(sl, "BEPINEX", str(tmp_path))
+    assert sl.main() == 1
+    found = sl.scan_dir(str(tmp_path), layout_options=True)
+    assert [(v.line, v.text) for v in found] == [(2, "GUILayout.BeginHorizontal();")]
+
+
+def test_the_bridge_passes_its_options_in_every_layout_call() -> None:
+    assert scan_dir(BEPINEX, layout_options=True) == []

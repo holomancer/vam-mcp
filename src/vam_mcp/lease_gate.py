@@ -90,6 +90,19 @@ NO_IDENTITY = (
     "sent to VaM; reconnect the vam MCP server"
 )
 
+#: D-096: what a ONE-SHOT attach (`vam-mcp call`) is told when it closed while its lease check
+#: ran and the check took nothing for it: nothing is sent to VaM (LEFT_DURING_ACQUIRE's "given
+#: back" would be untrue of this check). Review round 1: true whether or not the call took the
+#: lease on an earlier write -- its close gave that one back, unless the session's vam MCP
+#: server is still connected or the session holds it again since -- so it says no more. A waiting
+#: `vam_lease acquire` (the router's poll) does not stop on it; its next poll meets the departure
+#: before the acquire and returns LEFT_BEFORE_CALL, one poll later. Nothing is taken either way.
+LEFT_DURING_CHECK = (
+    "this connection closed while its lease was being checked, so nothing was sent to VaM and "
+    "this check took nothing; only a lease this connection took itself goes back as it "
+    "closes, and none while its session's vam MCP server stays connected"
+)
+
 
 class NoLeaseIdentity(RuntimeError):
     """D4: the call's connection has no session identity, so no lease can be taken for it. Not
@@ -136,6 +149,17 @@ class LeaseGate:
         self._departed: set[str] = set()
         #: The departures the hub's own close caused (G-022): their sessions keep what they hold.
         self._closed_out: set[str] = set()
+        #: D-096 (G6, the 1.2.0 live run): principals attached ONE-SHOT, a `vam-mcp call` (or
+        #: `plugin call`) connection. Its session identity is its Claude session's, which may hold
+        #: the lease by another route (a script, a vamctl); its detach must not end that lease.
+        #: Kept after the detach, like `_departed` (principals are never reused), so a lease call
+        #: still running for one knows what it was. Read and changed under `_bound_lock`.
+        self._one_shot: set[str] = set()
+        #: The one-shot principals that took a hold or made a queue entry themselves, each with
+        #: that acquisition's `hold_id` (`AcquireResult.hold`): on its detach the call gives back
+        #: that one only, and only while it is still in the file (review round 1). Cleared for a
+        #: session whose lease this gate releases. Read and changed under `_bound_lock`.
+        self._owes: dict[str, str] = {}
         #: P1-14 (b): called with the Claude session id whenever this gate RELEASES that session's
         #: lease (an explicit `vam_lease release`, or its last proxy leaving). The router uses it to
         #: stop a motion driver the session started -- a driver must not outlive its lease.
@@ -157,12 +181,19 @@ class LeaseGate:
 
     # -- identity ---------------------------------------------------------------------------------
 
-    def bind(self, principal: str, requester: Requester) -> None:
-        """Record which Claude session a hub principal speaks for (from the attach handshake)."""
+    def bind(self, principal: str, requester: Requester, *, one_shot: bool = False) -> None:
+        """Record which Claude session a hub principal speaks for (from the attach handshake).
+        ``one_shot``: a `vam-mcp call` attach (the hello's `one_shot`, D-096), which ends on its
+        detach only a lease it took itself."""
         with self._bound_lock:
             self._bound[principal] = requester
             self._departed.discard(principal)
             self._closed_out.discard(principal)
+            self._owes.pop(principal, None)
+            if one_shot:
+                self._one_shot.add(principal)
+            else:
+                self._one_shot.discard(principal)
 
     def identity_of(self, principal: str) -> str | None:
         """The session id a lease call for `principal` acts as NOW, or None with no binding (it
@@ -192,7 +223,14 @@ class LeaseGate:
 
     def unbind(self, principal: str) -> None:
         """A proxy left. Release its session's lease -- unless another proxy still carries it, or
-        the hub itself is shutting down (G-022: the session reattaches to the next hub)."""
+        the hub itself is shutting down (G-022: the session reattaches to the next hub).
+
+        D-096: a ONE-SHOT attach (`vam-mcp call`) is no proxy. Its detach gives back only the
+        one acquisition it made itself (a free lease, or the queue entry it made), and only while
+        that same hold is still in the file and no proxy of its session is attached: the session
+        may hold the lease by another route, or have taken it again since, and a call never ends
+        a lease it did not take. Calls do not count for "the last proxy": when that one leaves,
+        the session's lease is released as before, whatever calls remain."""
         with self._bound_lock:
             gone = self._bound.pop(principal, None)
             # Every detach is a departure: a call still running for this principal takes nothing
@@ -202,8 +240,12 @@ class LeaseGate:
             self._departed.add(principal)
             if self._hub_closing:
                 self._closed_out.add(principal)
+            one_shot = principal in self._one_shot
+            hold = self._owes.pop(principal, None)
             if gone is None:
                 return  # never bound (D4): it acted as no session, so it holds nothing
+            if one_shot and hold is None:
+                return  # D-096: a call that took nothing ends nothing
             session = gone.session
             carried = self._carried(session)
         if self.path is None or self._hub_closing or carried:
@@ -216,6 +258,7 @@ class LeaseGate:
                 read_timeout=BEST_EFFORT_TIMEOUT_S,
                 lock_timeout=BEST_EFFORT_TIMEOUT_S,
                 replace_timeout=BEST_EFFORT_TIMEOUT_S,
+                only=hold,
             )
         except (LeaseError, OSError) as exc:  # OSError: a replace a reader held past its window
             # Review m1: said, never silent. Re-review I-A: and tried again off the loop with the
@@ -227,12 +270,12 @@ class LeaseGate:
                 session,
                 exc,
             )
-            self._release_later(session)
+            self._release_later(session, only=hold)
             return
         if released:
             self._released(session)
 
-    def _release_later(self, session: str) -> None:
+    def _release_later(self, session: str, *, only: str | None = None) -> None:
         """unbind's fallback: the same release in a daemon thread, with the full read and replace
         windows, unless the session has reattached by then (it keeps its lease, as G-022 wants).
         The reattach is checked once the FILE lock is held (`release(unless=)`), so a session that
@@ -262,6 +305,7 @@ class LeaseGate:
                         session,
                         lock_timeout=BEST_EFFORT_TIMEOUT_S,
                         unless=lambda: self._hub_closing or self._reattached(session),
+                        only=only,
                     )
                 except (LeaseLockTimeout, LeaseUnreadable, OSError) as exc:
                     failure = exc
@@ -298,8 +342,21 @@ class LeaseGate:
             return self._carried(session)
 
     def _carried(self, session: str) -> bool:
-        """Does any bound proxy still carry `session`? Called under `_bound_lock`."""
-        return any(r.session == session for r in self._bound.values())
+        """Is `session` still carried by a bound PROXY? One-shot calls never carry it (D-096,
+        review round 1). Called under `_bound_lock`."""
+        return any(r.session == session and p not in self._one_shot for p, r in self._bound.items())
+
+    def _took(self, principal: str, result: _lease.AcquireResult) -> bool:
+        """Note the acquisition a one-shot `principal` made itself, a free lease taken or its
+        queue entry (D-096), by its `hold_id`, so its detach gives back that one only; True when
+        this call made either. A departed principal is not noted: the caller's give-back handles
+        what it took."""
+        took = result.taken or result.queued
+        if took:
+            with self._bound_lock:
+                if principal in self._one_shot and principal not in self._departed:
+                    self._owes[principal] = result.hold
+        return took
 
     def releases_of(self, session: str) -> int:
         """How many times `session`'s lease has been released here (D5; see `_releases`)."""
@@ -319,15 +376,30 @@ class LeaseGate:
                 and not self._carried(session)
             )
 
-    def _give_back_left(self, who: Requester) -> None:
+    def _gives_back(self, principal: str, result: _lease.AcquireResult) -> tuple[bool, str | None]:
+        """Of a principal that left during its acquire: is what its session holds now its to give
+        back, and which hold (None: the session's, whatever it is)? A proxy's, always; a one-shot
+        call's only the acquisition this acquire made, by its `hold_id` (D-096)."""
+        with self._bound_lock:
+            if principal not in self._one_shot:
+                return True, None
+        if result.taken or result.queued:
+            return True, result.hold
+        return False, None
+
+    def _give_back_left(self, who: Requester, only: str | None = None) -> None:
         """What an acquire did for a session that left meanwhile is undone: `release` clears its
-        hold and drops its queue entry either way -- unless the session is back by the time the
-        lock is held (final review m8, as the background release does)."""
+        hold and drops its queue entry either way (``only``: just that one acquisition, D-096) --
+        unless the session is back by the time the lock is held (final review m8, as the
+        background release does)."""
         released = False
         if self.path is not None:
             try:
                 released = release(
-                    self.path, who.session, unless=lambda: self._reattached(who.session)
+                    self.path,
+                    who.session,
+                    unless=lambda: self._reattached(who.session),
+                    only=only,
                 )
             except (LeaseError, OSError) as exc:
                 log.warning("could not give back %s's lease after it left: %s", who.session, exc)
@@ -337,6 +409,12 @@ class LeaseGate:
     def _released(self, session: str) -> None:
         with self._bound_lock:
             self._releases[session] = self._releases.get(session, 0) + 1
+            # D-096: released, so nothing a call took is left to give back; a lease the session
+            # takes again by another route is not the call's.
+            for gone in [
+                p for p in self._owes if (b := self._bound.get(p)) and b.session == session
+            ]:
+                del self._owes[gone]
         if self.on_release is not None:
             self.on_release(session)
 
@@ -364,8 +442,12 @@ class LeaseGate:
         if who is None:
             raise NoLeaseIdentity(NO_IDENTITY)
         result = acquire(self.path, who, now=self.now, alive=self.alive)
+        self._took(principal, result)
         if self._left_during(principal, who.session):
-            self._give_back_left(who)
+            gives, only = self._gives_back(principal, result)
+            if not gives:
+                raise SessionLeft(LEFT_DURING_CHECK)  # D-096: nothing of its own to give back
+            self._give_back_left(who, only)
             raise SessionLeft(LEFT_DURING_ACQUIRE)
         if not result.granted:
             holder = result.holder or {}
@@ -453,8 +535,12 @@ class LeaseGate:
                     who = dataclasses.replace(who, label=str(label).strip())
                     self._bound[principal] = who
             result = acquire(self.path, who, now=self.now, alive=self.alive)
+            self._took(principal, result)
             if self._left_during(principal, who.session):
-                self._give_back_left(who)
+                gives, only = self._gives_back(principal, result)
+                if not gives:
+                    return refused | {"advice": LEFT_DURING_CHECK}  # D-096: nothing of its own
+                self._give_back_left(who, only)
                 return refused
             return {
                 "granted": result.granted,
@@ -462,7 +548,7 @@ class LeaseGate:
                 "position": result.position,
                 "generations_since": result.generations_since,
                 "advice": result.advice(),
-                "holder": result.holder,
+                "holder": _lease.shown(result.holder),  # no `hold_id` (D-096 review round 1)
             }
         if mode == "release":
             session = self.identity_of(principal)
@@ -503,7 +589,7 @@ class LeaseGate:
             "human": on,
             "cleared": cleared if not on else None,
             "generation": result.generation,
-            "holder": result.holder,
+            "holder": _lease.shown(result.holder),  # no `hold_id` (D-096 review round 2)
         }
 
     def status(self, principal: str | None = None) -> dict[str, Any]:

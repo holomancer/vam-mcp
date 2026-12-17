@@ -392,6 +392,23 @@ namespace VamMcp.Tests
                 "the plugin_stall event changed shape (the hub's translate_event reads it). " + ReRecord);
         }
 
+        // 1.2 spec B3: the frames a press in VaM sends. The hub's tests read these files and
+        // translate_event must accept each one (tests/test_update_wire.py), so the bridge's
+        // builder must write exactly these bytes: key order event, mode, setting, on, and `on`
+        // as the text SimpleJSON writes for a bool.
+        [Theory]
+        [InlineData("update_requested_check.json", "check", null, false)]
+        [InlineData("update_requested_apply.json", "apply", null, false)]
+        [InlineData("update_requested_set_auto_on.json", "set", "auto_update", true)]
+        [InlineData("update_requested_set_check_off.json", "set", "update_check", false)]
+        public void TheUpdateRequestedEventsAreTheRecordedBytes(string file, string mode, string setting, bool on)
+        {
+            string path = Path.Combine(WireDir, "events", file);
+            JSONClass payload = VamMcpBridge.UpdateRequestPayload(mode, setting, on);
+            string frame = ToHex(Wire.Encode(Wire.Event(payload)));
+            Assert.Equal(JSON.Parse(File.ReadAllText(path))["frame"].Value, frame);
+        }
+
         // App scope (spec 6.2): a BepInEx plugin's host carries its GUID in `atom`. The hub must
         // derive the SAME provider id from this event as from the sweep row, or a stall on it
         // withdraws nothing (tests/test_wire_fixtures.py reads this file).
