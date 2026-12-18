@@ -155,7 +155,8 @@ class MetaVaM:
 
 
 def run(fn: Any, vam: MetaVaM) -> dict[str, Any]:
-    return asyncio.run(fn(vam.call, vam.ctx()))
+    result: dict[str, Any] = asyncio.run(fn(vam.call, vam.ctx()))
+    return result
 
 
 # --- the fixture is what the live hub answered ----------------------------------------------------

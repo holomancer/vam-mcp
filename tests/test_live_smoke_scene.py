@@ -482,7 +482,8 @@ def test_a_new_scene_still_loading_FAILS(tmp_path: Path) -> None:
 def _new_scene_result(vam: SceneVaM, call: Any) -> dict[str, Any]:
     ctx = vam.ctx()
     asyncio.run(smoke.check_user_scene_saved(vam.call, ctx))
-    return asyncio.run(smoke.check_new_scene_first(call, ctx))
+    result: dict[str, Any] = asyncio.run(smoke.check_new_scene_first(call, ctx))
+    return result
 
 
 @pytest.mark.parametrize(
