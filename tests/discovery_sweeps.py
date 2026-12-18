@@ -16,6 +16,7 @@ from vam_mcp.hub_events import apply_hub_event
 from vam_mcp.transport import PluginManifestRegistered
 
 _STATE = "_test_discovery_sweep"
+_NO_ROWS: dict[str, dict[str, Any]] = {}
 
 
 def _host(row: dict[str, Any]) -> str:
@@ -24,7 +25,7 @@ def _host(row: dict[str, Any]) -> str:
 
 def register_row(app: HubApp, row: dict[str, Any]) -> PluginManifestRegistered:
     """Sweep ``row`` together with the hosts already registered on ``app``; apply its event."""
-    rows, previous = getattr(app, _STATE, ({}, {}))
+    rows, previous = getattr(app, _STATE, (_NO_ROWS, {}))
     rows = {**rows, _host(row): row}
     result = diff_manifests(list(rows.values()), previous)
     new: dict[str, DiscoveredProvider] = dict(result.providers)
@@ -41,7 +42,7 @@ def register_row(app: HubApp, row: dict[str, Any]) -> PluginManifestRegistered:
 def sweep_left_out(app: HubApp, row: dict[str, Any]) -> list[str]:
     """Sweep ``row`` in like `register_row`, for a copy discovery leaves OUT (its tools differ from
     the copy that defines the plugin's); applies the sweep's registrations, returns its reasons."""
-    rows, previous = getattr(app, _STATE, ({}, {}))
+    rows, previous = getattr(app, _STATE, (_NO_ROWS, {}))
     rows = {**rows, _host(row): row}
     result = diff_manifests(list(rows.values()), previous)
     setattr(app, _STATE, (rows, dict(result.providers)))

@@ -161,7 +161,8 @@ def _num(value: Any) -> str:
 
 
 def _run(check: Any, vam: ParamVaM, ctx: dict[str, Any] | None = None) -> dict[str, Any]:
-    return asyncio.run(check(vam.call, dict(CTX) if ctx is None else ctx))
+    result: dict[str, Any] = asyncio.run(check(vam.call, dict(CTX) if ctx is None else ctx))
+    return result
 
 
 def test_the_fake_answers_in_the_shapes_captured_live() -> None:
@@ -548,7 +549,8 @@ class CliVaM(ParamVaM):
 
 def _run_cli_check(vam: CliVaM, ctx: dict[str, Any] | None = None) -> dict[str, Any]:
     use = {**CTX, "run_cli": vam.run_cli} if ctx is None else ctx
-    return asyncio.run(smoke.check_cli_call(vam.call, use))
+    result: dict[str, Any] = asyncio.run(smoke.check_cli_call(vam.call, use))
+    return result
 
 
 def test_cli_call_passes_and_leaves_the_cube_as_found() -> None:

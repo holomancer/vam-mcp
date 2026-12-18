@@ -56,7 +56,8 @@ def _run(vam: FramesVaM) -> dict[str, Any]:
     async def no_sleep(_s: float) -> None:
         return None
 
-    return asyncio.run(smoke.check_frames(vam.call, {"sleep": no_sleep}))
+    result: dict[str, Any] = asyncio.run(smoke.check_frames(vam.call, {"sleep": no_sleep}))
+    return result
 
 
 def test_the_frames_check_PASSES_against_a_working_vam() -> None:

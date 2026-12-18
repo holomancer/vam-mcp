@@ -72,7 +72,7 @@ class SampleVaM:
             return self.scale
         if t - d["t0"] >= d["seconds"]:  # the drive ran out on its own and restored the value
             d["running"] = False
-            self.scale = d["start"]
+            self.scale = float(d["start"])
             return self.scale
         if "motion_inert" in self.faults:
             return float(d["start"])

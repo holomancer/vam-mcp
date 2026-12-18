@@ -35,7 +35,8 @@ def _fake(responses: dict[str, list[tuple[bool, Any]]]) -> Any:
 
 
 def _run(check: Any, call: Any, ctx: dict[str, Any] | None = None) -> dict[str, Any]:
-    return asyncio.run(check(call, ctx if ctx is not None else {}))
+    result: dict[str, Any] = asyncio.run(check(call, ctx if ctx is not None else {}))
+    return result
 
 
 def test_a_move_that_reports_ok_but_did_not_move_FAILS() -> None:

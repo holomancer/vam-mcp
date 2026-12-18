@@ -330,7 +330,8 @@ def _run(vam: TraceVaM, clock: Any = None) -> dict[str, Any]:
     ctx: dict[str, Any] = {"sleep": vam.sleep, "atom": "SmokeCube", "clock": vam.clock}
     if clock is not None:
         ctx["clock"] = clock
-    return asyncio.run(smoke.check_frames_trace(vam.call, ctx))
+    result: dict[str, Any] = asyncio.run(smoke.check_frames_trace(vam.call, ctx))
+    return result
 
 
 def test_the_trace_check_PASSES_against_a_working_vam(tmp_path: Path) -> None:
