@@ -90,7 +90,7 @@ def body(resp: Any) -> dict[str, Any]:
     return resp.content if isinstance(resp.content, dict) else {}
 
 
-#: Same pattern as scripts/p4_17_22_live.py: a VaM launched with no scene argument answers `ping`
+#: A VaM launched with no scene argument answers `ping`
 #: with `ready:false` forever until something loads -- PRIME it rather than treat that as a hang.
 PRIME_SCENE = "Saves/scene/GothTrad.json"
 

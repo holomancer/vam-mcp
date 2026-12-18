@@ -61,7 +61,7 @@ LOCK_RETRY_S = 0.05
 #: How long a writer waits for a Windows reader to let go of the lease file (see write_doc).
 REPLACE_TIMEOUT_S = 2.0
 #: G-045 / D-064: a Windows READ that meets that replace fails with PermissionError for a moment
-#: (measured 2026-11-28 beside a rewriting process, scripts/g045_lease_read_race.py: every window
+#: (measured 2026-11-28 beside a rewriting process, scripts/lease_read_race.py: every window
 #: under 9 ms). Tried again every READ_RETRY_S for up to READ_TIMEOUT_S -- over 100x the longest
 #: window, and short enough for a reader holding the lock. It blocks the reading thread, so the
 #: hub makes these reads in worker threads (review M1).
@@ -376,7 +376,7 @@ def read_raw(path: Path, *, timeout: float | None = None) -> str | None:
 def _replace_in_flight(path: Path) -> bool:
     """After a read found no file: may a writer's replace be in flight? (D-064 amended 2026-12-16)
 
-    Measured on Windows 11 10.0.26300 (D-064's amendment; `scripts/g045_rename_gap_probe.py`):
+    Measured on Windows 11 10.0.26300:
     beside a rewriting process the name is sometimes GONE while `<file>.tmp` is still there, for as
     long as the rename call blocks (gaps up to 81 ms seen), with os.replace, FileRenameInfo and
     POSIX FileRenameInfoEx alike, and never for a file nobody renames. Read as "missing", that is a

@@ -5,7 +5,7 @@ The numbers behind `lease.READ_RETRY_S` / `READ_TIMEOUT_S` come from this script
 dev machine; spec `docs/superpowers/specs/2026-11-28-g045-lease-transient-reads-design.md`). Run it
 again before changing either constant.
 
-    python scripts/g045_lease_read_race.py [dir] [seconds]
+    python scripts/lease_read_race.py [dir] [seconds]
 
 A child process rewrites a lease doc in `dir` (default: a new temp folder; NEVER point it at a real
 VaM's claude_coord) with `lease.write_doc` under `lease.locked`, in a loop. This process reads the

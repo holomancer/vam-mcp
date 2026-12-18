@@ -33,8 +33,8 @@ DECLARED_INTERNAL: dict[str, str] = {
         "single reading, and it is off the batch allow-list"
     ),
     "package_status": (
-        "read-only diagnostic (does VaM resolve this package?) used by the live install check "
-        "scripts/p2_07_install_live.py; candidate for get_state (P1-10)"
+        "read-only diagnostic (does VaM resolve this package?) used by the live install check; "
+        "candidate for get_state (P1-10)"
     ),
     "unregister_package": (
         "P3-25 test fixture for the dropped-package path; refused unless armed in the plugin's "

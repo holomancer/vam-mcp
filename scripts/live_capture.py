@@ -1,11 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Shared live-capture measurement helpers for the acceptance drivers.
 
-EXTRACTED, not rewritten: every function here was moved verbatim out of
-`p3_33_noise_floor.py` once a second driver needed the same measurement. The bodies are unchanged
-apart from taking the driver's output dict and log prefix explicitly instead of closing over module
-globals -- the alternative was a copy, and two copies of a noise-floor routine would drift the
-moment one of them was corrected.
+Each function takes the driver's output dict and log prefix explicitly, so every driver shares one
+noise-floor routine and the measurements stay comparable.
 
 The constants live here for the same reason: a floor measured with a different warm-up or a
 different sample count is not comparable with one measured here, and comparability is the entire
@@ -29,11 +26,10 @@ SAMPLES_PER_CONDITION = 4
 
 #: Captures DISCARDED after any state change, before measurement starts.
 #:
-#: A run of `p3_33_noise_floor.py` was INVALID for a reason that was mine. A 2-second sleep after
-#: the freeze toggle was a MAGIC DELAY, and the first frozen capture caught the Person mid-resolve
-#: -- bulging eyes, unresolved face -- which alone more than doubled that condition's floor
-#: (0.052 -> 0.113) and produced the absurd reading that freezing makes a scene NOISIER. Looking at
-#: the image settled it in seconds; the numbers alone would have sent me hunting a phantom.
+#: A fixed sleep after a state change is not enough: the first capture after a freeze toggle
+#: caught the Person mid-resolve (bulging eyes, unresolved face), which more than doubled that
+#: condition's floor (0.052 -> 0.113) and made freezing look like it adds noise. Discarding
+#: captures lets the scene settle.
 #:
 #: This is a WARM-UP, not outlier rejection: the count is fixed in advance, applied IDENTICALLY to
 #: every condition, and the discarded captures are still reported so nothing is hidden. Dropping

@@ -8,8 +8,8 @@
 //
 // So the tests below deliberately assert something a stub CAN honestly know: that the op resolves
 // the right STORABLE, picks the right named ACTION, refuses the wrong ones, and passes the path
-// through untouched. Whether VaM then renders the preset is a LIVE question and is graded by
-// scripts/p3_05_apply_preset_live.py, not here.
+// through untouched. Whether VaM then renders the preset is a LIVE question, answered by a live run,
+// not here.
 using System.Collections.Generic;
 using SimpleJSON;
 using Xunit;

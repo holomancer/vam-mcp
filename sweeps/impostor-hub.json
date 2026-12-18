@@ -4,327 +4,327 @@
     ".venv/Scripts/python.exe",
     "-m",
     "pytest",
-    "tests/test_p1_33_impostor_hub.py"
+    "tests/test_impostor_hub.py"
   ],
   "mutations": [
     {
       "name": "the default port moves",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "PORT = 8760\n",
       "replace": "PORT = 8761\n",
       "within": "PORT"
     },
     {
       "name": "--no-launch launches VaM anyway",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "    launch = not args.no_launch\n",
       "replace": "    launch = True\n",
       "within": "run"
     },
     {
       "name": "--no-launch reads the launch log",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "    return ATTACHED_LOG if args.no_launch else Path(LOG)\n",
       "replace": "    return Path(LOG)\n",
       "within": "log_path"
     },
     {
       "name": "a VaM it did not launch is closed",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "        await server.wait_closed()\n        if launch:\n",
       "replace": "        await server.wait_closed()\n        if True:\n",
       "within": "run"
     },
     {
       "name": "a taken port is bound anyway",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "    if port_taken(port):\n",
       "replace": "    if False:\n",
       "within": "run"
     },
     {
       "name": "no dial-in on a test port is graded",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "    if impostor.index == 0 and (port != PORT or not launch):\n",
       "replace": "    if False:\n",
       "within": "run"
     },
     {
       "name": "the update-only wrong proof is the real one",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "            \"proof\": prove_token(WRONG_TOKEN, nonce),\n            \"updateOnly\": True,\n",
       "replace": "            \"proof\": prove_token(token, nonce),\n            \"updateOnly\": True,\n",
       "within": "frames_for"
     },
     {
       "name": "the update-only wrong proof says no updateOnly",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "            \"proof\": prove_token(WRONG_TOKEN, nonce),\n            \"updateOnly\": True,\n",
       "replace": "            \"proof\": prove_token(WRONG_TOKEN, nonce),\n",
       "within": "frames_for"
     },
     {
       "name": "the plain protocol-2 ack asks for updates",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "        return [_handshake(build_hub_ack(token, nonce, protocol=OTHER_PROTOCOL))]\n",
       "replace": "        return [_handshake(build_hub_ack(token, nonce, protocol=OTHER_PROTOCOL, update_only=True, hub_version=HUB_VERSION))]\n",
       "within": "frames_for"
     },
     {
       "name": "the update-only link is sent no REQUEST",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "        return [_handshake(ack), _ping()]\n",
       "replace": "        return [_handshake(ack)]\n",
       "within": "frames_for"
     },
     {
       "name": "the update-only link is not last",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "VARIANTS: tuple[str, ...] = (SKIP, UO_WRONG, MALFORMED, P2_PLAIN, WRONG, CONTROL, UO_THEN_REQUEST)\n",
       "replace": "VARIANTS: tuple[str, ...] = (SKIP, UO_WRONG, MALFORMED, P2_PLAIN, WRONG, UO_THEN_REQUEST, CONTROL)\n",
       "within": "VARIANTS"
     },
     {
       "name": "two Skew refusals in a row",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "VARIANTS: tuple[str, ...] = (SKIP, UO_WRONG, MALFORMED, P2_PLAIN, WRONG, CONTROL, UO_THEN_REQUEST)\n",
       "replace": "VARIANTS: tuple[str, ...] = (SKIP, UO_WRONG, P2_PLAIN, MALFORMED, WRONG, CONTROL, UO_THEN_REQUEST)\n",
       "within": "VARIANTS"
     },
     {
       "name": "the update-only link need not survive",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "    return variant in (CONTROL, UO_THEN_REQUEST)\n",
       "replace": "    return variant in (CONTROL,)\n",
       "within": "must_survive"
     },
     {
       "name": "a log segment runs to the end of the log",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "        ends = [*starts[1:], len(data)]\n",
       "replace": "        ends = [len(data)] * len(starts)\n",
       "within": "segments"
     },
     {
       "name": "a variant that never ran passes its log check",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "        if text is None:  # the variant never ran: nothing it logged can pass\n            return False\n",
       "replace": "        if text is None:  # the variant never ran: nothing it logged can pass\n            return True\n",
       "within": "log_check"
     },
     {
       "name": "a wrong-proof update-only ack may send frames",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "        dropped(UO_WRONG) is True and frames(UO_WRONG) == [],\n",
       "replace": "        dropped(UO_WRONG) is True,\n",
       "within": "grade"
     },
     {
       "name": "a wrong-proof update-only ack may link for updates",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "        log_check(UO_WRONG, lambda t: _lines_with(t, UPDATE_ONLY_MARK) == 0),\n",
       "replace": "        log_check(UO_WRONG, lambda t: True),\n",
       "within": "grade"
     },
     {
       "name": "protocol 2 without updateOnly needs no Skew line",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "                _lines_with(t, SKEW_MARK, without=UPDATE_ONLY_MARK) >= 1\n",
       "replace": "                True\n",
       "within": "grade"
     },
     {
       "name": "protocol 2 without updateOnly may link for updates",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "                and _lines_with(t, UPDATE_ONLY_MARK) == 0\n",
       "replace": "                and True\n",
       "within": "grade"
     },
     {
       "name": "an update-only link that sent nothing passes",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "        bool(seen) and all(t == \"heartbeat\" for t in seen),\n",
       "replace": "        all(t == \"heartbeat\" for t in seen),\n",
       "within": "grade"
     },
     {
       "name": "an update-only link may answer the REQUEST",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "        bool(seen) and all(t == \"heartbeat\" for t in seen),\n",
       "replace": "        bool(seen) and \"heartbeat\" in seen,\n",
       "within": "grade"
     },
     {
       "name": "the update-only line may come twice",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "        log_check(UO_THEN_REQUEST, lambda t: _lines_with(t, UPDATE_ONLY_MARK) == 1 and in_log == 1),\n",
       "replace": "        log_check(UO_THEN_REQUEST, lambda t: _lines_with(t, UPDATE_ONLY_MARK) >= 1 and in_log >= 1),\n",
       "within": "grade"
     },
     {
       "name": "CANNOT-GRADE exits 0",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "    if invalid or any(c.get(\"passed\") is None for c in checks):\n        return 2\n",
       "replace": "    if invalid or any(c.get(\"passed\") is None for c in checks):\n        return 0\n",
       "within": "exit_code"
     },
     {
       "name": "the update-only line is counted in its own segment only (round 2)",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "        log_check(UO_THEN_REQUEST, lambda t: _lines_with(t, UPDATE_ONLY_MARK) == 1 and in_log == 1),\n",
       "replace": "        log_check(UO_THEN_REQUEST, lambda t: _lines_with(t, UPDATE_ONLY_MARK) == 1),\n",
       "within": "grade"
     },
     {
       "name": "the update-only line may be in any segment (round 2)",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "        log_check(UO_THEN_REQUEST, lambda t: _lines_with(t, UPDATE_ONLY_MARK) == 1 and in_log == 1),\n",
       "replace": "        log_check(UO_THEN_REQUEST, lambda t: in_log == 1),\n",
       "within": "grade"
     },
     {
       "name": "the whole-log count skips the log after the last variant (round 2)",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "    in_log = sum(_lines_with(t, UPDATE_ONLY_MARK) for t in (logs or {}).values())\n",
       "replace": "    in_log = sum(\n        _lines_with(t, UPDATE_ONLY_MARK) for n, t in (logs or {}).items() if n != AFTER_LAST\n    )\n",
       "within": "grade"
     },
     {
       "name": "a log with no connected line is graded (round 2)",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "        if logs is None or not proven:\n",
       "replace": "        if logs is None:\n",
       "within": "log_check"
     },
     {
       "name": "one segment's connected line proves the whole log (round 2)",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "    proven = logs is not None and all(\n",
       "replace": "    proven = logs is not None and any(\n",
       "within": "grade"
     },
     {
       "name": "a bare 'connected' proves the log (round 2)",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "CONNECTED_LINE = \"[vam-mcp] connected\"\n",
       "replace": "CONNECTED_LINE = \"connected\"\n",
       "within": "CONNECTED_LINE"
     },
     {
       "name": "the log after the last variant must show a dial-in too (round 2)",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "        _lines_with(text, CONNECTED_LINE) >= 1 for name, text in logs.items() if name != AFTER_LAST\n",
       "replace": "        _lines_with(text, CONNECTED_LINE) >= 1 for name, text in logs.items()\n",
       "within": "grade"
     },
     {
       "name": "no before-state before the first dial-in (round 2)",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "        self.marks: list[int | None] = [log.mark()]\n",
       "replace": "        self.marks: list[int | None] = []\n",
       "within": "__init__"
     },
     {
       "name": "the log after the last variant is dropped (round 2)",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "    logs[AFTER_LAST] = plugin_lines(segments[done])\n",
       "replace": "    logs[AFTER_LAST] = \"\"\n",
       "within": "logs_by_variant"
     },
     {
       "name": "the installed DLL's hash is not recorded (round 2)",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "    return [{\"path\": str(p), \"sha256\": sha256_of(p)} for p in found]\n",
       "replace": "    return [{\"path\": str(p), \"sha256\": None} for p in found]\n",
       "within": "bridge_copies"
     },
     {
       "name": "--expect-dll is recorded but never enforced (round 2)",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "        if not dll[\"matches\"]:\n",
       "replace": "        if False:\n",
       "within": "run"
     },
     {
       "name": "two unreadable DLLs match (round 2)",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "        dll[\"matches\"] = dll[\"sha256\"] is not None and dll[\"sha256\"] == expected[\"sha256\"]\n",
       "replace": "        dll[\"matches\"] = dll[\"sha256\"] == expected[\"sha256\"]\n",
       "within": "run"
     },
     {
       "name": "foreign lines reach a variant's log (final review I1)",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "        name: plugin_lines(text)\n",
       "replace": "        name: text\n",
       "within": "logs_by_variant"
     },
     {
       "name": "foreign lines reach the log after the last variant (final review I1)",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "    logs[AFTER_LAST] = plugin_lines(segments[done])\n",
       "replace": "    logs[AFTER_LAST] = segments[done]\n",
       "within": "logs_by_variant"
     },
     {
       "name": "a line that only quotes [vam-mcp] is the plugin's (final review I1)",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "_PLUGIN_LINE = re.compile(r\"^(?:\\[[^\\]\\r\\n]*\\]\\s*)?(\\[vam-mcp\\] .*)$\")\n",
       "replace": "_PLUGIN_LINE = re.compile(r\"^.*?(\\[vam-mcp\\] .*)$\")\n",
       "within": "_PLUGIN_LINE"
     },
     {
       "name": "the kept line keeps the other header text (final review I1)",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "            kept.append(match.group(1) + \"\\n\")\n",
       "replace": "            kept.append(match.group(0) + \"\\n\")\n",
       "within": "plugin_lines"
     },
     {
       "name": "sanitize_record leaves the log details as they were (final review I1)",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "            detail[\"log\"] = plugin_lines(detail[\"log\"])\n",
       "replace": "            detail[\"log\"] = detail[\"log\"]\n",
       "within": "sanitize_record"
     },
     {
       "name": "an existing evidence file is overwritten (final review I1)",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "            with open(evidence_dir / name, \"x\", encoding=\"utf-8\") as handle:\n",
       "replace": "            with open(evidence_dir / name, \"w\", encoding=\"utf-8\") as handle:\n",
       "within": "write_evidence"
     },
     {
       "name": "the evidence file is not named by the run's time (final review I1)",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "    base = EVIDENCE_NAME.format(stamp=stamp)\n",
       "replace": "    base = EVIDENCE_NAME.format(stamp=\"2026-07-28\")\n",
       "within": "write_evidence"
     },
     {
       "name": "only the top of plugins/ is searched (final review M4)",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "            for p in Path(plugins).rglob(\"*\")\n",
       "replace": "            for p in Path(plugins).glob(\"*\")\n",
       "within": "bridge_copies"
     },
     {
       "name": "a .bak copy counts as a bridge (final review M4)",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "            and p.suffix.lower() == \".dll\"\n",
       "replace": "            and \".dll\" in p.name.lower()\n",
       "within": "bridge_copies"
     },
     {
       "name": "two bridge copies grade anyway (final review M4)",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "    only = copies[0] if len(copies) == 1 else None\n",
       "replace": "    only = copies[0] if copies else None\n",
       "within": "run"
     },
     {
       "name": "no bridge copy grades anyway (final review M4)",
-      "file": "scripts/p1_33_impostor_hub.py",
+      "file": "scripts/impostor_hub.py",
       "find": "    if only is None:\n",
       "replace": "    if False:\n",
       "within": "run"

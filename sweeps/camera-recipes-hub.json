@@ -8,7 +8,7 @@
     "-x",
     "-p",
     "no:cacheprovider",
-    "tests/test_camera_g040.py",
+    "tests/test_camera_hub.py",
     "tests/test_recipe_paths.py"
   ],
   "mutations": [
