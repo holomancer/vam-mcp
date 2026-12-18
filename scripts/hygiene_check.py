@@ -1,0 +1,256 @@
+# SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
+"""Find internal references in the tracked text files: ids, private record names, process
+labels, home paths, email addresses and links to files that do not exist.
+
+Usage:  python scripts/hygiene_check.py [--report] [--paths GLOB ...]
+
+Default: print `path:line: rule: excerpt` for each hit and exit 1 if there is any, else 0.
+`--report` prints per-rule totals and the files with most hits, and always exits 0.
+`--paths` limits the scan to tracked files whose repo-relative POSIX path matches any glob
+(`*` stays inside a folder, `**` crosses folders).
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import subprocess
+import sys
+from collections import Counter
+from collections.abc import Mapping, Sequence
+from pathlib import Path, PurePosixPath
+from typing import NamedTuple
+
+MAX_BYTES = 2 * 1024 * 1024
+SNIFF_BYTES = 8192
+
+#: (path, rule) -> why that file may name the pattern. Suppresses exactly that path and rule.
+_SELF = "the checker's own patterns and examples name what it looks for"
+ALLOW: dict[tuple[str, str], str] = {
+    (path, rule): _SELF
+    for path in ("scripts/hygiene_check.py", "tests/test_hygiene_check.py")
+    for rule in (
+        "home-path",
+        "email",
+        "dead-link",
+        "internal-id",
+        "internal-record",
+        "process-label",
+    )
+} | {
+    (".gitignore", "internal-record"): (
+        "tests/test_release_metadata.py requires this scratch-folder ignore line"
+    ),
+}
+
+
+class Hit(NamedTuple):
+    path: str
+    line: int
+    rule: str
+    excerpt: str
+
+
+_LINK = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)\)")
+#: A real home folder: a drive's Users folder or /home, followed by a name that is not a
+#: placeholder (<you>, %USERNAME%, $USER, ...).
+_HOME = re.compile(r"(?i)(?:\b[a-z]:[\\/]+users[\\/]+|(?<![\w.])/home/)(?![<%$({])([\w.-]+)")
+#: The made-up users the path tests need, and CI's runner.
+_PLACEHOLDER_USERS = {"someone", "someoneelse", "x", "alice", "bob", "john", "o", "runner", "..."}
+#: Names of working folders that say nothing to a public reader.
+_PRIVATE_MARKERS = ("vam claude session",)
+#: An email address. A login inside a URL (`https://user@host/`) or an ssh remote
+#: (`git@github.com`) is not one, and neither is a reserved example domain.
+_EMAIL = re.compile(r"(?<![\w.%+-])([\w.%+-]+)@([\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,})\b")
+_RESERVED = ("example.com", "example.org", "example.net", "test", "invalid", "localhost")
+
+_PATTERN_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
+    (
+        "internal-id",
+        re.compile(r"\bD-\d{3}\b|\bG-?\d{3}\b|\bP\d-\d{1,2}[a-z]?\b|\bRA-\d\b|\bPM\d+[a-z]?\b"),
+    ),
+    (
+        "internal-record",
+        re.compile(
+            r"BACKLOG|SPEC\.md|DECISIONS|MCP-GAPS|COVERAGE\.md|field-notes|AGENTS-INTERNAL"
+            r"|superpowers|REVIEW-LOG|AUTODRIVE|docs/evidence|docs/audit|docs/eval"
+        ),
+    ),
+    (
+        "process-label",
+        re.compile(
+            r"user ruling|owner ruling|\(owner[,)]|owner \(20\d\d|\bReview [A-Z]\b|\bre-review\b"
+            r"|\bpersonas?\b|\bwave \d|(1\.\d|pre-launch) spec\b|\bspec (section )?[A-Z]?\d"
+        ),
+    ),
+)
+
+
+def _is_address(match: re.Match[str], line: str) -> bool:
+    domain = match.group(2).lower()
+    if domain == "github.com" and match.group(1) == "git":
+        return False  # an ssh remote
+    if any(domain == d or domain.endswith("." + d) for d in _RESERVED):
+        return False
+    # A login inside a URL: the address is glued to a `scheme://` with no `/` between them.
+    # (`mailto:` has no `//`, so a mailto link is still an address.)
+    before = line[: match.start()]
+    glued = before.split()[-1] if before and not before[-1].isspace() else ""
+    return not ("://" in glued and "/" not in glued.rsplit("://", 1)[1])
+
+
+def _has_home_path(line: str) -> bool:
+    if any(marker in line.lower() for marker in _PRIVATE_MARKERS):
+        return True
+    users = {m.group(1).lower() for m in _HOME.finditer(line)}
+    return bool(users - _PLACEHOLDER_USERS)
+
+
+def _link_targets(line: str, doc: str) -> list[str]:
+    """Repo-relative targets of the relative links on one markdown line."""
+    out = []
+    for target in _LINK.findall(line):
+        target = target.strip("<>")
+        if re.match(r"^[a-z][a-z0-9+.-]*:", target) or target.startswith("#"):
+            continue  # a URL (https:, mailto:) or an in-page anchor
+        target = target.split("#", 1)[0].split("?", 1)[0]
+        if not target:
+            continue
+        parts: list[str] = []
+        for part in (PurePosixPath(doc).parent / target).parts:
+            if part == "..":
+                if parts:
+                    parts.pop()
+            elif part != ".":
+                parts.append(part)
+        out.append("/".join(parts))
+    return out
+
+
+def _exists(target: str, tracked: set[str], folders: set[str]) -> bool:
+    return target in tracked or target.rstrip("/") in folders or target == ""
+
+
+def _glob_regex(glob: str) -> re.Pattern[str]:
+    out = []
+    i = 0
+    while i < len(glob):
+        if glob.startswith("**/", i):
+            out.append("(?:.*/)?")
+            i += 3
+        elif glob.startswith("**", i):
+            out.append(".*")
+            i += 2
+        elif glob[i] == "*":
+            out.append("[^/]*")
+            i += 1
+        elif glob[i] == "?":
+            out.append("[^/]")
+            i += 1
+        else:
+            out.append(re.escape(glob[i]))
+            i += 1
+    return re.compile("".join(out) + r"\Z")
+
+
+def _repo_root() -> Path:
+    out = subprocess.run(
+        ["git", "rev-parse", "--show-toplevel"], capture_output=True, check=True, text=True
+    ).stdout
+    return Path(out.strip())
+
+
+def _tracked(root: Path) -> list[str]:
+    out = subprocess.run(
+        ["git", "ls-files", "-z"], cwd=root, capture_output=True, check=True
+    ).stdout.decode("utf-8")
+    return [n for n in out.split("\0") if n]
+
+
+def _read_text(path: Path) -> str | None:
+    """The file's text, or None for a missing, oversized or binary file."""
+    try:
+        if path.stat().st_size > MAX_BYTES:
+            return None
+        data = path.read_bytes()
+    except OSError:
+        return None
+    if b"\0" in data[:SNIFF_BYTES]:
+        return None
+    return data.decode("utf-8", errors="replace")
+
+
+def _excerpt(line: str) -> str:
+    text = line.strip()
+    return text if len(text) <= 120 else text[:117] + "..."
+
+
+def scan(
+    paths: Sequence[str] | None = None,
+    *,
+    root: Path | None = None,
+    allow: Mapping[tuple[str, str], str] | None = None,
+) -> list[Hit]:
+    """Every hit in the tracked text files, limited to files matching any of the `paths` globs."""
+    root = _repo_root() if root is None else root
+    allow = ALLOW if allow is None else allow
+    tracked_list = _tracked(root)
+    tracked = set(tracked_list)
+    folders = {str(p) for name in tracked_list for p in PurePosixPath(name).parents}
+    matchers = [_glob_regex(g) for g in paths] if paths else None
+    hits: list[Hit] = []
+    for name in tracked_list:
+        if matchers is not None and not any(m.match(name) for m in matchers):
+            continue
+        text = _read_text(root / name)
+        if text is None:
+            continue
+        is_markdown = name.lower().endswith(".md")
+        for number, line in enumerate(text.splitlines(), 1):
+            found: list[str] = []
+            if _has_home_path(line):
+                found.append("home-path")
+            if any(_is_address(m, line) for m in _EMAIL.finditer(line)):
+                found.append("email")
+            if is_markdown and any(
+                not _exists(t, tracked, folders) for t in _link_targets(line, name)
+            ):
+                found.append("dead-link")
+            found += [rule for rule, pattern in _PATTERN_RULES if pattern.search(line)]
+            hits += [
+                Hit(name, number, rule, _excerpt(line))
+                for rule in found
+                if (name, rule) not in allow
+            ]
+    return sorted(hits)
+
+
+def _report(hits: Sequence[Hit]) -> None:
+    print(f"{len(hits)} hits")
+    for rule, count in sorted(Counter(h.rule for h in hits).items()):
+        print(f"  {rule}: {count}")
+    print("top files:")
+    for name, count in Counter(h.path for h in hits).most_common(25):
+        print(f"  {count:5d}  {name}")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n", 1)[0])
+    parser.add_argument("--report", action="store_true", help="print totals; always exit 0")
+    parser.add_argument("--paths", nargs="+", metavar="GLOB", help="limit the scan to these globs")
+    args = parser.parse_args(argv)
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(encoding="utf-8", errors="replace")
+    hits = scan(args.paths)
+    if args.report:
+        _report(hits)
+        return 0
+    for h in hits:
+        print(f"{h.path}:{h.line}: {h.rule}: {h.excerpt}")
+    return 1 if hits else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

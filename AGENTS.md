@@ -13,8 +13,15 @@ Read with it:
   permission class, effect and WIRE op name. **Read it before proposing a new tool.** The wire op
   name often differs from the tool name, so never infer the published surface from the C# dispatch.
 
-Code comments cite design decisions as D-0xx and gaps as G-0xx. That record is the maintainers'
-own and is not published; the comment beside a number says what was decided.
+---
+
+## Writing for this repo
+
+Comments, docstrings, docs, test names and commit messages say what the code does now and why, in
+the present tense. They carry no internal reference numbers, no dates or names of who decided
+something, no review labels, and no account of how the code got here (that goes in the commit
+message). Never refer to a file or record that is not in the repo, and never to private planning
+records. `scripts/hygiene_check.py` finds these.
 
 ---
 
@@ -212,11 +219,14 @@ The gates, with `.venv` standing for each of those venvs:
 .venv/Scripts/python.exe scripts/budget_check.py      # tool-surface discoverability budget
 .venv/Scripts/python.exe scripts/stub_freshness.py    # the C# stub AND the release's stand-in (bepinex/refs) still match VaM
 .venv/Scripts/python.exe scripts/release_check.py     # when touching packaging/licensing/docs
+.venv/Scripts/python.exe scripts/hygiene_check.py --paths <files you changed>   # no internal references
 .venv/Scripts/python.exe scripts/reflection_names.py --vam-root <VaM>  # reflected names still exist
 python scripts/build_plugin.py --check                # Roslyn (needs a .NET SDK; or --framework-csc) vs VaM's own Mono BCL
 dotnet build bepinex/PluginCompileCheck.csproj         # C# type-check vs the committed stub
 dotnet test tests/csharp/                              # the tier that EXECUTES the plugin
 ```
+
+`hygiene_check.py` must report nothing for the files a change touches, until the whole repo is clean.
 
 `stub_freshness`, `release_check` and `reflection_names` need a real VaM install
 (`stub_freshness` also a Cecil probe script, `VAM_MCP_PROBE_API`, or it reports SKIPPED), so they are

@@ -1,0 +1,156 @@
+"""The internal-reference check: each rule fires on its positive case and stays quiet on the
+negatives, the CLI's exit codes, `--paths`, and the ALLOW table."""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from scripts.hygiene_check import ALLOW, Hit, scan
+
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "hygiene_check.py"
+
+
+def _git(root: Path, *args: str) -> None:
+    subprocess.run(["git", *args], cwd=root, check=True, capture_output=True)
+
+
+def make_repo(root: Path, files: dict[str, str]) -> Path:
+    _git(root, "init", "-q")
+    for name, text in files.items():
+        target = root / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8")
+    _git(root, "add", "-A")
+    return root
+
+
+def rules_of(hits: list[Hit]) -> list[str]:
+    return [h.rule for h in hits]
+
+
+def cli(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, str(SCRIPT), *args],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+
+
+POSITIVES = [
+    ("# D-048", "internal-id"),
+    ("see G-090", "internal-id"),
+    ("backlog item P3-20b here", "internal-id"),
+    ("# (owner, 2026-12-04)", "process-label"),
+    ("the QA persona found it", "process-label"),
+    ("as the user ruling says", "process-label"),
+    ("found by Review B M-3", "process-label"),
+    ("[x](DECISIONS.md)", "dead-link"),
+    ("path C:\\Users\\Someone2\\x", "home-path"),
+    ("write to a@b.example", "email"),
+]
+
+
+@pytest.mark.parametrize(("line", "rule"), POSITIVES)
+def test_each_rule_fires_on_its_positive_case(tmp_path: Path, line: str, rule: str) -> None:
+    make_repo(tmp_path, {"doc.md": line + "\n"})
+    hits = scan(root=tmp_path)
+    assert rule in rules_of(hits)
+    assert all(h.path == "doc.md" and h.line == 1 for h in hits)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "the lease owner holds it",
+        "an owner-only folder",
+        "G-code is not an id",
+        "version 1.2.0 is out",
+        "sha256 D0A1",
+        "[x](README.md)",
+        "[x](https://example.com/x)",
+        "https://example.com/x",
+        "noreply@localhost",
+        "git@github.com:holomancer/vam-mcp.git",
+        "1.1.0 - 2026-12-13",
+        "C:\\Users\\<you>\\x",
+        "a personal scene, no personality",
+    ],
+)
+def test_legitimate_text_is_not_a_hit(tmp_path: Path, line: str) -> None:
+    make_repo(tmp_path, {"README.md": "# r\n", "doc.md": line + "\n"})
+    assert scan(root=tmp_path) == []
+
+
+def test_a_changelog_release_heading_is_not_a_hit(tmp_path: Path) -> None:
+    make_repo(tmp_path, {"CHANGELOG.md": "## 1.1.0 - 2026-12-13\n- added a thing\n"})
+    assert scan(root=tmp_path) == []
+
+
+def test_a_link_to_an_existing_folder_or_file_is_not_dead(tmp_path: Path) -> None:
+    make_repo(
+        tmp_path,
+        {"docs/a.md": "[a](b.md) [d](../docs/) [e](../x.md#top)\n", "docs/b.md": "", "x.md": ""},
+    )
+    assert scan(root=tmp_path) == []
+
+
+def test_each_record_name_is_found(tmp_path: Path) -> None:
+    names = "BACKLOG SPEC.md DECISIONS MCP-GAPS COVERAGE.md field-notes AGENTS-INTERNAL superpowers"
+    make_repo(
+        tmp_path, {"a.txt": names + " REVIEW-LOG AUTODRIVE docs/evidence docs/audit docs/eval\n"}
+    )
+    assert rules_of(scan(root=tmp_path)) == ["internal-record"]
+
+
+def test_a_binary_file_is_skipped(tmp_path: Path) -> None:
+    make_repo(tmp_path, {"a.bin": "ok\0 D-048\n"})
+    assert scan(root=tmp_path) == []
+
+
+def test_exit_codes(tmp_path: Path) -> None:
+    (tmp_path / "dirty").mkdir()
+    (tmp_path / "clean").mkdir()
+    dirty = make_repo(tmp_path / "dirty", {"a.py": "# D-048\n"})
+    clean = make_repo(tmp_path / "clean", {"a.py": "x = 1\n"})
+    found = cli(dirty)
+    assert found.returncode == 1
+    assert found.stdout.strip() == "a.py:1: internal-id: # D-048"
+    assert cli(clean).returncode == 0
+    report = cli(dirty, "--report")
+    assert report.returncode == 0
+    assert "internal-id: 1" in report.stdout and "a.py" in report.stdout
+
+
+def test_paths_limits_the_scan(tmp_path: Path) -> None:
+    make_repo(
+        tmp_path, {"src/a.py": "# D-048\n", "docs/b.md": "# D-049\n", "docs/sub/c.md": "D-050\n"}
+    )
+    assert {h.path for h in scan(["src/*.py"], root=tmp_path)} == {"src/a.py"}
+    assert {h.path for h in scan(["docs/*.md"], root=tmp_path)} == {"docs/b.md"}
+    assert {h.path for h in scan(["docs/**"], root=tmp_path)} == {"docs/b.md", "docs/sub/c.md"}
+    assert {h.path for h in scan(["src/*.py", "docs/*.md"], root=tmp_path)} == {
+        "src/a.py",
+        "docs/b.md",
+    }
+    assert cli(tmp_path, "--paths", "src/*.py", "docs/b.md").stdout.count("\n") == 2
+    assert cli(tmp_path, "--paths", "nothing/*").returncode == 0
+
+
+def test_an_allow_entry_suppresses_exactly_its_path_and_rule(tmp_path: Path) -> None:
+    make_repo(tmp_path, {"a.md": "D-048 and DECISIONS\n", "b.md": "D-048\n"})
+    allow = {("a.md", "internal-id"): "reason"}
+    hits = scan(root=tmp_path, allow=allow)
+    assert [(h.path, h.rule) for h in hits] == [
+        ("a.md", "internal-record"),
+        ("b.md", "internal-id"),
+    ]
+
+
+def test_the_allow_table_gives_a_reason_for_every_entry() -> None:
+    assert ALLOW and all(reason.strip() for reason in ALLOW.values())

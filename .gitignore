@@ -38,7 +38,7 @@ Thumbs.db
 secrets/
 .gh-token
 
-# .NET build artifacts (the P1-12 stub compile-check project)
+# .NET build artifacts (the stub compile-check project)
 bepinex/bin/
 bepinex/obj/
 tests/csharp/bin/
@@ -48,6 +48,9 @@ scripts/reflection_names_tool/obj/
 scripts/plugin_refs_tool/bin/
 scripts/plugin_refs_tool/obj/
 
-# Task 12: the plugin-side C# test project's build output
+# The plugin-side C# test project's build output
 tests/csharp-plugin/bin/
 tests/csharp-plugin/obj/
+
+# Local gate output
+.gate-logs/
