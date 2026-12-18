@@ -111,7 +111,7 @@ def gated_refusal(name: str) -> dict[str, Any] | None:
     if name not in CLIENT_GATED_TOOLS:
         return None
     message = (
-        f"{name} is published so your MCP client asks a person before it runs (D-048), and "
+        f"{name} is published so your MCP client asks a person before it runs, and "
         f"`{command_line('call')}` asks nobody, so it does not call it. To do this, ask your "
         f"agent: your MCP client then asks you{_human_route(name)}."
     )

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The published tool SURFACE as one JSON fixture: P2-3's acceptance gate, step 1.
+"""The published tool SURFACE as one JSON fixture.
 
 P2-3 restructures `core_tools.py` (about 6,000 lines) into one record per tool and the C# dispatch
 into an op registry. The owner's gate (00-plan.md, "P2-3 acceptance gate"): it is a PURE MOVE, so

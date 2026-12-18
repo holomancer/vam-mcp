@@ -138,7 +138,7 @@ namespace VamMcp
             if (full == null)
                 return Err("permission_denied",
                     "path escapes Saves/: '" + path + "'. This is THIS PROJECT'S write "
-                    + "scope (P1-09), not a VaM limitation -- VaM itself can write anywhere. The "
+                    + "scope, not a VaM limitation -- VaM itself can write anywhere. The "
                     + "scope is deliberate: it is the boundary that stops an agent writing into "
                     + "AddonPackages or over the install. Write under Saves/ and copy out.");
 

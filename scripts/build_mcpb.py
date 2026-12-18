@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Build the Claude Desktop extension: `dist/vam-mcp-<version>.mcpb` (P3-3, D-047).
+"""Build the Claude Desktop extension: `dist/vam-mcp-<version>.mcpb`.
 
 A `uv`-type MCP Bundle (manifest 0.4; modelcontextprotocol/mcpb MANIFEST.md and its
 examples/hello-world-uv, read 2026-11-15): the package's `pyproject.toml`, its COMMITTED

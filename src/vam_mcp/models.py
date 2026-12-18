@@ -128,7 +128,9 @@ class ToolDefinition:
 
     def __post_init__(self) -> None:
         if not _TOOL_NAME_RE.fullmatch(self.name):  # not .match: `$` passes a trailing newline
-            raise ValueError(f"tool name {self.name!r} violates D-009 charset [A-Za-z0-9_-]")
+            raise ValueError(
+                f"tool name {self.name!r} violates the tool-name charset [A-Za-z0-9_-]"
+            )
         if len(self.name) > MAX_TOOL_NAME_LEN:
             raise ValueError(
                 f"tool name {self.name!r} is too long ({len(self.name)} > {MAX_TOOL_NAME_LEN})"

@@ -8,6 +8,10 @@ release.
 
 ## [Unreleased]
 
+### Changed
+
+- Messages and tool descriptions no longer cite internal reference numbers.
+
 ## [1.2.0] - 2026-12-17
 
 This release is about updates. The hub can now install a new release by itself. That is on by

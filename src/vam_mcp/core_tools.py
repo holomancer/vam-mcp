@@ -2544,7 +2544,7 @@ class CoreDispatcher:
                     f"{arguments.get(matched_field)!r} looks "
                     f"like it controls audio OUTPUT STATE (matched {match!r}: mute/volume/"
                     "device). Output state changes only through vam_core_audio_output, so the "
-                    "user's client can gate it on its own (D-048): use vam_core_audio_output "
+                    "user's client can gate it on its own: use vam_core_audio_output "
                     f"(mode {_AUDIO_MODE_FOR_GUARDED.get(name, 'ui')!r}) with the same arguments. "
                     "Nothing was changed.",
                 )
@@ -2680,7 +2680,7 @@ class CoreDispatcher:
             content["skippedAudioOutputNote"] = (
                 "audio OUTPUT state (mute/volume/device) was left as it was: set it with "
                 f"{AUDIO_OUTPUT_TOOL} (mode 'param'), the one tool your client can gate on its own "
-                "(D-048)"
+                "and so can ask you first"
             )
             resp = VamResponse(
                 ok=resp.ok, content=content, error=resp.error, category=resp.category
@@ -5209,8 +5209,8 @@ class CoreDispatcher:
             return _deny(
                 D011Category.PERMISSION_DENIED,
                 f"vam_core_storable_json: a trigger action here targets {receiver}.{name}, audio "
-                f"OUTPUT state, which only {AUDIO_OUTPUT_TOOL} (mode 'trigger') may write (D-048) "
-                "-- a trigger would change it when fired. Nothing was changed.",
+                f"OUTPUT state, which only {AUDIO_OUTPUT_TOOL} (mode 'trigger') may write, "
+                "because a trigger would change it when fired. Nothing was changed.",
             )
         for key, value in payload.items():
             if key == "id":
@@ -5290,7 +5290,7 @@ class CoreDispatcher:
                     D011Category.PERMISSION_DENIED,
                     f"{target.storable}.{target.param} is audio OUTPUT state (mute/volume/device): "
                     f"change it with {AUDIO_OUTPUT_TOOL} (mode {mode!r}), the one tool that can, "
-                    "so the user's client can gate it on its own (D-048). Nothing was changed.",
+                    "so the user's client can gate it on its own. Nothing was changed.",
                 )
             if audio_output_tool and not output_state:
                 return eff_class, _deny(

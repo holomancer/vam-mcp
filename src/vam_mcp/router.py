@@ -893,7 +893,7 @@ class HubRouter:
         if target in CLIENT_GATED_TOOLS:
             raise HubToolError(
                 f"vam_invoke: {target} must be called directly, by its own name, so your MCP "
-                "client's permission setting for it applies (D-048). If your client's tool "
+                "client's permission setting for it applies. If your client's tool "
                 "list lacks it, reconnect the vam server to refresh the list.",
                 D011Category.PERMISSION_DENIED.value,
             )

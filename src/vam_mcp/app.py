@@ -220,7 +220,7 @@ class HubApp:
             tools = tool_digests(local_tools(self.registry, pid))
             legacy = legacy_grant_hash(self.registry.version_of(pid), surface)
             if legacy != surface and self.trust.rekey(subject, legacy, surface, tools):
-                logger.info("re-keyed the grant for %s to its declared tools (D-082)", subject)
+                logger.info("re-keyed the grant for %s to its declared tools", subject)
                 changed = True
             elif self.trust.record_tools(subject, surface, tools):
                 changed = True

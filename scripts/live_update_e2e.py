@@ -1735,16 +1735,14 @@ def _cmd_test_env(args: argparse.Namespace, seams: Seams) -> int:
         raise HarnessError(f"{out} is inside the VaM folder; keep the test hub's state outside it")
     port = args.port if args.port is not None else cfg_port(vam)
     if seams.port_open(port):
-        raise HarnessError(
-            f"something answers on 127.0.0.1:{port}; stop the owner's hub first (F7)"
-        )
-    print("# The test hub's environment (spec E2, F7). Run these in the PowerShell that starts")
+        raise HarnessError(f"something answers on 127.0.0.1:{port}; stop the other hub first")
+    print("# The test hub's environment. Run these in the PowerShell that starts")
     print("# the test bundle's hub and any client attached to it; the owner's state is untouched.")
     for line in test_env_lines(vam, out, port):
         print(line)
     # G13 of the 1.2.0 live run: on by default since D-095, so the auto-update phase tests the
     # shipping default only when nothing is written; the notification phase turns it off.
-    print("# Auto-update is on by default (D-095): for the auto-update phase, write nothing.")
+    print("# Auto-update is on by default: for the auto-update phase, write nothing.")
     config = out / "state" / CONFIG_TOML
     print(f"# The notification phase turns it off in the test hub's own file: {config}")
     print("#   auto_update = false")

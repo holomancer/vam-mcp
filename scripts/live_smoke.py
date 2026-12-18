@@ -113,7 +113,7 @@ NO_SMOKE: dict[str, str] = {
     "vam_core_install_package": (
         "writes into the user's AddonPackages, Custom/ and Saves/; every route (a Hub name the "
         "Hub does not serve, a local .var, a loose .zip, a Hub resource id) was run live and "
-        "cleaned up by hand: docs/evidence/task15-installs-live-2026-11-18.json"
+        "cleaned up by hand"
     ),
 }
 

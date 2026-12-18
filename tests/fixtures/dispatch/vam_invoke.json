@@ -99,13 +99,13 @@
     {
      "category": "permission_denied",
      "details": null,
-     "message": "vam_invoke: vam_adapter_vpb_tag_delete must be called directly, by its own name, so your MCP client's permission setting for it applies (D-048). If your client's tool list lacks it, reconnect the vam server to refresh the list.",
+     "message": "vam_invoke: vam_adapter_vpb_tag_delete must be called directly, by its own name, so your MCP client's permission setting for it applies. If your client's tool list lacks it, reconnect the vam server to refresh the list.",
      "tool": "vam_invoke",
      "type": "HubToolError"
     }
    ],
    "frames": [],
-   "outcome": "HubToolError: vam_invoke: vam_adapter_vpb_tag_delete must be called directly, by its own name, so your MCP client's permission setting for it applies (D-048). I",
+   "outcome": "HubToolError: vam_invoke: vam_adapter_vpb_tag_delete must be called directly, by its own name, so your MCP client's permission setting for it applies. If your c",
    "results": [],
    "timeouts": []
   },
@@ -139,13 +139,13 @@
     {
      "category": "permission_denied",
      "details": null,
-     "message": "vam_invoke: vam_core_audio_output must be called directly, by its own name, so your MCP client's permission setting for it applies (D-048). If your client's tool list lacks it, reconnect the vam server to refresh the list.",
+     "message": "vam_invoke: vam_core_audio_output must be called directly, by its own name, so your MCP client's permission setting for it applies. If your client's tool list lacks it, reconnect the vam server to refresh the list.",
      "tool": "vam_invoke",
      "type": "HubToolError"
     }
    ],
    "frames": [],
-   "outcome": "HubToolError: vam_invoke: vam_core_audio_output must be called directly, by its own name, so your MCP client's permission setting for it applies (D-048). If you",
+   "outcome": "HubToolError: vam_invoke: vam_core_audio_output must be called directly, by its own name, so your MCP client's permission setting for it applies. If your client",
    "results": [],
    "timeouts": []
   },
@@ -176,13 +176,13 @@
     {
      "category": "permission_denied",
      "details": null,
-     "message": "vam_invoke: vam_core_browser must be called directly, by its own name, so your MCP client's permission setting for it applies (D-048). If your client's tool list lacks it, reconnect the vam server to refresh the list.",
+     "message": "vam_invoke: vam_core_browser must be called directly, by its own name, so your MCP client's permission setting for it applies. If your client's tool list lacks it, reconnect the vam server to refresh the list.",
      "tool": "vam_invoke",
      "type": "HubToolError"
     }
    ],
    "frames": [],
-   "outcome": "HubToolError: vam_invoke: vam_core_browser must be called directly, by its own name, so your MCP client's permission setting for it applies (D-048). If your cli",
+   "outcome": "HubToolError: vam_invoke: vam_core_browser must be called directly, by its own name, so your MCP client's permission setting for it applies. If your client's to",
    "results": [],
    "timeouts": []
   },
@@ -235,13 +235,13 @@
     {
      "category": "permission_denied",
      "details": null,
-     "message": "vam_invoke: vam_core_camera_vr must be called directly, by its own name, so your MCP client's permission setting for it applies (D-048). If your client's tool list lacks it, reconnect the vam server to refresh the list.",
+     "message": "vam_invoke: vam_core_camera_vr must be called directly, by its own name, so your MCP client's permission setting for it applies. If your client's tool list lacks it, reconnect the vam server to refresh the list.",
      "tool": "vam_invoke",
      "type": "HubToolError"
     }
    ],
    "frames": [],
-   "outcome": "HubToolError: vam_invoke: vam_core_camera_vr must be called directly, by its own name, so your MCP client's permission setting for it applies (D-048). If your c",
+   "outcome": "HubToolError: vam_invoke: vam_core_camera_vr must be called directly, by its own name, so your MCP client's permission setting for it applies. If your client's ",
    "results": [],
    "timeouts": []
   },
@@ -271,13 +271,13 @@
     {
      "category": "permission_denied",
      "details": null,
-     "message": "vam_invoke: vam_core_install_package must be called directly, by its own name, so your MCP client's permission setting for it applies (D-048). If your client's tool list lacks it, reconnect the vam server to refresh the list.",
+     "message": "vam_invoke: vam_core_install_package must be called directly, by its own name, so your MCP client's permission setting for it applies. If your client's tool list lacks it, reconnect the vam server to refresh the list.",
      "tool": "vam_invoke",
      "type": "HubToolError"
     }
    ],
    "frames": [],
-   "outcome": "HubToolError: vam_invoke: vam_core_install_package must be called directly, by its own name, so your MCP client's permission setting for it applies (D-048). If ",
+   "outcome": "HubToolError: vam_invoke: vam_core_install_package must be called directly, by its own name, so your MCP client's permission setting for it applies. If your cli",
    "results": [],
    "timeouts": []
   },
@@ -309,13 +309,13 @@
     {
      "category": "permission_denied",
      "details": null,
-     "message": "vam_invoke: vam_lease_human must be called directly, by its own name, so your MCP client's permission setting for it applies (D-048). If your client's tool list lacks it, reconnect the vam server to refresh the list.",
+     "message": "vam_invoke: vam_lease_human must be called directly, by its own name, so your MCP client's permission setting for it applies. If your client's tool list lacks it, reconnect the vam server to refresh the list.",
      "tool": "vam_invoke",
      "type": "HubToolError"
     }
    ],
    "frames": [],
-   "outcome": "HubToolError: vam_invoke: vam_lease_human must be called directly, by its own name, so your MCP client's permission setting for it applies (D-048). If your clie",
+   "outcome": "HubToolError: vam_invoke: vam_lease_human must be called directly, by its own name, so your MCP client's permission setting for it applies. If your client's too",
    "results": [],
    "timeouts": []
   },
@@ -345,13 +345,13 @@
     {
      "category": "permission_denied",
      "details": null,
-     "message": "vam_invoke: vam_mcp_update must be called directly, by its own name, so your MCP client's permission setting for it applies (D-048). If your client's tool list lacks it, reconnect the vam server to refresh the list.",
+     "message": "vam_invoke: vam_mcp_update must be called directly, by its own name, so your MCP client's permission setting for it applies. If your client's tool list lacks it, reconnect the vam server to refresh the list.",
      "tool": "vam_invoke",
      "type": "HubToolError"
     }
    ],
    "frames": [],
-   "outcome": "HubToolError: vam_invoke: vam_mcp_update must be called directly, by its own name, so your MCP client's permission setting for it applies (D-048). If your clien",
+   "outcome": "HubToolError: vam_invoke: vam_mcp_update must be called directly, by its own name, so your MCP client's permission setting for it applies. If your client's tool",
    "results": [],
    "timeouts": []
   },
@@ -382,13 +382,13 @@
     {
      "category": "permission_denied",
      "details": null,
-     "message": "vam_invoke: vam_trust_plugin must be called directly, by its own name, so your MCP client's permission setting for it applies (D-048). If your client's tool list lacks it, reconnect the vam server to refresh the list.",
+     "message": "vam_invoke: vam_trust_plugin must be called directly, by its own name, so your MCP client's permission setting for it applies. If your client's tool list lacks it, reconnect the vam server to refresh the list.",
      "tool": "vam_invoke",
      "type": "HubToolError"
     }
    ],
    "frames": [],
-   "outcome": "HubToolError: vam_invoke: vam_trust_plugin must be called directly, by its own name, so your MCP client's permission setting for it applies (D-048). If your cli",
+   "outcome": "HubToolError: vam_invoke: vam_trust_plugin must be called directly, by its own name, so your MCP client's permission setting for it applies. If your client's to",
    "results": [],
    "timeouts": []
   },

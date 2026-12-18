@@ -27,7 +27,7 @@ def main() -> int:
     listed = always_listed_count()
     delta = listed - ALWAYS_LISTED_WATERMARK
     trend = "at" if delta == 0 else (f"+{delta} over" if delta > 0 else f"{-delta} under")
-    print(f"always-listed tools: {listed} ({trend} the {ALWAYS_LISTED_WATERMARK} watermark; P5-04)")
+    print(f"always-listed tools: {listed} ({trend} the {ALWAYS_LISTED_WATERMARK} watermark)")
 
     violations = check_hub_budget()
     for v in violations:

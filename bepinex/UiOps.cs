@@ -2214,7 +2214,7 @@ namespace VamMcp
                     "'" + expectedLabel + "' looks like it controls audio OUTPUT "
                     + "STATE (matched '" + audioMatch + "': mute/volume/device). Output state "
                     + "changes only through vam_core_audio_output, so the user's client can gate it "
-                    + "(D-048): use its mode '" + (verb == "click" ? "click" : "ui") + "' with the "
+                    + "use its mode '" + (verb == "click" ? "click" : "ui") + "' with the "
                     + "same arguments. Nothing was changed.");
 
             // Guard 3: `interactable`, checked EXPLICITLY. Unity's Button.onClick.Invoke() fires
@@ -2873,7 +2873,7 @@ namespace VamMcp
                         "this unlabelled dropdown looks like it controls audio OUTPUT STATE "
                         + "(its choices matched '" + audioMatch + "'), as a labelled one would; "
                         + "output state changes only through vam_core_audio_output (mode 'ui', the "
-                        + "same arguments; D-048). Nothing was changed.");
+                        + "same arguments). Nothing was changed.");
                 // G-026 review I1: identified by its ROW, the row is the only NAME the control
                 // has, so the label-keyed checks read it too: a dropdown in a "Volume" row is an
                 // audio control, one in a "Delete" row is destructive.
@@ -2884,7 +2884,7 @@ namespace VamMcp
                         return Err("permission_denied",
                             "this unlabelled dropdown sits in row '" + popupRow + "', which "
                             + "names audio OUTPUT STATE ('" + rowAudio + "'); output state "
-                            + "changes only through vam_core_audio_output (mode 'ui'; D-048). "
+                            + "changes only through vam_core_audio_output (mode 'ui'). "
                             + "Nothing was changed.");
                     if (UiLooksDestructive(popupRow) && !_TruthyOr(args["confirm"], false))
                         return Err("confirm_required",

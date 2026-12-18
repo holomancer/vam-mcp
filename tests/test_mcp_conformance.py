@@ -70,8 +70,8 @@ def test_the_SDK_still_speaks_the_version_our_runtime_was_validated_against() ->
         f"The MCP SDK now speaks {mcp.types.LATEST_PROTOCOL_VERSION}, not "
         f"{SDK_IMPLEMENTED_VERSION}. RE-VALIDATE FIRST: the "
         f"{VALIDATED_SPEC_REVISION}"
-        " RC removes the initialize/initialized handshake and protocol-level sessions, so P1-05's "
-        "lifecycle and P1-14's per-client queue fairness both need re-deriving. See D-008."
+        " RC removes the initialize/initialized handshake and protocol-level sessions, so the "
+        "session lifecycle and per-client queue fairness both need re-deriving."
     )
 
 

@@ -56,11 +56,11 @@ BANNED: list[tuple[re.Pattern[str], str]] = [
     # a broad one that trains people to ignore it.
     (
         re.compile(r'args\s*\[\s*"[^"]+"\s*\]\s*\.\s*AsBool'),
-        'AsBool on a wire argument reads "0"/"no" as TRUE (P3-40) - use _Truthy/_TruthyOr',
+        'AsBool on a wire argument reads "0"/"no" as TRUE - use _Truthy/_TruthyOr',
     ),
     (
         re.compile(r'args\s*\[\s*"[^"]+"\s*\]\s*\.\s*Value\s*(==|!=)\s*"(true|false)"'),
-        'comparing a wire argument against literal "true"/"false" ignores 1/yes (P3-40) '
+        'comparing a wire argument against literal "true"/"false" ignores 1/yes '
         "- use _Truthy/_TruthyOr",
     ),
     (re.compile(r"\bnew\s+Process\b"), "process launch (new Process)"),
@@ -184,11 +184,11 @@ BANNED: list[tuple[re.Pattern[str], str]] = [
     # ASSIGNMENT to an audio field, which is what actually changes output state.
     (
         _AUDIO_MUTATOR,
-        "VaM audio playback/queue mutator -- this project never makes sound (D-029)",
+        "VaM audio playback/queue mutator -- this project never makes sound",
     ),
     (
         re.compile(r"\.\s*(mute|volume|pitch)\s*=[^=]"),
-        "assignment to an audio mute/volume/pitch -- output state is never written (D-029)",
+        "assignment to an audio mute/volume/pitch -- output state is never written",
     ),
     # P1-13 (a): THE OLD RULE BANNED A METHOD THAT DOES NOT EXIST. JSONStorable has no
     # CallAudioClipAction (probe: Register/Deregister/GetNames/Is/Get); the real way to play a clip
@@ -198,7 +198,7 @@ BANNED: list[tuple[re.Pattern[str], str]] = [
     (
         re.compile(r"\b(CallAudioClipAction|GetAudioClipAction)\s*\("),
         "VaM's audio-clip action registry plays sound -- only the reviewed invoke_action site may "
-        "reach it (D-029/D-038)",
+        "reach it",
     ),
 ]
 
@@ -530,8 +530,7 @@ _ARGS_ALIAS = re.compile(r"\b(?:var|JSONNode|JSONClass|JSONArray)\s+(\w+)\s*=\s*
 _ASBOOL_READ = r"\b{name}\s*\.\s*AsBool\b(?!\s*=[^=])"
 
 _ALIAS_REASON = (
-    'AsBool on a local bound from args[...] reads "0"/"no" as TRUE (P3-40/P2-23) '
-    "- use _Truthy/_TruthyOr"
+    'AsBool on a local bound from args[...] reads "0"/"no" as TRUE - use _Truthy/_TruthyOr'
 )
 
 
