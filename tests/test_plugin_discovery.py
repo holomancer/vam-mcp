@@ -2,8 +2,9 @@
 """Phase 5 E-1 (audit 06 C1): third-party plugin tools are DISCOVERED in production.
 
 Nothing in `src/` ever swept for manifests, so the bridge's `manifests` op, `diff_manifests` and
-the call routes ran only in hand-assembled scripts (`scripts/p2_exit_live.py`). A `PluginDiscovery`
-service now sweeps on every VaM attach and after any op that changes the loaded plugins. It feeds
+the call routes ran only in hand-assembled scripts
+(`scripts/client_and_withdrawal_live.py`). A `PluginDiscovery` service now sweeps on every VaM
+attach and after any op that changes the loaded plugins. It feeds
 the events through the link's own event queue -- ordered after a pending disconnect -- and keeps
 the dispatcher's call routes current.
 """

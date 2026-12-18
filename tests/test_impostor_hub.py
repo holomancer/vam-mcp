@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The P1-33 impostor hub (scripts/p1_33_impostor_hub.py), offline: its arguments, what each
+"""The P1-33 impostor hub (scripts/impostor_hub.py), offline: its arguments, what each
 variant sends, how each variant's VaM log lines are cut, and how the run is graded.
 
 The live run (a real VaM dialling the impostor) stays a live check; these pin the parts that decide
@@ -25,12 +25,10 @@ from vam_mcp.auth import build_hub_ack, prove_token
 from vam_mcp.wire import Frame, FrameType, encode_frame
 
 ROOT = Path(__file__).resolve().parents[1]
-_spec = importlib.util.spec_from_file_location(
-    "p1_33_impostor_hub", ROOT / "scripts" / "p1_33_impostor_hub.py"
-)
+_spec = importlib.util.spec_from_file_location("impostor_hub", ROOT / "scripts" / "impostor_hub.py")
 assert _spec is not None and _spec.loader is not None
 imp = importlib.util.module_from_spec(_spec)
-sys.modules["p1_33_impostor_hub"] = imp
+sys.modules["impostor_hub"] = imp
 _spec.loader.exec_module(imp)
 
 TOKEN = "the-real-token"
@@ -604,7 +602,7 @@ def test_each_run_writes_a_new_file_named_by_its_utc_time(
     monkeypatch.setattr(imp, "utc_stamp", lambda: "2026-12-16T120000Z")
     ev = tmp_path / "ev"
     _run(monkeypatch, ev, ["--port", str(_free_port()), "--no-launch"])
-    assert [p.name for p in ev.glob("*.json")] == ["p1-33-impostor-hub-2026-12-16T120000Z.json"]
+    assert [p.name for p in ev.glob("*.json")] == ["impostor-hub-2026-12-16T120000Z.json"]
 
 
 def test_an_existing_evidence_file_is_never_overwritten(
@@ -613,9 +611,9 @@ def test_an_existing_evidence_file_is_never_overwritten(
     monkeypatch.setattr(imp, "utc_stamp", lambda: "2026-12-16T120000Z")
     ev = tmp_path / "ev"
     ev.mkdir()
-    kept = ev / "p1-33-impostor-hub-2026-12-16T120000Z.json"
+    kept = ev / "impostor-hub-2026-12-16T120000Z.json"
     kept.write_text('{"kept": true}', encoding="utf-8")
-    july = ev / "p1-33-impostor-hub-2026-07-28.json"
+    july = ev / "impostor-hub-2026-07-28.json"
     july.write_text('{"july": true}', encoding="utf-8")
     code, out = _run(monkeypatch, ev, ["--port", str(_free_port()), "--no-launch"])
     assert kept.read_text(encoding="utf-8") == '{"kept": true}'

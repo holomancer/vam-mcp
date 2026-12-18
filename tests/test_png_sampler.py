@@ -17,7 +17,7 @@ import struct
 import zlib
 from pathlib import Path
 
-from scripts.phase1_exit import SAMPLE_COLUMNS, SAMPLE_ROWS, _png_grey_samples
+from scripts.safety_model_live import SAMPLE_COLUMNS, SAMPLE_ROWS, _png_grey_samples
 
 
 def _chunk(tag: bytes, body: bytes) -> bytes:

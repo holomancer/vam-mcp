@@ -43,7 +43,7 @@ A read has three outcomes, and an implementation must keep them apart:
   writer, as above.
 - **Unreadable** (the file is there but the read itself fails): NOT free. On Windows a read that
   meets a writer's `os.replace` fails with a sharing violation / access denied (`PermissionError`)
-  for a few milliseconds (measured: every window under 9 ms; `scripts/g045_lease_read_race.py`),
+  for a few milliseconds (measured: every window under 9 ms; `scripts/lease_read_race.py`),
   and so does any read while another process holds the file without read sharing. Retry such a
   read every **10 ms** for up to **1 s**; any other read error, or a permission error on another
   OS, is unreadable at once. The retry blocks the reading thread: a server that serves several

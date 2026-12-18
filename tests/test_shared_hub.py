@@ -349,7 +349,8 @@ class TestWhoHoldsThePortIsClassified:
     def test_a_live_holder_with_neither_is_FOREIGN(
         self, tmp_path: Path, live_child: subprocess.Popen[bytes]
     ) -> None:
-        # p2_exit_live.py holding 8760 (line 11815) was this case, and was rightly an ERROR.
+        # client_and_withdrawal_live.py holding 8760 (line 11815) was this case, and was rightly
+        # an ERROR.
         env = self._env(tmp_path)
         other = shared_hub.PortOwner(live_child.pid + 1_000_000)
         _claim(env, self.PORT, other.pid)  # someone ELSE's claim, and a dead one

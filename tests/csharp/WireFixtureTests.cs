@@ -33,8 +33,8 @@ namespace VamMcp.Tests
         /// <summary>Ops the bridge dispatches that no fixture sends, and why.</summary>
         static readonly Dictionary<string, string> NotRecorded = new Dictionary<string, string>
         {
-            { "content-status", "sent only by live-test scripts (scripts/p3_*), never by the hub" },
-            { "package_status", "sent only by live-test scripts (scripts/p2_07_*, p3_*), never by the hub" },
+            { "content-status", "sent only by live-test drivers, never by the hub" },
+            { "package_status", "sent only by live-test drivers, never by the hub" },
             { "unregister_package", "a live-test fixture (P3-25) armed by scripts, never sent by the hub" },
             { "last_load", "sent by vam_process status only while a scene load is tracked (2026-11-20): "
                 + "its probe needs a load in flight, which the recorder does not stage" },

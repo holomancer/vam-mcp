@@ -61,9 +61,9 @@ class GoldenBaseline:
         """Is this baseline a golden FOR THIS COMPOSITION?
 
         A stored baseline is addressed by PATH, so nothing stops one composition's golden being
-        loaded by another. That happened: `phase1_exit.json` held a `frozen-head-closeup` captured
-        by a different driver, and its consumer compared against it without checking. The fields
-        were recorded from the start; what was missing was anyone asking.
+        loaded by another. That happened: `safety_model_live.json` held a `frozen-head-closeup`
+        captured by a different driver, and its consumer compared against it without checking. The
+        fields were recorded from the start; what was missing was anyone asking.
 
         Fails CLOSED on an empty label or scene -- a baseline that cannot say what it is of cannot
         certify anything, and treating "unknown" as "matches" is how a false alarm gets blessed.

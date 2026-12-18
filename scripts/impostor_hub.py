@@ -22,8 +22,8 @@ PREDICTIONS, fixed before the run:
      handshake still gets its commands run.
   2. A MALFORMED ack and a WRONG-PROOF ack are each dropped.
   3. CONTROL -- a VALID ack keeps the link up. Without this, "the plugin drops everything" would
-     pass all of 1-2 while being completely broken, and the p1_07 run is a separate process from
-     this one, so it cannot stand in.
+     pass all of 1-2 while being completely broken, and a separate run is another process, so it
+     cannot stand in.
   4. (D-094, Task 12 wave B) The update-only link, on another protocol ("2"):
      a. an update-only ack with a WRONG proof is dropped unanswered and never links for updates
         (VaM's log gains no "linked for updates only" line; a Skew line naming protocol 2 is
@@ -36,7 +36,7 @@ PREDICTIONS, fixed before the run:
   REFUTING (any of 1-2, 4a-4b): the link stays open, or worse a response frame comes back for the
   request we sent before proving ourselves -- the gate is decorative and P1-33 is not done.
   REFUTING (3, 4c): the link drops on a valid ack -- the gate rejects the real hub, which would
-  brick every install, and the p1_07 pass would have to be re-read as luck. REFUTING (4c) also: any
+  brick every install, and that pass would have to be re-read as luck. REFUTING (4c) also: any
   frame but a heartbeat, above all a response to the REQUEST.
 
 EACH VARIANT'S LOG LINES are what VaM's log gained from the end of the variant before it (for the
@@ -54,7 +54,7 @@ readable or no proven log: those checks are CANNOT-GRADE, never a pass or a fail
 THE EVIDENCE holds only the PLUGIN'S OWN log lines (those it logs as `[vam-mcp] ...`) and the
 counts the checks use -- never a raw stretch of VaM's log, which carries other plugins' output and
 the names of installed packages (final review I1). Each run writes a NEW file, named by its UTC date
-and time (`p1-33-impostor-hub-<YYYY-MM-DDTHHMMSSZ>.json`), and never over an existing one: an
+and time (`impostor-hub-<YYYY-MM-DDTHHMMSSZ>.json`), and never over an existing one: an
 earlier run's record, such as the committed 2026-07-28 one, is kept (evidence rule 14).
 
 THE ORDER matters: refusals alternate between the vague line and the Skew line, because the plugin
@@ -128,7 +128,7 @@ ATTACHED_LOG = VAM_ROOT / "logs" / "vam_mcp_launch.log"
 #: the evidence, so the result says which build ran (final review M4).
 PLUGINS_DIR = VAM_ROOT / "BepInEx" / "plugins"
 #: Each run's evidence file: a new one per run, named by its UTC time (final review I1).
-EVIDENCE_NAME = "p1-33-impostor-hub-{stamp}.json"
+EVIDENCE_NAME = "impostor-hub-{stamp}.json"
 PROTOCOL = "1"
 #: Another protocol, for the update-only variants (D-094): what a hub from another release speaks.
 OTHER_PROTOCOL = "2"
@@ -162,7 +162,7 @@ VARIANTS: tuple[str, ...] = (SKIP, UO_WRONG, MALFORMED, P2_PLAIN, WRONG, CONTROL
 UPDATE_ONLY_MARK = "linked for updates only"
 SKEW_MARK = "speaks protocol " + OTHER_PROTOCOL + ", this plugin speaks"
 #: The plugin's own line on every dial-in (`Log("connected")` in RunConnection), prefix included: a
-#: bare "connected" would also match VaM's and other plugins' chatter (as in p4_14_skew_live).
+#: bare "connected" would also match VaM's and other plugins' chatter.
 CONNECTED_LINE = "[vam-mcp] connected"
 #: The log after the last variant that finished: counted by the whole-log update-only check.
 AFTER_LAST = "after_the_last_variant"

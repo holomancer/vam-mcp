@@ -20,12 +20,13 @@ G-039 (2026-11-27): this driver used to opt in with ``trust.opt_in(provider_id, 
 hand-wired dispatcher hashing everything to "hash1". Since D-042 the gate reads the SUBJECT and the
 real version+surface hash, so that grant matched nothing and 3 of its 12 checks failed live. It now
 builds no key of its own: the production hub, the production approval tools.
-``tests/test_p2_exit_live_driver.py`` runs ``run()`` against a fake VaM, so drift fails offline.
+``tests/test_client_and_withdrawal_live.py`` runs ``run()`` against a fake VaM, so drift fails
+offline.
 
 Run with VaM up, the bridge enabled, and the example plugin added to atom ``Girl``. This driver IS
 the VaM link (it listens on 8760 itself), so the shared hub must be stopped first
 (``python -m vam_mcp hub stop``), and no session may respawn it during the run.
-Usage: python scripts/p2_exit_live.py [--out PATH]
+Usage: python scripts/client_and_withdrawal_live.py [--out PATH]
 """
 
 from __future__ import annotations

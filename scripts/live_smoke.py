@@ -6000,9 +6000,8 @@ def result_line(r: dict) -> str:
 
 def run_verdict(results: list[dict]) -> dict[str, Any]:
     """The run's verdict: `passed` when every GRADED check passed, and the checks that could not
-    be graded by name. Review round 3, AGENTS evidence rule 8 (as scripts/p2_07_install_live.py
-    does): a cannot-grade is a result, not a failure, so it does not fail the run or its exit
-    code; it is named in the evidence and on the console so nobody reads it as a pass."""
+    be graded by name. A cannot-grade is a result, not a failure, so it does not fail the run or
+    its exit code; it is named in the evidence and on the console so nobody reads it as a pass."""
     graded = [r for r in results if r.get("gradeable", True)]
     return {
         "passed": all(r["passed"] for r in graded),

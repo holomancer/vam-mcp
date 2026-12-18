@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-039: `scripts/p2_exit_live.py` passes its own checks against a fake VaM.
+"""G-039: `scripts/client_and_withdrawal_live.py` passes its own checks against a fake VaM.
 
 The driver opted the example plugin in with `trust.opt_in(provider_id, "hash1")` over a dispatcher
 whose content hash was `lambda _p: "hash1"`. Phase 5 E-2 (D-042) keyed a grant by the provider's
@@ -62,7 +62,7 @@ def _load_driver(monkeypatch: pytest.MonkeyPatch) -> Any:
     """A FRESH copy of the driver module (its OUT and DONE are module state)."""
     monkeypatch.syspath_prepend(str(SCRIPTS))  # it imports `live_link` as a sibling
     spec = importlib.util.spec_from_file_location(
-        "p2_exit_live_under_test", SCRIPTS / "p2_exit_live.py"
+        "client_and_withdrawal_live_under_test", SCRIPTS / "client_and_withdrawal_live.py"
     )
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -206,7 +206,7 @@ def test_the_watchdog_driver_checks_the_echo_not_a_correlated_flag() -> None:
     # D-073: the bridge no longer sends `correlated`; a live check reading it fails every run.
     from pathlib import Path
 
-    script = Path(__file__).resolve().parents[1] / "scripts" / "p2_watchdog_live.py"
+    script = Path(__file__).resolve().parents[1] / "scripts" / "plugin_watchdog_live.py"
     src = script.read_text("utf-8")
     assert '"correlated"' not in src
     assert 'payload.get("callId") == "good-1"' in src

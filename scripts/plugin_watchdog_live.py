@@ -12,7 +12,7 @@ HOSTILE fixtures against a real VaM:
   rather than handing the fabricated content back as an answer.
 
 Run with VaM up, the bridge enabled, and both fixtures added to an atom via ``vamctl``.
-Usage: python scripts/p2_watchdog_live.py [--out PATH]
+Usage: python scripts/plugin_watchdog_live.py [--out PATH]
 """
 
 from __future__ import annotations
