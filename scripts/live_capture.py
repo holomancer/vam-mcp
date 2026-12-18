@@ -17,7 +17,7 @@ import itertools
 from pathlib import Path
 from typing import Any
 
-from phase1_exit import _png_grey_samples
+from safety_model_live import _png_grey_samples
 
 from vam_mcp.acceptance import image_difference
 

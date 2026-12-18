@@ -22,8 +22,8 @@ PREDICTIONS, fixed before the run:
      handshake still gets its commands run.
   2. A MALFORMED ack and a WRONG-PROOF ack are each dropped.
   3. CONTROL -- a VALID ack keeps the link up. Without this, "the plugin drops everything" would
-     pass all of 1-2 while being completely broken, and the p1_07 run is a separate process from
-     this one, so it cannot stand in.
+     pass all of 1-2 while being completely broken, and a separate run is another process, so it
+     cannot stand in.
   4. (D-094, Task 12 wave B) The update-only link, on another protocol ("2"):
      a. an update-only ack with a WRONG proof is dropped unanswered and never links for updates
         (VaM's log gains no "linked for updates only" line; a Skew line naming protocol 2 is
@@ -36,7 +36,7 @@ PREDICTIONS, fixed before the run:
   REFUTING (any of 1-2, 4a-4b): the link stays open, or worse a response frame comes back for the
   request we sent before proving ourselves -- the gate is decorative and P1-33 is not done.
   REFUTING (3, 4c): the link drops on a valid ack -- the gate rejects the real hub, which would
-  brick every install, and the p1_07 pass would have to be re-read as luck. REFUTING (4c) also: any
+  brick every install, and that pass would have to be re-read as luck. REFUTING (4c) also: any
   frame but a heartbeat, above all a response to the REQUEST.
 
 EACH VARIANT'S LOG LINES are what VaM's log gained from the end of the variant before it (for the

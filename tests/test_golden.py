@@ -126,11 +126,12 @@ class TestBaselineStore:
 class TestBaselineIdentity:
     """A golden is only a golden FOR THE COMPOSITION IT WAS CAPTURED UNDER.
 
-    Found live: `Saves/vammcp_golden/phase1_exit.json` carried label `frozen-head-closeup` -- it was
-    written by a different driver's composition (a frozen Person head close-up) and `phase1_exit`
-    loaded it as its own golden without checking. The store RECORDED the label all along; no
-    consumer VALIDATED it. Comparing a capture against a baseline of a different shot is a
-    false-alarm generator, and false alarms destroy the signal faster than having no check.
+    Found live: `Saves/vammcp_golden/safety_model_live.json` carried label `frozen-head-closeup` --
+    it was written by a different driver's composition (a frozen Person head close-up) and
+    `safety_model_live` loaded it as its own golden without checking. The store RECORDED the label
+    all along; no consumer VALIDATED it. Comparing a capture against a baseline of a different
+    shot is a false-alarm generator, and false alarms destroy the signal faster than having no
+    check.
     """
 
     def test_a_baseline_MATCHES_its_own_label_and_scene(self) -> None:

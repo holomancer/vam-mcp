@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """The authenticated live link every acceptance driver dials VaM over.
 
-SEPARATE FROM `live_capture.py` ON PURPOSE. That module imports `phase1_exit` for its PNG decoder,
-and `phase1_exit` is itself a driver that needs this helper -- putting the two in one module made a
-circular import that broke mypy AND pytest collection. Measurement helpers and the transport/auth
-seam are different concerns and now live in different files.
+SEPARATE FROM `live_capture.py` ON PURPOSE. That module imports `safety_model_live` for its PNG
+decoder, and `safety_model_live` is itself a driver that needs this helper -- putting the two in one
+module made a circular import that broke mypy AND pytest collection. Measurement helpers and the
+transport/auth seam are different concerns and now live in different files.
 """
 
 from __future__ import annotations

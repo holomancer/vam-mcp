@@ -10,7 +10,7 @@
     "-x",
     "tests/test_hub_log_append.py",
     "tests/test_refusal_punctuation.py",
-    "tests/test_p2_exit_live_driver.py",
+    "tests/test_client_and_withdrawal_live.py",
     "tests/test_undo.py",
     "tests/test_lease.py"
   ],
@@ -94,35 +94,35 @@
     },
     {
       "name": "the driver opts in behind the approval tools' back",
-      "file": "scripts/p2_exit_live.py",
+      "file": "scripts/client_and_withdrawal_live.py",
       "find": "            approval = await _approve(client, local_name)\n",
       "replace": "            hub.trust.opt_in(subject, digest)\n            approval = {}\n",
       "within": "run"
     },
     {
       "name": "the driver expects every withdrawal to keep the grant",
-      "file": "scripts/p2_exit_live.py",
+      "file": "scripts/client_and_withdrawal_live.py",
       "find": "                reg.get_tool(tool_name) is None and kept is identified,\n",
       "replace": "                reg.get_tool(tool_name) is None and kept,\n",
       "within": "run"
     },
     {
       "name": "the driver expects every withdrawal to purge the grant (P2-17, before D-042)",
-      "file": "scripts/p2_exit_live.py",
+      "file": "scripts/client_and_withdrawal_live.py",
       "find": "                reg.get_tool(tool_name) is None and kept is identified,\n",
       "replace": "                reg.get_tool(tool_name) is None and not kept,\n",
       "within": "run"
     },
     {
       "name": "the driver approves with the wrong fingerprint",
-      "file": "scripts/p2_exit_live.py",
+      "file": "scripts/client_and_withdrawal_live.py",
       "find": "    arguments: dict[str, Any] = {\"mode\": \"approve\", \"fingerprint\": entry[\"fingerprint\"]}\n",
       "replace": "    arguments: dict[str, Any] = {\"mode\": \"approve\", \"fingerprint\": \"0\" * 16}\n",
       "within": "_approve"
     },
     {
       "name": "the driver's hub reads the operator's environment",
-      "file": "scripts/p2_exit_live.py",
+      "file": "scripts/client_and_withdrawal_live.py",
       "find": "    hub = build_hub(vam, env=HUB_ENV, plugin_routes={prov.provider_id: prov.routes})\n",
       "replace": "    hub = build_hub(vam, env=None, plugin_routes={prov.provider_id: prov.routes})\n",
       "within": "run"

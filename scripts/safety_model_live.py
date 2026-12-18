@@ -59,7 +59,7 @@ ATOM, STORABLE, PARAM = "CoreControl", "GlobalLighting", "masterIntensity"
 #: writable scope and is exactly why ContentScope exists rather than reusing WriteScope.
 PRESET_PATH = "Custom/Atom/Person/Appearance/Preset_Rumi.vap"
 #: Stored golden baseline + the noise floor measured when it was captured (P3-33).
-GOLDEN_PATH = os.path.join(VAM_ROOT, "Saves", "vammcp_golden", "phase1_exit.json")
+GOLDEN_PATH = os.path.join(VAM_ROOT, "Saves", "vammcp_golden", "safety_model_live.json")
 #: The composition THIS runner captures. A baseline carrying any other label is not its golden.
 GOLDEN_LABEL = "phase1-exit"
 SCENE_REL = "Saves/scene/MeshedVR/default.json"
@@ -311,7 +311,7 @@ async def _run_acceptance(vam: object, ready_timeout: float) -> None:
                     except (ValueError, AttributeError):
                         pass
 
-            shot = os.path.join(SHOT_DIR, "phase1_exit.png")
+            shot = os.path.join(SHOT_DIR, "safety_model_live.png")
             if os.path.exists(shot):
                 os.remove(shot)
             shot_call = await client.call_tool("vam_core_screenshot", {"path": shot})
@@ -631,9 +631,9 @@ async def main() -> int:
             done.set()
 
     # Imported HERE, not at module scope: `tests/test_png_sampler.py` imports this file as
-    # `scripts.phase1_exit` (the project's own convention, not a sys.path hack) purely for the PNG
-    # sampler, and in that context a bare `live_link` does not resolve. A lazy import keeps the test
-    # able to reach the sampler without dragging in the live transport.
+    # `scripts.safety_model_live` (the project's own convention, not a sys.path hack) purely for the
+    # PNG sampler, and in that context a bare `live_link` does not resolve. A lazy import keeps the
+    # test able to reach the sampler without dragging in the live transport.
     # The ignore is narrow and deliberate: mypy only reaches this file THROUGH that test (its
     # `files` are src+tests), and in that namespace a sibling-script import is unresolvable to it
     # while being correct at runtime, which pytest exercises.
