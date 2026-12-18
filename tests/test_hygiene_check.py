@@ -100,12 +100,89 @@ def test_a_link_to_an_existing_folder_or_file_is_not_dead(tmp_path: Path) -> Non
     assert scan(root=tmp_path) == []
 
 
-def test_each_record_name_is_found(tmp_path: Path) -> None:
-    names = "BACKLOG SPEC.md DECISIONS MCP-GAPS COVERAGE.md field-notes AGENTS-INTERNAL superpowers"
-    make_repo(
-        tmp_path, {"a.txt": names + " REVIEW-LOG AUTODRIVE docs/evidence docs/audit docs/eval\n"}
-    )
+@pytest.mark.parametrize(
+    "name",
+    [
+        "BACKLOG",
+        "SPEC.md",
+        "DECISIONS",
+        "MCP-GAPS",
+        "COVERAGE.md",
+        "field-notes",
+        "AGENTS-INTERNAL",
+        "superpowers",
+        "REVIEW-LOG",
+        "AUTODRIVE",
+        "docs/evidence",
+        "docs/audit",
+        "docs/eval",
+    ],
+)
+def test_each_record_name_is_found(tmp_path: Path, name: str) -> None:
+    make_repo(tmp_path, {"a.txt": f"see the {name} file\n"})
     assert rules_of(scan(root=tmp_path)) == ["internal-record"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["D-048", "G-090", "G090", "P1-03", "P3-20b", "P1-03b", "RA-1", "PM2", "PM12a"],
+)
+def test_each_internal_id_shape_is_found(tmp_path: Path, text: str) -> None:
+    make_repo(tmp_path, {"a.txt": f"cites {text} here\n"})
+    assert rules_of(scan(root=tmp_path)) == ["internal-id"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "(owner, 2026-12-04)",
+        "(owner)",
+        "owner (2026-11-15)",
+        "re-review",
+        "wave 2",
+        "1.2 spec",
+        "pre-launch spec",
+        "spec A3",
+        "spec 4",
+        "spec section 4",
+        "Review B",
+        "persona",
+        "personas",
+        "user ruling",
+        "owner ruling",
+    ],
+)
+def test_each_process_label_is_found(tmp_path: Path, text: str) -> None:
+    make_repo(tmp_path, {"a.txt": f"as the {text} says\n"})
+    assert rules_of(scan(root=tmp_path)) == ["process-label"]
+
+
+def test_a_percent_encoded_link_to_a_tracked_file_is_not_dead(tmp_path: Path) -> None:
+    make_repo(tmp_path, {"doc.md": "[x](my%20file.md) [y](gone%20file.md)\n", "my file.md": ""})
+    assert [(h.rule, h.line) for h in scan(root=tmp_path)] == [("dead-link", 1)]
+    (tmp_path / "ok").mkdir()
+    make_repo(tmp_path / "ok", {"doc.md": "[x](my%20file.md)\n", "my file.md": ""})
+    assert scan(root=tmp_path / "ok") == []
+
+
+def test_a_root_relative_link_resolves_from_the_repo_root(tmp_path: Path) -> None:
+    make_repo(tmp_path, {"docs/a.md": "[x](/README.md)\n[y](/missing.md)\n", "README.md": ""})
+    hits = scan(root=tmp_path)
+    assert [(h.path, h.line, h.rule) for h in hits] == [("docs/a.md", 2, "dead-link")]
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["C:\\Users\\Public\\x", "c:/users/default/x", "C:\\Users\\All Users\\x", "/Users/<you>/x"],
+)
+def test_a_shared_or_placeholder_home_folder_is_not_a_hit(tmp_path: Path, path: str) -> None:
+    make_repo(tmp_path, {"doc.txt": f"the folder {path}\n"})
+    assert scan(root=tmp_path) == []
+
+
+def test_a_macos_home_path_is_a_hit(tmp_path: Path) -> None:
+    make_repo(tmp_path, {"doc.txt": "cd /Users/jane/work\n"})
+    assert rules_of(scan(root=tmp_path)) == ["home-path"]
 
 
 def test_a_binary_file_is_skipped(tmp_path: Path) -> None:

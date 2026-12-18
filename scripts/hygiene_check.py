@@ -16,6 +16,7 @@ import argparse
 import re
 import subprocess
 import sys
+import urllib.parse
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from pathlib import Path, PurePosixPath
@@ -27,17 +28,15 @@ SNIFF_BYTES = 8192
 #: (path, rule) -> why that file may name the pattern. Suppresses exactly that path and rule.
 _SELF = "the checker's own patterns and examples name what it looks for"
 ALLOW: dict[tuple[str, str], str] = {
-    (path, rule): _SELF
-    for path in ("scripts/hygiene_check.py", "tests/test_hygiene_check.py")
-    for rule in (
-        "home-path",
-        "email",
-        "dead-link",
-        "internal-id",
-        "internal-record",
-        "process-label",
-    )
-} | {
+    **{
+        (path, rule): _SELF
+        for path in ("scripts/hygiene_check.py", "tests/test_hygiene_check.py")
+        for rule in ("internal-id", "internal-record", "process-label")
+    },
+    # The home-path and email rules need these literals to be tested at all.
+    ("scripts/hygiene_check.py", "home-path"): "names the working-folder marker it looks for",
+    ("tests/test_hygiene_check.py", "home-path"): "positive cases for the home-path rule",
+    ("tests/test_hygiene_check.py", "email"): "the positive case for the email rule",
     (".gitignore", "internal-record"): (
         "tests/test_release_metadata.py requires this scratch-folder ignore line"
     ),
@@ -54,9 +53,14 @@ class Hit(NamedTuple):
 _LINK = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)\)")
 #: A real home folder: a drive's Users folder or /home, followed by a name that is not a
 #: placeholder (<you>, %USERNAME%, $USER, ...).
-_HOME = re.compile(r"(?i)(?:\b[a-z]:[\\/]+users[\\/]+|(?<![\w.])/home/)(?![<%$({])([\w.-]+)")
-#: The made-up users the path tests need, and CI's runner.
-_PLACEHOLDER_USERS = {"someone", "someoneelse", "x", "alice", "bob", "john", "o", "runner", "..."}
+_HOME = re.compile(
+    r"(?i)(?:\b[a-z]:[\\/]+users[\\/]+|(?<![\w.])/(?:home|users)/)(?![<%$({])([\w.-]+)"
+)
+#: The made-up users the path tests need, CI's runner, and the folders every user shares.
+_PLACEHOLDER_USERS = {
+    "someone", "someoneelse", "x", "alice", "bob", "john", "o", "runner", "...",
+    "public", "default", "all", "shared",
+}  # fmt: skip
 #: Names of working folders that say nothing to a public reader.
 _PRIVATE_MARKERS = ("vam claude session",)
 #: An email address. A login inside a URL (`https://user@host/`) or an ssh remote
@@ -113,11 +117,12 @@ def _link_targets(line: str, doc: str) -> list[str]:
         target = target.strip("<>")
         if re.match(r"^[a-z][a-z0-9+.-]*:", target) or target.startswith("#"):
             continue  # a URL (https:, mailto:) or an in-page anchor
-        target = target.split("#", 1)[0].split("?", 1)[0]
+        target = urllib.parse.unquote(target.split("#", 1)[0].split("?", 1)[0])
         if not target:
             continue
+        base = PurePosixPath() if target.startswith("/") else PurePosixPath(doc).parent
         parts: list[str] = []
-        for part in (PurePosixPath(doc).parent / target).parts:
+        for part in (base / target.lstrip("/")).parts:
             if part == "..":
                 if parts:
                     parts.pop()
