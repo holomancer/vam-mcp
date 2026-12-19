@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// G-018 (Possession Manager, D23): `command select_target` ANSWERS a select mode VaM is showing --
-// the sphere picker a plugin starts with SelectModePossessAndAlign -- exactly as clicking that sphere
-// does: it hands VaM's own SelectTarget to VaM's own ProcessSelectDoSelect (IL, 2026-11-13), and then
-// reads the effect back. Plain Possess / TwoStagePossess are completed in VaM only by a VR controller
-// GRAB, so they are refused with that reason rather than faked.
+// `command select_target` ANSWERS a select mode VaM is showing, such as the sphere picker a plugin
+// starts with SelectModePossessAndAlign, exactly as clicking that sphere does: it hands VaM's own
+// SelectTarget to VaM's own ProcessSelectDoSelect, and then reads the effect back. Plain Possess /
+// TwoStagePossess are completed in VaM only by a VR controller GRAB, so they are refused with that
+// reason rather than faked.
 using SimpleJSON;
 using Xunit;
 
@@ -24,10 +24,10 @@ namespace VamMcp.Tests
         {
             using (var w = new VamWorld())
             {
-                var atom = w.AddPerson("Goth", "control", "headControl");
+                var atom = w.AddPerson("Person", "control", "headControl");
                 w.Controller.SelectModePossessAndAlign();
 
-                JSONNode r = Cmd(w, "command", "select_target", "atom", "Goth", "controller", "head");
+                JSONNode r = Cmd(w, "command", "select_target", "atom", "Person", "controller", "head");
 
                 Assert.True(r["ok"].AsBool, r.ToString(""));
                 Assert.True(VamWorld.Ctrl(atom, "headControl").possessed);
@@ -46,13 +46,13 @@ namespace VamMcp.Tests
             // happened, nothing is possessed -- and the op must say so rather than claim it.
             using (var w = new VamWorld())
             {
-                var atom = w.AddPerson("Goth", "control", "headControl");
+                var atom = w.AddPerson("Person", "control", "headControl");
                 w.Controller.SelectModePossessAndAlign();
                 var head = VamWorld.Ctrl(atom, "headControl");
                 head.canGrabPosition = false;
                 head.canGrabRotation = false;
 
-                JSONNode r = Cmd(w, "command", "select_target", "atom", "Goth", "controller", "head");
+                JSONNode r = Cmd(w, "command", "select_target", "atom", "Person", "controller", "head");
 
                 Assert.False(r["ok"].AsBool);
                 Assert.Equal("readback_mismatch", r["category"].Value);
@@ -66,12 +66,12 @@ namespace VamMcp.Tests
         {
             using (var w = new VamWorld())
             {
-                var atom = w.AddPerson("Goth", "control", "headControl");
+                var atom = w.AddPerson("Person", "control", "headControl");
                 w.Controller.SelectModePossessAndAlign();
-                Assert.True(Cmd(w, "command", "select_target", "atom", "Goth", "controller", "head")["ok"].AsBool);
+                Assert.True(Cmd(w, "command", "select_target", "atom", "Person", "controller", "head")["ok"].AsBool);
                 w.Controller.SelectModeUnpossess();   // offers only what is possessed
 
-                JSONNode r = Cmd(w, "command", "select_target", "atom", "Goth", "controller", "headControl");
+                JSONNode r = Cmd(w, "command", "select_target", "atom", "Person", "controller", "headControl");
 
                 Assert.True(r["ok"].AsBool, r.ToString(""));
                 Assert.False(VamWorld.Ctrl(atom, "headControl").possessed);
@@ -87,11 +87,11 @@ namespace VamMcp.Tests
             // possessed is offered by Unpossess, clicked -- and stays possessed: readback_mismatch.
             using (var w = new VamWorld())
             {
-                var atom = w.AddPerson("Goth", "control", "headControl");
+                var atom = w.AddPerson("Person", "control", "headControl");
                 VamWorld.Ctrl(atom, "headControl").possessed = true;
                 w.Controller.SelectModeUnpossess();
 
-                JSONNode r = Cmd(w, "command", "select_target", "atom", "Goth", "controller", "head");
+                JSONNode r = Cmd(w, "command", "select_target", "atom", "Person", "controller", "head");
 
                 Assert.False(r["ok"].AsBool);
                 Assert.Equal("readback_mismatch", r["category"].Value);
@@ -104,8 +104,8 @@ namespace VamMcp.Tests
         {
             using (var w = new VamWorld())
             {
-                w.AddPerson("Goth", "control", "headControl");
-                JSONNode r = Cmd(w, "command", "select_target", "atom", "Goth", "controller", "head");
+                w.AddPerson("Person", "control", "headControl");
+                JSONNode r = Cmd(w, "command", "select_target", "atom", "Person", "controller", "head");
                 Assert.False(r["ok"].AsBool);
                 Assert.Contains("no select mode", r["error"].Value);
                 Assert.Equal(0, w.Controller.Stub_DoSelectCalls);
@@ -119,11 +119,11 @@ namespace VamMcp.Tests
         {
             using (var w = new VamWorld())
             {
-                var atom = w.AddPerson("Goth", "control", "headControl", "rHandControl");
+                var atom = w.AddPerson("Person", "control", "headControl", "rHandControl");
                 if (which == "possess") w.Controller.SelectModePossess(true);
                 else w.Controller.SelectModeTwoStagePossess();
 
-                JSONNode r = Cmd(w, "command", "select_target", "atom", "Goth", "controller", "rHand");
+                JSONNode r = Cmd(w, "command", "select_target", "atom", "Person", "controller", "rHand");
 
                 Assert.False(r["ok"].AsBool);
                 Assert.Contains("VR controller", r["error"].Value);
@@ -137,15 +137,15 @@ namespace VamMcp.Tests
         {
             using (var w = new VamWorld())
             {
-                var atom = w.AddPerson("Goth", "control", "headControl", "lFootControl");
+                var atom = w.AddPerson("Person", "control", "headControl", "lFootControl");
                 // A REAL controller VaM leaves out of the pick: it resolves, but is not on offer.
                 VamWorld.Ctrl(atom, "lFootControl").possessable = false;
                 w.Controller.SelectModePossessAndAlign();
 
-                JSONNode r = Cmd(w, "command", "select_target", "atom", "Goth", "controller", "lFoot");
+                JSONNode r = Cmd(w, "command", "select_target", "atom", "Person", "controller", "lFoot");
 
                 Assert.False(r["ok"].AsBool);
-                Assert.Contains("Goth:headControl", r["error"].Value);  // what IS on offer
+                Assert.Contains("Person:headControl", r["error"].Value);  // what IS on offer
                 Assert.Contains("2 offered", r["error"].Value);          // and how many
                 Assert.Equal(0, w.Controller.Stub_DoSelectCalls);
             }
@@ -156,7 +156,7 @@ namespace VamMcp.Tests
         {
             using (var w = new VamWorld())
             {
-                w.AddPerson("Goth", "control", "headControl");
+                w.AddPerson("Person", "control", "headControl");
                 w.Controller.SelectModePossessAndAlign();
                 JSONNode r = Cmd(w, "command", "select_target", "atom", "Nobody", "controller", "head");
                 Assert.False(r["ok"].AsBool);
@@ -169,7 +169,7 @@ namespace VamMcp.Tests
         {
             using (var w = new VamWorld())
             {
-                w.AddPerson("Goth", "control", "headControl");
+                w.AddPerson("Person", "control", "headControl");
                 var p = new JSONClass();
                 p["tool"] = "get_state";
                 p["arguments"] = new JSONClass();

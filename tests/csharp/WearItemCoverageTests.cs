@@ -1,14 +1,9 @@
-// P3-21: the mutations the wave-1 wear_item suite would have survived.
+// wear_item's smaller promises: the hair catalog, the reply's echo fields, the timeout clamp, the
+// one-per-package lane and the wire op's arguments.
 //
-// Every case here was confirmed missing before being written -- and the review's own list needed
-// two corrections, which is why it was checked rather than taken on trust:
-//   * `itemActive` was called "never asserted". It appeared twice in the file, but BOTH were in
-//     COMMENTS -- the claim was right and the grep that seemed to refute it was not.
-//   * "the timeout clamp (0.5-120)" is really TWO clamps: mount uses 0.5-60, wear uses 0.5-120.
-//     One boundary test would have left the other uncovered.
-//
-// None of these can produce a wrong render, which is why they were deferred behind the four defects
-// that could. They matter because a field nothing asserts is a field free to rot.
+// The clamp is wear's own, 0.5-120 s; mounting has another, 0.5-60 s, so a test of one says nothing
+// about the other. A wrong value in any of these would not change the render, so only a test that
+// reads the field can catch it.
 using SimpleJSON;
 using UnityEngine;
 using Xunit;
@@ -27,7 +22,7 @@ namespace VamMcp.Tests
         static DAZCharacterSelector Dressed(VamWorld w, out Atom atom)
         {
             MVR.FileManagement.FileManager.Stub_Install(Pkg, VarPath, true, 6);
-            DAZCharacterSelector geo = w.AddPersonWithGeometry("Mia");
+            DAZCharacterSelector geo = w.AddPersonWithGeometry("Person");
             var item = new DAZClothingItem
             {
                 uid = "Creator:Heels",
@@ -37,15 +32,15 @@ namespace VamMcp.Tests
             };
             geo.clothingItems = new[] { item };
             geo.Stub_AddItemToggle(item, false);
-            atom = w.Controller.GetAtomByUid("Mia");
+            atom = w.Controller.GetAtomByUid("Person");
             return geo;
         }
 
-        /// <summary>The HAIR analogue -- the whole point of the kind:"hair" gap.</summary>
+        /// <summary>The same for HAIR, which has its own catalog.</summary>
         static DAZCharacterSelector Haired(VamWorld w, out Atom atom)
         {
             MVR.FileManagement.FileManager.Stub_Install(HairPkg, HairVarPath, true, 6);
-            DAZCharacterSelector geo = w.AddPersonWithGeometry("Mia");
+            DAZCharacterSelector geo = w.AddPersonWithGeometry("Person");
             var item = new DAZHairGroup
             {
                 uid = "Creator:Bob",
@@ -55,7 +50,7 @@ namespace VamMcp.Tests
             };
             geo.hairItems = new[] { item };
             geo.Stub_AddItemToggle(item, true);
-            atom = w.Controller.GetAtomByUid("Mia");
+            atom = w.Controller.GetAtomByUid("Person");
             return geo;
         }
 
@@ -69,7 +64,7 @@ namespace VamMcp.Tests
         static JSONClass WearArgs(string item, string kind, string worn, string timeout)
         {
             var a = new JSONClass();
-            a["atom"] = "Mia";
+            a["atom"] = "Person";
             a["item"] = item;
             if (kind != null) a["kind"] = kind;
             if (worn != null) a["worn"] = worn;
@@ -85,7 +80,7 @@ namespace VamMcp.Tests
             return w.Bridge.LastReply;
         }
 
-        // --- refusal audit phase 6b (#40): enable reaches the mount through wear -----------------
+        // --- enable reaches the mount through wear -----------------------------------------------
 
         [Fact]
         public void WearWithEnableEnablesAUserDisabledPackage()
@@ -106,18 +101,17 @@ namespace VamMcp.Tests
                 Assert.True(vp.Enabled, c.ToString(""));
                 Assert.False(MVR.FileManagement.FileManager.Stub_Files.Contains(VarPath + ".disabled"));
                 Assert.True(c["enabledUserDisabled"].AsBool);
-                Assert.True(c["userDisabled"].AsBool);  // M7: the first mount's account survives
+                Assert.True(c["userDisabled"].AsBool);  // the first mount's account survives
             }
         }
 
-        // --- the HAIR path, never exercised through the wear op before -------------------------
+        // --- the HAIR path through the wear op ------------------------------------------------
 
         [Fact]
         public void HairIsWornThroughTheSameOp()
         {
-            // wear_item claims to handle hair and nothing checked it. The catalogs are SEPARATE
-            // arrays on the geometry (hairItems vs clothingItems), so the resolver really does take
-            // a different branch -- an untested one until now.
+            // The catalogs are SEPARATE arrays on the geometry (hairItems vs clothingItems), so the
+            // resolver takes a different branch for hair.
             using (var w = new VamWorld())
             {
                 Atom atom;
@@ -135,8 +129,7 @@ namespace VamMcp.Tests
         public void AskingForHairDoesNotFindAClothingItemOfTheSameName()
         {
             // The branch that matters: `kind` must actually select the catalog. If it did not, a
-            // hair request would resolve the CLOTHING item and report success for the wrong thing --
-            // the silent-wrong-result class this project keeps finding.
+            // hair request would resolve the CLOTHING item and report success for the wrong thing.
             using (var w = new VamWorld())
             {
                 Atom atom;
@@ -150,13 +143,13 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- fields nothing asserted ------------------------------------------------------------
+        // --- the reply's echo fields ------------------------------------------------------------
 
         [Fact]
         public void TheReportEchoesWhatWasRequested()
         {
             // `requestedWorn` and `kind` are how a caller tells a REMOVAL that succeeded from a
-            // WEAR that failed -- both report worn=false. Neither was asserted anywhere.
+            // WEAR that failed -- both report worn=false.
             using (var w = new VamWorld())
             {
                 Atom atom;
@@ -191,15 +184,14 @@ namespace VamMcp.Tests
         [Fact]
         public void AnAbsurdTimeoutIsClampedRatherThanHonoured()
         {
-            // Wear clamps to 120s. Without this, a caller could hold the single VaM lane as long
-            // as it liked.
+            // Wear clamps to 120s. Without this, a caller could hold the single VaM lane as long as
+            // it liked.
             //
-            // THE FIXTURE IS THE TEST. My first version let the mesh arrive after 5 frames, so the
-            // wait loop exited early and the budget was never spent -- removing the clamp entirely
-            // left that version GREEN, which a mutation proved. The mesh must therefore NEVER
-            // arrive, so the op actually burns its whole budget: clamped, that is 120 simulated
-            // seconds (~7,200 frames) and finishes inside the cap below; unclamped it would be
-            // 99,999 seconds and the runner throws long before.
+            // THE FIXTURE IS THE TEST. If the mesh arrived, the wait loop would exit early and the
+            // budget would not be spent, clamp or no clamp. So the mesh must NEVER arrive, and the
+            // op burns its whole budget: clamped, that is 120 simulated seconds (~7,200 frames) and
+            // finishes inside the cap below; unclamped it would be 99,999 seconds and the runner
+            // throws long before.
             using (var w = new VamWorld())
             {
                 Atom atom;
@@ -238,8 +230,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ASecondWearOfTheSamePackageIsRefusedWhileTheFirstIsInFlight()
         {
-            // The lane exists because two concurrent mounts of one package race each other's
-            // recovery. Nothing drove it through the WEAR op before.
+            // Two concurrent mounts of one package would race each other's recovery, so the wear op
+            // takes the package's lane too.
             using (var w = new VamWorld())
             {
                 Atom atom;
@@ -279,8 +271,7 @@ namespace VamMcp.Tests
         [Fact]
         public void KindAndTimeoutAreAcceptedArgumentsOfTheWireOp()
         {
-            // The hub never sends these, so narrowing its optional-args allowlist would go
-            // unnoticed by every other test. This pins that the WIRE op takes them.
+            // The hub forwards both when the caller gives them, so the WIRE op must take them.
             using (var w = new VamWorld())
             {
                 Atom atom;

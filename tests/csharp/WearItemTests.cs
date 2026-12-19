@@ -1,4 +1,4 @@
-// Unit tier for P3-06, putting an item on a Person. Executes the shipped bepinex/ContentOps.cs.
+// Unit tier for putting an item on a Person. Executes the shipped bepinex/ContentOps.cs.
 //
 // The thing that needs proving is NOT "did the bool get set". A bool going true says the request
 // landed; it says nothing about whether the asset instantiated, and the difference is exactly what
@@ -115,14 +115,13 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void AMULTIWORDItemNameStillMatchesItsStorables()
+        public void AMULTIWORDItemNameMatchesItsStorables()
         {
-            // The bug a reviewer found and my first mutation attempt could not reach: VaM builds a
-            // storable id by concatenating the display name, and it DROPS the spaces --
+            // VaM builds a storable id by concatenating the display name, and it DROPS the spaces:
             // "Bra Strap" becomes "BraStrapMaterial". Matching with the path normaliser (which
-            // keeps spaces) found nothing, so the wear never settled and a fully-rendered garment
-            // reported load_timeout. Every fixture here used a SINGLE-WORD name ("Heels"), which
-            // matches either way -- the exact partial pass that hides this.
+            // keeps spaces) would find nothing, so the wear would never settle and a fully rendered
+            // garment would report load_timeout. A SINGLE-WORD name ("Heels") matches either way,
+            // so only a name with a space can show it.
             using (var w = new VamWorld())
             {
                 FileManager.Stub_Install(Pkg, VarPath, true, 6);
@@ -155,12 +154,9 @@ namespace VamMcp.Tests
         [Fact]
         public void AnItemThatLOADSTHENVANISHESIsNotReportedAsWorn()
         {
-            // MEASURED LIVE, and the single worst failure this op can have. Run 3 reported
-            // worn=true, status=worn, complete=true, itemActive=true with both sub-storables
-            // present -- while the Person's own catalog said not active, the storable the report
-            // handed back no longer existed, and the render showed nothing at all. The item had
-            // satisfied every load signal and then been dropped, because something unregistered its
-            // package underneath it.
+            // The worst failure this op can have: an item satisfies every load signal and is then
+            // dropped. The reply would say worn=true with both sub-storables present, while the
+            // Person's own catalog says not active and the render shows nothing at all.
             //
             // A signal that can evaporate the instant after it is read is not a completion signal
             // unless it is RE-READ. This is that re-read.
@@ -179,10 +175,9 @@ namespace VamMcp.Tests
                 Assert.Equal("dropped_after_load", c["status"].Value);
                 Assert.False(c["reverified"].AsBool);
                 Assert.Contains("DISAPPEARED", c["failures"][0].Value);
-                // It says the cause is UNKNOWN rather than naming one. The message used to blame a
-                // package scan; that hypothesis was tested live and REFUTED, and a plausible wrong
-                // cause is worse than an admitted unknown because it sends the reader somewhere
-                // there is nothing to find.
+                // It says the cause is UNKNOWN rather than naming one, and does not blame a package
+                // scan: a plausible wrong cause is worse than an admitted unknown, because it sends
+                // the reader somewhere there is nothing to find.
                 Assert.Contains("NOT KNOWN", c["failures"][0].Value);
                 Assert.DoesNotContain("package scan", c["failures"][0].Value);
             }
@@ -191,15 +186,14 @@ namespace VamMcp.Tests
         [Fact]
         public void ADropIsRETRIEDOnceAndAnItemThatComesBackIsWornForReal()
         {
-            // THE MITIGATION, and the half that a permanent-drop fixture CANNOT test: if the retry
-            // never had a chance of working, a test using one would pass whether the retry ran or
-            // not. So here the catalog loses the item and then GETS IT BACK, the way a re-mounted
-            // package would, and the op has to come out of it actually wearing the thing.
+            // The half that a permanent-drop fixture CANNOT test: if the retry had no chance of
+            // working, a test would pass whether the retry ran or not. So here the catalog loses
+            // the item and then GETS IT BACK, the way a re-mounted package would, and the op has to
+            // come out of it actually wearing the thing.
             //
-            // Live basis: across two five-cycle runs the first wear of a session failed both times
-            // (0/2) and every later wear succeeded (8/8), so a re-mount-and-re-apply is the obvious
-            // thing to try. Whether it rescues the LIVE drop is what the live run decides -- this
-            // proves only that the retry path works when a retry is capable of helping.
+            // In VaM a first wear can be dropped where a later one holds, so re-mounting and
+            // re-applying once is worth trying. This proves only that the retry path works when a
+            // retry is capable of helping, not that it rescues every drop in VaM.
             using (var w = new VamWorld())
             {
                 Atom atom;
@@ -243,24 +237,20 @@ namespace VamMcp.Tests
         [Fact]
         public void AnItemTheLIVECATALOGNoLongerListsIsNotWorn_EvenIfTheItemObjectSaysActive()
         {
-            // THE ACCEPTANCE-RUN FAILURE, reproduced. Live, the op reported worn=true,
-            // status=worn, complete=true, REVERIFIED=true, itemActive=true with both sub-storables
-            // present -- while content-status said found=false and the render changed 45 pixels out
-            // of 1,026,081. The re-read passed, so staleness was never the problem: the SIGNAL was
-            // wrong. A DAZDynamicItem reference can keep answering "active" after the catalog that
-            // produced it has been rebuilt out from under it.
-            //
-            // Across five live runs the catalog's view agreed with the RENDER every time and the
-            // item object's did not, so the catalog is what the op must believe.
+            // A DAZDynamicItem reference can keep answering "active" after the catalog that
+            // produced it has been rebuilt out from under it. Re-reading that object does not help:
+            // it repeats the wrong answer, while the catalog does not list the item and the render
+            // does not show it. The catalog's view agrees with the RENDER, so the catalog is what
+            // the op must believe.
             using (var w = new VamWorld())
             {
                 Atom atom;
                 DAZCharacterSelector geo = Dressed(w, "Person", out atom);
                 MeshArrivesAt(atom, Time.frameCount + 5);
 
-                // The param EXISTS at activation, so the op takes the bool-param path exactly as
-                // it did live (activatedVia=boolParam) -- and then the catalog stops listing it,
-                // while the item object keeps insisting it is on.
+                // The param EXISTS at activation, so the op takes the bool-param path
+                // (activatedVia=boolParam) -- and then the catalog stops listing it, while the item
+                // object keeps insisting it is on.
                 geo.clothingItems[0].active = true;
                 geo.Stub_BoolParamsVanishAtFrame = Time.frameCount + 8;
                 var args = Args_("Person", ItemPath);
@@ -276,9 +266,9 @@ namespace VamMcp.Tests
         [Fact]
         public void WhenTheCatalogCANAnswerItIsTheOneBelieved()
         {
-            // The other direction, so the fix is not just "always say no": with a param present and
-            // true, the catalog confirms and the wear succeeds -- and the report says WHICH view
-            // was used, so a future disagreement is visible in the evidence.
+            // The other direction, so the rule is not just "always say no": with a param present
+            // and true, the catalog confirms and the wear succeeds -- and the report says WHICH
+            // view was used, so a disagreement is visible in the evidence.
             using (var w = new VamWorld())
             {
                 Atom atom;
@@ -325,9 +315,9 @@ namespace VamMcp.Tests
         [Fact]
         public void AWrongGenderItemSaysSOInsteadOfBlamingThePath()
         {
-            // Measured live: a MALE item on a FEMALE Person never enters her catalog, so it lands
-            // in the same branch as a typo. A caller told only "the path is wrong" would check the
-            // path forever.
+            // A MALE item on a FEMALE Person never enters that Person's catalog, so it lands in the
+            // same branch as a typo. A caller told only "the path is wrong" would check the path
+            // forever.
             using (var w = new VamWorld())
             {
                 Atom atom;
@@ -342,17 +332,17 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- B2 (smoke review 2026-11-16, measured live): an item with NO material storable ------
+        // --- an item with NO material storable ---------------------------------------------------
 
         [Fact]
         public void AnActiveItemThatNEVERRegistersAMaterialTimesOutWithTheHINTNotAFalseWorn()
         {
-            // Live: a decal-like item (Molmark DripDrop) was on the body -- worn_items listed it --
-            // while wear_item said load_timeout, because such an item registers no material storable
-            // ever. Its skin is NO help: measured live, DAZDynamicItem.skin exists the frame an item
-            // activates, before a dress's three materials registered, so trusting it would call
-            // items worn before they load. A slow item and a material-less one look the same at the
-            // timeout -- so the verdict stays load_timeout and the failure SAYS which case it may be.
+            // A decal-like item can be on the body, and listed by worn_items, without ever
+            // registering a material storable. Its skin is NO help: DAZDynamicItem.skin exists the
+            // frame an item activates, before a dress's materials have registered, so trusting it
+            // would call items worn before they load. A slow item and a material-less one look the
+            // same at the timeout -- so the verdict is load_timeout and the failure SAYS which case
+            // it may be.
             using (var w = new VamWorld())
             {
                 Atom atom;
@@ -373,7 +363,7 @@ namespace VamMcp.Tests
         [Fact]
         public void AnItemThatHADMaterialsAndDroppedThemGetsNoMaterialHint()
         {
-            // Review I3/P4: the permanent-drop scenario -- materials appeared, then vanished.
+            // The permanent-drop scenario: materials appear, then vanish.
             using (var w = new VamWorld())
             {
                 Atom atom;
@@ -391,8 +381,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ARemovalThatTimesOutGetsNoMaterialHint()
         {
-            // Review minor 7: the hint is about WEARING; a removal whose toggle never takes is not
-            // "on without materials".
+            // The hint is about WEARING; a removal whose toggle never takes is not "on without
+            // materials".
             using (var w = new VamWorld())
             {
                 Atom atom;
@@ -411,8 +401,8 @@ namespace VamMcp.Tests
         [Fact]
         public void TheMaterialHintIsWordedAsAPossibility()
         {
-            // Review minor 5: a slow item and a material-less one look the same, so the hint must
-            // not contradict "raise the timeout".
+            // A slow item and a material-less one look the same, so the hint must not contradict
+            // "raise the timeout".
             using (var w = new VamWorld())
             {
                 Atom atom;
@@ -429,7 +419,7 @@ namespace VamMcp.Tests
         [Fact]
         public void WearingAnItemThePackageLacksSaysOnlyThat()
         {
-            // Review minor 4: the precise B1 reason, not the generic OTHER-GENDER cause list.
+            // The precise reason, not the generic OTHER-GENDER cause list.
             using (var w = new VamWorld())
             {
                 VarPackage vp = FileManager.Stub_Install(Pkg, VarPath, true, 0);
@@ -511,11 +501,9 @@ namespace VamMcp.Tests
         [Fact]
         public void RemovingAnItemTogglesItOffAndReportsRemoved()
         {
-            // RENAMED after a QA review showed the old name ("...WhenItsStorablesHaveGONE") was an
-            // overclaim that could not fail: the fixture never registered any sub-storables, so the
-            // storables-are-gone condition was true on the first poll regardless of the code. The
-            // op now judges removal by `active` alone -- deactivation is synchronous in VaM, so
-            // there is genuinely nothing to wait for -- and this proves that and no more.
+            // The op judges removal by `active` alone: deactivation is synchronous in VaM, so there
+            // is nothing to wait for. The fixture registers no sub-storables, so this proves
+            // nothing about them.
             using (var w = new VamWorld())
             {
                 Atom atom;
@@ -534,9 +522,9 @@ namespace VamMcp.Tests
         [Fact]
         public void WithNoBoolParamItFallsBackToVaMsOwnActivationCall()
         {
-            // The bool param is a UI binding, not a purpose-built API, and the sibling kept a
-            // native fallback even with the item resolved -- which implies the key is not always
-            // reliable. Dropping it made this op REFUSE items VaM itself could put on.
+            // The bool param is a UI binding, not a purpose-built API, and VaM may have registered
+            // none for an item it can put on. Without the native call this op would REFUSE such an
+            // item.
             using (var w = new VamWorld())
             {
                 Atom atom;
@@ -554,7 +542,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void WhenBOTHActivationPathsFailItSaysWHICHKeyItTried()
+        public void WhenNeitherActivationPathWorksTheItemIsNotReportedWorn()
         {
             using (var w = new VamWorld())
             {
@@ -598,18 +586,13 @@ namespace VamMcp.Tests
             }
         }
 
-        // AMalformedItemPathIsRejectedUpFront moved to WearBuiltInTests (G-037 item 6): a bare
-        // name is now looked up in the catalog, so it ends item_not_found with candidates.
-
         [Fact]
         public void WearingAnUNMOUNTEDPackagesItemMountsItFirst()
         {
-            // REWRITTEN after a QA review: the old fixture pre-installed the package ENABLED with
-            // entries AND put the item straight into the catalog, so the mount machinery never had
-            // to do anything and the test passed on a bare call counter. Here the package starts
-            // registered-but-EMPTY and the item is NOT in the catalog -- it only appears once the
-            // recovery has rebuilt the entries and the catalog has been rebuilt again. Nothing but
-            // a working mount can make this pass.
+            // The package starts registered-but-EMPTY and the item is NOT in the catalog: it
+            // appears only once the recovery has rebuilt the entries and the catalog has been
+            // rebuilt again. A fixture with the item already listed would pass on a bare call
+            // counter; here nothing but a working mount can.
             using (var w = new VamWorld())
             {
                 FileManager.Stub_Install(Pkg, OnDemandVarPath, false, 0);

@@ -1,21 +1,21 @@
-// P4-14 state 3: what the plugin SAYS when the hub will not link, and what it must not give away.
+// What the plugin SAYS when the hub will not link, and what it must not give away.
 //
-// THE SHAPE OF THE PROBLEM. P1-33 made the plugin refuse any hub that does not prove itself, and made
-// the refusal DELIBERATELY VAGUE ("hub did not prove itself") so a local impostor could not learn
-// whether it failed on role, protocol or proof. The cost of that vagueness is that a legitimate
-// VERSION SKEW -- the two halves of a two-component product installed at different versions -- looked
-// identical to an attack, and SPEC 18.2 asks skew to fail-safe with a clear "run the updater".
+// THE SHAPE OF THE PROBLEM. The plugin refuses a hub that does not prove itself, and the refusal is
+// DELIBERATELY VAGUE ("the server did not prove itself"), so a local impostor cannot learn whether
+// it failed on role or on proof. But a legitimate VERSION SKEW (the plugin and the server installed
+// at different versions) must not look like an attack: the user needs to be told to update.
 //
-// MEASURED FIRST, and the measurement moved the design: real skew never reaches the ack. The hub
-// verifies OUR handshake before answering it, and on "protocol mismatch" it CLOSES without sending a
-// frame. So the reachable symptom is a silent hang-up, not a bad ack, and it is indistinguishable
-// from a token mismatch -- so that message names both causes rather than guessing one. The
-// skew-specific message covers an ack that parses and differs, which any peer can produce.
+// WHAT THE PLUGIN CAN SEE. The hub verifies OUR handshake before answering it. If we prove the
+// token on another protocol, it offers the update-only link; any other mismatch it answers by
+// closing without a frame. So the plugin usually sees a silent hang-up, which a token mismatch
+// causes too, and that message names both causes rather than guessing one. The skew-specific
+// message is for an ack that parses, names another protocol and does not offer the update-only
+// link, which any peer can send.
 //
 // THE SECURITY PROPERTY THESE TESTS EXIST TO PIN: the specific message is a pure function of a field
-// the peer chose plus a PUBLIC constant, and the vague message still covers the whole
-// role-ok-and-protocol-ok space where proof discrimination would live. The action never changes: the
-// link drops either way.
+// the peer chose plus a PUBLIC constant, and the vague message covers the whole
+// role-ok-and-protocol-ok space, where telling proof failures apart would help an impostor. The
+// message changes nothing else: the link drops either way.
 using SimpleJSON;
 using UnityEngine;
 using Xunit;
@@ -87,8 +87,8 @@ namespace VamMcp.Tests
             Assert.Equal("3", Judged(Ack("whatever", protocol: "3")).SkewedProtocol);
         }
 
-        // D-073: the first release speaks protocol 1; every hub from before it spoke 2. Such a hub
-        // is refused as a skew, never linked.
+        // The released protocol is 1, and a hub from before the first release speaks 2: a higher
+        // number that is the older half. It is refused as a skew like any other difference.
         [Fact]
         public void A_HUB_FROM_BEFORE_PROTOCOL_1_is_refused_as_SKEW()
         {
@@ -131,16 +131,16 @@ namespace VamMcp.Tests
             Assert.False(Judged(Ack("whatever", protocol: "3")).Verified);
         }
 
-        // D-094: a PROVEN ack on another protocol is the update-only link only when it says
-        // `updateOnly` with a JSON true. Without it (a lenient or future hub, or a garbled key),
-        // today's Skew stands: the link drops, the screen names both protocols.
+        // A PROVEN ack on another protocol is the update-only link only when it says `updateOnly`
+        // with a JSON true. Without it (a lenient hub, or a garbled key) it is a skew: the link
+        // drops and the screen names both protocols.
         [Theory]
         [InlineData(null)]
         [InlineData("false")]
         [InlineData("1")]
         [InlineData("yes")]
         [InlineData("")]
-        public void Ack_without_updateOnly_is_skew_as_before(string updateOnly)
+        public void Ack_without_updateOnly_is_skew(string updateOnly)
         {
             JSONClass ack = Ack(VamMcpBridge.ProveToken(Token, OurNonce), protocol: "3");
             if (updateOnly != null) ack["updateOnly"] = updateOnly;
@@ -198,7 +198,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void AN_UNPROVEN_PEER_STILL_GETS_THE_VAGUE_LINE()
+        public void AN_UNPROVEN_PEER_GETS_THE_VAGUE_LINE()
         {
             using (var w = new VamWorld())
             {
@@ -216,8 +216,8 @@ namespace VamMcp.Tests
         [Fact]
         public void EVERY_REFUSAL_IS_LOGGED_THROUGH_THE_SAME_THROTTLE()
         {
-            // A hub that refuses us refuses every reconnect, so without this these lines would be the
-            // state-1 complaint again in a new costume.
+            // A hub that refuses us refuses every reconnect, so without the throttle these lines
+            // would fill the log.
             using (var w = new VamWorld())
             {
                 int[] clock = new int[] { 1000000 };
@@ -238,9 +238,8 @@ namespace VamMcp.Tests
         [Fact]
         public void A_CONNECTION_THAT_NEVER_PROVED_ITSELF_DOES_NOT_RESET_THE_BACKOFF()
         {
-            // Before this, ANY connection that opened and closed reset the delay to 2s -- so a hub
-            // that refused every handshake got hammered every 2 seconds forever, which is exactly the
-            // noise state 1 removed, reintroduced through a door state 1 did not cover.
+            // If ANY connection that opened and closed reset the delay to 2s, a hub that refuses
+            // every handshake would be dialled every 2 seconds forever.
             using (var w = new VamWorld())
             {
                 w.Bridge.T_SetReconnectDelayMs(30000);
@@ -271,8 +270,8 @@ namespace VamMcp.Tests
         [Fact]
         public void THE_INDICATOR_SHOWS_THE_REFUSAL_INSTEAD_OF_WAITING_FOR_THE_HUB()
         {
-            // "Waiting for the hub" is actively misleading once a hub has answered and refused us: it
-            // sends the user to check whether the hub is running, which it is.
+            // "Connecting" would mislead once a hub has answered and refused us: it sends the user
+            // to check whether the hub is running, which it is.
             using (var w = new VamWorld())
             {
                 GUI.Stub_Reset();
@@ -283,14 +282,14 @@ namespace VamMcp.Tests
 
                 Assert.Single(GUI.Stub_Labels);
                 Assert.Contains("the hub refused us", GUI.Stub_Labels[0]);
-                Assert.DoesNotContain("waiting for the hub", GUI.Stub_Labels[0]);
+                Assert.DoesNotContain("Connecting", GUI.Stub_Labels[0]);
             }
         }
 
         [Fact]
         public void A_REFUSAL_DOES_NOT_PUT_THE_LABEL_BACK_INTO_SCREENSHOTS()
         {
-            // The state-1 ruling still holds for the new text: connected means no label, full stop.
+            // Connected means no label, whatever the refusal text says.
             using (var w = new VamWorld())
             {
                 GUI.Stub_Reset();

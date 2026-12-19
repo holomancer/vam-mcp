@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// P1-07 zero-copy-paste, plugin side: the hub provisions a token to
-// <vam_root>/claude_mcp/bridge_info.json and the plugin PREFERS it over its BepInEx config token.
+// The hub provisions a token to <vam_root>/claude_mcp/bridge_info.json and the plugin PREFERS it
+// over its BepInEx config token, so nobody has to copy one by hand.
 //
 // Behavioural, not source-level: VamWorld points Application.dataPath at a real temp directory, so
 // VamRoot() resolves there and the file can actually be written and read.
@@ -36,10 +36,10 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void WithNoProvisionedFileTheCONFIGTokenIsStillUsed()
+        public void WithNoProvisionedFileTheCONFIGTokenIsUsed()
         {
-            // The direction that keeps every existing install working: no file is the ORDINARY
-            // case for anyone who never ran `vam-mcp configure`.
+            // The config token keeps an install working when the hub provisioned no file, for
+            // example because it does not know the VaM folder.
             using (var w = new VamWorld())
             {
                 w.Bridge.T_SetConfigToken("from-config");

@@ -1,7 +1,6 @@
-// The owner, 2026-12-04, looking at the redesigned badge: "I'm wondering if the status badge should
-// always be visible, or only when the VaM menu is open. Can the setting for this be Always, With
-// Menu, Off?" These tests pin that F1 row and what each choice draws. The setting governs the small
-// badge only: the setup panel keeps its own rules (it opens by itself, or from F1).
+// The F1 row "Status badge" (Always, With Menu, Off) and what each choice draws. The setting
+// governs the small badge only: the setup panel keeps its own rules (it opens by itself, from F1,
+// or from the badge's Details button).
 using System.Collections.Generic;
 using BepInEx.Configuration;
 using UnityEngine;
@@ -24,7 +23,7 @@ namespace VamMcp.Tests
         }
 
         /// <summary>Not linked, nothing held yet: the panel is closed and the badge has something
-        /// to say ("looking for its server").</summary>
+        /// to say.</summary>
         static void BadgeWorthy(VamWorld w)
         {
             w.Bridge.T_SetConnected(false);

@@ -1,7 +1,7 @@
-// vam_core_security_pref READS VaM's nine security preferences and changes none of them. It was a
-// setter (refusal audit phase 6c) and reached a private toggle by reflection; the Hub's security
-// screening rejected that, and the owner ruled: read all nine, change none, no reflection. Every
-// value is read through UserPreferences' own public getter.
+// vam_core_security_pref READS VaM's nine security preferences and changes none of them. Changing
+// one is the user's own act in VaM's preferences: VaM guards these setters against calls from
+// plugins (FileManager.AssertNotCalledFromPlugin), and this plugin must not work around that. Every
+// value is read through UserPreferences' own public getter, without reflection.
 using SimpleJSON;
 using Xunit;
 
@@ -91,7 +91,7 @@ namespace VamMcp.Tests
         [InlineData("enableHub", "false")]
         [InlineData(null, "true")]
         [InlineData("enableHub", "maybe")]
-        public void ANeverChangesAnyValueInEitherDirection(string pref, string value)
+        public void ARequestToChangeAPreferenceIsRefusedAndChangesNothing(string pref, string value)
         {
             using (var w = new VamWorld())
             {

@@ -62,7 +62,7 @@ namespace VamMcp
 
         internal int T_ReconnectDelayMs { get { return _reconnectDelayMs; } }
 
-        /// <summary>G-012: point the VPB tag binder at VPB-shaped types (null = VPB absent).</summary>
+        /// <summary>Point the VPB tag binder at VPB-shaped types (null = VPB absent).</summary>
         internal static void T_SetVpbTagTypes(System.Type db, System.Type hook)
         {
             VpbTagDatabaseTypeSource = delegate { return db; };
@@ -76,7 +76,8 @@ namespace VamMcp
             VpbGalleryTypeSource = FindVpbGalleryType;
         }
 
-        /// <summary>G-090: point the gallery-refresh binder at a VPB-shaped Gallery (null = none).</summary>
+        /// <summary>Point the gallery-refresh binder at a VPB-shaped Gallery (null =
+        /// none).</summary>
         internal static void T_SetVpbGalleryType(System.Type gallery)
         {
             VpbGalleryTypeSource = delegate { return gallery; };
@@ -101,8 +102,8 @@ namespace VamMcp
 
         /// <summary>A REAL Unity frame: observation AND the op pump, exactly as Unity calls it.
         /// Needs the op-cap config that `Awake` binds, so this binds it first -- without that,
-        /// `Pump()` dereferences a null ConfigEntry and no test can reach Update at all, which is
-        /// precisely how "ObserveFrame is never called from Update" survived a mutation.</summary>
+        /// `Pump()` dereferences a null ConfigEntry and no test can reach Update, so none could
+        /// tell whether Update calls ObserveFrame.</summary>
         internal void T_UpdateForReal(int maxOpsPerFrame = 8)
         {
             cMaxOpsPerFrame = new BepInEx.Configuration.ConfigEntry<int>(maxOpsPerFrame);
@@ -136,14 +137,14 @@ namespace VamMcp
         /// <summary>What Update does each frame for the update notice.</summary>
         internal void T_ObserveUpdateNotice() { ObserveUpdateNotice(); }
 
-        // --- 1.2 spec B: the update controls ---
+        // --- the update controls ---
         /// <summary>What the last verified heartbeat said about the controls (null: none offered).</summary>
         internal UpdateStatus T_UpdateStatus { get { return _updateStatus; } }
         /// <summary>The news the message log works from.</summary>
         internal UpdateNotice T_UpdateNotice { get { return _updateNotice; } }
         /// <summary>Update now pressed, as its button does.</summary>
         internal void T_PressUpdate() { PressUpdate(); }
-        /// <summary>Runs between a press's read of the controls and its write (final review M5).</summary>
+        /// <summary>Runs between a press's read of the controls and its write.</summary>
         internal void T_SetMidPress(System.Action hook) { _midPress = hook; }
         /// <summary>What the last Layout pass decided: Update drawn disabled.</summary>
         internal bool T_GuiUpdateBusy { get { return _guiUpdateBusy; } }
@@ -169,11 +170,11 @@ namespace VamMcp
         }
 
         /// <summary>Pretend a link is UP. `_stream` non-null IS the connected signal the indicator
-        /// reads, so this drives the real condition rather than a parallel flag that could drift.</summary>
-        /// Only the connection's stream, as RunConnection stores it on connect: it never touches
-        /// the link (final review M3). Send writes only to the stream a link was begun with, so a
-        /// test that wants its link on this stream sets the stream FIRST and then calls
-        /// T_BeginLink, in production's order.
+        /// reads, so this drives the real condition rather than a parallel flag that could drift.
+        /// Only the connection's stream, as RunConnection stores it on connect: it does not touch
+        /// the link. Send writes only to the stream a link was begun with, so a test that wants its
+        /// link on this stream sets the stream FIRST and then calls T_BeginLink, in production's
+        /// order.</summary>
         internal void T_SetStream(System.IO.Stream stream) { _stream = stream; }
         internal void T_SetRunning(bool running) { _running = running; }
 
@@ -201,8 +202,8 @@ namespace VamMcp
 
         internal void T_SetCaptureBusy(bool busy) { _captureBusy = busy; }
 
-        /// <summary>P4-14 state 3. Drives the real refusal path, so the MESSAGE CHOICE is proven
-        /// where it lives rather than restated by a test-only copy of the same if/else.</summary>
+        /// <summary>Drives the real refusal path, so the MESSAGE CHOICE is proven where it lives
+        /// rather than restated by a test-only copy of the same if/else.</summary>
         internal void T_ReportRefusal(HubTrust trust, bool untrusted)
         {
             _running = true; // ReportRefusal stays silent during shutdown, which is not what we test
@@ -215,7 +216,7 @@ namespace VamMcp
 
         internal void T_SetLinkRefusal(string value) { _linkRefusal = value; }
 
-        // --- spec 9b: the setup screen ---
+        // --- the setup screen ---
         internal SetupState T_SetupState() { return CurrentSetupState(); }
         internal void T_ObserveSetup() { ObserveSetup(); }
         internal void T_ObserveSetupAt(int nowMs) { _clockMs = delegate { return nowMs; }; ObserveSetup(); }
@@ -226,22 +227,21 @@ namespace VamMcp
         internal void T_LinkEnded() { NoteLinkEnded(); }
         internal FrameAction T_HandleHubFrame(HubTrust trust, Frame frame) { return HandleHubFrame(trust, frame); }
         internal int T_AiSessions { get { return _aiSessions; } }
-        // --- D-094: the update-only link ---
+        // --- the update-only link ---
         /// <summary>The wire protocol this bridge speaks (tests never pin it).</summary>
         internal const string T_ProtocolVersion = ProtocolVersion;
         /// <summary>The one write path every frame takes (its update-only guard included).</summary>
         internal void T_Send(Frame frame) { Send(frame); }
-        /// <summary>What the read loop does as a link starts: the link's trust is the guard's.</summary>
-        /// <summary>What the read loop does before the first frame: the link is this trust with
-        /// the connection's current stream.</summary>
+        /// <summary>What the read loop does before the first frame: the link is this trust with the
+        /// connection's current stream, and Send's update-only guard reads this trust.</summary>
         internal void T_BeginLink(HubTrust trust) { BeginLink(trust, _stream); }
         /// <summary>The handshake, written as the connection thread writes it.</summary>
         internal string T_SendHandshake(System.IO.Stream stream, string token) { return SendHandshake(stream, token); }
         /// <summary>The link's end exactly as RunConnection's `finally` runs it.</summary>
         internal void T_EndLink() { EndLink(); }
-        /// <summary>Runs between Send's read of the link and its write (Round 2; wave B round 2).</summary>
+        /// <summary>Runs between Send's read of the link and its write.</summary>
         internal void T_SetMidSend(System.Action hook) { _midSend = hook; }
-        /// <summary>Runs between EndLink's two writes (the teardown race, Round 2).</summary>
+        /// <summary>Runs between EndLink's two writes (the teardown race).</summary>
         internal void T_SetBetweenEndLinkWrites(System.Action hook) { _betweenEndLinkWrites = hook; }
         /// <summary>What RunConnection does once a link's read loop has ended.</summary>
         internal bool T_AfterLink(HubTrust trust, bool untrusted)
@@ -409,11 +409,9 @@ namespace VamMcp
             lock (_quarantineLock) { _quarantined.Add(hostKey); }
         }
 
-        /// <summary>Binds the stall threshold `Awake` would (production default 10 s) -- without it
-        /// the post-call stall check dereferences a null ConfigEntry, which is why PluginCall had no
-        /// unit test at all until the url check needed one.</summary>
-        /// <summary>Bind the stall threshold Awake would, so a plugin-call dispatched through
-        /// T_Dispatch (the wire fixtures) does not dereference a null ConfigEntry.</summary>
+        /// <summary>Binds the stall threshold `Awake` would (production default 10 s), so a
+        /// plugin-call dispatched through T_Dispatch (the wire fixtures) does not dereference a
+        /// null ConfigEntry in its post-call stall check.</summary>
         internal void T_BindStallThreshold(int stallMs)
         {
             if (cStallMs == null) cStallMs = new BepInEx.Configuration.ConfigEntry<int>(stallMs);
@@ -519,12 +517,13 @@ namespace VamMcp
 
         internal void T_OnDestroy() { OnDestroy(); }
 
-        /// <summary>G-036: one end-of-frame trace row, exactly what the coroutine runs after its yield.</summary>
+        /// <summary>One end-of-frame trace row, exactly what the coroutine runs after its
+        /// yield.</summary>
         internal void T_TraceSample() { SampleTrace(); }
 
         internal object T_TraceBuffer() { return _traceBuf; }
 
-        /// <summary>G-036: the next trace row fails (the try/catch-once path).</summary>
+        /// <summary>The next trace row fails (the try/catch-once path).</summary>
         internal void T_TraceBreak() { _traceTestThrow = true; }
 
         internal JSONNode T_MeshSnapOp(JSONNode args) { return MeshSnapOp(args, "test-req"); }
@@ -615,8 +614,8 @@ namespace VamMcp
             return UiOp(args, requestId);
         }
 
-        /// <summary>The file dialog's own op (argument rename, 2026-11-19), run through the op
-        /// REGISTRY so a test covers the registration as well as the method.</summary>
+        /// <summary>The file dialog's own op, run through the op REGISTRY so a test covers the
+        /// registration as well as the method.</summary>
         internal JSONNode T_UiFileOp(JSONNode args)
         {
             return FindOp("ui_file").Run(this, args, "req-1");
@@ -641,9 +640,9 @@ namespace VamMcp
         /// stage a widget and address it without going through a real `tree` call first.</summary>
         internal string T_RefOf(UnityEngine.Component widget) { return "ui_" + widget.GetInstanceID(); }
 
-        /// <summary>The bridge's audio-output-state pattern list (P4-27 item 3), so
-        /// UiAudioLabelPatternPinTests.cs can pin it against the Python hub's
-        /// `_UI_AUDIO_STATE_LABEL_PATTERNS` without widening the field's real visibility.</summary>
+        /// <summary>The bridge's audio-output-state pattern list, so UiAudioLabelPatternPinTests.cs
+        /// can pin it against the Python hub's `_UI_AUDIO_STATE_LABEL_PATTERNS` without widening
+        /// the field's real visibility.</summary>
         internal static string[] T_UiAudioStateLabelPatterns() { return UiAudioStateLabelPatterns; }
         internal static string[] T_UiAudioBodyWords() { return UiAudioBodyWords; }
         internal static string T_UiAudioStateMatch(string label) { return UiAudioStateMatch(label); }

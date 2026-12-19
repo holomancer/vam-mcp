@@ -1,4 +1,4 @@
-// Unit tier for P3-11, the pose primitive. Executes the shipped bepinex/TransformOps.cs.
+// Unit tier for the pose primitive. Executes the shipped bepinex/TransformOps.cs.
 //
 // The property that matters is NOT "did the assignment run" -- that always succeeds. It is "did the
 // controller STAY where it was put", because VaM re-drives any controller whose positionState is not
@@ -121,9 +121,9 @@ namespace VamMcp.Tests
         [Fact]
         public void AnOFFKneeFollowsItsBodySoTheMoveIsReportedAsNotHeld()
         {
-            // P05-4 (c), audit 05 I7 c. In VaM knees and elbows are positionState=Off by default:
-            // the handle FOLLOWS its body every frame, so a write snaps back. The stub used to keep
-            // whatever it was given, so this exact case reported held:true here and failed live.
+            // In VaM knees and elbows are positionState=Off by default: the handle FOLLOWS its body
+            // every frame, so a write snaps back. The stub does the same; one that kept whatever it
+            // was given would report held:true here.
             using (var w = new VamWorld())
             {
                 var atom = w.AddPerson("Person", "lKneeControl");
@@ -162,9 +162,9 @@ namespace VamMcp.Tests
         [Fact]
         public void A_MOVE_ON_A_FROZEN_ATOM_NEVER_CLAIMS_AN_EFFECT_THE_BODY_DID_NOT_HAVE()
         {
-            // P7-03, LIVE 2026-10-09: with AtomControl.freezePhysics on, set_transform said
-            // held:true, achievedFraction:1 -- about the TARGET handle -- while the body had not
-            // moved at all. Under a freeze only the target is stored; the reply must say exactly that.
+            // With AtomControl.freezePhysics on, the TARGET handle takes the write while the body
+            // does not move at all. held:true and achievedFraction:1 would describe the handle
+            // alone, so the reply must say exactly that only the target is stored.
             using (var w = new VamWorld())
             {
                 var atom = w.AddPerson("Person", "hipControl");
@@ -193,9 +193,8 @@ namespace VamMcp.Tests
         [Fact]
         public void UNDER_A_FREEZE_A_TARGET_THAT_DID_NOT_STICK_IS_NOT_CLAIMED_AS_STORED()
         {
-            // Review of P7-03: targetStored was set true unconditionally under a freeze, and the
-            // freeze note replaced the link note -- a handle yanked back by its link was reported
-            // "stored". It must be checked like `held` is, and the real cause kept.
+            // targetStored is checked as `held` is: a handle its link yanks back is not stored,
+            // freeze or no freeze, and the link note, which names the real cause, is kept.
             using (var w = new VamWorld())
             {
                 var atom = w.AddPerson("Person", "hipControl");
@@ -239,9 +238,9 @@ namespace VamMcp.Tests
         [Fact]
         public void ADrivenControllerIsReportedNotHeldWithAnACTIONABLENote()
         {
-            // THE case this op exists for. A ParentLink/PhysicsLink/Comply/Lock controller is re-driven
-            // by VaM every frame, so the write is undone. Simulated by moving it back mid-coroutine,
-            // which is exactly what a driver does. A synchronous op would have reported success.
+            // A ParentLink/PhysicsLink/Comply/Lock controller is re-driven by VaM every frame, so
+            // the write is undone. Simulated by moving it back mid-coroutine, which is what a
+            // driver does. A synchronous op would report success.
             using (var w = new VamWorld())
             {
                 var atom = w.AddPerson("Person", "hipControl");
@@ -266,7 +265,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void AFreeControllerThatDriftsAnywayIsStillReportedHonestly()
+        public void AFreeControllerThatDriftsIsReportedNotHeldAndTheNoteSaysSomethingDrivesIt()
         {
             // Not-held with a FREE state means something else in the scene is driving it. Different
             // cause, different advice -- and it must not be silently reported as a clean success.

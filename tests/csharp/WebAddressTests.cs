@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// No tool may point VaM at the network (a hard rule, not a grant). Live 2026-11-15 (VaM 1.22, Mono): set_param stored
-// "zz:/x.png" on an ImagePanel's url -- Mono's Path.GetFullPath keeps a mid-path colon, so the
-// install-root check read "<root>\zz:\x.png" as inside VaM -- and "https://..." has the same
-// shape. A WebBrowser's url is a registered JSONStorableUrl (VRWebBrowser.Init, IL), so an agent
-// could point VaM at the network from set_param -- and, by the same token, from storable_json
-// restore or a typed UI field. Every route to a URL SPOT (a url param, a url param's own text box,
-// a trigger action aimed at one, the audio library's clips[].url) refuses a web address; other
-// text is text (refusal audit phase 2, D-053).
+// Outside vam_core_browser, a url param takes a file, never a new web address. Web pages go through
+// that tool, which a client can gate by name; any other route would go round the gate. So the other
+// routes to a URL SPOT (a url param, a url param's own text box, a trigger action aimed at one, the
+// audio library's clips[].url) refuse a web address, except that a storable_json restore may put
+// back one that is already at a url spot. Other text is text. A WebBrowser's url is a registered
+// JSONStorableUrl (VRWebBrowser.Init), so set_param, a storable_json restore and a typed UI field
+// all reach it.
+//
+// The install-root check is not enough by itself: Mono's Path.GetFullPath keeps a mid-path colon,
+// so it reads "zz:/x.png" as "<root>\zz:\x.png", inside VaM -- and "https://..." has the same
+// shape.
 using SimpleJSON;
 using Xunit;
 
@@ -59,7 +62,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void SetParamStillTakesAPackageTexture()
+        public void SetParamTakesAPackageTexture()
         {
             using (var w = new VamWorld())
             {
@@ -73,10 +76,9 @@ namespace VamMcp.Tests
             }
         }
 
-        // Refusal audit phase 2 (owner, 2026-11-18): a browser reads only its url PARAM
-        // (BrowserGUI.url, live probe), so a STRING is a string. The old rule refused every string
-        // holding a web address -- the Intiface/Buttplug server a device plugin connects to
-        // (ws://127.0.0.1:12345, the OSR2/SR6 case), a local TTS server, a credit line.
+        // A browser reads only its url PARAM (BrowserGUI.url), so a STRING is a string. Refusing
+        // one that holds a web address would refuse ordinary settings: the Intiface/Buttplug server
+        // a device plugin connects to (ws://127.0.0.1:12345), a local TTS server, a credit line.
         [Theory]
         [InlineData("ws://127.0.0.1:12345")]
         [InlineData("http://localhost:5002")]
@@ -240,11 +242,12 @@ namespace VamMcp.Tests
             }
         }
 
-        // ---------------------------------------------------- review of bbe1a4b (security)
+        // ---------------------------------------------------- shapes that only look like files
 
         [Theory]
-        // I1: VaM's browser whitelist reads the host from a scheme-less url, so a bare host on a
-        // url param navigates; it has no colon and looked like "<root>\hub.virtamate.com".
+        // VaM's browser whitelist reads the host from a scheme-less url, so a bare host on a url
+        // param navigates; it has no colon, so the root check reads it as
+        // "<root>\hub.virtamate.com".
         [InlineData("hub.virtamate.com")]
         [InlineData("hub.virtamate.com/resources/x")]
         [InlineData("www.virtamate.com")]
@@ -259,7 +262,7 @@ namespace VamMcp.Tests
         [Theory]
         [InlineData("Custom/Sub.Folder/x.png")]     // a dot below the first segment is a file
         [InlineData("Saves/scene/a.b.json")]
-        public void AUrlParamStillTakesDottedFileNamesInAFolder(string want)
+        public void AUrlParamTakesDottedFileNamesInAFolder(string want)
         {
             using (var w = new VamWorld())
                 Assert.Null(w.Bridge.T_UrlScopeError(want));
@@ -284,9 +287,9 @@ namespace VamMcp.Tests
         [InlineData("caption")]    // an unresolvable receiver: urlValue alone says it is a url
         public void StorableJsonRestoreRefusesAWebAddressAsATriggersUrlValue(string target)
         {
-            // Review of the storable_json nested fix, C1: TriggerActionDiscrete.RestoreFromJSON reads
-            // "urlValue" into the same setter as "stringValue" (IL), and GetJSON writes a url
-            // action's value back under "urlValue" -- so it is a url spot, whatever the receiver.
+            // TriggerActionDiscrete.RestoreFromJSON reads "urlValue" into the same setter as
+            // "stringValue", and GetJSON writes a url action's value back under "urlValue" -- so it
+            // is a url spot, whatever the receiver.
             using (var w = new VamWorld())
             {
                 JSONStorable st = Storable(w);
@@ -366,9 +369,9 @@ namespace VamMcp.Tests
         [Fact]
         public void AnAddressPlantedAsTextCannotBeLaunderedIntoAUrl()
         {
-            // Review C1 (phase 2): with text free to hold an address, "already there" must mean
-            // already AT A URL. Call 1 plants it as a text action; call 2 re-aims that action at
-            // the browser's url and must still be refused.
+            // Text is free to hold an address, so "already there" must mean already AT A URL. Call
+            // 1 plants it as a text action; call 2 re-aims that action at the browser's url and
+            // must be refused.
             using (var w = new VamWorld())
             {
                 JSONStorable st = Storable(w);
@@ -417,8 +420,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ATriggerAimedAtAUrlParamUnderAnotherNameIsChecked()
         {
-            // Review minor 3: a plugin may register a url param under any name; the receiver is
-            // resolved live, so its url param is found by type, not by name.
+            // A plugin may register a url param under any name; the receiver is resolved live, so
+            // its url param is found by type, not by name.
             using (var w = new VamWorld())
             {
                 JSONStorable st = Storable(w);
@@ -439,7 +442,7 @@ namespace VamMcp.Tests
         }
 
         [Theory]
-        // Review minor 3: a url trigger gets the url rule itself, not only the web check.
+        // A url trigger gets the url rule itself, not only the web check.
         [InlineData("zz:/x.png")]
         [InlineData("Custom/CON.png")]
         [InlineData("steam:run/1")]
@@ -459,7 +462,7 @@ namespace VamMcp.Tests
         [Fact]
         public void AnActionsOtherFieldsAreNotReadAsAddresses()
         {
-            // Review minor 3: an atom renamed "tv.screen" looked like a host to the old scan.
+            // An atom may be named "tv.screen", which has the shape of a host.
             using (var w = new VamWorld())
             {
                 JSONStorable st = Storable(w);
@@ -475,8 +478,8 @@ namespace VamMcp.Tests
         [Fact]
         public void TheSceneAudioLibraryRefusesAWebClip()
         {
-            // Review I2: URLAudioClipManager.RestoreFromJSON queues clips[].url, and QueueClip
-            // fetches an http address once the user's web setting is on.
+            // URLAudioClipManager.RestoreFromJSON queues clips[].url, and QueueClip fetches an http
+            // address once the user's web setting is on and VaM's site list allows it.
             using (var w = new VamWorld())
             {
                 JSONStorable st = Storable(w);
@@ -522,8 +525,8 @@ namespace VamMcp.Tests
         [Fact]
         public void StorableJsonRoundTripsAWebAddressThatIsAlreadyThere()
         {
-            // Review minor: get-then-restore of a blob that a HUMAN gave a url must still work;
-            // only a NEW web address is the agent's doing.
+            // Get-then-restore of a blob that a HUMAN gave a url must work; only a NEW web address
+            // is the agent's doing.
             using (var w = new VamWorld())
             {
                 JSONStorable st = Storable(w);

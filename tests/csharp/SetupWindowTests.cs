@@ -1,7 +1,6 @@
-// The owner, 2026-12-04, looking at the NoHub panel: the panel's background was see-through, the
-// badge was bare text over the scene, and the text said "vam-mcp". These pin the redesign: an
-// opaque, draggable window; a badge that waits while the panel is open; "VaM MCP" in every
-// sentence (commands and paths keep `vam-mcp`, since that is what a person types).
+// The setup window and the status badge: an opaque window a person can drag, a badge that waits
+// while the window is open, and "VaM MCP" in every sentence (commands and paths keep `vam-mcp`,
+// which is what a person types).
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using UnityEngine;
@@ -9,7 +8,7 @@ using Xunit;
 
 namespace VamMcp.Tests
 {
-    public class SetupRedesignTests
+    public class SetupWindowTests
     {
         static readonly SetupState[] Every =
         {
@@ -17,7 +16,8 @@ namespace VamMcp.Tests
             SetupState.Skew, SetupState.NoAiApp,
         };
 
-        /// <summary>Every sentence a person reads in game, commands taken out.</summary>
+        /// <summary>The sentences a person reads in game, commands taken out. Not the update-only
+        /// screen's, nor the panel's button labels.</summary>
         static IEnumerable<string> Prose()
         {
             foreach (SetupState s in Every)
@@ -37,7 +37,7 @@ namespace VamMcp.Tests
                 yield return Regex.Replace(UpdateText.For(st, "1.2.0", false), "`[^`]*`", "");
                 yield return UpdateText.Short(st, "1.2.0");
             }
-            // 1.2 spec B: the update controls' own words.
+            // The update controls' own words.
             foreach (string r in new[] { UpdateText.Checked, UpdateText.UpToDate, UpdateText.Busy,
                 UpdateText.RateLimited, UpdateText.Failed, UpdateText.EnvOverride, UpdateText.Saved,
                 UpdateText.HubFirst, UpdateText.Started })
@@ -50,7 +50,7 @@ namespace VamMcp.Tests
                 UpdateText.TurnAutoUpdateOff, UpdateText.TurnUpdateCheckOn, UpdateText.TurnUpdateCheckOff,
                 UpdateText.NothingWaiting })
                 yield return l;
-            // Review of D-084, M11: the most-seen badge line, both F1 rows and the turned-off label.
+            // The badge line for a bridge turned off, and both F1 rows.
             using (var w = new VamWorld())
             {
                 w.Bridge.Config.Stub_Values["bridge.enabled"] = false;
@@ -86,7 +86,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void THE_LOG_TEXT_AND_THE_BADGE_LEAD_WITH_VaM_MCP()
+        public void THE_LOG_TEXT_LEADS_WITH_VaM_MCP()
         {
             SetupMessage m = SetupText.For(SetupState.NoHub, null, "1", 8760);
             Assert.StartsWith("VaM MCP: " + m.Title, m.AsText());
@@ -112,7 +112,7 @@ namespace VamMcp.Tests
         [Fact]
         public void THE_FILLS_ARE_OPAQUE_and_the_window_and_badge_use_them()
         {
-            // Live, 2026-12-04: at 0.97 VaM's Hub panel still showed through the text.
+            // Even at 0.97 VaM's Hub panel shows through the text.
             Assert.Equal(1f, VamMcpBridge.PanelFill.a);
             Assert.Equal(1f, VamMcpBridge.CodeFill.a);
             using (var w = new VamWorld())
@@ -145,9 +145,9 @@ namespace VamMcp.Tests
         [Fact]
         public void THE_TEXT_AREA_ASKS_FOR_THE_HEIGHT_OF_ITS_TEXT()
         {
-            // Review of D-084, C1 (checked in VaM's IMGUI IL): a scroll view with only a MaxHeight
-            // lays out at most 32 px tall, and a window fed back its own height stays at its
-            // minimum. Without an explicit height the window opened as a one-line strip.
+            // A scroll view with only a MaxHeight lays out at most 32 px tall, and a window fed
+            // back its own height stays at its minimum: without an explicit height the window opens
+            // as a one-line strip.
             using (var w = new VamWorld())
             {
                 Opened(w);
@@ -169,10 +169,11 @@ namespace VamMcp.Tests
             }
         }
 
-        // Live, 2026-12-04: clicking Close also clicked the Scene Browser thumbnail under it, and VaM
-        // loaded that scene. IMGUI does not stop VaM's uGUI from seeing the same click. Configuration
-        // Manager (F1) avoids it by calling Input.ResetInputAxes() from OnGUI while the mouse is over its
-        // window (its IL, 2026-12-04); the setup window and the badge do the same.
+        // IMGUI does not stop VaM's uGUI from seeing the same click: a press on Close would also
+        // press what lies under it, such as a Scene Browser thumbnail, which loads that scene.
+        // BepInEx's Configuration Manager (F1) avoids it by calling Input.ResetInputAxes() from
+        // OnGUI while the mouse is over its window; the setup window and the badge make the same
+        // call.
         static void MouseAtGui(float x, float y)
         {
             Input.Stub_MousePosition = new Vector3(x, Screen.height - y, 0f);
@@ -185,10 +186,11 @@ namespace VamMcp.Tests
             Input.Stub_Held[0] = true;
         }
 
-        // Review of the fix (2026-12-04): resetting input on every pass the mouse merely rests over
-        // the window or badge also dropped VaM's held keys (WASD) and wheel zoom; with the badge on
-        // Always, that is the top-left corner all evening. Only a mouse press, release or wheel there
-        // is kept from VaM.
+        // Input.ResetInputAxes() also drops the keys VaM sees as held (WASD) and its wheel zoom. So
+        // a mouse that merely rests over the window or badge leaves VaM's input alone, and only a
+        // mouse press, release or wheel there is kept from VaM. With the badge on Always, resetting
+        // on every pass would cost the user those keys whenever the mouse sat in the top-left
+        // corner.
         [Fact]
         public void HOVERING_OVER_THE_WINDOW_OR_BADGE_LEAVES_VAMS_INPUT_ALONE()
         {
@@ -293,8 +295,8 @@ namespace VamMcp.Tests
         [Fact]
         public void A_SCREEN_MADE_SHORTER_REMEASURES_THE_TEXT()
         {
-            // Review of D-084, M8: below 756 px the font size stops changing, so the styles are not
-            // rebuilt; the text area must still follow the screen's height.
+            // Below 756 px the font size stops changing, so the styles are not rebuilt; the text
+            // area must follow the screen's height all the same.
             using (var w = new VamWorld())
             {
                 Opened(w);
@@ -325,8 +327,8 @@ namespace VamMcp.Tests
         [Fact]
         public void A_NEWLY_SHOWN_WINDOW_COMES_TO_THE_FRONT_once()
         {
-            // Review of D-084, M9: "Open setup screen" is clicked in F1's window, which keeps focus;
-            // the setup window must not open behind it.
+            // "Open setup screen" is clicked in F1's window, which keeps focus; the setup window
+            // must not open behind it.
             using (var w = new VamWorld())
             {
                 Opened(w);
@@ -369,8 +371,8 @@ namespace VamMcp.Tests
         [Fact]
         public void A_REFUSAL_SAYS_THE_LINK_WAS_REFUSED_not_that_the_server_is_an_impostor()
         {
-            // Review of D-084, I2: the common refusal is the server turning the plugin away (a token
-            // or release mismatch); the text must be true of both cases.
+            // The common refusal is the server turning the plugin away (a token or release
+            // mismatch); the text must be true of that and of an impostor.
             SetupMessage m = SetupText.For(SetupState.Refused, null, "1", 8760);
             Assert.Contains("Something answered on port 8760, but the link was refused.", m.Body);
             Assert.DoesNotContain("prove", m.Body);
@@ -379,7 +381,7 @@ namespace VamMcp.Tests
         [Fact]
         public void EACH_F1_ROW_SAYS_WHAT_THE_OTHER_ONE_CHANGES()
         {
-            // Review of D-084, M4: with both Off nothing shows in game, and each row must say so.
+            // With both Off nothing shows in game, and each row must say so.
             using (var w = new VamWorld())
             {
                 w.Bridge.Config.Stub_Values["bridge.enabled"] = false;

@@ -680,11 +680,11 @@ namespace VamMcp
         /// to `<vam_root>/claude_mcp/bridge_info.json`; reading it here is what removes the manual
         /// paste into this plugin's BepInEx config.
         ///
-        /// PREFERRED, NOT REQUIRED. The BepInEx `token` remains the fallback, so an install that
-        /// never ran `vam-mcp configure` -- or a hub started without knowing the VaM root -- keeps
-        /// working. Any failure to read is silent BY DESIGN: the file is an
-        /// optimisation, and a missing one is the ordinary case, not an error worth a log line on
-        /// every connect attempt.
+        /// PREFERRED, NOT REQUIRED. The hub writes the file itself at start when it knows the VaM
+        /// folder. The BepInEx `token` remains the fallback, so an install whose hub does not know
+        /// the folder keeps working. Any failure to read is silent BY DESIGN: the config token is
+        /// used instead, and a missing file is not an error worth a log line on every connect
+        /// attempt.
         /// </summary>
         string BridgeInfoToken()
         {

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// P1-5 (b) (audit 03 rank 2): a storable's WHOLE JSON, read and restored through VaM's own
-// JSONStorable.GetJSON / RestoreFromJSON (+ LateRestoreFromJSON, which VaM runs after a restore
-// pass). It is the only route to data that lives in JSON rather than params -- trigger actions,
-// Timeline's animation blob, AnimationPattern steps. Restore is VERIFIED: the storable is re-read and
-// every key the caller sent is compared: a scalar (or a key VaM did not keep) that did not take is
-// named, and the reply says complete:false (D-039's partial-success channel); a nested value VaM
-// stored differently is notCompared, with the first mismatching path. Missing keys are LEFT ALONE by default
-// (setMissingToDefault=false) -- VaM's `true` would reset everything the caller did not mention.
+// A storable's WHOLE JSON, read and restored through VaM's own JSONStorable.GetJSON /
+// RestoreFromJSON (+ LateRestoreFromJSON, which VaM runs after a restore pass). It is the route to
+// data that lives in JSON rather than params: trigger actions, Timeline's animation blob,
+// AnimationPattern steps. Restore is VERIFIED: the storable is re-read and every key the caller
+// sent is compared. A scalar that did not take, or a key VaM did not keep, is named and the reply
+// says complete:false; a nested value VaM stored differently is notCompared, with the first
+// mismatching path. Keys the caller did not send are LEFT ALONE by default
+// (setMissingToDefault=false): VaM's `true` would reset them.
 using SimpleJSON;
 using Xunit;
 
@@ -110,10 +110,11 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- nested values (follow-up from refusal audit phase 1) --------------------------------
-        // A restore of only nested keys (a PluginManager's plugins, a trigger's actions) reported
-        // applied:0 -- read as "nothing happened" -- even when VaM took every one. Nested values
-        // are now compared as a SUBSET: what was sent must be there, VaM may add its own fields.
+        // --- nested values -----------------------------------------------------------------------
+        // Nested values are compared as a SUBSET: what was sent must be there, and VaM may add its
+        // own fields. Without the comparison, a restore of only nested keys (a PluginManager's
+        // plugins, a trigger's actions) would report applied:0, which reads as "nothing happened",
+        // even when VaM took every one.
 
         static JSONNode Restore(VamWorld w, string json)
         {
@@ -142,8 +143,8 @@ namespace VamMcp.Tests
         [Fact]
         public void FieldsVaMAddsToANestedValueDoNotUnconfirmIt()
         {
-            // IL (review of this fix): TriggerAction.GetJSON writes a "name" the caller never sent,
-            // and Trigger.GetJSON writes all three action arrays.
+            // TriggerAction.GetJSON writes a "name" the caller did not send, and Trigger.GetJSON
+            // writes all three action arrays.
             using (var w = new VamWorld())
             {
                 JSONStorable st = Stage(w);
@@ -163,9 +164,9 @@ namespace VamMcp.Tests
         [Fact]
         public void ADefaultVaMLeavesOutIsNamedWithItsPathAndCompleteStaysTrue()
         {
-            // Review I1: JSONStorableBool.StoreJSON writes only a NON-default value, so a sent
-            // "enabled": true reads back absent. That is not a failed restore: the reply names
-            // the path so the agent can tell an omitted default from a dropped action.
+            // JSONStorableBool.StoreJSON writes only a NON-default value, so a sent "enabled": true
+            // reads back absent. That is not a failed restore: the reply names the path so the
+            // agent can tell an omitted default from a dropped action.
             using (var w = new VamWorld())
             {
                 JSONStorable st = Stage(w);
@@ -182,7 +183,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void AFloatVaMReformatsInsideANestedValueIsStillConfirmed()
+        public void AFloatVaMReformatsInsideANestedValueIsConfirmed()
         {
             using (var w = new VamWorld())
             {
@@ -220,8 +221,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AnArrayVaMShortenedIsNotConfirmed()
         {
-            // Sweep survivor: an out-of-range index reads as SimpleJSON's lazy node, which ==
-            // calls null; the array's length must decide.
+            // An out-of-range index reads as SimpleJSON's lazy node, which == calls null, so the
+            // array's length must decide.
             using (var w = new VamWorld())
             {
                 JSONStorable st = Stage(w);
@@ -236,16 +237,16 @@ namespace VamMcp.Tests
         }
 
         [Theory]
-        [InlineData("{\"blob\":{\"v\":\"5\"}}", "Infinity", false)]      // M1
+        [InlineData("{\"blob\":{\"v\":\"5\"}}", "Infinity", false)]      // a finite number
         [InlineData("{\"blob\":{\"v\":\"-Infinity\"}}", "Infinity", false)]
-        [InlineData("{\"blob\":{\"v\":\"007\"}}", "7", false)]           // M2: text, not a float
+        [InlineData("{\"blob\":{\"v\":\"007\"}}", "7", false)]           // text, not a float
         [InlineData("{\"blob\":{\"v\":\"1000000.0\"}}", "1000001", false)]
         [InlineData("{\"blob\":{\"v\":\"5\"}}", " 5", false)]
         [InlineData("{\"blob\":{\"v\":\"0.5\"}}", " 0.5", false)]        // no whitespace, even float-shaped
         [InlineData("{\"blob\":{\"v\":\"Infinity.0\"}}", "Infinity", false)]
         [InlineData("{\"blob\":{\"v\":\"0.50\"}}", "0.5", true)]
         [InlineData("{\"blob\":{\"v\":\"1.0\"}}", "1", true)]
-        [InlineData("{\"blob\":{\"v\":\"True\"}}", "true", true)]         // M3
+        [InlineData("{\"blob\":{\"v\":\"True\"}}", "true", true)]         // a bool in another case
         [InlineData("{\"blob\":{\"v\":\"1\"}}", "true", false)]
         public void NestedScalarsCompareAsVaMStoresThem(string sent, string stored, bool confirmed)
         {
@@ -278,7 +279,7 @@ namespace VamMcp.Tests
         [Fact]
         public void ATopLevelFloatVaMReformatsIsApplied()
         {
-            // M4: a top-level scalar takes the same comparison (a client's 1.0 reads back "1").
+            // A top-level scalar takes the same comparison (a client's 1.0 reads back "1").
             using (var w = new VamWorld())
             {
                 JSONStorable st = Stage(w);

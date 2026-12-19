@@ -1,4 +1,4 @@
-// Cross-tier wire fixtures (pre-launch spec section 8), the bridge's half.
+// Cross-tier wire fixtures, the bridge's half.
 //
 // scripts/wire_fixtures.py records the exact frames the hub sends -- for every published tool, one
 // probe per mode, and for the hub's senders that are not tools -- into tests/fixtures/wire/. This
@@ -36,7 +36,7 @@ namespace VamMcp.Tests
             { "content-status", "sent only by live-test drivers, never by the hub" },
             { "package_status", "sent only by live-test drivers, never by the hub" },
             { "unregister_package", "a live-test fixture armed by scripts, never sent by the hub" },
-            { "last_load", "sent by vam_process status only while a scene load is tracked (2026-11-20): "
+            { "last_load", "sent by vam_process status only while a scene load is tracked: "
                 + "its probe needs a load in flight, which the recorder does not stage" },
             { "engagement", "the hub reaches it only through sample's engagement metric, which runs it "
                 + "inside the bridge (vam_core_watch#engagement pins that frame)" },
@@ -343,10 +343,10 @@ namespace VamMcp.Tests
             }
         }
 
-        /// <summary>Final review (UI gaps) I1, end to end: a reply holding raw C0 control
-        /// characters (VaM's SimpleJSON writes them raw) is recorded as the bridge frames it, and
-        /// tests/test_wire_fixtures.py decodes it with the hub's own reader -- which rejected it
-        /// before the encoder escaped them (a connection-fatal WireError).</summary>
+        /// <summary>End to end: a reply holding raw C0 control characters (VaM's SimpleJSON writes
+        /// them raw) is recorded as the bridge frames it, and tests/test_wire_fixtures.py decodes
+        /// it with the hub's own reader. Unescaped, that reader would reject it (a connection-fatal
+        /// WireError).</summary>
         [Fact]
         public void AReplyWithControlCharactersIsRecorded()
         {
@@ -392,10 +392,10 @@ namespace VamMcp.Tests
                 "the plugin_stall event changed shape (the hub's translate_event reads it). " + ReRecord);
         }
 
-        // 1.2 spec B3: the frames a press in VaM sends. The hub's tests read these files and
-        // translate_event must accept each one (tests/test_update_wire.py), so the bridge's
-        // builder must write exactly these bytes: key order event, mode, setting, on, and `on`
-        // as the text SimpleJSON writes for a bool.
+        // The frames a press in VaM sends. The hub's tests read these files and translate_event
+        // must accept each one (tests/test_update_wire.py), so the bridge's builder must write
+        // exactly these bytes: key order event, mode, setting, on, and `on` as the text SimpleJSON
+        // writes for a bool.
         [Theory]
         [InlineData("update_requested_check.json", "check", null, false)]
         [InlineData("update_requested_apply.json", "apply", null, false)]
@@ -409,9 +409,9 @@ namespace VamMcp.Tests
             Assert.Equal(JSON.Parse(File.ReadAllText(path))["frame"].Value, frame);
         }
 
-        // App scope (spec 6.2): a BepInEx plugin's host carries its GUID in `atom`. The hub must
-        // derive the SAME provider id from this event as from the sweep row, or a stall on it
-        // withdraws nothing (tests/test_wire_fixtures.py reads this file).
+        // App scope: a BepInEx plugin's host carries its GUID in `atom`. The hub must derive the
+        // SAME provider id from this event as from the sweep row, or a stall on it withdraws
+        // nothing (tests/test_wire_fixtures.py reads this file).
         [Fact]
         public void ThePluginStallEventForAnAppHostIsRecorded()
         {

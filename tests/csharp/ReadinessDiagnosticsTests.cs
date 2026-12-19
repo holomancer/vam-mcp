@@ -1,15 +1,12 @@
-// Why is `ready` false? Until 2026-08-07 the answer was unobtainable from the hub side.
+// `ping` says whether VaM is ready and, when it isn't, what the state is.
 //
-// THE INCIDENT. A VaM launched with no scene argument -- an ordinary way to start it -- reported
-// `ready: false` FOREVER. The game was fine: 78 fps, benchmark complete, the link authenticated, and
-// `ping` itself answering. `Ready()` refuses while `LoadedSceneName` is empty, and on a VaM that has
-// never loaded anything it is empty for good. Diagnosing that took a focus test and three probe
-// scripts, because every ping said the same single word and none of them said which clause was
-// holding it.
+// A VaM launched with no scene, an ordinary way to start it, has an empty `LoadedSceneName` for
+// good, and so does one whose first load has not committed a name yet. The first is an idle game to
+// drive, the second must be waited out. So Ready() tells them apart by whether a load is pending.
 //
-// These fields are the INPUTS to Ready(), reported so the state is readable rather than inferred.
-// They are deliberately NOT a second implementation of the gate: a diagnostic that recomputes the
-// thing it describes can agree with itself while both are wrong.
+// The fields beside `ready` (isLoading, sawLoadingSinceStart, loadsCompleted, framesSinceLastLoad)
+// make the state readable instead of inferred. They are not a second implementation of the gate: a
+// diagnostic that recomputes the thing it describes can agree with itself while both are wrong.
 using SimpleJSON;
 using UnityEngine;
 using Xunit;
@@ -26,14 +23,13 @@ namespace VamMcp.Tests
             return w.Bridge.T_Dispatch(payload, "req-1")["content"];
         }
 
-        // --- the GATE itself (fixed 2026-08-07 on the measurement above) ------------------------
+        // --- the gate itself --------------------------------------------------------------------
 
         [Fact]
         public void AVaMThatHasNEVERLoadedAnythingBecomesREADY()
         {
-            // THE BUG. Launching VaM with no scene is an ordinary thing to do, and `ready` stayed
-            // false FOREVER for it -- so the hub refused to act on a game that was idle, healthy and
-            // answering. Measured live at 83 fps with every flag flat for three minutes.
+            // Its scene name stays empty for good, so a gate on the name alone would report an
+            // idle, healthy game as not ready forever.
             using (var w = new VamWorld())
             {
                 SuperController.singleton.isLoading = false;
@@ -61,18 +57,17 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void AnUNCOMMITTEDSceneLoadIsStillNOTReady()
+        public void AnUNCOMMITTEDSceneLoadIsNOTReady()
         {
-            // P1-06b PRESERVED, and this is the test that keeps the fix honest. A load has STARTED
-            // (isLoading went true) but no name has committed yet: acting here is silently reverted
-            // when the load finishes. Same empty scene name as the case above, opposite answer --
-            // which is why the fix needed a real distinguisher rather than dropping the check.
+            // A load has STARTED (isLoading went true) but no name has committed yet: a change made
+            // here is silently reverted when the load finishes. The scene name is as empty as in
+            // the never-loaded case, and the answer is the opposite.
             using (var w = new VamWorld())
             {
                 SuperController.singleton.isLoading = true;
                 SuperController.singleton.LoadedSceneName = "";
                 w.Bridge.T_ObserveFrame();          // observes the load starting
-                SuperController.singleton.isLoading = false;   // the ~7s tail before it commits
+                SuperController.singleton.isLoading = false;   // the tail before it commits
                 w.Bridge.T_ObserveFrame();
                 Time.frameCount += 60;
 
@@ -83,10 +78,9 @@ namespace VamMcp.Tests
         [Fact]
         public void ANewSceneThatEmptiesTheNameAgainDoesNotWEDGEReadyFalseForever()
         {
-            // WHY THE FLAG IS PENDING RATHER THAN A LATCH. VaM's own "New Scene" completes a load
-            // and leaves `LoadedSceneName` empty -- so a permanent "a load has happened" latch would
-            // re-create the original bug one step later: ready stuck false for the rest of the
-            // session, on an idle game, with no way back.
+            // Why the flag means "pending" and is not a latch: VaM's own "New Scene" completes a
+            // load and leaves `LoadedSceneName` empty. With a permanent "a load has happened"
+            // latch, ready would be stuck false for the rest of the session, on an idle game.
             using (var w = new VamWorld())
             {
                 SuperController.singleton.isLoading = true;
@@ -120,11 +114,10 @@ namespace VamMcp.Tests
         [Fact]
         public void ANeverLoadedVaMIsDISTINGUISHABLEFromOneMidLoad()
         {
-            // THE WHOLE POINT. Both report an empty scene name and both report ready:false, and the
-            // right response differs completely: one is a healthy idle game an agent should be
-            // driving, the other is a load that must be waited out. `sawLoadingSinceStart` is what
-            // separates them, so it is asserted in BOTH directions here -- a field that is always
-            // false would pass a one-sided test.
+            // Both report an empty scene name, and the right response differs completely: one is a
+            // healthy idle game, the other a load that must be waited out. `sawLoadingSinceStart`
+            // is the field that separates them, so it is asserted in BOTH directions here: a field
+            // that is always false would pass a one-sided test.
             using (var w = new VamWorld())
             {
                 SuperController.singleton.isLoading = false;
@@ -146,11 +139,8 @@ namespace VamMcp.Tests
         [Fact]
         public void UNITYSOwnFrameIsWhatObservesVaMNotJustTheHelper()
         {
-            // A MUTATION SURVIVED HERE and this test is why it no longer does: deleting the
-            // ObserveFrame() call from Update left every readiness test green, because they all
-            // drove the observation directly. The wiring was the untested part -- the same shape as
-            // the composition-root bug where a dependency every hand-built test supplied was the one
-            // the real entry point forgot. So this goes through the REAL Update.
+            // The other readiness tests drive the observation directly, so they would pass with the
+            // ObserveFrame() call missing from Update. This one goes through the real Update.
             using (var w = new VamWorld())
             {
                 SuperController.singleton.isLoading = true;
@@ -175,8 +165,8 @@ namespace VamMcp.Tests
                 Assert.Equal("0", Ping(w)["loadsCompleted"].Value);
                 Assert.Equal("-1", Ping(w)["framesSinceLastLoad"].Value);
 
-                // Fired through VaM's OWN handler list, which the plugin subscribed to in Update
-                // above -- not by poking the counter, which would test nothing.
+                // Fired through VaM's OWN handler list, which the plugin subscribed to in
+                // ObserveFrame above -- not by poking the counter, which would test nothing.
                 SuperController.singleton.onSceneLoadedHandlers();
                 Time.frameCount += 7;
 

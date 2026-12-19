@@ -33,20 +33,20 @@ namespace VamMcp.Tests
         }
 
         /// <summary>
-        /// Stands in for VPB's on-demand registration (P3-03). Null -- the default -- means VPB is
-        /// not installed, which is the ordinary case and must work.
+        /// Stands in for VPB's on-demand registration. Null -- the default -- means VPB is not
+        /// installed, which is the ordinary case and must work.
         ///
-        /// This is a SEAM, not a simulation of the real thing: VPB is a separate assembly, and a
-        /// type that is not loaded cannot be made not-loaded from inside the same process. The
-        /// reflection body in ContentOps.cs is therefore LIVE-ONLY and unproven by this tier; only
-        /// a live run showing usedVpb=true exercises it.
+        /// This is a SEAM, not a simulation of the real thing. VpbRegisterTests covers the
+        /// reflection call in ContentOps.cs with stand-in loader types; what needs a running VaM is
+        /// finding the real type in VPB's own assembly, where usedVpb=true in the reply shows it
+        /// worked.
         /// </summary>
         public Func<string, string> Stub_Vpb;
 
         public string Stub_VpbNote;
 
-        /// <summary>P1-14 (b): the unit tier has no socket, so the hub is "connected" unless a test
-        /// drops it -- the motion driver stops on link loss.</summary>
+        /// <summary>The unit tier has no socket, so the hub is "connected" unless a test drops it
+        /// -- the motion driver stops on link loss.</summary>
         public bool Stub_HubConnected = true;
 
         internal override bool HubConnected() { return Stub_HubConnected; }
@@ -100,16 +100,16 @@ namespace VamMcp.Tests
             // `!autoSimulation` holding `freezeAnimation` true, which is not the ordinary case.
             Controller.autoSimulation = true;
             SuperController.singleton = Controller;
-            UserPreferences.singleton = null;   // P0-7: no test inherits another's security toggles
+            UserPreferences.singleton = null;   // no test inherits another's security toggles
 
             Texture2D.Stub_PixelSource = null;             // varying pixels => not a blank frame
-            // P6-07: markers created by one test must not be inspected by the next, and a test
-            // that hides a shader must not take it away from everyone after it.
+            // Markers created by one test must not be inspected by the next, and a test that hides
+            // a shader must not take it away from everyone after it.
             GameObject.Stub_Created.Clear();
             Event.current = new Event { type = EventType.Layout };
             Input.Stub_Reset();   // no test inherits another's mouse
             // A file one test staged must not exist for the next: load_scene refuses a missing
-            // path, and a leaked one made LoadSceneTests pass or fail by run order.
+            // path, so a leaked one would make LoadSceneTests pass or fail by run order.
             MVR.FileManagement.FileManager.Stub_Reset();
             MVR.FileManagement.FileManager.Stub_FileText.Clear();
             MVR.FileManagement.FileManager.Stub_OnReadAllText = null;
@@ -129,21 +129,16 @@ namespace VamMcp.Tests
             Screen.width = 1280;
             Screen.height = 720;
             // THE CLOCK IS STATIC STATE TOO, and it only ever counts UP. Without this reset the
-            // stub's `realtimeSinceStartup` (frameCount * 1/60) carries every earlier test's frames
-            // into the next one, so a test's notion of "now" depends on how many tests ran before
-            // it -- and on WHICH, since a test may advance the clock by 30 frames per step rather
-            // than 1.
+            // stub's `realtimeSinceStartup` (frameCount * 1/60) would carry every earlier test's
+            // frames into the next one, so a test's notion of "now" would depend on which tests ran
+            // before it and how many frames they advanced.
             //
-            // MEASURED 2026-08-20, and it was not theoretical: SamplingTests'
-            // STABILITYIsPEAKTOPEAKNotStandardDeviation stages `Sin(t * 6.2832)` and asserts the
-            // swing is NOT called settled. Run alone it passed; run after tests that had pushed
-            // frameCount far higher, `t` grew large enough that float precision flattened the sine
-            // into near-identical consecutive samples, the sampler correctly called that settled,
-            // and the test failed. The signal decayed, not the code under test. A suite whose
-            // outcome depends on test ORDER is reporting something other than correctness.
+            // It changes results. SamplingTests stages signals such as `Sin(t * 6.2832)`: at a high
+            // enough frameCount, float precision flattens that sine into near-identical consecutive
+            // samples, and the sampler rightly calls a swinging value settled.
             Time.Stub_FrameAdvanced = null;   // set the clock back WITHOUT firing per-frame behaviour
             Time.frameCount = 0;
-            // P05-4 (c): VaM's per-frame behaviour, live from here on in every test world.
+            // VaM's per-frame behaviour, live from here on in every test world.
             FreeControllerV3.Stub_All.Clear();
             Time.Stub_FrameAdvanced = FreeControllerV3.Stub_FollowBodies;
             // The package index is STATIC state. Without this reset one test's mounted package is
@@ -153,28 +148,27 @@ namespace VamMcp.Tests
             // test's staged blocker is still in the way in the next, and a camera test would report
             // an occluder nobody put there.
             Physics.Stub_Reset();
-            // G-012: the VPB tag binder's type sources are static; a test that pointed them at
-            // fakes must not leave VPB "installed" for the next one.
+            // The VPB tag binder's type sources are static; a test that pointed them at fakes must
+            // not leave VPB "installed" for the next one.
             VamMcpBridge.T_ResetVpbTagSources();
-            // The object graph Resources.FindObjectsOfTypeAll scans is static too (P3-08). Without
-            // this reset one test's staged plugin manager is still discoverable in the next, and a
+            // The object graph Resources.FindObjectsOfTypeAll scans is static too. Without this
+            // reset one test's staged plugin manager is still discoverable in the next, and a
             // stalled-plugin sweep would report an entry nobody put there.
             Resources.Stub_Objects.Clear();
-            // The FindObjectsOfTypeAll call counter (fix round 1, Task 3 review) is static too --
-            // without this reset, one test's sweep count would carry into the next test's assertion.
+            // The FindObjectsOfTypeAll call counter is static too: without this reset, one test's
+            // sweep count would carry into the next test's assertion.
             Resources.Stub_FindCallCounts.Clear();
-            // GetInstanceID's counter is static too (P?-TASK2: `ui tree` refs). Without this reset a
-            // ref minted in one test would carry a number that grew with every earlier test's staged
-            // widgets -- still unique, but a needless source of test-order-dependent numbers to stare
-            // at while debugging, exactly the class of leak the resets above already guard against.
+            // GetInstanceID's counter is static too (`ui tree` refs). Without this reset a ref
+            // minted in one test would carry a number that grew with every earlier test's staged
+            // widgets: unique, but dependent on test order, which is confusing while debugging.
             UnityEngine.Object.Stub_ResetInstanceIds();
-            // P3-43: VaM's clip registry is a SINGLETON, so it is static state like the three
-            // above. Without this reset one test's staged clip library is still the answer in the
-            // next, and audio_info would report clips nobody put there -- or, worse, a test that
-            // deliberately clears it (the "registry not up" case) would leave every later test
-            // seeing no library at all.
+            // VaM's clip registry is a SINGLETON, so it is static state like those above. Without
+            // this reset one test's staged clip library is still the answer in the next, and
+            // audio_info would report clips nobody put there -- or, worse, a test that deliberately
+            // clears it (the "registry not up" case) would leave every later test seeing no library
+            // at all.
             URLAudioClipManager.singleton = null;
-            EmbeddedAudioClipManager.singleton = null;   // P1-13 (a): same static-state reason
+            EmbeddedAudioClipManager.singleton = null;   // static state, for the same reason
             VamMcpBridge.T_ClearKnownVarPaths();
             // The session-plugin host is cached (static, like everything above) and only invalidated
             // by a scene-load event in production -- a test builds no scene load, so without this
@@ -249,8 +243,8 @@ namespace VamMcp.Tests
                 var fc = new FreeControllerV3 { name = n, containingAtom = atom };   // as in VaM
                 fc.currentPositionState = "On";   // free to move unless a test says otherwise
                 fc.currentRotationState = "On";
-                // As VaM's Init does for a controller whose state can change (P8-09): the choosers
-                // VaM's UI, get_param/set_param and scene save read.
+                // As VaM's Init does for a controller whose state can change: the choosers VaM's
+                // UI, get_param/set_param and scene save read.
                 fc.Stub_ChooserParams["positionState"] = new JSONStorableStringChooser { val = "On" };
                 fc.Stub_ChooserParams["rotationState"] = new JSONStorableStringChooser { val = "On" };
                 list.Add(fc);
@@ -337,10 +331,9 @@ namespace VamMcp.Tests
 
     internal static class Args
     {
-        /// <summary>
-        /// Build an arguments node the way the WIRE does. VaM's SimpleJSON carries scalars as QUOTED
-        /// STRINGS, so a test that used typed nodes would exercise a shape the plugin never sees --
-        /// exactly the mistake that once let a whole code path be dead while its tests passed.
+        /// <summary> Build an arguments node the way the WIRE does. VaM's SimpleJSON carries
+        /// scalars as QUOTED STRINGS, so a test that used typed nodes would exercise a shape the
+        /// plugin never sees, and could pass over a code path that is dead in VaM.
         /// </summary>
         public static JSONClass Of(params object[] kv)
         {

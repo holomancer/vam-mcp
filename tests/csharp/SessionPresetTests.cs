@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// P1-13 (c) (audit 03 rank 10, 1.14): SESSION-plugin presets were unreachable. apply_preset and
-// save_look resolve their target with GetAtomByUid, and the session host atom's uid is EMPTY -- so
-// no `atom` value could ever name it. VaM keeps the session preset manager on a field of its own,
-// `SuperController.sessionPresetManagerControl` (probe), and `scope:"session"` goes straight there.
+// SESSION-plugin presets, reached with `scope:"session"`. apply_preset and save_look resolve an
+// `atom` with GetAtomByUid, and the session host atom's uid is EMPTY, so no `atom` value can name
+// it. VaM keeps the session preset manager on a field of its own,
+// `SuperController.sessionPresetManagerControl`, and the session scope goes straight there.
 //
 // It is the SAME class (MeshVR.PresetManagerControl) as a Person's AppearancePresets, so the load
-// (LoadPresetWithPath action) and the modal-free store (StorePresetWithName) are the paths both ops
-// already drive -- this widens WHERE they look, not WHAT they do.
+// (LoadPresetWithPath action) and the modal-free store (StorePresetWithName) are the ones the two
+// ops drive on a Person too.
 using System.Collections.Generic;
 using System.IO;
 using SimpleJSON;
@@ -60,7 +60,7 @@ namespace VamMcp.Tests
             return spy;
         }
 
-        const string PresetPath = "Custom/PluginPresets/Preset_Possession.vap";
+        const string PresetPath = "Custom/PluginPresets/Preset_Sample.vap";
 
         [Fact]
         public void APPLY_in_session_scope_loads_through_VaMs_session_preset_manager()
@@ -93,12 +93,12 @@ namespace VamMcp.Tests
         [Fact]
         public void SESSION_scope_with_an_atom_too_is_refused_as_ambiguous()
         {
-            // Same rule as ResolveAtom (P1-26): naming both is a contradiction, not a narrowing.
+            // Same rule as ResolveAtom: naming both is a contradiction, not a narrowing.
             using (var w = new VamWorld())
             {
                 Spy spy = StageSessionManager(w);
                 JSONNode r = w.Bridge.T_ApplyPresetOp(
-                    Args.Of("scope", "session", "atom", "Mia", "path", PresetPath));
+                    Args.Of("scope", "session", "atom", "Person", "path", PresetPath));
                 Assert.Equal("bad_request", r["category"].Value);
                 Assert.Empty(spy.Loaded);
             }
@@ -163,12 +163,12 @@ namespace VamMcp.Tests
             using (var w = new VamWorld())
             {
                 Spy spy = StageSessionManager(w);
-                spy.WriteTo = Path.Combine(w.Root, "Custom", "PluginPresets", "Preset_Possession.vap");
+                spy.WriteTo = Path.Combine(w.Root, "Custom", "PluginPresets", "Preset_Sample.vap");
                 JSONNode r = w.Bridge.T_SaveLookOp(
-                    Args.Of("scope", "session", "name", "Possession", "thumbnail", false));
+                    Args.Of("scope", "session", "name", "Sample", "thumbnail", false));
                 Assert.True(r["ok"].AsBool, r.ToString(""));
-                Assert.Equal(new[] { "Possession" }, spy.Stored.ToArray());
-                Assert.Equal(Folder + "/" + Prefix + "Possession.vap", r["content"]["preset"].Value);
+                Assert.Equal(new[] { "Sample" }, spy.Stored.ToArray());
+                Assert.Equal(Folder + "/" + Prefix + "Sample.vap", r["content"]["preset"].Value);
                 Assert.Equal("session", r["content"]["scope"].Value);
             }
         }
@@ -180,7 +180,7 @@ namespace VamMcp.Tests
             {
                 Spy spy = StageSessionManager(w);
                 JSONNode r = w.Bridge.T_SaveLookOp(
-                    Args.Of("scope", "session", "atom", "Mia", "name", "Possession"));
+                    Args.Of("scope", "session", "atom", "Person", "name", "Sample"));
                 Assert.Equal("bad_request", r["category"].Value);
                 Assert.Empty(spy.Stored);
             }

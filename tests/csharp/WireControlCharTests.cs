@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// Final review (UI gaps) I1: VaM's SimpleJSON escapes only \\ " \b \t \n \f \r and writes every other
-// C0 control character RAW (IL of JSONNode.Escape; the stub mirrors it). Python's json.loads is
-// strict and rejects a raw control character in a string, and a WireError is connection-fatal --
-// so one plugin Text holding \x01 or an ANSI \x1b dropped the shared VaM link. The frame encoder now
-// writes every remaining raw C0 character as \u00XX.
+// VaM's SimpleJSON escapes only \\ " \b \t \n \f \r and writes every other C0 control character RAW
+// (JSONNode.Escape; the stub mirrors it). Python's json.loads is strict and rejects a raw control
+// character in a string, and a WireError is connection-fatal -- so one plugin Text holding \x01 or
+// an ANSI \x1b would drop the shared VaM link. The frame encoder therefore writes every remaining
+// raw C0 character as \u00XX.
 using System.Text;
 using SimpleJSON;
 using Xunit;
