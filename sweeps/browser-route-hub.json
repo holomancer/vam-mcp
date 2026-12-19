@@ -16,7 +16,7 @@
     {
       "name": "the browser tool is reachable through vam_invoke",
       "file": "src/vam_mcp/router.py",
-      "find": "        # Refusal audit phase 2b (#14): a web page in a VaM browser (the address is in the prompt).\n        \"vam_core_browser\",\n",
+      "find": "        # A web page in a VaM browser (the address is in the prompt).\n        \"vam_core_browser\",\n",
       "replace": "",
       "within": "CLIENT_GATED_TOOLS"
     },

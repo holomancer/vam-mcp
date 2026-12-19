@@ -34,15 +34,15 @@
     {
       "name": "vam_invoke can reach the VR camera",
       "file": "src/vam_mcp/router.py",
-      "find": "        \"vam_core_camera_vr\",\n        \"vam_lease_human\",\n        # Refusal audit phase 2b",
-      "replace": "        \"vam_lease_human\",\n        # Refusal audit phase 2b",
+      "find": "        \"vam_core_camera_vr\",\n        \"vam_lease_human\",\n        # A web page",
+      "replace": "        \"vam_lease_human\",\n        # A web page",
       "within": "CLIENT_GATED_TOOLS"
     },
     {
       "name": "vam_invoke can reach the human lease",
       "file": "src/vam_mcp/router.py",
-      "find": "        \"vam_core_camera_vr\",\n        \"vam_lease_human\",\n        # Refusal audit phase 2b",
-      "replace": "        \"vam_core_camera_vr\",\n        # Refusal audit phase 2b",
+      "find": "        \"vam_core_camera_vr\",\n        \"vam_lease_human\",\n        # A web page",
+      "replace": "        \"vam_core_camera_vr\",\n        # A web page",
       "within": "CLIENT_GATED_TOOLS"
     },
     {

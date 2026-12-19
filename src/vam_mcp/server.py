@@ -1,15 +1,14 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The MCP server layer - wraps ProviderRegistry + VamTransport as a low-level MCP Server (D-016).
+"""The MCP server layer - wraps ProviderRegistry + VamTransport as a low-level MCP Server.
 
 Uses the bundled ``mcp`` SDK's low-level ``Server`` (not high-level FastMCP): the ``list_tools()``
 handler hand-builds the emitted ``types.Tool`` objects, so hub-internal fields
 (``permission``/``requires_polling``) never reach client JSON. ``tools/list_changed`` reaches
-every connected session through ``list_changed.py`` (P0-4; the SDK does not auto-broadcast
-dynamic adds - D-014/D-016).
+every connected session through ``list_changed.py`` (the SDK does not auto-broadcast
+dynamic adds).
 
-The concrete Streamable-HTTP wire wraps this ``Server`` (follow-up P1-02b: it needs the SDK's
-``StreamableHTTPSessionManager`` lifecycle + an integration test). Tests drive it over a real
-in-memory MCP client session.
+The Streamable-HTTP wire wraps this ``Server``. Tests drive it over a real in-memory MCP client
+session.
 """
 
 from __future__ import annotations
@@ -46,19 +45,18 @@ logger = logging.getLogger(__name__)
 
 T = TypeVar("T")
 
-#: §16 discoverability resources -- a client reads these to learn the surface without a bulk dump.
+#: Discoverability resources -- a client reads these to learn the surface without a bulk dump.
 CAPABILITIES_URI = "vam://hub/capabilities"
 HEALTH_URI = "vam://hub/health"
 USAGE_GUIDE_PROMPT = "vam_usage_guide"
 
 
 def build_instructions(router: HubRouter) -> str:
-    """The usage guide, sent as the server's `instructions` on initialize (P0-3, audit 01 I2).
+    """The usage guide, sent as the server's `instructions` on initialize.
 
     Generated, not hand-kept where the code can say it: the two-call list comes from the
-    irreversible-op table, so it cannot drift (the hand-written guide had: it still said unmuting
-    was blocked outright after D-038 made that a setting). The audio line is fixed text since
-    D-048 gave audio output its own tool. Discovery and the two-call rule come first: Claude Code
+    irreversible-op table, so it cannot drift. The audio line is fixed text: audio output has its
+    own tool, which the client gates. Discovery and the two-call rule come first: Claude Code
     loads instructions at session start and caps them at 4,096 characters.
     `tests/test_instructions.py` pins every tool name it mentions to the published table.
     """
@@ -119,7 +117,7 @@ def build_instructions(router: HubRouter) -> str:
     )
 
 
-#: P1-2: capture tools whose reply names an image file the hub returns inline.
+#: Capture tools whose reply names an image file the hub returns inline.
 IMAGE_TOOLS: frozenset[str] = frozenset({"vam_core_screenshot", "vam_core_zoom_shot"})
 #: Largest file inlined. A 1280x720 JPEG is ~100-200 KB; a full-res PNG can pass this and is then
 #: named instead (base64 adds a third, and clients cap a single image at a few MB).
@@ -130,7 +128,7 @@ _IMAGE_MIME = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png"}
 def _capture_images(
     router: HubRouter, name: str, arguments: Mapping[str, Any], content: Any
 ) -> list[types.ContentBlock]:
-    """P1-2 (audit 01 I5, 02 C4): the image a capture tool wrote, as MCP image content.
+    """The image a capture tool wrote, as MCP image content.
 
     Read ONLY through the writable scope -- the same `WriteScope.validate` that guards the path
     the caller passed -- so a bridge reply naming a file outside it is never read. A burst's
@@ -141,7 +139,7 @@ def _capture_images(
         inner = arguments.get("arguments")
         name = str(arguments.get("name", ""))
         arguments = inner if isinstance(inner, Mapping) else {}
-    # A merged capture tool is the member its mode names (review of Task 10 step 3, I-4).
+    # A merged capture tool is the member its mode names.
     name = merges.member_for(name, arguments)
     if name not in IMAGE_TOOLS or not isinstance(content, Mapping):
         return []
@@ -166,7 +164,7 @@ def _capture_images(
 
 
 def hub_version() -> str:
-    """vam-mcp's own version for `serverInfo` (P0-14). Without it the SDK reports ITS version.
+    """vam-mcp's own version for `serverInfo`. Without it the SDK reports ITS version.
 
     Imported at call time: the package `__init__` imports modules that import this one.
     """
@@ -178,13 +176,13 @@ def hub_version() -> str:
 class HubServer(Server[Any]):
     """The SDK ``Server``, but its DEFAULT initialization options say the tool list can change.
 
-    P0-4: the SDK's own serving paths (the in-memory client, the runner, streamable HTTP) call
+    The SDK's own serving paths (the in-memory client, the runner, streamable HTTP) call
     ``create_initialization_options()`` with no arguments, so only a caller that remembered
     :func:`initialization_options` advertised ``listChanged`` -- and a legacy client ignores a
     notification the server never said it would send. Deriving it from the server itself makes
     every path agree. (The modern era derives it from ``subscriptions/listen`` instead.)
 
-    It also carries NO OpenTelemetry middleware (D-041 amendment). The SDK installs one by
+    It also carries NO OpenTelemetry middleware. The SDK installs one by
     default -- a span per message naming the method and tool, a no-op until an OTel SDK and
     exporter exist. If one ever did (an auto-instrumentation wrapper, a global OTEL_* config), this
     hub's traffic, which names the scenes and content of an adult game, would leave the machine
@@ -215,15 +213,14 @@ def initialization_options(server: Server[Any]) -> InitializationOptions:
 
     The SDK default declares ``tools.listChanged = false``, and a client honours
     ``notifications/tools/list_changed`` only when the server said its list can change. With the
-    default, every such notification was ignored: plugin tools registered mid-session (P0-4,
-    list_changed.py) and a reattached proxy's refresh after the daemon was replaced -- found live
-    2026-10-09, when a session kept a stale catalogue and never saw tools shipped since it
-    connected (P7-04).
+    default, every such notification would be ignored: plugin tools registered mid-session
+    (list_changed.py) and a reattached proxy's refresh after the daemon was replaced, so a session
+    would keep a stale catalogue and never see tools shipped since it connected.
     """
     return server.create_initialization_options(NotificationOptions(tools_changed=True))
 
 
-#: P1-3: how often an open tool call reports that it is still running.
+#: How often an open tool call reports that it is still running.
 PROGRESS_INTERVAL_SEC = 1.0
 
 
@@ -232,9 +229,9 @@ async def _with_progress(
 ) -> T:
     """Await ``call``, reporting elapsed time as progress every ``interval`` while it is open.
 
-    P1-3 (audit 01 I6): a scene load can take minutes, `vam_lease acquire` waits up to 120 s, and
-    plugin polling, waits and installs hold a call open too -- and the hub said nothing meanwhile,
-    so a slow call looked like a hung one. One heartbeat here covers every one of them, rather than
+    A scene load can take minutes, `vam_lease acquire` waits up to 120 s, and
+    plugin polling, waits and installs hold a call open too -- and without a heartbeat a slow call
+    looks like a hung one. One heartbeat here covers every one of them, rather than
     instrumenting each op. The SDK sends nothing when the client supplied no progress token, so a
     client that did not ask pays one sleeping task. Elapsed time strictly increases (the spec's
     MUST), and the ticker is cancelled before the result is returned, so nothing follows it (the
@@ -271,14 +268,13 @@ def _error_text(exc: HubToolError) -> str:
     """The message, plus the failing op's own content when it had any.
 
     An error that says "see availableTypes" and does not carry them is worse than one that says
-    nothing: it sends the agent looking for a field that was deleted between the op and the reply
-    (P3-17). Serialisation failures are swallowed -- a diagnostic that cannot be rendered must not
+    nothing: it sends the agent looking for a field that was deleted between the op and the reply.
+    Serialisation failures are swallowed -- a diagnostic that cannot be rendered must not
     replace the error the caller was actually given.
     """
     message = str(exc)
-    # Audit 2026-11-12 (01 I3, 02 C2): the D-011 category and whether a retry can help used to be
-    # dropped here -- SPEC section 4 promised both. A stable `[category; retriable]` prefix an agent
-    # can branch on. No category means none is claimed.
+    # A stable `[category; retriable]` prefix an agent can branch on. No category means none is
+    # claimed.
     category = getattr(exc, "category", None)
     if category:
         retriable = is_retriable(category)
@@ -294,9 +290,9 @@ def _error_text(exc: HubToolError) -> str:
 
 
 def _error_structure(exc: HubToolError) -> dict[str, Any]:
-    """P1-1 (a): the error's fields as structure -- the same category/retriable the text prefix
-    encodes (computed the same way, so the two cannot disagree), the bare message, and any
-    details. Audit 02 sec 3.8's fix for the category a client had to parse out of prose."""
+    """The error's fields as structure -- the same category/retriable the text prefix encodes
+    (computed the same way, so the two cannot disagree), the bare message, and any details, so a
+    client need not parse the category out of prose."""
     category = getattr(exc, "category", None) or None
     structure: dict[str, Any] = {
         "category": category,
@@ -309,15 +305,15 @@ def _error_structure(exc: HubToolError) -> dict[str, Any]:
     return structure
 
 
-#: P1-1 (b): what every result is guaranteed to be once P1-1 (a) wraps it. CORRECTED by P1-1 (c):
-#: the SDK does NOT check a returned CallToolResult against this server-side -- the CLIENT validates
-#: and raises a protocol error. So a tool with a field-level schema (P1-1 c) is checked by the hub
-#: itself (`_schema_mismatch`), after its quoted primitives are typed (output_types.coerce).
+#: What every result is guaranteed to be once it is wrapped as structure. The SDK does NOT check a
+#: returned CallToolResult against this server-side -- the CLIENT validates and raises a protocol
+#: error. So a tool with a field-level schema is checked by the hub itself (`_schema_mismatch`),
+#: after its quoted primitives are typed (output_types.coerce).
 OBJECT_OUTPUT_SCHEMA: dict[str, Any] = {"type": "object"}
 
 
 def _listed_schema(tool: Any) -> dict[str, Any]:
-    """A plugin's input schema with every `title`/`description` string cleaned (spec 3b)."""
+    """A plugin's input schema with every `title`/`description` string cleaned."""
     schema = tool.input_schema or {"type": "object"}
     if getattr(tool, "kind", None) is not ProviderKind.PLUGIN:
         return schema
@@ -325,7 +321,7 @@ def _listed_schema(tool: Any) -> dict[str, Any]:
 
 
 def _cleaned_schema_text(schema: dict[str, Any]) -> dict[str, Any]:
-    """A plugin schema with every `title`/`description` string cleaned (spec 3b)."""
+    """A plugin schema with every `title`/`description` string cleaned."""
 
     def clean(node: Any) -> Any:
         if isinstance(node, dict):
@@ -343,7 +339,7 @@ def _cleaned_schema_text(schema: dict[str, Any]) -> dict[str, Any]:
 
 
 def _plugin_output_schema(declared: dict[str, Any]) -> dict[str, Any] | None:
-    """An APPROVED plugin's declared output schema as the hub publishes it (spec 7, Task 11): an
+    """An APPROVED plugin's declared output schema as the hub publishes it: an
     allow-listed rebuild, or None for the object guarantee (see vam_mcp.plugin_schema)."""
     return publishable_output_schema(declared).schema
 
@@ -372,7 +368,7 @@ def _schema_mismatch(value: Any, schema: dict[str, Any]) -> str | None:
     return None
 
 
-#: A plugin schema mismatch quotes the plugin's own value (review of Task 11, M-9): capped.
+#: A plugin schema mismatch quotes the plugin's own value: capped.
 MISMATCH_MAX_LEN = 300
 
 
@@ -391,14 +387,14 @@ def _published_tool(router: Any, name: str) -> Any:
 
 
 def _published_output_schema(router: Any, name: str) -> dict[str, Any]:
-    """The outputSchema this tool is PUBLISHED with (the one the SDK enforces), so the coercion and
-    the enforcement read the same schema."""
+    """The outputSchema this tool is PUBLISHED with (the one the client enforces), so the
+    coercion and the enforcement read the same schema."""
     tool = _published_tool(router, name)
     return _output_schema(tool) if tool is not None else OBJECT_OUTPUT_SCHEMA
 
 
 def _structured(content: Any) -> dict[str, Any]:
-    """P1-1 (a): MCP structured content must be an OBJECT. A dict result is used as-is; anything
+    """MCP structured content must be an OBJECT. A dict result is used as-is; anything
     else (get_param's bare value, a list) is wrapped as {"result": value}."""
     if isinstance(content, dict):
         return _jsonable(content)  # type: ignore[no-any-return]
@@ -425,7 +421,7 @@ def build_server(
     async def on_list_tools(
         ctx: ServerRequestContext[Any], params: types.PaginatedRequestParams | None
     ) -> types.ListToolsResult:
-        # Only client-facing fields emitted; permission/requires_polling stay hub-internal (D-016).
+        # Only client-facing fields emitted; permission/requires_polling stay hub-internal.
         listed = registry.list_tools()
         names = {tool.name for tool in listed}
         return types.ListToolsResult(
@@ -447,7 +443,7 @@ def build_server(
         name = params.name
         response = await transport.call(name, dict(params.arguments or {}))
         if not response.ok:
-            # Returned, not raised (P0-9): SDK 2.x masks a raised error for modern clients.
+            # Returned, not raised: SDK 2.x masks a raised error for modern clients.
             return types.CallToolResult(
                 content=[
                     types.TextContent(type="text", text=response.error or f"tool {name!r} failed")
@@ -474,18 +470,18 @@ def build_gated_server(
 ) -> Server[Any]:
     """Build an MCP ``Server`` that routes every call through the SAFETY-GATED :class:`HubRouter`.
 
-    Unlike :func:`build_server` (the pre-safety skeleton that calls the transport directly), this
+    Unlike :func:`build_server` (which calls the transport directly, with no gates), this
     dispatches each tool to its gated ``CoreDispatcher`` path; a guardrail denial (``HubToolError``)
     surfaces to the client as a tool error. ``principal``/``client_id`` identify the session (the
     daemon builds one server per attached proxy, so identity rides in this closure -- never in the
-    SDK's per-request session, which 2.x rebuilds per message; audit 07 sec 7).
+    SDK's per-request session, which 2.x rebuilds per message).
 
-    P2-1 (D-041): the SDK 2.x low-level ``Server``, handlers passed as ``on_*`` arguments that take
+    This is the SDK 2.x low-level ``Server``: handlers are passed as ``on_*`` arguments that take
     ``(ctx, params)`` and return full result models.
     """
 
     def note(ctx: ServerRequestContext[Any]) -> None:
-        # P0-4: a legacy connection's session is recorded from its first request, so a tool-list
+        # A legacy connection's session is recorded from its first request, so a tool-list
         # change can be sent to it later (list_changed.py).
         if list_changed is not None:
             list_changed.note(ctx)
@@ -496,8 +492,8 @@ def build_gated_server(
         note(ctx)
         # Third-party tools stay INVISIBLE until opted in (see HubRouter.is_tool_visible):
         # a manifest description is attacker text, and listing it is already exposure.
-        # router.published_tools is ALSO what vam_list_tools and vam_health count (F1).
-        # Annotations (audit P0-1): without them the spec defaults made every tool, reads
+        # router.published_tools is ALSO what vam_list_tools and vam_health count.
+        # Annotations: without them the spec's defaults make every tool, reads
         # included, look destructive and open-world to the client.
         published = router.published_tools()
         names = {t.name for t in published}
@@ -521,15 +517,14 @@ def build_gated_server(
         ctx: ServerRequestContext[Any], params: types.CallToolRequestParams
     ) -> types.CallToolResult:
         note(ctx)
-        # Review of P2-1 (finding 1, Critical): 1.x's decorator turned ANY exception into an isError
-        # result. 2.x does not: an unexpected one became a code-0 JSON-RPC error (legacy) or a bare
-        # "Internal server error" (modern), the message and category lost. Every exception is
-        # RETURNED -- the last line of D-041's "errors are returned, never raised".
+        # SDK 1.x's decorator turned ANY exception into an isError result. 2.x does not: an
+        # unexpected one becomes a code-0 JSON-RPC error (legacy) or a bare "Internal server
+        # error" (modern), the message and category lost. So every exception is RETURNED.
         try:
             return await _with_progress(ctx, params.name, _call_tool(params), progress_interval)
         except Exception as unexpected:  # noqa: BLE001
             logger.exception("tool %s raised", params.name)
-            # Review M9: an unexpected exception's message can carry anything (a plugin's reply,
+            # An unexpected exception's message can carry anything (a plugin's reply,
             # a file name), so it is scanned like every refusal before the client sees it.
             exc = _scanned_error(
                 params.name,
@@ -552,21 +547,21 @@ def build_gated_server(
                 scanned = await router.route_scanned(principal, client_id, name, arguments)
                 content = attach(scanned)
             except CoreToolError as caller_error:
-                # P1-1 (a), found by the stdio transcript: a caller error (unknown tool, bad
-                # argument) used to escape to the SDK, which rendered it as bare text with no
-                # category. It is a categorised tool error like every other refusal.
+                # A caller error (unknown tool, bad argument) would escape to the SDK, which
+                # renders it as bare text with no category. It is a categorised tool error like
+                # every other refusal.
                 category = (
                     D011Category.NOT_FOUND
                     if isinstance(caller_error, UnknownToolError)
                     else D011Category.BAD_REQUEST
                 )
-                # Review M9: scanned like every refusal (its message often echoes the argument).
+                # Scanned like every refusal (its message often echoes the argument).
                 raise _scanned_error(
                     name, HubToolError(str(caller_error), category.value)
                 ) from caller_error
         except HubToolError as exc:
-            # The error TEXT is all the agent ever sees, so the diagnostic is appended (P3-17).
-            # RETURNED as an explicit is_error result, never raised (P0-9, D-041): on SDK 2.x a
+            # The error TEXT is all the agent ever sees, so the diagnostic is appended.
+            # RETURNED as an explicit is_error result, never raised: on SDK 2.x a
             # raised error reaches modern clients as a masked "Internal server error", which would
             # erase the message and its [category; retriable] prefix.
             return types.CallToolResult(
@@ -574,9 +569,9 @@ def build_gated_server(
                 structured_content=_error_structure(exc),
                 is_error=True,
             )
-        # P1-1 (a): the same JSON text, first (back-compat), PLUS the result as structure. P1-1 (c):
-        # a tool with a FIELD-LEVEL schema gets its declared primitives typed, and its text is
-        # rendered from that same structure so the two cannot disagree.
+        # The same JSON text, first (back-compat), PLUS the result as structure. A tool with a
+        # FIELD-LEVEL schema gets its declared primitives typed, and its text is rendered from
+        # that same structure so the two cannot disagree.
         # A call through vam_invoke is typed -- and self-checked -- with its TARGET's published
         # schema, so the route a stale client is told to use answers exactly like the direct call.
         target = arguments.get("name") if name == "vam_invoke" else None
@@ -585,10 +580,10 @@ def build_gated_server(
         structured = coerce(_structured(content), schema)
         if scanned.untrusted and not isinstance(content, dict):
             # A bare value or a list cannot carry `untrusted` itself: its provenance rides beside
-            # it in the structured content (pre-launch spec 3b), the text keeps the plain value.
+            # it in the structured content; the text keeps the plain value.
             structured = {**structured, "untrusted": scanned.untrusted}
         published = _published_tool(router, typed_as)
-        # A plugin with a published schema is checked WHATEVER it returned (spec 7): the client
+        # A plugin with a published schema is checked WHATEVER it returned: the client
         # enforces that schema too, so an unchecked mismatch would fail the call client-side.
         plugin_typed = (
             published is not None
@@ -614,18 +609,18 @@ def build_gated_server(
                     is_error=True,
                 )
         elif typed:
-            # Found by test: the SDK does NOT check a returned CallToolResult against outputSchema
-            # -- the CLIENT does, and raises a protocol error the agent never sees as a result. So
-            # the hub checks its own output and turns a mismatch (a declared number the bridge sent
-            # as "NaN") into a categorised, readable error instead.
+            # The SDK does NOT check a returned CallToolResult against outputSchema -- the CLIENT
+            # does, and raises a protocol error the agent never sees as a result. So the hub
+            # checks its own output and turns a mismatch (a declared number the bridge sent as
+            # "NaN") into a categorised, readable error instead.
             mismatch = _schema_mismatch(structured, schema)
             if mismatch is not None:
-                # Review of P1-1 (c): never erase the data, and say whether the op already WROTE --
+                # Never erase the data, and say whether the op already WROTE --
                 # a NaN after a set_transform means the move HAPPENED, and an agent told only
                 # "error" retries it (a second dpos moves it again).
                 call_args = arguments.get("arguments") if typed_as != name else arguments
                 call_args = call_args if isinstance(call_args, Mapping) else {}
-                # A merged tool writes if the member its mode names writes (review M-1).
+                # A merged tool writes if the member its mode names writes.
                 member, member_args = merges.dispatched(typed_as, call_args)
                 spec = CORE_TOOLS.get(member)
                 applied = bool(spec is not None and spec.writes) and not is_read_call(
@@ -660,7 +655,7 @@ def build_gated_server(
             structured_content=structured,
         )
 
-    # --- §16 discoverability: Resources (capability-map + health) + a usage-guide Prompt ---
+    # --- Discoverability: Resources (capability-map + health) + a usage-guide Prompt ---
 
     async def on_list_resources(
         ctx: ServerRequestContext[Any], params: types.PaginatedRequestParams | None
@@ -703,8 +698,8 @@ def build_gated_server(
                     await router.route(principal, client_id, "vam_health", {}), default=str
                 )
         except HubToolError as exc:
-            # Review of P2-1: an escaping HubToolError became code 0 (legacy) or was masked
-            # (modern). A protocol error carrying the hub's own text survives both.
+            # An escaping HubToolError becomes code 0 (legacy) or is masked (modern). A protocol
+            # error carrying the hub's own text survives both.
             raise MCPError(types.INTERNAL_ERROR, _error_text(exc)) from exc
         return types.ReadResourceResult(
             contents=[

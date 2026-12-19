@@ -203,8 +203,8 @@
     {
       "name": "SCAN: no refusal before dispatch is scanned",
       "file": "src/vam_mcp/router.py",
-      "find": "        except HubToolError as exc:\n            raise _scanned_error(name, exc) from exc\n        # D-073",
-      "replace": "        except HubToolError as exc:\n            raise exc\n        # D-073",
+      "find": "        except HubToolError as exc:\n            raise _scanned_error(name, exc) from exc\n        # Every refusal below",
+      "replace": "        except HubToolError as exc:\n            raise exc\n        # Every refusal below",
       "within": "route_scanned"
     },
     {
@@ -294,8 +294,8 @@
     {
       "name": "SCAN: only vam_invoke's refusals are scanned, not a direct call's",
       "file": "src/vam_mcp/router.py",
-      "find": "        except HubToolError as exc:\n            raise _scanned_error(name, exc) from exc\n        # D-073",
-      "replace": "        except HubToolError as exc:\n            if name != \"vam_invoke\":\n                raise\n            raise _scanned_error(name, exc) from exc\n        # D-073",
+      "find": "        except HubToolError as exc:\n            raise _scanned_error(name, exc) from exc\n        # Every refusal below",
+      "replace": "        except HubToolError as exc:\n            if name != \"vam_invoke\":\n                raise\n            raise _scanned_error(name, exc) from exc\n        # Every refusal below",
       "within": "route_scanned"
     },
     {

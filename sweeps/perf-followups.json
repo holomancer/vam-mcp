@@ -151,8 +151,8 @@
     {
       "name": "a forgotten load is returned as an empty one",
       "file": "src/vam_mcp/router.py",
-      "find": "                        if view is not None:  # review M6: forgotten by a launch meanwhile\n                            done[\"load\"] = self._with_second_opinion(view)\n",
-      "replace": "                        done[\"load\"] = self._with_second_opinion(view)\n                        if view is not None:  # review M6: forgotten by a launch meanwhile\n",
+      "find": "                        if view is not None:  # forgotten by a launch meanwhile\n                            done[\"load\"] = self._with_second_opinion(view)\n",
+      "replace": "                        done[\"load\"] = self._with_second_opinion(view)\n                        if view is not None:  # forgotten by a launch meanwhile\n",
       "within": "_wait_for_vam"
     },
     {
