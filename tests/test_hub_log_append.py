@@ -297,8 +297,7 @@ def _old_ab_handle(log: Path) -> IO[bytes]:
 
 
 def _positioned_handle(log: Path) -> IO[bytes]:
-    """A handle with NO append flag, at the current end -- what `"ab"` is in a Windows child, on
-    every OS. On POSIX `"ab"` is O_APPEND, so this is the leg that fails first on Linux CI."""
+    """A handle with NO append flag, at the current end -- what `"ab"` is in a Windows child."""
     fd = os.open(log, os.O_WRONLY | os.O_CREAT | getattr(os, "O_BINARY", 0))
     os.lseek(fd, 0, os.SEEK_END)
     return os.fdopen(fd, "wb")
@@ -323,13 +322,13 @@ def _race_line_key(line: str) -> str:
 
 
 @pytest.mark.parametrize(
-    "opener", [_old_ab_handle, _positioned_handle], ids=["pre-291-ab", "positioned"]
+    "opener", [_old_ab_handle, _positioned_handle], ids=["older-spawner-ab", "positioned"]
 )
 def test_two_daemons_handed_an_OLD_spawners_handle_still_append_every_line_whole(
     tmp_path: Path, opener: Any
 ) -> None:
-    # Windows-relevant (the live defect); runs everywhere. Both handles are opened -- both
-    # "spawns" done -- while the file ends at the same offset, before either child writes.
+    # Both handles are opened (both "spawns" done) while the file ends at the same offset, before
+    # either child writes.
     env = {**os.environ, **_env(tmp_path)}
     log = shared_hub.log_path(env, 8799)
     log.parent.mkdir(parents=True)

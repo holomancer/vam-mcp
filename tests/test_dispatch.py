@@ -1,7 +1,8 @@
 """Pure protocol helpers: request framing + fail-closed event translation.
 
-The bridge sends one event kind, plugin_stall. A plugin's text reaches the hub only through the
-manifest parser, which is pinned in tests/test_manifest.py and tests/test_quarantine_chain.py.
+The bridge sends two event kinds: plugin_stall, and update_requested when a person presses a
+button in VaM. A plugin's text reaches the hub only through the manifest parser, which is pinned
+in tests/test_manifest.py and tests/test_quarantine_chain.py.
 """
 
 from __future__ import annotations
@@ -42,11 +43,11 @@ def test_non_event_frame_rejected() -> None:
 
 #: Event kinds the bridge never sends. The plugin sweep registers and withdraws providers, with the
 #: host identity these events lack.
-REMOVED_KINDS = ("provider_registered", "provider_unregistered", "disconnected")
+UNSENT_KINDS = ("provider_registered", "provider_unregistered", "disconnected")
 
 
-@pytest.mark.parametrize("kind", REMOVED_KINDS)
-def test_a_removed_event_kind_is_an_unknown_one(kind: str) -> None:
+@pytest.mark.parametrize("kind", UNSENT_KINDS)
+def test_an_event_kind_the_bridge_never_sends_is_unknown(kind: str) -> None:
     payload = {
         "event": kind,
         "provider_id": "acme",
@@ -57,7 +58,7 @@ def test_a_removed_event_kind_is_an_unknown_one(kind: str) -> None:
         translate_event(Frame(type=FrameType.EVENT, payload=payload))
 
 
-def test_the_one_kind_the_bridge_sends_still_translates() -> None:
+def test_a_plugin_stall_translates() -> None:
     frame = Frame(
         type=FrameType.EVENT,
         payload={

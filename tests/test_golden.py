@@ -46,7 +46,7 @@ class TestDerivedBand:
         noisy = derive_golden_tolerance([0.03, 0.033])
         assert still is not None and noisy is not None
         assert noisy > still
-        # And the still scene ends up TIGHTER than the fixed constant ever was -- which is the other
+        # And the still scene ends up TIGHTER than the fixed constant -- which is the other
         # half of the point: 0.02 hides real regressions on a static scene.
         assert still < 0.02
 
@@ -126,12 +126,9 @@ class TestBaselineStore:
 class TestBaselineIdentity:
     """A golden is only a golden FOR THE COMPOSITION IT WAS CAPTURED UNDER.
 
-    Found live: `Saves/vammcp_golden/safety_model_live.json` carried label `frozen-head-closeup` --
-    it was written by a different driver's composition (a frozen Person head close-up) and
-    `safety_model_live` loaded it as its own golden without checking. The store RECORDED the label
-    all along; no consumer VALIDATED it. Comparing a capture against a baseline of a different
-    shot is a false-alarm generator, and false alarms destroy the signal faster than having no
-    check.
+    Several drivers can write the same baseline file, so a consumer must check the stored label and
+    scene: comparing a capture against another shot's baseline is a false-alarm generator, and
+    false alarms destroy the signal faster than having no check.
     """
 
     def test_a_baseline_MATCHES_its_own_label_and_scene(self) -> None:
@@ -139,7 +136,7 @@ class TestBaselineIdentity:
         assert b.matches(label="head", scene="Saves/scene/Maker/default.json")
 
     def test_a_DIFFERENT_composition_is_refused(self) -> None:
-        # The exact live case: right scene, wrong shot.
+        # Right scene, wrong shot.
         b = _baseline(label="frozen-head-closeup", scene="Saves/scene/Maker/default.json")
         assert not b.matches(label="other-shot", scene="Saves/scene/Maker/default.json")
 

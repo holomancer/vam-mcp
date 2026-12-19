@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """The hub's essential behaviour in BOTH protocol eras SDK 2.x serves.
 
-`legacy` is the initialize-handshake era (what Claude Code speaks today); `auto` discovers the
-2026-07-28 modern era against an in-process 2.x server. A low-level `Server` gets dual-era serving
-for list/call for free, but an ERROR is where the eras differ most: a raised error
-is masked to "Internal server error" on modern connections, so the refusal path is pinned here in
-both, with `raise_exceptions=True` so a handler that raises instead of returning fails outright.
+`legacy` is the initialize-handshake era; `auto` discovers the 2026-07-28 modern era against an
+in-process 2.x server. A low-level `Server` gets dual-era serving for list/call for free, but an
+ERROR is where the eras differ most: a raised error is masked to "Internal server error" on modern
+connections, so the refusal path is pinned here in both, with `raise_exceptions=True` so a handler
+that raises instead of returning fails outright.
 """
 
 from __future__ import annotations

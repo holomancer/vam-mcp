@@ -725,7 +725,7 @@ def test_update_now_is_judged_by_the_plugin_vam_runs(
     assert got.fix == routes[routes.index("ask your AI app") :]  # the same routes, less the button
 
 
-def test_no_waiting_release_leaves_the_verdict_and_the_fix_as_they_were(
+def test_no_waiting_release_is_all_good_with_no_fix(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from vam_mcp import __version__
@@ -752,7 +752,7 @@ def test_a_waiting_release_beside_a_problem_keeps_the_exit_code(
     updates = next(c for c in data["checks"] if c["name"] == "updates")
     assert updates["fix"] == _routes(env) and updates["status"] == "info"
     assert updates["detail"].startswith("VaM MCP 99.0.0 is out, newer than this VaM MCP")
-    assert set(updates) == {"name", "status", "detail", "fix"}  # the JSON keys are unchanged
+    assert set(updates) == {"name", "status", "detail", "fix"}  # exactly these JSON keys
     assert data["ok"] is False  # the missing BepInEx, not the update
 
 

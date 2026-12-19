@@ -292,7 +292,7 @@ def test_the_allow_table_gives_a_reason_for_every_entry() -> None:
         "Phase 1: at least one frame, until the panel shows",
     ],
 )
-def test_new_label_rules_leave_look_alikes_alone(tmp_path: Path, line: str) -> None:
+def test_label_rules_leave_look_alikes_alone(tmp_path: Path, line: str) -> None:
     make_repo(tmp_path, {"README.md": "# r\n", "doc.md": line + "\n"})
     assert scan(root=tmp_path) == []
 

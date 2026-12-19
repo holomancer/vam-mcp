@@ -311,7 +311,7 @@ class TestAStoppingHubSaysNotRun:
             server.close()
 
 
-def test_the_new_code_is_an_application_code() -> None:
+def test_the_not_run_code_is_an_application_code() -> None:
     assert ERR_HUB_STOPPING_NOT_RUN == -31003
 
 

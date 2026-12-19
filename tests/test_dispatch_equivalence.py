@@ -141,8 +141,8 @@ def test_the_replay_does_not_depend_on_how_TEMP_is_spelled(
     tool: str, case: str, kind: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # The runner's TEMP is an 8.3 name (C:/Users/RUNNER~1/...), which the hub resolves: the probe
-    # world's root and the paths in a result were two spellings of one folder, and the mask knew
-    # one. A junction is another spelling on every volume, 8.3 names or not.
+    # world's root and the paths in a result can be two spellings of one folder, and the mask must
+    # know both. A junction is another spelling on every volume, 8.3 names or not.
     real = tmp_path / {"a short name": "RUNNER~1", "a space": "Jo Smith"}.get(kind, "real")
     real.mkdir()
     temp = real

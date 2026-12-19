@@ -58,7 +58,7 @@ class TestMapOpResultKeepsContent:
 
 
 class TestTheAgentActuallySeesIt:
-    """The rendered text is the only thing an MCP client gets on an error."""
+    """The rendered text is what an agent reads on an error."""
 
     def test_the_available_types_REACH_the_agent(self) -> None:
         # The message says "see availableTypes", so the types have to be in what the agent reads.
@@ -78,7 +78,8 @@ class TestTheAgentActuallySeesIt:
 
     @pytest.mark.parametrize("empty", [None, "", {}, []])
     def test_nothing_is_appended_when_there_is_nothing_to_say(self, empty: object) -> None:
-        # An error with no diagnostic must read exactly as before, not gain an empty "details: {}".
+        # An error with no diagnostic must read as the plain message, not gain an empty
+        # "details: {}".
         exc = HubToolError("plain failure", "internal", details=empty)
         assert _error_text(exc) == "[internal; not retriable] plain failure"
 
@@ -101,10 +102,10 @@ class TestTheAgentActuallySeesIt:
 class TestThroughTheRealServerPath:
     """End to end, because the renderer being right is not the same as it being USED.
 
-    A mutation that reverted `raise RuntimeError(_error_text(exc))` back to `str(exc)` would leave
-    every test above green -- they call the renderer directly, so they prove it formats correctly
-    and say nothing about whether anything calls it. So the claim is re-tested where an MCP client
-    actually stands: the text of the isError result.
+    A mutation that put `str(exc)` where the server calls `_error_text(exc)` would leave every test
+    above green -- they call the renderer directly, so they prove it formats correctly and say
+    nothing about whether anything calls it. So the claim is re-tested where an MCP client actually
+    stands: the text of the isError result.
     """
 
     @pytest.mark.asyncio
@@ -236,7 +237,7 @@ class TestMountPackageFailsHonestly:
         # The verdict an agent branches on.
         assert result.is_error
         text = "".join(getattr(b, "text", "") for b in result.content)
-        # ...and the diagnostics that made the old ok=true worth keeping.
+        # ...and the diagnostics still arrive.
         assert "not installed" in text, text
         assert "no .var path known" in text, text
         # The op's OWN retry advice survives, which matters because the error category

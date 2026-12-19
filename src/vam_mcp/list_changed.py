@@ -3,11 +3,11 @@
 
 The two eras deliver it on different wires:
 
-* **legacy** (the initialize handshake, what Claude Code speaks today): a plain notification on the
-  connection. The hub records a ``ServerSession`` the first time a connection makes a request and
-  sends on it. SDK 2.3.0 builds that object PER REQUEST, but a notification sent with no related
-  request goes out on the CONNECTION's outbound (``session.py``), so the captured object stays
-  usable for the connection's life. It keeps that first request's dispatch context alive until the
+* **legacy** (the initialize handshake): a plain notification on the connection. The hub records
+  a ``ServerSession`` the first time a connection makes a request and sends on it. SDK 2.3.0
+  builds that object PER REQUEST, but a notification sent with no related request goes out on
+  the CONNECTION's outbound (``session.py``), so the captured object stays usable for the
+  connection's life. It keeps that first request's dispatch context alive until the
   connection detaches -- a small, bounded cost.
 * **modern** (2026-07-28): the SDK drops list-change notifications on the connection; the client
   opens a ``subscriptions/listen`` stream and the server publishes ``ToolsListChanged`` to it.

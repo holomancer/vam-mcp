@@ -68,10 +68,10 @@ def _no_real_install(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setattr(imp, "PLUGINS_DIR", plugins)
 
 
-# --- arguments: no new argument changes today's run --------------------------------------------
+# --- arguments: the defaults -------------------------------------------------------------------
 
 
-def test_no_new_argument_is_todays_run() -> None:
+def test_the_defaults() -> None:
     args = imp.parse_args([])
     assert args.port == 8760 == imp.PORT
     assert args.no_launch is False
@@ -99,7 +99,7 @@ def test_a_port_that_is_not_one_is_refused(port: str) -> None:
 # --- the variants ------------------------------------------------------------------------------
 
 
-def test_the_variants_keep_todays_order_and_end_on_the_update_only_link() -> None:
+def test_the_variants_order_ends_on_the_update_only_link() -> None:
     names = list(imp.VARIANTS)
     old = [n for n in names if n in (SKIP, MALFORMED, WRONG, CONTROL)]
     assert old == [SKIP, MALFORMED, WRONG, CONTROL]
@@ -107,7 +107,7 @@ def test_the_variants_keep_todays_order_and_end_on_the_update_only_link() -> Non
     assert len(names) == 7
     # Last: a proven update-only link resets the bridge's back-off, and nothing follows it.
     assert names[-1] == UO_THEN_REQUEST
-    # No two refusals in a row log the same line (the bridge throttles an identical one).
+    # The two update-only refusals are not adjacent (the bridge throttles an identical line).
     assert names.index(UO_WRONG) + 1 != names.index(P2_PLAIN)
     assert names.index(P2_PLAIN) + 1 != names.index(UO_WRONG)
 
@@ -118,7 +118,7 @@ def _only_handshake(frames: list[Any]) -> dict[str, Any]:
     return dict(frames[0].payload)
 
 
-def test_todays_variants_send_what_they_sent() -> None:
+def test_the_same_protocol_variants_send_exactly_this() -> None:
     skip = imp.frames_for(SKIP, TOKEN, NONCE)
     assert [f.type for f in skip] == [FrameType.REQUEST]
     assert skip[0].payload == {"op": "ping", "args": {}}
@@ -237,7 +237,7 @@ def test_a_good_run_passes_every_check() -> None:
     assert all(v is True for v in verdicts.values()), verdicts
 
 
-def test_todays_five_checks_keep_their_names() -> None:
+def test_the_same_protocol_checks_are_named() -> None:
     names = set(_verdicts(*_good()))
     assert {
         "a_peer_that_SKIPS_the_ack_and_sends_a_REQUEST_is_DROPPED",

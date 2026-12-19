@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """`vam_core_get_state`, ONE read for VaM's session state.
 
-It is the missing "get" half of game_mode, scene_stop/scene_play, ui_activate/ui_close and the
+It is the "get" half of game_mode, scene_stop/scene_play, ui_activate/ui_close and the
 selection. Here: it is a pure READ with no arguments, it reaches the wire op, and it does not need
 the lease (reads never do).
 """

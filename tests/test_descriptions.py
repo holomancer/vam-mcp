@@ -5,10 +5,10 @@ what an agent skims to pick a tool; a first sentence that names no task ("Change
 makes an agent pick the wrong tool.
 
 A new tool must start with a verb on this list, or add its verb here deliberately. This is a SHAPE
-check, not a check of meaning: it keeps noun phrases out, and the pinned tests below (plus the
-tool-choice check) judge whether a first sentence really says when to use the tool. Too-generic
-verbs ("change", "use") are left OFF the list so they cannot open a vague sentence; "When",
-"Before", "After" and "If" are allowed, since they say WHEN most literally.
+check, not a check of meaning: it keeps noun phrases out, and the pinned tests below judge whether
+a first sentence really says when to use the tool. Too-generic verbs ("change", "use") are left OFF
+the list so they cannot open a vague sentence; "When", "Before", "After" and "If" are allowed,
+since they say WHEN most literally.
 """
 
 from __future__ import annotations
@@ -108,14 +108,14 @@ def test_a_first_sentence_says_the_thing_an_agent_would_otherwise_miss(
         assert word in first, (name, word, first)
 
 
-def test_meaning_kept_in_the_rewrites() -> None:
+def test_what_the_watch_and_bindings_texts_must_say() -> None:
     text = _published()
     assert "anything physics-driven" in text["vam_core_watch"]  # says WHEN one read is not enough
     assert "usually far more numerous" in text["vam_core_bindings"]  # not a universal claim
     assert "actions-provider protocol" in text["vam_core_bindings"]
 
 
-def test_the_tool_choice_misses_name_their_task_first() -> None:
+def test_set_mode_and_watch_name_their_task_first() -> None:
     # set_mode's and watch's hold's first sentences name the task up front.
     text = _published()
     set_mode = text["vam_core_set_mode"].split(". ")[0]
@@ -132,12 +132,12 @@ def test_set_params_value_says_a_colour_is_accepted() -> None:
 
 
 def test_generic_openers_stay_off_the_verb_list() -> None:
-    # "Change how VaM runs." would pass a list that held "change". No tool opens with it today, so
-    # only this pins that it cannot come back.
+    # "Change how VaM runs." would pass a list that held "change". No tool opens with it, so
+    # only this pins that none can.
     assert not {"change", "use", "do", "handle", "manage"} & VERBS
 
 
-def test_the_final_check_misses_route_a_single_read_to_the_tool_that_does_the_job() -> None:
+def test_the_single_reads_point_at_the_tool_that_does_the_job() -> None:
     # An agent that reads a value with get_param before acting, or answers from belief that a moved
     # controller cannot be pulled back, uses a SINGLE read in place of the job, so the read tools
     # say where the job is.
@@ -155,6 +155,6 @@ def test_the_instructions_name_watchs_hold_mode() -> None:
     from vam_mcp.router import HubRouter
     from vam_mcp.server import build_instructions
 
-    # The router feeds only the two-call and audio lines, not the text under test.
+    # `build_instructions` does not read the router, so None will do.
     text = build_instructions(cast("HubRouter", None))
     assert re.search(r"vam_core_watch \([^)]*\bhold\b", text)

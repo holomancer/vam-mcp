@@ -80,7 +80,7 @@ class TestQueryResource:
         assert res is not None and res.external_url == ELSEWHERE_DETAIL["external_url"]
 
     def test_an_unknown_id_is_none(self) -> None:
-        opener, _calls = _api({"status": "error", "error": "Invalid request"})
+        opener, _calls = _api({"status": "error", "error": "no such resource"})
         assert hi.query_resource("1", opener=opener) is None
 
     @pytest.mark.parametrize("bad", ["12a", "", "1/../2", "-1", "1 2"])
@@ -112,19 +112,19 @@ def _file_opener(data: bytes, headers: dict[str, str], status: int = 200):  # ty
 class TestFetchAttachedFile:
     def test_the_name_comes_from_content_disposition(self) -> None:
         opener, calls = _file_opener(
-            b"PK..", {"Content-Disposition": 'attachment; filename="Lady Victoria.vac"'}
+            b"PK..", {"Content-Disposition": 'attachment; filename="Lady Rosalind.vac"'}
         )
         got = hi.fetch_resource_file("18012", opener=opener)
-        assert got.filename == "Lady Victoria.vac"
+        assert got.filename == "Lady Rosalind.vac"
         assert got.data == b"PK.."
         assert calls == ["https://hub.virtamate.com/resources/18012/download"]
 
     def test_an_encoded_utf8_name_is_decoded(self) -> None:
         opener, _calls = _file_opener(
             b"PK..",
-            {"Content-Disposition": "attachment; filename*=UTF-8''Jeannie%27s%20Bottle.zip"},
+            {"Content-Disposition": "attachment; filename*=UTF-8''Someone%27s%20Lamp.zip"},
         )
-        assert hi.fetch_resource_file("45129", opener=opener).filename == "Jeannie's Bottle.zip"
+        assert hi.fetch_resource_file("45129", opener=opener).filename == "Someone's Lamp.zip"
 
     def test_a_web_page_answer_is_refused(self) -> None:
         opener, _calls = _file_opener(b"<html>", {"Content-Type": "text/html; charset=UTF-8"})

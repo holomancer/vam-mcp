@@ -2,9 +2,8 @@
 """The in-memory MCP client the tests drive a hub ``Server`` with.
 
 SDK 2.x removed ``mcp.shared.memory.create_connected_server_and_client_session``; its replacement
-is ``mcp.Client(server, mode=...)``. ``legacy`` is the initialize-handshake era Claude Code speaks
-today, so it is the default here; tests/test_dual_era.py runs the hub's essential behaviour in BOTH
-eras.
+is ``mcp.Client(server, mode=...)``. ``legacy`` is the initialize-handshake era, and the default
+here; tests/test_dual_era.py runs the hub's essential behaviour in BOTH eras.
 """
 
 from __future__ import annotations

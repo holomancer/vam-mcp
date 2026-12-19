@@ -385,7 +385,7 @@ class TestMigration:
         assert _visible(app, new.provider_id)
 
     def test_an_old_grant_first_seen_at_another_version_stays_pending(self, tmp_path: Path) -> None:
-        # Unprovable: the old hash names v12, and only v13 runs. No weaker than before.
+        # Unprovable: the old hash names v12, and only v13 runs.
         path = tmp_path / "trust.json"
         probe = _hub()
         surface = _surface(probe, _register(probe).provider_id)

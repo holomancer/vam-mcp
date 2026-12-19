@@ -60,7 +60,7 @@ def _wait_gone(path: Path, timeout: float = 20.0) -> bool:
     return False
 
 
-# -- the fixtures are what today's hub really writes and answers -----------------------------------
+# -- the fixtures are what the current hub really writes and answers ----------------------------
 
 
 def test_the_hub_writes_the_golden_state_file_shape(hub: Any, tmp_path: Path) -> None:
@@ -76,8 +76,9 @@ def test_current_code_controls_a_real_hub_that_wrote_the_golden_state_file(
     hub: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, command: str
 ) -> None:
     """The daemon's state file is replaced by the golden one (its live pid, port and token
-    substituted); today's `stop_daemon` / `request_restart` reach it, the reply is the golden one,
-    and the hub goes away (a restart, with no call running and no lease held, stops at once)."""
+    substituted); the current `stop_daemon` / `request_restart` reach it, the reply is the golden
+    one, and the hub goes away (a restart, with no call running and no lease held, stops at
+    once)."""
     state, _ = hub
     env = _env(tmp_path)
     path = state_path(env, 0)

@@ -4,8 +4,9 @@
 A guide that lived only in the `vam_usage_guide` PROMPT would never be seen by an agent: prompts
 are user-invoked templates. `instructions` on initialize is the channel clients load (Claude Code
 loads "only tool names and server instructions" at session start, capped at 4,096 characters).
-A hand-written guide also goes stale. So it is generated from the published tool table and the
-live policy, and these tests pin it to both.
+A hand-written guide also goes stale. Its two-call list is generated from `IRREVERSIBLE_OPS`; the
+rest is fixed text, so these tests pin every tool name in it to the published table and rule 9's
+list to the router's.
 """
 
 from __future__ import annotations

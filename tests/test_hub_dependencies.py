@@ -36,7 +36,7 @@ SAMPLE: dict[str, Any] = {
             "file_size": "3173139",
             "downloadUrl": "https://hub.virtamate.com/resources/28684/version/41464/download?file=225754",
             "latestUrl": "https://hub.virtamate.com/resources/28684/version/41464/download?file=225754",
-            "promotional_link": "https://www.patreon.com/someone",
+            "promotional_link": "https://example.invalid/someone",
         },
         {
             "package_id": "22727",
@@ -83,13 +83,13 @@ class TestParseDependencies:
             ("A.B.7.var", "A.B", "7"),
             ("A.Name.With.Dots.2", "A.Name.With.Dots", "2"),
             ("!Maker.Alyssa.latest", "!Maker.Alyssa", "latest"),
-            ("Zed.[Hair]ZH02.latest", "Zed.[Hair]ZH02", "latest"),
+            ("ZD5.[Hair]ZD5H02.latest", "ZD5.[Hair]ZD5H02", "latest"),
             ("Quinn.Rose_(r)_(M).latest", "Quinn.Rose_(r)_(M)", "latest"),
             ("Pale Fox.PF-Skin+MakeUp.latest", "Pale Fox.PF-Skin+MakeUp", "latest"),
             ("Moonbeam.Slip_On's.latest", "Moonbeam.Slip_On's", "latest"),
         ],
     )
-    def test_names_the_hub_really_has(self, filename: str, name: str, version: str) -> None:
+    def test_names_of_every_shape_the_hub_has(self, filename: str, name: str, version: str) -> None:
         (dep,) = parse_dependencies({"P.P": [_entry(filename)]})
         assert (dep.name, dep.version) == (name, version)
 
@@ -446,9 +446,7 @@ class TestInstallDependencies:
 
 
 class TestEdgeCases:
-    def test_a_hub_answer_of_the_wrong_shape_fails_that_dependency_not_the_call(
-        self, tmp_path: Path
-    ) -> None:
+    def test_an_unexpected_error_fails_that_dependency_not_the_call(self, tmp_path: Path) -> None:
         def odd(_url: str) -> tuple[bytes, int]:
             raise RuntimeError("the connection did something odd")
 

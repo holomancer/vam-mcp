@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """The .var temp file, and network paths that do not look like network paths.
 
-Temp file. `_place_var` writes through `<name>.var.part`. If a file already at that name made the
-exclusive create fail and the `finally` then DELETED it, the install would destroy a file it never
-created. The temp name is this call's own, and only a temp this call created is removed.
+Temp file. `_place_var` writes through a temp name of its own, and only a temp this call created is
+removed. With a fixed `<name>.part`, a file already there would make the exclusive create fail and
+the `finally` would then delete a file the install never created.
 
 Network paths. `check_local_path` must not recognise a network path only by its spelling
 (`\\\\server`, `//server`): a mapped network drive (`Z:` on a share) or a symlink/junction leading
@@ -266,7 +266,8 @@ def _rooted(*parts: str) -> str:
 
 
 def test_a_source_under_a_short_named_folder_is_taken() -> None:
-    # The runner's TEMP is C:\Users\RUNNER~1\...: a file there was refused for its folder's name.
+    # The runner's TEMP is C:\Users\RUNNER~1\...: a file there must not be refused for its
+    # folder's name.
     check_local_path(_rooted("Users", "RUNNER~1", "AppData", "moan.wav"))
 
 

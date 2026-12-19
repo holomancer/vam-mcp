@@ -69,7 +69,7 @@ class TestThePublishedSchemaCarriesOptionalArgs:
             "merge",
             "autoCheckpoint",
         }
-        # NOTHING is schema-required -- it is exactly one of `scene` / `new`, which
+        # NOTHING is schema-required -- it is exactly one of `path` / `new`, which
         # JSON-schema `required` cannot express and `_validate_irreversible` enforces
         # (tests/test_new_scene.py). An optional arg listed as required would still be a bug.
         assert schema.get("required", []) == []
@@ -105,7 +105,7 @@ class TestThePublishedSchemaCarriesOptionalArgs:
         assert "enum" not in props["recover"]
 
     def test_a_spec_with_NO_optional_args_is_unchanged(self) -> None:
-        # The other three members have none, and optional-argument support must not widen them.
+        # remove_atom has none, and optional-argument support must not widen it.
         published = {t.name: t for t in hub_tool_definitions()}
         assert set(published["vam_core_remove_atom"].input_schema["properties"]) == {"atom"}
         assert IRREVERSIBLE_OPS["vam_core_remove_atom"].optional == ()
@@ -207,7 +207,7 @@ class TestTheAllowlistIsEnforcedSERVER_SIDE:
             await queue.aclose()
 
     async def test_a_LEGITIMATE_optional_arg_is_NOT_refused(self) -> None:
-        # Or the allowlist would just be a ban on everything but `scene`.
+        # Or the allowlist would just be a ban on everything but `path`.
         disp, queue, _ = _make()
         try:
             preview = await disp.preview_irreversible(

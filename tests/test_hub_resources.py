@@ -12,7 +12,8 @@ How the Hub's pages and API behave, and what the reader does about it:
 * the Hub matches the whole search text, so one word works best;
 * a paid resource often lists no Hub file: its package name is the `dependencies` key.
 
-Every answer below is a recording of the live Hub (tests/hub_recordings.py), never a hand-made one.
+Answers are recordings of the live Hub (tests/hub_recordings.py); error and hostile cases are
+hand-made or an altered recording.
 """
 
 from __future__ import annotations
@@ -359,7 +360,8 @@ def test_an_argument_for_another_mode_or_a_bad_id_is_refused(arguments: dict[str
 
 
 def test_a_search_asks_the_hub_exactly_what_was_recorded() -> None:
-    # Replay fails on any address it has no recording for; this pins the mapping of every filter.
+    # Replay fails on any address it has no recording for; this pins the mapping of the category,
+    # creator, keyword and kind filters.
     replay = Replay(["search_control_paid", "search_creator", "search_timeline"])
     _search(replay, **_control(category="paid"))
     _search(replay, kind="plugin", creator="Acid Bubbles")

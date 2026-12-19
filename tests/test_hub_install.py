@@ -530,7 +530,7 @@ class TestFilesystemHardening:
         assert list(elsewhere.iterdir()) == []  # never written through
 
 
-class TestEachInstallGuardFailsWithoutItsOwnTest:
+class TestEveryInstallGuardHasATestThatNeedsIt:
     """Each test here kills a mutant of the install lane's guards (`sweeps/hub-install.json`).
 
     A guard that nothing fails without is not a guard. The sweep names the mutation each test
@@ -549,8 +549,8 @@ class TestEachInstallGuardFailsWithoutItsOwnTest:
     def test_the_REAL_opener_refuses_an_off_host_url_BEFORE_any_request(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        # Kills "the consent opener fetches any initial URL". `_check_https` was tested on its own;
-        # nothing proved the opener's `_open` still CALLS it, so deleting the call passed.
+        # Kills "the consent opener fetches any initial URL". `_check_https` is tested on its own;
+        # this proves the opener's `_open` CALLS it.
         import urllib.request as ur
 
         sent: list[object] = []
@@ -586,8 +586,8 @@ class TestEachInstallGuardFailsWithoutItsOwnTest:
         self, tmp_path: Path
     ) -> None:
         # Kills "a filename with path separators is accepted". The parametrised hostile-filename
-        # test passed WITHOUT the check: `..` is also refused by the shared lexical pass, and
-        # `sub/dir/evil.var` failed only because the directory did not exist. Here it DOES exist
+        # test passes without this check: `..` is also refused by the shared lexical pass, and
+        # `sub/dir/evil.var` fails only because the directory does not exist. Here it DOES exist
         # (AddonPackages has subfolders and VaM scans them), so only the separator check can refuse.
         (tmp_path / "sub" / "dir").mkdir(parents=True)
         with pytest.raises(HubInstallError, match="path separators"):
@@ -637,8 +637,8 @@ CDN_URL = "https://1424104733.rsc.cdn77.org/internal_data/attachments/34/34438-a
 
 
 class TestAnApiDeclaredCdnUrl:
-    """A package such as `Maker.Bandit's_Mask` has a Hub API `downloadUrl` that is ITSELF on the
-    Hub's CDN, not a Hub url that redirects there, and the first-hop check allows only
+    """Some packages have a Hub API `downloadUrl` that is ITSELF on the Hub's CDN (the name here is
+    made up), not a Hub url that redirects there, and the first-hop check allows only
     hub.virtamate.com. The CDN is trusted as a first hop only when the API's own answer (fetched
     over TLS from hub.virtamate.com, the root of the chain) names it, and only at the exact host
     every Hub download already redirects to."""
@@ -754,7 +754,8 @@ def _var_of_size(size: int, meta: dict[str, object]) -> bytes:
 #: `file_size` 115031 for Stopper.AlternativeFuta.27 AND .24 AND .latest (= .28), while .27's
 #: own file is 115027 bytes (the CDN's Content-Length, the bytes received twice, and an MD5 equal
 #: to the Hub's attachment hash) and .28's is 115031. The API's size is the package's CURRENT
-#: file's, for every version. Someone.Parade.3: 7733036 received, 16965105 declared.
+#: file's, for every version. A second package (its name is made up here): 7733036 received,
+#: 16965105 declared.
 EXACT_VERSION_SIZE_CASES = [
     (
         "Stopper",
@@ -864,7 +865,7 @@ class TestAnExactVersionsDeclaredSizeIsNotItsOwn:
         outcome = self._refused(tmp_path, key, body, filename="S.P.7.var")
         assert "Hub API" in outcome.decision.reason
 
-    def test_an_exact_version_of_the_declared_size_installs_as_before(self, tmp_path: Path) -> None:
+    def test_an_exact_version_of_the_declared_size_installs(self, tmp_path: Path) -> None:
         body = _var_of_size(4000, {"creatorName": "S", "packageName": "P"})
         opener = opener_for(api=_exact_api("S.P.2", len(body), "1/version/2/download"), blob=body)
         pkg = query_package("S.P.2", opener=opener)

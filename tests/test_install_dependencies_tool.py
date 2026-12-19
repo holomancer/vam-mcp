@@ -213,7 +213,7 @@ class TestTheDefault:
 
 
 class TestDependenciesFalse:
-    async def test_false_is_the_old_behaviour_with_no_dependency_lookup(
+    async def test_false_installs_only_the_package_and_looks_nothing_up(
         self, tmp_path: Path
     ) -> None:
         hub = DepsHub()
@@ -456,7 +456,7 @@ class TestEdgeCases:
         assert res.content["dependenciesComplete"] is False
         assert "dependenciesNote" in res.content
 
-    async def test_a_dependency_with_an_odd_hub_answer_fails_and_the_refresh_still_runs(
+    async def test_a_dependency_whose_download_raises_fails_and_the_refresh_still_runs(
         self, tmp_path: Path
     ) -> None:
         hub = DepsHub()

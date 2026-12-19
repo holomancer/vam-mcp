@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """A hub stop waits for REAL calls, never for a session's idle listen stream.
 
-A client of the sessionless protocol era (Claude Code is one) keeps ONE `subscriptions/listen`
-request open for the life of its connection. The SDK answers it only when the stream ends, so if
-the StopGate counted it as a call still running, every `vam-mcp hub stop` would log "N call(s)
-still running after 5s; hanging up", N = the attached sessions, and take the full 5 s drain.
+A client of the sessionless protocol era keeps ONE `subscriptions/listen` request open for the
+life of its connection. The SDK answers it only when the stream ends, so if the StopGate counted it
+as a call still running, every `vam-mcp hub stop` would log "N call(s) still running after 5s;
+hanging up", N = the attached sessions, and take the full 5 s drain.
 
 These run the real mechanism wherever it is feasible: the real SDK `Client`, the real
 `python -m vam_mcp` proxy over stdio, and the real daemon (`run_daemon`, in-process so a call can
@@ -158,7 +158,7 @@ class TestAnIdleSessionDoesNotHoldTheStop:
                     with pytest.raises(SubscriptionLost):
                         await asyncio.wait_for(_drain_events(sub), READ_DEADLINE_S)
         assert _warnings(caplog) == []
-        # Counting the listen made this take the whole 5 s drain, every time (measured: 5.32 s).
+        # Counting the listen would take the whole 60 s drain.
         assert took < 10.0, f"the stop took {took:.2f}s with only an idle session attached"
 
 
@@ -195,7 +195,7 @@ class TestARealCallIsStillWaitedFor:
                 with pytest.raises(MCPError) as lost:
                     await asyncio.wait_for(call, READ_DEADLINE_S)
                 assert lost.value.code == ERR_LOST_IN_FLIGHT  # the proxy: outcome UNKNOWN
-        # ONE: the call. The same session's open listen is not a call (counting it said 2).
+        # ONE: the call. The same session's open listen is not a call (counting it would say 2).
         assert [w.split(" call(s)")[0] for w in _warnings(caplog)] == ["1"]
         assert took >= 0.5
 
