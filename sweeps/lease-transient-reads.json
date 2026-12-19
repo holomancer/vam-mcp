@@ -185,7 +185,7 @@
     {
       "name": "vam_process maps an unreadable lease to precondition_failed again",
       "file": "src/vam_mcp/router.py",
-      "find": "        except (LeaseUnreadable, LeaseLockTimeout) as exc:  # G-045: retriable, unlike the rest\n",
+      "find": "        except (LeaseUnreadable, LeaseLockTimeout) as exc:  # retriable, unlike the rest\n",
       "replace": "        except KeyError as exc:\n",
       "within": "_process_tool"
     },
@@ -360,7 +360,7 @@
     {
       "name": "the camera swallows an unreadable launch record without saying why",
       "file": "src/vam_mcp/router.py",
-      "find": "            raise  # still no evidence, but the camera says why (G-045 review n6)\n",
+      "find": "            raise  # still no evidence, but the camera says why\n",
       "replace": "            return False\n",
       "within": "_desktop_launch_recorded"
     },
@@ -402,8 +402,8 @@
     {
       "name": "the router lets a lock timeout escape unmapped",
       "file": "src/vam_mcp/router.py",
-      "find": "            except (LeaseUnreadable, LeaseLockTimeout) as exc:\n                # G-045 / D-064: the gate's acquire",
-      "replace": "            except LeaseUnreadable as exc:\n                # G-045 / D-064: the gate's acquire",
+      "find": "            except (LeaseUnreadable, LeaseLockTimeout) as exc:\n                # The gate's acquire",
+      "replace": "            except LeaseUnreadable as exc:\n                # The gate's acquire",
       "within": "_route_scanned_resolved"
     },
     {

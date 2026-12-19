@@ -37,8 +37,8 @@
     {
       "name": "LEASE, end to end: _needs_lease answers False for a resolved member",
       "file": "src/vam_mcp/router.py",
-      "find": "        if name in READ_MODES:\n            # P1-9",
-      "replace": "        if _merges.member_of(name):\n            return False\n        if name in READ_MODES:\n            # P1-9",
+      "find": "        if name in READ_MODES:\n            # vam_process status",
+      "replace": "        if _merges.member_of(name):\n            return False\n        if name in READ_MODES:\n            # vam_process status",
       "within": "_needs_lease"
     },
     {
