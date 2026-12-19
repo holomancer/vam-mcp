@@ -1,4 +1,4 @@
-"""D-011 op-result mapping (fail-closed) + NFR-3 timeout tiers."""
+"""Op-result mapping to the closed error categories (fail-closed) + the timeout tiers."""
 
 from __future__ import annotations
 
@@ -99,8 +99,8 @@ def test_timeout_tiers_cover_all_op_classes() -> None:
 
 
 def test_a_lease_refusal_is_retriable() -> None:
-    # G-032 review (M6): `lease_held` sits beside the closed enum (D-032) and is retriable; the
-    # hub's error text and structure ask THIS function, so there is one rule, not two.
+    # `lease_held` sits beside the closed category enum and is retriable; the hub's error text and
+    # structure ask THIS function, so there is one rule, not two.
     from vam_mcp.lease_gate import LEASE_HELD
 
     assert is_retriable(LEASE_HELD)

@@ -16,7 +16,7 @@
     "tests/test_doctor.py",
     "tests/test_hub_owned_folder.py",
     "tests/test_audio_import.py",
-    "tests/test_install_paths_review.py",
+    "tests/test_install_temp_and_network_paths.py",
     "tests/test_dispatch.py",
     "tests/test_quarantine_chain.py",
     "tests/test_irreversible_doc.py",

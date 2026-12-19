@@ -1,18 +1,19 @@
-"""P3-17: an error must carry the diagnostic it points at.
+"""An error must carry the diagnostic it points at.
 
-THE DEFECT. `map_op_result` returned `content=None` on any failure, so every field a bridge op
-attached to an error was deleted before the agent saw it. That is not a cosmetic loss:
+If `map_op_result` returned `content=None` on any failure, every field a bridge op attached to an
+error would be deleted before the agent saw it. That is not a cosmetic loss:
 
   * `add_atom` fails with "The type is probably not valid -- see availableTypes" and ATTACHES
-    availableTypes. The agent got the sentence and never the list -- told to consult a field that
-    could not arrive.
-  * It also pushed `mount_package` into reporting a failed mount as ok=true + status="not_found",
-    because returning a typed error would have thrown away entryCount/failures/recoveryError. A
-    guardrail that forces ops to lie about success is worse than the lost text.
+    availableTypes. An agent that got the sentence and never the list would be told to consult a
+    field that could not arrive.
+  * It would also push `mount_package` into reporting a failed mount as ok=true +
+    status="not_found", because returning a typed error would throw away
+    entryCount/failures/recoveryError. A guardrail that forces ops to lie about success is worse
+    than the lost text.
 
 These tests assert on the AGENT-VISIBLE value -- the rendered error text -- not on an intermediate
-field. The whole bug was that an intermediate field existed and never reached the surface, so
-asserting on one would reproduce the mistake rather than catch it.
+field. An intermediate field can exist and never reach the surface, so asserting on one would
+miss exactly that fault.
 """
 
 from __future__ import annotations
@@ -57,11 +58,10 @@ class TestMapOpResultKeepsContent:
 
 
 class TestTheAgentActuallySeesIt:
-    """The rendered text is the only thing an MCP client gets on an error."""
+    """The rendered text is what an agent reads on an error."""
 
     def test_the_available_types_REACH_the_agent(self) -> None:
-        # The exact scenario from P3-14: the message says "see availableTypes", so the types have
-        # to be in what the agent reads.
+        # The message says "see availableTypes", so the types have to be in what the agent reads.
         exc = HubToolError(
             "add_atom: The type is probably not valid -- see availableTypes",
             "item_missing",
@@ -73,12 +73,13 @@ class TestTheAgentActuallySeesIt:
 
     def test_the_original_message_survives(self) -> None:
         exc = HubToolError("add_atom: bad type", "item_missing", details={"availableTypes": ["A"]})
-        # After the category prefix (audit 2026-11-12), the message itself is untouched.
+        # After the category prefix, the message itself is untouched.
         assert _error_text(exc).startswith("[item_missing; retriable] add_atom: bad type")
 
     @pytest.mark.parametrize("empty", [None, "", {}, []])
     def test_nothing_is_appended_when_there_is_nothing_to_say(self, empty: object) -> None:
-        # An error with no diagnostic must read exactly as before, not gain an empty "details: {}".
+        # An error with no diagnostic must read as the plain message, not gain an empty
+        # "details: {}".
         exc = HubToolError("plain failure", "internal", details=empty)
         assert _error_text(exc) == "[internal; not retriable] plain failure"
 
@@ -94,18 +95,17 @@ class TestTheAgentActuallySeesIt:
         assert _error_text(exc).startswith("[internal; not retriable] real failure")
 
     def test_an_error_with_no_details_attribute_still_renders(self) -> None:
-        # HubToolError is raised in a dozen places, several of which predate `details`.
+        # HubToolError is raised in a dozen places, several of which carry no `details`.
         assert _error_text(HubToolError("no details here")) == "no details here"
 
 
 class TestThroughTheRealServerPath:
     """End to end, because the renderer being right is not the same as it being USED.
 
-    A mutation that reverted `raise RuntimeError(_error_text(exc))` back to `str(exc)` left every
-    test above green -- they call the renderer directly, so they prove it formats correctly and say
-    nothing about whether anything calls it. That is the same shape as the bugs this project keeps
-    finding, so the claim is re-tested where an MCP client actually stands: the text of the
-    isError result.
+    A mutation that put `str(exc)` where the server calls `_error_text(exc)` would leave every test
+    above green -- they call the renderer directly, so they prove it formats correctly and say
+    nothing about whether anything calls it. So the claim is re-tested where an MCP client actually
+    stands: the text of the isError result.
     """
 
     @pytest.mark.asyncio
@@ -166,15 +166,15 @@ class TestThroughTheRealServerPath:
 
 
 class TestMountPackageFailsHonestly:
-    """P3-27: a mount that did not mount is a failure, and still says why.
+    """A mount that did not mount is a failure, and still says why.
 
-    It used to return ok=true + status="not_found" purely because a typed error discarded its
-    content -- the op had to choose between an honest verdict and a usable one. P3-17 removed that
-    trade, and a success-shaped envelope for an intent that failed is the worse default: an agent
-    that branches on isError, which most scaffolds do, would sail straight past it.
+    A typed error keeps its content, so the op does not have to choose between an honest verdict
+    and a usable one. A success-shaped envelope (ok=true + status="not_found") for an intent that
+    failed is the worse default: an agent that branches on isError, which most scaffolds do, would
+    sail straight past it.
 
-    Asserted through the REAL server path. Checking an intermediate field here would repeat the
-    mistake P3-17's own tests made.
+    Asserted through the REAL server path: checking an intermediate field would not show whether
+    the diagnostics reach the agent.
     """
 
     @pytest.mark.asyncio
@@ -192,7 +192,7 @@ class TestMountPackageFailsHonestly:
         from vam_mcp.trust import TrustStore
 
         class NotMounted(MockVamTransport):
-            """The shape the plugin now sends for a package that never became resolvable."""
+            """The shape the plugin sends for a package that never became resolvable."""
 
             async def call(
                 self, tool: str, arguments: dict[str, object], **kwargs: object
@@ -237,18 +237,18 @@ class TestMountPackageFailsHonestly:
         # The verdict an agent branches on.
         assert result.is_error
         text = "".join(getattr(b, "text", "") for b in result.content)
-        # ...and the diagnostics that made the old ok=true worth keeping.
+        # ...and the diagnostics still arrive.
         assert "not installed" in text, text
         assert "no .var path known" in text, text
-        # The op's OWN retry advice survives, which matters because the D-011 category
+        # The op's OWN retry advice survives, which matters because the error category
         # (item_missing) is classed retriable while this particular failure is not. The specific
         # signal reaches the caller alongside the coarse one.
         assert "retryable" in text, text
 
 
 class TestTheCategoryReachesTheAgent:
-    """Audit 2026-11-12 (01 I3, 02 C2): the D-011 category and whether a retry can help were
-    dropped at the MCP boundary -- SPEC section 4 promised both, and the agent got only prose."""
+    """The error category and whether a retry can help reach the agent in the error text, not only
+    as prose."""
 
     def test_the_error_text_leads_with_the_category_and_retriability(self) -> None:
         exc = HubToolError("no atom 'Mia'", category="item_missing")
@@ -261,9 +261,9 @@ class TestTheCategoryReachesTheAgent:
         assert text.startswith("[permission_denied; not retriable] "), text
 
     def test_a_lease_refusal_is_retriable_in_text_AND_structure(self) -> None:
-        # G-032: `lease_held` sits beside the D-011 enum (D-032), so deriving retriable from the
-        # enum alone said "[lease_held; not retriable]" live, while D-032 and the server's own
-        # instructions call it retriable. A script branching on `retriable` would give up.
+        # `lease_held` sits beside the closed category enum, so deriving retriable from the enum
+        # alone would say "[lease_held; not retriable]" while the server's own instructions call it
+        # retriable. A script branching on `retriable` would give up.
         from vam_mcp.server import _error_structure
 
         exc = HubToolError("VaM is leased to Peer", category="lease_held")
@@ -289,18 +289,16 @@ class TestTheCategoryReachesTheAgent:
 
 
 class TestToolErrorsAreReturnedNotRaised:
-    """Audit 2026-11-12, P0-9 (07 Q8). On SDK 2.x a tool error RAISED from the handler becomes a
-    JSON-RPC error that modern clients see as a masked "Internal server error" -- erasing the
-    message and the [category; retriable] prefix. Returning an explicit isError result works on
-    1.x and 2.x alike. Pinned by making the SDK's raised-error path unusable: if the server still
-    raises, this test fails today, on 1.x, instead of silently degrading after the migration."""
+    """On SDK 2.x a tool error RAISED from the handler becomes a JSON-RPC error that modern clients
+    see as a masked "Internal server error" -- erasing the message and the [category; retriable]
+    prefix. Returning an explicit isError result works in both protocol eras."""
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("mode", ["legacy", "auto"])
     async def test_a_tool_error_never_takes_the_raised_exception_path(self, mode: str) -> None:
-        # SDK 2.x (P2-1): the 1.x hook this monkeypatched is gone. raise_exceptions=True is the
-        # stricter pin -- ANY exception raised in a handler fails the test -- and it runs in BOTH
-        # eras, including the modern one where a raised error is masked to "Internal server error".
+        # raise_exceptions=True is the pin: ANY exception raised in a handler fails the test, and it
+        # runs in BOTH eras, including the modern one where a raised error is masked to "Internal
+        # server error".
         from vam_mcp.core_tools import CoreDispatcher
         from vam_mcp.models import ProviderKind
         from vam_mcp.op_queue import SerialOpQueue

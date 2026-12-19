@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-014: switch VaM between Play and Edit mode (Edit adds toolbar columns and edit-only panels).
+"""Switch VaM between Play and Edit mode (Edit adds toolbar columns and edit-only panels).
 
 The bridge op wraps VaM's own ``SuperController.gameMode`` setter and reads the mode back. Here:
 the published tool's class, its argument, and that a call reaches the wire op unchanged.
@@ -22,7 +22,7 @@ NAME = "vam_core_game_mode"
 
 
 def _definition() -> Any:
-    # game_mode is a member of vam_core_set_mode since Task 10: its own (unpublished) record.
+    # game_mode is a member of vam_core_set_mode: its own (unpublished) record.
     return records()[NAME].definition
 
 

@@ -9,7 +9,7 @@
     "-p",
     "no:cacheprovider",
     "tests/test_paths.py",
-    "tests/test_install_paths_review.py",
+    "tests/test_install_temp_and_network_paths.py",
     "tests/test_audio_import.py",
     "tests/test_legacy_install_review.py",
     "tests/test_runtime_auth.py",

@@ -1,14 +1,15 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Final security review M4 and M5: the .var temp file, and network paths that do not look it.
+"""The .var temp file, and network paths that do not look like network paths.
 
-M4. `_place_var` wrote through `<name>.var.part`. A file already at that name made the exclusive
-create fail, and the `finally` then DELETED it: a file this install never created. The temp name is
-now this call's own, and only a temp this call created is removed.
+Temp file. `_place_var` writes through a temp name of its own, and only a temp this call created is
+removed. With a fixed `<name>.part`, a file already there would make the exclusive create fail and
+the `finally` would then delete a file the install never created.
 
-M5. `check_local_path` refused a network path only by its spelling (`\\\\server`, `//server`). A
-mapped network drive (`Z:` on a share) or a symlink/junction leading to a share still made Windows
-open SMB, offering the user's credentials. A path whose drive is remote, or that leads through a
-link to a share, is refused now -- read from the links themselves, never by opening their targets.
+Network paths. `check_local_path` must not recognise a network path only by its spelling
+(`\\\\server`, `//server`): a mapped network drive (`Z:` on a share) or a symlink/junction leading
+to a share still makes Windows open SMB, offering the user's credentials. A path whose drive is
+remote, or that leads through a link to a share, is refused -- read from the links themselves,
+never by opening their targets.
 """
 
 from __future__ import annotations
@@ -24,7 +25,7 @@ from tests.test_simple_installs import _var
 from vam_mcp import hub_install
 from vam_mcp.hub_install import HubInstallError, check_local_path
 
-# --- M4 ------------------------------------------------------------------------------------------
+# --- the temp file -------------------------------------------------------------------------------
 
 
 def test_a_leftover_part_file_is_neither_deleted_nor_a_blocker(tmp_path: Path) -> None:
@@ -77,8 +78,8 @@ def test_a_temp_name_collision_never_deletes_the_other_file(
 def test_a_write_that_fails_part_way_leaves_no_part_file(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Second review, IMPORTANT 2: `created` turned True only after `_write_new_file` returned, so a
-    # write that failed after the open (disk full on a big .var) left its temp in AddonPackages.
+    # `created` must turn True when the file is opened, not after `_write_new_file` returns, or a
+    # write that fails after the open (disk full on a big .var) leaves its temp in AddonPackages.
     addon = tmp_path / "AddonPackages"
     addon.mkdir()
 
@@ -105,8 +106,8 @@ def test_write_new_file_removes_its_own_file_when_the_write_fails(
 
 
 def test_a_junction_at_the_package_name_is_refused_as_a_link(tmp_path: Path) -> None:
-    # G-053 (b): `is_symlink()` is False for a junction, so this came back as "could not read the
-    # existing" (safe, but it named the wrong cause).
+    # `is_symlink()` is False for a junction, which would read as "could not read the existing":
+    # safe, but it names the wrong cause.
     addon = tmp_path / "AddonPackages"
     addon.mkdir()
     elsewhere = tmp_path / "elsewhere"
@@ -117,7 +118,7 @@ def test_a_junction_at_the_package_name_is_refused_as_a_link(tmp_path: Path) -> 
     assert list(elsewhere.iterdir()) == []
 
 
-# --- M5 ------------------------------------------------------------------------------------------
+# --- network paths -------------------------------------------------------------------------------
 
 
 def test_a_mapped_network_drive_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -225,7 +226,7 @@ def _fake_reparse(
 def test_an_unreadable_link_is_refused_not_treated_as_local(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, tag: int | None
 ) -> None:
-    # Second review, MINOR 4: when readlink failed on a reparse point, the path was LOCAL.
+    # When readlink fails on a reparse point, the path must not be taken as LOCAL.
     link = str(tmp_path / "innocent")
     _fake_reparse(monkeypatch, link, tag, None)
     with pytest.raises(HubInstallError, match="link"):
@@ -257,7 +258,7 @@ def test_a_plain_local_path_passes(tmp_path: Path) -> None:
     check_local_path(str(tmp_path / "A.B.1.var"))
 
 
-# --- CI 2026-12-01: %TEMP% is an 8.3 path for a Windows user name over 8 characters --------------
+# --- %TEMP% is an 8.3 path for a Windows user name over 8 characters -----------------------------
 
 
 def _rooted(*parts: str) -> str:
@@ -265,7 +266,8 @@ def _rooted(*parts: str) -> str:
 
 
 def test_a_source_under_a_short_named_folder_is_taken() -> None:
-    # The runner's TEMP is C:\Users\RUNNER~1\...: a file there was refused for its folder's name.
+    # The runner's TEMP is C:\Users\RUNNER~1\...: a file there must not be refused for its
+    # folder's name.
     check_local_path(_rooted("Users", "RUNNER~1", "AppData", "moan.wav"))
 
 
@@ -290,7 +292,7 @@ def test_a_link_under_a_short_named_folder_is_still_read(
         check_local_path(str(link / "moan.wav"))
 
 
-# --- review of #301, Minor 2: the form check runs on the LONG spelling too -----------------------
+# --- the form check runs on the LONG spelling too ------------------------------------------------
 
 
 def _kernel_path(function: str, path: str) -> str:
@@ -371,12 +373,12 @@ def test_a_path_with_no_short_name_asks_Windows_nothing(
     check_local_path("C:\\Users\\someone\\moan.wav")
 
 
-# --- G-049: the move that never replaces is Windows' own rename ----------------------------------
+# --- the move that never replaces is Windows' own rename -----------------------------------------
 
 
 @pytest.mark.parametrize("which", ["hub_install", "audio_import"])
 def test_the_no_replace_move_refuses_a_file_already_there(tmp_path: Path, which: str) -> None:
-    # The POSIX hard-link-then-unlink went with G-049; what is left must still refuse, for real.
+    # The move is one rename; it must refuse an existing target, for real.
     from vam_mcp import audio_import
 
     move = hub_install.move_no_replace if which == "hub_install" else audio_import._move_no_replace

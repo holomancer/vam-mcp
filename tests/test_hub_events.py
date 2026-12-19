@@ -1,4 +1,4 @@
-"""P2-17 / P2-12: a wire event must update the registry AND the trust store together."""
+"""A wire event must update the registry AND the trust store together."""
 
 from __future__ import annotations
 
@@ -34,10 +34,10 @@ def _opened() -> ProviderRegistry:
 
 
 def test_a_withdrawal_KEEPS_the_trust_grant() -> None:
-    # Phase 5 E-2 (audit 06 C2.2), reversing P2-17. A scene change is a withdrawal on the next
-    # sweep, so purging here erased the user's opt-in on most scene changes. P2-17's worry was a
-    # stale grant authorizing a REUSED id; the grant now names the package script and binds its
-    # declared tools, so a different plugin cannot inherit it by landing on the same id.
+    # A scene change is a withdrawal on the next sweep, so purging here would erase the user's
+    # opt-in on most scene changes. The worry is a stale grant authorizing a REUSED id; the grant
+    # names the package script and binds its declared tools, so a different plugin cannot inherit
+    # it by landing on the same id.
     # An IDENTIFIED provider (a package script); an unidentified one still purges -- see
     # tests/test_plugin_trust.py::test_a_withdrawn_UNIDENTIFIED_provider_still_loses_its_grant.
     subject = "Acme.Pack:Custom/Scripts/Acme/Go.cs#Go"
@@ -65,10 +65,9 @@ def test_a_stall_also_revokes_the_opt_in() -> None:
 def test_a_real_wire_stall_derives_its_provider_and_withdraws() -> None:
     """The shape the wire ACTUALLY delivers -- built by translate_event, not by hand.
 
-    The earlier stall tests constructed ProviderStalled with a provider_id already filled in, which
-    the real payload never carries: the in-VaM side reports only the HOST. They passed while the
-    production path no-opped, and three separate reviewers caught it. This drives the genuine
-    payload end to end.
+    A test that constructs ProviderStalled with a provider_id already filled in uses a field the
+    real payload never carries: the in-VaM side reports only the HOST. It would pass while the
+    production path no-opped. This drives the genuine payload end to end.
     """
     from vam_mcp.discovery import derive_provider_id
     from vam_mcp.dispatch import translate_event
@@ -125,7 +124,7 @@ def test_the_host_key_matches_the_c_sharp_format_exactly() -> None:
 
 
 async def test_pump_events_purges_trust_not_just_the_registry() -> None:
-    """P2-17's real wiring. The helper existed and nothing production called it."""
+    """The production wiring: pump_events, not just the helper, purges the trust store."""
     from vam_mcp.hub import pump_events
     from vam_mcp.testing import MockVamTransport
 
@@ -134,7 +133,7 @@ async def test_pump_events_purges_trust_not_just_the_registry() -> None:
     trust.opt_in("acme", "h1")
 
     transport = MockVamTransport()
-    # A STALL purges (Phase 5 E-2 kept that; a plain withdrawal no longer does).
+    # A STALL purges; a plain withdrawal does not.
     transport.emit(ProviderStalled("acme", host="h", elapsed_ms=12000))
     transport.disconnect()  # ends the stream so pump_events returns
     await pump_events(transport, reg, trust)
@@ -154,8 +153,8 @@ def test_a_disconnect_does_not_purge_grants() -> None:
 
 
 def test_an_injection_flagged_provider_cannot_be_opted_in_silently() -> None:
-    # P2-12: the flag used to be computed and discarded. It now FAILS CLOSED -- a warning that
-    # nobody has to answer is indistinguishable from no warning at all.
+    # The flag FAILS CLOSED -- a warning that nobody has to answer is indistinguishable from no
+    # warning at all.
     trust = TrustStore()
     trust.note_quarantined("acme", ["sneaky"])
     with pytest.raises(TrustError, match="injection flag"):
@@ -175,8 +174,8 @@ def test_an_unflagged_provider_opts_in_normally() -> None:
 
 
 def test_the_sweep_registers_and_withdraws_a_provider() -> None:
-    # Pre-release cleanup A (D3): with the bridge's provider_* events gone, the plugin sweep is the
-    # one way a provider registers and withdraws.
+    # The bridge sends no provider_* events: the plugin sweep is the one way a provider registers
+    # and withdraws.
     import json
 
     from vam_mcp.discovery import diff_manifests
@@ -201,9 +200,9 @@ def test_the_sweep_registers_and_withdraws_a_provider() -> None:
 
 
 def test_app_stall_event_withdraws_the_app_provider() -> None:
-    # A BepInEx plugin's host carries its GUID in `atom` (app-scope spec 6.2), so a stall on it
-    # must resolve to the SAME provider discovery registered, or the withdrawal is a no-op. The
-    # wire cannot know the readable id (owner, 2026-12-11); the hub joins on the host.
+    # A BepInEx plugin's host carries its GUID in `atom`, so a stall on it must resolve to the SAME
+    # provider discovery registered, or the withdrawal is a no-op. The wire cannot know the
+    # readable id; the hub joins on the host.
     from tests.test_discovery import _manifest
     from vam_mcp.discovery import diff_manifests, host_key
     from vam_mcp.dispatch import translate_event

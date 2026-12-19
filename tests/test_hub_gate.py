@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""D-086: VaM's own "Enable Hub" and "Enable Package Downloader" switches gate the Hub features.
+"""VaM's own "Enable Hub" and "Enable Package Downloader" switches gate the Hub features.
 
 The live value (VaM connected) wins; otherwise VaM's saved prefs.json; a missing file or key is
 VaM's default (off); an unreadable file refuses. A file on this computer is never gated.

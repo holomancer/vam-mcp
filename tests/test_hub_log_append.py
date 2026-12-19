@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-038a: every process writing the hub log APPENDS, so no line overwrites another.
+"""Every process writing the hub log APPENDS, so no line overwrites another.
 
-`spawn_daemon` used to hand the child `open(log, "ab")`. On Windows "append" is the C runtime's
-seek-then-write in the PARENT; the child got the bare OS handle and wrote at that handle's own file
-position. So two hubs spawned before either wrote (a start race) each wrote from the old end of the
-file, and the later one overwrote the earlier one: the respawned hub's line cut to
-`54:40,666 INFO ...` on 2026-11-27.
+A child handed `open(log, "ab")` on Windows gets the bare OS handle: "append" there is the C
+runtime's seek-then-write in the PARENT, so the child writes at that handle's own file position.
+Two hubs spawned before either wrote (a start race) would each write from the old end of the file,
+and the later one would overwrite the earlier one (a respawned hub's line cut to
+`54:40,666 INFO ...`).
 
 These run REAL child processes through the real spawn path, because the defect lives in how an OS
 handle behaves across a process boundary, which no fake can show.
@@ -112,7 +112,7 @@ def test_spawn_daemon_runs_the_hub_through_spawn_detached(
     assert shared_hub.spawn_daemon({"VAM_MCP_PORT": "8799"}, log) is proc
     argv, env, used = seen[0]
     assert argv == [sys.executable, "-m", "vam_mcp", "hub", "serve"] and used == log
-    # Review minor 7: the daemon's stderr IS the log; UTF-8 there, like the hand-started handler.
+    # The daemon's stderr IS the log; UTF-8 there, like the hand-started handler.
     assert env == {"VAM_MCP_PORT": "8799", "PYTHONIOENCODING": "utf-8"}
 
 
@@ -126,7 +126,7 @@ def test_spawn_daemon_keeps_an_operators_own_io_encoding(
 
 
 # --------------------------------------------------------------------------------------------------
-# G-038b: `hub serve` started by hand logs to the same file
+# `hub serve` started by hand logs to the same file
 # --------------------------------------------------------------------------------------------------
 
 
@@ -171,7 +171,8 @@ def _hub_lines(log: Path) -> list[str]:
 
 
 def test_a_hand_started_hub_logs_to_the_hub_log(tmp_path: Path) -> None:
-    # `Start-Process ... hub serve` used to log only to its own stderr, which nobody reads.
+    # `Start-Process ... hub serve` must log to the hub log, not only to its own stderr, which
+    # nobody reads.
     env = {**os.environ, **_env(tmp_path)}
     done = subprocess.run(
         [sys.executable, "-c", _SERVE], env=env, capture_output=True, timeout=60, check=False
@@ -202,7 +203,7 @@ _FAILING = (
             "ERROR vam_mcp.shared_hub: port 8799 is held by pid 4242",
         ),
         ("raise RuntimeError('the daemon fell over')", 1, "RuntimeError: the daemon fell over"),
-        # G-038d: a lost start race is INFO, a hub that was already up is a WARNING; both exit 3.
+        # A lost start race is INFO, a hub that was already up is a WARNING; both exit 3.
         ("raise shared_hub.HubStartRaceLost('lost it')", 3, "INFO vam_mcp.shared_hub: lost it"),
         ("raise shared_hub.HubAlreadyRunning('up')", 3, "WARNING vam_mcp.shared_hub: up"),
     ],
@@ -211,7 +212,7 @@ _FAILING = (
 def test_a_hand_started_hub_that_fails_says_why_in_the_hub_log(
     tmp_path: Path, how: str, code: int, expected: str
 ) -> None:
-    # Review minor 6: the reason a hand-started hub stopped went to its stderr only.
+    # The reason a hand-started hub stopped must reach the hub log, not its stderr only.
     env = {**os.environ, **_env(tmp_path)}
     done = subprocess.run(
         [sys.executable, "-c", _FAILING.format(how=how)],
@@ -254,13 +255,13 @@ def test_the_hub_log_handler_is_not_attached_when_the_log_cannot_be_opened(
 
 
 # --------------------------------------------------------------------------------------------------
-# G-038a residual: the DAEMON owns its log, whichever spawner started it
+# The DAEMON owns its log, whichever spawner started it
 # --------------------------------------------------------------------------------------------------
 #
-# Live 2026-11-28 on afd5dcda: the daemon ran #291's code, but the proxy that spawned it had been
-# running since the day before, so ITS spawn_daemon was the old `open(log, "ab")`. The daemon's
-# stdout/stderr was that positioned handle; `_attach_hub_log` saw stderr was the log and (rightly)
-# added nothing, so every line went through it and a race loser's line overwrote the winner's.
+# A proxy that outlives a code update on disk still spawns with the old `open(log, "ab")`. The
+# daemon's stdout/stderr is then that positioned handle; `_attach_hub_log` sees stderr is the log
+# and (rightly) adds nothing, so unless the daemon reopens the log append-only, every line goes
+# through the positioned handle and a race loser's line overwrites the winner's.
 
 #: A REAL `hub serve` process: the production log setup (`serve_daemon_main`), then -- in place of a
 #: hub -- `count` lines through logging and every 4th one also straight to fd 2, the way a C-level
@@ -291,13 +292,12 @@ _RACE_LINES = 200
 
 
 def _old_ab_handle(log: Path) -> IO[bytes]:
-    """The pre-#291 spawner's handle, exactly: C-runtime append, which a child does not inherit."""
+    """An older spawner's handle, exactly: C-runtime append, which a child does not inherit."""
     return open(log, "ab")  # noqa: SIM115 - closed by the caller once the child has it
 
 
 def _positioned_handle(log: Path) -> IO[bytes]:
-    """A handle with NO append flag, at the current end -- what `"ab"` is in a Windows child, on
-    every OS. On POSIX `"ab"` is O_APPEND, so this is the leg that fails first on Linux CI."""
+    """A handle with NO append flag, at the current end -- what `"ab"` is in a Windows child."""
     fd = os.open(log, os.O_WRONLY | os.O_CREAT | getattr(os, "O_BINARY", 0))
     os.lseek(fd, 0, os.SEEK_END)
     return os.fdopen(fd, "wb")
@@ -322,13 +322,13 @@ def _race_line_key(line: str) -> str:
 
 
 @pytest.mark.parametrize(
-    "opener", [_old_ab_handle, _positioned_handle], ids=["pre-291-ab", "positioned"]
+    "opener", [_old_ab_handle, _positioned_handle], ids=["older-spawner-ab", "positioned"]
 )
 def test_two_daemons_handed_an_OLD_spawners_handle_still_append_every_line_whole(
     tmp_path: Path, opener: Any
 ) -> None:
-    # Windows-relevant (the live defect); runs everywhere. Both handles are opened -- both
-    # "spawns" done -- while the file ends at the same offset, before either child writes.
+    # Both handles are opened (both "spawns" done) while the file ends at the same offset, before
+    # either child writes.
     env = {**os.environ, **_env(tmp_path)}
     log = shared_hub.log_path(env, 8799)
     log.parent.mkdir(parents=True)
@@ -434,8 +434,8 @@ _STDOUT_ONLY = (
 
 
 def test_a_daemon_whose_STDOUT_only_is_the_log_appends_there_too(tmp_path: Path) -> None:
-    # Review minor 3: the reopen used to run only when STDERR was the log. Another writer grows
-    # the file after the child's handle was opened; a positioned stdout would write over it.
+    # The reopen must run when only STDOUT is the log, not just when STDERR is. Another writer
+    # grows the file after the child's handle was opened; a positioned stdout would write over it.
     env = {**os.environ, **_env(tmp_path)}
     log = shared_hub.log_path(env, 8799)
     log.parent.mkdir(parents=True)
@@ -465,8 +465,8 @@ def test_a_daemon_whose_STDOUT_only_is_the_log_appends_there_too(tmp_path: Path)
 
 
 def test_a_reopen_whose_dup2_fails_keeps_the_hub_running_and_says_so(tmp_path: Path) -> None:
-    # Review minor 2: an OSError from flush/dup2 escaped before serve_daemon_main's try, so the
-    # hub died over its log -- exactly what D-063 says must not happen.
+    # An OSError from flush/dup2 must not escape before serve_daemon_main's try: the hub would die
+    # over its log, which must never happen.
     patch = "def fail(*_):\n    raise OSError(24, 'too many open files')\nos.dup2 = fail"
     log, _ = _run_setup(tmp_path, patch, stdout_is_log=True)
     text = log.read_text(encoding="utf-8")
@@ -484,7 +484,7 @@ def test_a_daemon_whose_stdout_is_NOT_the_log_leaves_stdout_alone(tmp_path: Path
 def test_a_log_that_cannot_be_reopened_keeps_the_inherited_handle_and_says_so_once(
     tmp_path: Path,
 ) -> None:
-    # D-063: the daemon keeps logging through the handle it was given (losing every line is worse
+    # The daemon keeps logging through the handle it was given (losing every line is worse
     # than a possible overwrite in a start race), and says once why it could not do better.
     patch = (
         "def refuse(path):\n"
@@ -499,8 +499,8 @@ def test_a_log_that_cannot_be_reopened_keeps_the_inherited_handle_and_says_so_on
 
 
 def test_a_failed_reopen_of_a_STDOUT_only_log_is_reported_IN_the_log(tmp_path: Path) -> None:
-    # Re-review minor 1: with stderr elsewhere, the WARNING went out before the hub-log handler
-    # existed, so it reached only a stderr that is not the log.
+    # With stderr elsewhere, the WARNING must not go out before the hub-log handler exists, or it
+    # reaches only a stderr that is not the log.
     patch = "def fail(*_):\n    raise OSError(24, 'too many open files')\nos.dup2 = fail"
     log, _ = _run_setup(tmp_path, patch, stdout_is_log=True, stderr_is_log=False)
     text = log.read_text(encoding="utf-8")

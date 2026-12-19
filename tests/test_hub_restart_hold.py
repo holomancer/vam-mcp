@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""A hub restart should be INVISIBLE to a session (owner, 2026-11-14).
+"""A hub restart is INVISIBLE to a session.
 
-The session soak test found that a restart surfaced as errors: up to 2.3 s of "NOT sent -- retry"
-(-31001) while the proxy reattached, and one "outcome UNKNOWN" (-31002) for the call that met the
-dying hub. Three changes close that, each safe for EVERY tool, destructive ones included, because
-none of them ever repeats a call that may have run:
+Without these, a restart would surface as errors: "NOT sent -- retry" (-31001) while the proxy
+reattached, and "outcome UNKNOWN" (-31002) for the call that met the dying hub. Three behaviours
+prevent that, each safe for EVERY tool, destructive ones included, because none of them ever
+repeats a call that may have run:
 
 * the PROXY holds a call it could not send until the replacement link is up, then sends it;
 * a STOPPING hub answers new calls -31003 "NOT run" instead of losing them, and the proxy resends
@@ -311,7 +311,7 @@ class TestAStoppingHubSaysNotRun:
             server.close()
 
 
-def test_the_new_code_is_an_application_code() -> None:
+def test_the_not_run_code_is_an_application_code() -> None:
     assert ERR_HUB_STOPPING_NOT_RUN == -31003
 
 
@@ -379,10 +379,10 @@ class TestTheDrainSeesACallThatIsStillRunning:
             server.close()
 
 
-# ---------------------------------------------- review of 7509494 (C1, I1-I3, M1, M2, M5)
-def test_C1_a_client_that_never_sent_INITIALIZE_still_gets_its_NOT_RUN_call_resent() -> None:
-    # A 2026-07-28-era client sends no initialize, so there is no handshake to replay -- the
-    # resend used to sit inside the replay branch and the call was silently dropped.
+# ---------------------------------------------- edge cases of the hold and the resend
+def test_a_client_that_never_sent_INITIALIZE_still_gets_its_NOT_RUN_call_resent() -> None:
+    # A client of the sessionless protocol era sends no initialize, so there is no handshake to
+    # replay -- the resend must not depend on the replay branch, or the call is silently dropped.
     first, second = _FakeDaemon(), _FakeDaemon()
     client = _Client(_links(first, second))
     try:
@@ -420,7 +420,7 @@ def _bare_proxy() -> tuple[shared_hub.Proxy, Any, list[socket.socket]]:
     return proxy, read_sock.makefile("rb"), [out_sock, read_sock]
 
 
-def test_I1_a_resend_that_fails_PARTWAY_never_sends_the_written_call_again() -> None:
+def test_a_resend_that_fails_PARTWAY_never_sends_the_written_call_again() -> None:
     proxy, client_out, socks = _bare_proxy()
     lines = []
     for rid in (41, 42):
@@ -451,7 +451,7 @@ class _LockCheckingDict(dict):  # type: ignore[type-arg]
         return super().pop(*args)
 
 
-def test_I3_failing_a_request_changes_shared_state_UNDER_the_lock() -> None:
+def test_failing_a_request_changes_shared_state_UNDER_the_lock() -> None:
     proxy, client_out, socks = _bare_proxy()
     line = json.dumps(CALL).encode() + b"\n"
     proxy._note_outbound(line)
@@ -464,7 +464,7 @@ def test_I3_failing_a_request_changes_shared_state_UNDER_the_lock() -> None:
         s.close()
 
 
-def test_M1_a_hold_keeps_trying_until_its_deadline_not_once() -> None:
+def test_a_hold_keeps_trying_until_its_deadline_not_once() -> None:
     proxy, _client_out, socks = _bare_proxy()
     first_dead, second_dead = _DeadSock(), _DeadSock()
     proxy._sock = first_dead  # type: ignore[assignment]
@@ -491,7 +491,7 @@ def test_M1_a_hold_keeps_trying_until_its_deadline_not_once() -> None:
         s.close()
 
 
-def test_M2_a_NOTIFICATION_is_never_held_it_goes_to_the_draining_link() -> None:
+def test_a_NOTIFICATION_is_never_held_it_goes_to_the_draining_link() -> None:
     # A cancel must reach the hub where the call is RUNNING, not wait for the next one.
     proxy, _client_out, socks = _bare_proxy()
     ours, theirs = socket.socketpair()
@@ -528,7 +528,7 @@ async def _settle(cond: Any) -> None:
     raise AssertionError("condition never became true")
 
 
-class TestI2TheRunningCountNeverLeaks:
+class TestTheRunningCountNeverLeaks:
     async def test_a_CANCELLED_call_stops_counting(self) -> None:
         # SDK 2.x never answers a request the client cancelled (Esc on a tool call).
         gate = StopGate()
@@ -574,7 +574,7 @@ class TestI2TheRunningCountNeverLeaks:
             server.close()
 
 
-async def test_M5_a_final_line_WITHOUT_its_newline_is_never_run() -> None:
+async def test_a_final_line_WITHOUT_its_newline_is_never_run() -> None:
     # A proxy whose write failed after all but the newline holds and resends the call: the hub
     # must not ALSO run the truncated copy it saw before EOF.
     gate = StopGate()
@@ -596,8 +596,8 @@ async def test_M5_a_final_line_WITHOUT_its_newline_is_never_run() -> None:
 
 
 def test_EVERY_attached_session_is_told_before_the_hub_hangs_up(tmp_path: Any) -> None:
-    # Pre-release cleanup A: no `holds` flag. Every proxy holds calls through a reattach, so
-    # every attached session is told; its hello asks for nothing.
+    # There is no `holds` flag. Every proxy holds calls through a reattach, so every attached
+    # session is told; its hello asks for nothing.
     from tests.test_shared_hub import _env, _free_port
 
     port = _free_port()

@@ -1,4 +1,4 @@
-"""P2-04 manifest discovery: appear / re-advertise / withdraw, via the fail-closed pipeline."""
+"""Manifest discovery: appear / re-advertise / withdraw, via the fail-closed pipeline."""
 
 from __future__ import annotations
 
@@ -51,7 +51,7 @@ def test_provider_id_comes_from_the_host_not_the_manifest() -> None:
 
 
 def test_a_session_hosted_plugin_is_discovered_and_routable() -> None:
-    # A SESSION plugin's host atom has an EMPTY uid (P1-26/P2-16). Requiring an atom uid would drop
+    # A SESSION plugin's host atom has an EMPTY uid. Requiring an atom uid would drop
     # it silently; carrying the scope is what keeps it addressable at call time.
     row = _row(atom="", storable="plugin#0_Example")
     row["scope"] = "session"
@@ -63,10 +63,10 @@ def test_a_session_hosted_plugin_is_discovered_and_routable() -> None:
 
 
 def test_an_atom_uid_cannot_forge_another_scopes_identity() -> None:
-    # SECURITY: the scope used to be concatenated into the hash input as f"{scope}:{atom}", so an
-    # ATOM-scope host whose uid was literally "scene:CoreControl" hashed identically to the real
-    # SCENE-scope host -- letting it shadow that host's tools, or be dispatched in its place,
-    # depending on sweep order. Every field is length-prefixed now, so a boundary cannot be forged.
+    # SECURITY: a scope concatenated into the hash input as f"{scope}:{atom}" would let an
+    # ATOM-scope host whose uid was literally "scene:CoreControl" hash identically to the real
+    # SCENE-scope host -- shadowing that host's tools, or being dispatched in its place,
+    # depending on sweep order. Every field is length-prefixed, so a boundary cannot be forged.
     real_scene = derive_provider_id("CoreControl", "plugin#0", "scene")
     forged = derive_provider_id("scene:CoreControl", "plugin#0", "atom")
     assert real_scene != forged
@@ -95,7 +95,7 @@ def test_hosts_that_differ_only_by_scope_get_distinct_ids() -> None:
 
 def test_app_scope_row_is_accepted() -> None:
     # A BepInEx plugin's tools live outside any atom: the bridge reports scope "app" with the
-    # plugin's GUID in `atom` (app-scope spec 6.2), and the row must route back unchanged.
+    # plugin's GUID in `atom` and the row must route back unchanged.
     row = _row(atom="holomancer.vammcp.apptoolssample", storable="vamMcp")
     row["scope"] = "app"
     res = diff_manifests([row])
@@ -157,7 +157,7 @@ def test_a_re_advertised_manifest_replaces_the_previous_declaration() -> None:
 
 
 def test_end_to_end_through_the_registry_forces_plugin_kind_and_destructive() -> None:
-    # THE P2 EXIT PROPERTY: a third party declaring `read` is published as PLUGIN + destructive,
+    # A third party declaring `read` is published as PLUGIN + destructive,
     # with zero core changes.
     reg = ProviderRegistry()
     reg.register("core", ProviderKind.CORE, [])  # first-party registered BEFORE the relay opens
@@ -190,7 +190,7 @@ def test_callable_flag_is_recorded_for_a_published_provider() -> None:
     assert next(iter(res.providers.values())).callable is True
 
 
-# --- QA-review fixes: collision, callable enforcement, invocation routing ------------------------
+# --- collision, callable enforcement, invocation routing -----------------------------------------
 
 
 def test_distinct_hosts_can_never_collide_on_a_provider_id() -> None:
@@ -203,7 +203,7 @@ def test_distinct_hosts_can_never_collide_on_a_provider_id() -> None:
 
 
 def test_a_digest_split_can_never_merge_two_plugins_into_one_provider() -> None:
-    # SECURITY (final review C1): "Alice.Tool" and "alice.tool" slug alike, so the victim is moved
+    # SECURITY: "Alice.Tool" and "alice.tool" slug alike, so the victim is moved
     # to its digest form "alice-tool-<d>". A third plugin whose READABLE id is exactly that string
     # must not be merged with the victim: one provider would carry the victim's subject (its
     # grant) and route an `instance` call to the attacker's code. Both are left out instead.
@@ -244,7 +244,7 @@ def test_a_provider_that_is_not_callable_is_never_published() -> None:
 
 
 async def test_a_discovered_plugin_tool_routes_to_the_plugin_call_abi_op() -> None:
-    # THE INVOCATION HALF of the P2 exit: a plugin tool's namespaced name means nothing to the
+    # The invocation half: a plugin tool's namespaced name means nothing to the
     # bridge, so it must dispatch as `plugin-call` against the host storable discovery recorded.
     from vam_mcp.core_tools import CoreDispatcher
     from vam_mcp.op_queue import SerialOpQueue
@@ -265,15 +265,15 @@ async def test_a_discovered_plugin_tool_routes_to_the_plugin_call_abi_op() -> No
 
     async def handler(args: dict[str, Any]) -> VamResponse:
         seen.append(args)
-        return plugin_result(args, {"status": "ok", "content": "HI"})  # echoes the callId (D-073)
+        return plugin_result(args, {"status": "ok", "content": "HI"})  # echoes the callId
 
     t = MockVamTransport()
     t.on_call("plugin-call", handler)
     trust = TrustStore()
     trust.opt_in(provider.subject, "h1")  # a grant names the subject, not the id
     policy = PolicyEngine()
-    # An OPAQUE plugin call (no storable to key on) fails closed to the AUDIO class by design
-    # (P1-17 MAJOR-1): we cannot tell if it makes sound, and the audio rule is out-of-band-only.
+    # An OPAQUE plugin call names no storable, so the target-keyed audio checks have nothing to key
+    # on; the trust grant and the destructive floor still gate it.
     queue = SerialOpQueue()
     queue.start()
     disp = CoreDispatcher(
@@ -296,9 +296,9 @@ async def test_a_discovered_plugin_tool_routes_to_the_plugin_call_abi_op() -> No
         assert '"text": "hi"' in seen[0]["arguments"]  # args carried as a JSON string on the ABI
 
         # SECURITY: a caller-supplied argument named "tool" must NOT be able to redirect dispatch.
-        # It used to, because the caller's args were splatted AFTER the hub's own `tool` key, so
-        # invoking a published `echo_upper` could execute a different, undeclared handler -- making
-        # the manifest useless as the audit surface the human opted in against.
+        # The caller's args must not be splatted AFTER the hub's own `tool` key: invoking a
+        # published `echo_upper` could then execute a different, undeclared handler, making the
+        # manifest useless as the audit surface the human opted in against.
         seen.clear()
         res2 = await disp.invoke(
             "p", "c", tool, {"text": "hi", "tool": "delete_everything", "callId": "forged"}
@@ -306,8 +306,8 @@ async def test_a_discovered_plugin_tool_routes_to_the_plugin_call_abi_op() -> No
         assert res2.ok, res2.error
         envelope = json.loads(seen[0]["arguments"])
         assert envelope["tool"] == "echo_upper"
-        # P2-14: the hub mints the call id, and a caller-supplied one must not win either -- a
-        # forgeable id would let an agent make a stale/cross-delivered result look correlated.
+        # The hub mints the call id, and a caller-supplied one must not win either -- a forgeable
+        # id would let an agent make a stale/cross-delivered result look correlated.
         assert envelope["callId"] == seen[0]["callId"] != "forged"
 
         # ...and each call gets a FRESH id, or correlation proves nothing across calls.
@@ -383,7 +383,7 @@ def test_app_row_is_identified_by_guid_and_storable_with_the_plugins_version() -
     assert prov.subject == app_trust_subject("holomancer.x", "vamMcp")
     assert prov.version == "2.3.4"
     assert prov.plugin_name == "App Tools Sample"
-    # The id is the plugin's GUID (spec section 10).
+    # The id is the plugin's GUID.
     assert prov.provider_id == "holomancer-x"
 
 

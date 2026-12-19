@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P3-6: `vam-mcp doctor` -- one command that says what is wrong with a setup and what to do.
+"""`vam-mcp doctor` -- one command that says what is wrong with a setup and what to do.
 
 Every check is read-only: doctor never writes a token, a config or a file, never starts or stops
 anything. Each failing check carries a FIX line; the exit code is 1 when anything fails, so a script
@@ -175,7 +175,7 @@ def test_the_lease_holder_is_reported(tmp_path: Path) -> None:
 def test_a_lease_read_that_meets_a_replace_is_retried_not_warned_about(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # G-045 / D-064: doctor reads the lease through lease.py's reader, so a read that meets a
+    # Doctor reads the lease through lease.py's reader, so a read that meets a
     # writer's os.replace (PermissionError on Windows for a millisecond) is not a "could not read".
     from tests.lease_reads import unreadable_here
 
@@ -240,11 +240,11 @@ def test_the_cli_prints_and_exits_with_the_verdict(
     assert data["ok"] is False and any(c["name"] == "plugin" for c in data["checks"])
 
 
-# --- the review of the first cut (2C / 4I / minors) ---------------------------------------------
+# --- settings, probes and shapes that need care --------------------------------------------------
 
 
 def test_a_malformed_port_does_not_crash_the_real_hub_probe(tmp_path: Path) -> None:
-    # Review C1: the settings check caught it, then the hub probe re-parsed it unguarded.
+    # The settings check catches it; the hub probe must not re-parse it unguarded.
     root = _vam(tmp_path / "VaM", token="t")
     probes = Probes(hub=doctor._hub_probe, vam_running=lambda: [])
     got = _by_name(run_checks(_env(root, tmp_path, VAM_MCP_PORT="eighty"), probes=probes))
@@ -268,7 +268,7 @@ def test_the_other_hub_settings_are_checked(tmp_path: Path, bad: dict[str, str])
 
 
 def test_a_corrupt_DEFAULT_trust_file_fails(tmp_path: Path) -> None:
-    # Review C2: with no VAM_MCP_TRUST_FILE the hub still loads <state dir>/trust.json.
+    # With no VAM_MCP_TRUST_FILE the hub still loads <state dir>/trust.json.
     root = _vam(tmp_path / "VaM", token="t")
     (tmp_path / "state").mkdir()
     (tmp_path / "state" / "trust.json").write_text("{not json", encoding="utf-8")
@@ -285,7 +285,7 @@ def _provision(root: Path, token: str) -> None:
 
 
 def test_the_token_the_plugin_PREFERS_is_the_one_checked(tmp_path: Path) -> None:
-    # Review I1: the plugin reads the hub-provisioned bridge_info.json before its config.
+    # The plugin reads the hub-provisioned bridge_info.json before its config.
     root = _vam(tmp_path / "VaM", token="cfg-token")
     _provision(root, "provisioned-token")
     good = _by_name(
@@ -299,7 +299,7 @@ def test_the_token_the_plugin_PREFERS_is_the_one_checked(tmp_path: Path) -> None
 
 
 def test_a_hub_started_with_other_settings_is_flagged(tmp_path: Path) -> None:
-    # Review I2: the hub runs with the MCP client's environment, not this terminal's.
+    # The hub runs with the MCP client's environment, not this terminal's.
     from vam_mcp.shared_hub import config_fingerprint
 
     root = _vam(tmp_path / "VaM", token="t")
@@ -315,7 +315,7 @@ def test_a_hub_started_with_other_settings_is_flagged(tmp_path: Path) -> None:
 def test_our_own_silent_hub_is_never_called_a_foreign_program(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Review I4: a slow or starting hub failed the attach, then port_owner named its own pid.
+    # A slow or starting hub fails the ping, and port_owner then names the hub's own pid.
     from vam_mcp import shared_hub
     from vam_mcp.shared_hub import HubState, PortOwner
 
@@ -340,7 +340,7 @@ def test_our_own_silent_hub_is_never_called_a_foreign_program(
 def test_the_hub_probe_pings_and_never_attaches(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Review I3: an attach opens a session, logs it and restarts the hub's idle timer.
+    # An attach opens a session, logs it and restarts the hub's idle timer.
     from vam_mcp import shared_hub
     from vam_mcp.shared_hub import HubState
 
@@ -412,9 +412,9 @@ def test_a_silent_hub_is_a_warning_with_a_retry_not_a_failure(tmp_path: Path) ->
 def test_the_doctor_reads_the_plugins_token_exactly_as_the_link_diagnosis_does(
     tmp_path: Path,
 ) -> None:
-    # Review of the Task 13 follow-up: doctor had its own read (through read_bridge_info, which
-    # demands host/port/protocol), so a bridge_info.json holding only a token read as "config" here
-    # and "provisioned" there. The plugin reads only the token. One reader now.
+    # The plugin reads only the token. Doctor must not read bridge_info.json through
+    # read_bridge_info, which demands host/port/protocol: a file holding only a token would read as
+    # "config" here and "provisioned" there. One reader serves both.
     from vam_mcp.doctor import _plugin_token
 
     info = tmp_path / "claude_mcp" / "bridge_info.json"
@@ -430,8 +430,8 @@ def test_the_doctor_reads_the_plugins_token_exactly_as_the_link_diagnosis_does(
 def test_a_leftover_setting_nothing_reads_is_a_warning_naming_it_but_never_its_value(
     tmp_path: Path,
 ) -> None:
-    """Pre-release cleanup A, Task 5: someone who still sets a retired variable such as
-    VAM_MCP_BLOCK_AUDIO_OUTPUT believes it does something. The doctor is where they look."""
+    """Someone who still sets a retired variable such as VAM_MCP_BLOCK_AUDIO_OUTPUT believes it does
+    something. The doctor is where they look."""
     root = _vam(tmp_path / "VaM", token="t")
     env = {
         "VAM_MCP_VAM_ROOT": str(root),
@@ -461,7 +461,7 @@ def test_known_settings_alone_leave_the_unknown_settings_check_ok(tmp_path: Path
 def test_doctor_names_the_settings_and_makes_no_request(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Update-channel spec 7.1: doctor shows the settings and makes no internet request.
+    # Doctor shows the update settings and makes no internet request.
     import socket
     import urllib.request
 
@@ -480,7 +480,7 @@ def test_doctor_names_the_settings_and_makes_no_request(
 
     on = _by_name(run_checks(_env(root, tmp_path), probes=_probes()))["updates"]
     assert on.status == "info"
-    assert "automatic check on" in on.detail and "auto_update on" in on.detail  # D-095
+    assert "automatic check on" in on.detail and "auto_update on" in on.detail
 
     off = _by_name(
         run_checks(
@@ -501,7 +501,7 @@ def test_a_bad_update_setting_is_a_warning_naming_it(tmp_path: Path) -> None:
 
 
 def test_doctor_shows_the_cached_check_and_why_none_is_made(tmp_path: Path) -> None:
-    # Update-channel spec 7.1 / 7.4.5: the cached result, read from the file, never fetched.
+    # The cached result is read from the file, never fetched.
     from vam_mcp.update_check import CheckState, state_path, write_state
 
     root = _vam(tmp_path / "VaM", token="abc")
@@ -509,14 +509,13 @@ def test_doctor_shows_the_cached_check_and_why_none_is_made(tmp_path: Path) -> N
     write_state(state_path(env), CheckState(checked_at=1_800_000_000.0, latest="2.0.0"))
     got = _by_name(run_checks(env, probes=_probes()))["updates"]
     assert "last check: latest release 2.0.0" in got.detail
-    # A source checkout makes no automatic check (D-075: the source names this repo now), and
-    # doctor says why.
+    # A source checkout makes no automatic check, and doctor says why.
     assert "none is made: this is a source checkout" in got.detail
 
 
 def test_doctor_shows_the_last_auto_update(tmp_path: Path) -> None:
-    # 1.2 spec A7 (plan Task 5): what auto-update last did, and when it tries again, from its
-    # file; nothing is fetched. No record: nothing is said about it.
+    # What auto-update last did, and when it tries again, from its file; nothing is fetched. No
+    # record: nothing is said about it.
     from vam_mcp import auto_update
 
     root = _vam(tmp_path / "VaM", token="abc")
@@ -542,8 +541,8 @@ def test_doctor_shows_the_last_auto_update(tmp_path: Path) -> None:
 
 
 def test_doctor_promises_no_retry_the_pass_would_not_wait_for(tmp_path: Path) -> None:
-    # Review of Task 5, minor 1: a wait more than a day out (the clock moved back) is not kept
-    # by the pass (`auto_update.waiting`) and not shown by health; doctor agrees.
+    # A wait more than a day out (the clock moved back) is not kept by the pass
+    # (`auto_update.waiting`) and not shown by health; doctor agrees.
     from vam_mcp import auto_update
 
     root = _vam(tmp_path / "VaM", token="abc")
@@ -573,15 +572,15 @@ def test_doctor_says_why_a_non_bundle_is_blocked_as_health_does(
         "updates"
     ]
     assert "installs update through" not in off.detail  # nothing is blocked while it is off
-    # D-095: on by default, so a package install is told how it updates without asking.
+    # On by default, so a package install is told how it updates without asking.
     default = _by_name(run_checks(_env(root, tmp_path), probes=_probes()))["updates"]
     assert auto_update.BLOCKED["package"] in default.detail
 
 
 def test_doctor_reads_the_update_settings_live_and_names_a_broken_file(tmp_path: Path) -> None:
-    # Review of Task 5, minor 1: doctor reads the settings as the pass and health do. A
-    # config.toml edited since the hub started (the marker says the value came from it) wins,
-    # and a broken one is named by its path, never a value, and no switch is blamed.
+    # Doctor reads the settings as the pass and health do. A config.toml edited since the hub
+    # started (the marker says the value came from it) wins, and a broken one is named by its path,
+    # never a value, and no switch is blamed.
     root = _vam(tmp_path / "VaM", token="abc")
     config = tmp_path / "state" / "config.toml"
     config.parent.mkdir(parents=True, exist_ok=True)
@@ -601,7 +600,7 @@ def test_doctor_reads_the_update_settings_live_and_names_a_broken_file(tmp_path:
     assert "VAM_MCP_UPDATE_CHECK" not in got.detail and "VAM_MCP_AUTO_UPDATE" not in got.detail
 
 
-# --- G11 of the 1.2.0 live run: a waiting release is named, with how to install it -------------
+# --- a waiting release is named, with how to install it -----------------------------------------
 
 #: Health's routes for this test's install, written out (evidence rule 2): the release zip in the
 #: test's VaM folder, and a 1.2.0 plugin, which has Update now.
@@ -657,8 +656,8 @@ def _waiting(
 def test_a_waiting_release_is_named_with_how_to_install_it(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, auto: str
 ) -> None:
-    # Run 3, A2: doctor showed "last check: latest release 1.2.1", an empty fix and "all good",
-    # and never said 1.2.1 was newer than the 1.2.0 it runs, or how to install it.
+    # A newer release than the one running must be said so, with how to install it: not just "last
+    # check: latest release X", an empty fix and "all good".
     from vam_mcp import __version__, update_check
 
     env = _waiting(tmp_path, monkeypatch, plugin="1.2.0", latest="99.0.0", VAM_MCP_AUTO_UPDATE=auto)
@@ -712,8 +711,8 @@ def test_only_the_plugin_behind_is_named_alone(
 def test_update_now_is_judged_by_the_plugin_vam_runs(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Review round 1, M2: 1.2.0 installed while VaM still runs the 1.1 plugin it loaded, whose
-    # setup screen has no Update now. The same judgment as health's (one builder).
+    # 1.2.0 is installed while VaM still runs the 1.1 plugin it loaded, whose setup screen has no
+    # Update now. The same judgment as health's (one builder).
     from vam_mcp import plugin_update
 
     env = _waiting(tmp_path, monkeypatch, plugin="1.2.0", latest="99.0.0")
@@ -726,7 +725,7 @@ def test_update_now_is_judged_by_the_plugin_vam_runs(
     assert got.fix == routes[routes.index("ask your AI app") :]  # the same routes, less the button
 
 
-def test_no_waiting_release_leaves_the_verdict_and_the_fix_as_they_were(
+def test_no_waiting_release_is_all_good_with_no_fix(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from vam_mcp import __version__
@@ -753,7 +752,7 @@ def test_a_waiting_release_beside_a_problem_keeps_the_exit_code(
     updates = next(c for c in data["checks"] if c["name"] == "updates")
     assert updates["fix"] == _routes(env) and updates["status"] == "info"
     assert updates["detail"].startswith("VaM MCP 99.0.0 is out, newer than this VaM MCP")
-    assert set(updates) == {"name", "status", "detail", "fix"}  # the JSON keys are unchanged
+    assert set(updates) == {"name", "status", "detail", "fix"}  # exactly these JSON keys
     assert data["ok"] is False  # the missing BepInEx, not the update
 
 

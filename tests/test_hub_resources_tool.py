@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-031 (D-079): `vam_hub_resources` as the hub publishes and routes it.
+"""`vam_hub_resources` as the hub publishes and routes it.
 
 Read-only, no lease (not even the heartbeat other reads refresh), Hub hosts only, every Hub string
 scanned by its untrusted_text row on the way out. The Hub is replayed from real recordings.
@@ -53,7 +53,7 @@ class _NoLease:
 async def router(tmp_path: Path) -> Any:
     r, queue = _router(MockVamTransport(), ProviderRegistry())
     r.dispatcher.write_scope = WriteScope(tmp_path)
-    write_hub_prefs(tmp_path)  # VaM's "Enable Hub" is on (D-086)
+    write_hub_prefs(tmp_path)  # VaM's "Enable Hub" is on
     try:
         yield r
     finally:
@@ -167,7 +167,7 @@ def test_it_is_published_read_only_and_open_world() -> None:
     assert {"title", "text", "tagline"} <= row.prose
 
 
-# --- the budget holds AFTER the scan (#315 re-review, I1) -----------------------------------------
+# --- the budget holds AFTER the scan -----------------------------------------------------------
 #
 # The router scans every result and attaches an `untrusted` row per flagged or altered string (a
 # flagged identifier's row with an escaped copy). The reply budget must hold for what server.py

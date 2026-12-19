@@ -1,10 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Every ```json block a user may paste parses as JSON.
 
-The README's release-zip Quick start once showed `"D:\\VaM\\vam-mcp\\python\\python.exe"` with
-single backslashes: `\\V` is no JSON escape, so a claude_desktop_config.json pasted from it did not
-load at all. The user-facing docs are the README, docs/*.md (not the design records under
-docs/superpowers or docs/audit) and the examples' README.
+A path such as `"D:\\VaM\\vam-mcp\\python\\python.exe"` written with single backslashes is not JSON
+(`\\V` is no JSON escape), so a claude_desktop_config.json pasted from it would not load at all.
+The user-facing docs are docs/*.md and the examples' README.
 """
 
 from __future__ import annotations
@@ -16,13 +15,9 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-#: Docs whose json blocks are shapes, not something to paste: an agent prompt that elides fields
-#: with `{ ... }`.
-_ILLUSTRATIVE = {"VPB-INTEGRATION-PROMPT.md"}
 USER_DOCS = sorted(
     [
-        ROOT / "docs" / "DEVELOPMENT.md",
-        *(p for p in (ROOT / "docs").glob("*.md") if p.name not in _ILLUSTRATIVE),
+        *(ROOT / "docs").glob("*.md"),
         ROOT / "examples" / "README.md",
     ]
 )

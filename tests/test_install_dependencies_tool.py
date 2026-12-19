@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""vam_core_install_package installs a package's Hub dependencies in the same call (spec
-2026-12-12): the tool half. The library half is tests/test_hub_dependencies.py.
+"""vam_core_install_package installs a package's Hub dependencies in the same call: the tool
+half. The library half is tests/test_hub_dependencies.py.
 
 The fake Hub answers findPackages, getResourceDetail and downloads, and COUNTS what it was asked,
 because "nothing was requested" is only an observation if something counted."""
@@ -213,7 +213,7 @@ class TestTheDefault:
 
 
 class TestDependenciesFalse:
-    async def test_false_is_the_old_behaviour_with_no_dependency_lookup(
+    async def test_false_installs_only_the_package_and_looks_nothing_up(
         self, tmp_path: Path
     ) -> None:
         hub = DepsHub()
@@ -396,7 +396,7 @@ class TestTheSurface:
         assert "dependencies" in text and "several" in text
 
 
-class TestReviewFixes:
+class TestEdgeCases:
     async def test_a_package_gets_only_its_own_groups_dependencies(self, tmp_path: Path) -> None:
         hub = DepsHub()
         hub.dependencies = {
@@ -456,7 +456,7 @@ class TestReviewFixes:
         assert res.content["dependenciesComplete"] is False
         assert "dependenciesNote" in res.content
 
-    async def test_a_dependency_with_an_odd_hub_answer_fails_and_the_refresh_still_runs(
+    async def test_a_dependency_whose_download_raises_fails_and_the_refresh_still_runs(
         self, tmp_path: Path
     ) -> None:
         hub = DepsHub()

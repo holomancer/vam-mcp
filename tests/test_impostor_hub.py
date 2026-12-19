@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The P1-33 impostor hub (scripts/impostor_hub.py), offline: its arguments, what each
+"""The impostor hub (scripts/impostor_hub.py), offline: its arguments, what each
 variant sends, how each variant's VaM log lines are cut, and how the run is graded.
 
 The live run (a real VaM dialling the impostor) stays a live check; these pin the parts that decide
-what that run claims -- above all that no new argument changes today's run, that the three
-update-only variants (Task 12 wave B) send what the security review describes, and that a run the
+what that run claims -- above all that no extra argument changes the default run, that the three
+update-only variants send what the update-only link is specified to carry, and that a run the
 script cannot judge is CANNOT-GRADE, never a pass or a fail (evidence rule 8).
 """
 
@@ -52,9 +52,8 @@ SKEW_LINE = (
 )
 VAGUE_LINE = "[vam-mcp] the server did not prove itself; dropping link\n"
 #: The plugin's own line on every dial-in (`Log("connected")`), as BepInEx writes it to VaM's log.
-#: As BepInEx writes it to VaM's log (seen in the 2026-12-16 live run).
 CONNECTED_LINE = "[Info   :   VaM MCP] [vam-mcp] connected\n"
-#: Another plugin's line, naming an installed package: must never reach the evidence (I1).
+#: Another plugin's line, naming an installed package: must never reach the evidence.
 FOREIGN_LINE = "[Info   :OtherPlugin] loaded Someone.PrivateLook.3.var\n"
 AFTER = "after_the_last_variant"
 
@@ -69,10 +68,10 @@ def _no_real_install(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setattr(imp, "PLUGINS_DIR", plugins)
 
 
-# --- arguments: no new argument changes today's run --------------------------------------------
+# --- arguments: the defaults -------------------------------------------------------------------
 
 
-def test_no_new_argument_is_todays_run() -> None:
+def test_the_defaults() -> None:
     args = imp.parse_args([])
     assert args.port == 8760 == imp.PORT
     assert args.no_launch is False
@@ -100,15 +99,15 @@ def test_a_port_that_is_not_one_is_refused(port: str) -> None:
 # --- the variants ------------------------------------------------------------------------------
 
 
-def test_the_variants_keep_todays_order_and_end_on_the_update_only_link() -> None:
+def test_the_variants_order_ends_on_the_update_only_link() -> None:
     names = list(imp.VARIANTS)
-    old = [n for n in names if n in (SKIP, MALFORMED, WRONG, CONTROL)]
-    assert old == [SKIP, MALFORMED, WRONG, CONTROL]
+    protocol_1 = [n for n in names if n in (SKIP, MALFORMED, WRONG, CONTROL)]
+    assert protocol_1 == [SKIP, MALFORMED, WRONG, CONTROL]
     assert {UO_WRONG, P2_PLAIN, UO_THEN_REQUEST} <= set(names)
     assert len(names) == 7
     # Last: a proven update-only link resets the bridge's back-off, and nothing follows it.
     assert names[-1] == UO_THEN_REQUEST
-    # No two refusals in a row log the same line (the bridge throttles an identical one).
+    # The two update-only refusals are not adjacent (the bridge throttles an identical line).
     assert names.index(UO_WRONG) + 1 != names.index(P2_PLAIN)
     assert names.index(P2_PLAIN) + 1 != names.index(UO_WRONG)
 
@@ -119,7 +118,7 @@ def _only_handshake(frames: list[Any]) -> dict[str, Any]:
     return dict(frames[0].payload)
 
 
-def test_todays_variants_send_what_they_sent() -> None:
+def test_the_protocol_1_variants_send_exactly_this() -> None:
     skip = imp.frames_for(SKIP, TOKEN, NONCE)
     assert [f.type for f in skip] == [FrameType.REQUEST]
     assert skip[0].payload == {"op": "ping", "args": {}}
@@ -238,7 +237,7 @@ def test_a_good_run_passes_every_check() -> None:
     assert all(v is True for v in verdicts.values()), verdicts
 
 
-def test_todays_five_checks_keep_their_names() -> None:
+def test_the_protocol_1_checks_are_named() -> None:
     names = set(_verdicts(*_good()))
     assert {
         "a_peer_that_SKIPS_the_ack_and_sends_a_REQUEST_is_DROPPED",
@@ -329,7 +328,7 @@ def test_the_update_only_link_stays_up_and_says_so_once() -> None:
 
 
 def test_the_update_only_line_counts_across_the_whole_log() -> None:
-    # Wave B round 2: a line delayed into another variant's segment must not let a negative check
+    # A line delayed into another variant's segment must not let a negative check
     # pass. Exactly one update-only line in the whole log, and it is the update-only variant's.
     results, logs = _good()
     logs[WRONG] = CONNECTED_LINE + VAGUE_LINE + UPDATE_ONLY_LINE  # UO_WRONG's, delayed
@@ -354,7 +353,7 @@ def _log_checks() -> set[str]:
 
 
 def test_a_log_with_no_connected_lines_cannot_grade() -> None:
-    # Wave B round 2: the plugin's own "connected" line in every variant's segment is what proves
+    # The plugin's own "connected" line in every variant's segment is what proves
     # the log is the VaM that dialled; a log without one (another VaM's, a stale file) proves
     # nothing, so its checks are CANNOT-GRADE -- never a pass of "no update-only line".
     results, logs = _good()
@@ -447,7 +446,7 @@ def _run(
     before = set(tmp_path.glob("*.json")) if tmp_path.exists() else set()
     code = asyncio.run(imp.main(argv, evidence_dir=tmp_path))
     written = sorted(set(tmp_path.glob("*.json")) - before)
-    assert len(written) == 1, written  # one NEW file per run (I1)
+    assert len(written) == 1, written  # one NEW file per run
     out = json.loads(written[0].read_text(encoding="utf-8"))
     return code, out
 
@@ -501,7 +500,7 @@ def test_the_evidence_records_which_dll_ran(
 def test_a_second_bridge_copy_anywhere_under_plugins_cannot_grade(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    # Final review M4: BepInEx loads plugins/ recursively, so a second copy in a subfolder may be
+    # BepInEx loads plugins/ recursively, so a second copy in a subfolder may be
     # the one that ran. Every copy is shown, with its hash.
     plugins = _plugins(
         tmp_path,
@@ -593,7 +592,7 @@ def test_expect_dll_when_neither_dll_can_be_read_is_cannot_grade(
     assert "installed bridge" in out["invalid"]["reason"]
 
 
-# --- the evidence: a new dated file per run, and only the plugin's own lines (final review I1) --
+# --- the evidence: a new dated file per run, and only the plugin's own lines ------------------
 
 
 def test_each_run_writes_a_new_file_named_by_its_utc_time(

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-076 option (b): every process a bundle starts records the version it runs from, and prune
+"""Every process a bundle starts records the version it runs from, and prune
 never deletes a version a live process runs from.
 
 A marker is `<bundle>/in-use/<version>/<pid>-<creation time>`. It counts only while that pid runs
@@ -47,8 +47,8 @@ def _sleeper() -> subprocess.Popen[bytes]:
 @pytest.fixture(autouse=True)
 def _running_version_outside_the_rig(monkeypatch: pytest.MonkeyPatch) -> None:
     # prune() keeps the version THIS process runs; an apply refuses a release not newer than it. The
-    # rigs use 1.0.0..5.0.0 as made-up versions, so the running one sits below all of them:
-    # once the package itself was 1.0.0, prune kept 1.0.0 for a reason no test meant.
+    # rigs use 1.0.0..5.0.0 as made-up versions, so the running one sits below all of them: a
+    # running version inside that range would make prune keep it for a reason no test means.
     monkeypatch.setattr("vam_mcp.__version__", "0.9.0")
 
 
@@ -115,9 +115,9 @@ class _NoOpen:
 def test_one_rule_for_every_process_check(
     monkeypatch: pytest.MonkeyPatch, error: int, gone: bool
 ) -> None:
-    """#312 review, minor 1: `process_started` read every OpenProcess failure but access denied
-    as "gone", the opposite of `pid_alive` ("only 87 is gone"). One helper now, one rule: only
-    Windows saying no process has the pid is gone; anything else is "cannot tell"."""
+    """`process_started` and `pid_alive` share one rule: only Windows saying no process has the pid
+    ("only 87 is gone") means it is gone; anything else, access denied included, is "cannot
+    tell"."""
     from vam_mcp import procs
 
     monkeypatch.setattr(procs, "_kernel32", lambda: _NoOpen)
@@ -171,8 +171,8 @@ def test_a_process_started_from_the_bundle_marks_its_version_and_clears_it_at_ex
 
 @pytest.mark.parametrize("through", ["module", "bundle"])
 def test_the_running_version_is_found_through_a_junction(tmp_path: Path, through: str) -> None:
-    """#312 review, minor 2: a bundle reached through a junction (or subst, or an 8.3 name) was
-    compared by abspath, so the process silently wrote no marker. Both sides are resolved now."""
+    """A bundle reached through a junction (or subst, or an 8.3 name) must not be compared by
+    abspath, or the process silently writes no marker. Both sides are resolved."""
     import _winapi
 
     rig = make_bundle(tmp_path / "VaM", version="2.0.0")
@@ -266,7 +266,7 @@ def test_a_marker_windows_will_not_judge_keeps_its_version(
     assert _markers(rig_bundle, "1.0.0") == ["4242-133000000000000000"]
 
 
-# -- the cases that made option (b) necessary -----------------------------------------------------
+# -- a version a live process still runs is never pruned -------------------------------------
 
 
 def _server(version: str) -> Server:

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The hub alone names every error (D-073).
+"""The hub alone names every error.
 
 The bridge's own messages carry no tool name: it knows only its wire op, a name no agent calls. The
 hub puts the name the agent called in front of every refusal, at one door (`labelled`), for every
@@ -41,7 +41,7 @@ if "wire_fixtures" not in sys.modules:
     _spec.loader.exec_module(_module)
 wire: Any = sys.modules["wire_fixtures"]
 
-#: What the bridge says, with no name in front: the C# Err(...) messages carry none (D-073).
+#: What the bridge says, with no name in front: the C# Err(...) messages carry none.
 SAID = "no atom 'Ghost' in the scene"
 MEMBERS = sorted({m for merge in MERGES.values() for m in merge.modes.values()})
 #: Every name an agent cannot call: the merged tools' members and the bridge's wire ops. A wire op
@@ -104,8 +104,8 @@ class Rig:
             provider_content_hash=lambda _p: "h1",
             plugin_routes={"acme": {"Person": {"atom": "Person", "storable": "plugin#0_acme"}}},
             write_scope=WriteScope(root),
-            # An offline Hub that has nothing: without it the install probe asked the REAL
-            # hub.virtamate.com (found by the suite's network tripwire, D-075).
+            # An offline Hub that has nothing: without it the install probe would ask the REAL
+            # hub.virtamate.com.
             hub_opener=lambda _url: (b"", 404),
             hub_file_opener=lambda _url: (b"", 404, {}),
         )
@@ -167,8 +167,8 @@ def test_a_hub_message_naming_the_dispatched_member_names_the_merged_tool() -> N
 
 @pytest.mark.parametrize("member", MEMBERS)
 def test_no_member_name_ever_leads_a_labelled_message(member: str) -> None:
-    # Review of #306: not only the member a call dispatched to -- a SIBLING's name leading a hub
-    # message gives way to the name called as well.
+    # Not only the member a call dispatched to: a SIBLING's name leading a hub message gives way to
+    # the name called as well.
     said = "vam_core_watch (mode 'until')"
     got = labelled(f"{member}: x", "vam_core_watch", said, "vam_core_wait_until")
     assert got == f"{said}: x"
@@ -292,7 +292,7 @@ async def test_every_tool_names_itself_in_front_of_a_bridge_error(
     assert _HIDDEN.findall(text) == [], text
 
 
-# --------------------------------------------- the bridge's own messages name no tool (D-073)
+# --------------------------------------------- the bridge's own messages name no tool ----------
 _OPS = re.compile(r'new Op\("([^"]+)"')
 _BRIDGE = ROOT / "bepinex"
 

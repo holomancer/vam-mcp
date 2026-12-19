@@ -22,10 +22,7 @@ def test_cleanup_never_terminates_its_OWN_process(
     killed: list[int] = []
 
     def record(pid: int, sig: int) -> None:
-        # Signal 0 is the POSIX LIVENESS PROBE (procs.pid_alive), not a termination. Counting it
-        # failed CI on Linux only -- Windows checks liveness through the Win32 API instead.
-        if sig != 0:
-            killed.append(pid)
+        killed.append(pid)
 
     monkeypatch.setattr(os, "kill", record)
     env = {"VAM_MCP_STATE_DIR": str(tmp_path)}

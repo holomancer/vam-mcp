@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-031: the opener `vam_hub_resources` reads the Hub with (D-028's client, D-079's rules).
+"""The opener `vam_hub_resources` reads the Hub with.
 
 It shares the install lane's consent cookie jar and its exact-host check, and differs from the
 install opener in two deliberate ways: a READ never leaves hub.virtamate.com (no redirect to the
@@ -112,7 +112,7 @@ def test_a_redirect_off_the_hub_is_refused(target: str) -> None:
 
 
 def test_a_redirect_within_the_hub_is_followed() -> None:
-    # Measured 2026-12-03: /resources/94/ answers 301 to /resources/timeline.94/, and an empty tab
+    # Measured: /resources/94/ answers 301 to /resources/timeline.94/, and an empty tab
     # (/resources/<id>/reviews with no reviews) to the overview. Both must still be readable.
     handler = _redirects(consent_read_opener())
     out = handler.redirect_request(
@@ -127,7 +127,7 @@ def test_a_redirect_within_the_hub_is_followed() -> None:
 
 
 def test_the_consent_cookie_is_sent_by_default_to_the_hub_only() -> None:
-    # D-079: no opt-in. Every vam-mcp user already runs VaM, which is 18+.
+    # No opt-in. Every vam-mcp user already runs VaM, which is 18+.
     jar = next(h.cookiejar for h in _handlers(consent_read_opener()) if hasattr(h, "cookiejar"))
     to_hub = ur.Request(PAGE)
     jar.add_cookie_header(to_hub)
@@ -157,8 +157,8 @@ def test_the_read_is_bounded(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_a_trickling_hub_meets_one_deadline_for_the_whole_read(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # #315 review, minor 1: the 30 s timeout is per socket operation, so a Hub sending a byte at a
-    # time could hold a worker thread forever. The whole read has one deadline.
+    # The 30 s timeout is per socket operation, so a Hub sending a byte at a time could hold a
+    # worker thread forever. The whole read has one deadline.
     clock = iter(range(0, 10_000, 7))
     monkeypatch.setattr(hub_install, "_monotonic", lambda: float(next(clock)))
     answer = _Answer(b"x" * 1000, chunk=1)
