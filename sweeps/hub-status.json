@@ -90,7 +90,7 @@
     {
       "name": "the single-session hub never counts its session",
       "file": "src/vam_mcp/runtime.py",
-      "find": "        running.link.set_ai_sessions(1)  # spec 9b: this process IS the one AI session\n",
+      "find": "        running.link.set_ai_sessions(1)  # this process IS the one AI session\n",
       "replace": "",
       "within": "run_hub"
     },

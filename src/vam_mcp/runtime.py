@@ -1,31 +1,33 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P4-06: the process entry point -- the hub as something you can actually START.
+"""The process entry point, and the hub's shared setup and teardown.
 
-Until now nothing ran this. `app.py` (P4-05) assembles the parts; this turns the assembly into a
-process that does the two things the design requires AT THE SAME TIME:
+`app.py` assembles the parts; `running_hub` here turns them into a live hub that LISTENS on
+loopback for the in-VaM plugin (which dials OUT to us) while MCP sessions are served. Two callers
+use it:
 
-  * LISTEN on loopback for the in-VaM plugin, which dials OUT to us (D-017);
-  * SERVE MCP over stdio to the client that launched us.
+  * the shared daemon (`shared_hub.run_daemon`), which serves many sessions;
+  * `run_hub` (`vam-mcp hub stdio`), which serves ONE session over stdio.
 
-Neither can wait for the other. An MCP client expects `initialize` answered promptly at startup,
-and VaM may not be running for hours -- so the hub comes up with NO VaM attached and says so
-honestly (`VamLink.connected` is False, calls raise `VamUnavailable`) instead of blocking startup
-on a game that might never launch.
+With no arguments `main` runs neither: it runs the proxy, which attaches to the shared daemon.
+
+Neither listening nor serving can wait for the other. An MCP client expects `initialize` answered
+promptly at startup, and VaM may not be running for hours -- so the hub comes up with NO VaM
+attached and says so honestly (`VamLink.connected` is False, calls raise `VamUnavailable`) instead
+of blocking startup on a game that might never launch.
 
 THE HUB IS BUILT ONCE, around a `VamLink` whose inner client is swapped per connection. Building it
 inside the connection handler would rebuild the registry and trust store on every reconnect -- and
 VaM reconnects routinely (scene load, plugin reload, restart) -- which would drop every registered
-provider and silently re-arm the approval gate P4-03 exists to keep down.
+provider and silently re-arm the approval gate.
 
-SHUTDOWN is stdio-driven: when the MCP client closes stdin the server returns, and this tears the
-listener down with it. A hub outliving the client it serves would hold port 8760 against the next
-one -- the same leaked-listener failure that invalidated a live run this session, which is a real
-observed failure rather than a hypothetical.
+SHUTDOWN: `running_hub` always closes the listener on exit, because a leaked one would hold the VaM
+port against the next hub. The stdio hub exits when its client closes stdin; the daemon exits
+after its linger, or when asked to stop.
 """
 
 from __future__ import annotations
 
-# G-049 / D-072: off Windows, one clear refusal BEFORE any Windows-only module is imported.
+# Off Windows: one clear refusal BEFORE any Windows-only module is imported.
 from vam_mcp.windows_only import require_windows
 
 require_windows()  # the imports below follow it on purpose (E402 is waived for this file)
@@ -99,7 +101,8 @@ DEFAULT_PORT = 8760
 PROTOCOL_VERSION = WIRE_PROTOCOL
 
 #: Shared secret the in-VaM plugin must present to connect. Set it in the plugin's BepInEx config
-#: under [bridge] token. If unset, the hub GENERATES one per start and logs it.
+#: under [bridge] token. If unset, the hub GENERATES one per start and hands it to the plugin
+#: through a file in the VaM install; it is never logged.
 ENV_TOKEN = "VAM_MCP_TOKEN"
 
 
@@ -118,7 +121,7 @@ def vam_root_from_env(env: Mapping[str, str] | None = None) -> Path | None:
     source = os.environ if env is None else env
     root = explicit_vam_root(source)
     if root is None:
-        # Unset, or a host's placeholder for an unset setting (P3-3 review C1): the ordinary
+        # Unset, or a host's placeholder for an unset setting: the ordinary
         # self-provisioning path takes over.
         return None
     if not looks_like_vam_root(root):
@@ -167,7 +170,7 @@ async def pump_connection(
     Runs for the connection's whole life, because `serve_vam` closes the client when the handler
     returns -- returning early would hang up on a perfectly good link.
 
-    ``on_attach`` (G-012) runs as a TASK once the link is attached: it calls VaM, and a call's reply
+    ``on_attach`` runs as a TASK once the link is attached: it calls VaM, and a call's reply
     can only arrive while this pump is reading the connection, so awaiting it here would deadlock.
     It is CANCELLED when the connection ends, so a slow sync from a dead connection can never undo
     what the next connection's sync published.
@@ -189,7 +192,7 @@ async def pump_connection(
     try:
         async for event in client.events():
             if isinstance(event, UpdateRequested):
-                # 1.2 spec B3: a press in VaM goes to the update controls, never into the
+                # A press in VaM goes to the update controls, never into the
                 # registry's stream; the link hears it only from the attached connection.
                 link.request_update(client, event)
                 continue
@@ -209,7 +212,7 @@ async def pump_update_only(
     *,
     hang_up: Callable[[], Awaitable[None]],
 ) -> None:
-    """Own one update-only connection (1.2 spec C, D-094): a VaM whose plugin speaks another wire
+    """Own one update-only connection: a VaM whose plugin speaks another wire
     protocol and proved the token. It is NEVER attached: it becomes the link's one update-only
     session (replacing, and hanging up, an older one), hears the status heartbeat, and its
     `update_requested` presses go to the same update controls as the attached VaM's. Every other
@@ -240,8 +243,8 @@ async def pump_update_only(
         logger.debug("update-only VaM link ended: %s", exc)
     finally:
         link.close_update_only(client)
-        # DEBUG (Round 1): a 1.0-1.1 bridge opens and closes one every 30 s. The link itself is
-        # said once per cause, by the listener (`net._note_update_only`).
+        # DEBUG: a 1.0-1.1 bridge opens and closes one every 30 s. The link itself is said once
+        # per cause, by the listener (`net._note_update_only`).
         logger.debug("update-only VaM link closed")
 
 
@@ -250,7 +253,7 @@ async def pump_update_only(
 #: user's decision), so persisting on it would be pure churn.
 TRUST_AFFECTING = (PluginManifestRegistered, ProviderUnregistered, ProviderStalled)
 
-#: Phase 5 E-2: how often the hub checks the trust file for a human's CLI edit (one stat).
+#: How often the hub checks the trust file for a human's CLI edit (one stat).
 TRUST_WATCH_SEC = 2.0
 
 
@@ -282,9 +285,9 @@ class RunningHub:
     hub: HubApp
     #: The port ACTUALLY bound -- differs from the requested one when that was 0 (tests).
     vam_port: int
-    #: Phase 5 E-1: the plugin-manifest sweeper (also run on attach and after plugin-changing ops).
+    #: The plugin-manifest sweeper (also run on attach and after plugin-changing ops).
     discovery: PluginDiscovery
-    #: Spec 9b: the VaM link, so the session-serving layer can tell VaM how many AI sessions use it.
+    #: The VaM link, so the session-serving layer can tell VaM how many AI sessions use it.
     link: VamLink
 
 
@@ -298,11 +301,11 @@ async def running_hub(
     """Bring the hub up (VaM listener + event pump), yield it, and tear it ALL down on exit.
 
     Shared by the single-session stdio hub (`run_hub`) and the multi-session daemon
-    (`shared_hub.run_daemon`, G-005): both need exactly this setup, and two copies of the token and
+    (`shared_hub.run_daemon`): both need exactly this setup, and two copies of the token and
     provisioning logic would be two places for the auth tiers to drift apart.
     """
     link = VamLink()
-    # Phase 5 E-2: the production hub ALWAYS has a trust file -- the operator's, else the default
+    # The production hub ALWAYS has a trust file -- the operator's, else the default
     # beside its state -- so the CLI and the hub meet at one file. `build_hub` itself takes only an
     # explicit path, so no test that builds a hub can land on a real user's file.
     hub_env = dict(os.environ if env is None else env)
@@ -310,7 +313,7 @@ async def running_hub(
     hub = app if app is not None else build_hub(link, env=hub_env)
     listen_port = port if port is not None else port_from_env(env)
 
-    # Phase 5 E-1: third-party plugin tools. Registrations travel through the LINK's event queue
+    # Third-party plugin tools. Registrations travel through the LINK's event queue
     # (ordered after a pending disconnect) and are applied by the same pump as every other event.
     def set_routes(routes: dict[str, dict[str, dict[str, str]]]) -> None:
         hub.dispatcher.plugin_routes = routes
@@ -324,9 +327,9 @@ async def running_hub(
     hub.router.after_plugins_changed = discovery.sweep
 
     async def sync_adapters() -> None:
-        # G-012: publish or withdraw the VPB tag adapter to match THIS VaM.
+        # Publish or withdraw the VPB tag adapter to match THIS VaM.
         await sync_vpb_adapter(link, hub.registry)
-        # Phase 5 E-1: then sweep for third-party plugin manifests on THIS connection. FORCED: a
+        # Then sweep for third-party plugin manifests on THIS connection. FORCED: a
         # new connection re-posts every plugin, so none is lost to a disconnect still in the queue.
         await discovery.sweep(force=True)
 
@@ -334,15 +337,15 @@ async def running_hub(
         await pump_connection(link, client, on_attach=sync_adapters)
 
     async def on_update_only(client: VamClient) -> None:
-        # 1.2 spec C (D-094): a VaM on another protocol that proved the token. Never attached.
+        # A VaM on another protocol that proved the token. Never attached.
         await pump_update_only(link, client, hang_up=client.aclose)
 
-    # AUTHENTICATE THE DIAL-IN. `HandshakeVerifier` existed since P1-07 and had NO production
-    # caller, so the runtime ran in what `serve_vam` calls "the pre-auth dev window": ANY local
-    # process could connect and impersonate VaM, answering the agent's tool calls with whatever it
-    # liked. Loopback-only is not authentication -- it only means the attacker has to be local,
-    # which is exactly the case that matters for a desktop app.
-    # P1-07's ZERO-COPY-PASTE half. THREE tiers, each for a stated reason:
+    # AUTHENTICATE THE DIAL-IN. Without `HandshakeVerifier` the runtime would run in what
+    # `serve_vam` calls "the pre-auth dev window": ANY local process could connect and
+    # impersonate VaM, answering the agent's tool calls with whatever it liked. Loopback-only is not
+    # authentication -- it only means the attacker has to be local, which is exactly the case
+    # that matters for a desktop app.
+    # Nothing to copy by hand: THREE tiers, each for a stated reason:
     #   1. an explicit VAM_MCP_TOKEN wins -- the operator pinned it deliberately;
     #   2. otherwise, if the VaM root is known, PROVISION: mint a fresh token per start and write
     #      it to `<root>/claude_mcp/bridge_info.json`, which the plugin reads. Nothing to paste,
@@ -350,7 +353,7 @@ async def running_hub(
     #      carrier is written for a PINNED token too whenever the root is known, carries the hub's
     #      pid, and goes when the hub stops (`_provision_token`): the plugin reads it FIRST, so a
     #      stale one would shadow every later token;
-    #   3. otherwise generate it and SAY how to connect -- never the token itself (P0-12).
+    #   3. otherwise generate it and SAY how to connect -- never the token itself.
     token = token_from_env(env)
     generated = not token
     if generated:
@@ -362,12 +365,12 @@ async def running_hub(
 
     HUB_TOKEN.value = token
 
-    # BIND FIRST: the VaM port is the lock that decides which hub is THE hub (G-005). Two daemons
-    # started together race for it, and the provisioning used to happen BEFORE this line -- so the
-    # LOSER wrote its token into the install, failed to bind, and left VaM presenting a token the
-    # winner refuses. Nothing is written to the install until the port is ours.
+    # BIND FIRST: the VaM port is the lock that decides which hub is THE hub. Two daemons
+    # started together race for it, so provisioning must not happen before this line: the
+    # LOSER would write its token into the install, fail to bind, and leave VaM presenting a token
+    # the winner refuses. Nothing is written to the install until the port is ours.
     def explain_refusal(payload: Mapping[str, object]) -> str:
-        # G-030: name WHICH token a refused proof was made with, from the install this hub serves.
+        # Name WHICH token a refused proof was made with, from the install this hub serves.
         # Resolved per refusal (as `_diagnose` does): the plugin redials every 30 s at most, and an
         # install named or found after start is then still the one looked at.
         # Install detection can stat a dozen drives, so it runs only when there is a FOREIGN proof
@@ -390,14 +393,14 @@ async def running_hub(
         )
     except BaseException:
         # The hub lost the port. Its op-queue worker is already running and nothing else will end
-        # it: dropped while pending, asyncio logs an ERROR when the collector finds it (CI 3.11,
-        # 2026-12-01), once per bind attempt.
+        # it: dropped while pending, asyncio logs an ERROR when the collector finds it (seen on CI
+        # with Python 3.11), once per bind attempt.
         await _close_hub(hub)
         raise
     logger.info("VaM MCP hub listening on 127.0.0.1:%d", listen_port)
 
-    # Everything after the bind is inside this `try` (G-053 a): a raise in provisioning or in
-    # attach_coordination used to leave the listener serving and the queue worker running.
+    # Everything after the bind is inside this `try`: a raise in provisioning or in
+    # attach_coordination must not leave the listener serving and the queue worker running.
     provision: Provisioning | None = None
     tasks: list[asyncio.Task[None]] = []
     try:
@@ -424,30 +427,28 @@ async def running_hub(
             # SAY WHY, not just what. "Here is a token, go paste it" with no explanation is how
             # someone concludes the tool is broken; the reason self-provisioning did not happen is
             # usually the actionable part (two VaM installs found, nothing found, config
-            # unwritable). P0-12 (audit 04 M2): the token itself is NEVER logged (SPEC section 6).
+            # unwritable). The token itself is NEVER logged.
             # Logs travel into bug reports and chats. A per-run token nobody can see cannot be
             # pasted either, so point at the two routes that work: a fixed token, or `configure`
             # writing it for them.
             logger.warning("%s", provisioning_warning(self_provision_note or "no reason recorded"))
 
-        # G-070: VaM's link dropping (it exited, or is exiting) wakes the plugin-update applier, so
+        # VaM's link dropping (it exited, or is exiting) wakes the plugin-update applier, so
         # a staged update goes in at once rather than up to a minute later.
         vam_left = asyncio.Event()
 
         # DRAIN THE LINK. Without this the hub listens, accepts a connection and funnels events into
         # the queue that nobody reads -- so the registry never learns a provider exists and no
-        # plugin tool is ever published. `pump_events` was exported and tested but had NO production
-        # caller.
+        # plugin tool is ever published.
         def after(event: VamEvent) -> None:
             if isinstance(event, VamDisconnected):
                 vam_left.set()
-            # P4-04's last clause: persist on every trust-affecting mutation. Isolated by
+            # Persist on every trust-affecting mutation. Isolated by
             # pump_events, so a read-only trust file costs one save, not the whole event stream.
             if isinstance(event, PluginManifestRegistered):
-                # A grant is bound to a hash the hub derives (P4-10), so nobody can compute it from
-                # a file on disk. `vam-mcp trust pending` (Phase 5 E-2) is the human's route to it
-                # now; the log keeps saying it too, naming the SUBJECT a grant is keyed to (the
-                # package).
+                # A grant is bound to a hash the hub derives, so nobody can compute it from
+                # a file on disk. `vam-mcp trust pending` and `vam_trust_list` show it; the log says
+                # it too, naming the SUBJECT a grant is keyed to (the package).
                 resolver = hub.dispatcher.provider_content_hash
                 digest = resolver(event.provider_id) if resolver is not None else ""
                 subject = hub.registry.subject_of(event.provider_id)
@@ -456,7 +457,7 @@ async def running_hub(
                 )
             if isinstance(event, TRUST_AFFECTING):
                 hub.persist_trust()
-                hub.write_pending()  # what `vam-mcp trust pending` shows a human
+                hub.write_pending()  # what `vam-mcp trust pending` and `vam_trust_list` show
 
         tasks.append(
             asyncio.create_task(pump_events(link, hub.registry, hub.trust, on_applied=after))
@@ -473,34 +474,34 @@ async def running_hub(
                     logger.exception("trust file refresh failed")
 
         tasks.append(asyncio.create_task(watch_trust()))
-        # Found live 2026-11-13: attach + our own tools are not the only ways a scene changes. A
-        # scene loaded at launch, from VaM's menu, or a plugin added in VaM's UI was never found.
+        # Attach + our own tools are not the only ways a scene changes. A scene loaded at launch,
+        # from VaM's menu, or a plugin added in VaM's UI is found by this periodic sweep.
         tasks.append(
             asyncio.create_task(
                 discovery.run_periodic(PLUGIN_RESWEEP_SEC, connected=lambda: link.connected)
             )
         )
-        # Update-channel spec 7.1: the daily release check. It waits a minute before its first
+        # The daily release check. It waits a minute before its first
         # request, runs that request in a worker thread, and makes none at all while the release
         # source is "none", the switch is off or this is a source checkout. Two hubs on one state
         # folder share it.
-        # 1.2 spec A2: each of its answers wakes the auto-update pass (below).
+        # Each of its answers wakes the auto-update pass (below).
         auto_wake = asyncio.Event()
         tasks.append(asyncio.create_task(run_daily(hub_env, on_answer=auto_wake.set)))
         # ... and what it found, in vam_health: file reads only, never the network. The VaM
         # install is the one resolved once at start, for the write scope (None: none known), so
-        # a health call never searches the drives again (G-067). `plugin_running` is the bridge's
-        # marker only while that bridge is attached or a VaM from this install runs (G-069).
+        # a health call never searches the drives again. `plugin_running` is the bridge's
+        # marker only while that bridge is attached or a VaM from this install runs.
         scope = hub.dispatcher.write_scope
         known_root = scope.vam_root if scope is not None else None
 
-        # D-091: whether a restart into another attach protocol waits for the AI apps, as
+        # Whether a restart into another attach protocol waits for the AI apps, as
         # the shared hub's daemon says (it sets `router.restart_pending`; unset: none waits).
         def restart_pending() -> bool:
             pending = hub.router.restart_pending
             return pending is not None and pending()
 
-        # G8 (D-098): whether the daemon took a restart request, so a switched hub's
+        # Whether the daemon took a restart request, so a switched hub's
         # `update.how` says it restarts by itself once idle (unset: none was asked).
         def restart_asked() -> bool:
             asked = hub.router.restart_asked
@@ -515,13 +516,13 @@ async def running_hub(
             restart_asked=restart_asked,
         )
 
-        # P6-09: the VaM lease, located beside the SAME install the write scope resolved (or at
+        # The VaM lease, located beside the SAME install the write scope resolved (or at
         # an explicit VAM_MCP_LEASE_FILE). Attached here, in the production entry point, rather
         # than in `build_hub` -- so no unit test that assembles a hub can ever touch a real lease
-        # file. `attach_coordination` itself is tested directly, and the live runs prove the call
-        # (vam_lease status shows the shared lease file).
+        # file. `attach_coordination` itself is tested directly, and `vam_lease` status shows the
+        # shared lease file.
         attach_coordination(hub, env)
-        # Update-channel spec 7.3: `vam_mcp_update`, on this hub's own bundle and VaM install, with
+        # `vam_mcp_update`, on this hub's own bundle and VaM install, with
         # a restart request to the shared hub on this port once the hub half is switched.
         gate = hub.router.lease
         hub.router.update_runner = update_apply.hub_runner(
@@ -531,19 +532,19 @@ async def running_hub(
             port=listen_port,
         )
 
-        # G-031 (D-079): `vam_hub_resources` reads hub.virtamate.com, consent cookie included. Here,
+        # `vam_hub_resources` reads hub.virtamate.com, consent cookie included. Here,
         # in the production entry point only, so no hub a test assembles reaches the network.
         hub.router.hub_reader = consent_read_opener()
 
-        # Update-channel spec 7.2: a staged plugin update is installed by the hub itself, at start
+        # A staged plugin update is installed by the hub itself, at start
         # and then every minute, whenever VaM is closed and the lease is free (one file check
-        # otherwise). Each pass also tells VaM what is behind (spec 7.4.2), on the heartbeat it
+        # otherwise). Each pass also tells VaM what is behind, on the heartbeat it
         # already gets. After attach_coordination: it needs the lease file.
         async def tell_vam(root: Path) -> None:
             await link.update_news_from(lambda: update_news(hub_env, vam_root=root))
-            auto_wake.set()  # each applier tick is an auto-update pass too (1.2 spec A3)
+            auto_wake.set()  # each applier tick is an auto-update pass too
 
-        # Review I3: a VaM that connects is told the news as it is now, never the cached value
+        # A VaM that connects is told the news as it is now, never the cached value
         # (up to a minute old: "install 0.0.2" said to the 0.0.2 bridge that just loaded).
         async def news_now() -> UpdateNews | None:
             where = _update_target(hub)
@@ -562,9 +563,9 @@ async def running_hub(
                 )
             )
         )
-        # 1.2 spec A (plan Task 4): auto-update, on by default (D-095). A minute after start,
+        # Auto-update, on by default. A minute after start,
         # after each answer of the daily check and on each applier tick, it applies the cached
-        # release to this hub's own bundle unless the owner turned it off (re-read live each
+        # release to this hub's own bundle unless the user turned it off (re-read live each
         # pass); never a GitHub request of its own, once per version, a failure waits a day. As the
         # hub itself on the lease (`plugin_update.hub_requester`), like the applier.
         update_lease = gate.path if gate is not None else None
@@ -591,7 +592,7 @@ async def running_hub(
                 )
             )
         )
-        # 1.2 spec B2/B3: the update controls in VaM. Every heartbeat now offers them, with the
+        # The update controls in VaM. Every heartbeat offers them, with the
         # switches as this hub applies them; a press from the attached VaM checks, applies (the
         # `vam_mcp_update` runner above, as the hub on the lease) or sets a switch in config.toml,
         # and the answer rides on the next heartbeat. A switch saved wakes the auto-update pass.
@@ -601,7 +602,7 @@ async def running_hub(
             report=link.set_update_result,
             run_update=hub.router.update_runner,
             on_saved=auto_wake.set,
-            # A press on a switched hub asks the shared hub on this port to restart (D-092).
+            # A press on a switched hub asks the shared hub on this port to restart.
             restart=update_apply.press_restart(
                 hub_env, listen_port, detached_pending=restart_pending
             ),
@@ -617,7 +618,8 @@ async def running_hub(
         for task in tasks:
             with contextlib.suppress(asyncio.CancelledError, Exception):
                 await task
-        # Hangs up VaM too, and bounded: an unbounded wait_closed() here wedged a live hub forever.
+        # Hangs up VaM too, and bounded: an unbounded wait_closed() here would wedge a live hub
+        # forever.
         await close_vam_server(server)
         # The carrier is PER-RUN: one left behind would shadow the next hub's token.
         # `_retire_own_carrier` itself is tested directly.
@@ -632,7 +634,7 @@ async def _close_hub(hub: HubApp) -> None:
     with contextlib.suppress(Exception):
         await hub.queue.aclose()
     with contextlib.suppress(Exception):
-        await hub.notifier.aclose()  # P0-4 review M5: a pending notice, cancelled not leaked
+        await hub.notifier.aclose()  # a pending notice, cancelled not leaked
 
 
 @dataclass(frozen=True)
@@ -650,8 +652,8 @@ def _provision_token(
     """Hand this run's token to the plugin, and make sure no STALE carrier shadows it.
 
     The plugin reads <root>/claude_mcp/bridge_info.json BEFORE its BepInEx config (HandshakeToken),
-    so a carrier left by another run wins over every later token (live, 2026-11-19: VaM presented a
-    stale carrier's token and every handshake was refused). So:
+    so a carrier left by another run wins over every later token (VaM then presents a
+    stale carrier's token and every handshake is refused). So:
       * the install is KNOWN -- named by VAM_MCP_VAM_ROOT, or found by self-provisioning (written
         or not) -- the carrier is written with this run's token, generated or pinned, and this
         hub's pid; the hub removes it again when it stops (`_retire_own_carrier`);
@@ -769,7 +771,7 @@ def _retire_own_carrier(path: Path, token: str) -> None:
 
 
 class IdentityRefused(RuntimeError):
-    """The stdio hub's own session identity is one no agent may act as (D4). Raised before
+    """The stdio hub's own session identity is one no agent may act as. Raised before
     anything starts; the message is the readable reason."""
 
 
@@ -781,14 +783,14 @@ async def run_hub(
 ) -> None:
     """Start the listener and serve ONE MCP session over stdio until the client closes stdin.
 
-    The in-process, single-session shape. `python -m vam_mcp` no longer runs this -- it runs the
-    proxy, which attaches to the shared daemon (G-005) -- but it remains the smallest complete hub
+    The in-process, single-session shape. `python -m vam_mcp` does not run this -- it runs the
+    proxy, which attaches to the shared daemon -- but it remains the smallest complete hub
     and is what the runtime's own tests drive.
 
     Raises :class:`IdentityRefused` before anything starts when this process's identity is one no
-    agent may act as -- the same check the shared hub's attach makes (D4).
+    agent may act as -- the same check the shared hub's attach makes.
     """
-    # One session, so one identity: this process's Claude session, as vamctl would see it.
+    # One session, so one identity: this process's Claude session.
     session, pid = session_identity(env)
     refused = identity_refusal(session, pid)
     if refused is not None:
@@ -802,15 +804,15 @@ async def run_hub(
                 "agent",
                 Requester(session, pid, via="vam-mcp", conversation=conversation_id(env)),
             )
-        # Review M6: the stdio hub resumes a monitored run from the lease at start too, as the
+        # The stdio hub resumes a monitored run from the lease at start too, as the
         # shared hub does; it has no idle tracker, so there is nothing to hold.
         try:
             running.hub.router.attach_monitor(lambda: lambda: None)
         except Exception:  # noqa: BLE001 - the hub must start even if the monitor cannot
             logger.exception("could not start the VaM monitor; launches still work, unmonitored")
-        list_changed = running.hub.notifier.attach()  # P0-4
+        list_changed = running.hub.notifier.attach()
         mcp = build_gated_server(running.hub.router, list_changed=list_changed)
-        running.link.set_ai_sessions(1)  # spec 9b: this process IS the one AI session
+        running.link.set_ai_sessions(1)  # this process IS the one AI session
         try:
             async with stdio_server() as (read_stream, write_stream):
                 await mcp.run(read_stream, write_stream, initialization_options(mcp))
@@ -824,14 +826,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Console entry point. Logs to STDERR -- stdout is the MCP transport and must stay clean.
 
     With NO arguments it SERVES, because that is how an MCP client launches it. Arguments select a
-    human-only subcommand instead (P4-07); those never run inside the served process, which is what
-    keeps the trust switch out of the agent's reach.
+    command-line subcommand instead (`vam_mcp.cli`). Approving a plugin is possible either way:
+    there, or through `vam_trust_plugin`, which the user's MCP client asks about and `vam_invoke`
+    refuses.
     """
     args = list(sys.argv[1:] if argv is None else argv)
-    # D-049: the config file joins the environment before anything reads a setting, so every loader
+    # The config file joins the environment before anything reads a setting, so every loader
     # and the hub daemon this process may spawn see the same values; with them goes
     # VAM_MCP_FILE_KEYS, naming the keys the file supplied, so that daemon can re-read the update
-    # switches from the file while an environment variable still wins (spec F1). A bad file stops
+    # switches from the file while an environment variable still wins. A bad file stops
     # the hub and every command except the ways OUT -- `doctor` (which reports it), `hub stop`,
     # `uninstall` and help/version -- which warn and run, because a broken setup is when people
     # need them.
@@ -855,8 +858,9 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         return run_cli(args)
 
-    # G-005: attach to the ONE shared hub (starting it if none is running) rather than binding the
-    # VaM port here. `vam-mcp hub stdio` keeps the old in-process shape for a client that needs it.
+    # Attach to the ONE shared hub (starting it if none is running) rather than binding the
+    # VaM port here. `vam-mcp hub stdio` runs the in-process, single-session hub for a client that
+    # needs it.
     from vam_mcp.shared_hub import run_proxy
 
     try:
@@ -876,7 +880,7 @@ def _update_target(hub: HubApp) -> tuple[Path, Path] | None:
 
 
 def attach_coordination(hub: HubApp, env: Mapping[str, str] | None) -> None:
-    """Attach the VaM lease (P6-09), from the configured lease file.
+    """Attach the VaM lease, from the configured lease file.
 
     In the production entry point rather than in `build_hub`, so no unit test that assembles a hub
     can ever touch a real lease file.

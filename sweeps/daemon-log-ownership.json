@@ -18,7 +18,7 @@
     {
       "name": "the daemon trusts its spawner's handle again (no reopen)",
       "file": "src/vam_mcp/shared_hub.py",
-      "find": "    failed = _reopen_std_appending(log)  # whichever of stdout/stderr is the log (review minor 3)\n",
+      "find": "    failed = _reopen_std_appending(log)  # whichever of stdout/stderr is the log\n",
       "replace": "    failed = None\n",
       "within": "_attach_hub_log"
     },
@@ -53,8 +53,8 @@
     {
       "name": "a failed reopen kills the hub",
       "file": "src/vam_mcp/shared_hub.py",
-      "find": "    except OSError as exc:\n        # Review minor 2",
-      "replace": "    except ValueError as exc:\n        # Review minor 2",
+      "find": "    except OSError as exc:\n        # This runs before",
+      "replace": "    except ValueError as exc:\n        # This runs before",
       "within": "_reopen_std_appending"
     },
     {
@@ -67,8 +67,8 @@
     {
       "name": "a failed reopen is reported before the hub-log handler exists",
       "file": "src/vam_mcp/shared_hub.py",
-      "find": "    failed = _reopen_std_appending(log)  # whichever of stdout/stderr is the log (review minor 3)\n",
-      "replace": "    failed = _reopen_std_appending(log)  # whichever of stdout/stderr is the log (review minor 3)\n    if failed is not None:\n        logger.warning(\"%s\", failed)\n        failed = None\n",
+      "find": "    failed = _reopen_std_appending(log)  # whichever of stdout/stderr is the log\n",
+      "replace": "    failed = _reopen_std_appending(log)  # whichever of stdout/stderr is the log\n    if failed is not None:\n        logger.warning(\"%s\", failed)\n        failed = None\n",
       "within": "_attach_hub_log"
     },
     {

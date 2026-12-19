@@ -162,7 +162,7 @@
     {
       "name": "a label binds a never-bound principal",
       "file": "src/vam_mcp/lease_gate.py",
-      "find": "                if who is None:\n                    return refused | {\"advice\": NO_IDENTITY}  # D4: a label binds nobody\n",
+      "find": "                if who is None:\n                    return refused | {\"advice\": NO_IDENTITY}  # a label binds nobody\n",
       "replace": "                if who is None:\n                    who = Requester(f\"hub:{principal}\", 1)\n",
       "within": "tool"
     },
@@ -190,7 +190,7 @@
     {
       "name": "give_back with no session gives back as a stand-in",
       "file": "src/vam_mcp/lease_gate.py",
-      "find": "            if session is None:\n                return  # no binding: it took nothing as any session (D5)\n",
+      "find": "            if session is None:\n                return  # no binding: it took nothing as any session\n",
       "replace": "            if session is None:\n                session = f\"hub:{principal}\"\n",
       "within": "give_back"
     },
@@ -309,7 +309,7 @@
     {
       "name": "an acquire that starts after its session left is told a lease was taken and given back (M2)",
       "file": "src/vam_mcp/lease_gate.py",
-      "find": "                    return refused | {\"advice\": LEFT_BEFORE_CALL}  # nothing taken (M2)\n",
+      "find": "                    return refused | {\"advice\": LEFT_BEFORE_CALL}  # nothing taken\n",
       "replace": "                    return refused\n",
       "within": "tool"
     },

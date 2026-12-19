@@ -142,6 +142,9 @@ def test_each_record_name_is_found(tmp_path: Path, name: str) -> None:
         "PM12a",
         "PM-2",
         "PM-12b",
+        "D-045a",
+        "G-038d",
+        "G038d",
     ],
 )
 def test_each_internal_id_shape_is_found(tmp_path: Path, text: str) -> None:
@@ -171,6 +174,18 @@ def test_each_internal_id_shape_is_found(tmp_path: Path, text: str) -> None:
         "personas",
         "user ruling",
         "owner ruling",
+        "Phase 5 E-2",
+        "Spec 9b",
+        "Spec 2026-11-20",
+        "Spec A3",
+        "inventory S1",
+        "inventory #11",
+        "audit 06",
+        "Round 1",
+        "(D4)",
+        "(A6)",
+        "(S9)",
+        "(M12)",
     ],
 )
 def test_each_process_label_is_found(tmp_path: Path, text: str) -> None:
@@ -252,3 +267,49 @@ def test_an_allow_entry_suppresses_exactly_its_path_and_rule(tmp_path: Path) -> 
 
 def test_the_allow_table_gives_a_reason_for_every_entry() -> None:
     assert ALLOW and all(reason.strip() for reason in ALLOW.values())
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "the audit log records it",
+        "audit trail of 06 entries",
+        "a phase change in the pipeline",
+        "the inventory of installed packages",
+        "inventory #",
+        "in round trips",
+        "Round the value to two places",
+        "the spec describes it",
+        "f(x) = (A) and (B)",
+        "(1) first (2) second",
+        "call foo(D) then bar(A, B)",
+        "see (a4) below",
+        "a unit (M) or (S)",
+        "G-code and D-pad",
+        "version 1.2.0a1",
+        "Specification 9",
+        "as Configuration Manager (F1) does",
+        "press (F12) to open it",
+        "Phase 1: at least one frame, until the panel shows",
+    ],
+)
+def test_new_label_rules_leave_look_alikes_alone(tmp_path: Path, line: str) -> None:
+    make_repo(tmp_path, {"README.md": "# r\n", "doc.md": line + "\n"})
+    assert scan(root=tmp_path) == []
+
+
+def test_the_public_lease_protocol_file_is_not_a_record_name(tmp_path: Path) -> None:
+    make_repo(
+        tmp_path,
+        {
+            "docs/lease/SPEC.md": "# Lease\nThis SPEC.md is the protocol.\n",
+            "docs/other.md": "see [lease](lease/SPEC.md) and docs/lease/SPEC.md\n",
+            "a.py": "# the protocol is in docs/lease/SPEC.md\n",
+        },
+    )
+    assert [h for h in scan(root=tmp_path) if h.rule == "internal-record"] == []
+
+
+def test_a_bare_spec_md_elsewhere_is_still_a_record_name(tmp_path: Path) -> None:
+    make_repo(tmp_path, {"a.py": "# per SPEC.md\n", "docs/b.md": "see SPEC.md\n"})
+    assert rules_of(scan(root=tmp_path)) == ["internal-record", "internal-record"]
