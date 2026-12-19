@@ -1,16 +1,12 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// vam-mcp P3-14: atom lifecycle -- add / enable / hide.
-//
-// The gap this closes: `remove_atom` shipped without `add_atom`, an asymmetry that left P3-10
-// (lighting), P3-05 (look presets) and P3-08 (outcome tools) all depending on a capability that did
-// not exist anywhere in the repo, named only in a paragraph inside P1-17.
+// Atom lifecycle -- add / enable / hide.
 //
 // WRAPS VaM'S OWN AddAtomByType, which RETURNS AN IEnumerator -- it is VaM's own coroutine, and the
 // only correct thing to do is run it and wait. Reimplementing atom construction would mean
 // re-deriving prefab instantiation, uid registration and scene attachment, which is exactly the
 // never-reimplement rule's worst case.
 //
-// AND THE ATOM IS NOT THERE WHEN THAT COROUTINE RETURNS. Ported from the sibling: after the inner
+// AND THE ATOM IS NOT THERE WHEN THAT COROUTINE RETURNS. After the inner
 // coroutine completes, VaM still needs frames before GetAtomByUid resolves. So the op polls to a
 // deadline and reports the atom it can actually SEE -- never a uid it merely asked for.
 //
@@ -30,7 +26,7 @@ namespace VamMcp
         // machine or a loaded scene takes real time. Expiring means "it never arrived", which is a
         // reportable failure -- not a reason to claim success on the uid we requested.
         const float AtomAppearTimeoutSec = 20f;
-        // B3 (live 2026-11-16): after add_atom places the controller, the atom's BODY travels from
+        // After add_atom places the controller, the atom's BODY travels from
         // VaM's spawn point over the next physics steps (a Cube's 'object' rigidbody was 0.66 m short
         // at the first read, there ~0.3 s later). set_parent attaches a child under the parent's
         // `childAtomContainer` (or its own transform when it has none; IL of Atom.set_parentAtom),
@@ -195,7 +191,7 @@ namespace VamMcp
                             // Waited OUTSIDE the try: no yield inside a try that has a catch.
                             // (Also after a failed placement: waiting is harmless there.)
                             // Without it, anything parented to the new atom straight away rides
-                            // its body's travel from the spawn point (B3).
+                            // its body's travel from the spawn point.
                             float s0 = Time.realtimeSinceStartup;
                             Transform point = AttachPoint(atom);
                             bool settled = point == null;
@@ -212,7 +208,7 @@ namespace VamMcp
                                 while (Time.realtimeSinceStartup - s0 < BodySettleTimeoutSec)
                                 {
                                     yield return new WaitForEndOfFrame();
-                                    // Removed meanwhile (final review 2026-11-18): say so now,
+                                    // Removed meanwhile: say so now,
                                     // rather than sample a dead (or pooled) point until the cap.
                                     if (point == null
                                         || !ReferenceEquals(sc.GetAtomByUid(atom.uid), atom))
@@ -268,8 +264,8 @@ namespace VamMcp
             }
         }
 
-        // WHAT `hidden` ACTUALLY DOES -- measured live 2026-07-26 and then grounded in IL, because the
-        // measurement contradicted the obvious reading of the name. Hiding a Cube left it fully in
+        // WHAT `hidden` ACTUALLY DOES -- measured live and grounded in IL, because the
+        // measurement contradicts the obvious reading of the name. Hiding a Cube left it fully in
         // frame (2.7% of pixels still differing from a baseline whose noise floor was 0.0004%). The
         // IL says why: Atom.set_hidden -> SyncHidden -> SuperController.SyncHiddenAtoms, which only
         // rebuilds hiddenAtomUIDs / visibleAtomUIDs / sortedAtomUIDs -- UID LISTS behind VaM's atom
@@ -318,13 +314,13 @@ namespace VamMcp
             return Ok(content);
         }
 
-        // ---- P3-33: freeze VaM's animation so a capture is deterministic ----------------------
+        // ---- freeze VaM's animation so a capture is deterministic ----------------------
         //
-        // A golden diff needs two captures of an untouched scene to be the SAME. Measured
-        // 2026-07-28 they are not: the unchanged-scene diff on a live Person is 0.0286 against a
-        // 0.02 tolerance, and a per-pixel breakdown put 100% of that difference on SUBJECT pixels
-        // (background mean |diff| 0.0028) -- she breathes, blinks, and her hair sims. No tolerance
-        // constant fixes a moving subject.
+        // A golden diff needs two captures of an untouched scene to be the SAME, and they are not:
+        // the unchanged-scene diff on a live Person was 0.0286 against a 0.02 tolerance, and a
+        // per-pixel breakdown put 100% of that difference on SUBJECT pixels (background mean |diff|
+        // 0.0028) -- the Person breathes, blinks, and its hair sims. No tolerance constant fixes a
+        // moving subject.
         //
         // `SuperController.SetFreezeAnimation` is VaM's OWN lever (the Freeze Motion/Sound toggle),
         // so this wraps it rather than trying to still a Person controller by controller. The
@@ -344,21 +340,21 @@ namespace VamMcp
                 catch (Exception e) { return Err("internal", "SetFreezeAnimation failed: " + e.Message); }
             }
 
-            // P3-35. `freezeAnimation` is an AGGREGATE, not the flag this op sets. From the real IL:
+            // `freezeAnimation` is an AGGREGATE, not the flag this op sets. From the real IL:
             //   get_freezeAnimation => _freezeAnimation || _isLoading || _resetSimulation
             //                          || !_autoSimulation
-            // Reading it back and reporting "'on' did not take" was WRONG for three runs: the setter
-            // had worked, and one of the other three conditions was holding the aggregate on. All
-            // three are public properties, so the op can name the actual holder instead of guessing.
-            // NOT ALL FOUR ARE READABLE. `_resetSimulation` also holds the aggregate, but
-            // `SuperController.resetSimulation` has an INACCESSIBLE getter -- caught by the
-            // real-assembly compile tier, which the stub tier had happily accepted because
+            // Reading it back and reporting "'on' did not take" would be WRONG: the setter works,
+            // and one of the other conditions can be holding the aggregate on. Those are public
+            // properties, so the op can name the actual holder instead of guessing.
+            // NOT ALL OF THEM ARE READABLE. `_resetSimulation` also holds the aggregate, but
+            // `SuperController.resetSimulation` has an INACCESSIBLE getter -- the real-assembly
+            // compile tier catches that, while the stub tier accepts it because
             // stub_freshness verifies that a member EXISTS, not that we may read it. So this list is
             // the holders we can actually observe, and `holdersComplete` says it is not exhaustive.
             var holders = new JSONClass();
             holders["isLoading"].AsBool = sc.isLoading;
             holders["autoSimulationOff"].AsBool = !sc.autoSimulation;
-            // G-037 item 7: what holds autoSimulation off, where VaM lets it be read.
+            // What holds autoSimulation off, where VaM lets it be read.
             holders["worldUiActive"].AsBool = sc.worldUIActivated;
             holders["pauseAutoSimulation"].AsBool = sc.pauseAutoSimulation;
             bool held = sc.isLoading || !sc.autoSimulation;
@@ -390,17 +386,17 @@ namespace VamMcp
             return Ok(content);
         }
 
-        // ---- P3-05: apply a PRESET via VaM's own PresetManagerControl --------------------------
+        // ---- apply a PRESET via VaM's own PresetManagerControl --------------------------
         //
-        // THE FIRST IMPLEMENTATION USED THE WRONG API AND SILENTLY DID NOTHING. `Atom.
-        // LoadAppearancePreset(string)` looked ideal -- public, compile-time bound, takes only a
+        // `Atom.LoadAppearancePreset(string)` IS THE WRONG API AND SILENTLY DOES NOTHING. It looks
+        // ideal -- public, compile-time bound, takes only a
         // path -- but its IL parses the file, takes ["atoms"][0], and restores ONLY if
         // atoms[0]["type"] equals the atom's type. A modern .vap has no "atoms" array at all
         // ({"setUnlistedParamsToDefault","storables":[...]}), so it falls straight through: no
         // exception, no LogError, nothing in the log. It is the LEGACY .vac-era loader, and its
-        // Dialog twin browses Saves/<type>/appearance to prove it. Live run 2026-07-29: applied=true,
-        // Person unchanged. Six green C# tests missed it because a stub can see the CALL but not
-        // VaM's semantics.
+        // Dialog twin browses Saves/<type>/appearance to prove it. Using it reports applied=true
+        // with the Person unchanged, and a stub-based C# test cannot see that, because a stub sees
+        // the CALL but not VaM's semantics.
         //
         // THE REAL API is the one VaM's own file browser uses. Each PresetManagerControl registers
         // `LoadPresetWithPath` as a JSONStorableActionPresetFilePath (RegisterPresetFilePathAction),
@@ -412,14 +408,13 @@ namespace VamMcp
         // NEVER the *Dialog() twins: they open a MODAL that never completes over a synchronous
         // bridge call AND survives a scene reload, so the only way out is restarting VaM.
         //
-        // KINDS ARE STORABLES NOW, NOT LOADER METHODS. The old vocabulary (appearance/physical/full)
-        // came from Atom's three legacy loaders and does not survive the change: there is no
+        // KINDS ARE STORABLES, NOT LOADER METHODS. Atom's three legacy loaders
+        // (appearance/physical/full) have no counterpart: there is no
         // "PhysicalPresets" storable -- physical was a FLAG (includePhysical) on the legacy path.
         //
-        // EVERY ID BELOW WAS ENUMERATED FROM A LIVE PERSON on 2026-07-29, not guessed. The first
-        // draft of this map DID guess, from VaM's naming convention plus three ids seen in saved
-        // scenes, and it got one wrong: the plugin store is `PluginPresets`, not the
-        // `PluginManagerPresets` that appears in scene JSON (a different storable). Discovery
+        // EVERY ID BELOW WAS ENUMERATED FROM A LIVE PERSON, not guessed from VaM's naming
+        // convention (a guess gets one wrong: the plugin store is `PluginPresets`, not the
+        // `PluginManagerPresets` that appears in scene JSON, a different storable). Discovery
         // reported all sixteen the Person actually had, including plugin-contributed ones like
         // `HeatUpSkirtSimPreset` -- which is why `storable` accepts an arbitrary id and why omitting
         // `path` lists them: no fixed map can cover storables a third-party plugin adds.
@@ -427,7 +422,7 @@ namespace VamMcp
         {
             switch (kind)
             {
-                // All live-confirmed on a Person (2026-07-29).
+                // All confirmed live on a Person.
                 case "appearance": return "AppearancePresets";
                 case "general":
                 case "full": return "Preset";
@@ -444,10 +439,9 @@ namespace VamMcp
             }
         }
 
-        /// <summary>Refusal audit (owner, 2026-11-18; inventory #11): a file-path action runs
-        /// with its path checked like a url param -- a file inside the VaM install or a package
-        /// address, never a web address or a file elsewhere. It used to be refused outright, which
-        /// left a plugin's own file action ("load animation from file") with no route at all:
+        /// <summary>A file-path action runs with its path checked like a url param -- a file inside
+        /// the VaM install or a package address, never a web address or a file elsewhere. That gives
+        /// a plugin's own file action ("load animation from file") a route:
         /// apply_preset and load_scene call only VaM's LoadPresetWithPath and LoadSceneWithPath.
         /// The callback returns void, so `invoked` says VaM took the call, not what it did.</summary>
         JSONNode InvokeFilePathAction(JSONNode args, JSONStorable storable, string action,
@@ -461,7 +455,7 @@ namespace VamMcp
             // VaM's OWN scene loader (not a plugin's action) replaces the scene. Through here it would
             // skip load_scene's preview, its undo checkpoint and its missing-file check -- unsaved
             // work lost with no copy -- so it points at load_scene, which does the same thing with
-            // that protection (review of phase 1; D-053: the refusal names the route).
+            // that protection: the refusal names the route.
             string storableId = args["storable"] != null ? args["storable"].Value : "";
             bool vamOwn = !storableId.StartsWith("plugin#", StringComparison.Ordinal);
             if (kind == "sceneFilePath" && vamOwn
@@ -504,36 +498,28 @@ namespace VamMcp
             return Ok(content);
         }
 
-        // ---- P3-15: invoke a NATIVE action on a storable ----------------------------------------
+        // ---- invoke a NATIVE action on a storable ----------------------------------------
         //
-        // VaM HAS FIVE ACTION REGISTRIES, NOT ONE. P1-17's design note said "JSONStorable.IsAction /
-        // CallAction", which covers exactly one of them; probing the type before building (the
-        // lesson P3-05 paid for) found `RegisterAction`, `RegisterStringChooserAction`,
+        // VaM HAS FIVE ACTION REGISTRIES, NOT ONE. `JSONStorable.IsAction / CallAction` covers
+        // exactly one of them; probing the type finds `RegisterAction`, `RegisterStringChooserAction`,
         // `RegisterAudioClipAction`, `RegisterSceneFilePathAction` and `RegisterPresetFilePathAction`,
         // each with its own Is*/Get*Names/Call pair. A tool built on the first alone would have
         // reported "no such action" for names that plainly exist in VaM's own UI.
         //
-        // AUDIO CLIP actions PLAY SOUND, and since P1-13 (a) they are invoked -- see
-        // InvokeAudioClipAction for why that is now within the rules (D-029/D-038) and how the
-        // operator's block still refuses them by registry KIND.
+        // AUDIO CLIP actions PLAY SOUND and are invoked like any other control -- see
+        // InvokeAudioClipAction.
         //
         // FILE-PATH actions (scene and preset) take a PATH, a content read. They run with the path
         // checked like a url param (InvokeFilePathAction): inside the VaM install or a package
-        // address. They used to be refused, which left a plugin's own file actions with no route
-        // (refusal audit, 2026-11-18).
-        //
-        // AMBIGUITY IS REFUSED. A storable may register the same NAME in more than one registry, and
-        // there is no defensible way to pick; guessing would mean a caller asking for one thing and
-        // silently getting another.
+        // address. VaM's own LoadScene and MergeLoadScene are the exception: they are refused
+        // there, with a pointer to load_scene.
         /// <summary>
-        /// P1-13 (a): play a clip through one of VaM's AUDIO-CLIP actions (an AudioSource's PlayNow,
+        /// Play a clip through one of VaM's AUDIO-CLIP actions (an AudioSource's PlayNow,
         /// PlayNext, ... or a plugin's own).
         ///
-        /// WITHIN THE RULES, WHICH CHANGED. This used to be refused at every level under "no audio
-        /// may ever be audible". D-029 replaced that rule (it is about OUTPUT STATE; playing at the
-        /// level the user chose is allowed), and D-048 routes output state to its own tool, so
-        /// playing a clip is an ordinary control with no operator switch (the D-038 refusal by
-        /// registry KIND is gone).
+        /// PLAYING IS AN ORDINARY CONTROL. Audio OUTPUT state (mute, volume, device) changes only
+        /// through vam_core_audio_output, which the user's MCP client gates; this op touches none
+        /// of it, and no server switch sits in front of it.
         ///
         /// VaM's OWN CALL: JSONStorable has no CallAudioClipAction (probe), so it is
         /// GetAudioClipAction(name).actionCallback(clip) -- the ONE reviewed call site source_lint
@@ -602,11 +588,10 @@ namespace VamMcp
         }
 
         // Host resolution is `ResolveAtom` (VamMcpBridge.cs) -- the SAME scope-aware resolver
-        // get_param/set_param/describe_atom already use (P1-26), reused rather than re-derived. The
-        // old direct `sc.GetAtomByUid(uid)` here could never reach a SESSION- or SCENE-scope plugin's
-        // host: a session plugin's manager atom has an EMPTY uid, so no uid string can ever name it,
-        // which meant `ui tree` could report `prefer.action` for a session plugin's button and this op
-        // had no way to take that route. `scope` closes that gap.
+        // get_param/set_param/describe_atom use. A direct `sc.GetAtomByUid(uid)` could never reach a
+        // SESSION- or SCENE-scope plugin's host: a session plugin's manager atom has an EMPTY uid, so
+        // no uid string can ever name it, and `ui tree` could report `prefer.action` for a session
+        // plugin's button with this op unable to take that route. `scope` closes that gap.
         JSONNode InvokeActionOp(JSONNode args)
         {
             string aerr;
@@ -633,8 +618,7 @@ namespace VamMcp
             content["storable"] = storableId;
 
             // DISCOVERY MODE. Omitting `action` lists what this storable can do, per registry, so a
-            // caller never has to guess a name -- and so the refused registries are VISIBLE rather
-            // than silently absent.
+            // caller never has to guess a name, whichever registry it is in.
             string action = args["action"].Value;
             if (string.IsNullOrEmpty(action))
             {
@@ -668,6 +652,9 @@ namespace VamMcp
                     "storable '" + storableId + "' has no action '" + action
                     + "'. Omit 'action' to list every action it does have.", content);
             }
+            // AMBIGUITY IS REFUSED. A storable may register the same NAME in more than one
+            // registry, and there is no defensible way to pick; guessing would mean a caller asking
+            // for one thing and silently getting another.
             if (kinds.Count > 1)
                 return Err("bad_request",
                     "'" + action + "' is registered in MORE THAN ONE action registry "
@@ -759,39 +746,38 @@ namespace VamMcp
         }
 
         /// <summary>
-        /// Does this preset carry ROOT PLACEMENT -- i.e. will applying it MOVE the atom?
-        /// </summary>
-        /// <remarks>
-        /// A CONTRADICTION SETTLED BY MEASUREMENT, not by argument. One project's notes said VaM
-        /// PosePresets exclude the root and pose in place; a live session watched a Person JUMP to
-        /// the pose's authored world location. Both were reporting honestly, because it is a
-        /// property of the individual .vap rather than of the mechanism:
-        /// `PresetManager.StoreStorablesInList` skips any storable whose `exclude` flag is set, so
-        /// what a preset contains is decided WHEN IT IS SAVED and written into the file.
-        ///
-        /// MEASURED over this install's corpus: of 3,139 packaged pose presets, 205 (6.5%) carry a
-        /// `control` storable with a transform -- and all 5 loose poses saved on the rig do. So
-        /// "poses do not move the atom" is true 93.5% of the time and will surprise you the rest.
-        ///
-        /// The file answers the question BEFORE the apply, which turns "did my Person just
-        /// teleport?" into something the reply predicts. Best-effort: unreadable or unparseable
-        /// means UNKNOWN, never a confident "no".
-        /// </remarks>
-        /// <summary>
         /// Is this node actually PRESENT, as opposed to SimpleJSON's lazy-creator placeholder?
         /// </summary>
         /// <remarks>
         /// `node["missing"]` never returns null -- it returns a lazy creator, so a null check passes
         /// for a key that is not there. And a transform in a .vap is an OBJECT
         /// (`{"x":..,"y":..,"z":..}`), whose `.Value` is EMPTY -- so testing `.Value != ""` misses
-        /// every real root transform, which is the opposite of what the check is for. A test caught
-        /// exactly that. Presence is: a scalar with text, or a container with children.
+        /// every real root transform, which is the opposite of what the check is for. Presence is:
+        /// a scalar with text, or a container with children.
         /// </remarks>
         static bool HasNode(JSONNode n)
         {
             return n != null && (n.Value != "" || n.Count > 0);
         }
 
+        /// <summary>
+        /// Does this preset carry ROOT PLACEMENT -- i.e. will applying it MOVE the atom?
+        /// </summary>
+        /// <remarks>
+        /// SETTLED BY MEASUREMENT: some pose presets exclude the root and pose in place, while others
+        /// make a Person JUMP to the pose's authored world location. Both are honest, because it is
+        /// a property of the individual .vap rather than of the mechanism:
+        /// `PresetManager.StoreStorablesInList` skips any storable whose `exclude` flag is set, so
+        /// what a preset contains is decided WHEN IT IS SAVED and written into the file.
+        ///
+        /// MEASURED over a corpus of 3,139 packaged pose presets: 205 (6.5%) carry a
+        /// `control` storable with a transform -- and so did all 5 loose poses checked. So
+        /// "poses do not move the atom" is true 93.5% of the time and will surprise you the rest.
+        ///
+        /// The file answers the question BEFORE the apply, which turns "did my Person just
+        /// teleport?" into something the reply predicts. Best-effort: unreadable or unparseable
+        /// means UNKNOWN, never a confident "no".
+        /// </remarks>
         static void ReportRootPlacement(JSONClass content, string path)
         {
             string raw;
@@ -832,7 +818,7 @@ namespace VamMcp
         }
 
         /// <summary>
-        /// P1-13 (c): `scope:"session"` targets VaM's own SESSION-plugin preset manager,
+        /// `scope:"session"` targets VaM's own SESSION-plugin preset manager,
         /// <c>SuperController.sessionPresetManagerControl</c>. It lives on the session host atom, whose
         /// uid is EMPTY, so no `atom` value can ever reach it through GetAtomByUid -- this field is
         /// the only handle, and it is the same PresetManagerControl class a Person's
@@ -840,7 +826,7 @@ namespace VamMcp
         ///
         /// Returns false when no scope was given (the caller resolves `atom` as before). Returns true
         /// with either the manager or an error. Contradictions are REFUSED, not resolved one way: an
-        /// `atom` beside the scope (P1-26's rule), and a `kind`/`storable`, which name Person
+        /// `atom` beside the scope, and a `kind`/`storable`, which name Person
         /// storables that do not exist here -- silently ignoring them would load somewhere other
         /// than where the caller asked.
         /// </summary>
@@ -962,9 +948,9 @@ namespace VamMcp
 
             // MERGE vs REPLACE is VaM's own distinction and it is the caller's to make: a merge
             // overlays the preset onto the current state instead of replacing it.
-            // P3-40. The most consequential of the five: merge-vs-replace decides whether a preset
-            // OVERLAYS the Person or replaces them, and AsBool read "0"/"no" as TRUE -- so a caller
-            // asking for a replace could have got a merge.
+            // Read with _Truthy: AsBool reads "0"/"no" as TRUE, and a caller asking for a replace
+            // must not get a merge (merge-vs-replace decides whether a preset OVERLAYS the Person
+            // or replaces them).
             bool merge = _TruthyOr(args["merge"], false);
             string actionName = merge ? "MergeLoadPresetWithPath" : "LoadPresetWithPath";
             content["action"] = actionName;
@@ -993,8 +979,8 @@ namespace VamMcp
             }
 
             // WHAT THIS DOES AND DOES NOT PROMISE. The callback returns void, so a successful call
-            // is NOT evidence the preset rendered -- the same trap wear_item fell into twice, and
-            // the one the legacy loader hid behind for a whole iteration. The honest report says
+            // is NOT evidence the preset rendered (the legacy loader also reported success while
+            // doing nothing). The honest report says
             // the call was accepted and names the observable that settles it.
             // Reported AFTER the apply but read from the FILE, so it describes what the caller just
             // did rather than a guess about what VaM decided.
@@ -1008,14 +994,13 @@ namespace VamMcp
             return Ok(content);
         }
 
-        // ---- P3-42: save_look -- STORE a preset (the other half of apply_preset) ------------------
+        // ---- save_look -- STORE a preset (the other half of apply_preset) ------------------
         //
-        // `apply_preset` loads; nothing stored. A look an agent assembled -- morphs, skin, clothing,
-        // hair -- lived only until the scene changed.
+        // `apply_preset` loads; save_look stores, so a look an agent assembled -- morphs, skin,
+        // clothing, hair -- outlives the scene.
         //
-        // THE MODAL TRAP, CONFIRMED IN IL RATHER THAN INHERITED AS FOLKLORE. The sibling warned that
-        // "StorePresetWithScreenshot" opens a modal that never completes over a synchronous invoke.
-        // Reading Assembly-CSharp settles exactly WHY and what to call instead:
+        // THE MODAL TRAP. "StorePresetWithScreenshot" opens a modal that never completes over a
+        // synchronous invoke. Assembly-CSharp IL shows exactly WHY and what to call instead:
         //   PresetManagerControl.StorePreset()              -> pm.StorePreset(true, FALSE)
         //   PresetManagerControl.StorePresetWithScreenshot() -> pm.StorePreset(true, TRUE)
         // and inside PresetManager.StorePreset(bool, bool) the SECOND argument is the only thing
@@ -1036,21 +1021,21 @@ namespace VamMcp
         // caller drop a .vap anywhere; this one cannot express that.
         const string StoreByNameParam = "StorePresetWithName";
 
-        // THE URL PARAM THAT IS ACTUALLY REGISTERED, and getting this wrong cost a live run.
+        // THE URL PARAM THAT IS ACTUALLY REGISTERED.
         //
         // PresetManagerControl.Init CONSTRUCTS two JSONStorableUrls that both carry
         // `pm.GetStoreFolderPath(true)` as their suggestedPath: `loadPresetWithPathUrl` and
         // `presetBrowsePath`. The first is handed to a JSONStorableActionPresetFilePath and is
         // NEVER passed to `JSONStorable.RegisterUrl` -- so `GetUrlJSONParam` cannot see it, and
-        // save_look refused every real Person with "not a preset manager". Only `presetBrowsePath`
+        // reading it would refuse every real Person as "not a preset manager". Only `presetBrowsePath`
         // is registered (`RegisterUrl`, IL-confirmed), and the live game agrees: a real
         // AppearancePresets storable reports exactly ONE url param, this one.
         //
-        // CONSTRUCTED IS NOT REGISTERED. The IL read was right about the VALUE and wrong about the
-        // REACHABILITY, and only running it against VaM could tell those apart.
+        // CONSTRUCTED IS NOT REGISTERED: IL shows a param's value but not whether it is reachable,
+        // and only running against VaM settles that.
         const string PresetPathUrlParam = "presetBrowsePath";
 
-        // G-040 finding 6: the preset panel's include toggles (PresetManagerControl.Init, IL).
+        // The preset panel's include toggles (PresetManagerControl.Init, IL).
         const string IncludePhysicalParam = "includePhysical";
         const string IncludeAppearanceParam = "includeAppearance";
 
@@ -1117,14 +1102,14 @@ namespace VamMcp
         }
 
         // overwrite=true is the `overwrite_look` op, which the hub publishes ONLY through its
-        // two-call flow (refusal audit phase 6b, #63): the old .vap and thumbnail are moved to
+        // two-call flow: the old .vap and thumbnail are moved to
         // Saves/vam_mcp/replaced/<time>/<their path>, never deleted, and put back on failure.
         JSONNode SaveLookOp(JSONNode args, string requestId, bool overwrite = false)
         {
             var sc = SuperController.singleton;
             if (sc == null) return Err("indeterminate", "SuperController not ready");
 
-            // P1-13 (c): scope 'session' stores a SESSION-plugin preset through VaM's own session
+            // Scope 'session' stores a SESSION-plugin preset through VaM's own session
             // preset manager -- same modal-free store, same VaM-chosen folder.
             JSONStorable sessionManager;
             JSONNode scopeErr;
@@ -1186,9 +1171,8 @@ namespace VamMcp
             var url = storable.GetUrlJSONParam(PresetPathUrlParam);
             if (url == null || string.IsNullOrEmpty(url.suggestedPath))
             {
-                // REPORT WHAT IS ACTUALLY THERE. The first version of this refusal named only the
-                // param it wanted, so the live failure said "not a preset manager" about a storable
-                // that plainly was one -- and diagnosing it needed a separate probe run. The url
+                // REPORT WHAT IS ACTUALLY THERE. A refusal that named only the param it wanted
+                // would say "not a preset manager" about a storable that plainly is one. The url
                 // params VaM really registered turn that into a one-look answer.
                 content["urlParams"] = StringsToArray(storable.GetUrlParamNames());
                 return Err("bad_request",
@@ -1208,10 +1192,7 @@ namespace VamMcp
                     "VaM's own preset folder resolved outside the install root ("
                     + rel + "); refusing to write.", content);
 
-            // NO OVERWRITE, for the same reason save_scene has none: a look the user built is not
-            // ours to replace, and there is no undo. Checked BEFORE the store, so a refusal cannot
-            // have already clobbered the file.
-            // Checked BEFORE any old preset is moved aside (review of phase 6b, I4).
+            // Checked BEFORE any old preset is moved aside.
             var byName = storable.GetStringJSONParam(StoreByNameParam);
             if (byName == null)
                 return Err("bad_request",
@@ -1220,7 +1201,7 @@ namespace VamMcp
                     + "StorePresetWithScreenshot, which opens a modal that never completes over a "
                     + "bridge call and survives a scene reload.", content);
 
-            // G-040 finding 6 (vamctl live-save-look --physical): VaM's own toggle on the preset
+            // VaM's own toggle on the preset
             // panel. IL: PresetManagerControl.Init registers `includePhysical` as a JSONStorableBool,
             // isStorable/isRestorable false -- the user's UI state, so it is put back after the store.
             // Checked here, before anything is moved aside; set just before the store.
@@ -1241,6 +1222,9 @@ namespace VamMcp
 
             string oldThumbFull = ResolveUnderVamRoot(ChangeExtensionTo(rel, ".jpg"));
             string asideVap = null, asideThumb = null;
+            // Without `overwrite` an existing preset is refused: a look the user built is not ours
+            // to replace unasked. The check comes BEFORE the store, so a refusal cannot have
+            // already clobbered the file.
             if (File.Exists(full))
             {
                 if (!overwrite)
@@ -1281,7 +1265,7 @@ namespace VamMcp
             if (physFlag != null)
             {
                 physFlag.val = physWant;
-                // L-09: read back before storing -- a toggle VaM did not take would store a preset
+                // Read back before storing -- a toggle VaM did not take would store a preset
                 // other than the one asked for.
                 if (physFlag.val != physWant)
                 {
@@ -1335,24 +1319,21 @@ namespace VamMcp
 
             // ---- the thumbnail ------------------------------------------------------------------
             //
-            // THIS USED TO BE THE CALLER'S JOB, AND A LIVE RUN PROVED THAT CANNOT WORK. The first
-            // version returned `thumbnailPath` and told the agent to call `screenshot` with it. But
-            // presets live under Custom/Atom/Person/Appearance/ and the screenshot op confines its
-            // path to Saves/ -- so the hand-off failed with "screenshot path escapes Saves/" every
-            // time. The only ways out were to widen a write scope so a caller-named path could
-            // reach Custom/ (weakening a boundary to make this feature look finished) or to write
-            // it here. It is written here.
+            // THE THUMBNAIL IS WRITTEN HERE, NOT BY THE CALLER. Presets live under
+            // Custom/Atom/Person/Appearance/ and the screenshot op confines its path to Saves/, so
+            // handing the caller a path to pass to `screenshot` would fail every time ("screenshot
+            // path escapes Saves/"). Widening a write scope so a caller-named path could reach
+            // Custom/ would weaken a boundary, so the file is written here.
             //
             // THAT IS SAFE PRECISELY BECAUSE THE CALLER CANNOT NAME THE PATH. The directory comes
             // from VaM's own suggestedPath and the leaf is a sanitised preset name, so this writes
             // exactly one file beside the .vap it just created -- the same reasoning that lets the
             // .vap itself be written there.
             //
-            // FRAMING REMAINS THE AGENT'S JOB, which was the sound half of the original argument:
-            // this captures the CURRENT view rather than composing one, so an agent that wants the
-            // crown-headroom, hip-centred, upper-thigh framing the sibling measured sets the camera
-            // up first and then calls save_look. Baking one fixed framing in here would duplicate
-            // the camera ops and produce a worse picture.
+            // FRAMING REMAINS THE AGENT'S JOB: this captures the CURRENT view rather than
+            // composing one, so an agent that wants a crown-headroom, hip-centred, upper-thigh
+            // framing sets the camera up first and then calls save_look. Baking one fixed framing
+            // in here would duplicate the camera ops and produce a worse picture.
             string thumbRel = ChangeExtensionTo(rel, ".jpg");
             content["thumbnailPath"] = thumbRel;
             if (!_TruthyOr(args["thumbnail"], true))
@@ -1380,7 +1361,7 @@ namespace VamMcp
                 "provenanceResidual", content["provenanceResidual"]));
             if (asideVap != null)
                 extra.Add(new KeyValuePair<string, JSONNode>("movedAside", content["movedAside"]));
-            // G-040 review I1: what VaM stored with, on this reply too.
+            // What VaM stored with, on this reply too.
             foreach (string k in new[] { IncludeAppearanceParam, IncludePhysicalParam })
                 if (Given(content, k)) extra.Add(new KeyValuePair<string, JSONNode>(k, content[k]));
 
@@ -1417,8 +1398,8 @@ namespace VamMcp
         /// </summary>
         /// <remarks>
         /// A preset EXTRACTED from a live scene has no package membership, so nothing in the file
-        /// records what it was made from. VaM tolerates and ignores unknown top-level keys (live-
-        /// proven in the sibling), so a namespaced block is the cheapest place to keep it.
+        /// records what it was made from. VaM tolerates and ignores unknown top-level keys (confirmed
+        /// live), so a namespaced block is the cheapest place to keep it.
         ///
         /// BEST EFFORT BY DESIGN, and it returns false rather than throwing: the preset is already
         /// safely on disk at this point, and losing a provenance stamp must never turn a successful
