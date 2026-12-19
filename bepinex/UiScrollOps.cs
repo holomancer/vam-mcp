@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 // `ui scroll` -- move a plugin panel's own scroll view, so a screen taller than the panel can be
-// seen and captured whole. It changes only what is ON SCREEN, like `ui activate` / `ui close`:
-// nothing in the scene.
+// seen and captured whole. It changes only what is ON SCREEN, like `ui close`: nothing in the
+// scene, and not the selection (atom-scope `ui activate` does change that).
 //
 // It wraps Unity's own ScrollRect (UnityEngine.UI): `content`, `viewport`,
 // `vertical`, and `verticalNormalizedPosition` (1 = top, 0 = bottom). Heights are measured along the

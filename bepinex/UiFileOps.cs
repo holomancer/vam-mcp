@@ -22,7 +22,7 @@
 // action: it takes a name and clicks that file, and only a refusal ("no file named X") names what
 // is there, with the total, so nothing is silently truncated.
 //
-
+// Keep ASCII, Mono-2.0/.NET-3.5, C#5.
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -47,8 +47,8 @@ namespace VamMcp
                 // The refusal carries its own diagnosis: one that cannot say WHICH link is missing
                 // leaves only guesses about why nothing was detected.
                 //
-                // The chain, for each of VaM's file browsers (FileBrowserFields): SuperController
-                // -> the browser field -> its `window` child -> active.
+                // The chain: SuperController -> fileBrowserUI -> its `window` child -> active,
+                // reported link by link; VaM's other browsers are reported as null, closed or open.
                 // Reporting each link turns "it did not work" into "link N is the broken one".
                 return Err("precondition_failed",
                     "no file browser is open -- vam_core_ui_file drives VaM's own file dialog and "
@@ -101,7 +101,8 @@ namespace VamMcp
             d["overlayActiveInHierarchy"].AsBool = fb.overlay != null
                 && fb.overlay.activeInHierarchy;
             d["currentPath"] = fb.CurrentPath ?? "";
-            // The chain above is fileBrowserUI's; the other four are checked too.
+            // The chain above is fileBrowserUI's; the other four are reported too, as null,
+            // closed or open (not reached when fileBrowserUI itself is null: it returns above).
             var others = new JSONClass();
             foreach (string field in FileBrowserFields)
             {
@@ -197,20 +198,20 @@ namespace VamMcp
             // GotoDirectory(String,String,Boolean,Boolean) is (path, packageFilter, useFlatten,
             // includeRegularDirsInFlatten). null/false/false is VaM's own plain-directory
             // navigation; the package-filter/flatten parameters exist for the Hub-package browse
-            // mode, which 'ui file goto' never sets.
+            // mode, which this `goto` never sets.
             fb.GotoDirectory(path, null, false, false);
 
             // Verify by effect, not by the absence of a thrown exception. Per VaM's IL
             // (uFileBrowser.FileBrowser.GotoDirectory), a path VaM's FileManager does not
             // recognise LOGS AN ERROR AND SILENTLY RESETS CurrentPath to empty rather than
             // throwing or refusing the call -- a silently clamped value returned as fact, which
-            // would leave a caller believing it is looking at directory X while VaM is still
-            // sitting wherever it was before.
+            // would leave a caller believing it is looking at directory X when the dialog is at
+            // none.
             //
             // That is not the only way this read-back can disagree. When a plugin has registered a
             // `gotoDirectoryHandler`, GotoDirectory's IL delegates to it and returns WITHOUT
-            // WRITING `currentPath`. So the read-back below compares against the PRE-CALL path and
-            // reports a mismatch even on a navigation that succeeded inside the hook. The refusal
+            // WRITING `currentPath`. So the read-back below sees the PRE-CALL path and reports a
+            // mismatch even on a navigation that succeeded inside the hook. The refusal
             // therefore names both possibilities rather than asserting the one cause it cannot
             // actually distinguish.
             string actual = fb.CurrentPath ?? "";
@@ -220,7 +221,7 @@ namespace VamMcp
             {
                 // AN ERROR, not a soft note: unlike a slider clamp (still lands somewhere inside the
                 // valid range, so the requested INTENT partially succeeded), "go to X" that did not
-                // go to X did not partially succeed at all -- the browser is still wherever it was.
+                // go to X did not partially succeed at all: the browser is not in that directory.
                 // This is the same "the call was accepted, VaM declined the effect" shape
                 // NoEffectErr already treats as readback_mismatch for a chooser/colour param that
                 // silently ignores an out-of-list value, so it gets the same category: a caller (or
@@ -329,27 +330,31 @@ namespace VamMcp
                     + "file goto' its directory, then 'ui file pick' it by name); nothing was "
                     + "clicked.");
 
-            // SCOPE. For `select` this is the SOLE gate, not defence in depth. `select` takes no
-            // `path`, so the hub's path scope never runs for it, and it is the one call here that
+            // SCOPE. This is the SOLE gate, not defence in depth. `select` (and a `pick` that
+            // confirms, below) takes no `path`, so the hub's path scope never runs for it, and it
             // can WRITE: a dialog already sitting outside Saves (a plugin opened it there, or
-            // someone navigated there) could otherwise be confirmed straight through. The other
-            // path-bearing writers (`save_scene`, `overwrite_scene`, `restore`) are scoped twice:
-            // by the hub, then by `ResolveUnderSaves` in the bridge.
+            // someone navigated there) could otherwise be confirmed straight through.
+            // `save_scene` and `overwrite_scene` are scoped twice: by the hub, then by
+            // `ResolveUnderSaves` in the bridge.
             //
             // BOTH paths are checked, not just SelectedPath, because either can become the write
             // target: the selected entry's own fullPath in the ordinary branch, and
-            // `currentPath + slash + <typed name>` in the typed-name branch above. The hub
-            // scope-checks `goto`, so a dialog the agent navigated into Saves is somewhere a typed
-            // save may go without a `target`.
+            // `currentPath + slash + <typed name>` in the typed-name branch above. The hub lets
+            // `goto` open any folder in the install, but holds a goto INTO Saves to its write scope
+            // (not the hub's own folder, not an excluded tree, not out through a junction), so a
+            // dialog the agent navigated into Saves is somewhere a typed save may go without a
+            // `target`.
             //
             // KNOWN LIMIT: the checks here are lexical (`Path.GetFullPath`). They do not resolve
             // symlinks or directory junctions, so a junction under `Saves/` pointing outside it
-            // would pass and be followed by the OS when `SelectButtonClicked()` writes through it.
+            // would pass and be followed by the OS when `SelectButtonClicked()` writes through it
+            // (the hub's goto check follows links, but it does not cover a dialog that a plugin or
+            // a person moved).
             // .NET 3.5 has no realpath equivalent, and hand-rolling reparse-point resolution risks
             // a worse bug than the one it closes. VaM's own `FileManager.GetFullPath` is no help:
             // its IL strips a `file:///` prefix and calls `System.IO.Path.GetFullPath`, the same
-            // lexical mechanism.
-            // `MVR.FileManagement` type later, that is the thing to wrap, not a hand-rolled walk.
+            // lexical mechanism. If a helper that follows links turns up on another
+            // `MVR.FileManagement` type, wrap that rather than hand-rolling a walk.
             // Confirming an EXISTING file inside a package is a READ (VaM cannot write in a
             // .var), so a package address passes here -- unlike the typed target above.
             JSONNode selErr = UiFileScopeError(args, "SelectedPath", "selectedPath", selected,
@@ -791,8 +796,8 @@ namespace VamMcp
         /// <summary>Press one of the dialog's own PACKAGE shortcut buttons,
         /// found on screen by its text or package, through VaM's ShortCutButton.OnClick -- the same
         /// call a click makes (IL: OnShortCutClick(id) -> GotoDirectory(DeterminePathToGoTo(fullPath),
-        /// packageFilter, flatten, ...)). This is how a dialog gets INTO a package: `goto` refuses
-        /// a package address. Read back like `goto`: by where the dialog now is.</summary>
+        /// packageFilter, flatten, ...)). This is how a dialog gets INTO a package: the hub refuses
+        /// a package address for `goto`. Read back like `goto`: by where the dialog now is.</summary>
         JSONNode UiFileShortcut(JSONNode args, uFileBrowser.FileBrowser fb)
         {
             string name = args["shortcut"].Value;

@@ -10,13 +10,13 @@
 // plugin panels. Acting on a widget an agent has not enumerated is acting blind, which is exactly
 // how UI automation quietly does the wrong thing.
 //
-// `Resources.FindObjectsOfTypeAll<UIDynamic>()` IS THE RIGHT SCAN, not a `GetComponentsInChildren`
-// walk from some assumed root: VaM builds its menus and every plugin's custom UI as `UIDynamic*`
-// components (Assembly-CSharp's own wrapper over the UnityEngine.UI control it holds), scattered
-// across whichever canvas currently owns them, with no single parent an agent could be expected to
-// know. `FindObjectsOfTypeAll` also returns INACTIVE ones -- prefabs, hidden tabs, panels nobody has
-// opened -- which is why every result is filtered on `activeInHierarchy` before it is offered as
-// something the caller could press.
+// THE SCAN IS `Resources.FindObjectsOfTypeAll`, not a `GetComponentsInChildren` walk from some
+// assumed root: plugins build their UI as `UIDynamic*` components (Assembly-CSharp's own wrapper
+// over the UnityEngine.UI control it holds) and VaM's own menus use plain UnityEngine.UI controls
+// (plus UIPopup), scattered across whichever canvas currently owns them, with no single parent an
+// agent could be expected to know. `FindObjectsOfTypeAll` also returns INACTIVE ones -- prefabs,
+// hidden tabs, panels nobody has opened -- which is why every result is filtered on
+// `activeInHierarchy` before it is offered as something the caller could press.
 //
 // Keep ASCII, Mono-2.0/.NET-3.5, C#5.
 using System;
@@ -79,9 +79,9 @@ namespace VamMcp
         /// </summary>
         static JSONNode AttachModal(JSONNode result)
         {
-            // AsyncPending is a shared sentinel with no `content` of its own to attach to yet --
-            // whatever mode eventually calls Ok/Err for it runs back through this same dispatch and
-            // gets its own modal block then. Mutating the sentinel itself would leak across ops.
+            // AsyncPending is a shared sentinel with no `content` to attach to, and mutating it
+            // would leak across ops. A coroutine's later reply does NOT pass through here: it must
+            // call AttachModal itself, as AtomPanelWaitCo does.
             if (result == null || ReferenceEquals(result, AsyncPending)) return result;
             result["content"]["modal"] = UiModalBlock();
             return result;
@@ -210,8 +210,9 @@ namespace VamMcp
                 }
             }
 
-            // `sc` is already null-checked by the caller; `activeUI` is a real value-type enum and
-            // is never itself null (a guard here produced a CS0472 "always true" warning).
+            // `sc` is null-checked at the top of this method; `activeUI` is a real value-type
+            // enum and is never itself null (a guard here produced a CS0472 "always true"
+            // warning).
             string previous = sc.activeUI.ToString();
             // What to put back when `ui close scope:menu` closes the menu this opened.
             if (previous != "MainMenu") _menuOpenedFrom = previous;
@@ -276,18 +277,13 @@ namespace VamMcp
                         + "-- the menu, the tab and the panel were all set, but the panel is still not "
                         + "activeInHierarchy (another UI may own the main menu)", content);
             }
-            // Session and scene scope have no panel-level read-back of their own, unlike atom scope,
-            // which reads `activeInHierarchy` and REFUSES when the panel did not light up. Another
-            // plugin can occupy the whole `TabSessionPlugins` panel, so a freshly-added session
-            // plugin's widgets stay INACTIVE although the tab call returned.
-            //
-            // This does NOT claim more than it verified. There is no per-scope "the right panel is
-            // showing" flag to read the way atom scope has one (VaM's tab selector exposes no
-            // reachable post-set state this op could compare against), so the honest measurement is
-            // the one thing that IS observable: how many widgets are actually active and resolvable
-            // under this scope right now. ZERO means the tab was set and nothing came up, and
-            // the caller can see that instead of inferring success from a
-            // call that returned. It is a REPORT, not a refusal: a scope legitimately has no widgets
+            // Without `storable` nothing is refused here, so this can answer ok with nothing
+            // showing: another plugin can occupy the whole `TabSessionPlugins` panel, so a
+            // freshly-added session plugin's widgets stay INACTIVE although the tab is set.
+            // `tabShowing` says whether the selector took the tab; this count says how many widgets
+            // are active and resolvable under the scope right now. ZERO means the tab was set and
+            // nothing came up, and the caller can see that instead of inferring success from a call
+            // that returned. It is a REPORT, not a refusal: a scope legitimately has no widgets
             // when no plugin is loaded in it, and refusing that would be a different lie.
             // A plugin-widget count means nothing for the menu scope (it is VaM's own chrome).
             if (scope != "menu") content["activeWidgets"].AsInt = UiCountActiveWidgetsInScope(scope);
@@ -316,11 +312,14 @@ namespace VamMcp
             return Ok(content);
         }
 
-        //: The UI that was up before ui_activate opened the main menu.
+        //: The UI that was up at the last `ui activate` that opened the menu (or an atom panel).
+        //: It is not updated when a person opens the menu, so `close` restores what was up at that
+        //: call.
         string _menuOpenedFrom;
 
-        /// <summary>Close VaM's main menu, putting back the UI that was up before it
-        /// opened (VaM exposes no "close menu" method, so this restores, then VERIFIES).</summary>
+        /// <summary>Close VaM's main menu, putting back the UI that was up when the last
+        /// `ui activate` opened it (VaM exposes no "close menu" method, so this restores, then
+        /// VERIFIES).</summary>
         JSONNode UiCloseMenu()
         {
             var sc = SuperController.singleton;
@@ -398,9 +397,9 @@ namespace VamMcp
             return Ok(content);
         }
 
-        //: How long <see cref="UiReassertTabCo"/> keeps re-asserting. A named constant, not a
-        //: literal, because the reply DISCLOSES this window to the caller and a drift between
-        //: the number told and the number run would be its own small lie.
+        //: How long <see cref="UiReassertTabCo"/> keeps re-asserting when the tab selector cannot be
+        //: read. A named constant, not a literal, because the reply DISCLOSES this window to the
+        //: caller and a drift between the number told and the number run would be its own small lie.
         const float UiReassertWindowSec = 0.5f;
 
         //: With VaM's tab selector readable (the normal case), the loop is driven by what it SEES:
@@ -413,10 +412,11 @@ namespace VamMcp
         const float UiReassertMaxSec = 5.0f;
 
         /// <summary>
-        /// Active, owner-resolvable widgets whose owning atom is in `scope` -- the only post-set
-        /// evidence session/scene activation has (see <see cref="UiActivate"/>'s comment). Reuses the
-        /// SAME active-only <see cref="UIDynamic"/> scan and the SAME owner walk `ui tree` builds its
-        /// rows from, so a widget counted here is one a caller could actually go on to address.
+        /// Active, owner-resolvable widgets whose owning atom is in `scope` -- evidence that a
+        /// session/scene tab brought something up (see <see cref="UiActivate"/>'s comment). Reuses
+        /// the SAME active-only scan (<see cref="ActiveUiWidgets"/>) and the SAME owner walk `ui
+        /// tree` builds its rows from, so a widget counted here is one a caller could actually go
+        /// on to address.
         /// </summary>
         int UiCountActiveWidgetsInScope(string scope)
         {
@@ -553,8 +553,8 @@ namespace VamMcp
 
         /// <summary>
         /// Open an atom's BUILT-IN panels, optionally on one tab. What VaM does here:
-        ///   * VaM's own SelectController builds the panel (ShowGUI over the controller's
-        ///     UITransforms); `selected = true` leaves it inactive.
+        ///   * VaM's own SelectController (which changes the selection) builds the panel (ShowGUI
+        ///     over the controller's UITransforms); `selected = true` leaves it inactive.
         ///     `focus` is false, so the user's camera stays where it is;
         ///   * the panel's tab selector is the SHALLOWEST active UITabSelector under UITransforms --
         ///     material and trigger panels nest their own (TabParams/TabShader..., Tab1..3) deeper;
@@ -565,7 +565,7 @@ namespace VamMcp
         JSONNode UiActivateAtomPanel(JSONNode args, SuperController sc, Atom atom, string requestId = "",
             string pluginStore = null, Transform pluginUI = null)
         {
-            // Play mode hides an atom's edit panels, so waiting for one only timed out with no
+            // Play mode hides an atom's edit panels, so waiting for one would only time out with no
             // reason given. Refuse first, select nothing, and name the remedy.
             if (sc.gameMode == SuperController.GameMode.Play)
                 return Err("precondition_failed",
@@ -588,9 +588,9 @@ namespace VamMcp
 
             // UITabSelector.Start() calls SetActiveTab(startingTabName), and Unity runs Start on the
             // frame AFTER the selector is first active. So on a panel's FIRST show, a tab set in
-            // this frame is overwritten one frame later -- the reply said "Plugins" while the screen
-            // showed "Control & Physics 1" (a re-show works: Start has already run). Waiting a
-            // frame first avoids that.
+            // this frame is overwritten one frame later -- the reply would say "Plugins" while the
+            // screen shows "Control & Physics 1" (a re-show works: Start has already run). Waiting
+            // a frame first avoids that.
             // The tab is therefore validated now but SET only after at least one frame, then held.
             bool pluginMode = pluginStore != null;
             string tab = pluginMode ? PluginsTab : args["tab"].Value;
@@ -720,7 +720,7 @@ namespace VamMcp
             if (pluginMode)
             {
                 // Unity's == : a plugin removed or reloaded during the wait reads as null here.
-                // NOT UNIT-TESTED, stated: the stub's Object does not overload ==, so a destroyed
+                // Not unit-tested: the stub's Object does not overload ==, so a destroyed
                 // stub object never reads as null and a mutant dropping this check survives.
                 if (pluginUI == null)
                     return Err("not_found",
@@ -816,10 +816,10 @@ namespace VamMcp
         /// resolvable owner at all -- VaM's own menus, since <see cref="TryResolveWidgetOwner"/>
         /// only ever matches a widget living under a PLUGIN's customUI. Operating VaM's own UI is
         /// one of the things the `ui` op exists for, so an owner filter must never become the only
-        /// way to call this tool. The moment ANY owner field is given, an ownerless widget can no
-        /// longer match it -- there is nothing on it to compare -- so it is excluded exactly like
-        /// any OTHER owner's widget that does not match; that is what "scoped to this owner" means,
-        /// not a separate carve-out for the ownerless case.
+        /// way to call this tool. With an owner field given, a widget with no plugin owner is
+        /// excluded, like any OTHER owner's widget that does not match, with one exception: a plain
+        /// row under the atom asked for (its `hostAtom`) matches an `atom` filter given without
+        /// `storable` (see <see cref="InOwnerFilter"/>).
         ///
         /// AN OWNER THAT MATCHES NOTHING IS NOT A REFUSAL. `scope`'s three legal values are the only
         /// thing validated as a caller MISTAKE here (`bad_request`, mirroring `ui activate`'s
@@ -840,9 +840,10 @@ namespace VamMcp
             if (limit <= 0) limit = DefaultUiTreeLimit;
 
             // Rows whose `hierarchy` contains this (case-insensitive). Only plain rows
-            // carry one, so a UIDynamic row (which has `owner`) never matches it.
+            // carry one, so a UIDynamic row (which may have `owner`) never matches it.
             string wantHierarchy = args["hierarchy"].Value;
-            // Plain UI.Text rows, read-only. Off by default: an ordinary tree is as it was.
+            // Plain UI.Text rows, read-only. Off by default, so an ordinary tree lists widgets
+            // only.
             bool includeText = _Truthy(args["includeText"]);   // never AsBool on the wire
             if (!string.IsNullOrEmpty(wantHierarchy)) wantHierarchy = wantHierarchy.ToLowerInvariant();
 
@@ -889,10 +890,10 @@ namespace VamMcp
                     if (place == null || place.ToLowerInvariant().IndexOf(wantHierarchy) < 0) continue;
                 }
 
-                // When an owner filter is active, a widget whose owner does not
-                // resolve against the NARROWED candidate list is out of scope -- whether that is
-                // because it belongs to a DIFFERENT owner or to none at all, both read the same way
-                // to a caller who asked for "just this owner's widgets".
+                // When an owner filter is active, a widget that fails InOwnerFilter is out of
+                // scope -- whether that is because it belongs to a DIFFERENT owner or to none at
+                // all, both read the same way to a caller who asked for "just this owner's
+                // widgets".
                 if (ownerFilterActive
                     && !InOwnerFilter(d, ownerCandidates, wantScope, wantAtom, wantStorable))
                     continue;
@@ -970,9 +971,9 @@ namespace VamMcp
 
         /// <summary>
         /// Every widget currently ON SCREEN that this op can address: VaM's <see cref="UIDynamic"/>
-        /// wrappers (what plugins build) AND VaM's own plain
-        /// <see cref="UnityEngine.UI.Button"/>s -- "Open Custom UI...", Reload, Remove, a panel's
-        /// Close, the menu tabs -- which are not UIDynamic, so they need their own scan. A Button
+        /// wrappers (what plugins build) AND VaM's own plain controls (Button, Toggle, Slider,
+        /// InputField, UIPopup) -- "Open Custom UI...", Reload, Remove, a panel's Close, the menu
+        /// tabs -- which are not UIDynamic, so they need their own scan. A plain control
         /// that belongs to a UIDynamic (its own button, a popup's) is skipped:
         /// its UIDynamic row already covers it, and listing it twice would offer two refs for one
         /// control. ONE scan shared by tree, ref resolution, scope counts and the click's before/after
@@ -1100,10 +1101,10 @@ namespace VamMcp
         }
 
         /// <summary>WHICH plugin a plain button in VaM's plugin list acts on. Every row there reads
-        /// the same ("Open Custom UI...", Reload, Remove), so the
-        /// label alone can neither tell an agent which to press nor catch a recycled row. VaM's own row
-        /// objects hold the answer: MVRScriptControllerUI.label (the plugin's storable name) and
-        /// MVRPluginUI.uidText ("plugin#N"). Null for every other widget.</summary>
+        /// the same ("Open Custom UI...", Reload, Remove), so the label alone can neither tell an
+        /// agent which to press nor catch a recycled row. VaM's own row objects hold the answer:
+        /// MVRScriptControllerUI.label (the plugin's storable name) and MVRPluginUI.uidText
+        /// ("plugin#N"). Null for every other widget.</summary>
         static string UiContextOf(Component d)
         {
             var b = d as UnityEngine.UI.Button;
@@ -1230,8 +1231,8 @@ namespace VamMcp
         /// the plain InputField: all of them derive from `Selectable` and carry its `interactable`
         /// property, reached one hop in (`toggle.toggle`, `slider.slider`). Everything else returns
         /// `true`. `ui tree` reports this value, and guard 3 in <see cref="ValidateUiActionTarget"/>
-        /// refuses on it; `ui set` dispatches on Toggle/Slider/TextField/Popup/ColorPicker (never a
-        /// Button), so only a greyed-out toggle, slider or plain field can be refused for it.
+        /// refuses on it: a greyed-out button for `ui click`; a greyed-out toggle, slider or plain
+        /// input field for `ui set`.
         ///
         /// TextField/Popup/ColorPicker are unmodelled and default to `true`: none of them holds a
         /// `Selectable` DIRECTLY -- TextField has only `text`/`UItext`/colours, Popup holds VaM's own
@@ -1330,7 +1331,7 @@ namespace VamMcp
             }
             n["prefer"] = WidgetPrefer(label, hasOwner ? ownerStorable : null);
             // A plain row's place and its atom, so two identical captions are told apart. UIDynamic
-            // rows have `owner` instead.
+            // rows may have `owner` instead.
             if (!(d is UIDynamic))
             {
                 n["hierarchy"] = (places ?? new UiPlaces()).Shown(d);
@@ -1730,7 +1731,7 @@ namespace VamMcp
         /// A fuzzy `prefer` candidate: one string contains the other, the CONTAINED (shorter) one is
         /// at least <see cref="MinFuzzyMatchLength"/> characters, AND it sits on a word boundary in
         /// the longer one. All three conditions, not just containment -- see
-        /// <see cref="MinFuzzyMatchLength"/> for the two real false positives that motivated them.
+        /// <see cref="MinFuzzyMatchLength"/> for two false positives they stop.
         /// "fuzzy" is a HINT TO VERIFY, never a route to take on faith; only `exact` is offered as
         /// a route.
         /// </summary>
@@ -1791,9 +1792,11 @@ namespace VamMcp
 
         // --- `ui click`: the safety core of the `ui` op -------------------------------------------
 
-        /// <summary>Is this widget's control one of VaM's security toggles? Compared BY
-        /// REFERENCE against UserPreferences' own fields (direct access, no reflection), so a label,
-        /// a translation or a rebuilt panel cannot dodge it. Plain Toggles go through here too.</summary>
+        /// <summary>Is this widget one of VaM's security controls (or the terms-of-use acceptance,
+        /// which stays the user's)? Public fields of UserPreferences are compared BY REFERENCE, so
+        /// a label, a translation or a rebuilt panel cannot dodge that. Toggles are also recognised
+        /// by place (under the Security tab) and by name ("network"), because the network-access
+        /// toggles are private fields with no public handle. Plain Toggles go through here too.</summary>
         static bool IsVamSecurityControl(Component widget)
         {
             if (widget == null) return false;
@@ -1801,7 +1804,8 @@ namespace VamMcp
             var dyn = widget as UIDynamicToggle;
             UnityEngine.UI.Toggle t = dyn != null ? dyn.toggle : widget as UnityEngine.UI.Toggle;
             // By place and by name, through public Unity API, BEFORE anything needs the
-            // preferences singleton: a missing singleton must not open the gate.
+            // preferences singleton, so these two tests still work when it is missing (the
+            // by-reference ones below cannot).
             if (t != null && (IsInSecurityTab(t) || IsNetworkAccessToggleByName(widget, t)))
                 return true;
             UserPreferences p = UserPreferences.singleton;
@@ -1980,11 +1984,12 @@ namespace VamMcp
             // (whose own guards then read the CHOICE, see UiSet). The value does
             // the label's job in guard 2 -- a pooled row now showing a different dropdown no longer
             // matches. What the later guards add for a popup is LIMITED, and said plainly:
-            // the security check covers toggles only, the audio check has no label to match,
-            // and UiInteractable is true for every popup -- so UiOpenPopup checks the popup's own
-            // topButton, and the open-file-dialog check is the one later guard that bites. An EMPTY
-            // value is no re-check at all ("" == "" proves nothing), so it
-            // falls through to the refusal. Anything else unlabelled keeps that refusal too.
+            // the security check covers toggles and the terms-accepted button, never a popup; the
+            // audio check has no label to match; and UiInteractable is true for every popup -- so
+            // UiOpenPopup checks the popup's own topButton, and the open-file-dialog check is the
+            // one later guard that bites. An EMPTY value is no re-check at all ("" == "" proves
+            // nothing), so it falls through to the refusal. Anything else unlabelled keeps that
+            // refusal too.
             bool popupRechecked = false;
             Component recheckedWidget = null;
             // An unlabelled POPUP may instead be re-checked by its ROW (see UiRowOf), which
@@ -2079,10 +2084,10 @@ namespace VamMcp
                     + "the caller meant");
             }
 
-            // Guard 1: the ref itself. `Resources.FindObjectsOfTypeAll<UIDynamic>()`, filtered to
-            // ACTIVE widgets exactly like `ui tree` -- if VaM rebuilt the panel, the old widget is
-            // gone (or merely inactive, e.g. the panel closed) and the id stops resolving. Either way
-            // the caller's ref is stale and re-reading the tree is the only honest next step.
+            // Guard 1: the ref itself, looked up in the same active-only scan `ui tree` lists from
+            // (ActiveUiWidgets) -- if VaM rebuilt the panel, the old widget is gone (or merely
+            // inactive, e.g. the panel closed) and the id stops resolving. Either way the
+            // caller's ref is stale and re-reading the tree is the only honest next step.
             // The value re-check above already resolved this ref in this frame;
             // reuse it rather than scanning every widget a second time.
             Component resolved = recheckedWidget ?? ResolveUiRef(refId);
@@ -2135,11 +2140,15 @@ namespace VamMcp
             }
 
             // Guard: audio OUTPUT state (mute, volume, device) changes only through
-            // vam_core_audio_output, because the user's MCP client gates that one tool; a click or
-            // set that would change it is refused here, fail-closed (unlike the destructive gate,
-            // `confirm` never satisfies it). The hub sends `blockAudioOutput: true` (the wire name)
-            // with EVERY guarded click/set, and the check is repeated here so a caller that talks to
-            // the bridge directly (`scripts/ui_live.py` does) and sends it gets the same refusal.
+            // vam_core_audio_output, because the user's MCP client gates that one tool. A click or
+            // set whose LABEL names output state is refused here, and `confirm` never satisfies it
+            // (unlike the destructive gate). It is a label check: a control worded differently
+            // ("Silence", an icon) is not caught.
+            // It runs only when the caller sends `blockAudioOutput: true` (the wire name). The hub
+            // sends it with every guarded vam_core_ui_click and vam_core_ui_set; a caller that
+            // talks to the bridge directly (scripts/ui_live.py) and does not send it gets no audio
+            // check. The bridge repeats the hub's check because it sees what the hub cannot: the
+            // widget's real label and an unlabelled dropdown's choices.
             // The word list matches the hub's (`_UI_AUDIO_STATE_LABEL_PATTERNS` in core_tools.py),
             // pinned against the Python source by UiAudioLabelPatternPinTests.cs. Placed
             // after guard 2 on purpose: `expectedLabel` is only trustworthy once it is proven to
@@ -2149,7 +2158,8 @@ namespace VamMcp
             // vam_core_audio_output's click and ui modes send the INVERSE, requireAudioOutput: the
             // control must BE sound, judged on its REAL label (re-checked against the widget
             // above), so no decoy argument can launder an ordinary control
-            // through the audio tool. An unlabelled dropdown is judged by its choices (UiSet).
+            // through the audio tool. An unlabelled dropdown is judged by its choices or its row
+            // (UiSet, and UiClick for `open`).
             if (requireAudio && !string.IsNullOrEmpty(expectedLabel)
                 && UiAudioStateMatch(expectedLabel) == null)
                 return UiNotSoundErr(verb, expectedLabel);
@@ -2172,9 +2182,10 @@ namespace VamMcp
                     "'" + expectedLabel + "' is not interactable right now -- it "
                     + "was NOT changed");
 
-            // Guard 4: an open modal swallows input meant for anything else. No widget is both
-            // reachable through this op's own UIDynamic scan AND inside the FileBrowser (its rows
-            // are not enumerable), so any resolvable widget is, by construction, outside it.
+            // Guard 4: an open modal swallows input meant for anything else. The dialog's own plain
+            // buttons and name field may resolve here too; they are refused as well, because
+            // vam_core_ui_file is the route that drives the dialog (with its own confirm and scope
+            // checks).
             JSONNode modal = UiModalBlock();
             if (modal["fileBrowserOpen"].AsBool)
                 return Err("bad_request",
@@ -2209,7 +2220,7 @@ namespace VamMcp
 
             Component widget;
             // `open` shows (or hides) a popup's list. Only then may an unlabelled popup be
-            // re-checked by its `value`.
+            // re-checked by its `value` or its `row`.
             bool openRequested = HasNode(args["open"]);
             var argObj = args as JSONClass;
             string popupValue = openRequested && argObj != null && argObj.HasKey("value")
@@ -2342,8 +2353,9 @@ namespace VamMcp
 
         /// <summary>Show or hide a popup's list through VaM's own `UIPopup.visible` setter
         /// (IL: on open it fires the plugin's onOpenPopupHandlers -- how the list is filled -- then
-        /// highlights the current value and makes the panel visible). Chooses nothing. The flag is
-        /// read back: an `alwaysOpen` popup silently refuses to close.</summary>
+        /// highlights the current value and makes the panel visible). Chooses nothing. Read back
+        /// from the panel being on screen, not from the flag: an `alwaysOpen` popup silently
+        /// refuses to close.</summary>
         static JSONNode UiOpenPopup(string refId, string label, Component widget, bool open)
         {
             UIPopup popup = PopupOf(widget);
@@ -2499,10 +2511,11 @@ namespace VamMcp
             if (!any) return false;
             // "Load Profile..." / "Merge Load Scene..." -- a LOAD word behind a trailing
             // ellipsis is, by the usual UI convention, a button that opens a picker; the load
-            // itself happens when a file is picked through ui_file, which always needs confirm.
+            // itself happens when the dialog is confirmed through ui_file (select, or a pick that
+            // confirms), which always needs confirm.
             // Only "load" (as a word, so "Reload..." stays gated) earns this: a "Save ...As..."
-            // can still overwrite, and any other word keeps the gate. RESIDUAL, stated: a plugin
-            // whose "Load X..." loads at once, with no picker, now fires without confirm.
+            // can still overwrite, and any other word keeps the gate. Known gap: a plugin
+            // whose "Load X..." loads at once, with no picker, fires without confirm.
             // Only a CLICK opens a picker: `ui set` acts the moment the value changes, and a
             // Keybindings command runs at once, so neither earns this.
             return !(opensPicker && onlyWordStartLoad && EndsWithEllipsis(lower));
@@ -2521,15 +2534,16 @@ namespace VamMcp
 
         // --- audio output state: the word list shared with the hub ----------------------------------
 
-        //: THE SAME SEVEN SUBSTRINGS AS `_UI_AUDIO_STATE_LABEL_PATTERNS` in src/vam_mcp/core_tools.py,
-        //: matched case- and hyphen-insensitively. Pinned against that file by
-        //: UiAudioLabelPatternPinTests.cs (which reads the Python source directly, the same technique
-        //: tests/test_wire_categories.py uses to pin error categories the other direction) so the two
-        //: lists cannot silently drift apart. NOT "play"/"sound"/"trigger": only audio OUTPUT-STATE
-        //: changes (un-muting, raising volume, re-enabling a device) are blocked -- a clip firing at the
-        //: level the user already chose is allowed, and widening toward those words would ban it
-        //: for no safety gain. Do not add to this list without adding to the Python one in the same
-        //: change; do not remove from it without checking the Python one is not still relying on it.
+        //: THE SAME SEVEN PATTERNS AS `_UI_AUDIO_STATE_LABEL_PATTERNS` in src/vam_mcp/core_tools.py,
+        //: matched by word (see UiAudioStateMatch), not as plain substrings. Pinned against that
+        //: file by UiAudioLabelPatternPinTests.cs (which reads the Python source directly, the same
+        //: technique tests/test_wire_categories.py uses to pin error categories the other
+        //: direction) so the two lists cannot silently drift apart. NOT "play"/"sound"/"trigger":
+        //: only audio OUTPUT-STATE changes (un-muting, raising volume, re-enabling a device) are
+        //: blocked -- a clip firing at the level the user already chose is allowed, and widening
+        //: toward those words would ban it for no safety gain. Do not add to this list without
+        //: adding to the Python one in the same change; do not remove from it without checking the
+        //: Python one is not still relying on it.
         static readonly string[] UiAudioStateLabelPatterns =
         {
             "mute", "volume", "speaker", "audio device", "audio output", "output device",
@@ -2765,8 +2779,9 @@ namespace VamMcp
             // for one of those reasons cannot be set for it either.
             Component widget;
             // An UNLABELLED DROPDOWN may be set when the caller gives its current
-            // value from the tree in `current` (`value` is the NEW choice here), re-checked in place
-            // of the missing label exactly as `ui click open` does. Anything else unlabelled is
+            // value from the tree in `current` (`value` is the NEW choice here), or its `row` (alone
+            // only when its value is empty), re-checked in place of the missing label exactly as
+            // `ui click open` does. Anything else unlabelled is
             // still refused inside ValidateUiActionTarget.
             var argObj = args as JSONClass;
             string popupCurrent = argObj != null && argObj.HasKey("current") ? args["current"].Value : null;
