@@ -784,7 +784,8 @@ namespace VamMcp
         /// <summary>The target plugin's `customUI` Transform, found the same way a widget's owner is
         /// found in reverse: walk every plugin panel currently reachable and return the one whose
         /// storable IS the one resolved from the atom. Null if the storable exists but is not wired
-        /// into any <see cref="MVRPluginManager"/>'s plugin list (not a plugin, or not yet compiled).</summary>
+        /// into any <see cref="MVRPluginManager"/>'s plugin list (it is not a plugin there: one of
+        /// VaM's own, for example).</summary>
         static Transform ResolveAtomPluginCustomUI(Atom atom, JSONStorable storable)
         {
             foreach (var candidate in CollectWidgetOwnerCandidates())
@@ -2476,9 +2477,9 @@ namespace VamMcp
         static readonly string[] DestructiveLabelPatterns =
         {
             "delete", "remove", "overwrite", "save", "reset", "clear", "erase",
-            // VaM's own File-tab buttons are pressable, and each of these throws away the scene
-            // or the session. "load" also catches "Merge Load Scene" (and Reload/Download, which
-            // costs a caller one confirm -- the cheap direction).
+            // VaM's own File-tab buttons are pressable, and each of these throws away the scene or
+            // ends the session. "load" also catches "Merge Load Scene", which adds to the scene
+            // (and Reload/Download, which costs a caller one confirm -- the cheap direction).
             "quit", "exit", "new scene", "new empty", "load",
         };
 
@@ -2969,10 +2970,9 @@ namespace VamMcp
             if (param != null)
             {
                 param.val = want;
-                // Verify by effect, as Popup/ColorPicker below do: a string param has no
-                // clamp/choice-list to silently reject a value the way a chooser can, but
-                // trusting the assignment without reading it back would take an API call as
-                // evidence of an effect.
+                // Verify by effect, as Popup/ColorPicker below do: VaM stores any string here, but
+                // the param's own callback can put another value back, and trusting the assignment
+                // without reading it back would take an API call as evidence of an effect.
                 if (param.val != want) return NoEffectErr(label, want, param.val ?? "");
                 var okContent = UiSetContentBase(refId, label);
                 okContent["value"] = StrNode(param.val);
@@ -2999,9 +2999,10 @@ namespace VamMcp
         /// <summary>Popup: the owner's
         /// <see cref="JSONStorableStringChooser"/> matching the widget's label, if one resolves, is
         /// set via VaM's own <c>SetStringChooserParamValue</c> (wrapping VaM rather than reimplementing
-        /// its popup) and verified by read-back (<see cref="NoEffectErr"/> -- the same "a chooser
-        /// silently ignores an out-of-list value" hazard `set_param` already guards); otherwise the
-        /// widget's own <see cref="UIPopup.currentValue"/> is written directly.</summary>
+        /// its popup) and verified by read-back (<see cref="NoEffectErr"/>): VaM stores any string,
+        /// but the param's own callback can put another value back, which `set_param` checks for
+        /// too. Otherwise the widget's own <see cref="UIPopup.currentValue"/> is written
+        /// directly.</summary>
         JSONNode UiSetPopup(string refId, string label, UIDynamicPopup popup, JSONNode valueArg)
         {
             string want = valueArg.Value ?? "";

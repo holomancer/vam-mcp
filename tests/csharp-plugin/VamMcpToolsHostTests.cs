@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 // The helper's host can be any JSONStorable, not only an MVRScript: a BepInEx plugin publishes its
-// tools on a plain JSONStorable component (app-scope plugin tools, spec 6.1).
+// tools on a plain JSONStorable component (app-scope plugin tools).
 using System;
 using SimpleJSON;
 using VamMcpToolkit;

@@ -1,16 +1,15 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// G-024 (2026-11-14): a plugin panel taller than its view could not be scrolled, so screenshots of
-// Embody's Passenger screen (and Trackers with a hand selected) showed only the top. `ui scroll`
-// moves the panel's own scroll view -- Unity's ScrollRect.verticalNormalizedPosition (1 = top,
-// 0 = bottom) -- to the top, the bottom, a page up or down, or so a given widget is in view, and
-// reads the position back. It changes only what is ON SCREEN, like ui_activate/ui_close.
+// A plugin panel can be taller than its view, and a screenshot then shows only part of it. `ui
+// scroll` moves the panel's own scroll view -- Unity's ScrollRect.verticalNormalizedPosition
+// (1 = top, 0 = bottom) -- to the top, the bottom, a page up or down, or so a given widget is in
+// view, and reads the position back. It changes only what is ON SCREEN, like `ui close`.
 //
 // Heights are measured along the CONTENT's own up axis, from world corners, so a tilted VR canvas
 // scrolls the same as a flat one.
 //
 // The hierarchy is staged as Unity has it: widget -> content -> viewport -> scroll view (-> panel).
-// Review of 85a4f59: VaM's text-field prefab carries its OWN vertical ScrollRect
-// (vam-possession-manager/UI-NOTES.md), so a real panel has several -- the tests below stage that.
+// VaM's text-field prefab carries its OWN vertical ScrollRect, so a real panel can have several; the
+// tests below stage that too.
 using System;
 using System.Collections.Generic;
 using SimpleJSON;
@@ -128,7 +127,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void APageIsNineTenthsOfAViewSoTheBoundaryRowIsInBothShots()
+        public void APageStepIsNineTenthsOfAViewAndStopsAtTheBottom()
         {
             // 1400 content, 400 view -> 1000 scrollable; a page (0.9 x 400 = 360) is 0.36 of it.
             using (var w = new VamWorld())
@@ -232,11 +231,11 @@ namespace VamMcp.Tests
         {
             using (var w = new VamWorld())
             {
-                Transform customUI = StagePanel(w, "Goth", "plugin#1_Embody", true);
+                Transform customUI = StagePanel(w, "Person", "plugin#1_Embody", true);
                 List<UIDynamicButton> ws;
                 var sr = StageScroll(customUI, 400, 1400, Up, out ws, 0);
 
-                JSONNode r = Scroll(w, "scope", "atom", "atom", "Goth", "storable", "plugin#1_Embody",
+                JSONNode r = Scroll(w, "scope", "atom", "atom", "Person", "storable", "plugin#1_Embody",
                                     "to", "bottom");
 
                 Assert.True(r["ok"].AsBool, r.ToString(""));
@@ -245,13 +244,13 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void APanelWithATextFieldStillScrollsByItsStorable()
+        public void APanelWithATextFieldScrollsByItsStorable()
         {
-            // Review I1: a text field's own scroll view sits INSIDE the panel's. Counting scroll
-            // views refused every such panel; the outermost one is the panel's.
+            // A text field's own scroll view sits INSIDE the panel's, so a second scroll view does
+            // not make the panel ambiguous: the outermost one is the panel's.
             using (var w = new VamWorld())
             {
-                Transform customUI = StagePanel(w, "Goth", "plugin#1_Embody", true);
+                Transform customUI = StagePanel(w, "Person", "plugin#1_Embody", true);
                 List<UIDynamicButton> ws;
                 var panel = StageScroll(customUI, 400, 1400, Up, out ws, 0);
                 var textBox = StageScroll(customUI, 50, 300, Up, out ws);
@@ -286,8 +285,8 @@ namespace VamMcp.Tests
         [Fact]
         public void TheOpenPanelIsScrolledWhenTwoAtomsRunTheSamePlugin()
         {
-            // Review I3: two Persons each running Embody share the storable id. The closed one
-            // used to be picked and reported as "not open".
+            // Two Persons each running the same plugin share the storable id. Only the open panel
+            // can be scrolled, so the closed one must not be picked and reported as "not open".
             using (var w = new VamWorld())
             {
                 Transform closed = StagePanel(w, "Ann", "plugin#0_Embody", false);
@@ -342,8 +341,9 @@ namespace VamMcp.Tests
         [Fact]
         public void ARefScrollsTheViewItSitsInNotAScrollViewOfItsOwn()
         {
-            // Review I2: GetComponentInParent includes the widget itself, so a text field whose
-            // own ScrollRect is on its root scrolled its text box instead of the panel.
+            // A widget can carry a ScrollRect on its own object, as a text field's root can. That
+            // one scrolls its text box, so the search starts strictly above the widget
+            // (GetComponentInParent would include the widget itself).
             using (var w = new VamWorld())
             {
                 List<UIDynamicButton> ws;

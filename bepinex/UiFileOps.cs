@@ -7,12 +7,11 @@
 // found by `Resources.FindObjectsOfTypeAll` and read/pressed through its own live control.
 // `uFileBrowser.FileBrowser` cannot be driven that way at all: it exposes
 // `GotoDirectory(...)`, `CurrentPath`, `SelectedPath`, `SelectButtonClicked()` and
-// `OnFileClick(...)`, but NO listing API, and its rows live in a VIRTUALISED `filesScrollRect` --
-// only the currently-visible ones exist as GameObjects at all. Scraping them the way `ui tree`
-// scrapes an ordinary panel would return a FRACTION of the files and report it as the whole list
-// (the same silent truncation as a capped morph list). So the division is fixed on purpose:
-// CHOOSING a file is the content index's job (`vam_find_content`, which is complete and
-// unvirtualised); this adapter only DRIVES the dialog -- navigate to a directory, then confirm.
+// `OnFileClick(...)`, but NO listing API, and it shows its rows a page at a time. Scraping them the
+// way `ui tree` scrapes an ordinary panel would return a FRACTION of the files and report it as the
+// whole list (the same silent truncation as a capped morph list). So the division is fixed on
+// purpose: CHOOSING a file is the content index's job (`vam_find_content`, which is complete); this
+// adapter only DRIVES the dialog -- navigate to a directory, then confirm.
 //
 // DO NOT enumerate rows here. DO NOT add a listing action.
 //
@@ -225,11 +224,11 @@ namespace VamMcp
                 // valid range, so the requested INTENT partially succeeded), "go to X" that did not
                 // go to X did not partially succeed at all: the call did not land where asked, as
                 // far as this read-back can tell.
-                // This is the same "the call was accepted, VaM declined the effect" shape
-                // NoEffectErr already treats as readback_mismatch for a chooser/colour param that
-                // silently ignores an out-of-list value, so it gets the same category: a caller (or
-                // a later 'select' in the same session) proceeding on the belief this landed would
-                // be acting on the wrong directory, which is worse than a refusal that stops here.
+                // This is the same "the call was accepted, the effect did not hold" shape that
+                // NoEffectErr reports as readback_mismatch for a chooser/colour param whose own
+                // callback puts the old value back, so it gets the same category: a caller (or a
+                // later 'select' in the same session) proceeding on the belief this landed would be
+                // acting on the wrong directory, which is worse than a refusal that stops here.
                 string note = "requested '" + path + "' did not land -- the browser's directory "
                     + "reads '" + actual + "' instead (nothing was thrown). TWO CAUSES ARE "
                     + "POSSIBLE AND THIS CANNOT TELL THEM APART: either VaM's FileManager does not "
@@ -317,11 +316,9 @@ namespace VamMcp
                 return Ok(typedContent);
             }
 
-            // Nothing selected is refused BEFORE the click, because the call is irreversible. Per
-            // VaM's IL (FileBrowser.get_SelectedPath), SelectedPath is the CURRENTLY SELECTED
-            // FileEntry's fullPath, or null when nothing is selected -- so an empty one means the
-            // caller is confirming a dialog with no chosen file, and this op could not say what, if
-            // anything, VaM did with it.
+            // Nothing selected is refused BEFORE the click. Per VaM's IL, get_SelectedPath is the
+            // CURRENTLY SELECTED FileButton's fullPath, or null when nothing is selected, and
+            // SelectButtonClicked then does nothing -- so ok:true would report a no-op as a success.
             //
             // The typed-name branch is handled ABOVE (UiFileTakesTypedName); from here on it is
             // VaM's selection branch only.

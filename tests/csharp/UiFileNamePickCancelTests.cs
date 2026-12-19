@@ -1,9 +1,8 @@
-// G-023: `ui file` gains `cancel`, `name` and `pick` -- the three things an agent needed to finish
-// VaM's own file dialog (a peer session testing Embody's "Save Profile As..." / "Load Profile..."
-// left one open until it closed VaM).
+// `ui file`: `cancel`, `name` and `pick` -- what an agent needs, beside `goto` and `select`, to
+// finish one of VaM's own file dialogs. A dialog left open blocks every click until it is closed.
 //
-// Every expectation here is read off the real IL (dump_method_il.ps1 -Type uFileBrowser.FileBrowser,
-// 2026-11-13), and the stub models those branches rather than a kinder version of them:
+// Every expectation about VaM here is read off uFileBrowser.FileBrowser's IL, and the stub models
+// those branches rather than a kinder version of them:
 //   CancelButtonClicked: if canCancel -> Hide(); callback(""); else NOTHING.
 //   SelectButtonClicked: if !selectOnClick && fileEntryField != null:
 //                          text != ""      -> callback(currentPath + slash + text)   (a SAVE dialog)
@@ -225,9 +224,10 @@ namespace VamMcp.Tests
         [Fact]
         public void SelectOnASaveDialogScopesTheTYPEDTargetNotJustTheDirectory()
         {
-            // THE SECURITY CASE. A name typed by a human (or a plugin) is not validated by `name`;
-            // VaM writes currentPath + slash + text. The directory is inside Saves, the combined
-            // target is not -- so checking CurrentPath alone would confirm a write into BepInEx.
+            // THE SECURITY CASE. A name typed by a human (or a plugin) is not validated by `name`,
+            // and VaM hands the opener currentPath + slash + text. The directory is inside Saves,
+            // the combined target is not -- so checking CurrentPath alone would confirm a write into
+            // BepInEx.
             using (var w = new VamWorld())
             {
                 var fb = SaveDialog(w, "Saves/PluginData");
@@ -245,8 +245,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ASaveIntoCustomGoesAheadWithTheTargetNamed()
         {
-            // Refusal audit phase 3: VaM keeps presets under Custom/, and a plugin's save dialog
-            // opens there. The target shows in the user's client prompt.
+            // VaM keeps presets under Custom/, and a plugin's save dialog can open there. The target
+            // shows in the user's client prompt.
             using (var w = new VamWorld())
             {
                 var fb = SaveDialog(w, "Custom/Atom/Person/Pose");
@@ -279,7 +279,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ASaveOutsideSavesAndCustomIsRefusedEvenWithTheTarget()
         {
-            // A save into AddonPackages or BepInEx corrupts what VaM loads; no user asks for that.
+            // A save into AddonPackages or BepInEx can corrupt what VaM loads, so naming the target
+            // does not allow it.
             using (var w = new VamWorld())
             {
                 var fb = SaveDialog(w, "BepInEx/plugins");
@@ -293,8 +294,8 @@ namespace VamMcp.Tests
             }
         }
 
-        // Review of phase 3, I1: Saves/vam_mcp is the hub's own folder (checkpoints restore loads,
-        // install records uninstall acts on). A dialog save there is not "inside Saves".
+        // Saves/vam_mcp is the hub's own folder (checkpoints that restore loads, install records
+        // that uninstall acts on), so a dialog save there does not count as "inside Saves".
         [Theory]
         [InlineData("Saves/vam_mcp/checkpoints")]
         [InlineData("Saves/VAM_MCP./checkpoints")]
@@ -331,12 +332,12 @@ namespace VamMcp.Tests
         }
 
         [Theory]
-        // Review minor 5 and 8: a save into Custom still refuses a device name, and Custom means
-        // the folder, not a sibling sharing its prefix.
+        // A save into Custom refuses a device name, and Custom means the folder, not a sibling
+        // sharing its prefix.
         [InlineData("Custom", "CON.json")]
         [InlineData("CustomX", "x.json")]
         [InlineData("Custom.bak", "x.json")]
-        public void ASaveOutsideTheRealCustomFolderIsRefused(string dir, string name)
+        public void ASaveOutsideTheRealCustomFolderOrToADeviceNameIsRefused(string dir, string name)
         {
             using (var w = new VamWorld())
             {
@@ -354,7 +355,7 @@ namespace VamMcp.Tests
         [Fact]
         public void ATypedNameCannotWalkASaveBackIntoSavesFromADirectoryOutsideIt()
         {
-            // Review minor 8: the directory is checked too, not only the combined target.
+            // The directory is checked too, not only the combined target.
             using (var w = new VamWorld())
             {
                 var fb = SaveDialog(w, "BepInEx/plugins");
@@ -477,12 +478,12 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- G-023 review minors #6, #7, #12 (2026-11-13) ---------------------------------------
+        // --- which files `pick` reaches, and how it names them ----------------------------------
 
         [Fact]
         public void PickRefusesAFileTheDialogIsNotShowing()
         {
-            // #6: cachedFiles holds EVERY file; VaM's SyncDisplayed hides rows (hidden files, the
+            // cachedFiles holds EVERY file; VaM's SyncDisplayed hides rows (hidden files, the
             // favourites/templates filters, the search text, other pages) by taking them out of
             // displayedFileButtons. A pick reaches only what a human could click.
             using (var w = new VamWorld())
@@ -503,8 +504,8 @@ namespace VamMcp.Tests
         [Fact]
         public void PickReachesAFileInASUBFOLDERInFlattenMode()
         {
-            // #7: flatten lists files from subfolders of the current directory; the stale-list guard
-            // refused them because their folder is not the current one.
+            // Flatten lists files from subfolders of the current directory, so the stale-list guard
+            // must accept a folder beneath the current one as well as the current one.
             using (var w = new VamWorld())
             {
                 var fb = SaveDialog(w, "Saves/scene");
@@ -536,9 +537,9 @@ namespace VamMcp.Tests
         [Fact]
         public void InFlattenModeTwoSameNamedFilesArePickedByTheirRELATIVEPath()
         {
-            // Review M7: two subfolders with the same file name were always "ambiguous", and the
-            // advice to "pick by the full file name" could not be followed. A path relative to the
-            // current folder tells them apart.
+            // Two subfolders can hold files with the same name, so the file name alone cannot say
+            // which. A path relative to the current folder tells them apart, and the refusal names
+            // those paths.
             using (var w = new VamWorld())
             {
                 var fb = SaveDialog(w, "Saves/scene");
@@ -557,7 +558,7 @@ namespace VamMcp.Tests
         [Fact]
         public void PickMatchesAFileNameWhoseCASEDiffers()
         {
-            // #12: Windows file names are case-insensitive.
+            // Windows file names are case-insensitive.
             using (var w = new VamWorld())
             {
                 var fb = SaveDialog(w, "Saves/PluginData");
@@ -657,7 +658,7 @@ namespace VamMcp.Tests
         [Fact]
         public void PickThatConfirmsInTheInstallGoesAheadWithTheTargetNamed()
         {
-            // "Load the plugin .cs from Custom/Scripts through the dialog" (inventory #25).
+            // E.g. loading a plugin's .cs from Custom/Scripts through the dialog.
             using (var w = new VamWorld())
             {
                 var fb = LoadDialog(w, "Custom/Scripts");
@@ -691,19 +692,19 @@ namespace VamMcp.Tests
         public void PickByTheFULLFileNameWorksWhenVaMShowsAShortenedLabel()
         {
             // A preset dialog strips its prefix and extension from the label (CreateFileButton's
-            // fileRemovePrefix + hideExtension): "Preset_Mia.vap" shows as "Mia". The file name
+            // fileRemovePrefix + hideExtension): "Preset_Sample.vap" shows as "Sample". The file name
             // must still find it -- the label is only a fallback.
             using (var w = new VamWorld())
             {
                 var fb = SaveDialog(w, "Saves/Person/Appearance");
-                fb.Stub_SetFiles("Saves/Person/Appearance/Preset_Mia.vap");
-                fb.Stub_SetLabel("Saves/Person/Appearance/Preset_Mia.vap", "Mia");
+                fb.Stub_SetFiles("Saves/Person/Appearance/Preset_Sample.vap");
+                fb.Stub_SetLabel("Saves/Person/Appearance/Preset_Sample.vap", "Sample");
 
                 JSONNode byFile = Act(w, Args.Of("mode", "pick",
-                                                 "name", "Preset_Mia.vap"));
+                                                 "name", "Preset_Sample.vap"));
 
                 Assert.True(byFile["ok"].AsBool, byFile.ToString(""));
-                Assert.Equal("Saves/Person/Appearance/Preset_Mia.vap", fb.SelectedPath);
+                Assert.Equal("Saves/Person/Appearance/Preset_Sample.vap", fb.SelectedPath);
             }
         }
 
@@ -728,8 +729,9 @@ namespace VamMcp.Tests
         [Fact]
         public void PickOfAFileOnAFolderPickingDialogIsAReadbackMismatchNotASuccess()
         {
-            // SelectFile's IL opens with `if (!isDir && selectDirectory) return;`: on a dialog that
-            // picks FOLDERS, VaM ignores a file click. The selection is read back, so this is caught.
+            // SelectFile's IL returns without selecting a FILE when `selectDirectory` is set: on a
+            // dialog that picks FOLDERS, VaM ignores a file click. The selection is read back, so
+            // this is caught.
             using (var w = new VamWorld())
             {
                 var fb = SaveDialog(w, "Saves/PluginData");
@@ -762,14 +764,14 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- G-023 review fixes ------------------------------------------------------------------
+        // --- which browser is open, and what is read back -----------------------------------------
 
         [Fact]
         public void TheMEDIABrowserIsDrivableBecausePluginLoadDialogsOpenThere()
         {
-            // Important 2. GetMediaPathDialog (Embody's "Load Profile...", and most plugin load
-            // dialogs) drives SuperController.mediaFileBrowserUI, NOT fileBrowserUI. A detector that
-            // read only fileBrowserUI answered "no file browser is open" with the dialog on screen.
+            // GetMediaPathDialog, which plugins call for a load dialog, drives
+            // SuperController.mediaFileBrowserUI, NOT fileBrowserUI. Reading only fileBrowserUI
+            // would answer "no file browser is open" with the dialog on screen.
             using (var w = new VamWorld())
             {
                 var fb = w.Controller.Stub_ShowBrowser("mediaFileBrowserUI", true);
@@ -808,8 +810,8 @@ namespace VamMcp.Tests
         [Fact]
         public void APickConfirmThatVaMIgnoredIsAReadbackMismatchNotConfirmed()
         {
-            // Important 3. selectOnClick + selectDirectory: SelectFile returns at once for a file, so
-            // nothing was confirmed. `confirmed` must be read back, not copied from the flag.
+            // selectOnClick + selectDirectory: SelectFile returns at once for a file, so nothing was
+            // confirmed. `confirmed` must be read back, not copied from the flag.
             using (var w = new VamWorld())
             {
                 var fb = LoadDialog(w, "Saves/PluginData");
@@ -850,7 +852,7 @@ namespace VamMcp.Tests
         [Fact]
         public void NameRestoresTheFieldWhenItsReadbackDoesNotMatch()
         {
-            // Minor 8: a truncated name left in the field would be saved by a later select.
+            // A truncated name left in the field would be saved by a later select.
             using (var w = new VamWorld())
             {
                 var fb = SaveDialog(w, "Saves/PluginData");
@@ -867,30 +869,30 @@ namespace VamMcp.Tests
         [Fact]
         public void StateSaysWhatKindOfDialogItIsAndWhatSelectWouldWrite()
         {
-            // Minor 10: VaM's Save Scene dialog PREFILLS a name, so select would write it. An agent
-            // must be able to see that before confirming.
+            // VaM's Save Scene dialog PREFILLS a name, so select would write it. An agent must be
+            // able to see that before confirming.
             using (var w = new VamWorld())
             {
                 var fb = SaveDialog(w, "Saves/scene");
-                fb.fileEntryField.text = "2026-11-13 prefilled";
+                fb.fileEntryField.text = "prefilled name";
                 fb.canCancel = false;
 
                 JSONNode r = Act(w, Args.Of("mode", "state"));
 
                 Assert.True(r["ok"].AsBool, r.ToString(""));
                 Assert.True(r["content"]["takesTypedName"].AsBool);
-                Assert.Equal("2026-11-13 prefilled", r["content"]["typedName"].Value);
+                Assert.Equal("prefilled name", r["content"]["typedName"].Value);
                 Assert.False(r["content"]["selectOnClick"].AsBool);
                 Assert.False(r["content"]["canCancel"].AsBool);
                 Assert.Equal("Saves/scene" + System.IO.Path.DirectorySeparatorChar
-                             + "2026-11-13 prefilled", r["content"]["targetPath"].Value);
+                             + "prefilled name", r["content"]["targetPath"].Value);
             }
         }
 
         [Fact]
         public void GotoDropsTheSelectionSoAnOldPickCannotBeConfirmedFromANewDirectory()
         {
-            // Minor 5: VaM's GotoDirectory sets `selected = null` and rebuilds the list.
+            // VaM's GotoDirectory to another directory sets `selected = null` and rebuilds the list.
             using (var w = new VamWorld())
             {
                 var fb = LoadDialog(w, "Saves/PluginData");

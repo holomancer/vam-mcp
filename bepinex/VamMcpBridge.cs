@@ -4753,13 +4753,14 @@ namespace VamMcp
                 string got = st.GetStringChooserParamValue(param);
                 if (got != want)
                 {
-                    // A chooser SILENTLY IGNORES a value outside its choice list, so a read-back is
-                    // the only way to know. Report the valid choices rather than just "no" -- an
-                    // agent cannot guess an enum's members, and a bare refusal leaves it retrying.
+                    // VaM stores any string in a chooser (InternalSetVal's IL checks no list), then
+                    // runs the param's callback, which can put another value back: that is what the
+                    // read-back catches. Report the valid choices rather than just "no" -- an agent
+                    // cannot guess an enum's members, and a bare refusal leaves it retrying.
                     //
-                    // THE TWO CAUSES ARE REPORTED SEPARATELY. `item_missing` would be wrong for both:
-                    // it is RETRIABLE, and it says the PARAM is missing when the param plainly
-                    // exists.
+                    // THE TWO CASES, in the list or not, ARE REPORTED SEPARATELY. `item_missing`
+                    // would be wrong for both: it is RETRIABLE, and it says the PARAM is missing
+                    // when the param plainly exists.
                     var choices = new JSONArray();
                     bool listed = false;
                     try
@@ -4773,9 +4774,9 @@ namespace VamMcp
                             }
                     }
                     catch (Exception) { }
-                    // In the list but it did not take = VaM refused a LEGAL value: the same failure
-                    // the scalar kinds report. Not in the list = the caller sent something invalid,
-                    // which a retry cannot fix and which the choices DO fix.
+                    // In the list = a LEGAL value did not stay: the same failure the scalar kinds
+                    // report. Not in the list = the caller sent something invalid, which a retry
+                    // cannot fix and which the choices DO fix.
                     var e = listed
                         ? Err("readback_mismatch",
                             "chooser '" + param + "' lists '" + want + "' but still reads '"

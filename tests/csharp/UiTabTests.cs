@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// Live, 2026-11-12: `ui activate {scope:session}` set the Session Plugins tab, and VaM's own main-menu
-// init switched it back to File AFTER the fixed 0.5 s re-assert window had ended; the plugin list the
-// caller was about to click vanished. The Possession Manager session also saw activate fail while the
-// HUD was hidden. The re-assert is now verification-driven -- it reads the selector's activeTabName
-// and re-sets the tab whenever VaM has moved it, until it has HELD for a full second -- and a hidden
-// monitor UI is shown first.
+// After `ui activate {scope:session}` sets the Session Plugins tab, VaM's own main-menu init can
+// switch it back to File more than half a second later, and the plugin list the caller was about to
+// click vanishes. So the re-assert reads the selector's activeTabName and re-sets the tab whenever
+// VaM has moved it, until it has HELD for a full second (5 s at most). No tab is visible while the
+// HUD or the monitor UI is hidden, so those are shown first.
 using System.Collections;
 using SimpleJSON;
 using UnityEngine;
@@ -50,12 +49,12 @@ namespace VamMcp.Tests
                 Activate(w);
                 IEnumerator reassert = Assert.Single(w.Bridge.Stub_StartedCoroutines);
 
-                // ~0.67 s in, past the OLD window: VaM's own init switches the menu back to File.
+                // ~0.67 s in, VaM's own init switches the menu back to File.
                 bool reverted = false;
                 Drive(reassert, f => { if (f == 40) { sel.activeTabName = "TabFile"; reverted = true; } });
 
-                // A loop that had already stopped never sees the revert -- the old 0.5 s window did
-                // exactly that, and a test without this line passed against it.
+                // A loop that had already stopped never sees the revert, and the tab would still read
+                // right at the end.
                 Assert.True(reverted, "the re-assert loop had ended before VaM switched the tab back");
                 Assert.Equal("TabSessionPlugins", sel.activeTabName);
             }
@@ -125,8 +124,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AHiddenMainHudIsShownFirstThroughVaMsOwnCall()
         {
-            // The Possession Manager session's root cause (2026-11-12): Toggle UI off leaves
-            // MainHUDVisible false, and no panel can come up until ShowMainHUDMonitor() runs.
+            // With the UI toggled off MainHUDVisible is false, and no panel can come up until
+            // ShowMainHUDMonitor() runs.
             using (var w = new VamWorld())
             {
                 var sc = SuperController.singleton;

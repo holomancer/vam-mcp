@@ -1,9 +1,8 @@
 // `ui activate` makes a panel reachable before anything can be read or clicked inside it, and
 // `modal` rides on every `ui` reply so a caller never acts blind into something a modal is
-// swallowing. Task 1's spike found a candidate sequence for atom scope but could not verify, from
-// IL alone, whether a plugin's own panel is actually wired into the atom's revealed UITransforms[]
-// array -- so that branch is proven BOTH ways here: staged to succeed, and staged to fail, with the
-// failure required to come back as a NAMED refusal rather than a false "ok".
+// swallowing. Every call in the atom-scope sequence can succeed while the panel stays hidden, so
+// that branch is tested BOTH ways here: staged to succeed, and staged to fail, with the failure
+// required to come back as a NAMED refusal rather than a false "ok".
 using System.Collections;
 using System.Collections.Generic;
 using SimpleJSON;
@@ -47,7 +46,7 @@ namespace VamMcp.Tests
             return atom;
         }
 
-        /// <summary>G-013: a session-scope plugin, hosted the way VaM hosts one -- the atom of type
+        /// <summary>A session-scope plugin, hosted the way VaM hosts one -- the atom of type
         /// SessionPluginManager, whose uid is EMPTY (so no uid route could ever reach it). The panel
         /// starts CLOSED, exactly as it is on screen before anyone presses "Open Custom UI".</summary>
         static Transform StageSessionPlugin(VamWorld w, string storeId, bool startOpen = false)
@@ -62,9 +61,9 @@ namespace VamMcp.Tests
         [Fact]
         public void SessionScopeWithAStorableOPENSThatPluginsOwnPanelNotJustTheTab()
         {
-            // G-013 (a), the live failure: activate {scope:session} set the tab and returned
-            // activeWidgets: 0, because a session plugin's customUI stays CLOSED until its own
-            // "Open Custom UI" is pressed. `storable` is how the caller names WHICH plugin.
+            // Setting the tab alone shows no widgets (activeWidgets: 0), because a session plugin's
+            // customUI stays CLOSED until its own "Open Custom UI" is pressed. `storable` is how the
+            // caller names WHICH plugin.
             using (var w = new VamWorld())
             {
                 Transform panel = StageSessionPlugin(w, "plugin#14_Holomancer.PossessionManager.PossessionManager");
@@ -203,7 +202,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void AnOpenFileBrowserIsREPORTEDAsAModalOnEveryReply()
+        public void AnOpenFileBrowserIsREPORTEDAsAModalOnAnActivateReply()
         {
             // A modal swallows input meant for anything else. Silent swallowing is how UI
             // automation appears to work while doing nothing at all.
@@ -220,13 +219,10 @@ namespace VamMcp.Tests
         [Fact]
         public void SessionActivateREPORTSZeroWidgetsWhenTheTabCallReturnedButNothingCameUp()
         {
-            // FINAL REVIEW I2. Atom scope reads `activeInHierarchy` back and refuses honestly;
-            // session/scene called SetActiveUI/SetMainMenuTab and returned Ok with NO readback at
-            // all. THE LIVE RUN ALREADY FALSIFIED THAT: on that profile BrowserAssist occupies the
-            // whole TabSessionPlugins panel, so a freshly-added session plugin's widgets stayed
-            // INACTIVE while activate returned ok:true. There is no readable "this tab is showing"
-            // state to check, so the reply reports the one thing that IS observable -- how many
-            // widgets are actually active in this scope -- and a caller can see the zero.
+            // A tab that switched is not a panel anyone can use: another plugin (BrowserAssist, for
+            // one) can occupy the whole TabSessionPlugins panel, so this plugin's widgets stay
+            // INACTIVE. `tabShowing` speaks only for the tab, so the reply also reports how many
+            // widgets are actually active in this scope, and a caller can see the zero.
             using (var w = new VamWorld())
             {
                 JSONNode r = Act(w, Args.Of("mode", "activate", "scope", "session"));
@@ -271,11 +267,11 @@ namespace VamMcp.Tests
         [Fact]
         public void ActivateDISCLOSESThatItsTabReassertKeepsRunningAfterTheReply()
         {
-            // FINAL REVIEW I2, second half. `UiReassertTabCo` keeps re-asserting for ~0.5s AFTER
-            // the reply is on the wire, with no caller-visible signal -- so two back-to-back
-            // `activate` calls run COMPETING loops and the second's ok:true can be false half a
-            // second later. Disclosed in-band, following ContentOps' scheduled/scheduledMeans
-            // idiom: an effect that outlives its reply has to say so.
+            // `UiReassertTabCo` keeps re-asserting AFTER the reply is on the wire (0.5 s with no
+            // readable tab selector, up to 5 s with one), so two back-to-back `activate` calls run
+            // COMPETING loops and the second's ok:true can be false moments later. The reply says
+            // so, as ContentOps' scheduled/scheduledMeans does: an effect that outlives its reply
+            // has to be disclosed.
             using (var w = new VamWorld())
             {
                 JSONNode r = Act(w, Args.Of("mode", "activate", "scope", "session"));
@@ -314,12 +310,10 @@ namespace VamMcp.Tests
         [Fact]
         public void TheReassertLoopKeepsReassertingTheTabAcrossSeveralFramesNotJustOnce()
         {
-            // THE MUTATION THIS EXISTS TO KILL: "assert the tab only once (no re-assert loop)". A
-            // test that checked only the FIRST frame would pass against that mutant too -- the tab
-            // is already right after a single call, and nothing else in this stub would change it
-            // out from under a single-shot implementation, so checking the value alone after many
-            // frames proves nothing. Stub_MainMenuTabCalls is the one thing that tells "asserted
-            // once" and "kept re-asserting for ~0.5s" apart.
+            // This world has no tab selector to read, so the loop re-asserts blind on every frame
+            // for 0.5 s. The tab is already right after a single call and nothing in this stub
+            // changes it, so checking its value would pass for a bridge that asserts once.
+            // Stub_MainMenuTabCalls is what tells the two apart.
             using (var w = new VamWorld())
             {
                 Act(w, Args.Of("mode", "activate", "scope", "session"));
@@ -344,9 +338,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AtomScopeSucceedsWhenThePluginPanelActuallyActivates()
         {
-            // THE SUCCEEDING BRANCH of Task 1's verify-by-effect capability check: the ancestor
-            // chain is (by the stub's own default) activeInHierarchy, so the candidate sequence's
-            // read-back agrees with what it just set.
+            // THE SUCCEEDING BRANCH of the verify-by-effect check: the ancestor chain is (by the
+            // stub's own default) activeInHierarchy, so the read-back agrees with what was set.
             using (var w = new VamWorld())
             {
                 Transform customUI;
@@ -360,8 +353,8 @@ namespace VamMcp.Tests
                 Assert.Equal("atom", r["content"]["scope"].Value);
                 Assert.Equal("Person", r["content"]["atom"].Value);
                 Assert.Equal("plugin#0_Thing", r["content"]["storable"].Value);
-                // G-021: selected through VaM's SelectController (`selected = true` alone left
-                // the panel unbuilt live), not by flipping the controller's flag.
+                // Selected through VaM's SelectController, not by flipping the controller's flag:
+                // `selected = true` alone leaves the panel unbuilt.
                 Assert.Same(atom.mainController, w.Controller.GetSelectedController());
                 Assert.Equal("SelectedOptions", SuperController.singleton.Stub_LastActiveUI);
                 Assert.True(customUI.gameObject.activeSelf);
@@ -371,12 +364,10 @@ namespace VamMcp.Tests
         [Fact]
         public void AtomScopeREFUSESRatherThanClaimSuccessWhenThePanelNeverActuallyActivates()
         {
-            // THE FAILING BRANCH -- the whole point of building this behind a verify-by-effect
-            // check. Every call in the candidate sequence "succeeds" (nothing throws, nothing
-            // returns an error), but the panel's ancestor chain never lights up in reality --
-            // modelling exactly the gap Task 1's spike flagged as unverifiable from IL alone:
-            // MVRPluginManager.UITransform might not be a member of the atom's UITransforms[]. A
-            // false "ok" here would be reporting a success nobody could see.
+            // THE FAILING BRANCH, and the reason for the verify-by-effect check. Every call in the
+            // sequence "succeeds" (nothing throws, nothing returns an error), but an ancestor of the
+            // panel stays inactive, so the panel never shows. An "ok" here would report a success
+            // nobody could see.
             using (var w = new VamWorld())
             {
                 Transform customUI;
@@ -401,9 +392,8 @@ namespace VamMcp.Tests
         {
             // Two plugins on the SAME atom, side by side, one staged INACTIVE the way a real
             // "wrong panel" mistake would look. Requesting the SECOND one's storable must activate
-            // ITS customUI, not silently settle for the first candidate the walk happens to see --
-            // that would be the exact "click on Delete Alice, land on Delete Bob" shape the design
-            // spec calls out for refs, one layer down at the resolution this op reuses.
+            // ITS customUI, not silently settle for the first candidate the walk happens to see:
+            // the caller would then read and click in the wrong plugin's panel.
             using (var w = new VamWorld())
             {
                 var atom = new Atom { uid = "Person", type = "Person" };
@@ -474,12 +464,11 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void AtomScopeWithoutAStorableNowMeansTheBuiltInPanel()
+        public void AtomScopeWithoutAStorableMeansTheBuiltInPanel()
         {
-            // REPLACED, not deleted (P1-6 d). This used to pin "no storable = bad_request", because
-            // only a plugin's own panel was reachable. No storable now opens the atom's BUILT-IN
-            // panels; an atom with none (this stage gives the controller no UITransforms) is
-            // refused as not_found, naming why. AtomPanelTests has the working cases.
+            // No storable opens the atom's BUILT-IN panels; an atom with none (this stage gives the
+            // controller no UITransforms) is refused as not_found, naming why. AtomPanelTests has
+            // the working cases.
             using (var w = new VamWorld())
             {
                 w.Controller.gameMode = SuperController.GameMode.Edit;   // panels show in Edit only
@@ -514,9 +503,9 @@ namespace VamMcp.Tests
         public void AtomScopeWhoseStorableHasNoWiredCustomUIIsNotFound()
         {
             // Distinct from the unknown-storable case above: the storable resolves fine, but it is
-            // not reachable through any MVRPluginManager's plugin list (not a plugin, or the script
-            // has not finished compiling), so there is no customUI Transform to activate at all --
-            // a DIFFERENT failure than "activated but the ancestor chain never lit up".
+            // not in any MVRPluginManager's plugin list (it is one of VaM's own, not a plugin), so
+            // there is no customUI Transform to activate at all -- a DIFFERENT failure than
+            // "activated but an ancestor stayed inactive".
             using (var w = new VamWorld())
             {
                 var atom = new Atom { uid = "Person", type = "Person" };
@@ -557,8 +546,8 @@ namespace VamMcp.Tests
         [Fact]
         public void TheModalBlockRidesOnATreeReplyTooNotJustActivate()
         {
-            // The design spec is explicit that `modal` belongs on EVERY `ui` reply. A regression
-            // that scoped the attach to `activate` alone would leave `tree` blind to an open modal.
+            // `modal` belongs on EVERY `ui` reply. Attaching it to `activate` alone would leave
+            // `tree` blind to an open modal.
             using (var w = new VamWorld())
             {
                 w.Controller.Stub_ShowFileBrowser(true);
@@ -596,7 +585,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- Task 5: `ui click` -- validate the ref, then press ------------------------------------
+        // --- `ui click`: validate the ref, then press ----------------------------------------------
 
         [Fact]
         public void ClickingAValidRefINVOKESTheHandler()
@@ -674,8 +663,7 @@ namespace VamMcp.Tests
 
         /// <summary>An atom + plugin storable a widget can be OWNED by, without the customUI
         /// ancestry wiring StageAtomPlugin needs -- the owner is attached with T_SetWidgetOwner.
-        /// Extracted (FINAL REVIEW C2) because the observedChange tests now need the same owned
-        /// staging three more times, and a fourth hand-rolled copy is how they drift apart.</summary>
+        /// Shared by the observedChange tests, so they all stage the same owner.</summary>
         static MVRScript StageOwnedStorable(VamWorld w, out Atom atom)
         {
             atom = new Atom { uid = "Person", type = "Person" };
@@ -689,11 +677,9 @@ namespace VamMcp.Tests
         [Fact]
         public void AClickThatChangedNothingObservableSaysSoRatherThanReportingPlainSuccess()
         {
-            // FINAL REVIEW C2(a) REWROTE THIS TEST. It used to stage an UNOWNED button and assert
-            // "none" -- testing the NO-INSTRUMENT path while claiming to test the NO-EFFECT one, and
-            // codifying the very conflation the finding is about. The owner is now real and carries
-            // real params across every kind the diff reads; the handler simply does not move them,
-            // so "none" here means what it says: WE DIFFED, AND NOTHING MOVED.
+            // The button has an owner, whose params are there to compare, and the handler does not
+            // move them, so "none" here means what it says: THE PARAMS WERE COMPARED AND NOTHING
+            // MOVED. A button with no owner gives a different answer (the test below).
             using (var w = new VamWorld())
             {
                 Atom atom;
@@ -722,12 +708,10 @@ namespace VamMcp.Tests
         [Fact]
         public void AClickWithNoOwningStorableSaysItCouldNotOBSERVENotThatNothingCHANGED()
         {
-            // FINAL REVIEW C2(a). "We diffed and nothing moved" and "we had no instrument to diff
-            // with" are DIFFERENT STATES. This reply used to hard-code "none" for the second one --
-            // and TryResolveWidgetOwner only matches widgets under a PLUGIN's customUI, so EVERY
-            // widget in VaM's own menus (requirement #2 of the four this surface exists for) landed
-            // here and always read `ok: true, observedChange: "none"`. A caller reading "nothing
-            // happened" clicks again, double-firing a handler that may not be idempotent.
+            // "The params were compared and nothing moved" and "there were no params to compare" are
+            // DIFFERENT STATES. TryResolveWidgetOwner matches only widgets under a PLUGIN's
+            // customUI, so every widget in VaM's own menus is the second kind. A caller who reads
+            // "nothing happened" clicks again, double-firing a handler that may not be idempotent.
             using (var w = new VamWorld())
             {
                 var b = UiTreeTests.StageButton(w, "Some VaM menu button");
@@ -740,8 +724,8 @@ namespace VamMcp.Tests
                 Assert.Equal(1, b.button.onClick.Stub_InvokeCount);
                 string observed = reply["content"]["observedChange"].Value;
                 Assert.NotEqual("none", observed);
-                // The screen is always measurable now (G-015 follow-up), so the click IS observable;
-                // what it could not compare is an owning plugin's params, and it must say so.
+                // The screen is always measurable, so the click IS observable; what it could not
+                // compare is an owning plugin's params, and it must say so.
                 Assert.Contains("no owning", observed);
                 Assert.True(reply["content"]["observable"].AsBool);
                 Assert.False(reply["content"]["paramsCompared"].AsBool);
@@ -751,12 +735,9 @@ namespace VamMcp.Tests
         [Fact]
         public void AClickThatMovesASTRINGParamIsSeenByTheDiffNotReportedAsNone()
         {
-            // FINAL REVIEW C2(b). The snapshot read float/bool/chooser/url ONLY, because a comment
-            // asserted `GetStringParamNames`/`GetColorParamNames` do not exist on JSONStorable.
-            // THEY DO -- probe_api.ps1 prints both -- and this repo's own stub declared them and
-            // returned null, so the false claim was self-confirming offline. A plugin button that
-            // updates a status string reported "none"; the caller's natural response is to click
-            // again.
+            // A plugin button that updates a status string did something. If the snapshot left
+            // string params out, the reply would say "none" and the caller's natural response is to
+            // click again.
             using (var w = new VamWorld())
             {
                 Atom atom;
@@ -782,7 +763,7 @@ namespace VamMcp.Tests
         [Fact]
         public void AClickThatMovesACOLOURParamIsSeenByTheDiffNotReportedAsNone()
         {
-            // The colour half of C2(b) -- same false comment, same self-confirming null stub.
+            // Colour params belong in the snapshot for the same reason as string params.
             using (var w = new VamWorld())
             {
                 Atom atom;
@@ -903,7 +884,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- Task 6: destructive-label escalation ---------------------------------------------
+        // --- destructive labels need `confirm` --------------------------------------------------
 
         [Fact]
         public void AButtonLabelledDELETERequiresConfirmationBeforeItFires()
@@ -944,13 +925,11 @@ namespace VamMcp.Tests
         [Fact]
         public void AConfirmValueOfNoDoesNotCountAsConfirmedBecauseAsBoolWouldLieAboutIt()
         {
-            // THE WHOLE POINT of parsing `confirm` with `_TruthyOr` rather than `AsBool`
-            // (P3-40): SimpleJSON's `AsBool` reads the strings "0" and "no" as TRUE (see
-            // CaptureOps.cs's own note on the IL: `Boolean.TryParse` fails on "no", so it falls
-            // back to `!IsNullOrEmpty`, which is true for "no"). A caller passing `confirm: "no"`
-            // -- meaning exactly what it says -- must NOT have their delete confirmed for them.
-            // If this ever regresses to `AsBool`, this is the test that catches it: the handler
-            // must still not have fired.
+            // THE WHOLE POINT of parsing `confirm` with `_TruthyOr` rather than `AsBool`:
+            // SimpleJSON's `AsBool` reads the strings "0" and "no" as TRUE (see CaptureOps.cs's own
+            // note on the IL: `Boolean.TryParse` fails on "no", so it falls back to
+            // `!IsNullOrEmpty`, which is true for "no"). A caller passing `confirm: "no"` --
+            // meaning exactly what it says -- must NOT have their delete confirmed for them.
             using (var w = new VamWorld())
             {
                 var b = UiTreeTests.StageButton(w, "Delete scene");
@@ -968,8 +947,8 @@ namespace VamMcp.Tests
         [Fact]
         public void TheDestructiveMatchIsCaseInsensitive()
         {
-            // "DELETE SCENE" must be caught exactly like "Delete scene" -- a mutant that swapped
-            // the lowered comparison for an ordinal one would let shouting labels through.
+            // "DELETE SCENE" must be caught exactly like "Delete scene": a case-sensitive
+            // comparison would let shouting labels through.
             using (var w = new VamWorld())
             {
                 var b = UiTreeTests.StageButton(w, "DELETE SCENE");
@@ -991,8 +970,8 @@ namespace VamMcp.Tests
         [InlineData("Reset pose")]
         [InlineData("Clear all")]
         [InlineData("Erase preset")]
-        // G-015 made VaM's own File-tab buttons pressable (seen live 2026-11-12): each of these
-        // throws away the scene or the session, and none matched the list above.
+        // VaM's own File-tab buttons: each of these throws away the scene, adds to it (Merge Load)
+        // or ends the session.
         [InlineData("Quit")]
         [InlineData("Exit")]
         [InlineData("New Scene")]
@@ -1001,10 +980,8 @@ namespace VamMcp.Tests
         [InlineData("Merge Load Scene")]
         public void EveryDestructivePatternWordRequiresConfirmation(string label)
         {
-            // One test per word in the brief's list (delete/remove/overwrite/save/reset/clear/
-            // erase). Proves the FULL list is wired in, not just whichever single word an earlier
-            // test happened to use -- a mutant that emptied the pattern list down to one entry
-            // would still pass a test that only ever tried "Delete scene".
+            // Labels from across the pattern list, so more than "delete" is exercised. ("Overwrite
+            // save" matches "save" as well, so it does not show that "overwrite" matches by itself.)
             using (var w = new VamWorld())
             {
                 var b = UiTreeTests.StageButton(w, label);
@@ -1019,11 +996,10 @@ namespace VamMcp.Tests
             }
         }
 
-        // G-021 "also seen" (2026-11-13): the word list caught two harmless buttons. "Manage
-        // Presets..." matched "reset" INSIDE "Presets"; "Load Profile..." matched "load", but a
-        // "Load ...<ellipsis>" button only OPENS a picker -- the load itself happens when a file is
-        // picked through ui_file, which always needs confirm (UiFileOps: select, and pick on a
-        // select-on-click dialog). Each of these now proceeds on the first click.
+        // Labels that hold a destructive word and are harmless. "Presets" contains "reset"; a
+        // "Load ...<ellipsis>" button usually only OPENS a picker, and the load itself happens when
+        // a file is picked through ui_file, which needs confirm (UiFileOps: select, and pick on a
+        // select-on-click dialog). Each of these proceeds on the first click.
         [Theory]
         [InlineData("Manage Presets...")]
         [InlineData("Presets")]
@@ -1046,10 +1022,10 @@ namespace VamMcp.Tests
             }
         }
 
-        // G-021 review: the exemption assumes the button opens VaM's file browser (whose pick
-        // needs confirm). That is checked by EFFECT after the click and reported; when no browser
-        // opened -- e.g. the plugin opened its own list, whose rows load with no confirm -- the
-        // reply says so instead of letting the caller assume a gated picker is next.
+        // The "Load ..." exemption assumes the button opens VaM's file browser, whose pick needs
+        // confirm. That is checked by EFFECT after the click and reported; when no browser opened
+        // -- e.g. the plugin opened its own list, whose rows load with no confirm -- the reply says
+        // so instead of letting the caller assume a gated picker is next.
         [Fact]
         public void AnUnconfirmedLoadEllipsisClickReportsTheFileBrowserItOpened()
         {
@@ -1100,9 +1076,9 @@ namespace VamMcp.Tests
             }
         }
 
-        // The other side of the same fix: the exemptions are NARROW. Without the ellipsis a load
-        // acts at once; a save behind an ellipsis can still overwrite; any other destructive word
-        // keeps the gate even when it also says "load" or sits next to "Presets".
+        // The exemptions are NARROW. Without the ellipsis a load acts at once; a save behind an
+        // ellipsis can still overwrite; any other destructive word keeps the gate even when the
+        // label also says "load" or "Presets".
         [Theory]
         [InlineData("Load Profile")]
         [InlineData("Load Profile.")]
@@ -1131,9 +1107,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ANonDestructiveLabelNeedsNoConfirmationAtAll()
         {
-            // The flip side: a label matching none of the patterns proceeds on the FIRST click,
-            // exactly like every pre-Task-6 `ui click` test -- the gate must not become a blanket
-            // confirmation requirement for every click.
+            // The flip side: a label matching none of the patterns proceeds on the FIRST click --
+            // the gate must not become a blanket confirmation requirement for every click.
             using (var w = new VamWorld())
             {
                 var b = UiTreeTests.StageButton(w, "Do the thing");
@@ -1149,11 +1124,10 @@ namespace VamMcp.Tests
         [Fact]
         public void ANonInteractableDestructiveButtonIsRefusedForThatReasonNotConfirmRequired()
         {
-            // Ordering proof: the interactable guard (guard 5, existing since Task 5) must still
-            // win over the new confirm guard (placed last, guard 7) -- a greyed-out "Delete" is
-            // refused as NOT INTERACTABLE, not as "needs confirmation", because it cannot be
-            // pressed at all regardless of confirm. A guard reordering that let confirm run first
-            // would report the wrong cause here.
+            // The interactable guard runs before the confirm guard, which is last: a greyed-out
+            // "Delete" is refused as NOT INTERACTABLE, not as "needs confirmation", because it
+            // cannot be pressed at all regardless of confirm. Running confirm first would report the
+            // wrong cause here.
             using (var w = new VamWorld())
             {
                 var b = UiTreeTests.StageButton(w, "Delete scene", interactable: false);
@@ -1168,15 +1142,19 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- P4-27 item 3: audio-output-state parity with the hub ----------------------------------
+        // --- audio output state: the bridge's copy of the hub's label guard -------------------------
+        // Output state (mute, unmute, volume, device) changes only through vam_core_audio_output, a
+        // tool of its own, so the user's client can gate it. The hub sends blockAudioOutput:true
+        // with every vam_core_ui_click, vam_core_ui_set and vam_core_invoke_binding, and the bridge
+        // then judges the control itself. A caller that bypasses the hub and sends no flag gets no
+        // audio guard, as it gets none of the hub's other rules.
 
         [Fact]
         public void AClickOnAWidgetLabelledMuteIsRefusedByTheBRIDGEItselfNotJustTheHub()
         {
-            // THE GAP THIS CLOSES: the audio guard used to live ONLY hub-side
-            // (`_UI_AUDIO_STATE_LABEL_PATTERNS` in core_tools.py). scripts/ui_live.py talks to this
-            // bridge DIRECTLY and would have skipped it entirely -- this proves the bridge now
-            // refuses on its own, with no hub in the loop at all (Act() calls T_UiOp straight).
+            // With the flag set, the bridge refuses by its own word list, with no hub in the loop:
+            // Act() calls T_UiOp straight. The hub's list is `_UI_AUDIO_STATE_LABEL_PATTERNS` in
+            // core_tools.py.
             using (var w = new VamWorld())
             {
                 var b = UiTreeTests.StageButton(w, "Mute");
@@ -1194,9 +1172,10 @@ namespace VamMcp.Tests
         [Fact]
         public void ConfirmTrueDoesNOTSatisfyTheAudioGuardUnlikeTheDestructiveOne()
         {
-            // D-029 is a HARD block, not an escalation -- unlike a destructive label (satisfied by
-            // confirm:true), nothing turns this off. If a future edit merged the two guards into one
-            // confirm-satisfiable check, this is the test that would catch it.
+            // A destructive label is satisfied by confirm:true; a sound control is not. Output state
+            // belongs to vam_core_audio_output, so `confirm` on an ordinary click must never be a
+            // way round the tool the user's client gates. Merging the two guards into one
+            // confirm-satisfiable check would open that way.
             using (var w = new VamWorld())
             {
                 var b = UiTreeTests.StageButton(w, "Unmute speaker");
@@ -1217,12 +1196,11 @@ namespace VamMcp.Tests
         [InlineData("SPEAKER")]
         [InlineData("Audio Device")]
         [InlineData("Audio Output")]
-        [InlineData("output-device")]   // hyphen must fold to a space, same as the hub's guard
+        [InlineData("output-device")]   // words split at the hyphen, as in the hub's guard
         [InlineData("Sound Device")]
         public void EveryAudioOutputStatePatternIsCaughtOnAWidgetLabel(string label)
         {
-            // One test per pattern in the hub-pinned list -- proves the FULL list is wired in
-            // bridge-side, not just whichever single word an earlier test happened to use.
+            // One label for each pattern except "mute", which the two tests above cover.
             using (var w = new VamWorld())
             {
                 var b = UiTreeTests.StageButton(w, label);
@@ -1237,14 +1215,10 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- the flag: D-048 routes audio output state to vam_core_audio_output ------------------
-        // The hub sends blockAudioOutput:true with EVERY guarded click/set/binding. Absent (a caller
-        // bypassing the hub) = the bridge applies no audio guard, as it bypasses every hub rule.
-
-        // --- requireAudioOutput: vam_core_audio_output's click and ui modes (refusal audit 4b) ---
+        // --- requireAudioOutput: vam_core_audio_output's click and ui modes -----------------------
         // The INVERSE flag: the control must BE sound, judged on its REAL label (already re-checked
         // against the widget), so a decoy argument cannot launder an ordinary click or set through
-        // the audio tool (review of phase 4b, I1).
+        // the audio tool.
 
         [Fact]
         public void AGuardedClickOnASoundButtonIsRefusedWithTheReasonAndThePointer()
@@ -1374,11 +1348,11 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void PlayingAClipIsDeliberatelyNOTCaughtByTheAudioGuard()
+        public void AClickThatPlaysAClipWithoutTheAudioFlagGoesAhead()
         {
-            // D-029 blocks OUTPUT-STATE changes, not "makes any sound" -- firing a clip at the level
-            // the user already chose needs no arm. A mutant that widened the match to the bare word
-            // "audio" would ban this and this test would catch it.
+            // Playing a clip is an ordinary control: only OUTPUT STATE belongs to
+            // vam_core_audio_output. This click sends no blockAudioOutput, so the audio guard does
+            // not run here and the label is not judged.
             using (var w = new VamWorld())
             {
                 var b = UiTreeTests.StageButton(w, "Play Ambient Audio");
@@ -1415,7 +1389,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- Task 7: `ui set` -- values, with the storable route preferred -------------------------
+        // --- `ui set`: values, with the storable route preferred -----------------------------------
 
         [Fact]
         public void SettingASliderCLAMPSToRangeAndSAYSSo()
@@ -1444,9 +1418,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ASliderValueAlreadyInRangeIsSetExactlyWithNoClampNote()
         {
-            // The flip side of the clamp test: kills a mutant that always attaches a note (a note's
-            // PRESENCE has to mean something, not be routine decoration on every set) as well as one
-            // that clamps unconditionally instead of only at the edges.
+            // The flip side of the clamp test. A note's PRESENCE has to mean something, not be
+            // routine decoration on every set.
             using (var w = new VamWorld())
             {
                 var s = new UIDynamicSlider();
@@ -1472,11 +1445,8 @@ namespace VamMcp.Tests
             // setter beats reimplementing its UI behaviour -- and the reply says which was used, so a
             // reader never has to guess how the value got there.
             //
-            // CONTROLLER RULING (verified against the real assemblies, probe_api.ps1 -Type
-            // JSONStorable -Filter StringChooser): the brief's `Stub_StringChoosers` does not exist.
-            // Task 3 deliberately made `storeId` get-only again to mirror the real API, so this uses
-            // the stub's real seams -- `Stub_ChooserParams` (the map `GetStringChooserJSONParam`
-            // actually reads) and `Stub_SetStoreId` (the test affordance for the get-only property).
+            // The stub's seams: `Stub_ChooserParams` is the map `GetStringChooserJSONParam` reads,
+            // and `Stub_SetStoreId` sets `storeId`, which is get-only in VaM.
             using (var w = new VamWorld())
             {
                 var atom = new Atom { uid = "Person", type = "Person" };
@@ -1532,9 +1502,9 @@ namespace VamMcp.Tests
         [Fact]
         public void APopupsChooserThatIgnoresTheValueReportsReadbackMismatchNotAFalseSuccess()
         {
-            // A chooser SILENTLY IGNORES a value outside its list, same hazard `set_param`'s chooser
-            // branch already guards -- a plain "ok" here would be exactly the false-success shape
-            // this whole project keeps getting burned by.
+            // VaM's chooser stores whatever string it is given (InternalSetVal's IL checks no list),
+            // but a plugin's own callback can put the old value back. A plain "ok" here would then
+            // report a change that did not happen.
             using (var w = new VamWorld())
             {
                 var atom = new Atom { uid = "Person", type = "Person" };
@@ -1617,13 +1587,10 @@ namespace VamMcp.Tests
         [Fact]
         public void ATextFieldBackedByAStringParamGoesThroughTheSTORABLEAndReportsThatRoute()
         {
-            // TEXT FIELDS DEVIATE FROM THE LITERAL BRIEF ("set .text then fire onEndEdit"): probing
-            // the REAL UIDynamicTextField (public AND private members) found no InputField reference
-            // and no onEndEdit-shaped event anywhere on the type. IL for MVRScript.CreateTextField
-            // shows the real wiring runs the OTHER way -- a JSONStorableString drives the display via
-            // `dynamicText`, not the reverse -- so this reuses Popup/ColorPicker's storable-preferred
-            // shape instead of inventing a commit event that does not exist on this type. Flagged for
-            // Task 10's live driver per the brief's own instruction not to present this as settled.
+            // The REAL UIDynamicTextField has no InputField and no onEndEdit event, so there is
+            // nothing to commit through. MVRScript.CreateTextField (IL) wires it the OTHER way: a
+            // JSONStorableString drives the display via `dynamicText`. So a text field prefers the
+            // storable, as Popup and ColorPicker do.
             using (var w = new VamWorld())
             {
                 var atom = new Atom { uid = "Person", type = "Person" };
@@ -1652,15 +1619,11 @@ namespace VamMcp.Tests
         [Fact]
         public void ATextFieldWithNoBackingStringParamTakesTheWidgetRouteButIsRefusedNotFalselyOk()
         {
-            // TASK 10 FIX ROUND 1 (live validation, 2026-08-21): the OLD behaviour here was a FALSE
-            // SUCCESS -- ok:true on a write the owning plugin (if any) never observes, because a
-            // widget-route write to UIDynamicTextField.text never notifies any storable (IL-confirmed:
-            // set_text is a bare UItext.text = value assignment with no callback, and Task 10's live
-            // run confirmed the owning JSONStorableString was left unchanged after exactly this write).
-            // This is the SAME "diverged label" case that happens on EVERY real text field after its
-            // first edit -- once the field's displayed text no longer equals a registered param name,
-            // there is no reliable way to identify which storable (if any) is "supposed to" own it, so
-            // the honest answer is a refusal naming that, not a guess dressed up as success.
+            // Writing UIDynamicTextField.text notifies no storable (IL: set_text is a bare
+            // UItext.text = value assignment with no callback), so the owning plugin, if any, never
+            // sees the value and ok:true would be a FALSE SUCCESS. Every real text field gets here
+            // once its displayed text no longer equals a registered param name: nothing then says
+            // which param owns it, so the answer is a refusal that says so, not a guess.
             using (var w = new VamWorld())
             {
                 var tf = new UIDynamicTextField();
@@ -1687,8 +1650,7 @@ namespace VamMcp.Tests
             // The flip side of the readback check landing on the STORABLE branch: the param exists
             // and is found by exact label match, but silently ignores the write (mirrors Popup's
             // APopupsChooserThatIgnoresTheValueReportsReadbackMismatchNotAFalseSuccess). Without the
-            // readback check this task added, this would report ok:true/route:"storable" despite
-            // nothing actually changing.
+            // readback check this would report ok:true/route:"storable" although nothing changed.
             using (var w = new VamWorld())
             {
                 var atom = new Atom { uid = "Person", type = "Person" };
@@ -1737,10 +1699,10 @@ namespace VamMcp.Tests
         [Fact]
         public void SetReusesTheSameGuardChainClickDoesARecycledObjectIsRefusedTooNotJustForClick()
         {
-            // Proves `set` goes through Task 5's SHARED guard chain rather than a second copy: this
-            // exercises the recycled-object guard (same shape as click's own test) through the SET
-            // path specifically. A `set` that skipped straight to ResolveUiRef without the label
-            // re-check would let this through.
+            // `set` goes through the guard chain it SHARES with `click`: this exercises the
+            // recycled-object guard (same shape as click's own test) through the SET path. A `set`
+            // that skipped straight to ResolveUiRef without the label re-check would let this
+            // through.
             using (var w = new VamWorld())
             {
                 var s = new UIDynamicSlider();
@@ -1790,13 +1752,8 @@ namespace VamMcp.Tests
             // Routes a BUTTON through `set` to exercise the SHARED interactable guard rather than
             // the click-only button-cast branch: if `set` skipped straight to its own type dispatch,
             // this would instead fail as "does not know how to set" -- a DIFFERENT, wrong reason.
-            //
-            // FINAL REVIEW I1 kept this test but REMOVED its old claim that Button is "the one
-            // widget type whose interactable this project models". It no longer is, and that was
-            // exactly the problem: `set` dispatches on Toggle/Slider/TextField/Popup/ColorPicker and
-            // NEVER on Button, so a test that only ever routed a Button through here proved the
-            // guard fired for a type `set` cannot act on. The two tests immediately below cover the
-            // types it CAN.
+            // `set` cannot act on a Button at all; the toggle and slider tests below cover types it
+            // can.
             using (var w = new VamWorld())
             {
                 var b = UiTreeTests.StageButton(w, "Locked", interactable: false);
@@ -1813,13 +1770,9 @@ namespace VamMcp.Tests
         [Fact]
         public void AGreyedOutTOGGLEIsREFUSEDBySetRatherThanFlippedAnyway()
         {
-            // FINAL REVIEW I1 -- THE FINDING'S CENTRAL CASE. `UiInteractable` judged only
-            // UIDynamicButton and returned an unconditional `true` for everything else, so guard 3
-            // never refused ANYTHING `ui set` can act on. Real `UnityEngine.UI.Toggle` derives from
-            // `Selectable` and carries its `interactable` (probe_api.ps1 -Type
-            // UnityEngine.UI.Selectable -Filter interactable -Asm UnityEngine.UI); the stub declared
-            // no such member, and stub_freshness puts UnityEngine out of scope, so nothing caught
-            // it. A greyed-out toggle is one the plugin has declared invalid in this state.
+            // `UnityEngine.UI.Toggle` derives from `Selectable` and carries its `interactable`. A
+            // greyed-out toggle is one the plugin has declared invalid in this state, so `set` must
+            // not flip it.
             using (var w = new VamWorld())
             {
                 var t = new UIDynamicToggle();
@@ -1842,8 +1795,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ASetOnALoadEllipsisLabelStillNeedsConfirmBecauseAValueChangeOpensNoPicker()
         {
-            // G-021 review: a plugin's "Load Preset..." dropdown or toggle acts the moment its
-            // value changes -- the picker reasoning behind the click-only exemption does not hold.
+            // A plugin's "Load Preset..." dropdown or toggle acts the moment its value changes --
+            // the picker reasoning behind the click-only exemption does not hold.
             using (var w = new VamWorld())
             {
                 var t = new UIDynamicToggle();
@@ -1864,7 +1817,7 @@ namespace VamMcp.Tests
         [Fact]
         public void AGreyedOutSLIDERIsREFUSEDBySetRatherThanMovedAnyway()
         {
-            // The slider half of I1: `Slider` derives from `Selectable` too, same probe.
+            // `Slider` derives from `Selectable` too, so the same rule holds.
             using (var w = new VamWorld())
             {
                 var s = new UIDynamicSlider();
@@ -1906,9 +1859,9 @@ namespace VamMcp.Tests
         [Fact]
         public void ASliderLabelledResetPoseIsAsDestructiveAsAButtonByTheSameNameAndNeedsConfirmation()
         {
-            // The destructive-label gate (Task 6) is not click-specific: a slider that resets a pose
-            // is exactly as destructive as a button that does, and the same label heuristic has to
-            // catch it.
+            // The destructive-label gate is not click-specific: a slider that resets a pose is
+            // exactly as destructive as a button that does, and the same label check has to catch
+            // it.
             using (var w = new VamWorld())
             {
                 var s = new UIDynamicSlider();
@@ -1947,17 +1900,13 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- A TEXT FIELD'S REF INVALIDATES ITSELF, and the old message blamed the wrong cause ----
+        // --- A TEXT FIELD'S REF INVALIDATES ITSELF ------------------------------------------------
         //
         // `UiLabelOf` returns `textField.text` for a UIDynamicTextField (UiOps.cs) -- a text field's
         // LABEL IS ITS CONTENT. So the moment anyone sets the text, including a successful set
-        // through this very op, the ref's recorded label stops matching and guard 2 fires.
-        //
-        // Guard 2 used to explain that as "the object was recycled by a virtualised list (same
-        // GameObject, now a different row)". For a text field that is a confident, FALSE diagnosis
-        // of something the caller did themselves. Ten task reviews and a whole-branch review missed
-        // it because every recycling test stages recycling BY HAND rather than by editing a field
-        // and trying again -- the caller's real workflow was never the fixture.
+        // through this very op, the ref's recorded label stops matching and guard 2 fires. Blaming a
+        // virtualised list for that would be a confident, FALSE diagnosis of something the caller
+        // did themselves.
 
         [Fact]
         public void ATextFieldsOwnEditInvalidatesItsRefAndTheRefusalSaysSoRatherThanBlamingRecycling()
@@ -1984,12 +1933,11 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void ANonTextWidgetWhoseLabelChangedIsSTILLReportedAsRecycled()
+        public void ANonTextWidgetWhoseLabelChangedIsReportedAsPossiblyRecycled()
         {
-            // The regression guard for the fix above: a Button's label does not change because
-            // someone typed in it, so a relabelled Button really is the pooled-object case, and
-            // that message must survive. Weakening it to a vague "the label changed" for every
-            // widget type would trade one wrong explanation for a useless one.
+            // A Button's label does not change because someone typed in it: either its plugin
+            // changed the text or a virtualised list reused the object. The message names both, so
+            // the caller knows the ref may point at another row.
             using (var w = new VamWorld())
             {
                 var b = UiTreeTests.StageButton(w, "Delete Alice");
@@ -2008,12 +1956,10 @@ namespace VamMcp.Tests
         [Fact]
         public void TheTextFieldRefusalPOINTSAtTheModelRouteInsteadOfCallingItUnknowable()
         {
-            // The old wording said this project "has no reliable way to identify which storable
-            // param backs a text field once its displayed text has diverged". That overstated it:
-            // `ui tree`'s `prefer` block ALREADY reports the param, at the moment the field's text
-            // still equals the registered name, and `vam_core_set_param` works forever afterwards
-            // regardless of what the field displays. The op cannot RE-DERIVE it; the caller was
-            // told it up front. Saying "unknowable" sends someone away from a route that works.
+            // `ui tree`'s `prefer` block reports the param while the field's text still equals the
+            // registered name, and `vam_core_set_param` works whatever the field displays. `set`
+            // cannot work the param out again once the text has diverged, but the caller may already
+            // have it. Calling it unknowable would send them away from a route that works.
             using (var w = new VamWorld())
             {
                 var tf = new UIDynamicTextField();
@@ -2030,12 +1976,13 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- G-013 (b): a widget with NO label ------------------------------------------------
-        // Ruling: still refused. Every guard on click/set keys on the label -- the recycled-widget
-        // check, the destructive gate and the audio block -- so with "" all three pass anything.
-        // What changes is the refusal: it used to say "'label' is required" to a caller who had
-        // passed exactly what the tree reported, which can never be satisfied. Now it names the
-        // real cause and the route that does work (the owning param, via set_param).
+        // --- a widget with NO label -------------------------------------------------------------
+        // Refused: the recycled-widget check, the destructive gate and the audio block all key on
+        // the label, so with "" all three would pass anything. "'label' is required" could never be
+        // satisfied by a caller who passed exactly what the tree reported, so the refusal names the
+        // real cause and the route that works (the owning param, via set_param). The exception is an
+        // unlabelled dropdown named by its current value (UiSetUnlabelledPopupTests) or its row
+        // (UiRowContextTests).
 
         [Fact]
         public void SetOnAnUNLABELLEDWidgetIsRefusedWithTheReasonAndTheParamRouteNotLabelRequired()
@@ -2092,10 +2039,10 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void AnEmptyLabelForAWidgetThatDOESHaveOneStillSaysTheLabelIsRequired()
+        public void AnEmptyLabelForAWidgetThatDOESHaveOneSaysTheLabelIsRequired()
         {
-            // The new message is only for a widget that really has no label; omitting the label
-            // for a labelled one is still the caller's mistake, named as before.
+            // Omitting the label of a labelled widget is the caller's mistake, and the refusal says
+            // so; the "no label" message is only for a widget that really has none.
             using (var w = new VamWorld())
             {
                 var b = new UIDynamicButton();
@@ -2112,9 +2059,10 @@ namespace VamMcp.Tests
             }
         }
 
-        // ---- UI gaps (a), 2026-11-20: labels compare with line endings normalised ----
-        // MacGruber's Benchmark labels hold "\r\n"; a client sending "\n" was refused and told the
-        // object was recycled, which was false. Both sides: "\r\n" and a lone "\r" become "\n".
+        // ---- labels compare with line endings normalised ----
+        // Some plugins' labels hold "\r\n" (MacGruber's Benchmark does), and a client may send "\n"
+        // for it. On both sides "\r\n" and a lone "\r" become "\n"; otherwise the refusal would
+        // blame a recycled object, which is false.
 
         [Fact]
         public void ACrlfLabelClicksWithAnLfLabel()

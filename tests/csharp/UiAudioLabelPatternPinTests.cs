@@ -1,11 +1,10 @@
-// P4-27 item 3: the bridge now runs its OWN fail-closed audio-output-state check (UiOps.cs,
-// UiAudioStateMatch), so a bridge-direct caller (scripts/ui_live.py is one, in this repo) gets the
-// same protection as one that goes through the hub's `_UI_AUDIO_STATE_LABEL_PATTERNS`
-// (src/vam_mcp/core_tools.py). Two independent word lists enforcing the same rule are exactly how
-// D-029 quietly stops meaning the same thing on both sides of the wire, so THIS PINS THEM TOGETHER
-// by reading the Python source directly -- pinning the C# list against itself would prove nothing,
-// the same reasoning tests/test_wire_categories.py already uses to pin error categories the other
-// direction.
+// Audio output state (mute, unmute, volume, device) changes only through vam_core_audio_output, so
+// an ordinary click or set on a sound control is refused. The hub judges the label
+// (`_UI_AUDIO_STATE_LABEL_PATTERNS` in src/vam_mcp/core_tools.py), and the bridge judges it again
+// (UiOps.cs, UiAudioStateMatch) when the hub sends `blockAudioOutput`, because the bridge can read
+// what the hub cannot. Two word lists for one rule can drift apart, so THIS PINS THEM TOGETHER by
+// reading the Python source directly -- pinning the C# list against itself would prove nothing.
+// tests/test_wire_categories.py pins the error categories the same way, from the other side.
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -60,8 +59,8 @@ namespace VamMcp.Tests
                 + "_UI_AUDIO_STATE_LABEL_PATTERNS together, never one alone.");
         }
 
-        // Refusal audit phase 4 (#49): matched by WORD, as the hub's _ui_audio_state_match does --
-        // over ONE shared label list, which the hub's suite reads too, so the two cannot disagree.
+        // Labels are matched by WORD, as the hub's _ui_audio_state_match does. Both suites read this
+        // ONE shared label list, so the two cannot disagree on a label in it.
         public static IEnumerable<object[]> SharedLabels()
         {
             string path = Path.Combine(RepoRoot(), "tests", "fixtures", "ui_audio_labels.json");
@@ -111,9 +110,8 @@ namespace VamMcp.Tests
         [Fact]
         public void TheExtractorReadsARealNonEmptyListSoATrivialRegexCannotFakeAPass()
         {
-            // Guards the pin ITSELF: a regex that matched nothing (or matched some unrelated empty
-            // tuple) would make the equality test above vacuously true against an empty bridge list
-            // too, if UiAudioStateLabelPatterns were ever emptied by mistake.
+            // A floor for the pin ITSELF: the equality test above passes when a pattern is dropped
+            // from both lists, or when the extractor and the bridge's list are short in the same way.
             Assert.True(PythonPatterns().Count >= 7,
                 "expected at least the 7 documented patterns (mute/volume/speaker/audio device/"
                 + "audio output/output device/sound device); found fewer -- either the source list "

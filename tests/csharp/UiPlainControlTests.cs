@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// P1-6 (c) (audit 03 rank 3): VaM's OWN plain sliders, popups and text fields -- the preference
-// panels' Render Scale, MSAA Level, Physics Rate, finger-tracking sliders, Creator Name -- are not
-// UIDynamic, so the UI tools could not see or set them (P1-6 (a) reached plain Toggles only).
+// VaM's OWN plain sliders, popups and text fields -- the preference panels' Render Scale, MSAA
+// Level, Physics Rate, finger-tracking sliders, Creator Name -- are not UIDynamic. `ui tree` lists
+// them and `ui set` sets them.
 //
-// THE CAPTION RULES ARE OBSERVED, NOT GUESSED (live survey, 2026-11-12, an exploration build that
-// dumped each control's hierarchy across the Performance / VR 1 / Misc / Security tabs):
+// THE CAPTION RULES ARE OBSERVED, NOT GUESSED: they are how VaM's Performance / VR 1 / Misc /
+// Security preference tabs are built.
 //   * a plain Slider sits under a row object whose FIRST Text-bearing child is its caption
 //     ("Render Scale" / "Text"=Render Scale, "Value Text"=1.00, then the preset buttons);
 //   * a plain InputField likewise ("CreatorUI" / "Header Text"=Your Creator Name);
@@ -17,7 +17,7 @@
 // THE SAFETY POINT: VaM's UIPopup.set_currentValue -> SetCurrentValue (IL) stores ANY string and
 // fires onValueChangeHandlers with it, so "Physics Rate = 999 HZ" would reach the preference code.
 // `ui set` therefore refuses a value that is not one of popupValues, before anything is written --
-// on plain popups AND on a UIDynamicPopup's widget route, which had the same hole.
+// on plain popups AND on a UIDynamicPopup's widget route.
 using SimpleJSON;
 using UnityEngine;
 using UnityEngine.UI;
@@ -54,7 +54,7 @@ namespace VamMcp.Tests
             return t;
         }
 
-        /// <summary>The Render Scale row exactly as surveyed: caption, slider, value read-out.</summary>
+        /// <summary>The Render Scale row as VaM builds it: caption, slider, value read-out.</summary>
         static Slider StageRenderScale(float value = 1f)
         {
             Transform row = Node("Render Scale", null);
@@ -67,7 +67,7 @@ namespace VamMcp.Tests
             return s;
         }
 
-        /// <summary>The MSAA popup as surveyed: topButton holding the current value, a list panel
+        /// <summary>The MSAA popup as VaM builds it: topButton holding the current value, a list panel
         /// with item texts BEFORE the caption, then the caption as a direct child "Text".</summary>
         static UIPopup StageMsaa(string current = "8X")
         {
@@ -170,7 +170,7 @@ namespace VamMcp.Tests
             using (var w = new VamWorld())
             {
                 Transform row = Node("Render Scale", null);
-                Caption("Text", row, "Old Caption").gameObject.SetActive(false);
+                Caption("Text", row, "Hidden Caption").gameObject.SetActive(false);
                 Caption("Text", row, "Render Scale");
                 var s = new Slider();
                 Node("Slider", row, s);
@@ -298,8 +298,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AUIDynamicPopupsWidgetRouteRefusesAnUnlistedValueToo()
         {
-            // The same hole, one layer up: with no backing chooser, the UIDynamicPopup route wrote
-            // straight through UIPopup.currentValue, which accepts anything.
+            // With no backing chooser, the UIDynamicPopup route writes UIPopup.currentValue, which
+            // accepts anything.
             using (var w = new VamWorld())
             {
                 var d = new UIDynamicPopup { label = "Mode" };
@@ -316,10 +316,10 @@ namespace VamMcp.Tests
             }
         }
 
-        // Refusal audit phase 2, review minor 4: a url param's own InputField (a browser's address
-        // bar, an image panel's url box) is where an address navigates, whatever the atom type.
-        // VaM sets disableOnEndEdit on those params (VRWebBrowser.Init, ImageControl.Init IL), so
-        // onEndEdit would change nothing: the write goes through the param, under the url rule.
+        // A url param's own InputField (a browser's address bar, an image panel's url box) is where
+        // an address navigates, whatever the atom type. VaM sets disableOnEndEdit on those params
+        // (VRWebBrowser.Init, ImageControl.Init IL), so onEndEdit would change nothing: the write
+        // goes through the param, under the url rule (a file, never a web address).
         static JSONStorableUrl StageUrlField(VamWorld w, InputField f, string atomType)
         {
             var atom = new Atom { uid = "Browser", type = atomType };
@@ -362,7 +362,7 @@ namespace VamMcp.Tests
         public void TheAddressBarsRefusalNamesTheBrowserToolOnlyOnABrowser(string atomType,
                                                                           bool named)
         {
-            // Refusal audit 2b, review I3: a web page in a browser has one route, vam_core_browser.
+            // A web page in a browser has one route, vam_core_browser.
             using (var w = new VamWorld())
             {
                 InputField f = StageCreatorName("Custom/start.html");

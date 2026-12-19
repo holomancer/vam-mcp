@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// The helper library a plugin author drops in (VamMcpTools.cs, pre-launch spec 7, Task 12).
+// The helper library a plugin author drops in (VamMcpTools.cs).
 // Every test drives it the way the vam-mcp bridge does: write vamMcpArgs, fire vamMcpInvoke, read
 // vamMcpResult (and re-read it while "pending").
 using System;

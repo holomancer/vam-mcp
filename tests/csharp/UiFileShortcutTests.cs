@@ -1,18 +1,16 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// G-025 (Possession Manager session, 2026-11-14): VaM's file dialog could not be steered into a
-// PACKAGE. `goto` refuses a package address (its colon reads as an alternate data stream), `pick`
-// only picks in the current directory, and `ui_click` on the dialog's package SHORTCUT button is
-// blocked by the open modal. So a player importing a profile straight from an installed .var was
-// untestable.
+// Steering VaM's file dialog into a PACKAGE, e.g. to import a profile straight from an installed
+// .var. Nothing else gets there: the hub refuses a package address for `goto` (its colon reads as
+// an alternate data stream), `pick` only picks from the list the dialog shows, and `ui_click` on
+// the dialog's package SHORTCUT button is blocked by the open modal.
 //
-// Two changes, each wrapping VaM's own behaviour:
-//  * `ui file shortcut {shortcut}` presses one of the dialog's own shortcut buttons (packages,
-//    favourites) -- found on screen by its text or package, clicked through VaM's ShortCutButton
-//    .OnClick (IL: OnShortCutClick(id) -> GotoDirectory(DeterminePathToGoTo(fullPath),
-//    packageFilter, flatten, ...)) -- and reads back where the dialog went; `state` lists them.
+//  * `ui file shortcut {shortcut}` presses one of the dialog's own PACKAGE shortcut buttons --
+//    found on screen by its text or package, clicked through VaM's ShortCutButton.OnClick (IL:
+//    OnShortCutClick(id) -> GotoDirectory(DeterminePathToGoTo(fullPath), packageFilter, flatten,
+//    ...)) -- and reads back where the dialog went; `state` lists them.
 //  * confirming an EXISTING file inside a package (`pick`, `select`) is a READ: VaM cannot write
 //    inside a .var, so a package address passes the scope check there. A SAVE dialog's typed target
-//    inside a package is still refused.
+//    inside a package is refused.
 using SimpleJSON;
 using Xunit;
 
@@ -31,7 +29,7 @@ namespace VamMcp.Tests
         static uFileBrowser.FileBrowser LoadDialog(VamWorld w)
         {
             var fb = w.Controller.Stub_ShowFileBrowser(true);
-            fb.GotoDirectory("Saves/PluginData/JayJayWon/UIAssist", null, false, false);
+            fb.GotoDirectory("Saves/PluginData/Someone/Tool", null, false, false);
             fb.selectOnClick = true;
             fb.fileEntryField = null;
             fb.Stub_AddShortCut("Saves", "", "Saves");
@@ -167,7 +165,7 @@ namespace VamMcp.Tests
             {
                 var fb = LoadDialog(w);
                 Shortcut(w, PmPackage);
-                string file = PmRoot + "Saves/PluginData/JayJayWon/UIAssist/PM.uiap";
+                string file = PmRoot + "Saves/PluginData/Someone/Tool/PM.uiap";
                 fb.Stub_SetFiles(file);
 
                 JSONNode r = Act(w, Args.Of("mode", "pick", "name", "PM.uiap",
@@ -179,7 +177,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void ASaveDialogsTypedTargetInsideAPackageIsStillRefused()
+        public void ASaveDialogsTypedTargetInsideAPackageIsRefused()
         {
             // That one would be a WRITE.
             using (var w = new VamWorld())
@@ -215,10 +213,8 @@ namespace VamMcp.Tests
             }
         }
 
-        // ------------------------------------------------------------ review of 8014477
-
         [Fact]
-        public void I1_SelectConfirmsAnExistingFileInsideAPackage()
+        public void SelectConfirmsAnExistingFileInsideAPackage()
         {
             using (var w = new VamWorld())
             {
@@ -226,7 +222,7 @@ namespace VamMcp.Tests
                 Shortcut(w, PmPackage);
                 fb.selectOnClick = false;
                 fb.fileEntryField = null;     // no typed name: VaM confirms the SELECTION
-                string file = PmRoot + "Saves/PluginData/JayJayWon/UIAssist/PM.uiap";
+                string file = PmRoot + "Saves/PluginData/Someone/Tool/PM.uiap";
                 fb.Stub_SetSelectedPath(file);
 
                 JSONNode r = Act(w, Args.Of("mode", "select", "confirm", "true"));
@@ -242,7 +238,7 @@ namespace VamMcp.Tests
         [InlineData("AddonPackages/Holomancer.PossessionManager.1.var:/Saves/x.json")]
         [InlineData("AllPackages/Holomancer.PossessionManager.1.VAR:/Saves/x.json")]
         [InlineData("Holomancer.PossessionManager.1:\\Saves\\x.json")]
-        public void I2_VamsTwoPackageAddressFormsAreAccepted(string path)
+        public void VamsTwoPackageAddressFormsAreAccepted(string path)
         {
             Assert.True(VamMcp.VamMcpBridge.T_IsPackageAddress(path, false), path);
         }
@@ -266,20 +262,20 @@ namespace VamMcp.Tests
         [InlineData("a..1:/Saves/x.json")]                          // an empty Package segment
         [InlineData("x/a.b.1:/Saves/x.json")]                       // a folder before the uid
         [InlineData("a b.c.1:/Saves/x.json")]                       // whitespace in the uid
-        public void I2_EverythingElseIsNotAPackageAddress(string path)
+        public void AnythingElseIsNotAPackageAddress(string path)
         {
             Assert.False(VamMcp.VamMcpBridge.T_IsPackageAddress(path, false), path);
         }
 
         [Fact]
-        public void I2_ThePackageRootIsAPackageDIRECTORY()
+        public void ThePackageRootIsAPackageDIRECTORY()
         {
             Assert.True(VamMcp.VamMcpBridge.T_IsPackageAddress("a.b.1:/", true));
             Assert.True(VamMcp.VamMcpBridge.T_IsPackageAddress(PmRoot, true));
         }
 
         [Fact]
-        public void I3_OnlyAPackageShortcutCanBePressed()
+        public void OnlyAPackageShortcutCanBePressed()
         {
             // A favourite folder could take the dialog somewhere the hub's junction-aware scope
             // never validated, and a later typed save would land there. Package folders are
@@ -344,24 +340,24 @@ namespace VamMcp.Tests
             }
         }
 
-        // ------------------------------------------------ G-025 reopened (PM session, 2026-11-15)
-        // Live: after a package shortcut VaM's dialog says CurrentPath =
+        // ------------------------------------------------ the two names VaM gives a package folder
+        // After a package shortcut VaM's dialog says CurrentPath =
         // "AddonPackages/<pkg>.var:/Saves/...", while its file buttons carry "<pkg>:/Saves/...".
-        // The same folder in VaM's two package forms; pick refused it as a third-party move.
+        // They are the same folder, so `pick` must not take the difference for a third-party move.
 
-        const string VarDir = "AddonPackages/Holomancer.PossessionManager.1.var:/Saves/PluginData/JayJayWon/UIAssist";
+        const string VarDir = "AddonPackages/Holomancer.PossessionManager.1.var:/Saves/PluginData/Someone/Tool";
 
         [Theory]
-        [InlineData("AddonPackages/Holomancer.PossessionManager.1.var:/Saves/PluginData/JayJayWon/UIAssist")]
-        [InlineData("AllPackages/Holomancer.PossessionManager.1.var:/Saves/PluginData/JayJayWon/UIAssist")]
-        [InlineData(@"AddonPackages\Holomancer.PossessionManager.1.VAR:\Saves\PluginData\JayJayWon\UIAssist\")]
-        public void G025_PickInsideAPackageWhenTheDialogNamesItsFolderTheVarWay(string current)
+        [InlineData("AddonPackages/Holomancer.PossessionManager.1.var:/Saves/PluginData/Someone/Tool")]
+        [InlineData("AllPackages/Holomancer.PossessionManager.1.var:/Saves/PluginData/Someone/Tool")]
+        [InlineData(@"AddonPackages\Holomancer.PossessionManager.1.VAR:\Saves\PluginData\Someone\Tool\")]
+        public void PickInsideAPackageWhenTheDialogNamesItsFolderTheVarWay(string current)
         {
             using (var w = new VamWorld())
             {
                 var fb = LoadDialog(w);
                 fb.GotoDirectory(current, null, false, false);
-                string file = PmRoot + "Saves/PluginData/JayJayWon/UIAssist/Possession Manager.uiap";
+                string file = PmRoot + "Saves/PluginData/Someone/Tool/Possession Manager.uiap";
                 fb.Stub_SetFiles(file);
 
                 JSONNode r = Act(w, Args.Of("mode", "pick",
@@ -373,14 +369,14 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void G025_APathRelativeToAPackageFolderWorksAcrossTheTwoForms()
+        public void APathRelativeToAPackageFolderWorksAcrossTheTwoForms()
         {
             using (var w = new VamWorld())
             {
                 var fb = LoadDialog(w);
                 fb.GotoDirectory(VarDir, null, true, false);   // flatten: files from subfolders
-                string a = PmRoot + "Saves/PluginData/JayJayWon/UIAssist/a/Same.uiap";
-                string b = PmRoot + "Saves/PluginData/JayJayWon/UIAssist/b/Same.uiap";
+                string a = PmRoot + "Saves/PluginData/Someone/Tool/a/Same.uiap";
+                string b = PmRoot + "Saves/PluginData/Someone/Tool/b/Same.uiap";
                 fb.Stub_SetFiles(a, b);
 
                 JSONNode r = Act(w, Args.Of("mode", "pick",
@@ -392,7 +388,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void G025_ANOTHER_PackagesFileIsStillRefused()
+        public void ANOTHERPackagesFileIsRefused()
         {
             // The two forms are equal only for the SAME package: a list from another one is the
             // third-party move the guard is for.
@@ -400,7 +396,7 @@ namespace VamMcp.Tests
             {
                 var fb = LoadDialog(w);
                 fb.GotoDirectory(VarDir, null, false, false);
-                fb.Stub_SetFiles("Someone.Else.1:/Saves/PluginData/JayJayWon/UIAssist/X.uiap");
+                fb.Stub_SetFiles("Someone.Else.1:/Saves/PluginData/Someone/Tool/X.uiap");
 
                 JSONNode r = Act(w, Args.Of("mode", "pick",
                                             "name", "X.uiap", "confirm", "true"));
@@ -419,30 +415,30 @@ namespace VamMcp.Tests
         [InlineData("AllPackages/A.B.1.VAR:/Saves/x/", "A.B.1:/Saves/x")]
         [InlineData(@"A.B.1:\Saves\x", "A.B.1:/Saves/x")]
         [InlineData("Saves/scene", "Saves/scene")]
-        // A package in a SUBFOLDER of AddonPackages is not a package address anywhere in this
-        // file (IsPackageHead), so it is left alone: refused, never wrongly matched. Unverified
-        // live: what CurrentPath reads after a shortcut into such a package.
+        // A package in a SUBFOLDER of AddonPackages is not a package address (IsPackageHead), so it
+        // is left alone: refused, never wrongly matched. What CurrentPath reads after a shortcut
+        // into such a package is not known.
         [InlineData("AddonPackages/Sub/A.B.1.var:/Saves/x", "AddonPackages/Sub/A.B.1.var:/Saves/x")]
         [InlineData("AddonPackages/A.B.1.zip:/Saves/x", "AddonPackages/A.B.1.zip:/Saves/x")]
-        // Review I1: a package ROOT -- the trailing '/' must not hide the ':/'.
+        // A package ROOT: the trailing '/' must not hide the ':/'.
         [InlineData("AddonPackages/A.B.1.var:/", "A.B.1:")]
         [InlineData("A.B.1:/", "A.B.1:")]
-        // Review I2: only a REAL package name is rewritten -- "C.var" would become drive "C:".
+        // Only a REAL package name is rewritten: "C.var" would become drive "C:".
         [InlineData("AddonPackages/C.var:/Saves", "AddonPackages/C.var:/Saves")]
         [InlineData("AddonPackages/a b.1.var:/Saves", "AddonPackages/a b.1.var:/Saves")]
         [InlineData("AddonPackages/A.B.x.var:/Saves", "AddonPackages/A.B.x.var:/Saves")]
-        // Review M4: the store name is matched exactly, as IsPackageHead matches it.
+        // The store name is matched exactly, as IsPackageHead matches it.
         [InlineData("addonpackages/A.B.1.var:/Saves/x", "addonpackages/A.B.1.var:/Saves/x")]
         [InlineData("C:/Games/VaMX/Saves", "C:/Games/VaMX/Saves")]
-        public void G025_TheCanonicalFormOfAFolder(string path, string canonical)
+        public void TheCanonicalFormOfAFolder(string path, string canonical)
         {
             Assert.Equal(canonical, VamMcp.VamMcpBridge.T_UiFileCanonical(path));
         }
 
         [Fact]
-        public void G025_ADriveCLookalikePackageNeverMatchesADriveList()
+        public void ADriveCLookalikePackageNeverMatchesADriveList()
         {
-            // Review I2: "AddonPackages/C.var:/Saves" must not equal a desynced "C:/Saves" list.
+            // "AddonPackages/C.var:/Saves" must not equal an out-of-step "C:/Saves" list.
             using (var w = new VamWorld())
             {
                 var fb = LoadDialog(w);
@@ -458,13 +454,13 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void G025_APickAtThePackageRootWorks()
+        public void APickAtThePackageRootWorks()
         {
             using (var w = new VamWorld())
             {
                 var fb = LoadDialog(w);
                 fb.GotoDirectory("AddonPackages/Holomancer.PossessionManager.1.var:/", null, true, false);
-                string file = PmRoot + "Saves/PluginData/JayJayWon/UIAssist/PM.uiap";
+                string file = PmRoot + "Saves/PluginData/Someone/Tool/PM.uiap";
                 fb.Stub_SetFiles(file);
 
                 JSONNode r = Act(w, Args.Of("mode", "pick", "name", "PM.uiap",
@@ -476,7 +472,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void G025_TheReverseDirectionAndTheOtherStoreMatchToo()
+        public void TheReverseDirectionAndTheOtherStoreMatchToo()
         {
             // CurrentPath in the colon form, the list in the AllPackages .var form: one package.
             using (var w = new VamWorld())
@@ -494,14 +490,14 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void G025_TheAmbiguityMessageNamesFilesRelativeAcrossTheTwoForms()
+        public void TheAmbiguityMessageNamesFilesRelativeAcrossTheTwoForms()
         {
             using (var w = new VamWorld())
             {
                 var fb = LoadDialog(w);
                 fb.GotoDirectory(VarDir, null, true, false);
-                fb.Stub_SetFiles(PmRoot + "Saves/PluginData/JayJayWon/UIAssist/a/Same.uiap",
-                                 PmRoot + "Saves/PluginData/JayJayWon/UIAssist/b/Same.uiap");
+                fb.Stub_SetFiles(PmRoot + "Saves/PluginData/Someone/Tool/a/Same.uiap",
+                                 PmRoot + "Saves/PluginData/Someone/Tool/b/Same.uiap");
 
                 JSONNode r = Act(w, Args.Of("mode", "pick", "name", "Same.uiap",
                                             "confirm", "true"));

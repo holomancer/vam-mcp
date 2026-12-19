@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// P1-6 (b) (audit 03 rank 3; found live 2026-11-12): ui_activate could open only the two plugin
-// tabs, and NOTHING closed the main menu it opened -- ui_close closes plugin panels only, an
-// unpaired op. Now `scope: "menu"` opens ANY main-menu tab VaM has (validated with VaM's own
-// UITabSelector.HasTab BEFORE anything changes), and `ui_close scope: "menu"` puts back the UI
-// that was up before the menu opened, verified by reading activeUI.
+// The main menu. `ui activate {scope: "menu"}` opens ANY main-menu tab VaM has (validated with
+// VaM's own UITabSelector.HasTab BEFORE anything changes), and `ui close {scope: "menu"}` puts back
+// the UI that was up before the menu opened, verified by reading activeUI.
 using SimpleJSON;
 using Xunit;
 
