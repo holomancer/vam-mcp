@@ -464,6 +464,17 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition))
 
     # --- vam_core_list_body_parts ----------------------------------------------------------------
+    # The partner of get_transform: handles vs ANATOMY. `transform` reads a
+    # FreeControllerV3, which sits at a JOINT CENTRE; only this tool reads where a body part
+    # actually is. Without it, a read gives a confidently wrong result -- two
+    # handles can sit 2mm apart while the bodies are 784mm apart, on a scaled atom.
+    #
+    # NOT AN ERGONOMIC WRAPPER, which is the bar for adding a tool here: it exposes a VaM data
+    # surface (`Atom.linkableRigidbodies`), and its absence produces SILENTLY WRONG output rather
+    # than inconvenience.
+    #
+    # READ-class and cheap: one bounded array walk, no frame waits, no mutation. `near` makes it the
+    # contact-geometry query ("what body part is at this point, and how far") rather than a dump.
     spec = CoreToolSpec(
         "vam_core_list_body_parts",
         "list_body_parts",

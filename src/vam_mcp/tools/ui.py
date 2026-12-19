@@ -370,13 +370,14 @@ def records() -> list[ToolRecord]:
     # the permission class on the design table would mean nothing.
     #
     # `tree`/`activate` are READS (writes=False): neither mutates the SCENE -- `activate`'s own
-    # effect is on-screen only (which tab/panel is showing). OpClass.READ for BOTH, deliberately
-    # not SLOW: `activate`'s bridge method returns as soon as `SetActiveUI`/`SetMainMenuTab` run
-    # (synchronous C# calls) -- the ~0.5s tab-reassert coroutine it starts with `StartCoroutine`
-    # is fire-and-forget AFTER the reply is already on the wire, so it never holds the hub's wait
-    # the way a genuinely multi-frame op (`screenshot`, `checkpoint`) does. This project's
-    # OpClass is about how long the WIRE CALL holds the lane before answering, not about whether
-    # a background effect continues after.
+    # effect is on-screen only (which tab/panel is showing), so it is listed in
+    # STATE_CHANGING_READS: it takes the lease and is not advertised read-only. OpClass.READ for
+    # BOTH, deliberately not SLOW: `activate`'s bridge method returns as soon as
+    # `SetActiveUI`/`SetMainMenuTab` run (synchronous C# calls) -- the ~0.5s tab-reassert
+    # coroutine it starts with `StartCoroutine` is fire-and-forget AFTER the reply is already on
+    # the wire, so it never holds the hub's wait the way a genuinely multi-frame op (`screenshot`,
+    # `checkpoint`) does. This project's OpClass is about how long the WIRE CALL holds the lane
+    # before answering, not about whether a background effect continues after.
     spec = CoreToolSpec(
         "vam_core_ui_tree",
         "ui",

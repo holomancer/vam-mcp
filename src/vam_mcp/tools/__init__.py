@@ -23,8 +23,8 @@ Adding a core tool touches:
   stay hand-kept;
 - its hints in ``annotations.TOOL_HINTS``.
 
-The four two-call irreversible ops (load_scene, overwrite_scene, remove_atom, restore) are
-records too (``TwoCallRecord``: spec, published effect, tables), in ``two_call_records()`` of
+The two-call irreversible ops (load_scene, overwrite_scene, overwrite_look, remove_atom, restore)
+are records too (``TwoCallRecord``: spec, published effect, tables), in ``two_call_records()`` of
 their area file, in ``orders.TWO_CALL_ORDER``; the router publishes a preview and a ``_commit``
 tool for each. Adding a two-call op touches:
 - its record, in a ``two_call_records()`` of its area file: its ``IrreversibleOpSpec`` (a wire op

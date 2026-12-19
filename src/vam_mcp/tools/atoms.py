@@ -171,8 +171,9 @@ def records() -> list[ToolRecord]:
     out: list[ToolRecord] = []
 
     # --- vam_core_list_atoms ---------------------------------------------------------------------
-    # Both are ordinary READS. Their argument prep and response bounding live in `PAGED_READS`,
-    # which every path consults -- so having a spec here does not skip either guard.
+    # list_atoms and describe_atom are ordinary READS. Their argument prep and response bounding
+    # live in `PAGED_READS`, which every path consults -- so having a spec here does not skip
+    # either guard.
     #
     # `required=()` for describe_atom is not a weakening: "an atom unless a host-selecting scope"
     # is a CONDITIONAL rule that a flat allowlist cannot express, enforced in
@@ -268,11 +269,9 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition))
 
     # --- vam_core_command ------------------------------------------------------------------------
-    # MUTATE like scene_stop, for the same reason plus one: it changes VaM's state, and
-    # VaM's own setter can freeze or UNFREEZE animation on the way (auto-freeze on Edit). Both
-    # halves of the target are literals, so no argument can aim the write anywhere else.
-    # ONE tool over an allow-list of VaM's own methods (selection,
-    # isolate-edit exit, rename, re-parent), each verified by effect in the bridge. All reversible.
+    # MUTATE. ONE tool over an allow-list of VaM's own methods (selection, isolate-edit exit,
+    # rename, re-parent). The bridge checks each by effect, and says verified:false where it
+    # cannot.
     spec = CoreToolSpec(
         "vam_core_command",
         "command",
@@ -348,9 +347,6 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition))
 
     # --- vam_core_get_state ----------------------------------------------------------------------
-    # VaM's own Message Log / Error Log. A pure read of the two
-    # strings VaM's panels display. The motivating case is a plugin reload whose compile error only
-    # the Error Log shows.
     # The missing "get" half of game_mode, scene_stop/play,
     # ui_activate/close and the selection, as ONE read.
     spec = CoreToolSpec(
@@ -383,6 +379,8 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition))
 
     # --- vam_core_vam_log ------------------------------------------------------------------------
+    # VaM's own Message Log / Error Log. A pure read of the two strings VaM's panels display. The
+    # motivating case is a plugin reload whose compile error only the Error Log shows.
     spec = CoreToolSpec(
         "vam_core_vam_log",
         "vam_log",
@@ -415,7 +413,7 @@ def records() -> list[ToolRecord]:
     # refuses a web address in every url param. This one tool opens one, through
     # VaM's own address param (BrowserGUI.url) after VaM's own two gates (the web browser setting,
     # the site whitelist), and is CLIENT-GATED (router.CLIENT_GATED_TOOLS) and a GRANT tool: the
-    # user's client asks about the exact address, by this tool's name, every time.
+    # user's client can ask about the exact address, by this tool's name, every time.
     spec = CoreToolSpec(
         "vam_core_browser",
         "browser",

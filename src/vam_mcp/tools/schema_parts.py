@@ -16,8 +16,8 @@ SCOPE_VALUES: tuple[str, ...] = ("atom", "scene", "session")
 
 #: Mirrors ``VamMcpBridge.MaxBatchOps``. A batch takes ONE queue slot but occupies the lane for N
 #: ops' work, so it caps at the hub's per-client admission cap -- exactly one client's fair share,
-#: which is what keeps the queue's round-robin meaningful. Longer sequences are SPLIT across frames
-#: rather than refused, so a caller never has to know the cap exists.
+#: which is what keeps the queue's round-robin meaningful. vam_core_batch_read refuses a longer
+#: list; the hub's own `dispatch_batch` splits one across frames.
 MAX_BATCH_OPS = 8
 
 

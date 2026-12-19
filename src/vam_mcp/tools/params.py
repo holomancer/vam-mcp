@@ -337,14 +337,14 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition, tables=frozenset({SCOPE_CAPABLE})))
 
     # --- vam_core_invoke_action ------------------------------------------------------------------
-    # The native-action primitive. audio_gated=True: an action's NAME alone cannot tell you whether
-    # it changes audio output state, so it meets the audio routing in `_authorize_op`: an
-    # output-state action is refused with a pointer to vam_core_audio_output. The bridge PLAYS
-    # audio-clip actions (playback is an ordinary control).
+    # The native-action primitive. audio_gated=True: the caller chooses the action's name, so it
+    # could name an output-state action; the audio routing in `_authorize_op` refuses that with a
+    # pointer to vam_core_audio_output. The bridge PLAYS audio-clip actions (playback is an
+    # ordinary control).
     #
-    # It is deliberately NOT a general invoke-anything primitive: the bridge refuses
-    # the two FILE-PATH registries, so a path can only reach VaM through load_scene or apply_preset,
-    # which scope it. That is why this tool has no `package_arg` -- it cannot load content.
+    # It is deliberately NOT a general invoke-anything primitive: the bridge runs a file-path
+    # action only with a file in the VaM install or a package address, and refuses VaM's own
+    # LoadScene / MergeLoadScene, which belong to load_scene (preview and checkpoint).
     spec = CoreToolSpec(
         "vam_core_invoke_action",
         "invoke_action",
@@ -353,10 +353,9 @@ def records() -> list[ToolRecord]:
         writes=True,
         audio_gated=True,
         required=("storable",),
-        # `atom` moved to optional alongside `scope` for the same reason as get_param/set_param
-        # above: a SESSION-scope plugin's action would be unreachable (`ui tree` could name
-        # the route via `prefer.action` and this tool had no way to take it, because the plugin's
-        # host atom has an empty uid). `action` stays optional -- omitting it is the DISCOVERY call.
+        # `atom` is optional because `scope` is the other address: a SESSION-scope plugin's host
+        # atom has an empty uid, so its actions are reachable only by scope. `action` is optional
+        # too -- omitting it is the DISCOVERY call.
         optional=("atom", "scope", "action", "value"),
         target_storable_arg="storable",
         # The write target's param is the ACTION NAME, supplied per call rather than as a literal --

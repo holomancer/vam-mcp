@@ -82,7 +82,6 @@ ENGAGEMENT_READING_OUTPUT = _out(
 )
 
 
-#: sample / wait_until_stable / wait_until share the sampler's reply (SamplingOps.cs).
 #: watch_hold's reply (HoldOps.cs). Its shared fields (source, frames, tolerance, unreadableReads,
 #: meansWhat) have the sampler's shapes, so vam_core_watch publishes one union every mode's reply
 #: satisfies (tools/merges.py union_output). lastValue is a number or {x,y,z}: left untyped.
@@ -99,6 +98,7 @@ _WATCH_HOLD_OUTPUT = _out(
 )
 
 
+#: sample / wait_until_stable / wait_until share the sampler's reply (SamplingOps.cs).
 _SAMPLE_OUTPUT = _out(
     source=_O_STR,
     samples=_O_INT,
@@ -355,28 +355,6 @@ def records() -> list[ToolRecord]:
     out: list[ToolRecord] = []
 
     # --- vam_core_sample -------------------------------------------------------------------------
-    # READ-ONLY BY CONSTRUCTION, and the declaration here is one of three independent
-    # proofs -- the others being `source_lint`'s ban on VaM's audio mutators across the whole
-    # plugin, and the C# tier's mutation-recording stubs asserting nothing was touched.
-    #
-    # `audio_gated=False` is CORRECT and is not an omission: `audio_gated` runs the audio routing,
-    # which judges a WRITE to an audio target. A read has no target and no direction to judge, and
-    # `CoreToolSpec.__post_init__` in fact REFUSES `audio_gated` without `writes=True`. The
-    # guardrail exists to stop OUTPUT; this op produces none.
-    #
-    # OpClass.READ rather than SLOW: it walks one atom's audio sources plus the scene clip
-    # registry, both bounded, with no frame waits.
-    # THE SIBLING OF get_transform: handles vs ANATOMY. `transform` reads a
-    # FreeControllerV3, which sits at a JOINT CENTRE; nothing in this surface could read where a
-    # body part actually is. Without it, a read gives a confidently wrong result -- two
-    # handles can sit 2mm apart while the bodies are 784mm apart, on a scaled atom.
-    #
-    # NOT AN ERGONOMIC WRAPPER, which is the bar for adding a tool here: it exposes a VaM data
-    # surface (`Atom.linkableRigidbodies`) with no representation at all today, and its absence
-    # produces SILENTLY WRONG output rather than inconvenience.
-    #
-    # READ-class and cheap: one bounded array walk, no frame waits, no mutation. `near` makes it the
-    # contact-geometry query ("what body part is at this point, and how far") rather than a dump.
     # TEMPORAL PRIMITIVES, because a SINGLE-SHOT read of a physics system is inherently
     # unreliable: a short point sample calls slow convergence "no engagement", and a value read
     # once while it swings gives a different answer every time.

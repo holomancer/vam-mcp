@@ -282,7 +282,7 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition, tables=frozenset({SCOPE_CAPABLE})))
 
     # --- vam_core_list_plugins -------------------------------------------------------------------
-    # Three tools rather than one with an `action` argument: an agent picks by NAME, and a
+    # Separate records rather than one with an `action` argument: an agent picks by NAME, and a
     # caller must never be unsure whether it just listed or just loaded something.
     spec = CoreToolSpec(
         "vam_core_list_plugins",
@@ -387,7 +387,7 @@ def records() -> list[ToolRecord]:
     # --- vam_core_reload_plugin ------------------------------------------------------------------
     # SLOW because the op polls for NEW script controllers (up to 30 s if the caller asks;
     # a package that needs the user's confirmation compiles only after they answer).
-    # MUTATE because it re-runs the plugin's code, exactly as add_plugin does. No package_arg: it
+    # MUTATE because it re-runs the plugin's code, exactly as add_plugin does. It
     # reloads what is already loaded and names no new package.
     spec = CoreToolSpec(
         "vam_core_reload_plugin",
@@ -419,7 +419,8 @@ def records() -> list[ToolRecord]:
     # --- vam_core_press_button -------------------------------------------------------------------
     # MUTATE, like invoke_action. A trigger runs what the scene's author wired; VaM is the user's
     # own sandbox and browser URLs go through VaM's own whitelist. Its target param is the
-    # literal press_button, so no argument can name an audio output param.
+    # literal press_button, so no argument can name an audio output param. A trigger the scene's
+    # author wired to a volume, a mute or a scene load still runs: nothing here inspects it.
     spec = CoreToolSpec(
         "vam_core_press_button",
         "press_button",

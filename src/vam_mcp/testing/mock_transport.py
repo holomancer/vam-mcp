@@ -1,14 +1,13 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """MockVamTransport - a scriptable in-memory fake VaM.
 
-The linchpin of the mockable-hub test tier (SPEC section 9): every piece of hub logic -
+The linchpin of the mockable-hub test tier: every piece of hub logic -
 registry, dispatch, list_changed propagation, permission gating, failure handling - is testable
-with zero running VaM. Third-party plugin authors can reuse it to test a manifest offline. It is
-also the foundation for the recorded-transcript / mock-drift guard (a later layer).
+with zero running VaM. Third-party plugin authors can reuse it to test a manifest offline.
 
 Handlers are async so a test can model latency, a hung op holding the serial lane, and - most
-importantly - an in-flight ``call()`` when the link drops (the Risk-8 / NFR-3 "never surface an
-untyped hang" guarantee). Not thread-safe; single event-loop use.
+importantly - an in-flight ``call()`` when the link drops (a call must end in a
+typed error, never hang). Not thread-safe; single event-loop use.
 """
 
 from __future__ import annotations

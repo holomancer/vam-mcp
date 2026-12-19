@@ -321,11 +321,11 @@ def records() -> list[ToolRecord]:
 
     # --- vam_core_scene_play ---------------------------------------------------------------------
     # Named vam_core_scene_play/stop: every core tool is namespaced vam_core_ and a test asserts
-    # it. PLAY / STOP wrap the bridge's `freeze` op. Two named tools rather than one boolean: an
-    # agent picks by name, and "did I just start or stop it" must never be a question. The reply
-    # carries `flagMasked` -- VaM's freezeAnimation is an AGGREGATE (isLoading and autoSimulation
-    # also hold it), so a play that sets the flag while the scene is still loading has NOT started
-    # animation, and says so.
+    # it. PLAY / STOP wrap the bridge's `freeze` op. Separate records rather than one boolean
+    # (merges.py publishes them as modes of one tool), so "did I just start or stop it" is never a
+    # question. The reply carries `flagMasked` -- VaM's freezeAnimation is an AGGREGATE (isLoading
+    # and autoSimulation also hold it), so a play that sets the flag while the scene is still
+    # loading has NOT started animation, and says so.
     spec = CoreToolSpec(
         "vam_core_scene_play",
         "freeze",
@@ -381,6 +381,9 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition))
 
     # --- vam_core_game_mode ----------------------------------------------------------------------
+    # MUTATE like scene_stop, and VaM's own setter can also freeze or UNFREEZE animation on the
+    # way (auto-freeze on Edit). Both halves of the target are literals, so no argument can aim
+    # the write anywhere else.
     spec = CoreToolSpec(
         "vam_core_game_mode",
         "game_mode",
@@ -446,10 +449,11 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition))
 
     # --- vam_core_save_scene ---------------------------------------------------------------------
-    # The tool `checkpoint` deliberately is not: a caller-named destination. It shares
-    # `checkpoint`'s serialisation exactly (one `TrySerializeScene` in the plugin, not two copies)
-    # and differs only in where the bytes land -- which is the whole reason it needs the WriteScope
-    # apparatus `checkpoint` avoided, and why its record declares PATH_SCOPED.
+    # The tool `checkpoint` deliberately is not: a caller-named destination. It uses
+    # the same serialiser as `checkpoint` (one `TrySerializeScene` in the plugin, not two copies).
+    # It differs in two ways: it runs the plugins' save hooks, as VaM's own Save does, and the
+    # caller names the file, which is why it needs the WriteScope apparatus `checkpoint` avoided
+    # and why its record declares PATH_SCOPED.
     #
     # SHAPED LIKE `screenshot`, and for the same reasons: SLOW because serialising a heavy scene is
     # real work, and `slow_read` because it changes NO scene state. It writes a FILE, and a file

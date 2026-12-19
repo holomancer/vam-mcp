@@ -388,6 +388,17 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition, tables=frozenset({SCOPE_CAPABLE})))
 
     # --- vam_core_audio_info ---------------------------------------------------------------------
+    # READ-ONLY BY CONSTRUCTION, and the declaration here is one of three independent
+    # proofs -- the others being `source_lint`'s ban on VaM's audio mutators across the whole
+    # plugin, and the C# tier's mutation-recording stubs asserting nothing was touched.
+    #
+    # `audio_gated=False` is CORRECT and is not an omission: `audio_gated` runs the audio routing,
+    # which judges a WRITE to an audio target. A read has no target and no direction to judge, and
+    # `CoreToolSpec.__post_init__` in fact REFUSES `audio_gated` without `writes=True`. The
+    # guardrail exists to stop OUTPUT; this op produces none.
+    #
+    # OpClass.READ rather than SLOW: it walks one atom's audio sources plus the scene clip
+    # registry, both bounded, with no frame waits.
     spec = CoreToolSpec(
         "vam_core_audio_info",
         "audio_info",

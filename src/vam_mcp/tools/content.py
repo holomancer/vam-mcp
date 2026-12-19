@@ -243,7 +243,9 @@ _APPLY_PRESET_SCHEMA: dict[str, Any] = {
 
 #: The install is ONE call, given exactly one SOURCE (package, resource or file) plus, with
 #: `file`, its options `version` and `network`; the executor enforces one
-#: source. There is deliberately NO `purchased` argument.
+#: source. There is deliberately NO `purchased` argument: the installer never fetches a paid
+#: package from the Hub (the user buys and installs it), so a flag saying it was bought would
+#: change nothing.
 _INSTALL_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
@@ -433,8 +435,8 @@ def records() -> list[ToolRecord]:
 
     # --- vam_core_worn_items ---------------------------------------------------------------------
     # The other half of `wear_item`: you cannot dress someone without seeing what they have
-    # on. READ -- it changes nothing -- but NOT cheap enough to be OpClass.READ by reflex: it walks
-    # the whole available catalog, which is thousands of entries on a real install.
+    # on. READ -- it changes nothing. It walks the whole available catalog, thousands of entries
+    # on a real install, but in one pass with no frame waits.
     spec = CoreToolSpec(
         "vam_core_worn_items",
         "worn_items",
