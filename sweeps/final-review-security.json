@@ -194,7 +194,7 @@
     {
       "name": "M8: the docstring claims an arm again",
       "file": "src/vam_mcp/core_tools.py",
-      "find": "re-checks the path scope; the client's permission is the only human gate, D-052), so",
+      "find": "re-checks the path scope; the client's permission is the only human gate), so",
       "replace": "re-checks the DESTRUCTIVE arm), so",
       "within": "IrreversibleOpSpec"
     },

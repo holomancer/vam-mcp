@@ -40,8 +40,8 @@
     {
       "name": "describe_atom refuses without a filter again",
       "file": "src/vam_mcp/core_tools.py",
-      "find": "    # Refusal audit phase 6a (#64): no filter is no longer refused.",
-      "replace": "    if not narrowing:\n        raise CoreToolError('describe_atom requires a narrowing filter')\n    # Refusal audit phase 6a (#64): no filter is no longer refused.",
+      "find": "    # No filter is refused.",
+      "replace": "    if not narrowing:\n        raise CoreToolError('describe_atom requires a narrowing filter')\n    # No filter is refused.",
       "within": "_describe_atom_wire_args"
     },
     {

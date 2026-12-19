@@ -1,24 +1,21 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Generic core provider tools -- the ``vam_core_*`` dispatch surface (P1-17, R5 KEEP; SPEC sec 3).
+"""Generic core provider tools -- the ``vam_core_*`` dispatch surface.
 
-This is where the finished safety spine COMPOSES into one dispatch path. Every targeted op flows
-through the same ordered gate stack (the BACKLOG 1B safety-wiring ledger):
+This is where the safety checks COMPOSE into one dispatch path. Every targeted op flows
+through the same ordered gate stack:
 
 1. **Arg validation** -- a malformed call is rejected before anything else (``CoreToolError``).
-2. **Audio routing (ledger #6, D-048)** -- on an audio-gated WRITE, audio OUTPUT state (mute,
+2. **Audio routing** -- on an audio-gated WRITE, audio OUTPUT state (mute,
    volume, an audio device; :func:`~vam_mcp.audio.is_output_state`) is accepted ONLY from
    ``vam_core_audio_output`` and refused, with a pointer, from every other tool, so a client can
    gate it on its own. Playback is an ordinary control. Reads never play sound.
-3. **Single deny-first policy gate (ledger #1)** -- :meth:`PolicyEngine.authorize` runs the Tier-0/1
+3. **Single deny-first policy gate** -- :meth:`PolicyEngine.authorize` runs the Tier-0/1
    target-deny (root-of-trust prefs, browser-navigate, bridge/token, a plugin's MCP interface).
    A WRITE passes its ``WriteTarget``; a READ passes ``None`` (reads are never write-denied).
 4. **Serial op-queue** -- the authorized work runs through the single VaM lane (fairness, caps,
    hard-stop, timeout eviction), never a synchronous bypass.
 
-Slice 1 ships ``get_param``/``set_param``; ``invoke`` (with plugin opt-in-before-submit, ledger #7),
-camera/scene/atom-lifecycle/plugin-mgmt, and the commit-token two-call for irreversible ops layer on
-in later slices. The live screenshot/read-back acceptance is deferred to the live queue; here the
-composition is validated against the mock ``VamTransport``. ASCII-only.
+The composition is validated against the mock ``VamTransport``. ASCII-only.
 """
 
 from __future__ import annotations
@@ -157,11 +154,11 @@ from vam_mcp.vr_gate import ViewOpKind, gate_view_op
 CORE_PROVIDER_ID = "core"
 
 #: op classes that MUTATE VaM state; a tool with one of these MUST be a write (else it carries no
-#: target and sails past the target-deny -- a catastrophic bypass, review MINOR-2).
+#: target and sails past the target-deny -- a catastrophic bypass).
 _MUTATING_CLASSES: frozenset[OpClass] = frozenset({OpClass.MUTATE, OpClass.SLOW})
 
 
-#: Refusal audit phase 5b (#35): 'into' places an archive's loose files; a .var has one home.
+#: 'into' places an archive's loose files; a .var has one home.
 _INTO_IS_FOR_ARCHIVES = (
     "'into' is for an archive of loose files; a .var always installs to "
     "AddonPackages. Resend without 'into'. Nothing was installed."
@@ -171,19 +168,19 @@ _INTO_IS_FOR_ARCHIVES = (
 class CoreToolError(ValueError):
     """A malformed core-tool call (unknown tool, unexpected/missing/invalid argument)."""
 
-    #: Set once the message starts with the name the agent called (D-073, router.labelled).
+    #: Set once the message starts with the name the agent called.
     named = False
 
 
 class UnknownToolError(CoreToolError):
-    """P1-1 (a): the named tool does not exist -- `not_found`, where other CoreToolErrors (a bad
+    """The named tool does not exist -- `not_found`, where other CoreToolErrors (a bad
     argument) are `bad_request`. A subclass so callers that catch CoreToolError are unchanged."""
 
 
 def unpublished_refusal(name: str) -> str:
     """What every route says to a name the hub does not publish, `vam_list_tools {name}` included
     (scripts/live_smoke.py reads it there). It names only what the caller sent: a merged tool's
-    MEMBER is such a name, and nothing an agent reads may point at one (D-048)."""
+    MEMBER is such a name, and nothing an agent reads may point at one."""
     return f"no published tool named {name!r}; vam_list_tools lists them"
 
 
@@ -193,7 +190,7 @@ class CoreToolSpec:
 
     ``writes`` marks a mutating op -- it carries a ``WriteTarget`` so the Tier-0/1 target-deny runs.
     ``audio_gated`` marks an op whose caller names a free target, which may be audio output state --
-    `_authorize_op` routes that to ``vam_core_audio_output`` (ledger #6, D-048). Both are keyed
+    `_authorize_op` routes that to ``vam_core_audio_output``. Both are keyed
     EXPLICITLY (not inferred) so a future op like ``invoke``
     states its own gating; ``__post_init__`` enforces the invariants that make the stack sound.
 
@@ -243,14 +240,14 @@ class CoreToolSpec:
     #: passes no action), in which case the target has a storable and no param, exactly as
     #: ``_invoke_target`` already allows for an opaque plugin call.
     target_param_arg: str = "param"
-    #: P1-14 (b). For a tool whose target is ONE OF several shapes (the motion driver moves a
+    #: For a tool whose target is ONE OF several shapes (the motion driver moves a
     #: controller OR a float param), a function of the arguments that returns exactly the target the
     #: equivalent single-purpose tool would declare -- so a deny on (controller, "transform") or
     #: (storable, param) cannot be bypassed by reaching the same thing through another tool. Wins
     #: over the fields above.
     target_resolver: Callable[[Mapping[str, Any]], WriteTarget] | None = None
     #: The in-VaM budget the BRIDGE assumes when the caller sends no `timeout`, so the hub's
-    #: deadline outlasts it too (found live 2026-11-20: repair_scene's hub waited the 30 s SLOW
+    #: deadline outlasts it too (repair_scene's hub would otherwise wait the 30 s SLOW
     #: tier while the bridge spent its default). None: the op's tier is the whole story.
     #: The deadline it gives also bounds the wait for a scene load in progress and the queue's
     #: eviction, exactly as for a caller who sent that timeout. Must leave the hub's margin under
@@ -293,41 +290,32 @@ def _motion_target(arguments: Mapping[str, Any]) -> WriteTarget:
 
 
 #: Every core tool's dispatch spec, by name: built from the per-tool records in
-#: src/vam_mcp/tools/ by the loader at the END of this module (pre-launch spec 6a).
+#: src/vam_mcp/tools/ by the loader at the END of this module.
 CORE_TOOLS: dict[str, CoreToolSpec] = {}
 
-#: Core tools whose ``path`` argument must be validated against the agent-writable scope (P1-09).
+#: Core tools whose ``path`` argument must be validated against the agent-writable scope.
 #:
 #: ``vam_core_overwrite_scene`` is an IRREVERSIBLE op, not a ``CoreToolSpec``; its record
 #: declares this on purpose: the scope check is keyed on the TOOL NAME, and
-#: :meth:`CoreDispatcher._scope_path` is
-#: called from the irreversible path as well as from ``dispatch``. Before P3-41 no irreversible op
-#: took a path, so that path had no check to run -- which is precisely the shape of gap where a
-#: second, subtly different copy of a security check gets written later.
+#: :meth:`CoreDispatcher._scope_path` is called from the irreversible path as well as from
+#: ``dispatch``, so there is one copy of the check rather than two subtly different ones.
 #:
-#: ``vam_core_ui_file`` (Task 9 fix round 1, IMPORTANT finding): its ``goto`` CHOOSES the
-#: directory a later ``select`` writes into, so the write this scope exists to confine happens
-#: one call later than the path argument that determines it -- "goto navigates, it doesn't
-#: write" undersold that chain. Unlike the other three, its ``path`` is OPTIONAL (only ``goto``
-#: takes one; ``select``/``state`` take none), so ``_scope_path`` was widened to skip the check
-#: when ``path`` is simply ABSENT rather than defaulting a missing key to ``""`` and refusing
-#: every select/state call with "empty path" -- see the guard added there.
-#:
-#: FINAL REVIEW C1: THAT SKIP IS WHY THIS LAYER ALONE WAS NOT ENOUGH. ``select`` takes no ``path``,
-#: so the short-circuit meant the scope check never ran on the one call that WRITES -- a dialog
-#: already sitting outside ``Saves`` could be confirmed straight through. The skip's PREMISE is
-#: still right (a missing key must not be refused as "empty path"), so it stays; the fix went where
-#: the browser's OWN path is readable, in ``UiFileSelect`` (``bepinex/UiFileOps.cs``), which now
-#: runs ``SelectedPath``/``CurrentPath`` through the same bridge-side ``ResolveUnderSaves``
-#: ``save_scene``/``overwrite_scene``/``restore`` use. Its entry remains the OUTER layer, confining
-#: the ``goto`` that chooses where a later ``select`` lands.
+#: ``vam_core_ui_file``: its ``goto`` CHOOSES the directory a later ``select`` writes into, so the
+#: write this scope confines happens one call after the path argument that determines it. Its
+#: ``path`` is OPTIONAL (only ``goto`` takes one; ``select``/``state`` take none), so
+#: ``_scope_path`` skips the check when ``path`` is ABSENT rather than refusing every select/state
+#: call with "empty path". That skip means this layer cannot confine ``select``, the one call that
+#: WRITES: ``UiFileSelect`` (``bepinex/UiFileOps.cs``) runs ``SelectedPath``/``CurrentPath``
+#: through the same bridge-side ``ResolveUnderSaves`` that ``save_scene``/``overwrite_scene``/
+#: ``restore`` use. This entry is the OUTER layer, confining the ``goto`` that chooses where a
+#: later ``select`` lands.
 #: Built at the END of this module from the records (tools/<area>.py),
 #: `PATH_SCOPED`. Unbound until then ON PURPOSE: a read before the
 #: records are loaded raises NameError, where an empty table would silently drop the
 #: guard.
 _PATH_SCOPED: frozenset[str]
 
-#: PM-2 review C1 (2026-11-15). Tools whose ``path`` is an IMAGE the bridge writes with a bare
+#: Tools whose ``path`` is an IMAGE the bridge writes with a bare
 #: WriteAllBytes (no existence check). Without this, a "screenshot" to Saves/scene/X.json replaced a
 #: saved scene with JPEG bytes. The bridge picks the format from the extension (.png lossless,
 #: .jpg/.jpeg JPG), so these three are exactly the names it can mean.
@@ -339,7 +327,7 @@ _CAPTURE_PATH_TOOLS: frozenset[str]
 _IMAGE_SUFFIXES: tuple[str, ...] = (".png", ".jpg", ".jpeg")
 
 #: Core tools whose ``path`` names CONTENT TO READ, confined to the install root by ``ContentScope``
-#: (P3-05). Deliberately a SEPARATE set from ``_PATH_SCOPED``: a read and a write need different
+#: Deliberately a SEPARATE set from ``_PATH_SCOPED``: a read and a write need different
 #: boundaries, and running a preset read through the write scope would deny both the standard
 #: ``Custom/Atom/Person/Appearance`` location and every ``Creator.Pack.1:/...`` package ref.
 #: Built at the END of this module from the records (tools/<area>.py),
@@ -352,9 +340,9 @@ _CONTENT_SCOPED: frozenset[str]
 def _split_audio_output(
     name: str, arguments: dict[str, Any], *, moves: bool = False
 ) -> tuple[dict[str, Any], list[str]]:
-    """INFORM (refusal audit phase 4, #45): take the audio OUTPUT-state keys out of a pose's params
+    """Take the audio OUTPUT-state keys out of a pose's params
     or a restore's json, so the rest applies; return them as `storable.param`. When nothing else is
-    left, nothing is taken out and the ordinary guard refuses with its pointer (D-048). For a pose,
+    left, nothing is taken out and the ordinary guard refuses with its pointer. For a pose,
     `moves` says the CALLER listed controllers: grounding or freezing alone is not "the rest"."""
     if name == POSE_APPLY_TOOL:
         params = arguments.get("params")
@@ -385,7 +373,7 @@ def _split_audio_output(
 
 
 def _check_dialog_goto(scope: WriteScope, raw: str) -> None:
-    """Where VaM's file dialog may be sent (review of refusal-audit phase 3). A typed save into a
+    """Where VaM's file dialog may be sent. A typed save into a
     Saves folder needs no `target`, so a goto INTO Saves is held to the write scope: not the hub's
     own folder, not an excluded tree, and not out of Saves through a junction (WriteScope follows
     links; the bridge's own check is lexical). A package is opened by its shortcut, not by goto.
@@ -403,7 +391,7 @@ def _check_dialog_goto(scope: WriteScope, raw: str) -> None:
 
 
 #: What a content-scoped tool's refusal says when its path is outside the install, where the
-#: default (a preset: VaM refuses one from outside its folder) does not fit. D-053 rule 3: the
+#: default (a preset: VaM refuses one from outside its folder) does not fit: the
 #: refusal names the route.
 _CONTENT_OUTSIDE_HINTS: dict[str, str] = {
     "vam_core_ui_file": (
@@ -412,7 +400,7 @@ _CONTENT_OUTSIDE_HINTS: dict[str, str] = {
     ),
 }
 
-#: P4-20. Reads that are otherwise batchable but whose WIRE TOOL is shared with an ASYNC write.
+#: Reads that are otherwise batchable but whose WIRE TOOL is shared with an ASYNC write.
 #:
 #: `vam_core_get_transform` and `vam_core_set_transform` are both the wire op `transform`, which is
 #: synchronous for a read and multi-frame for a move. The bridge's own allow-list keys on the WIRE
@@ -451,7 +439,7 @@ def batchable_core_reads() -> list[str]:
     whole point of naming these in an error is that the caller can trust them.
     """
     # A merged tool's member is named as the merged tool and its mode: its own name is not
-    # callable (Task 10).
+    # callable.
     names = batchable_core_names()
     return sorted(_merges.merged_label(name) or name for name in names)
 
@@ -469,11 +457,10 @@ def _published_non_spec_tools() -> frozenset[str]:
 def batch_read_rejection(name: str, said: str | None = None) -> str:
     """Why ``name`` cannot be batched -- ALWAYS with a usable next name.
 
-    REPORTED FROM USE (G-003): the old answer for anything absent from ``CORE_TOOLS`` was
-    "unknown tool", which cost a caller three calls trying naming variants for a tool that existed
-    and was simply not batchable. That is the `link_cause` failure in miniature: an error that
-    asserts something FALSE is worse than one that admits it does not know, because it sends the
-    reader to fix the wrong thing.
+    Answering "unknown tool" for anything absent from ``CORE_TOOLS`` would send a caller trying
+    naming variants for a tool that exists and is simply not batchable. An error that asserts
+    something FALSE is worse than one that admits it does not know, because it sends the reader to
+    fix the wrong thing.
 
     So this distinguishes what it can PROVE. A name that resolves once prefixed is a naming slip
     (the wire names -- `list_body_parts` -- are what every driver in this repo uses, so it is the
@@ -482,7 +469,7 @@ def batch_read_rejection(name: str, said: str | None = None) -> str:
     too would be the same sin pointing the other way.
     """
     spec = CORE_TOOLS.get(name)
-    # A merged tool's member is named as the agent called it (D-073): `said`.
+    # A merged tool's member is named as the agent called it: `said`.
     who = said if said is not None else repr(name)
     options = f" Batchable core reads: {', '.join(batchable_core_reads())}."
 
@@ -543,12 +530,12 @@ def batch_read_rejection(name: str, said: str | None = None) -> str:
 _STR_ARGS: frozenset[str] = frozenset({"atom", "storable", "param"})
 
 
-#: The one tool that may write audio OUTPUT state (D-048). Since refusal audit phase 4b it is a
+#: The one tool that may write audio OUTPUT state. It is a
 #: merged tool; its MEMBERS (one per way VaM changes output state) are what the dispatcher sees.
 AUDIO_OUTPUT_TOOL = "vam_core_audio_output"
 #: A VaM trigger's action lists (TriggerActionDiscrete / Transition in its JSON).
 _TRIGGER_ACTION_LISTS: tuple[str, ...] = ("startActions", "transitionActions", "endActions")
-#: vam_core_audio_output mode 'trigger' (refusal audit phase 4b, #47's route).
+#: vam_core_audio_output mode 'trigger'.
 AUDIO_TRIGGER_MEMBER = "vam_core_audio_trigger"
 AUDIO_OUTPUT_MEMBERS: frozenset[str] = frozenset(
     {
@@ -563,7 +550,7 @@ AUDIO_OUTPUT_MEMBERS: frozenset[str] = frozenset(
 )
 #: The audio modes that act through a widget, judged by the widget's own LABEL with the UI word
 #: matcher -- what the ordinary tool refuses on. Only the label: any other argument could be a
-#: decoy (review of phase 4b, I1). The bridge, told `requireAudioOutput`, re-judges on the REAL
+#: decoy. The bridge, told `requireAudioOutput`, re-judges on the REAL
 #: label, and judges an unlabelled dropdown by its choices, which this hub cannot see. (Mode
 #: binding is audio-gated like invoke_binding: `_authorize_op` matches its command name.)
 _AUDIO_LABEL_MEMBERS: Mapping[str, tuple[str, str]] = MappingProxyType(
@@ -578,7 +565,7 @@ _AUDIO_MODE_FOR_GUARDED: Mapping[str, str] = MappingProxyType(
 )
 
 #: The audio tool's mode for each wire op an output-state write can arrive on, and the ordinary
-#: tool that takes a target that is NOT output state (refusal audit phase 4b).
+#: tool that takes a target that is NOT output state.
 _AUDIO_MODE_BY_WIRE: Mapping[str, tuple[str, str]] = MappingProxyType(
     {
         "set_param": ("param", "vam_core_set_param"),
@@ -598,7 +585,7 @@ MAX_HINT_UID_CHARS = 64
 def _first_key_point_blocker(content: Mapping[str, Any]) -> str:
     """The first atom a per-key-point ray named as the blocker, or "".
 
-    P7-14: the spring-arm casts FROM the focus, which usually sits inside the subject, so an
+    The spring-arm casts FROM the focus, which usually sits inside the subject, so an
     unlisted subject may never show up as the top-level blocker -- while the key-point rays, cast
     from the camera, still say she hid herself. The hint must not depend on which cast saw it.
     """
@@ -612,7 +599,7 @@ def _first_key_point_blocker(content: Mapping[str, Any]) -> str:
 
 
 def _suggest_another_angle(result: VamResponse) -> VamResponse:
-    """A shot that cannot see the subject says what to try next (P7-14 review).
+    """A shot that cannot see the subject says what to try next.
 
     ``noClearShot``: nowhere on this line sees the subject. And a pull-in that still sees NOTHING
     (live: pulled in between a cube and the subject, 0 of 4 in frame) has lost the shot just as
@@ -633,7 +620,7 @@ def _suggest_another_angle(result: VamResponse) -> VamResponse:
         return result
     blocker = str(content.get("blockedByAtom") or "an obstacle")[:MAX_HINT_UID_CHARS]
     if "avoid" in content and not _truthy(content.get("avoid")):
-        # G-040: an exact move was never pulled in, so "no position on this line" is not known.
+        # An exact move was never pulled in, so "no position on this line" is not known.
         return replace(
             result,
             content=dict(
@@ -664,9 +651,9 @@ def _explain_self_blocking_subject(
 ) -> VamResponse:
     """Name the ONE fact the bridge cannot know: whether the caller declared any subjects.
 
-    P3-32, from a measured live run. The occlusion spring-arm treats every atom not listed in
+    The occlusion spring-arm treats every atom not listed in
     ``subjects`` as an occluder -- including the very Person being framed. Omit the list and she
-    blocks herself (since P7-14: noClearShot, the camera left where asked), every key point reads
+    blocks herself (noClearShot, the camera left where asked), every key point reads
     invisible, and the reply named only ``blockedBy:"control"`` -- true, and impossible to act on.
 
     The bridge now reports the OWNING ATOM. Only the hub holds the other half -- the request. So the
@@ -689,7 +676,7 @@ def _explain_self_blocking_subject(
     declared = wire_args.get("subjects")
     if isinstance(declared, Sequence) and not isinstance(declared, str | bytes) and len(declared):
         return result
-    # G-033 review I2: a `subject` joins the bridge's skip set, so it counts as declared.
+    # A `subject` joins the bridge's skip set, so it counts as declared.
     if isinstance(wire_args.get("subject"), str) and wire_args.get("subject"):
         return result
     return replace(
@@ -706,8 +693,8 @@ def _explain_self_blocking_subject(
 
 
 #: READ for PERMISSION, but they change what is on screen or write files, so they are not
-#: read-only in fact (audit 2026-11-12, P0-5; 02 Important). Classed READ, they skipped the VaM
-#: lease and advertised readOnlyHint. One named set, read by the lease rule (router) AND the
+#: read-only in fact: classed READ, they would skip the VaM
+#: lease and advertise readOnlyHint. One named set, read by the lease rule (router) AND the
 #: annotations, so the two cannot disagree about what these tools do.
 STATE_CHANGING_READS: frozenset[str] = frozenset(
     {
@@ -717,18 +704,18 @@ STATE_CHANGING_READS: frozenset[str] = frozenset(
         "vam_core_save_scene",
         "vam_core_save_look",
         "vam_core_checkpoint",
-        # P1-9: launching or closing VaM is not a read, whatever its permission class.
+        # Launching or closing VaM is not a read, whatever its permission class.
         "vam_process",
     }
 )
 
 
-#: D-045: additive and reversible (delete the .var), so MUTATE, not DESTRUCTIVE. It reaches the
+#: Additive and reversible (delete the .var), so MUTATE, not DESTRUCTIVE. It reaches the
 #: internet, which annotations.py marks open-world separately.
 INSTALL_PERMISSION = PermissionClass.MUTATE
 
 
-#: P1-12: the irreversible ops that replace the open scene, and so checkpoint it first.
+#: The irreversible ops that replace the open scene, and so checkpoint it first.
 AUTO_CHECKPOINT_OPS: frozenset[str] = frozenset({"load_scene", "restore"})
 
 
@@ -737,25 +724,24 @@ class IrreversibleOpSpec:
     """A genuinely-irreversible op (scene load/replace, atom remove): DESTRUCTIVE + a two-call flow.
 
     These run as a preview (issues a scene-hash-bound commit token) then a commit (redeems it and
-    re-checks the path scope; the client's permission is the only human gate, D-052), so
-    a stale preview or a scene that changed underneath is refused (P1-10 / SPEC sec 15).
+    re-checks the path scope; the client's permission is the only human gate), so
+    a stale preview or a scene that changed underneath is refused.
     ``wire_tool`` is what the plugin dispatches.
     """
 
     mcp_name: str
     wire_tool: str
     required: tuple[str, ...]
-    #: P3-39. Arguments a caller MAY pass. Until this existed, `router.hub_tool_definitions` built
-    #: the published schema from `required` alone with `additionalProperties: False`, so an optional
-    #: argument was simply UNPASSABLE -- which put the two-call gate and a tool's expressiveness in
-    #: direct conflict and is part of why P3-20 declined to gate `remove_all_worn`. A safety
-    #: property should not be decided by a schema-generation shortcut.
+    #: Arguments a caller MAY pass. Without this, `router.hub_tool_definitions` would build the
+    #: published schema from `required` alone with `additionalProperties: False`, so an optional
+    #: argument would be UNPASSABLE, which would put the two-call gate and a tool's expressiveness
+    #: in direct conflict. A safety property should not be decided by a schema-generation shortcut.
     optional: tuple[str, ...] = ()
     #: JSON-schema fragment per argument name, for anything that is not a plain string. Explicit
     #: rather than inferred: guessing a type from a name is how `includeNonReal` would have shipped
     #: as a string that only looks boolean. Names absent here default to {"type": "string"}.
     arg_schema: Mapping[str, dict[str, Any]] = field(default_factory=dict)
-    #: P1-7 (c): argument names of which EXACTLY ONE must be given (a non-empty string, or `true`).
+    #: Argument names of which EXACTLY ONE must be given (a non-empty string, or `true`).
     #: Declared here rather than special-cased by tool name, and enforced in
     #: `_validate_irreversible` so a contradiction is refused before any token is minted.
     exactly_one_of: tuple[str, ...] = ()
@@ -764,7 +750,7 @@ class IrreversibleOpSpec:
 #: Built at the END of this module from the two-call records (tools/scene.py, atoms.py).
 #: Unbound until then ON PURPOSE, like the per-tool tables.
 #:
-#: P3-20's `remove_all_worn` was weighed for this class and deliberately LEFT OUT -- see its
+#: `remove_all_worn` was weighed for this class and deliberately LEFT OUT -- see its
 #: CoreToolSpec for why. Two reasons, and the second is the decisive one: this class's schema is
 #: generated from `required` alone (below, in router.hub_tool_definitions), so gating would have
 #: silently made `kind` and `includeNonReal` unpassable and neutered the tool; and its real
@@ -773,8 +759,7 @@ class IrreversibleOpSpec:
 IRREVERSIBLE_OPS: dict[str, IrreversibleOpSpec]
 
 
-#: What a caller sees if a hub is assembled without the two-call flow's dependencies. It USED to be
-#: the bare sentence, and a real client session hit it with no idea what to do. Every other gate
+#: What a caller sees if a hub is assembled without the two-call flow's dependencies. Every gate
 #: here tells you the next step (mount_package reports `scope`, set_transform carries a `note`), so
 #: this one does too.
 #:
@@ -816,24 +801,23 @@ def _validate_irreversible(name: str, arguments: dict[str, Any]) -> Irreversible
             raise CoreToolError(
                 f"{name}: give exactly one of {list(spec.exactly_one_of)} (got {given or 'none'})"
             )
-    # P3-39: required+optional is an ALLOWLIST, enforced HERE. This was missing entirely, and the
-    # published schema's `additionalProperties: False` was the only thing constraining an
-    # irreversible op's arguments -- advisory, because a client is free to ignore a schema and the
-    # server never re-checked. Anything extra flowed straight through `_gated_submit` to the bridge.
-    # `validate_args` has always done this for the core tools; this is the same rule, one path over.
+    # required+optional is an ALLOWLIST, enforced HERE. The published schema's
+    # `additionalProperties: False` is only advisory, because a client is free to ignore a schema;
+    # without this check anything extra would flow straight through `_gated_submit` to the bridge.
+    # `validate_args` applies the same rule to the core tools; this is the same rule, one path over.
     allowed = set(spec.required) | set(spec.optional)
     unknown = sorted(set(arguments) - allowed)
     if unknown:
         raise CoreToolError(f"{name}: unknown argument(s) {unknown}; allowed: {sorted(allowed)}")
-    # The same finite-timeout rule validate_args applies (P8-04 review #2): load_scene forwarded
-    # timeout=NaN to VaM, whose clamp passes NaN through (found by Task 9 dispatch equivalence).
+    # The same finite-timeout rule validate_args applies: a load_scene forwarding
+    # timeout=NaN would reach VaM, whose clamp passes NaN through.
     if "timeout" in arguments and not _finite_number(arguments.get("timeout")):
         raise CoreToolError(f"{name}: 'timeout' must be a finite number of seconds")
     return spec
 
 
 def _op_identity(wire_tool: str, arguments: dict[str, Any]) -> str:
-    """A stable identity binding a commit token to the EXACT op + args (P1-10 caller contract).
+    """A stable identity binding a commit token to the EXACT op + args.
 
     So a token previewed for load_scene(A) can't commit load_scene(B) (WRONG_OP), and two distinct
     irreversible ops never share a token. Computed identically at preview + commit.
@@ -846,7 +830,7 @@ def _op_identity(wire_tool: str, arguments: dict[str, Any]) -> str:
     return wire_tool + "|" + json.dumps(bound, sort_keys=True, default=str)
 
 
-#: Task 13 item 3 (review): options a commit may NOT take silently from its preview, with
+#: Options a commit may NOT take silently from its preview, with
 #: their safe defaults. Away from the default they change what the person approves -- no
 #: undo checkpoint; the file's atoms merged into the open scene instead of replacing it --
 #: so the commit, whose arguments the client shows, must state them itself.
@@ -863,7 +847,7 @@ def core_tool_definitions() -> list[ToolDefinition]:
     return definitions()
 
 
-#: P2-08 -- the DOCKING SUBSTRATE. `FreeControllerV3.Init()` builds a `JSONStorableStringChooser`
+#: The DOCKING SUBSTRATE. `FreeControllerV3.Init()` builds a `JSONStorableStringChooser`
 #: named `positionState`/`rotationState` from these enums and registers it (IL-confirmed:
 #: `ldstr "positionState"` -> `ldtoken FreeControllerV3/PositionState` -> `newobj
 #: JSONStorableStringChooser` -> `RegisterStringChooser`), wired to
@@ -887,7 +871,7 @@ CONTROLLER_STATE_PARAMS: dict[str, frozenset[str]] = {
 
 
 def validate_controller_state(param: str, value: Any) -> None:
-    """Reject an illegal controller-state value BEFORE it reaches VaM (P2-08).
+    """Reject an illegal controller-state value BEFORE it reaches VaM.
 
     Without this the write still fails safely -- `set_param` reads back, so a rejected value shows
     up as a mismatch -- but a mismatch only says "it did not take". Naming the legal values says
@@ -905,7 +889,7 @@ def validate_controller_state(param: str, value: Any) -> None:
 
 
 #: Core tools that accept `scope` as an alternative to `atom` -- get_param/set_param/invoke_action
-#: (P4-27 follow-up). A SESSION plugin's host atom has an EMPTY uid (proven live, `ResolveAtom`'s
+#: A SESSION plugin's host atom has an EMPTY uid (proven live, `ResolveAtom`'s
 #: own comment in `VamMcpBridge.cs`), so `atom` can structurally never name it; `scope='session'`/
 #: `'scene'` is the only address that reaches it.
 #: Built at the END of this module from the records (tools/<area>.py),
@@ -919,20 +903,19 @@ _SCOPE_VALUES: frozenset[str] = frozenset(SCOPE_VALUES)
 def _validate_scope_and_atom(name: str, arguments: dict[str, Any]) -> None:
     """Enforce "one of `atom` or a host-selecting `scope`" for a scope-capable tool.
 
-    `required`/`optional` are a flat ALLOWLIST (P3-39's own comment): they can say an argument may
-    appear, never that its presence depends on another argument's value. So `atom` moved to
+    `required`/`optional` are a flat ALLOWLIST: they can say an argument may
+    appear, never that its presence depends on another argument's value. So `atom` is
     `optional` to make room for `scope`, and THIS is what keeps that from being a silent
-    weakening -- it is still refused exactly when it would have been refused before, checked here
+    weakening -- it is still refused exactly when it otherwise would be, checked here
     instead of by the declarative table.
 
-    THE DECISION, spelled out rather than left implicit (exactly the trap this project keeps
-    naming as its own root cause): `atom` and a host-selecting `scope` ('session'/'scene') given
-    TOGETHER are REFUSED, not silently resolved one way. `scope='session'` SELECTS the host atom;
-    an atom uid alongside it does not narrow anything, it contradicts the scope, and picking one
-    silently (the bridge used to just drop `atom` on the floor for the sibling plugin-management
-    tools) would be right only by accident, with the caller never told which one won. Same
-    instinct as `fixed_args` (`vam_scene_play`/`vam_scene_stop` compute their own argument rather
-    than trust a caller-supplied one that could disagree).
+    THE RULE, spelled out rather than left implicit: `atom` and a host-selecting `scope`
+    ('session'/'scene') given TOGETHER are REFUSED, not silently resolved one way. `scope='session'`
+    SELECTS the host atom; an atom uid alongside it does not narrow anything, it contradicts the
+    scope, and picking one silently (as the bridge would, dropping `atom` on the floor) would be
+    right only by accident, with the caller never told which one won. Same instinct as `fixed_args`
+    (`vam_scene_play`/`vam_scene_stop` compute their own argument rather than trust a
+    caller-supplied one that could disagree).
     """
     raw_scope = arguments.get("scope")
     if raw_scope is None:
@@ -977,7 +960,7 @@ POSE_ROOT_CONTROLLER = "control"
 
 
 def _require_xyz(tool: str, where: str, raw: Any) -> dict[str, float]:
-    """THE vector rule for every published tool (P7-13): a `{x,y,z}` object of numbers, the shape
+    """THE vector rule for every published tool: a `{x,y,z}` object of numbers, the shape
     set_transform, camera, add_atom and pose_apply take and list_body_parts/pose_snapshot report.
     Exactly one shape is accepted; accepting a list too is how a caller never learns which."""
     if (
@@ -989,8 +972,8 @@ def _require_xyz(tool: str, where: str, raw: Any) -> dict[str, float]:
     return {"x": raw["x"], "y": raw["y"], "z": raw["z"]}
 
 
-#: Numeric sampler arguments a NaN or infinity must never reach the bridge as (P1-14 review finding
-#: 6): a NaN survives every `<= 0` / `> max` clamp, and `seconds=NaN` held the serial lane forever.
+#: Numeric sampler arguments a NaN or infinity must never reach the bridge as: a NaN survives
+#: every `<= 0` / `> max` clamp, and `seconds=NaN` would hold the serial lane forever.
 _FINITE_SAMPLER_ARGS: tuple[str, ...] = (
     "seconds",
     "hz",
@@ -1003,17 +986,17 @@ _FINITE_SAMPLER_ARGS: tuple[str, ...] = (
 
 
 def _finite_number(v: Any) -> TypeGuard[float]:
-    """A real number: not a bool (an int subclass), not NaN or infinity (review of P7-13: Python's
+    """A real number: not a bool (an int subclass), not NaN or infinity (Python's
     json admits both, and a NaN compares false against every limit -- a false "held")."""
     return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
 
 
 def _pose_xyz(where: str, raw: Any) -> dict[str, float]:
-    """pose_apply's vectors (live finding F2: it was the one tool on `[x,y,z]` lists)."""
+    """pose_apply's vectors: the published shape is `{x,y,z}`."""
     return _require_xyz(POSE_APPLY_TOOL, where, raw)
 
 
-#: P7-13: tools whose bridge op still reads `[x,y,z]` lists on the WIRE. The published shape is the
+#: Tools whose bridge op still reads `[x,y,z]` lists on the WIRE. The published shape is the
 #: object (one shape across the surface); the hub validates it and converts here, so the bridge and
 #: its tests are untouched.
 #: Built at the END of this module from the records (tools/<area>.py),
@@ -1031,7 +1014,7 @@ def _xyz_list(tool: str, where: str, raw: Any) -> list[float]:
 
 
 def _point_wire(tool: str, where: str, point: Any, screen_ok: bool) -> Any:
-    """One point, refused HERE when malformed (review of P7-13): forwarded raw, the bridge's own
+    """One point, refused HERE when malformed: forwarded raw, the bridge's own
     error re-taught the list dialect, and a dict-shaped `points` was iterated by its values."""
     shapes = "{world:{x,y,z}} or {atom, bodyPart}" + (" or {u, v}" if screen_ok else "")
     if not isinstance(point, dict):
@@ -1048,7 +1031,7 @@ def _point_wire(tool: str, where: str, point: Any, screen_ok: bool) -> Any:
 
 
 def _vector_wire_args(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
-    """Validate published `{x,y,z}` vectors and convert them to the wire's list form (P7-13)."""
+    """Validate published `{x,y,z}` vectors and convert them to the wire's list form."""
     if name in _POINT_LIST_TOOLS and "points" in arguments:
         points = arguments["points"]
         if not isinstance(points, list):
@@ -1067,7 +1050,7 @@ def _vector_wire_args(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         if not _finite_number(tolerance) or tolerance <= 0:
             raise CoreToolError(f"{name}: 'tolerance' must be a finite number > 0")
         expected = arguments.get("expected")
-        # The TARGET decides the shape (review of P7-13): a controller is watched against a
+        # The TARGET decides the shape: a controller is watched against a
         # position, a param against a value. Mismatched, the bridge either taught the refused list
         # dialect or silently watched a param against 0.
         if "controller" in arguments:
@@ -1093,7 +1076,7 @@ def _vec_out(v: Any) -> Any:
 
 
 #: The zoom reply's vectors (bepinex/OffscreenOps.cs writes each with Vec(), a list). A test reads
-#: the bridge source and fails if it sends one not named here (live 2026-11-19: fromLive slipped).
+#: the bridge source and fails if it sends one not named here.
 ZOOM_VECTOR_KEYS: tuple[str, ...] = ("from", "fromLive", "target")
 
 
@@ -1102,7 +1085,7 @@ def _named_outcomes(
     calls: Sequence[tuple[str, dict[str, Any]]],
     said: Sequence[tuple[str, str]] | None,
 ) -> list[VamResponse]:
-    """A batch's per-op results, each refusal named as the agent called that op (D-073)."""
+    """A batch's per-op results, each refusal named as the agent called that op."""
     out: list[VamResponse] = []
     for index, outcome in enumerate(outcomes):
         result = outcome if outcome is not None else _deny(None, "batch: no result")
@@ -1115,8 +1098,8 @@ def _named_outcomes(
 
 
 def _vector_outputs(name: str, resp: VamResponse) -> VamResponse:
-    """P7-13 review: the INPUTS took {x,y,z} but these outputs came back as lists, so chaining one
-    tool into the next still needed a conversion. The bridge keeps its wire; the hub reshapes.
+    """The INPUTS take {x,y,z}, so these outputs are reshaped from lists to match, and chaining one
+    tool into the next needs no conversion. The bridge keeps its wire; the hub reshapes.
     A REFUSED reply is shaped too: its content is what the agent reads to see why (a zoom refused
     for its aim carries from/target), and one tool must not answer in two shapes."""
     content = resp.content
@@ -1140,7 +1123,7 @@ def _vector_outputs(name: str, resp: VamResponse) -> VamResponse:
             if key in out:
                 out[key] = _vec_out(out[key])
     elif name == WATCH_HOLD_TOOL and "lastValue" in out:
-        # Live batch finding B1: a controller's lastValue came back as a list. A param's is a
+        # A controller's lastValue came back as a list. A param's is a
         # number, which _vec_out leaves exactly as it was.
         out["lastValue"] = _vec_out(out["lastValue"])
     else:
@@ -1162,18 +1145,17 @@ def _plugin_interface_read_denial(name: str, arguments: Mapping[str, Any]) -> Va
 
 
 #: The tool that runs plugin code, and whose annotation (destructive + open-world) says so.
-#: Refusal audit (owner, 2026-11-18): these calls can create or remove plugins -- a plugin,
-#: session, general or full preset (VaM's preset load replaces the atom's plugin list with the
-#: preset's, live 2026-11-18), or a PluginManager restore. They load as asked (the client asks
-#: before either tool, D-052) and the reply says which plugins changed.
+#: These calls can create or remove plugins -- a plugin, session, general or full preset (VaM's
+#: preset load replaces the atom's plugin list with the preset's), or a PluginManager restore.
+#: They load as asked (the client asks before either tool) and the reply says which plugins changed.
 _PLUGIN_CARRYING_KINDS = frozenset({"plugin", "general", "full"})
 
 #: The preset stores whose loads can carry plugins: a Person's general preset (`Preset`), its
 #: plugin presets, and a plugin manager's presets. An appearance or clothing store cannot, so a
-#: look load pays no extra reads (review of phase 1).
+#: look load pays no extra reads.
 _PLUGIN_CARRYING_STORES = frozenset({"preset", "pluginpresets", "pluginmanagerpresets"})
 
-#: Categories after which a call may still have acted (D-011 indeterminate, a timeout).
+#: Categories after which a call may still have acted (an indeterminate result, a timeout).
 _MAY_HAVE_ACTED = frozenset({"indeterminate", "timeout"})
 
 #: How long the before/after plugin reads may take. Short: they are reads, and a failed one is
@@ -1197,8 +1179,7 @@ def _plugin_target(name: str, arguments: Mapping[str, Any]) -> dict[str, Any] | 
         return _host(arguments) if carrying else None
     if name == "vam_core_invoke_action":
         # A preset store's load action is the same load as apply_preset: LoadPresetWithPath with a
-        # value, or LoadPreset/MergeLoadPreset on whatever presetName names (live 2026-11-18;
-        # review of phase 1).
+        # value, or LoadPreset/MergeLoadPreset on whatever presetName names.
         action = str(arguments.get("action") or "").lower()
         if store not in _PLUGIN_CARRYING_STORES or "load" not in action:
             return None
@@ -1227,18 +1208,18 @@ def _with_plugin_advice(
     lists: Mapping[str, list[dict[str, Any]] | None],
     why: Mapping[str, str],
 ) -> VamResponse:
-    """G-037 item 3: `conflicts` + `conflictCheck` on a SUCCESSFUL add, judged on the url VaM
+    """`conflicts` + `conflictCheck` on a SUCCESSFUL add, judged on the url VaM
     loaded (the bridge may have pinned it). A failure in the advice is said in `conflictCheck` and
-    never costs the add its reply (G-32)."""
+    never costs the add its reply."""
     content = dict(resp.content) if isinstance(resp.content, dict) else {}
     scope = str(arguments.get("scope") or "atom")
     host = str(arguments.get("atom")) if scope == "atom" else scope
     if host == "CoreControl":
         # The same label plugin_advice.hosts_to_read gives the scene's host, and its scope: a
-        # plugin there IS a scene plugin (re-review N4).
+        # plugin there IS a scene plugin.
         host = scope = "scene"
     # What VaM loaded (the bridge may have pinned it). The advice is version-agnostic, so this
-    # equals judging the asked url (the hub sweep dropped that mutant as equivalent); it is the
+    # equals judging the asked url; it is the
     # loaded one so a future version-aware rule sees the truth.
     url = str(content.get("url") or arguments.get("url") or "")
     try:
@@ -1261,7 +1242,7 @@ def _plugin_urls(resp: VamResponse) -> list[str] | None:
 def _withhold_plugin_interface(resp: VamResponse) -> VamResponse:
     """Drop a plugin's MCP interface keys (its manifest, call arguments, the last result) from a
     storable_json get: the manifest is the plugin's own text, which reaches the agent only through
-    the approval listing, and a result belongs to the call that asked for it (plan Task 5b)."""
+    the approval listing, and a result belongs to the call that asked for it."""
     if not resp.ok or not isinstance(resp.content, dict):
         return resp
     doc = resp.content.get("json")
@@ -1296,10 +1277,10 @@ def _opt_param(value: object) -> str | None:
 
 
 def _prepare_call(name: str, arguments: dict[str, Any]) -> tuple[CoreToolSpec, dict[str, Any]]:
-    """THE argument prep for a core call, shared by `dispatch` and the batch path (review of P7-13:
-    the batch path ran validate_args but skipped fixed_args and the vector conversion -- a latent
-    bypass). validate_args treats required+optional as the ALLOWLIST, so fixed_args are applied
-    AFTER it: a caller cannot pass them, only the hub sets them."""
+    """THE argument prep for a core call, shared by `dispatch` and the batch path (the batch path
+    must run fixed_args and the vector conversion too, or it is a bypass). validate_args treats
+    required+optional as the ALLOWLIST, so fixed_args are applied AFTER it: a caller cannot pass
+    them, only the hub sets them."""
     spec = validate_args(name, arguments)
     if spec.fixed_args:
         arguments = {**arguments, **spec.fixed_args}
@@ -1314,20 +1295,19 @@ def _prepare_call(name: str, arguments: dict[str, Any]) -> tuple[CoreToolSpec, d
 
 _SHOT_COUNTER = itertools.count(1)
 
-#: Review M5: how many of its own `screenshot-*` files the hub keeps in its default folder. Owner,
-#: 2026-12-13: that folder is Saves/screenshots/vam-mcp/, outside the hub's protected Saves/vam_mcp:
+#: How many of its own `screenshot-*` files the hub keeps in its default folder. That folder is
+#: Saves/screenshots/vam-mcp/, outside the hub's protected Saves/vam_mcp:
 #: a screenshot is no record the hub trusts, so an agent may name the folder too.
 SHOT_KEEP = 200
 _DEFAULT_SHOT_DIR = "Saves/screenshots/vam-mcp/"
-#: Owner, 2026-11-14: "screenshots", not "shots", in the folder and the file names.
 _DEFAULT_SHOT_PREFIX = "screenshot-"
 #: The captures whose `path` is optional: without one, the hub picks one in _DEFAULT_SHOT_DIR
-#: (a zoom shot too since 2026-12-13, so vam_core_capture's two modes behave alike).
+#: (a zoom shot too, so vam_core_capture's two modes behave alike).
 _DEFAULT_PATH_SHOTS = frozenset({"vam_core_screenshot", "vam_core_zoom_shot"})
 
 
 FRAMES_TOOL = "vam_core_frames"
-#: G-036 (spec 2026-11-27 frame-trace): how many of its own `trace-*.csv` files the hub keeps in
+#: How many of its own `trace-*.csv` files the hub keeps in
 #: Saves/vam_mcp/traces/. A full 300 s trace (165,001 rows at the 500 FPS capacity floor) measured
 #: 17.7 MB, so 20 files stay under ~360 MB.
 TRACE_KEEP = 20
@@ -1430,7 +1410,7 @@ def _pose_wire_args(arguments: dict[str, Any]) -> dict[str, Any]:
             raise CoreToolError(
                 f"{POSE_APPLY_TOOL}: params[{i}].value must be a number, string or bool"
             )
-    # Review of P7-07: a mistyped option was silently IGNORED (ground:true did nothing). Refused.
+    # A mistyped option was silently IGNORED (ground:true did nothing). Refused.
     for key in ("freeze", "collisionOff"):
         if key in arguments and not isinstance(arguments[key], bool):
             raise CoreToolError(f"{POSE_APPLY_TOOL}: {key!r} must be true or false")
@@ -1462,7 +1442,7 @@ def _pose_wire_args(arguments: dict[str, Any]) -> dict[str, Any]:
 def validate_args(name: str, arguments: dict[str, Any]) -> CoreToolSpec:
     """Resolve + validate a core-tool call; raise :class:`CoreToolError` on anything malformed.
 
-    Enforces the schema's ``additionalProperties: false`` (review MINOR-1): an unexpected key is
+    Enforces the schema's ``additionalProperties: false``: an unexpected key is
     rejected, never forwarded verbatim to the VaM-side tool -- this dispatch does not rely on the
     wire tool ignoring unknown fields.
     """
@@ -1480,10 +1460,10 @@ def validate_args(name: str, arguments: dict[str, Any]) -> CoreToolSpec:
             if not isinstance(value, str) or not value.strip():
                 raise CoreToolError(f"{name}: {key!r} must be a non-empty string")
     # Every tool's in-VaM wait. A NaN reached the bridge's clamp untouched and never ended its
-    # loop (P8-04 review #2); vam_invoke skips the MCP schema, so this is where it is refused.
+    # loop; vam_invoke skips the MCP schema, so this is where it is refused.
     if "timeout" in arguments and not _finite_number(arguments["timeout"]):
         raise CoreToolError(f"{name}: 'timeout' must be a finite number of seconds")
-    # The same hole in the samplers (P1-14 review finding 6): seconds=NaN never ended the window.
+    # The same hole in the samplers: seconds=NaN never ended the window.
     for key in _FINITE_SAMPLER_ARGS:
         if key in arguments and not _finite_number(arguments[key]):
             raise CoreToolError(f"{name}: {key!r} must be a finite number")
@@ -1492,7 +1472,7 @@ def validate_args(name: str, arguments: dict[str, Any]) -> CoreToolSpec:
     if spec.wire_tool == "mount_package":
         _validate_mount(name, arguments)
     if spec.wire_tool == "link_controller":
-        # The same check set_param uses (P8-03): the overrides are VaM's state enums.
+        # The same check set_param uses: the overrides are VaM's state enums.
         for state_param in ("positionState", "rotationState"):
             if state_param in arguments:
                 validate_controller_state(state_param, arguments[state_param])
@@ -1502,8 +1482,8 @@ def validate_args(name: str, arguments: dict[str, Any]) -> CoreToolSpec:
 
 
 def _validate_mount(name: str, arguments: Mapping[str, Any]) -> None:
-    """G-037 item 5: exactly one of `package` / `packages`; `packages` a list of at most
-    MAX_MOUNT_BATCH non-empty strings (G-03: a malformed list is refused, never read as something
+    """Exactly one of `package` / `packages`; `packages` a list of at most
+    MAX_MOUNT_BATCH non-empty strings (a malformed list is refused, never read as something
     else); verifyItem and kind belong to ONE package."""
     has_one, has_many = "package" in arguments, "packages" in arguments
     if has_one == has_many:
@@ -1528,7 +1508,7 @@ def _validate_mount(name: str, arguments: Mapping[str, Any]) -> None:
 def _mount_wire_args(arguments: dict[str, Any]) -> dict[str, Any]:
     """A batch without a timeout gets the WHOLE batch's budget filled in by the hub (8 s per
     package, at most 60), so the hub's own deadline is computed from the same figure the bridge
-    spends (G-18)."""
+    spends."""
     if "packages" not in arguments or "timeout" in arguments:
         return arguments
     count = max(1, len(arguments["packages"]))
@@ -1549,8 +1529,7 @@ def _numeric_positions(resp: VamResponse) -> VamResponse:
     read a head position from ``list_atoms``, hand it to a tool that lights or frames it -- fails
     schema validation with ``'-0.02025626' is not of type 'number'``.
 
-    Found live 2026-07-26, and it had been invisible because every driver in this repo happened to
-    call ``float(head["x"])`` by hand before passing it on. An agent has no reason to do that. The
+    An agent has no reason to call ``float(head["x"])`` by hand before passing it on. The
     hub's job is to present a clean MCP surface, so the conversion belongs here rather than in each
     caller. Anything that does not parse is left EXACTLY as it was -- this normalises a known
     representation, it does not guess.
@@ -1601,7 +1580,7 @@ def _write_target(spec: CoreToolSpec, arguments: dict[str, Any]) -> WriteTarget 
         return spec.target_resolver(arguments)
     raw_target = arguments.get(spec.target_storable_arg)
     if raw_target is None and isinstance(arguments.get("scope"), str):
-        # P1-13 (c): a scope-addressed call (apply_preset scope:"session") names no atom; the
+        # A scope-addressed call (apply_preset scope:"session") names no atom; the
         # scope itself is the target an operator denies.
         raw_target = arguments["scope"]
     storable = spec.target_storable_literal or str(raw_target)
@@ -1617,8 +1596,8 @@ def _invoke_target(arguments: dict[str, Any]) -> WriteTarget | None:
 
     A core action tool passes ``storable`` + ``action`` (or ``param``); an opaque plugin tool may
     pass neither, in which case the trust gate and the destructive floor still apply but the
-    target-keyed audio/deny checks have nothing to key on (the residual opaque-plugin-audio risk is
-    the ledger #6 CONTENT-1 item -> a plugin-audio allowlist, a later slice).
+    target-keyed audio/deny checks have nothing to key on (the residual opaque-plugin-audio risk
+    stays open until a plugin-audio allowlist exists).
     """
     storable = arguments.get("storable")
     if not isinstance(storable, str) or not storable.strip():
@@ -1629,7 +1608,7 @@ def _invoke_target(arguments: dict[str, Any]) -> WriteTarget | None:
 
 
 def _echoes(response: VamResponse, call_id: object) -> bool:
-    """True when the plugin's result echoes THIS call's callId (P2-14, D-073).
+    """True when the plugin's result echoes THIS call's callId.
 
     One plugin hosts many tools behind ONE result slot, so a result without this call's id may be
     an earlier call's answer still sitting there. The plugin-call ABI requires the echo; the bridge
@@ -1646,7 +1625,7 @@ def _echoes(response: VamResponse, call_id: object) -> bool:
     return isinstance(call_id, str) and bool(call_id) and echoed == call_id
 
 
-#: A plugin result that does not echo the call's callId (D-073).
+#: A plugin result that does not echo the call's callId.
 NO_ECHO_REFUSAL = (
     "the plugin's result does not echo this call's callId, so it may be a stale result from an "
     "earlier call; refused (the plugin-call ABI requires the echo)"
@@ -1658,7 +1637,7 @@ def _truthy(raw: Any) -> bool:
 
 
 def _pending_status(response: VamResponse) -> bool:
-    """True only when the plugin explicitly said ``"pending"`` (P2-11).
+    """True only when the plugin explicitly said ``"pending"``.
 
     Deliberately conservative. The plugin body is UNTRUSTED and arbitrarily shaped, so anything we
     cannot read as an explicit pending -- a failed call, a non-dict payload, unparsable JSON, a
@@ -1678,11 +1657,12 @@ def _pending_status(response: VamResponse) -> bool:
 
 
 def _plugin_result(response: VamResponse, name: str) -> VamResponse:
-    """A plugin's own envelope, opened (pre-launch spec 7, plan Task 11).
+    """A plugin's own envelope, opened.
 
     The bridge hands back the plugin's result storable verbatim: a JSON STRING holding
-    ``{"status": "ok"|"error", "content"|"error": ..., "callId": ...}``. Passed on as it was, the
-    agent got a JSON string inside a JSON string, and a plugin's ``"error"`` arrived as a success.
+    ``{"status": "ok"|"error", "content"|"error": ..., "callId": ...}``. Passed on as is, the
+    agent would get a JSON string inside a JSON string, and a plugin's ``"error"`` would
+    arrive as a success.
     So ``ok`` becomes the plugin's ``content`` and ``error`` a provider error carrying its message
     (still untrusted text: the router scans an error like a result). Anything else -- not JSON,
     not an object, an unknown status -- is a provider error too, never a success.
@@ -1712,7 +1692,7 @@ def _plugin_result(response: VamResponse, name: str) -> VamResponse:
 
 
 def _plugin_error(name: str, body: dict[str, Any]) -> VamResponse:
-    """A plugin's own ``status: "error"`` as a provider error (review of Task 11, I-4/M-10).
+    """A plugin's own ``status: "error"`` as a provider error.
 
     Its message is untrusted prose, held to the rules a plugin's result text meets: hidden
     characters stripped, capped, and marked when it reads like an instruction -- it is embedded in
@@ -1827,7 +1807,7 @@ def _with_dependency_verdict(refreshed: VamResponse, block: _DependencyBlock | N
     )
 
 
-#: Task 9 fix round 1 (CRITICAL finding). `vam_core_ui_click`/`vam_core_ui_set` pin BOTH halves of
+#: `vam_core_ui_click`/`vam_core_ui_set` pin BOTH halves of
 #: their write target to a literal (see the comment on their CoreToolSpec entries), which is
 #: required by `test_every_OTHER_writer_pins_its_param_so_it_cannot_express_an_audio_write` -- but
 #: that pin also means the audio routing sees nothing of the widget being pressed, and a
@@ -1835,7 +1815,7 @@ def _with_dependency_verdict(refreshed: VamResponse, block: _DependencyBlock | N
 #: is a SEPARATE, LABEL-KEYED guard closing exactly that gap, checked in `dispatch` before either
 #: op reaches the queue.
 #:
-#: THE WORD LIST TARGETS OUTPUT STATE, not "makes any sound" -- the project's hard rule (D-029) is
+#: THE WORD LIST TARGETS OUTPUT STATE, not "makes any sound" -- the project's hard rule is
 #: about un-muting, raising the master volume and re-enabling an audio device, never about a clip
 #: simply PLAYING at whatever level the user already chose. `detect_audio_effect` (audio.py) already
 #: draws this exact line for storable/param pairs, and this deliberately does NOT reuse it wholesale
@@ -1845,14 +1825,14 @@ def _with_dependency_verdict(refreshed: VamResponse, block: _DependencyBlock | N
 #: caller to route around the guard by rewording a label. So this list is narrower and STATE-only:
 #: mute/unmute (one substring catches both -- "unmute" contains "mute", and the DIRECTION of a mute
 #: toggle is exactly as unprovable from a label as a volume level is, so both are refused, not just
-#: unmute), volume, and the audio-device/output-device/speaker family the D-029 device-reenable
-#: case names. Hyphens are folded to spaces so "output-device" and "output device" both match.
+#: unmute), volume, and the audio-device/output-device/speaker family (re-enabling an audio
+#: device is refused too). Hyphens are folded to spaces so "output-device" and "output device"
+#: both match.
 #:
-#: FINAL REVIEW: ``"audio output"`` added. VaM's OWN control is labelled exactly that, and it
-#: matched none of the four device phrasings -- a real output-state control walking straight past a
-#: guard written for it. Nothing else was widened: letting "Play Ambient Audio" through is CORRECT
-#: under D-029 (firing a clip at the level the user already chose is allowed; only output-state
-#: changes are blocked), and broadening toward "audio" alone would ban it.
+#: ``"audio output"`` is listed because VaM's OWN control is labelled exactly that, and it
+#: matches none of the four device phrasings. Nothing broader is listed: letting "Play Ambient
+#: Audio" through is CORRECT (firing a clip at the level the user already chose is allowed;
+#: only output-state changes are blocked), and broadening toward "audio" alone would ban it.
 _UI_AUDIO_STATE_LABEL_PATTERNS: tuple[str, ...] = (
     "mute",
     "volume",
@@ -1871,13 +1851,11 @@ def _ui_audio_state_match(label: object) -> str | None:
     get the chance to reject a non-string label on their own terms."""
     if not isinstance(label, str) or not label.strip():
         return None
-    # Refusal audit phase 4 (#49): matched by WORD (audio.py's split: camelCase and punctuation),
-    # so "Breast Volume" (a size), "Commute" and "Volumetric" no longer read as sound. A phrase
-    # matches adjacent words; "mute" is the mute family; "volume" is a volume word unless the
-    # label names a body part.
-    # ASCII words only, so the hub and the bridge split every label the same way (review of phase
-    # 4, minor 4: Python lower-cases U+212A to "k"; C# does not). The shared label list is
-    # tests/fixtures/ui_audio_labels.json.
+    # Matched by WORD (audio.py's split: camelCase and punctuation), so "Breast Volume" (a size),
+    # "Commute" and "Volumetric" do not read as sound. A phrase matches adjacent words; "mute" is
+    # the mute family; "volume" is a volume word unless the label names a body part. ASCII words
+    # only, so the hub and the bridge split every label the same way (Python lower-cases U+212A to
+    # "k"; C# does not). The shared label list is tests/fixtures/ui_audio_labels.json.
     words = audio_words(re.sub(r"[^\x00-\x7f]", " ", label))
     body = bool(BODY_WORDS & set(words))
     for pattern in _UI_AUDIO_STATE_LABEL_PATTERNS:
@@ -1906,7 +1884,7 @@ def _ui_audio_state_match(label: object) -> str | None:
 #: The tools whose write target is a FREE-TEXT NAME the caller chose, mapped to the argument that
 #: carries it. A literal here (not derived from the table) because nothing in `CoreToolSpec` marks
 #: that shape, and inventing a field used by exactly one guard would be a field with one real
-#: reader. It became a MAPPING rather than a set in P4-29: `vam_core_invoke_binding` carries its
+#: reader. It is a MAPPING rather than a set: `vam_core_invoke_binding` carries its
 #: name in `name`, not `label`, and a set could only have said WHICH tools to guard, not WHERE to
 #: look -- which would have meant either a second guard or a silently unguarded tool.
 
@@ -1926,7 +1904,7 @@ def _as_int(value: Any, default: int) -> int:
         return default
 
 
-#: Per-item char cap for describe_atom pages (P1-16): keeps a single item from blowing the budget.
+#: Per-item char cap for describe_atom pages: keeps a single item from blowing the budget.
 DESCRIBE_MAX_ITEM_CHARS = 200
 
 
@@ -1937,10 +1915,10 @@ def _cap_item(item: Any) -> Any:
 
 
 def _cap_pair(item: Any) -> Any:
-    """P7-10: a describe_atom {storable, param} pair carries a PARAM NAME a third-party plugin
+    """A describe_atom {storable, param} pair carries a PARAM NAME a third-party plugin
     chose -- capped like any string item. A cut name is not a usable handle, so the pair SAYS it was
     cut (`truncated: true`) rather than passing the stub off as a real name. describe_atom only:
-    list_atoms shares the page shaper and its atom ids must never be cut (review of P7-10)."""
+    list_atoms shares the page shaper and its atom ids must never be cut."""
     if not isinstance(item, dict):
         return _cap_item(item)
     out = {k: _cap_item(v) if isinstance(v, str) else v for k, v in item.items()}
@@ -1949,14 +1927,14 @@ def _cap_pair(item: Any) -> Any:
     return out
 
 
-#: P7-10 + a pre-existing loss: bridge fields that ride along with a describe page. The envelope
-#: used to be REBUILT from items/total alone, so the bridge's P1-27 honesty fields (complete:false
-#: and its note -- "morphs resolve on demand; absence is not proof") never reached an agent.
+#: Bridge fields that ride along with a describe page. The envelope is not REBUILT from
+#: items/total alone, so the bridge's honesty fields (complete:false and its note -- "morphs
+#: resolve on demand; absence is not proof") reach an agent.
 _DESCRIBE_PASSTHROUGH_INTS = ("storableMatches", "paramMatches")
 
 
 def _note_clamped_limit(resp: VamResponse, asked: object, wire: Mapping[str, Any]) -> VamResponse:
-    """Refusal audit phase 6b (S7): a page smaller than the caller asked for says so, rather than
+    """A page smaller than the caller asked for says so, rather than
     leaving `limit` and `has_more` to be noticed."""
     if not resp.ok or not isinstance(resp.content, dict) or isinstance(asked, bool):
         return resp
@@ -1967,18 +1945,17 @@ def _note_clamped_limit(resp: VamResponse, asked: object, wire: Mapping[str, Any
     return resp
 
 
-#: P4-26. The two READS whose wire arguments are DERIVED from the caller's (clamped, filtered,
+#: The two READS whose wire arguments are DERIVED from the caller's (clamped, filtered,
 #: validated) and whose response is BOUNDED hub-side. Both halves must run on every path a caller
 #: can reach them by -- the single call, `vam_invoke`, and a batch member -- or the same tool means
 #: different things depending on how it was called.
 #:
-#: THIS IS WHY THEY WERE NOT BATCHABLE. Neither had a `CoreToolSpec`, because each had a bespoke
-#: dispatch method, and the batch's table lookup therefore missed them (P4-25 found this and said
-#: so plainly rather than pretending they were unbatchable in principle). Giving them a spec ALONE
-#: would have admitted them while silently dropping both halves: VaM's raw page would reach the
-#: agent unbounded, and positions would arrive as SimpleJSON's quoted strings. So the prep and the
-#: shaping move HERE, where every path consults them, and the bespoke methods become callers of
-#: the ordinary one instead of parallel implementations of it.
+#: Neither has a `CoreToolSpec`, because each has a bespoke dispatch method, so the batch's table
+#: lookup misses them. Giving them a spec ALONE would admit them while silently dropping both
+#: halves: VaM's raw page would reach the agent unbounded, and positions would arrive as
+#: SimpleJSON's quoted strings. So the prep and the shaping move HERE, where every path consults
+#: them, and the bespoke methods become callers of the ordinary one instead of parallel
+#: implementations of it.
 @dataclass(frozen=True)
 class PagedRead:
     """How one paginated read turns caller arguments into wire arguments, and back again."""
@@ -2006,14 +1983,14 @@ def _list_atoms_wire_args(arguments: dict[str, Any]) -> dict[str, Any]:
 
 def _describe_atom_wire_args(arguments: dict[str, Any]) -> dict[str, Any]:
     # A SESSION plugin's host atom has an EMPTY uid, so `scope` is the only way to name it; the
-    # shared validator is what refuses "neither" and "both" (P4-29).
+    # shared validator is what refuses "neither" and "both".
     _validate_scope_and_atom("describe_atom", arguments)
     narrowing = {
         k: arguments[k]
         for k in _NARROWING_KEYS
         if isinstance(arguments.get(k), str) and str(arguments[k]).strip()
     }
-    # Refusal audit phase 6a (#64): no filter is no longer refused. The bridge then lists the
+    # No filter is refused. The bridge lists the
     # atom's STORABLES (its level-1 listing, paged) -- never the ~10k-morph param dump -- and the
     # reply says how to narrow (`_describe_page`).
     wire: dict[str, Any] = {
@@ -2038,7 +2015,7 @@ def _page(resp: VamResponse, wire: dict[str, Any]) -> VamResponse:
     return _bound_describe_page(resp, _as_int(wire.get("offset"), 0), _as_int(wire.get("limit"), 1))
 
 
-#: What an unfiltered describe_atom lists, and how to go deeper (refusal audit phase 6a, #64).
+#: What an unfiltered describe_atom lists, and how to go deeper.
 DESCRIBE_UNFILTERED_NOTE = (
     "the atom's storables (no filter given). Pass storable to list one storable's params, keyword "
     "to search every param name, or category (float, bool, string, action, url, color, chooser, "
@@ -2082,7 +2059,7 @@ def _bound_describe_page(
     items = content.get("items") if isinstance(content, dict) else None
     if not isinstance(items, list):
         return _deny(D011Category.INTERNAL, "malformed page (no items list)")
-    # Per-item char cap (P1-16): an over-long string item is truncated so a few giant items can't
+    # Per-item char cap: an over-long string item is truncated so a few giant items can't
     # blow the budget past the item-COUNT cap. Structured (dict) items are bounded by VaM's schema.
     capped = [cap(item) for item in items[:limit]]
     total = max(_as_int(content.get("total"), offset + len(items)), offset + len(capped))
@@ -2093,7 +2070,7 @@ def _bound_describe_page(
         "limit": limit,
         "has_more": offset + len(capped) < total,
     }
-    # Refusal audit phase 6b (S6): every cut item is said, a bare string as much as a pair.
+    # Every cut item is said, a bare string as much as a pair.
     cut = sum(1 for before, after in zip(items[:limit], capped, strict=True) if before != after)
     if cut:
         page["cutItems"] = {
@@ -2103,7 +2080,7 @@ def _bound_describe_page(
                 "not usable names; narrow with keyword to find the full one"
             ),
         }
-    # The bridge's own main-thread cost of a param search (P7-10 review): a non-negative float, or
+    # The bridge's own main-thread cost of a param search: a non-negative float, or
     # left out -- never a fake 0.
     try:
         search_ms = float(content.get("searchMs", -1.0))
@@ -2127,9 +2104,9 @@ def _bound_describe_page(
     return VamResponse(ok=True, content=page)
 
 
-#: G-033 ruling 8: the look-thumbnail framing (vamctl `live-save-look`'s recipe on the MCP camera):
-#: the atom from its front, top 0.58 of a full shot (head to upper thigh) with crown headroom, the
-#: reference's 0.15 additive margin, at VaM's default 40-degree lens so thumbnails do not depend on
+#: The look-thumbnail framing on the MCP camera:
+#: the atom from its front, top 0.58 of a full shot (head to upper thigh) with crown headroom, a
+#: 0.15 additive margin, at VaM's default 40-degree lens so thumbnails do not depend on
 #: the lens the user last set. auto_reset is the hub's: the reset follows the save, not the move.
 LOOK_THUMBNAIL_FRAMING: dict[str, Any] = {
     "mode": "frame",
@@ -2138,7 +2115,7 @@ LOOK_THUMBNAIL_FRAMING: dict[str, Any] = {
     "facing": "subject",
     "margin": 1.15,
     "fov": 40,
-    # Part 2, live L1: an occluded front (a room's collider pulled the camera into a torso
+    # An occluded front (a room's collider pulled the camera into a torso
     # close-up) is swept for a yaw that sees her; the search never downgrades the front.
     "autoSearch": True,
 }
@@ -2154,28 +2131,27 @@ LOOK_FRAMING_REPORT_KEYS = (
     "fov",
     "autoSearched",
     "yaw",
-    # G-040: a framing camera that moved says why (pull-in, escape, ceiling).
+    # A framing camera that moved says why (pull-in, escape, ceiling).
     "adjusted",
     "adjustments",
 )
-#: The framed save's companions (part 2): the hub's, never sent to save_look, and refused
+#: The framed save's companions: the hub's, never sent to save_look, and refused
 #: without frame:true. ignore / subjects go to the camera; settle is a wait before the save.
 LOOK_FRAMING_ARGS = ("ignore", "subjects", "settle", "liftLighting")
-#: F11 (spec "Part 2 rulings"; IL: SkyshopLightController.Init registers both floats): the
-#: thumbnail's GI floors, vamctl live-save-look's lift. The storable id is the prefab's
-#: (prototype live use: CoreControl.GlobalLighting); a failed read is reported, never guessed.
+#: The thumbnail's GI floors (SkyshopLightController.Init registers both floats). The storable id
+#: is the prefab's (CoreControl.GlobalLighting); a failed read is reported, never guessed.
 LOOK_LIGHTING_STORABLE = "GlobalLighting"
 LOOK_LIGHTING_LIFT = (("masterIntensity", 1.5), ("diffuseIntensity", 1.1))
-#: vamctl live-save-look's --settle, bounded: a long wait holds the user's view moved.
+#: The settle wait, bounded: a long wait holds the user's view moved.
 LOOK_SETTLE_MAX_SEC = 30.0
-#: The key points a thumbnail must show (live L1): without her head it is worse than none.
+#: The key points a thumbnail must show: without her head it is worse than none.
 _LOOK_MUST_SEE = ("head", "headroom")
 SAVE_LOOK_TOOL = "vam_core_save_look"
 #: Refusals the camera gives BEFORE anything moves: the hub's gates and argument checks, the
 #: lease, a busy capture lane, a scene load in progress ("nothing was sent"), a fov VaM did not
 #: apply (put back, nothing placed). Any other failure -- a timeout, a transport or internal
 #: error -- may come after VaM placed the camera and set the fov, so a framed save resets after
-#: it (review I1). hard_stop_active is NOT here on purpose: the queue gives it both at admission
+#: it. hard_stop_active is NOT here on purpose: the queue gives it both at admission
 #: (nothing sent) and when a hard stop preempts an op mid-flight, so a reset is the safe side.
 _CAMERA_REFUSED_BEFORE_MOVING = frozenset(
     {
@@ -2228,7 +2204,7 @@ def framed_look_refusal(tool: str, arguments: dict[str, Any]) -> VamResponse | N
 def _framed_overwrite_refusal(
     name: str, wire_tool: str, arguments: dict[str, Any]
 ) -> VamResponse | None:
-    """F12: overwrite_look's framing arguments, checked at the preview as the save checks them."""
+    """overwrite_look's framing arguments, checked at the preview as the save checks them."""
     if wire_tool != "overwrite_look":
         return None
     if arguments.get("frame") is True:
@@ -2262,7 +2238,7 @@ def _float_reply(content: Any) -> float | None:
 
 def _framing_blocker(report: dict[str, Any], parts: Sequence[str] = ()) -> str | None:
     """The atom a framing named as its blocker, cut for hub prose (scene-authored text). With
-    `parts`, the blocker of those rows first (review minor 2: what hides the HEAD, not a leg)."""
+    `parts`, the blocker of those rows first (what hides the HEAD, not a leg)."""
     rows = report.get("keyPoints")
     rows = rows if isinstance(rows, list) else []
     blocker = None
@@ -2281,7 +2257,7 @@ def _framing_blocker(report: dict[str, Any], parts: Sequence[str] = ()) -> str |
 
 
 def _unseen_head(report: Any) -> list[str]:
-    """Live L1: the must-see key points (head, headroom) a framing reports as NOT visible. A
+    """The must-see key points (head, headroom) a framing reports as NOT visible. A
     subject with no head part has no such rows, and nothing is required of it."""
     rows = report.get("keyPoints") if isinstance(report, dict) else None
     return [
@@ -2323,15 +2299,15 @@ class CoreDispatcher:
     provider_content_hash: Callable[[str], str] | None = None
     commit_tokens: CommitTokenStore | None = None
     scene_hash: Callable[[], Awaitable[str]] | None = None
-    #: Spec 2026-11-20 scene-load-progress (G-029): records every load_scene/restore sent; a load
-    #: that outlives its wait budget detaches into it. None = the old behaviour exactly.
+    #: Records every load_scene/restore sent; a load
+    #: that outlives its wait budget detaches into it. None = no tracking.
     scene_load: SceneLoadTracker | None = None
     #: Names each scene load (injectable so a recorded probe's frames are stable).
     load_ids: Callable[[], str] = field(default=lambda: new_load_id(datetime.now(UTC)))
-    #: P1-09 write scope for path-bearing core tools (screenshot). When unset, a path-scoped tool is
+    #: Write scope for path-bearing core tools (screenshot). When unset, a path-scoped tool is
     #: REFUSED rather than allowed unscoped -- an unconfigured guard must never mean "no guard".
     write_scope: WriteScope | None = None
-    #: P2-04 routing: ``provider_id -> {atom, storable, scope}`` for discovered THIRD-PARTY plugins
+    #: Routing: ``provider_id -> {atom, storable, scope}`` for discovered THIRD-PARTY plugins
     #: (``DiscoveredProvider.route``). A plugin tool is published under a namespaced name the in-VaM
     #: bridge has never heard of, so it must be dispatched as the ``plugin-call`` ABI op against its
     #: host storable. ``scope`` is carried because a SESSION plugin's host atom has an empty uid and
@@ -2347,30 +2323,30 @@ class CoreDispatcher:
     hub_file_opener: Callable[[str], tuple[bytes, int, Mapping[str, str]]] | None = None
     #: Records installed-but-NOT-enabled, which is what keeps install != enable != trust separable.
     install_ledger: InstallLedger = field(default_factory=InstallLedger)
-    #: P2-11 pending-poll budget. Bounded on BOTH axes: a wall-clock deadline and a poll count, so
+    #: Pending-poll budget. Bounded on BOTH axes: a wall-clock deadline and a poll count, so
     #: neither a plugin that never settles nor a pathologically small interval can spin forever.
-    #: Below the SLOW tier's 30 s eviction (review of refusal audit 6c, I4): with equal deadlines
-    #: eviction always won, so a plugin still 'pending' was reported as a generic timeout.
+    #: Below the SLOW tier's 30 s eviction: with equal deadlines eviction would always win, so a
+    #: plugin still 'pending' would be reported as a generic timeout.
     plugin_poll_timeout: float = 25.0
     plugin_poll_interval: float = 0.1
     plugin_poll_max: int = 300
-    #: G-034: every session's per-change undo stack (spec 2026-11-28-undo-design.md). In memory: a
+    #: Every session's per-change undo stack. In memory: a
     #: hub restart empties it, and vam_core_undo says that can be why there is nothing to undo.
     undo_ledger: UndoLedger = field(default_factory=UndoLedger)
-    #: Review I2: one revert or discard at a time per session, so two parallel undos take two
+    #: One revert or discard at a time per session, so two parallel undos take two
     #: entries instead of colliding on one (and blaming "someone else" for the other).
     _undo_locks: dict[str, asyncio.Lock] = field(default_factory=dict)
 
     def _scope_path(
         self, name: str, arguments: dict[str, Any], *, hub_chosen: bool = False
     ) -> VamResponse | None:
-        """The P1-09 write-scope check for a path-bearing tool. ``None`` means it passed.
+        """The write-scope check for a path-bearing tool. ``None`` means it passed.
 
         ``hub_chosen`` is True only when the hub itself filled the path in (the default screenshot
-        path): only then may it name the hub's own folder, Saves/vam_mcp (review M3).
+        path): only then may it name the hub's own folder, Saves/vam_mcp.
 
-        A METHOD RATHER THAN INLINE CODE because P3-41 gave the irreversible path its first
-        path-bearing op (`overwrite_scene`), and the alternative was a second copy of this check
+        A METHOD RATHER THAN INLINE CODE because the irreversible path has a path-bearing op
+        (`overwrite_scene`), and the alternative was a second copy of this check
         living in `commit_irreversible`. Two copies of a boundary check is how one of them ends up
         missing the unconfigured-scope branch -- and that branch is the one that FAILS CLOSED.
         """
@@ -2384,12 +2360,11 @@ class CoreDispatcher:
         # stringifying to `"None"` and failing the scope/lexical checks same as any other bad
         # value) -- only a genuinely MISSING key means "nothing to scope-check" here.
         #
-        # FINAL REVIEW C1: this skip is CORRECT but was load-bearing in a way it should not have
-        # been -- `vam_core_ui_file`'s `select` WRITES and carries no `path`, so it fell through
-        # here with nothing checked anywhere. The write is now scoped bridge-side against the
-        # BROWSER's own SelectedPath/CurrentPath (`UiFileSelect`), which is the only place those
-        # are readable. This guard is unchanged on purpose: weakening it (defaulting to `""`) would
-        # refuse every `state` call to close a gap that does not live here.
+        # `vam_core_ui_file`'s `select` WRITES and carries no `path`, so it falls through here
+        # with nothing checked. That write is scoped bridge-side against the BROWSER's own
+        # SelectedPath/CurrentPath (`UiFileSelect`), the only place those are readable. This guard
+        # stays as it is: defaulting to `""` would refuse every `state` call without closing a gap
+        # that does not live here.
         if "path" not in arguments:
             return None
         if self.write_scope is None:
@@ -2412,11 +2387,11 @@ class CoreDispatcher:
         return None
 
     def _prune_default_shots(self, name: str, arguments: Mapping[str, Any]) -> int:
-        """Review M5: before a DEFAULT-path screenshot, keep only the newest SHOT_KEEP - 1 of the
+        """Before a DEFAULT-path screenshot, keep only the newest SHOT_KEEP - 1 of the
         hub's own `screenshot-*` files in Saves/screenshots/vam-mcp/ (room for the one being
         taken). A path the caller chose is never touched, and neither is any other file there.
         Best effort: a file that cannot be removed is left, and the screenshot still runs.
-        Returns how many were removed, which the reply reports (refusal audit phase 6b, S2)."""
+        Returns how many were removed, which the reply reports."""
         if name not in _DEFAULT_PATH_SHOTS or self.write_scope is None:
             return 0
         if not str(arguments.get("path", "")).startswith(_DEFAULT_SHOT_DIR + _DEFAULT_SHOT_PREFIX):
@@ -2449,18 +2424,18 @@ class CoreDispatcher:
     ) -> VamResponse:
         """The typed core tools (get/set): validate args, then run the shared gate stack.
 
-        Returns a typed ``VamResponse`` (``ok=False`` + a D-011 category) on any guardrail denial or
-        queue refusal -- verify by effect, never a bare success. Raises ``CoreToolError`` only for a
-        malformed call (a caller/programming error, distinct from a runtime deny).
+        Returns a typed ``VamResponse`` (``ok=False`` + a failure category) on any guardrail denial
+        or queue refusal -- verify by effect, never a bare success. Raises ``CoreToolError`` only
+        for a malformed call (a caller/programming error, distinct from a runtime deny).
 
-        G-034: ``undo_owner`` (the router passes the caller's session) records an undoable change
+        ``undo_owner`` (the router passes the caller's session) records an undoable change
         on that session's stack; the hub's own internal writes pass none. ``wire_extra`` adds
         hub-only wire arguments AFTER validation (a revert's guards), so no caller can send them.
         """
         # validate -> fixed_args -> vectors, the SAME prep the batch path runs (_prepare_call).
         # fixed_args come after validation, which is what makes vam_scene_play unable to stop
-        # the scene; P7-13: one vector shape on every published tool.
-        # Review M3: a path the PREP fills in (the default screenshot path) is the hub's choice,
+        # the scene; one vector shape on every published tool.
+        # A path the PREP fills in (the default screenshot path) is the hub's choice,
         # so it may name the hub's own folder; one the caller gave may not.
         hub_chose_path = "path" not in arguments
         spec, arguments = _prepare_call(name, arguments)
@@ -2468,8 +2443,8 @@ class CoreDispatcher:
         if read_denial is not None:
             return read_denial
         pruned_shots = self._prune_default_shots(name, arguments)
-        # P7-07: a pose carries N writes in one frame, so EVERY one is authorized here, through the
-        # same chokepoint the single-op tools use, before anything is sent (D-033's condition).
+        # A pose carries N writes in one frame, so EVERY one is authorized here, through the
+        # same chokepoint the single-op tools use, before anything is sent.
         skipped_audio: list[str] = []
         if name == POSE_APPLY_TOOL:
             moves = bool(arguments.get("controllers"))
@@ -2478,9 +2453,9 @@ class CoreDispatcher:
             pose_denial = self._authorize_pose_targets(principal, arguments)
             if pose_denial is not None:
                 return pose_denial
-        # P1-5 (b): a restore writes many params at once; each meets set_param's guards.
+        # A restore writes many params at once; each meets set_param's guards.
         if name == "vam_core_audio_ramp" and "restore" not in arguments:
-            # Review of phase 4b, minor 4: motion puts its target back on stop by default, which
+            # Motion puts its target back on stop by default, which
             # would RAISE a faded volume again (and a plain vam_core_motion stop would do it).
             arguments = {**arguments, "restore": False}
         if name == AUDIO_TRIGGER_MEMBER:
@@ -2496,20 +2471,20 @@ class CoreDispatcher:
             )
             if json_denial is not None:
                 return json_denial
-        # Task 9 fix round 1 (CRITICAL finding), checked FIRST among the deny-first guards, same as
+        # Checked FIRST among the deny-first guards, same as
         # the Tier-0/1 target-deny does for a targeted write: `vam_core_ui_click`/`vam_core_ui_set`
         # pin their write target to a literal (required so a free-text param cannot itself express
         # an audio write -- see `_UI_AUDIO_STATE_LABEL_PATTERNS`'s comment), which means the
         # ordinary audio routing never sees the widget's LABEL at all. This is the label-keyed
-        # guard closing that gap. D-048: it always applies, as a POINTER to vam_core_audio_output
+        # guard closing that gap. It always applies, as a POINTER to vam_core_audio_output
         # (the one tool for output state), and the bridge is always told so its own copy -- which
         # reads what this hub cannot, an unlabelled dropdown's choices -- applies too.
         guarded_field = _UI_AUDIO_GUARDED_TOOLS.get(name)
         guarded_fields: tuple[str, ...] = () if guarded_field is None else (guarded_field,)
-        # G-021 loose end: an UNLABELLED dropdown set (label "", identified by `current` or, G-026,
-        # by its `row`) has no label to read. The guard reads the choice being made, the current
-        # value (review I1: "Muted" -> "Normal" un-mutes, and "Normal" names nothing) and the row
-        # (G-026 review I1: the row is the only NAME such a control has). This hub cannot see the
+        # An UNLABELLED dropdown set (label "", identified by `current` or by its `row`) has no
+        # label to read. The guard reads the choice being made, the current
+        # value ("Muted" -> "Normal" un-mutes, and "Normal" names nothing) and the row
+        # (the row is the only NAME such a control has). This hub cannot see the
         # dropdown's choice list; the bridge's copy reads all of it.
         if (
             name == "vam_core_ui_set"
@@ -2518,7 +2493,7 @@ class CoreDispatcher:
         ):
             guarded_fields = ("value", "current", "row")
         elif name == "vam_core_ui_set":
-            # PM-3 review I-3: the CHOICE too -- a trigger editor's "Receiver Target" set to
+            # The CHOICE too -- a trigger editor's "Receiver Target" set to
             # `volume`, then fired, would change output state without the audio tool.
             guarded_fields = ("label", "value")
         if name == "vam_core_ui_set":
@@ -2528,7 +2503,7 @@ class CoreDispatcher:
                     return _deny(D011Category.PERMISSION_DENIED, f"{name}: {interface}")
         if guarded_fields:
             # The bridge's own copy reads what this hub cannot (an unlabelled dropdown's choices);
-            # the flag keeps its wire name and now means "route audio output state to its tool".
+            # the flag keeps its wire name and means "route audio output state to its tool".
             arguments = {**arguments, "blockAudioOutput": True}
             match = None
             matched_field = guarded_fields[0]
@@ -2550,7 +2525,7 @@ class CoreDispatcher:
                 )
         label_member = _AUDIO_LABEL_MEMBERS.get(name)
         if label_member is not None:
-            # Refusal audit phase 4b: the audio tool's binding/ui/click modes take what their
+            # The audio tool's binding/ui/click modes take what their
             # ordinary tools refuse -- a name or label the word matcher calls sound -- and nothing
             # else. The bridge is NOT told to block it; the destructive-label confirm still runs.
             mode, ordinary = label_member
@@ -2591,7 +2566,7 @@ class CoreDispatcher:
                 return _deny(D011Category.PERMISSION_DENIED, f"{name}: {exc}")
         target = _write_target(spec, arguments)
         if spec.wire_tool == "mount_package" and "packages" in arguments:
-            # G-037 item 5: EVERY package of a batch meets the deny list as its own target, before
+            # EVERY package of a batch meets the deny list as its own target, before
             # VaM hears any of them; the first denial refuses the whole batch.
             for package in arguments["packages"]:
                 _, denial = self._authorize_op(
@@ -2604,7 +2579,7 @@ class CoreDispatcher:
                 )
                 if denial is not None:
                     return denial
-        # P4-26: a paginated read's wire arguments are DERIVED, and its response is bounded. Both
+        # A paginated read's wire arguments are DERIVED, and its response is bounded. Both
         # run here so the ordinary path, `vam_invoke` and a batch member cannot disagree about what
         # the same call means.
         paged = PAGED_READS.get(name)
@@ -2613,7 +2588,7 @@ class CoreDispatcher:
             arguments = paged.prepare(arguments)
         plugin_target = _plugin_target(name, arguments)
         before = await self._read_plugins(plugin_target) if plugin_target else None
-        # G-037 item 3: the lists an add is checked against, read BEFORE it (advice, not a gate).
+        # The lists an add is checked against, read BEFORE it (advice, not a gate).
         add_lists = await self._read_add_lists(arguments) if name == ADD_PLUGIN_TOOL else None
         if (
             timeout is None
@@ -2694,7 +2669,7 @@ class CoreDispatcher:
     def _with_undo_record(
         self, owner: str, name: str, arguments: Mapping[str, Any], resp: VamResponse
     ) -> VamResponse:
-        """G-034 U-01: record the change, and SAY on its reply whether it can be undone."""
+        """Record the change, and SAY on its reply whether it can be undone."""
         if isinstance(resp.content, dict):
             block = self.undo_ledger.record(owner, name, arguments, resp.content)
             content = strip_internal(resp.content)
@@ -2708,12 +2683,12 @@ class CoreDispatcher:
     async def undo(
         self, principal: str, client_id: str, owner: str, arguments: Mapping[str, Any]
     ) -> VamResponse:
-        """G-034 `vam_core_undo`: revert (the default), list or discard `owner`'s newest change.
+        """`vam_core_undo`: revert (the default), list or discard `owner`'s newest change.
 
         A revert is the recorded change's own tool, sent through `dispatch` -- every gate a
         direct call meets -- with the before-state as the request and the bridge's guards as
-        hub-only wire arguments. It pops ONLY when VaM's read-back shows the before-state (U-02);
-        a stale scene or atom drops what can never succeed again (U-03); any other failure keeps
+        hub-only wire arguments. It pops ONLY when VaM's read-back shows the before-state;
+        a stale scene or atom drops what can never succeed again; any other failure keeps
         the entry and says how to get past it."""
         mode = str(arguments.get("mode", "revert"))
         force = arguments.get("force", False)
@@ -2815,7 +2790,7 @@ class CoreDispatcher:
         return VamResponse(ok=True, content=out)
 
     def _frames_trace_reply(self, arguments: Mapping[str, Any], resp: VamResponse) -> VamResponse:
-        """G-036: after a trace start the BRIDGE accepted, keep the hub's newest TRACE_KEEP - 1
+        """After a trace start the BRIDGE accepted, keep the hub's newest TRACE_KEEP - 1
         traces (room for this run's), so a refused start deletes nothing; and on every reply that
         names a trace file, say where it is on disk (``trace.absolutePath``)."""
         if not resp.ok or not isinstance(resp.content, dict):
@@ -2856,7 +2831,7 @@ class CoreDispatcher:
         return removed
 
     def _with_absolute_paths(self, resp: VamResponse) -> VamResponse:
-        """Refusal audit phase 3 (#20): a capture's reply also gives where its file is on disk
+        """A capture's reply also gives where its file is on disk
         (``absolutePath``, a burst's ``absoluteStrip``), resolved through the same write scope
         that admitted the path, so the person can open it without knowing the install folder."""
         if not isinstance(resp.content, dict) or self.write_scope is None:
@@ -2902,15 +2877,15 @@ class CoreDispatcher:
     async def _read_add_lists(
         self, arguments: Mapping[str, Any]
     ) -> tuple[dict[str, list[dict[str, Any]] | None], dict[str, str]]:
-        """G-037 item 3: the candidate host's, the session's and the scene's plugins, read before
-        an add. An unreadable list is None with its reason, never an empty list (P-11)."""
+        """The candidate host's, the session's and the scene's plugins, read before
+        an add. An unreadable list is None with its reason, never an empty list."""
         lists: dict[str, list[dict[str, Any]] | None] = {}
         why: dict[str, str] = {}
         target = _host(arguments)
         if target is None:
             return lists, why
         wanted = plugin_advice.hosts_to_read(target)
-        # Concurrently (review M3): three short reads, never three timeouts in a row.
+        # Concurrently: three short reads, never three timeouts in a row.
         replies = await asyncio.gather(*(self._read_plugins(read) for _, read in wanted))
         for (label, _), resp in zip(wanted, replies, strict=True):
             content = resp.content if isinstance(resp.content, dict) else {}
@@ -2925,7 +2900,7 @@ class CoreDispatcher:
     async def _report_plugins(
         self, target: dict[str, Any], before: VamResponse | None, content: dict[str, Any]
     ) -> None:
-        """INFORM (refusal audit): which plugins changed between a read just before the call and
+        """Which plugins changed between a read just before the call and
         one just after -- a call running at the same time shows up here too. Nothing when none
         changed; `pluginsUnread` when either read failed. Counted, so a second copy of a plugin
         is an addition."""
@@ -2953,9 +2928,9 @@ class CoreDispatcher:
         *,
         timeout: float | None = None,
     ) -> list[VamResponse]:
-        """P2-09: run N calls of the SAME core tool as ONE wire frame. Results are per-op, in order.
+        """Run N calls of the SAME core tool as ONE wire frame. Results are per-op, in order.
 
-        No plugin report here (refusal audit): the only multi-op caller is the light rig's
+        No plugin report here: the only multi-op caller is the light rig's
         set_param, which cannot change plugins.
 
         WHY: the serial queue awaits each op to completion, so exactly one request is ever in flight
@@ -2984,7 +2959,7 @@ class CoreDispatcher:
             # batch path authorizes per CALL. Refused whatever the count, as path-scoped tools are.
             raise CoreToolError(f"{name}: a pose cannot be batched -- send it on its own")
         if name == "vam_core_mount_package":
-            # G-037 review M4: a 'packages' mount authorises each package in `dispatch`; this path
+            # A 'packages' mount authorises each package in `dispatch`; this path
             # authorises per CALL, so it would see only the batch's own target. Already a batch.
             raise CoreToolError(f"{name}: send a mount on its own ('packages' is the batch form)")
         if len(call_arguments) == 1:
@@ -3013,9 +2988,9 @@ class CoreDispatcher:
         timeout: float | None = None,
         check_arguments: Callable[[str, Mapping[str, Any]], str | None] | None = None,
     ) -> list[VamResponse]:
-        """P4-20: N DIFFERENT reads in ONE wire frame. Read-only, deliberately.
+        """N DIFFERENT reads in ONE wire frame. Read-only, deliberately.
 
-        G-047: `check_arguments(tool, arguments)` returns the refusal a DIRECT call of that tool
+        `check_arguments(tool, arguments)` returns the refusal a DIRECT call of that tool
         would give its arguments (the router passes its schema check, which lives there), or None.
         A bad op refuses the whole batch, naming the op's index, before anything is sent.
 
@@ -3039,13 +3014,13 @@ class CoreDispatcher:
         if not ops:
             return []
         calls: list[tuple[str, dict[str, Any]]] = []
-        #: Each op as the agent called it: (tool, how its error is named), D-073.
+        #: Each op as the agent called it: (tool, how its error is named).
         said: list[tuple[str, str]] = []
         for entry in ops:
             if not isinstance(entry, Mapping):
                 raise CoreToolError("each op must be an object with 'tool'")
             name = str(entry.get("tool", ""))
-            # Task 10: a member's own name is refused; a merged tool is judged as its member.
+            # A member's own name is refused; a merged tool is judged as its member.
             if name in _merges.member_names():
                 raise CoreToolError(f"{unpublished_refusal(name)}")
             arguments = entry.get("arguments") or {}
@@ -3113,7 +3088,7 @@ class CoreDispatcher:
     ) -> list[VamResponse]:
         """One wire frame's worth: authorize each op, send the survivors, split the results back.
 
-        `said` names each op as the agent called it (D-073): a refusal of an op starts with that
+        `said` names each op as the agent called it: a refusal of an op starts with that
         name here, the batch's one door, since a batch's results are never raised.
 
         TAKES (tool, arguments) PAIRS rather than one tool plus N argument sets, so the HOMOGENEOUS
@@ -3131,10 +3106,9 @@ class CoreDispatcher:
 
         shapes: dict[int, tuple[PagedRead, dict[str, Any], object]] = {}
         for index, (name, arguments) in enumerate(calls):
-            # Per op, the SAME prep a single call runs (review of P7-13: fixed_args and the vector
-            # conversion were skipped here).
+            # Per op, the SAME prep a single call runs (fixed_args and the vector conversion).
             spec, arguments = _prepare_call(name, arguments)
-            # P4-26, the same prep the single call runs. Skipping it here would send the caller's
+            # The same prep the single call runs. Skipping it here would send the caller's
             # raw arguments (an unclamped `limit`, a blank filter as "") and return VaM's raw page,
             # so a tool would mean one thing alone and another inside a frame.
             paged = PAGED_READS.get(name)
@@ -3149,7 +3123,7 @@ class CoreDispatcher:
                 audio_gated=spec.audio_gated,
                 declared=spec.declared,
                 arguments=arguments,
-                audio_output_tool=name in AUDIO_OUTPUT_MEMBERS,  # review M6: as the single call
+                audio_output_tool=name in AUDIO_OUTPUT_MEMBERS,  # as the single call
                 wire=spec.wire_tool,
             )
             if denial is None:
@@ -3165,10 +3139,10 @@ class CoreDispatcher:
             filled = [o if o is not None else _deny(None, "batch: no op to send") for o in outcomes]
             return _named_outcomes(filled, calls, said)
 
-        # P1-30c: the deadline must scale with the WORK IN THE FRAME. A batch of 8 set_params was
-        # getting the same 10s a SINGLE set_param gets, so the fuller the batch the likelier it was
-        # to be evicted -- the batching would have made timeouts MORE likely as it saved round
-        # trips. Scaled by op count and still bounded by the tier's own ceiling.
+        # The deadline must scale with the WORK IN THE FRAME. A batch of 8 set_params given the
+        # same 10s a SINGLE set_param gets would be likelier to be evicted the fuller it was,
+        # making timeouts MORE likely as batching saved round trips. Scaled by op count and still
+        # bounded by the tier's own ceiling.
         # With a MIXED frame the slowest tier governs: a frame is only as fast as the op that holds
         # it, and budgeting a SLOW op at a READ deadline would evict the whole frame.
         slowest = max(classes, key=lambda c: transport_deadline(c, caller_budget({})))
@@ -3214,7 +3188,7 @@ class CoreDispatcher:
     def trust_denial(self, name: str) -> VamResponse | None:
         """The trust opt-in's denial of the registry tool ``name``, or None when it may run (or is
         not a registry tool, or nothing to judge it with is wired). The router asks this BEFORE the
-        lease (G-060), `invoke` before the queue: one verdict for both.
+        lease, `invoke` before the queue: one verdict for both.
 
         The kind is the REGISTRY's (forces PLUGIN for wire providers), never a manifest claim; a
         resolver failure fails closed to a typed deny rather than an untyped raise."""
@@ -3230,7 +3204,7 @@ class CoreDispatcher:
             content_hash = self.provider_content_hash(target_def.provider_id)
         except Exception as exc:  # fail closed: never leak an untyped resolver error
             return _deny(D011Category.INTERNAL, f"{name}: content-hash resolver failed: {exc}")
-        # Phase 5 E-2: authorized by the provider's SUBJECT (its package), as visibility is.
+        # Authorized by the provider's SUBJECT (its package), as visibility is.
         subject = self.registry.subject_of(target_def.provider_id)
         verdict = authorize_provider(kind, subject, content_hash, self.trust)
         if not verdict.allowed:
@@ -3246,7 +3220,7 @@ class CoreDispatcher:
         *,
         timeout: float | None = None,
     ) -> VamResponse:
-        """Generic dispatch to ANY published tool, incl. untrusted plugins (ledger #7 + flooring).
+        """Generic dispatch to ANY published tool, incl. untrusted plugins.
 
         Over the shared gate stack it adds: (b) the plugin opt-in trust gate BEFORE the queue (a
         refused plugin consumes no lane slot), keyed on the REGISTRY-assigned kind (never a manifest
@@ -3255,21 +3229,16 @@ class CoreDispatcher:
         (storable, action) target when present.
         """
         # A CORE tool goes down the ORDINARY gated path, before anything here runs. `vam_invoke`
-        # forwards any name it is given, core names included, and this method used to serve them
-        # through a second, weaker path with two defects (review seat, 2026-08-23):
-        #   * it sent `target_def.name` as the wire tool on the premise that "a first-party tool's
-        #     name IS its wire op". That is true of NO core tool -- every one is `vam_core_x`
-        #     against a wire op `x` -- so a core tool invoked this way reached the bridge as an op
-        #     that does not exist.
-        #   * the name-keyed audio guard (`_UI_AUDIO_GUARDED_TOOLS`) lives in `dispatch` and was
-        #     never consulted here, so `vam_core_invoke_binding{name: "Toggle Mute"}` walked past
-        #     it. It failed regardless -- on the routing bug, not on any refusal. A guard that holds
-        #     by accident is not a guard, and the accident was one bugfix away from evaporating.
+        # forwards any name it is given, core names included. A second path would send
+        # `target_def.name` as the wire tool, on the premise that "a first-party tool's name IS
+        # its wire op" -- true of NO core tool (every one is `vam_core_x` against a wire op `x`)
+        # -- and would skip the name-keyed audio guard (`_UI_AUDIO_GUARDED_TOOLS`), which lives in
+        # `dispatch`, so `vam_core_invoke_binding{name: "Toggle Mute"}` could walk past it.
         # Delegating gives ONE gated path rather than two, and `dispatch` already applies
         # validate_args, fixed_args, the write-target deny, the audio gate and the scope rules.
         #
         # EXCEPT a merged tool's MEMBER. It is in CORE_TOOLS and not published: run by its own name
-        # it would pass the client's permission for the merged tool (D-048). The router refuses it
+        # it would pass the client's permission for the merged tool. The router refuses it
         # too; this holds when the router is bypassed. `dispatch` still takes members: the router
         # sends a merged call there once its mode has named one.
         if name in _merges.member_names():
@@ -3277,8 +3246,8 @@ class CoreDispatcher:
         if name in CORE_TOOLS:
             return await self.dispatch(principal, client_id, name, arguments, timeout=timeout)
 
-        # P1-1 (a): an unknown NAME is reported as such first -- it is the truer answer however
-        # the dispatcher is wired, and a wiring complaint used to mask it.
+        # An unknown NAME is reported as such first -- it is the truer answer however
+        # the dispatcher is wired, and a wiring complaint must not mask it.
         if self.registry is not None and self.registry.get_tool(name) is None:
             raise UnknownToolError(f"no such tool: {name!r}")
         if self.registry is None or self.trust is None or self.provider_content_hash is None:
@@ -3292,16 +3261,16 @@ class CoreDispatcher:
         if kind is None:
             raise CoreToolError(f"tool {name!r} has no registered provider kind")
 
-        # (b) Trust opt-in BEFORE the queue (ledger #7): a refused plugin never reaches submit.
+        # (b) Trust opt-in BEFORE the queue: a refused plugin never reaches submit.
         denied = self.trust_denial(name)
         if denied is not None:
             return denied
 
-        # (c) Flooring from the SAME registry kind that drove trust (MINOR-2, one source of truth):
+        # (c) Flooring from the SAME registry kind that drove trust (one source of truth):
         # a plugin floors to destructive and can't self-declare a weaker class.
         floored = effective_permission(kind, target_def.permission)
 
-        # Tier-0/1 target-deny must not be dodged by a decoy field (MINOR-1): deny-check EVERY
+        # Tier-0/1 target-deny must not be dodged by a decoy field: deny-check EVERY
         # name-bearing arg (action AND param), not just the one _invoke_target picks.
         storable = str(arguments.get("storable", ""))
         for candidate in (arguments.get("action"), arguments.get("param")):
@@ -3310,9 +3279,8 @@ class CoreDispatcher:
                 if deny is not None:
                     return _deny(D011Category.PERMISSION_DENIED, deny)
 
-        # (a) Audio (ledger #6): a non-read invoke can produce sound. A keyable target is routed
-        # like any write (D-048: output state only via the audio tool).
-        # The OPAQUE-plugin AUDIO reclassification went with D-038's block it belonged to.
+        # (a) Audio: a non-read invoke can produce sound. A keyable target is routed
+        # like any write (output state only via the audio tool).
         target = _invoke_target(arguments)
         declared = floored
         audio_gated = floored is not PermissionClass.READ and target is not None
@@ -3322,13 +3290,12 @@ class CoreDispatcher:
         # `requires_polling` comes from the provider's manifest, and op_class picks the queue's
         # eviction tier -- SLOW is 30s, a hold on the one shared VaM lane. An UNAPPROVED plugin
         # never gets here (the trust verdict above refused it), so the tier is only ever taken by a
-        # plugin the user approved by name (security re-review MAJOR-2's concern, now gated by
-        # that approval: refusal audit phase 6c, #9). A plugin that abuses it is one the user can
-        # revoke; the P2-10 watchdog still quarantines one that blocks the main thread.
+        # plugin the user approved by name. A plugin that abuses it is one the user can
+        # revoke; the watchdog still quarantines one that blocks the main thread.
         wants_slow = target_def.requires_polling
         op_class = OpClass.SLOW if wants_slow else OpClass.MUTATE
 
-        # ROUTING (P2-04): a first-party tool's name IS its wire op, but a third-party tool's
+        # ROUTING: a first-party tool's name IS its wire op, but a third-party tool's
         # namespaced name means nothing to the bridge -- it must be dispatched as the `plugin-call`
         # ABI op against the host storable discovery recorded. No route => refuse, never guess.
         wire_tool, wire_args = target_def.name, arguments
@@ -3337,8 +3304,8 @@ class CoreDispatcher:
             from vam_mcp import vpb_adapter
 
             try:
-                # A merged VPB tool (Task 10 step 10): the mode picks the OLD wire op, which the
-                # bridge still dispatches on, and is not sent.
+                # A merged VPB tool: the mode picks the wire op, which the
+                # bridge dispatches on; the mode itself is not sent.
                 vpb_call = vpb_adapter.resolve(target_def.name, arguments)
             except vpb_adapter.ModeError as exc:
                 return _deny(D011Category.BAD_REQUEST, str(exc))
@@ -3377,17 +3344,17 @@ class CoreDispatcher:
                 route = routes[instance]
             # Send the plugin its OWN LOCAL tool name, never our namespaced one: the namespace is a
             # hub-side construct the plugin has never seen, so `vam_plugin_<id>_echo_upper` would
-            # not match its own `echo_upper` dispatch and EVERY call would fail (plugin-author
-            # review BLOCKING-1). The ABI carries arguments as a JSON STRING on vamMcpArgs.
+            # not match its own `echo_upper` dispatch and EVERY call would fail.
+            # The ABI carries arguments as a JSON STRING on vamMcpArgs.
             prefix = namespace_prefix(kind, target_def.provider_id)
             local_name = (
                 target_def.name[len(prefix) :]
                 if target_def.name.startswith(prefix)
                 else target_def.name
             )
-            # P2-14: a fresh correlation id per call. One provider hosts many tools behind ONE
+            # A fresh correlation id per call. One provider hosts many tools behind ONE
             # args/result pair, so without this a second call's result can be delivered as the
-            # first's -- or a stale result read as a fresh answer. The plugin must echo it (D-073):
+            # first's -- or a stale result read as a fresh answer. The plugin must echo it:
             # the bridge refuses a result that does not, and so does `_drain_pending` here.
             call_id = uuid.uuid4().hex
             wire_tool = "plugin-call"
@@ -3395,14 +3362,14 @@ class CoreDispatcher:
                 "callId": call_id,
                 # Only the host-addressing keys are forwarded; a route is hub-derived data, so this
                 # cannot become a channel for caller-chosen fields.
-                # `url` (review of E-1/E-2, I4): the bridge checks the host still runs exactly the
+                # `url`: the bridge checks the host still runs exactly the
                 # plugin that was discovered -- and authorized -- before calling any of its code.
                 **{k: route[k] for k in ("atom", "storable", "scope", "url") if k in route},
                 # `tool` is spliced in LAST so the HUB's choice always wins. With the caller's
                 # arguments splatted last, an argument literally named "tool" silently OVERWRITES
                 # the dispatch target, so invoking a published `echo_upper` could execute some other
                 # (possibly undeclared) handler inside the plugin -- defeating the manifest as the
-                # audit surface a human opted in against (security review MAJOR, reproduced).
+                # audit surface a human opted in against.
                 # `tool` AND `callId` are spliced last: the plugin only ever sees this envelope, so
                 # the id has to travel inside it to be echoable, and a caller-supplied key of
                 # either name must never win.
@@ -3440,13 +3407,13 @@ class CoreDispatcher:
         """Bounded, paginated atom introspection (SPEC sec 16): introspection, not enumeration.
 
         Without a filter (storable/category/keyword) the atom's STORABLES are listed, never a
-        Person's ~10k morphs (refusal audit 6a, #64) -- and every page is hard-capped hub-side
+        Person's ~10k morphs -- and every page is hard-capped hub-side
         (`_bound_describe_page`) so even a VaM side that ignores the page size can't over-return. A
         READ op: no audio-gate/write-deny, but still through the serial queue.
         """
-        # P4-26: THROUGH THE ORDINARY PATH. Everything this method used to do inline -- the
-        # unfiltered storable listing, the scope/atom rule, the page clamp, the hub-side bound -- is
-        # in `PAGED_READS`, so a batched describe_atom gets exactly the same treatment as this one.
+        # THROUGH THE ORDINARY PATH. The unfiltered storable listing, the scope/atom rule, the
+        # page clamp and the hub-side bound all live in `PAGED_READS`, so a batched
+        # describe_atom gets exactly the same treatment as this one.
         return await self.dispatch(
             principal, client_id, "vam_core_describe_atom", arguments, timeout=timeout
         )
@@ -3459,9 +3426,9 @@ class CoreDispatcher:
         *,
         timeout: float | None = None,
     ) -> VamResponse:
-        """``vam_core_install_package``: one call (D-045) for every kind of content.
+        """``vam_core_install_package``: one call for every kind of content.
 
-        Pre-launch spec sections 4 and 5. ``package`` installs a ``.var`` the Hub serves;
+        ``package`` installs a ``.var`` the Hub serves;
         ``resource`` installs a Hub resource by id (a ``.var`` resource takes the package lane, an
         older one with a file attached on the Hub is fetched and unpacked, one hosted elsewhere is
         refused with its link); ``file`` installs a ``.var``, ``.vac``, ``.zip`` or folder on this
@@ -3555,7 +3522,7 @@ class CoreDispatcher:
                 replace=replace,
                 into=into,
             )
-        # Owner decision 2026-12-08 (D-086): a Hub lane honours VaM's own "Enable Package
+        # A Hub lane honours VaM's own "Enable Package
         # Downloader" switch. A file on this computer never reaches here, so it is not gated.
         gate = await hub_gate.refusal(self.transport, vam_root, hub_gate.DOWNLOAD_HUB)
         if gate is not None:
@@ -3579,7 +3546,7 @@ class CoreDispatcher:
         except HubInstallError as exc:
             return _deny(D011Category.PROVIDER_ERROR, f"{exc}")
         if found is None:
-            # A typed NOT_FOUND (P2-22). The Hub answers the same way for a name it does not
+            # A typed NOT_FOUND. The Hub answers the same way for a name it does not
             # know, a paid package nobody bought and a removed one, so all three are named.
             return VamResponse(
                 ok=False,
@@ -3702,7 +3669,7 @@ class CoreDispatcher:
         into: str | None = None,
     ) -> VamResponse:
         """A ``.var`` (the package lane) or a ``.vac``, ``.zip`` or folder (the archive lane).
-        Refusal audit phase 5 (#36): a .var saved under another name installs under its own,
+        A .var saved under another name installs under its own,
         given its `version` (meta.json does not carry one); without it the reply asks."""
         try:
             # The path is checked before anything touches it (no network or relative paths).
@@ -3712,7 +3679,7 @@ class CoreDispatcher:
         path = Path(file)
         try:
             is_dir = source_is_folder(path)
-        except OSError as exc:  # an unreachable share, a locked folder: refused by name (G-052)
+        except OSError as exc:  # an unreachable share, a locked folder: refused by name
             found = isinstance(exc, FileNotFoundError)
             return _deny(
                 D011Category.NOT_FOUND if found else D011Category.BAD_REQUEST,
@@ -3868,7 +3835,7 @@ class CoreDispatcher:
                 "alreadyInstalled": already,
             }
             if moved_aside:
-                # replace:true (refusal audit 5b review #2): where each replaced .var is kept.
+                # replace:true: where each replaced .var is kept.
                 content["movedAside"] = moved_aside
             block: _DependencyBlock | None = None
             if failure is None and dependencies:
@@ -3951,7 +3918,7 @@ class CoreDispatcher:
             "note": outcome.note,
         }
         if outcome.moved_aside:
-            # replace:true (refusal audit phase 5b, #32): where the old file is kept.
+            # replace:true: where the old file is kept.
             content["movedAside"] = outcome.moved_aside
         if not outcome.installed and not outcome.already_installed:
             content["denial"] = str(outcome.decision.denial or "")
@@ -3994,7 +3961,7 @@ class CoreDispatcher:
             "record": outcome.record,
         }
         if outcome.moved_aside:
-            # replace:true (refusal audit phase 5b, #33): where the replaced old files are kept.
+            # replace:true: where the replaced old files are kept.
             content["movedAside"] = outcome.moved_aside[:cap]
             content["movedAsideCount"] = len(outcome.moved_aside)
         if plan.unrecognised_dependencies:
@@ -4017,8 +3984,8 @@ class CoreDispatcher:
         # ONE batched refresh, through the normal gated path, so VaM can see the new files. ALSO
         # when nothing new was written: a retry after a failed refresh then recovers, and a refresh
         # of an unchanged library is cheap. `refresh_packages` is a BRIDGE op with no published MCP
-        # tool (P2-07), so this goes through the shared gate directly. Same class as the install
-        # itself (D-045). Queued.
+        # tool, so this goes through the shared gate directly. Same class as the install
+        # itself. Queued.
         refresh = await self._gated_submit(
             principal,
             client_id,
@@ -4048,7 +4015,7 @@ class CoreDispatcher:
         *,
         timeout: float | None = None,
     ) -> VamResponse:
-        """``vam_core_audio_import`` (Task 13 item 2): a sound file into the scene's clip library.
+        """``vam_core_audio_import``: a sound file into the scene's clip library.
 
         Two halves. The HUB copies the file into ``Saves/vam_mcp/audio/`` (the write scope; rules in
         :mod:`vam_mcp.audio_import`), and every refusal happens there, before VaM hears anything.
@@ -4067,7 +4034,7 @@ class CoreDispatcher:
                 D011Category.PERMISSION_DENIED,
                 "no VaM install is known; refused rather than guessing where Saves/ is",
             )
-        # Authorized as a write, then the COPY runs inside the queued work (review of item 2): a
+        # Authorized as a write, then the COPY runs inside the queued work: a
         # human STOP, an agent pause or a full queue refuses the call before anything is written,
         # and two imports through this hub are serialized like every other write.
         _, denial = self._authorize_op(
@@ -4143,7 +4110,7 @@ class CoreDispatcher:
         *,
         timeout: float | None = None,
     ) -> VamResponse:
-        """P3-10: build a native light rig aimed at a subject.
+        """Build a native light rig aimed at a subject.
 
         A COMPOSITE, deliberately: it dispatches ``add_atom`` + ``set_param`` + ``set_transform``
         through the normal gated path rather than reaching past it into a bespoke bridge op. Each
@@ -4155,7 +4122,7 @@ class CoreDispatcher:
         vertex lighting on a machine with a different pixel-light budget) and world-placed lights
         rather than lights parented to the Person. See :mod:`vam_mcp.lighting`.
 
-        The warm-key / cool-fill TINT goes through ``JSONStorableColor`` (P3-12), and the response's
+        The warm-key / cool-fill TINT goes through ``JSONStorableColor``, and the response's
         ``colorApplied`` says it was applied.
         """
         from vam_mcp.lighting import DEFAULT_PRESET, light_plan
@@ -4202,7 +4169,7 @@ class CoreDispatcher:
                 continue
             created.append(uid)
 
-            # P2-09: ONE wire frame for this light's parameters instead of one round trip each.
+            # ONE wire frame for this light's parameters instead of one round trip each.
             # Every param is still authorized individually inside dispatch_batch and still applied
             # one-at-a-time on VaM's main thread -- only the transport is coalesced.
             params = list(spec.params.items())
@@ -4261,9 +4228,7 @@ class CoreDispatcher:
             # Said out loud rather than left for the caller to discover: a partially-built rig can
             # look lit and still be wrong, so the distinction is in the payload, not just the log.
             "complete": not failures and len(created) == len(plan),
-            # P3-12 made colour reachable, so the warm-key/cool-fill tint is now really applied
-            # rather than declared missing. Kept as an explicit field because a caller that read the
-            # old `false` should see it flip, not have the key quietly disappear.
+            # The warm-key/cool-fill tint is applied, and the reply says so explicitly.
             "colorApplied": True,
         }
         # ok=False when NOTHING was built; a partial rig is ok=True with `complete:false`, because
@@ -4285,20 +4250,18 @@ class CoreDispatcher:
         *,
         timeout: float | None = None,
     ) -> VamResponse:
-        """Enumerate the scene's atoms (P1-31): id + type, bounded and paginated.
+        """Enumerate the scene's atoms: id + type, bounded and paginated.
 
         ``describe_atom`` can only drill into an atom the caller can already NAME, and nothing
-        else in the published surface lists them -- so an agent had no way to find out what is in
-        the scene. Not a theoretical gap: probes in this project hardcoded ``"Person"`` while the
-        atom was really named ``"Girl"`` (VaM renames on load), and that stood for two rounds
-        precisely because nothing could enumerate.
+        else in the published surface lists them, so this is how an agent finds out what is in the
+        scene. Atom names are not predictable (VaM renames on load: a Person may be ``"Girl"``).
 
         Like ``describe_atom`` without a filter, this enumerates: enumeration is the point here,
         and an atom list is bounded by scene size (tens), not by a Person's ~10k morphs. The page is
         still hard-capped hub-side so a misbehaving VaM side cannot over-return. READ class.
         """
-        # P4-26: THROUGH THE ORDINARY PATH, not a parallel one. The argument prep and the page
-        # bound live in `PAGED_READS`, which `dispatch` applies -- so this method is now the
+        # THROUGH THE ORDINARY PATH, not a parallel one. The argument prep and the page
+        # bound live in `PAGED_READS`, which `dispatch` applies -- so this method is the
         # ROUTER'S entry point rather than a second implementation that could drift from the one a
         # batch member gets.
         return await self.dispatch(
@@ -4316,9 +4279,9 @@ class CoreDispatcher:
         tool: str = "vam_core_camera",
         desktop_launch: Callable[[], bool] | None = None,
     ) -> VamResponse:
-        """Move the view (P3-02), gated for VR safety (P1-22).
+        """Move the view, gated for VR safety.
 
-        ``desktop_launch`` (refusal audit phase 6a, #55) answers "was the running VaM launched
+        ``desktop_launch`` answers "was the running VaM launched
         on a desktop by this hub?" from the lease's launch record; it is asked only when the
         game's own VR probe gives no answer.
 
@@ -4326,9 +4289,8 @@ class CoreDispatcher:
         names it, and it is the name the path checks are keyed on.
 
         ``vr_viewpoint`` is true only for `vam_core_camera_vr`: the same op, where the client's
-        prompt on that tool is the user's consent to move their view in VR (pre-launch spec
-        section 3). The view is restored afterwards unless ``auto_reset`` is false, which in VR
-        only the VR tool may ask (refusal audit phase 6a, #54).
+        prompt on that tool is the user's consent to move their view in VR. The view is restored
+        afterwards unless ``auto_reset`` is false, which in VR only the VR tool may ask.
 
         This op places the camera by moving VaM's **navigationRig** -- which in VR IS the user's
         head. So it is ``ViewOpKind.NAV_RIG``, the exact hazard :func:`gate_view_op` exists for, and
@@ -4341,7 +4303,7 @@ class CoreDispatcher:
         actually restored, via the bridge's snapshot, not merely reported as a flag. In VR only
         the VR tool may waive it; the gate refuses any other caller trying to.
         """
-        # P8-05: a capture path is checked BEFORE anything is probed or moved. G-033 F4: every
+        # A capture path is checked BEFORE anything is probed or moved. Every
         # move (place, orbit, frame, view-set) captures its own view; get and reset move nothing.
         if "path" in arguments:
             if str(arguments.get("mode", "place")) in ("get", "reset"):
@@ -4367,7 +4329,7 @@ class CoreDispatcher:
         if not vr_detected and desktop_launch is not None:
             try:
                 recorded = await asyncio.to_thread(desktop_launch)
-            except LeaseUnreadable as exc:  # G-045 review n6: still no evidence, but say why
+            except LeaseUnreadable as exc:  # still no evidence, but say why
                 recorded = False
                 undetectable = (
                     " (VR state undetectable; treated as VR: the VR probe gave no answer and the "
@@ -4381,7 +4343,7 @@ class CoreDispatcher:
                     "desktop: the VR probe gave no answer, and the running VaM is the one "
                     "vam_process launched with -vrmode None (its recorded launch)"
                 )
-        # P8-05 review I3: a view-set CAPTURE holds each angle for a frame (a viewpoint strobe in
+        # A view-set CAPTURE holds each angle for a frame (a viewpoint strobe in
         # a headset) and reads the full screen per angle on the main thread -- and in VR that
         # buffer is the monitor mirror, so the strip would not show the composed view anyway. VR
         # consent to MOVE the view does not cover it. Undetectable VR state counts as VR.
@@ -4395,11 +4357,11 @@ class CoreDispatcher:
                 "auto_reset:false, then vam_core_capture (mode view) captures what the user sees",
             )
 
-        # G-017: `fov` sets the DESKTOP view's field of view (VaM's monitor FOV setting). In VR
+        # `fov` sets the DESKTOP view's field of view (VaM's monitor FOV setting). In VR
         # the headset's optics set it, so the request cannot be met; refused rather than ignored,
         # since a move framed for one lens and rendered through another misleads. Undetectable =
         # VR, as above. Not on get/reset: those never set a fov, and the bridge answers a fov sent
-        # to them with the same bad_request it gives on the desktop (review M6).
+        # to them with the same bad_request it gives on the desktop.
         moves = str(arguments.get("mode", "place")) not in ("get", "reset")
         if "fov" in arguments and vr_active and moves:
             detail = "" if vr_detected else undetectable
@@ -4410,7 +4372,7 @@ class CoreDispatcher:
                 "(mode zoom, fov)",
             )
 
-        # Review I4 (G-033 part 2): depth of field is the MONITOR camera's effect; in VR the
+        # Depth of field is the MONITOR camera's effect; in VR the
         # headset renders through another camera, so it would reply applied and change nothing.
         # Refused like fov, for the same reason. Undetectable = VR.
         wants_dof = _truthy(arguments.get("dof")) or "aperture" in arguments
@@ -4422,7 +4384,7 @@ class CoreDispatcher:
                 f"renders through its own camera{detail}. Drop 'dof' and 'aperture'",
             )
 
-        # Review M4: `get` only READS the pose, so it is never refused (or steered to the VR
+        # `get` only READS the pose, so it is never refused (or steered to the VR
         # tool) in VR. Every other mode moves the view, `reset` included (it swings the head back).
         mode = str(arguments.get("mode", "place"))
         decision = gate_view_op(
@@ -4438,7 +4400,7 @@ class CoreDispatcher:
         wire_args = {k: v for k, v in arguments.items() if k != "auto_reset"}
         restore = decision.require_auto_reset and mode not in ("reset", "get")
         reset_reply: VamResponse | None = None
-        # C-05 (reference lesson): the bridge stops a running capture only on a reset. A capture
+        # The bridge stops a running capture only on a reset. A capture
         # call that was cancelled, or failed after VaM may have started it, is reset even with
         # auto_reset false: otherwise the routine keeps placing the camera after the caller gave up.
         capturing = "path" in arguments
@@ -4448,8 +4410,7 @@ class CoreDispatcher:
                 principal,
                 client_id,
                 wire_tool="camera",
-                # P1-30c: SLOW, not MUTATE. The sibling measured `camera` and `camera-probe` into
-                # its SlowOps set, and our own `view-set` does N angles of spring-arm casting plus a
+                # SLOW, not MUTATE: `view-set` does N angles of spring-arm casting plus a
                 # per-key-point visibility pass in ONE call -- work that does not fit a 10s mutate
                 # tier. Under-tiering does not merely slow an op down, it EVICTS it mid-flight.
                 op_class=OpClass.SLOW,
@@ -4466,7 +4427,7 @@ class CoreDispatcher:
                 or (not result.ok and result.category not in _CAMERA_REFUSED_BEFORE_MOVING)
             )
             if restore or abandoned:
-                # Restore even if the op FAILED or the request was CANCELLED (review M5): a partial
+                # Restore even if the op FAILED or the request was CANCELLED: a partial
                 # placement still moved the user. Shielded, so a cancellation cannot stop it.
                 reset_reply = await asyncio.shield(
                     self.transport.call("camera", {"mode": "reset"}, timeout=timeout)
@@ -4474,15 +4435,15 @@ class CoreDispatcher:
         if vr_state and result.ok and isinstance(result.content, dict):
             result.content["vrState"] = vr_state
         if restore and result.ok and isinstance(result.content, dict):
-            # Task 13 review M1: 'achieved' / 'hudOffsetMeters' describe the view the op made,
+            # 'achieved' / 'hudOffsetMeters' describe the view the op made,
             # which the restore just put back; say so, so they are not read as the live view.
             result.content["viewRestored"] = True
-            # G-017 review M8: the fov is part of the view the reset put back, and the reset says
+            # The fov is part of the view the reset put back, and the reset says
             # whether it came back by effect. Only when this call set one.
             restored = reset_reply.content if reset_reply is not None else None
             if "fov" in arguments and isinstance(restored, dict) and "fovRestored" in restored:
                 result.content["fovRestored"] = _truthy(restored.get("fovRestored"))
-            # Part 2 review minor 1: the user's depth-of-field focus too, by effect.
+            # The user's depth-of-field focus too, by effect.
             if "dof" in arguments and isinstance(restored, dict) and "dofRestored" in restored:
                 result.content["dofRestored"] = _truthy(restored.get("dofRestored"))
         return _suggest_another_angle(_explain_self_blocking_subject(result, wire_args))
@@ -4496,13 +4457,12 @@ class CoreDispatcher:
         timeout: float | None = None,
         desktop_launch: Callable[[], bool] | None = None,
     ) -> VamResponse:
-        """G-033 ruling 8: save a look with a FRAMED thumbnail, then put the user's view back.
+        """Save a look with a FRAMED thumbnail, then put the user's view back.
 
-        vamctl `live-save-look` framed every thumbnail before capturing; save_look captures the
-        current view, and its own comment rules that composing the shot is the camera's job. So
+        save_look captures the current view, and composing the shot is the camera's job. So
         the hub composes the ops that exist: the camera frames the atom (the thumbnail recipe,
         through the camera tool's own gates -- VR, the world UI, the lease), the scene lighting is
-        lifted for the shot (F11), save_look stores and captures, and the lighting and the view
+        lifted for the shot, save_look stores and captures, and the lighting and the view
         are ALWAYS put back, shielded, also when the save fails or the call is cancelled.
         """
         tool = "vam_core_save (mode look)"
@@ -4510,7 +4470,7 @@ class CoreDispatcher:
         if refusal is not None:
             return refusal
         save_args = look_write_args(arguments)
-        # Review M4: the save's own argument check runs before the view moves.
+        # The save's own argument check runs before the view moves.
         validate_args(SAVE_LOOK_TOOL, save_args)
 
         async def write() -> VamResponse:
@@ -4539,14 +4499,14 @@ class CoreDispatcher:
         timeout: float | None,
         desktop_launch: Callable[[], bool] | None,
     ) -> VamResponse:
-        """The framed-thumbnail composition shared by save look and overwrite_look's commit (F12):
+        """The framed-thumbnail composition shared by save look and overwrite_look's commit:
         lighting read -> frame -> head check -> lighting lift -> settle -> write -> restore both."""
         settle = arguments.get("settle", 0)
         lift_asked = arguments.get("liftLighting")
         lighting: dict[str, Any] | None = None
         before: dict[str, float] = {}
         if lift_asked is not False:
-            # F11: read first, so an unreadable lighting is known before anything moves.
+            # Read first, so an unreadable lighting is known before anything moves.
             before, why = await self._read_lighting(principal, client_id, timeout)
             if why is not None:
                 if lift_asked is True:
@@ -4560,7 +4520,7 @@ class CoreDispatcher:
             **LOOK_THUMBNAIL_FRAMING,
             "subject": arguments["atom"],
             "auto_reset": False,
-            # Part 2 (live L1): the caller's occlusion choices, for the camera only.
+            # The caller's occlusion choices, for the camera only.
             **{k: arguments[k] for k in ("ignore", "subjects") if k in arguments},
         }
         framed: VamResponse | None = None
@@ -4587,14 +4547,14 @@ class CoreDispatcher:
                         principal, client_id, before, lifted, timeout
                     )
                 if settle:
-                    # vamctl's --settle: cloth and hair drape while the view is framed.
+                    # Settle: cloth and hair drape while the view is framed.
                     await asyncio.sleep(float(settle))
                 saved = await write()
         finally:
             try:
                 if lifted:
-                    # L-05: the prototype restored outside any finally, so an aborted run left the
-                    # scene lifted. Shielded, as the view reset below.
+                    # Restored in a finally, so an aborted run does not leave the scene lifted.
+                    # Shielded, as the view reset below.
                     back_ok = await asyncio.shield(
                         self._restore_lighting(lifted, lighting, timeout)
                     )
@@ -4615,7 +4575,7 @@ class CoreDispatcher:
         back = "the view was put back" if view_back else "the view did NOT come back"
         frame_report = framed.content if isinstance(framed.content, dict) else {}
         if saved is None:
-            # Live L1: a thumbnail without her head is worse than none.
+            # A thumbnail without her head is worse than none.
             blocker = _framing_blocker(frame_report, unseen)
             return _deny(
                 D011Category.PRECONDITION_FAILED,
@@ -4627,7 +4587,7 @@ class CoreDispatcher:
                 "obstacle, or save the current view without frame",
             )
         if not saved.ok:
-            # Review M5: a failed save still says whether the view came back.
+            # A failed save still says whether the view came back.
             return replace(saved, error=f"{saved.error} ({back})")
         if not isinstance(saved.content, dict):
             return saved
@@ -4670,7 +4630,7 @@ class CoreDispatcher:
         timeout: float | None,
         desktop_launch: Callable[[], bool] | None,
     ) -> VamResponse:
-        """F12: overwrite_look's commit with a framed thumbnail. The token was checked (not
+        """overwrite_look's commit with a framed thumbnail. The token was checked (not
         spent); it is redeemed only once the framing has seen her head, so a framing refusal
         leaves it for a retry. The scene hash is atom ids and types: neither the camera nor the
         lighting lift changes it."""
@@ -4723,7 +4683,7 @@ class CoreDispatcher:
     async def _read_lighting(
         self, principal: str, client_id: str, timeout: float | None
     ) -> tuple[dict[str, float], str | None]:
-        """F11: the scene's GI levels before a lift, or the reason they cannot be read."""
+        """The scene's GI levels before a lift, or the reason they cannot be read."""
         values: dict[str, float] = {}
         for param, _floor in LOOK_LIGHTING_LIFT:
             reply = await self.dispatch(
@@ -4747,13 +4707,13 @@ class CoreDispatcher:
         lifted: dict[str, float],
         timeout: float | None,
     ) -> dict[str, Any]:
-        """F11: raise each GI level to its floor when lower. `lifted` records what to put back."""
+        """Raise each GI level to its floor when lower. `lifted` records what to put back."""
         report: dict[str, Any] = {"applied": True}
         for param, floor in LOOK_LIGHTING_LIFT:
             old = before[param]
             row: dict[str, Any] = {"before": old, "used": old}
             if old < floor:
-                # Review I3: recorded BEFORE the set. A cancel or a timeout that lands after VaM
+                # Recorded BEFORE the set. A cancel or a timeout that lands after VaM
                 # applied it must still be put back; restoring an unchanged value is harmless.
                 lifted[param] = old
                 reply = await self.dispatch(
@@ -4773,7 +4733,7 @@ class CoreDispatcher:
                     row["used"] = used if used is not None else floor
                 else:
                     row["error"] = reply.error
-                    report["applied"] = False  # review minor 3: said by the outcome
+                    report["applied"] = False  # said by the outcome
             report[param] = row
         return report
 
@@ -4784,15 +4744,15 @@ class CoreDispatcher:
         timeout: float | None,
     ) -> bool:
         """Put every lifted GI level back; True when each one was. Straight to the bridge, as the
-        view reset beside it (review I3): an undo of this call's own write must not be refused by
+        view reset beside it: an undo of this call's own write must not be refused by
         a lease that changed hands mid-call. A level the user changed since (it no longer reads
-        the value this call wrote) is theirs and left alone (review minor 4, the fov rule)."""
+        the value this call wrote) is theirs and left alone (the fov rule)."""
         ok = True
         changed: list[str] = []
         for param, old in lifted.items():
             target = {"scope": "scene", "storable": LOOK_LIGHTING_STORABLE, "param": param}
             # Ours: the floor this call asked for, VaM's read-back of it, or the old value (a set
-            # that failed without applying). Re-review I3: a set VaM applied but whose reply
+            # that failed without applying). A set VaM applied but whose reply
             # failed reads the FLOOR while `used` still says the old value -- that is still ours.
             ours = [dict(LOOK_LIGHTING_LIFT)[param], old]
             if lighting is not None and isinstance(lighting.get(param), dict):
@@ -4814,8 +4774,8 @@ class CoreDispatcher:
         return ok
 
     async def _missing_scene(self, name: str, arguments: dict[str, Any]) -> VamResponse | None:
-        """A load_scene target VaM cannot find, refused before anything happens (final review
-        2026-11-18). VaM's Load skips such a path silently (task eval T12: a bare scene name).
+        """A load_scene target VaM cannot find, refused before anything happens.
+        VaM's Load skips such a path silently (a bare scene name).
         The plugin answers with VaM's own resolver, so a package scene counts. An answer other
         than a clear "no" (an error, a timeout) is not "missing": the plugin's own check at
         load time still refuses."""
@@ -4843,7 +4803,7 @@ class CoreDispatcher:
     async def preview_irreversible(
         self, principal: str, name: str, arguments: dict[str, Any]
     ) -> VamResponse:
-        """Dry-run half of an irreversible op (P1-10): issue a commit token bound to scene state.
+        """Dry-run half of an irreversible op: issue a commit token bound to scene state.
 
         Does NOT mutate -- it reads the current scene-state hash and returns a single-use token that
         :meth:`commit_irreversible` spends. Accident-prevention, not oversight (the same agent
@@ -4856,7 +4816,7 @@ class CoreDispatcher:
         busy = self._scene_load_busy(name, spec.wire_tool)
         if busy is not None:
             return busy
-        # F12: a framed overwrite is refused here for what a framed save refuses, so no token is
+        # A framed overwrite is refused here for what a framed save refuses, so no token is
         # minted for a call certain to be refused.
         framing = _framed_overwrite_refusal(name, spec.wire_tool, arguments)
         if framing is not None:
@@ -4902,20 +4862,19 @@ class CoreDispatcher:
     ) -> VamResponse:
         """Commit half: redeem the token (scene TOCTOU), then run it.
 
-        The token is accident-prevention (P1-10): it is redeemed against a FRESH scene-state hash,
+        The token is accident-prevention: it is redeemed against a FRESH scene-state hash,
         so a scene that mutated since the preview refuses (STALE_SCENE). The human gate is the
-        user's MCP client, which asks before this commit tool runs (pre-launch spec section 2).
+        user's MCP client, which asks before this commit tool runs.
         """
         # Validated as GIVEN first: the target (the scene, atom, checkpoint, path) must be on
         # the commit itself, so the client's prompt shows the person what will be replaced or
-        # deleted (pre-launch spec 10).
+        # deleted.
         spec = _validate_irreversible(name, arguments)
         if self.commit_tokens is None or self.scene_hash is None:
             raise CoreToolError(_MISWIRED_IRREVERSIBLE)
-        # First of all: before the token is touched and before any checkpoint (spec 2026-11-20
-        # scene-load-progress, builder-check ruling 2). Waiting could only end stale. The check and
-        # the reservation run with no await between, so two parallel commits can never both pass
-        # (final review I2); the reservation ends when this commit has sent (or not).
+        # First of all: before the token is touched and before any checkpoint. Waiting could only
+        # end stale. The check and the reservation run with no await between, so two parallel
+        # commits can never both pass; the reservation ends when this commit has sent (or not).
         busy = self._scene_load_busy(name, spec.wire_tool)
         if busy is not None:
             return busy
@@ -4954,10 +4913,10 @@ class CoreDispatcher:
         """The commit itself, once no other scene load can start (see commit_irreversible)."""
         # Checked by commit_irreversible before it reserved; restated for the type checker.
         assert self.commit_tokens is not None and self.scene_hash is not None
-        # Task 13 item 3: every argument the commit leaves out is the preview's. The token's op
+        # Every argument the commit leaves out is the preview's. The token's op
         # identity still binds the whole set, so a given argument that differs from the preview,
         # or a different target, is wrong_op. EXCEPT an option that changes what the person
-        # approves (review of item 3): a preview that turned off the undo checkpoint, or asked for
+        # approves: a preview that turned off the undo checkpoint, or asked for
         # a merge instead of a replace, must say so on the commit too, so the client's prompt
         # shows it. At its safe default such an option is lent like any other.
         previewed = self.commit_tokens.preview_arguments(commit_token, principal, self.now())
@@ -4984,7 +4943,7 @@ class CoreDispatcher:
         if denial is not None:
             return denial
         # The token is checked (not consumed) BEFORE the checkpoint below: a bad token must not
-        # take a checkpoint, which can prune an old one (review of the arm removal).
+        # take a checkpoint, which can prune an old one.
         try:
             self.commit_tokens.check(
                 commit_token, principal, _op_identity(spec.wire_tool, arguments), self.now()
@@ -5008,7 +4967,7 @@ class CoreDispatcher:
                 timeout=timeout,
                 desktop_launch=desktop_launch,
             )
-        # P1-12 (audit 04 I3; D-039): a scene-replacing op checkpoints FIRST, through the ordinary
+        # A scene-replacing op checkpoints FIRST, through the ordinary
         # checkpoint dispatch, so what it throws away can be restored. Taken BEFORE the token is
         # redeemed: a failed checkpoint refuses the commit and leaves the token for a retry.
         auto_checkpoint: str | None = None
@@ -5020,7 +4979,7 @@ class CoreDispatcher:
             target = arguments.get("checkpoint")
             if spec.wire_tool == "restore" and isinstance(target, str) and target:
                 # Restoring the OLDEST of the kept checkpoints: without this the auto-checkpoint's
-                # pruning deleted the very file about to be restored (checkpoint-order review I1).
+                # pruning would delete the very file about to be restored.
                 cp_args["protect"] = target
             cp = await self.dispatch(principal, client_id, "vam_core_checkpoint", cp_args)
             if not cp.ok:
@@ -5076,12 +5035,10 @@ class CoreDispatcher:
         *,
         principal: str = "",
     ) -> VamResponse:
-        """Re-poll a ``"pending"`` plugin result to completion (P2-11).
+        """Re-poll a ``"pending"`` plugin result to completion.
 
-        The ABI has always documented a multi-frame ``"pending"`` contract, but nothing hub-side
-        ever re-read the result, so the FIRST read was final and ``pending`` was effectively a
-        failure mode -- the docs promised an async path the implementation did not have. This closes
-        that gap: poll with ``poll=true`` (which re-READS the result storable WITHOUT re-invoking
+        The ABI documents a multi-frame ``"pending"`` contract, so the FIRST read is not final:
+        poll with ``poll=true`` (which re-READS the result storable WITHOUT re-invoking
         the handler, so a slow plugin is never run twice) until it settles or the budget expires.
 
         The whole invoke+poll sequence runs as ONE serial-queue op on purpose. Releasing the lane
@@ -5097,7 +5054,7 @@ class CoreDispatcher:
         call_id = arguments.get("callId")
         response = first
         polls = 0
-        # P2-18, D-073. A poll RE-READS a storable that holds whatever was last written to it, so
+        # A poll RE-READS a storable that holds whatever was last written to it, so
         # only the echo tells THIS call's answer from a stale one an abandoned earlier call finished
         # writing later. Every result, the first and each re-read, must echo the call's id.
         if response.ok and not _echoes(response, call_id):
@@ -5117,7 +5074,7 @@ class CoreDispatcher:
                 "plugin-call", {**arguments, "poll": True}, timeout=timeout
             )
             if response.ok and not _echoes(response, call_id):
-                # Review of Task 12 (M-1): the pending answers were this call's, but this body is
+                # The pending answers were this call's, but this body is
                 # not: another writer replaced the single result slot while the call was pending.
                 # Passing it on would hand this call someone else's answer.
                 return _deny(
@@ -5145,17 +5102,17 @@ class CoreDispatcher:
                 D011Category.BAD_REQUEST,
                 "vam_core_storable_json: restore needs 'json', an object of the storable's keys",
             )
-        # PM-3a review I4/I5 (D-048): a reset of an AUDIO storable restores its volume/mute, and a
+        # A reset of an AUDIO storable restores its volume/mute, and a
         # trigger action written here can set them when fired later -- both output state.
-        # Review I-2: a plugin's volume is output state whatever its storable is called, so a reset
-        # of ANY plugin storable can restore one. M-8: refused for every value the BRIDGE reads as
+        # A plugin's volume is output state whatever its storable is called, so a reset
+        # of ANY plugin storable can restore one. Refused for every value the BRIDGE reads as
         # true (its _Truthy: true/1/yes), not only this hub's own `true`.
         reset = arguments.get("resetMissing")
         reset_on = str(reset).strip().lower() not in {"none", "false", "0", "", "no", "off"}
-        # Refusal audit phase 4 (#48): any storable is refused only when it HOLDS an output-state
+        # Any storable is refused only when it HOLDS an output-state
         # param, read from VaM first ("reset Embody's settings" has none; a Trigger with isMuted
-        # does: review I3). A sound storable is refused as a whole, an unreadable one fails closed,
-        # and a reset after audio keys were split out would reset those keys (review I3).
+        # does). A sound storable is refused as a whole, an unreadable one fails closed,
+        # and a reset after audio keys were split out would reset those keys.
         if reset_on and (
             split_audio or is_audio_storable(storable) or await self._holds_output_state(arguments)
         ):
@@ -5173,12 +5130,11 @@ class CoreDispatcher:
                     f"vam_core_storable_json: a trigger action here targets {receiver}.{target}: "
                     f"{interface}. Nothing was changed.",
                 )
-        # Refusal audit phase 4 (#47) kept this: the review showed the agent can FIRE a trigger it
-        # wrote (press_button, invoke_action, an atom moved into a CollisionTrigger, a playing
-        # Timeline), so authoring one is changing output state. Phase 4b gives
-        # vam_core_audio_output a way to author it.
+        # The agent can FIRE a trigger it wrote (press_button, invoke_action, an atom moved into a
+        # CollisionTrigger, a playing Timeline), so authoring one is changing output state.
+        # vam_core_audio_output is the way to author it.
         if audio_trigger:
-            # Review of phase 4b, I2: the trigger mode writes TRIGGERS, not a general restore --
+            # The trigger mode writes TRIGGERS, not a general restore --
             # every key a trigger (its action lists), and only actions IN those lists count.
             actions: list[Any] = []
             for key, value in payload.items():
@@ -5247,7 +5203,7 @@ class CoreDispatcher:
             if denial is not None:
                 return denial
         for entry in arguments.get("params", []):
-            # Output state in a pose is refused with a pointer, as from set_param (D-048).
+            # Output state in a pose is refused with a pointer, as from set_param.
             _, denial = self._authorize_op(
                 principal,
                 target=WriteTarget(storable=str(entry["storable"]), param=str(entry["param"])),
@@ -5280,7 +5236,7 @@ class CoreDispatcher:
         eff_class = declared
         if audio_gated and target is not None:
             value = arguments.get("value")
-            # PM-3a (D-048): ONE route for audio output state, so a client's setting on it holds.
+            # ONE route for audio output state, so a client's setting on it holds.
             output_state = is_output_state(target.storable, target.param, value)
             if wire == "bindings":
                 # A command NAME: the word matcher its ordinary tool refuses on ("Volume Up").
@@ -5353,15 +5309,15 @@ class CoreDispatcher:
                 return first
             return await self._drain_pending(first, arguments, timeout, principal=principal)
 
-        # The queue evicts on the SAME deadline, so the two bounds cannot disagree. MINOR-3's
-        # concern -- a large caller value defeating lane-DoS eviction -- is answered by the hard
+        # The queue evicts on the SAME deadline, so the two bounds cannot disagree. A large caller
+        # value defeating lane-DoS eviction is answered by the hard
         # MAX_OP_SECONDS ceiling inside transport_deadline rather than by ignoring the caller, which
-        # is what made wear_item's "raise the timeout" advice impossible to act on.
+        # would make "raise the timeout" advice impossible to act on.
         return await self._submit_work(client_id, op_class, work, deadline=deadline, label=label)
 
     def _scene_load_busy(self, name: str, wire_tool: str) -> VamResponse | None:
-        """A load_scene/restore while a load is in flight: the existing retriable refusal, at once
-        (spec 2026-11-20 scene-load-progress)."""
+        """A load_scene/restore while a load is in flight: the existing retriable
+        refusal, at once."""
         if wire_tool not in AUTO_CHECKPOINT_OPS or self.scene_load is None:
             return None
         load_id = self.scene_load.busy()
@@ -5386,7 +5342,7 @@ class CoreDispatcher:
     ) -> VamResponse:
         """Send a scene load and wait for it exactly as long as any SLOW op; past that, DETACH:
         answer `{state: "loading", loadId}`, free the lane, and keep listening for the same reply,
-        which the tracker records (spec 2026-11-20 scene-load-progress, G-029)."""
+        which the tracker records."""
         tracker = self.scene_load
         assert tracker is not None  # the caller checked
         _, denial = self._authorize_op(
@@ -5413,7 +5369,7 @@ class CoreDispatcher:
         listen = scene_load_transport_s(arguments.get("timeout"))
 
         async def work() -> VamResponse:
-            # Re-checked HERE, right before begin with no await between (final review I2): a load
+            # Re-checked HERE, right before begin with no await between: a load
             # that began while this one waited for the lane must not be overwritten.
             other = tracker.in_flight()
             if other is not None:
@@ -5422,7 +5378,7 @@ class CoreDispatcher:
                     f"{label}: a scene load is in progress ({other}); vam_process {{mode: 'wait'}} "
                     "returns when it ends, then retry.",
                 )
-            if not self.transport.connected:  # final review M9: nothing would be sent
+            if not self.transport.connected:  # nothing would be sent
                 return _deny(D011Category.VAM_NOT_CONNECTED, f"{label}: VaM not connected")
             tracker.begin(load_id, wire_tool, scene)
             task = asyncio.ensure_future(self.transport.call(wire_tool, wire_args, timeout=listen))
@@ -5430,7 +5386,7 @@ class CoreDispatcher:
             try:
                 return await asyncio.wait_for(asyncio.shield(task), budget)
             except TimeoutError:
-                tracker.mark_detached(load_id)  # a `wait` now owes the caller its outcome (I1)
+                tracker.mark_detached(load_id)  # a `wait` now owes the caller its outcome
                 return VamResponse(
                     ok=True,
                     content={
@@ -5486,7 +5442,7 @@ class CoreDispatcher:
             inner = work
 
             async def work() -> VamResponse:
-                # Final review M10: admitted before a load began, run after it did -> refused at
+                # Admitted before a load began, run after it did -> refused at
                 # once, never holding the lane while VaM loads.
                 began = tracker.in_flight()
                 if began is not None:
@@ -5533,13 +5489,13 @@ def _record_scene_load(
         tracker.fail(str(reply.category or "internal"), str(reply.error or ""), load_id=load_id)
 
 
-# --- the loader: CORE_TOOLS from the per-tool records (pre-launch spec 6a) ----------
+# --- the loader: CORE_TOOLS from the per-tool records ----------
 # Last in the module: the records name the spec classes, helpers and constants defined above.
 from vam_mcp.tools import specs as _record_specs  # noqa: E402
 
 CORE_TOOLS.update(_record_specs())
 
-# --- the per-tool tables, from the records (Task 9 step 2b) ----------------------------
+# --- the per-tool tables, from the records ----------------------------
 # Each table's rule is documented where it is declared above; each MEMBERSHIP is on
 # the tool's own record, with its reason.
 from vam_mcp.tools import batch_excluded as _record_batch_excluded  # noqa: E402

@@ -72,7 +72,7 @@
     {
       "name": "the batch path never says it is the audio tool (review M6)",
       "file": "src/vam_mcp/core_tools.py",
-      "find": "                audio_output_tool=name in AUDIO_OUTPUT_MEMBERS,  # review M6: as the single call",
+      "find": "                audio_output_tool=name in AUDIO_OUTPUT_MEMBERS,  # as the single call",
       "replace": "                audio_output_tool=False,",
       "within": "_dispatch_chunk"
     },
