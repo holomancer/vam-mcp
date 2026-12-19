@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// G-024 (2026-11-14): `ui scroll` -- move a plugin panel's own scroll view, so a screen taller than
-// the panel (Embody's Passenger screen, Trackers with a hand selected) can be seen and captured
-// whole. It changes only what is ON SCREEN, like `ui activate` / `ui close`: nothing in the scene.
+// `ui scroll` -- move a plugin panel's own scroll view, so a screen taller than the panel can be
+// seen and captured whole. It changes only what is ON SCREEN, like `ui activate` / `ui close`:
+// nothing in the scene.
 //
-// It wraps Unity's own ScrollRect (UnityEngine.UI; probe_api 2026-11-15): `content`, `viewport`,
+// It wraps Unity's own ScrollRect (UnityEngine.UI): `content`, `viewport`,
 // `vertical`, and `verticalNormalizedPosition` (1 = top, 0 = bottom). Heights are measured along the
 // CONTENT's own up axis from RectTransform.GetWorldCorners, so a tilted VR canvas scrolls exactly
 // like a flat one. The position is READ BACK after the set, in the same frame: a scroll view that
 // does not take it is a readback_mismatch, never a reported success. (Same-frame only: a plugin that
 // re-lays out its screen on a later frame is not caught here -- the screenshot is the check.)
 //
-// WHICH scroll view (review of 85a4f59): VaM's text-field prefab carries its OWN vertical
-// ScrollRect (vam-possession-manager/UI-NOTES.md), so a panel has several. By storable, the panel's
-// is the OUTERMOST vertical one. By ref, it is the nearest VERTICAL one strictly ABOVE the widget --
+// WHICH scroll view: VaM's text-field prefab carries its OWN vertical ScrollRect, so a panel has
+// several. By storable, the panel's is the OUTERMOST vertical one. By ref, it is the nearest
+// VERTICAL one strictly ABOVE the widget --
 // never one on the widget itself (a text box), never a horizontal strip.
 using System;
 using System.Collections.Generic;
@@ -76,8 +76,8 @@ namespace VamMcp
                 return Err("not_found",
                     "no plugin panel matches storable '" + storeId + "' (scope '"
                     + args["scope"].Value + "', atom '" + args["atom"].Value + "')");
-            // Review I3: two atoms running the same plugin share its storable id. Only an OPEN
-            // panel can be scrolled, so narrow to those before choosing.
+            // Two atoms running the same plugin share its storable id. Only an OPEN panel can
+            // be scrolled, so narrow to those before choosing.
             Transform openUI = null;
             int open = 0;
             foreach (var c in found)
@@ -93,7 +93,7 @@ namespace VamMcp
             return ScrollPanel(openUI, to);
         }
 
-        /// <summary>The nearest VERTICAL ScrollRect strictly above `widget` (review I2): not one on
+        /// <summary>The nearest VERTICAL ScrollRect strictly above `widget`: not one on
         /// the widget's own GameObject, which for a text field is its own text box.</summary>
         static ScrollRect ScrollViewAbove(Component widget)
         {
@@ -105,8 +105,8 @@ namespace VamMcp
             return null;
         }
 
-        /// <summary>Scroll an OPEN panel's own scroll view: the outermost vertical one (review I1:
-        /// a text field's nested scroll view is not the panel's). Two side by side need a `ref`.</summary>
+        /// <summary>Scroll an OPEN panel's own scroll view: the outermost vertical one (a text
+        /// field's nested scroll view is not the panel's). Two side by side need a `ref`.</summary>
         JSONNode ScrollPanel(Transform customUI, string to)
         {
             if (customUI == null || !customUI.gameObject.activeInHierarchy)

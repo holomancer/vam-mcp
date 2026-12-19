@@ -133,7 +133,7 @@
     {
       "name": "includeText is on by default",
       "file": "bepinex/UiOps.cs",
-      "find": "            bool includeText = _Truthy(args[\"includeText\"]);   // P3-40: never AsBool on the wire",
+      "find": "            bool includeText = _Truthy(args[\"includeText\"]);   // never AsBool on the wire",
       "replace": "            bool includeText = true;",
       "within": "UiTree"
     },
@@ -259,7 +259,7 @@
     {
       "name": "includeText reads a disabling '0' as on (AsBool)",
       "file": "bepinex/UiOps.cs",
-      "find": "            bool includeText = _Truthy(args[\"includeText\"]);   // P3-40: never AsBool on the wire",
+      "find": "            bool includeText = _Truthy(args[\"includeText\"]);   // never AsBool on the wire",
       "replace": "            bool includeText = args[\"includeText\"].AsBool;",
       "within": "UiTree"
     },
