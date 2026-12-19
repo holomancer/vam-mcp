@@ -7,7 +7,12 @@ Usage:  python scripts/hygiene_check.py [--report] [--paths GLOB ...]
 Default: print `path:line: rule: excerpt` for each hit and exit 1 if there is any, else 0.
 `--report` prints per-rule totals and the files with most hits, and always exits 0.
 `--paths` limits the scan to tracked files whose repo-relative POSIX path matches any glob
-(`*` stays inside a folder, `**` crosses folders).
+(`*` stays inside a folder, `**` crosses folders, `?` is one character, `[a-c]`, `[abc]` and
+`[!a]` are one character of a class, never a `/`; an unclosed `[` is a plain `[`).
+
+Exit codes: 0 clean, 1 hits found, 2 a `--paths` glob matches no tracked file (also with
+`--report`). The glob is named on stderr: a deleted or untracked file is not scanned, so it
+cannot be reported clean.
 """
 
 from __future__ import annotations
@@ -142,6 +147,25 @@ def _exists(target: str, tracked: set[str], folders: set[str]) -> bool:
     return target in tracked or target.rstrip("/") in folders or target == ""
 
 
+def _bracket_end(glob: str, start: int) -> int | None:
+    """Index of the `]` closing the class opened at `start`, or None when it is unclosed. A `]`
+    right after the opening `[` (or `[!`) is a member, not the end."""
+    i = start + 1
+    if glob.startswith("!", i):
+        i += 1
+    if glob.startswith("]", i):
+        i += 1
+    close = glob.find("]", i)
+    return None if close == -1 else close
+
+
+def _bracket_class(body: str) -> str:
+    """One character of the class `body` (`a-c`, `abc`, `!a`), never a `/`."""
+    negate = body.startswith("!")
+    members = "".join(c if c == "-" else re.escape(c) for c in body[1 if negate else 0 :])
+    return f"(?!/)[{'^' if negate else ''}{members}]"
+
+
 def _glob_regex(glob: str) -> re.Pattern[str]:
     out = []
     i = 0
@@ -158,10 +182,19 @@ def _glob_regex(glob: str) -> re.Pattern[str]:
         elif glob[i] == "?":
             out.append("[^/]")
             i += 1
+        elif glob[i] == "[" and (close := _bracket_end(glob, i)) is not None:
+            out.append(_bracket_class(glob[i + 1 : close]))
+            i = close + 1
         else:
             out.append(re.escape(glob[i]))
             i += 1
     return re.compile("".join(out) + r"\Z")
+
+
+def unmatched_globs(paths: Sequence[str], *, root: Path | None = None) -> list[str]:
+    """The `paths` globs that match no tracked file."""
+    tracked = _tracked(_repo_root() if root is None else root)
+    return [g for g in paths if not any(_glob_regex(g).match(name) for name in tracked)]
 
 
 def _repo_root() -> Path:
@@ -256,6 +289,16 @@ def main(argv: list[str] | None = None) -> int:
         reconfigure = getattr(stream, "reconfigure", None)
         if reconfigure is not None:
             reconfigure(encoding="utf-8", errors="replace")
+    if args.paths:
+        missing = unmatched_globs(args.paths)
+        for glob in missing:
+            print(
+                f"hygiene_check: {glob!r} matches no tracked file: the path is deleted, not "
+                "tracked or mistyped, so nothing was scanned",
+                file=sys.stderr,
+            )
+        if missing:
+            return 2
     hits = scan(args.paths)
     if args.report:
         _report(hits)
