@@ -1,12 +1,13 @@
 <!-- SPDX-License-Identifier: LicenseRef-vam-mcp-1.0 -->
-# The stand-in for VaM's assemblies (D-081)
+# The stand-in for VaM's assemblies
 
 The release builds `VamMcpBridge.dll` on a GitHub-hosted runner. VaM's, Unity's, BepInEx's and
 VaM's Mono base class library DLLs cannot go there: the VaM EULA forbids redistributing them. So
 the plugin is compiled against a **stand-in**: C# source we publish, one file per assembly the
 plugin references, holding only the names, signatures and constants the plugin uses. Every body
-is `throw null` or empty (property setters, constructors). Nothing here is VaM's, Unity's or BepInEx's code, and no DLL of theirs is in
-this repository, in a download, or on a runner.
+is `throw null` or empty (property setters, event accessors, and the extra constructor stand-ins
+chain to). Nothing here is VaM's, Unity's or BepInEx's code, and no DLL of theirs is in this
+repository, in a download, or on a runner.
 
 | Path | What it is |
 |---|---|
@@ -28,8 +29,8 @@ DLL built against VaM's real assemblies. Three checks hold that:
 1. **Recording compares the two builds whole.** `python scripts/plugin_refs.py record --vam-root
    <VaM>` builds against VaM, regenerates the stand-in from that build, builds against the
    stand-in, and writes the stand-in and the manifest ONLY when the two DLLs make the same
-   references and disassemble the same: every type, member, attribute and IL body. Today they are
-   byte-identical.
+   references and disassemble the same: every type, member, attribute and IL body. For the
+   committed stand-in the two are byte-identical.
 2. **Any runner checks the manifest.** `tests/test_plugin_refs.py` builds with the committed
    stand-in (only a .NET SDK needed) and requires exactly the recorded references: an added,
    removed or changed reference is named. The same check (`plugin_refs.py check`) names every
@@ -65,12 +66,13 @@ find the root cause (the report shows where the two disassemblies part); never p
 
 `scripts/plugin_refs_tool` (`PluginRefs gen`, Mono.Cecil, metadata only) declares, per assembly:
 every type the plugin names, with its nesting parents and base chain; every member the plugin
-names, on its declaring type, with every visible overload of that name (so a call has the same
-overloads to choose from); every constant and enum value of a declared type (constants are
-inlined, so they leave no reference); the virtuals a plugin type overrides and the members of the
-interfaces it implements; the corlib types the compiler needs regardless; and one placeholder per
-private struct field, so whether a struct "holds a reference" (which decides the IL an iterator
-emits) is as in VaM. The corlib stand-in carries VaM's metadata version (`v2.0.50727`) and the
-BCL stand-ins its public key, so the plugin's AssemblyRefs carry the same tokens.
+names, on its declaring type, and for a method every visible overload of that name that uses no
+pointer (so a call has the same overloads to choose from; a constructor brings no overloads with
+it); every visible constant and every enum value of a declared type (constants are inlined, so they
+leave no reference); the virtuals a plugin type overrides and the members of the interfaces it
+implements; the corlib types the compiler needs regardless; and one placeholder per private struct
+field, so whether a struct "holds a reference" (which decides the IL an iterator emits) is as in
+VaM. The corlib stand-in carries VaM's metadata version (`v2.0.50727`) and the BCL stand-ins its
+public key, so the plugin's AssemblyRefs carry the same tokens.
 
 To check a release DLL against your own VaM, see `docs/RELEASING.md`.

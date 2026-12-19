@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// D-081: write the stand-in reference sources (bepinex/refs/src/<Assembly>.cs) from what a DLL built
+// Write the stand-in reference sources (bepinex/refs/src/<Assembly>.cs) from what a DLL built
 // against VaM's REAL assemblies references. LOCAL ONLY: it reads VaM's, Unity's and BepInEx's
 // assemblies with Cecil (metadata only, never loaded) and writes DECLARATIONS ONLY -- names,
 // signatures, constants -- every body `throw null` or empty. No VaM, Unity or BepInEx code is copied.
@@ -7,14 +7,15 @@
 // What it declares, per assembly the plugin references (the base class library too, from VaM's own
 // Mono mscorlib/System/System.Core, so even interface order matches):
 //   - every type the plugin names, its nesting parents and its whole base chain;
-//   - every member the plugin names (MemberRef), on the type that DECLARES it, with every other
-//     visible overload of the same name beside it, so overload resolution has the same choices it
-//     has against the real type (a call cannot silently bind to a different overload);
-//   - every constant of a declared type (the plugin inlines constants, so they make no MemberRef)
-//     and every value of a declared enum;
+//   - every member the plugin names (MemberRef), on the type that DECLARES it, and beside a method
+//     every other visible overload of its name, so a call has the same overloads to choose from as
+//     against the real type (except overloads that use a pointer, which the plugin cannot call; a
+//     constructor brings no overloads with it);
+//   - every visible constant of a declared type (the plugin inlines constants, so they make no
+//     MemberRef) and every value of a declared enum;
 //   - the virtual a plugin type overrides, and every member of an interface a plugin type
 //     implements;
-//   - each declared type's interfaces from the base class library, implemented explicitly.
+//   - those of a declared type's interfaces that are declared too, implemented explicitly.
 // Visibility, static/virtual/override, struct/class/interface/enum/delegate, generic parameters and
 // constraints, ref/out/params, optional defaults and the assembly version are copied, because each
 // one changes the IL or the signature the compiler emits against it.
@@ -76,7 +77,7 @@ static class StubGen
 
     //: The core types the C# compiler needs from a corlib whether or not the plugin names them
     //: (keywords, `params`, `[Optional]`, indexers, enums, delegates, `throw`), and the type of the
-    //: marker constructor every stand-in class gets.
+    //: marker constructor every non-static stand-in class gets.
     static readonly string[] CorlibCore =
     {
         "System.Object", "System.ValueType", "System.Enum", "System.Void", "System.Boolean", "System.Char",
@@ -400,7 +401,7 @@ static class StubGen
             AddSig(invoke);
         }
         if (t.IsEnum) return;
-        // Constants: the plugin inlines them (no MemberRef), so declare them all.
+        // Constants: the plugin inlines them (no MemberRef), so declare every visible one.
         foreach (FieldDefinition f in t.Fields)
             if (f.HasConstant && f.IsLiteral && Visible(f) && n.Members.Add(f)) _changed = true;
         // A struct is declared with every visible instance field (definite assignment and
@@ -456,7 +457,7 @@ static class StubGen
                     break;
             }
         }
-        // The base class's constructor the declared constructors chain to.
+        // Nothing to add for the base class's constructor: Ctors gives every class one to chain to.
         if (!t.IsInterface && !t.IsValueType && t.BaseType != null)
         {
             TypeDefinition b = SafeResolve(t.BaseType);
@@ -494,8 +495,8 @@ static class StubGen
             return t.BaseType != null && t.BaseType.FullName == "System.MulticastDelegate";
         }
 
-        /// <summary>The interfaces a declaration lists: the base class library's, and declared
-        /// stand-in ones. Others are left out (nothing the plugin does needs them).</summary>
+        /// <summary>The interfaces a declaration lists: the visible ones that are declared too.
+        /// Others are left out (nothing the plugin does needs them).</summary>
         public static List<InterfaceImplementation> InterfacesOf(TypeDefinition t, Dictionary<TypeDefinition, Need> need)
         {
             var list = new List<InterfaceImplementation>();
@@ -531,7 +532,7 @@ static class StubGen
             Deps.Remove(_asm);
             var head = new StringBuilder();
             head.Append("// SPDX-License-Identifier: LicenseRef-vam-mcp-1.0\n");
-            head.Append("// D-081 stand-in for ").Append(_asm).Append(' ').Append(asm.Name.Version).Append(": DECLARATIONS ONLY\n");
+            head.Append("// Stand-in for ").Append(_asm).Append(' ').Append(asm.Name.Version).Append(", to build the plugin without VaM: DECLARATIONS ONLY\n");
             head.Append("// (names, signatures, constants), no code: every body is `throw null` or empty. Generated by\n");
             head.Append("// python scripts/plugin_refs.py record from the build against VaM's real assemblies: do not\n");
             head.Append("// edit by hand. See bepinex/refs/README.md.\n");
@@ -717,7 +718,7 @@ static class StubGen
         }
 
         /// <summary>The declared constructors, and the one a declared derived class chains to.
-        /// Every class gets a protected constructor nothing outside a stand-in can call (three
+        /// Every non-static class gets a protected constructor that only stand-ins call (three
         /// DBNull parameters), so a derived stand-in always has a base constructor to chain to
         /// without changing which constructor a call in the plugin binds to.</summary>
         void Ctors(StringBuilder o, string ind, TypeDefinition t, Need n)
