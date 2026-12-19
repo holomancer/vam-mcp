@@ -61,7 +61,8 @@ class TestTheOptInCanActuallyTakeEffect:
         assert visible(app) is True
 
     def test_a_plugin_that_CHANGES_ITS_TOOLS_loses_the_grant(self) -> None:
-        # The property the opt-in depends on: an update re-prompts rather than inheriting trust.
+        # The property the opt-in depends on: a change to its tools re-prompts rather than
+        # inheriting trust.
         app = hub_with_plugin()
         assert app.dispatcher.provider_content_hash is not None
         app.trust.opt_in(PLUGIN, app.dispatcher.provider_content_hash(PLUGIN))

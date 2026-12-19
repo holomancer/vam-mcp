@@ -986,8 +986,9 @@ def test_invoke_actions_write_target_carries_the_ACTION_NAME_not_a_literal() -> 
 
 
 def test_invoke_actions_DISCOVERY_call_has_a_storable_target_and_no_param() -> None:
-    # Omitting `action` is the discovery call. It must still carry a target (the storable is a real
-    # deny key) but has no action to name -- and must not raise reaching for an absent argument.
+    # Omitting `action` is the discovery call. It must still carry a target, with the storable and
+    # no param, because there is no action to name -- and must not raise reaching for an absent
+    # argument.
     spec = CORE_TOOLS["vam_core_invoke_action"]
     target = _write_target(spec, {"atom": "P", "storable": "geometry"})
     assert target == WriteTarget(storable="geometry", param=None)
@@ -998,7 +999,7 @@ def test_invoke_actions_DISCOVERY_call_has_a_storable_target_and_no_param() -> N
 # A SESSION plugin's host atom has an EMPTY uid (`bepinex/VamMcpBridge.cs`'s `ResolveAtom`), so
 # `atom` can never name it -- `scope='session'`/`'scene'` is the only address that reaches it.
 # `atom` is optional on the CoreToolSpec table to make room for that; these tests prove it is
-# still refused when missing.
+# still refused when missing and no scope replaces it.
 
 _SCOPE_TOOLS_AND_ARGS: tuple[tuple[str, dict[str, object]], ...] = (
     ("vam_core_get_param", {"storable": "S", "param": "p"}),
@@ -1071,8 +1072,8 @@ async def test_scope_session_reaches_the_wire_with_no_atom_argument_at_all() -> 
 
 
 async def test_scope_session_root_of_trust_pref_is_still_denied_before_the_transport() -> None:
-    # SECURITY: the Tier-0/1 target-deny must not be bypassable by addressing the SAME storable via
-    # scope instead of atom -- it keys on (storable, param) only, never on how the atom was named.
+    # SECURITY: the target-deny must not be bypassable by addressing the SAME storable via scope
+    # instead of atom -- it looks at the target's param name, never at how the atom was named.
     t = MockVamTransport()
     calls = _counting(t, "set_param")
     disp, queue = _make(t)
@@ -1343,9 +1344,9 @@ def test_wear_item_is_published_as_a_mutation() -> None:
 
 
 async def test_positions_come_back_as_numbers_so_tools_compose() -> None:
-    # THE defect this exists for: VaM's SimpleJSON sends every scalar as a quoted
-    # string, so headPosition arrives as {"x": "0", "y": "1.62", ...}. Feeding that straight into a
-    # tool whose schema says `number` -- the obvious agent move -- would fail validation.
+    # VaM's SimpleJSON sends every scalar as a quoted string, so headPosition arrives as
+    # {"x": "0", "y": "1.62", ...}. Feeding that straight into a tool whose schema says `number`
+    # -- the obvious agent move -- would fail validation.
     t = MockVamTransport()
     t.set_response(
         "list_atoms",
@@ -2787,7 +2788,7 @@ def test_preset_tools_take_SESSION_scope_instead_of_an_atom(tool: str) -> None:
     validate_args(tool, {"scope": "session", **extra})
 
 
-async def test_a_SESSION_preset_apply_has_a_deny_target_and_reaches_the_wire() -> None:
+async def test_a_SESSION_preset_apply_has_a_write_target_and_reaches_the_wire() -> None:
     # A session call has no `atom`, so `_write_target` must not crash without one and must still
     # name its host ("session").
     t = MockVamTransport()

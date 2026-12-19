@@ -42,8 +42,8 @@ def test_the_shipped_hub_surface_is_within_budget() -> None:
     assert check_hub_budget() == []
 
 
-# The count is not a ceiling: exceeding the watermark must NOT be a violation. Pinned so that a
-# silent RE-INTRODUCTION of the cap breaks a test instead of quietly blocking the tool build-out.
+# The count is not a ceiling: exceeding the watermark must NOT be a violation. Pinned so that
+# adding a count cap breaks a test instead of quietly blocking new tools.
 # The watermark (24) stays in the assertion as the reference point.
 def test_exceeding_the_always_listed_WATERMARK_is_NOT_a_violation() -> None:
     tools = [_tool(f"vam_core_t{i}") for i in range(ALWAYS_LISTED_WATERMARK + 12)]
@@ -86,10 +86,10 @@ def test_the_FIRST_PARTY_core_provider_has_its_own_explicit_ceiling() -> None:
     assert any(v.kind == "provider_tools" for v in check_tool_budget(over))
 
 
-def test_the_core_ceiling_is_TODAYS_core_count_so_the_merge_gain_cannot_erode() -> None:
-    # The ceiling is a RATCHET at the published count, so the tool merges' gain cannot erode: a
-    # new core tool fails here until the ceiling is raised on purpose (with a reason in
-    # budget.py), and a removed one until the ceiling comes down with it.
+def test_the_core_ceiling_equals_the_published_core_count() -> None:
+    # The ceiling is a RATCHET at the published count: a new core tool fails here until the
+    # ceiling is raised on purpose (with a reason in budget.py), and a removed one until the
+    # ceiling comes down with it.
     from vam_mcp.budget import MAX_CORE_PROVIDER_TOOLS
     from vam_mcp.core_tools import CORE_PROVIDER_ID
     from vam_mcp.router import hub_tool_definitions
@@ -146,9 +146,9 @@ def test_budget_violation_is_a_frozen_record() -> None:
 # --- the per-PROPERTY description cap --------------------------------------------------------
 #
 # Property descriptions are the larger half of the prose in the tool list, so the other caps would
-# govern only the smaller half. The cap is set ABOVE today's maximum, so it trims nothing and only
-# stops drift -- which makes proving it can FIRE the whole point, since a ceiling nothing reaches
-# is one nobody checked.
+# govern only the smaller half. The cap is set above the longest published description, so it
+# trims nothing and only stops drift -- which makes proving it can FIRE the whole point, since a
+# ceiling nothing reaches is one nobody checked.
 
 
 def _tool_with_property_description(text: str) -> ToolDefinition:
@@ -179,10 +179,11 @@ def test_a_property_description_AT_the_cap_passes() -> None:
     assert check_tool_budget([_tool_with_property_description(at)]) == []
 
 
-def test_todays_LONGEST_real_property_description_is_comfortably_under_the_cap() -> None:
+def test_the_LONGEST_real_property_description_is_under_the_cap() -> None:
     # The cap must not be a diet in disguise. The longest real property description
     # (mount_package.verifyItem) earns its length -- it carries the addressed-path example that
-    # prevents a failed call. If this ever fails, someone lowered the cap onto live prose.
+    # prevents a failed call. If this fails, the cap was lowered onto live prose or a description
+    # grew past it.
     from vam_mcp.router import hub_tool_definitions
 
     longest = max(

@@ -629,8 +629,8 @@ async def test_both_camera_tools_refuse_a_capture_path_that_is_not_an_image(
 
 
 async def test_every_camera_refusal_names_the_tool_that_was_called(tmp_path: Path) -> None:
-    # The view-set-only refusal and the VR capture refusal must start with the name of the tool
-    # that was called, not 'camera:' for camera_vr.
+    # The refusal of a 'path' on get and the VR capture refusal must start with the name of the
+    # tool that was called, not 'camera:' for camera_vr.
     (tmp_path / "Saves").mkdir()
     cases: list[tuple[dict[str, Any], str]] = [
         ({"mode": "get", "path": "Saves/x.jpg"}, "false"),

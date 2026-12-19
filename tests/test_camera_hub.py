@@ -48,7 +48,7 @@ def test_avoid_false_no_clear_shot_hint_names_avoid() -> None:
     assert "Room" in hint
 
 
-def test_avoid_true_no_clear_shot_hint_is_unchanged() -> None:
+def test_avoid_true_no_clear_shot_hint_says_no_position_on_the_line() -> None:
     result = VamResponse(
         ok=True,
         content={"noClearShot": "true", "avoid": "true", "blockedByAtom": "Room"},

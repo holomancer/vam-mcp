@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """`vam_core_command`, one tool over an allow-list.
 
-Selection, exiting isolate-edit, renaming and re-parenting an atom, each a VaM method wrapped and
-verified by effect in the bridge. Here: a reversible MUTATE (takes the lease, needs no client
+Selection and the sphere pick, exiting isolate-edit, renaming and re-parenting an atom, a physics
+reset and showing hidden atoms: each wraps a VaM method, and the bridge checks the effect or says
+`verified: false`. Here: a reversible MUTATE (takes the lease, needs no client
 gate), the schema allows exactly the listed commands, and a call reaches the wire op unchanged.
 """
 
@@ -63,7 +64,8 @@ def test_get_state_publishes_the_select_mode() -> None:
 
 
 def test_the_frames_and_on_commands_carry_their_arguments() -> None:
-    # Bounds are the bridge's (1-600 frames); the hub must accept the names so they reach it.
+    # The schema and the bridge both bound frames to 1-600; the hub must accept the names so they
+    # reach it.
     props = _definition().input_schema["properties"]  # type: ignore[attr-defined]
     assert props["frames"]["type"] == "integer"
     assert props["on"]["type"] == "boolean"

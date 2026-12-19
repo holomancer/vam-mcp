@@ -53,7 +53,8 @@ def visible(app: Any) -> bool:
 class TestTheGrantActuallyReachesTheHub:
     def test_a_CLI_opt_in_makes_the_plugin_VISIBLE_on_the_next_start(self, tmp_path: Path) -> None:
         # END TO END, through the router's real visibility gate. The hash is the one the hub
-        # derives and logs, which is the only value a human could have to hand.
+        # derives; `trust pending` prints it and the hub log shows it, since nobody can compute
+        # it from a file on disk.
         path = tmp_path / "trust.json"
         before = hub_at(path)
         assert before.dispatcher.provider_content_hash is not None
@@ -78,7 +79,7 @@ class TestTheGrantActuallyReachesTheHub:
         assert visible(hub_at(path)) is False
 
     def test_a_WRONG_hash_grants_nothing(self, tmp_path: Path) -> None:
-        # The CLI must not become a way to grant trust to a version nobody inspected.
+        # The CLI must not become a way to grant trust to a set of tools nobody saw.
         path = tmp_path / "trust.json"
         assert run_cli(["trust", "opt-in", PLUGIN, "--hash", "0" * 64, "--file", str(path)]) == 0
         assert visible(hub_at(path)) is False

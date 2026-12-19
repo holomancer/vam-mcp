@@ -1,6 +1,6 @@
 """CONTRIBUTING.md carries a sign-off rule. It is prose, so these tests pin the parts that can go
 stale against the repository: the commands it tells a contributor to run, the files it says are
-MIT, and that the licence carries no AGPL linking exception.
+MIT, and that the LICENSE carries no AGPL section 7 permission.
 """
 
 from __future__ import annotations
@@ -45,8 +45,8 @@ def _ci_commands() -> list[str]:
 
 
 def test_it_names_EVERY_command_CI_runs() -> None:
-    # A hand-picked list would miss the plugin-side tests CI runs, so a contributor
-    # changing the MIT helper library would never have run its tests.
+    # A hand-picked list would miss the plugin-side tests CI runs, so a contributor changing the
+    # MIT helper library would never run its tests.
     commands = _ci_commands()
     assert "dotnet test tests/csharp-plugin/McpToolsSample.Tests.csproj" in commands
     text = _text(CONTRIBUTING)
@@ -75,7 +75,7 @@ def _missing_files(text: str) -> list[str]:
     return sorted(n for n in named if n and not (ROOT / n).exists())
 
 
-def test_it_points_at_no_file_the_public_repo_lacks() -> None:
+def test_it_points_at_no_missing_file() -> None:
     # A contributor told to read a file that is not in the repo would find nothing.
     assert _missing_files(_text(CONTRIBUTING)) == []
 
@@ -88,7 +88,7 @@ def test_the_missing_file_check_can_fail() -> None:
 
 
 def test_it_sends_an_agent_to_the_public_agents_guide() -> None:
-    # AGENTS.md is public so outside contributors' agents get the same rules.
+    # Outside contributors' agents need the same rules.
     assert "AGENTS.md" in _text(CONTRIBUTING)
 
 
@@ -123,8 +123,8 @@ def test_the_mixed_fixtures_are_not_called_MIT_wholesale() -> None:
 
 
 def test_the_licence_carries_no_linking_exception_permission() -> None:
-    # An AGPL section 7 permission has nothing to relax in the vam-mcp Licence, which has no
-    # copyleft, so the LICENSE must not carry one.
+    # The vam-mcp Licence has no copyleft, so the LICENSE must not carry an AGPL section 7
+    # permission, and the bridge source carries the vam-mcp licence header.
     assert "Additional permission under GNU AGPL version 3 section 7" not in _text(ROOT / "LICENSE")
     bridge = (ROOT / "bepinex" / "VamMcpBridge.cs").read_text(encoding="utf-8").splitlines()[0]
     assert bridge == "// SPDX-License-Identifier: LicenseRef-vam-mcp-1.0"
@@ -132,7 +132,7 @@ def test_the_licence_carries_no_linking_exception_permission() -> None:
 
 def test_it_says_which_licence_a_contribution_comes_under() -> None:
     # The vam-mcp Licence licenses what a contributor sends to the author to ship and relicense;
-    # CONTRIBUTING must say that, not the AGPL's "you keep it under the file's licence".
+    # CONTRIBUTING must say that, and must not describe a copyleft licence.
     text = " ".join(_text(CONTRIBUTING).split())
     assert "vam-mcp Licence" in text
     assert "relicense" in text

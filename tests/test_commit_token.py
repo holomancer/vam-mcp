@@ -188,8 +188,8 @@ def test_a_wrong_op_refusal_says_the_ARGUMENTS_differ_not_just_wrong_op() -> Non
 
 
 def test_a_user_reading_the_prompt_for_ten_minutes_can_still_commit() -> None:
-    # The client's commit prompt is the human's decision; a slow
-    # read must not expire it. STALE_SCENE still catches a scene that changed meanwhile.
+    # The client's commit prompt is the human's decision; a slow read must not expire it.
+    # STALE_SCENE still refuses if atoms were added, removed or renamed meanwhile.
     store = CommitTokenStore()
     store.redeem(_issue(store), PRINCIPAL, SCENE, OP, T0 + 600)
     late = _issue(store)

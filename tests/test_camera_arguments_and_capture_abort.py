@@ -21,7 +21,7 @@ from vam_mcp.transport import VamResponse
 
 
 @pytest.mark.parametrize("tool", ["vam_core_camera", "vam_core_camera_vr"])
-def test_the_camera_publishes_the_follow_up_arguments(tool: str) -> None:
+def test_the_camera_publishes_its_optional_arguments(tool: str) -> None:
     p = _props(tool)
     assert p["mode"]["enum"] == [
         "get",
@@ -59,7 +59,7 @@ def test_the_camera_publishes_the_follow_up_arguments(tool: str) -> None:
         ("mode", "portrait"),
     ],
 )
-async def test_a_bad_follow_up_value_is_refused_before_vam(key: str, value: Any) -> None:
+async def test_a_bad_camera_value_is_refused_before_vam(key: str, value: Any) -> None:
     hub, t = _hub()
     with pytest.raises(HubToolError) as err:
         await hub.router.route_scanned(
@@ -69,7 +69,7 @@ async def test_a_bad_follow_up_value_is_refused_before_vam(key: str, value: Any)
     assert t.sent_frames == []
 
 
-async def test_the_follow_up_arguments_reach_the_bridge_unchanged() -> None:
+async def test_the_pov_and_dof_arguments_reach_the_bridge_unchanged() -> None:
     t, calls = _rig(vr="false")
     disp, queue = _disp(t)
     args = {

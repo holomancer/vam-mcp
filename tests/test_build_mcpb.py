@@ -6,9 +6,10 @@ hello-world-uv): the package's pyproject + tracked source, no bundled dependenci
 `uv run --frozen --directory ${__dirname} vam-mcp`, so the user needs no Python of their own.
 Installing is the user's act (drag onto Settings > Desktop app > Extensions); this only builds it.
 
-The bundle must install the SAME dependency versions the project's hash-pinned lock audits, on the
-Python CI tests, from committed files only, byte-for-byte reproducibly, and validate against the
-official schema without the network (vendored in tests/fixtures/mcpb, MIT, Anthropic).
+The bundle must install the SAME dependency versions requirements.lock pins and pip-audit checks,
+on the Python CI tests, from committed files only, byte-for-byte reproducibly, and validate
+against the official schema without the network (vendored in tests/fixtures/mcpb, MIT,
+Anthropic).
 """
 
 from __future__ import annotations

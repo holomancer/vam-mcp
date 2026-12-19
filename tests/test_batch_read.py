@@ -95,7 +95,7 @@ async def test_several_DIFFERENT_reads_travel_as_ONE_frame() -> None:
 
 async def test_a_MUTATING_tool_is_REFUSED_and_nothing_is_sent() -> None:
     # The safety boundary. Refusing removes the N-writes-under-one-authorization question rather
-    # than answering it, and costs a caller who only wants to observe nothing.
+    # than answering it, and costs nothing to a caller who only wants to observe.
     t = MockVamTransport()
     frames = _frames(t)
     disp, queue = _make(t)

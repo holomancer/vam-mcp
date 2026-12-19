@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """`vam-mcp call` against the REAL gated server (the same path as MCP).
 
-The only doubles are the VaM transport (scripted) and the lease clock/liveness. Each opened hub
-connection is a real `build_gated_server` over a real `HubRouter` with a `LeaseGate` on a real
-lease file, reached through the SDK's in-memory MCP client -- what `hub_session` yields in
-production is the same `call_tool` interface over stdio.
+The doubles are the VaM transport (scripted), the scene hash, the lease clock/liveness and the
+connection itself. Each opened hub connection is a real `build_gated_server` over a real
+`HubRouter` with a `LeaseGate` on a real lease file, reached through the SDK's in-memory MCP
+client -- what `hub_session` yields in production is the same `call_tool` interface over stdio.
 """
 
 from __future__ import annotations
@@ -47,7 +47,7 @@ def alive(pid: int) -> bool:
 
 class Hub:
     """What the shared hub keeps across connections: the lease file and the commit tokens. Every
-    `open` is a new connection with a new principal, as every proxy attach has one."""
+    `hub_session` is a new connection with a new principal, as every proxy attach has one."""
 
     def __init__(self, tmp_path: Path) -> None:
         self.lease_path = tmp_path / "claude_coord" / "vam_lease.json"
@@ -173,8 +173,8 @@ def test_a_preview_and_its_commit_run_in_one_stream(
 def test_why_a_one_shot_commit_is_refused_a_token_is_bound_to_its_connection(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # A preview on one connection, its commit on another (two
-    # streams = two connections, as two one-shot calls would be) is refused by the HUB.
+    # A preview on one connection, its commit on another (two streams = two connections, as two
+    # one-shot calls would be) is refused by the HUB.
     hub = Hub(tmp_path).install(monkeypatch)
     _stream(monkeypatch, {"tool": "vam_core_load_scene", "arguments": {"path": "A.json"}})
     assert run_cli(["call", "--stream"], env={}) == 0

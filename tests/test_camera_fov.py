@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """`fov` on vam_core_camera sets the DESKTOP view's vertical field of view; zoom shares it.
 
-One meaning (vertical degrees) and one range (1..120) on the camera and the zoom capture, refused
-in VR where the headset owns the fov.
+One meaning (vertical degrees) and one range (1..120) on the camera and the zoom capture. In VR
+the headset owns the view's fov, so the camera refuses it and names the zoom capture, which
+renders off-screen.
 """
 
 from __future__ import annotations

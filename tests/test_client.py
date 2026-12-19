@@ -469,7 +469,7 @@ async def test_an_oversized_integer_is_dropped_never_drops_the_link(key: str) ->
         assert status["xr"] == {"enabled": True}
 
 
-#: The one event kind the bridge sends (VamMcpBridge.cs), as the wire carries it.
+#: A plugin_stall event (one of the kinds the bridge sends), as the wire carries it.
 STALL = {
     "event": "plugin_stall",
     "host": "4:atom|4:Girl|plugin#2_X",
@@ -481,11 +481,11 @@ STALL = {
 
 
 @pytest.mark.parametrize("kind", ["provider_registered", "provider_unregistered", "disconnected"])
-async def test_a_removed_event_kind_is_logged_and_delivers_nothing(
+async def test_an_event_kind_the_bridge_never_sends_is_logged_and_delivers_nothing(
     kind: str, caplog: pytest.LogCaptureFixture
 ) -> None:
-    # The bridge only ever sends plugin_stall. A frame of a kind the
-    # hub does not parse is dropped with a log line, and the stream carries on to the next event.
+    # The bridge never sends these kinds. A frame of a kind the hub does not parse is dropped
+    # with a log line, and the stream carries on to the next event.
     ch = _MemChannel()
     client = VamClient(ch)
     client.start()
@@ -494,7 +494,7 @@ async def test_a_removed_event_kind_is_logged_and_delivers_nothing(
         ch.inject(encode_frame(Frame(type=FrameType.EVENT, payload=payload)))
         ch.inject(encode_frame(Frame(type=FrameType.EVENT, payload=STALL)))
         event = await asyncio.wait_for(anext(client.events()), 1.0)
-    assert isinstance(event, ProviderStalled)  # the removed kind delivered nothing before it
+    assert isinstance(event, ProviderStalled)  # the unknown kind delivered nothing
     assert "dropping a malformed event frame" in caplog.text
     assert f"unknown event kind {kind!r}" in caplog.text
     await client.aclose()

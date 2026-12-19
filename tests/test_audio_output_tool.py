@@ -847,8 +847,7 @@ async def test_the_trigger_mode_refuses_a_real_sound_trigger_with_a_smuggled_key
 async def test_the_resetMissing_refusal_names_the_mode_and_following_it_works() -> None:
     # vam_core_audio_output has no default mode, so a pointer that names the tool but no mode
     # sends the agent into a second refusal. It says the mode, and that mode, given to the tool,
-    # does the
-    # change the refusal sent the agent to make.
+    # does the change the refusal sent the agent to make.
     t = MockVamTransport()
     store = _plugin_store(t, {"id": "HeadAudioSource", "volume": "0.5", "pitch": "1"})
     writes = _counting(t, "set_param", content={"value": 0.3, "ok": True})

@@ -2,7 +2,7 @@
 """`scripts/client_and_withdrawal_live.py` passes its own checks against a fake VaM.
 
 The driver opts the example plugin in through the approval tools, which key a grant by the
-provider's SUBJECT and bind it to the real version+surface hash. An opt-in made by hand with
+provider's SUBJECT and bind it to the hash of its declared tools. An opt-in made by hand with
 `trust.opt_in(provider_id, "hash1")` would match nothing the gate reads, and a driver nothing
 runs offline would drift unseen until the next live run.
 
@@ -188,7 +188,7 @@ async def test_the_driver_never_reads_or_writes_the_operators_trust_file(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     # Its hub is built with an EMPTY environment, so an operator's VAM_MCP_TRUST_FILE cannot be
-    # touched by an acceptance run (only production entry points set a trust file).
+    # touched by a run of this driver (only production entry points set a trust file).
     from vam_mcp.trust_persistence import ENV_TRUST_FILE
 
     trust_file = tmp_path / "operator-trust.json"

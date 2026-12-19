@@ -92,10 +92,10 @@ class TestTheHubIsActuallyAssembled:
 
 class TestTrustSurvivesARestart:
     def test_an_opt_in_SURVIVES_a_restart(self, tmp_path: Path) -> None:
-        # An opt-in must survive a restart. Building the hub twice around
-        # one file is a restart at the application level. Asserted through the real visibility
-        # gate -- a third-party tool is INVISIBLE until its plugin is opted in -- rather than by
-        # reading the store back, which would only prove serialisation.
+        # An opt-in must survive a restart. Building the hub twice around one file is a restart
+        # at the application level. Asserted through the real visibility gate -- a third-party
+        # tool is INVISIBLE until its plugin is opted in -- rather than by reading the store
+        # back, which would only prove serialisation.
         first = hub(tmp_path / "trust.json")
         register_plugin(first.registry)
         assert plugin_visible(first) is False  # off by default
