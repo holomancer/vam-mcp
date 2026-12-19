@@ -180,7 +180,8 @@ class UnknownToolError(CoreToolError):
 def unpublished_refusal(name: str) -> str:
     """What every route says to a name the hub does not publish, `vam_list_tools {name}` included
     (scripts/live_smoke.py reads it there). It names only what the caller sent: a merged tool's
-    MEMBER is such a name, and nothing an agent reads may point at one."""
+    MEMBER is such a name, and nothing an agent reads may point at one: run by its own name, a
+    member would bypass the client's permission for the merged tool."""
     return f"no published tool named {name!r}; vam_list_tools lists them"
 
 
@@ -300,40 +301,32 @@ CORE_TOOLS: dict[str, CoreToolSpec] = {}
 #: :meth:`CoreDispatcher._scope_path` is called from the irreversible path as well as from
 #: ``dispatch``, so there is one copy of the check rather than two subtly different ones.
 #:
-#: ``vam_core_ui_file``: its ``goto`` CHOOSES the directory a later ``select`` writes into, so the
-#: write this scope confines happens one call after the path argument that determines it. Its
-#: ``path`` is OPTIONAL (only ``goto`` takes one; ``select``/``state`` take none), so
-#: ``_scope_path`` skips the check when ``path`` is ABSENT rather than refusing every select/state
-#: call with "empty path". That skip means this layer cannot confine ``select``, the one call that
-#: WRITES: ``UiFileSelect`` (``bepinex/UiFileOps.cs``) runs ``SelectedPath``/``CurrentPath``
-#: through the same bridge-side ``ResolveUnderSaves`` that ``save_scene``/``overwrite_scene``/
-#: ``restore`` use. This entry is the OUTER layer, confining the ``goto`` that chooses where a
-#: later ``select`` lands.
+#: ``vam_core_ui_file`` is NOT here. Its ``goto`` is a read, held to ``ContentScope`` and
+#: :func:`_check_dialog_goto`. The ``select`` that may write carries no ``path``, so this layer
+#: cannot judge it: the bridge checks the dialog's own path (``UiFileSelect`` in
+#: ``bepinex/UiFileOps.cs``), which must be inside Saves or be named by the caller as ``target``.
 #: Built at the END of this module from the records (tools/<area>.py),
 #: `PATH_SCOPED`. Unbound until then ON PURPOSE: a read before the
 #: records are loaded raises NameError, where an empty table would silently drop the
 #: guard.
 _PATH_SCOPED: frozenset[str]
 
-#: Tools whose ``path`` is an IMAGE the bridge writes with a bare
-#: WriteAllBytes (no existence check). Without this, a "screenshot" to Saves/scene/X.json replaced a
-#: saved scene with JPEG bytes. The bridge picks the format from the extension (.png lossless,
-#: .jpg/.jpeg JPG), so these three are exactly the names it can mean.
-#: Built at the END of this module from the records (tools/<area>.py),
-#: `CAPTURE_PATH`. Unbound until then ON PURPOSE: a read before the
-#: records are loaded raises NameError, where an empty table would silently drop the
-#: guard.
+#: Tools whose ``path`` is an IMAGE the bridge writes with a bare WriteAllBytes (no existence
+#: check). Without this, a "screenshot" to Saves/scene/X.json would replace a saved scene with JPEG
+#: bytes. The bridge picks the format from the extension (.png lossless, .jpg/.jpeg JPG), so these
+#: three are exactly the names it can mean. Built at the END of this module from the records
+#: (tools/<area>.py), `CAPTURE_PATH`. Unbound until then ON PURPOSE: a read before the records are
+#: loaded raises NameError, where an empty table would silently drop the guard.
 _CAPTURE_PATH_TOOLS: frozenset[str]
 _IMAGE_SUFFIXES: tuple[str, ...] = (".png", ".jpg", ".jpeg")
 
-#: Core tools whose ``path`` names CONTENT TO READ, confined to the install root by ``ContentScope``
-#: Deliberately a SEPARATE set from ``_PATH_SCOPED``: a read and a write need different
-#: boundaries, and running a preset read through the write scope would deny both the standard
-#: ``Custom/Atom/Person/Appearance`` location and every ``Creator.Pack.1:/...`` package ref.
-#: Built at the END of this module from the records (tools/<area>.py),
-#: `CONTENT_SCOPED`. Unbound until then ON PURPOSE: a read before the
-#: records are loaded raises NameError, where an empty table would silently drop the
-#: guard.
+#: Core tools whose ``path`` names CONTENT TO READ, confined to the install root by
+#: ``ContentScope``. Deliberately a SEPARATE set from ``_PATH_SCOPED``: a read and a write need
+#: different boundaries, and running a preset read through the write scope would deny both the
+#: standard ``Custom/Atom/Person/Appearance`` location and every ``Creator.Pack.1:/...`` package
+#: ref. Built at the END of this module from the records (tools/<area>.py), `CONTENT_SCOPED`.
+#: Unbound until then ON PURPOSE: a read before the records are loaded raises NameError, where an
+#: empty table would silently drop the guard.
 _CONTENT_SCOPED: frozenset[str]
 
 
@@ -447,8 +440,8 @@ def batchable_core_reads() -> list[str]:
 def _published_non_spec_tools() -> frozenset[str]:
     """Core tools the hub PUBLISHES that have no ``CoreToolSpec`` (bespoke dispatch paths).
 
-    DERIVED by comparing the published surface against the table, never listed by hand: a sixth one
-    added tomorrow must not quietly go back to being called "unknown". Computed on demand rather
+    DERIVED by comparing the published surface against the table, never listed by hand: a new one
+    must not be called "unknown". Computed on demand rather
     than at import, because ``core_tool_definitions`` is defined below this point.
     """
     return frozenset(d.name for d in core_tool_definitions()) - frozenset(CORE_TOOLS)
@@ -481,11 +474,9 @@ def batch_read_rejection(name: str, said: str | None = None) -> str:
                 f"{name!r} is the WIRE name; the tool is {prefixed!r}. "
                 f"Batch ops take MCP tool names.{options}"
             )
-        # PUBLISHED, BUT NOT SPEC-DRIVEN. Five core tools have bespoke dispatch paths and no
-        # CoreToolSpec, so the table lookup above misses them even though they are perfectly real
-        # -- and `vam_core_list_atoms` and `vam_core_describe_atom` are read-only AND already on the
-        # bridge's own batchable list. Calling those "unknown" is the reported bug in its purest
-        # form, and it is also the likeliest thing the reporter actually hit.
+        # PUBLISHED, BUT NOT SPEC-DRIVEN. Some core tools (the merged tools, the camera, the light
+        # rig) have their own dispatch path and no CoreToolSpec, so the table lookup above misses
+        # them although they are real. Calling one "unknown" would be false.
         if name in _published_non_spec_tools():
             return (
                 f"{name!r} is a real tool, but it is dispatched by its own path rather "
@@ -530,8 +521,9 @@ def batch_read_rejection(name: str, said: str | None = None) -> str:
 _STR_ARGS: frozenset[str] = frozenset({"atom", "storable", "param"})
 
 
-#: The one tool that may write audio OUTPUT state. It is a
-#: merged tool; its MEMBERS (one per way VaM changes output state) are what the dispatcher sees.
+#: The one tool that may write audio OUTPUT state, so the user's client can gate it on its own. It
+#: is a merged tool; its MEMBERS (one per way VaM changes output state) are what the dispatcher
+#: sees.
 AUDIO_OUTPUT_TOOL = "vam_core_audio_output"
 #: A VaM trigger's action lists (TriggerActionDiscrete / Transition in its JSON).
 _TRIGGER_ACTION_LISTS: tuple[str, ...] = ("startActions", "transitionActions", "endActions")
@@ -654,9 +646,9 @@ def _explain_self_blocking_subject(
     The occlusion spring-arm treats every atom not listed in
     ``subjects`` as an occluder -- including the very Person being framed. Omit the list and she
     blocks herself (noClearShot, the camera left where asked), every key point reads
-    invisible, and the reply named only ``blockedBy:"control"`` -- true, and impossible to act on.
+    invisible, and ``blockedBy:"control"`` alone is true but impossible to act on.
 
-    The bridge now reports the OWNING ATOM. Only the hub holds the other half -- the request. So the
+    The bridge reports the OWNING ATOM. Only the hub holds the other half -- the request. So the
     hint fires on exactly one signature: a blocker was named AND the caller declared no subjects at
     all. When ``subjects`` was supplied the blocker is a genuine third party and there is nothing to
     explain; inventing a hint there would be the false alarm that destroys the signal. A hint the
@@ -750,14 +742,15 @@ class IrreversibleOpSpec:
 #: Built at the END of this module from the two-call records (tools/scene.py, atoms.py).
 #: Unbound until then ON PURPOSE, like the per-tool tables.
 #:
-#: `remove_all_worn` was weighed for this class and deliberately LEFT OUT -- see its
-#: CoreToolSpec for why. Two reasons, and the second is the decisive one: this class's schema is
-#: generated from `required` alone (below, in router.hub_tool_definitions), so gating would have
-#: silently made `kind` and `includeNonReal` unpassable and neutered the tool; and its real
-#: precedent is `wear_item(worn=false)`, which is ungated and destroys the same thing one item
-#: at a time. Everything here replaces the WHOLE SCENE.
+#: `remove_all_worn` is deliberately NOT here (see its CoreToolSpec): `wear_item(worn=false)` is
+#: ungated and destroys the same thing one item at a time, so gating only the batch form would add
+#: friction without preventing the loss.
 IRREVERSIBLE_OPS: dict[str, IrreversibleOpSpec]
 
+
+#: How long the hub waits for the plugin to say whether a scene file exists. Short: VaM's
+#: resolver answers from its index, and not knowing only defers the check to the plugin.
+FILE_EXISTS_TIMEOUT_SEC = 5.0
 
 #: What a caller sees if a hub is assembled without the two-call flow's dependencies. Every gate
 #: here tells you the next step (mount_package reports `scope`, set_transform carries a `note`), so
@@ -767,10 +760,6 @@ IRREVERSIBLE_OPS: dict[str, IrreversibleOpSpec]
 #: no argument can work around it: it means `build_hub` did not supply `commit_tokens`/`scene_hash`,
 #: which is a deployment fault, not a usage error. Telling the caller to "try again with different
 #: arguments" would send them chasing a fix that does not exist.
-#: How long the hub waits for the plugin to say whether a scene file exists. Short: VaM's
-#: resolver answers from its index, and not knowing only defers the check to the plugin.
-FILE_EXISTS_TIMEOUT_SEC = 5.0
-
 _MISWIRED_IRREVERSIBLE = (
     "this hub was assembled without a commit-token store and scene-hash resolver, so no "
     "irreversible op (load_scene, remove_atom, restore, overwrite_scene, overwrite_look) can run "
@@ -822,9 +811,9 @@ def _op_identity(wire_tool: str, arguments: dict[str, Any]) -> str:
     So a token previewed for load_scene(A) can't commit load_scene(B) (WRONG_OP), and two distinct
     irreversible ops never share a token. Computed identically at preview + commit.
 
-    `timeout` is LEFT OUT (task eval 2026-11-13): it says how long the hub waits, not what happens
-    to the scene, and agents naturally give it only to the commit -- the slow step -- which made
-    every such commit a wrong_op. Every argument that changes WHAT happens stays bound.
+    `timeout` is LEFT OUT: it says how long the hub waits, not what happens to the scene, and agents
+    naturally give it only to the commit -- the slow step -- so binding it would make every such
+    commit a wrong_op. Every argument that changes WHAT happens stays bound.
     """
     bound = {k: v for k, v in arguments.items() if k not in _WAIT_ONLY_ARGS}
     return wire_tool + "|" + json.dumps(bound, sort_keys=True, default=str)
@@ -888,7 +877,7 @@ def validate_controller_state(param: str, value: Any) -> None:
         )
 
 
-#: Core tools that accept `scope` as an alternative to `atom` -- get_param/set_param/invoke_action
+#: Core tools that accept `scope` as an alternative to `atom`.
 #: A SESSION plugin's host atom has an EMPTY uid (proven live, `ResolveAtom`'s
 #: own comment in `VamMcpBridge.cs`), so `atom` can structurally never name it; `scope='session'`/
 #: `'scene'` is the only address that reaches it.
@@ -1015,7 +1004,7 @@ def _xyz_list(tool: str, where: str, raw: Any) -> list[float]:
 
 def _point_wire(tool: str, where: str, point: Any, screen_ok: bool) -> Any:
     """One point, refused HERE when malformed: forwarded raw, the bridge's own
-    error re-taught the list dialect, and a dict-shaped `points` was iterated by its values."""
+    error would teach the list shape, and a dict-shaped `points` would be iterated by its values."""
     shapes = "{world:{x,y,z}} or {atom, bodyPart}" + (" or {u, v}" if screen_ok else "")
     if not isinstance(point, dict):
         raise CoreToolError(f"{tool}: {where} must be an object: {shapes}")
@@ -1050,9 +1039,9 @@ def _vector_wire_args(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         if not _finite_number(tolerance) or tolerance <= 0:
             raise CoreToolError(f"{name}: 'tolerance' must be a finite number > 0")
         expected = arguments.get("expected")
-        # The TARGET decides the shape: a controller is watched against a
-        # position, a param against a value. Mismatched, the bridge either taught the refused list
-        # dialect or silently watched a param against 0.
+        # The TARGET decides the shape: a controller is watched against a position, a param against
+        # a value. Mismatched, the bridge would either teach the refused list shape or silently
+        # watch a param against 0.
         if "controller" in arguments:
             return {**arguments, "expected": _xyz_list(name, "expected", expected)}
         if not _finite_number(expected):
@@ -1123,7 +1112,7 @@ def _vector_outputs(name: str, resp: VamResponse) -> VamResponse:
             if key in out:
                 out[key] = _vec_out(out[key])
     elif name == WATCH_HOLD_TOOL and "lastValue" in out:
-        # A controller's lastValue came back as a list. A param's is a
+        # The bridge sends a controller's lastValue as a list. A param's is a
         # number, which _vec_out leaves exactly as it was.
         out["lastValue"] = _vec_out(out["lastValue"])
     else:
@@ -1144,10 +1133,10 @@ def _plugin_interface_read_denial(name: str, arguments: Mapping[str, Any]) -> Va
     return _deny(D011Category.PERMISSION_DENIED, f"{name}: {denial}")
 
 
-#: The tool that runs plugin code, and whose annotation (destructive + open-world) says so.
 #: These calls can create or remove plugins -- a plugin, session, general or full preset (VaM's
-#: preset load replaces the atom's plugin list with the preset's), or a PluginManager restore.
-#: They load as asked (the client asks before either tool) and the reply says which plugins changed.
+#: preset load replaces the atom's plugin list with the preset's), or a PluginManager restore. They
+#: load as asked (the client asks before a preset load or a restore) and the reply says which
+#: plugins changed.
 _PLUGIN_CARRYING_KINDS = frozenset({"plugin", "general", "full"})
 
 #: The preset stores whose loads can carry plugins: a Person's general preset (`Preset`), its
@@ -1348,8 +1337,8 @@ def _frames_trace_args(arguments: dict[str, Any]) -> dict[str, Any]:
 
 
 def _default_screenshot_path() -> str:
-    """A fresh path under Saves/screenshots/vam-mcp/ for a screenshot called without one (task eval
-    2026-11-13). Timestamped to the millisecond plus a process counter, so two shots never
+    """A fresh path under Saves/screenshots/vam-mcp/ for a screenshot called without one.
+    Timestamped to the millisecond plus a process counter, so two shots never
     overwrite each other. Relative, so it goes through the same write-scope check as any path."""
     now = datetime.now(UTC)
     stamp = now.strftime("%Y%m%d-%H%M%S-") + f"{now.microsecond // 1000:03d}"
@@ -1410,7 +1399,8 @@ def _pose_wire_args(arguments: dict[str, Any]) -> dict[str, Any]:
             raise CoreToolError(
                 f"{POSE_APPLY_TOOL}: params[{i}].value must be a number, string or bool"
             )
-    # A mistyped option was silently IGNORED (ground:true did nothing). Refused.
+    # A mistyped option is refused: VaM's side would silently ignore it (ground:true would do
+    # nothing).
     for key in ("freeze", "collisionOff"):
         if key in arguments and not isinstance(arguments[key], bool):
             raise CoreToolError(f"{POSE_APPLY_TOOL}: {key!r} must be true or false")
@@ -1459,11 +1449,11 @@ def validate_args(name: str, arguments: dict[str, Any]) -> CoreToolSpec:
             value = arguments[key]
             if not isinstance(value, str) or not value.strip():
                 raise CoreToolError(f"{name}: {key!r} must be a non-empty string")
-    # Every tool's in-VaM wait. A NaN reached the bridge's clamp untouched and never ended its
+    # Every tool's in-VaM wait. A NaN would pass the bridge's clamp untouched and never end its
     # loop; vam_invoke skips the MCP schema, so this is where it is refused.
     if "timeout" in arguments and not _finite_number(arguments["timeout"]):
         raise CoreToolError(f"{name}: 'timeout' must be a finite number of seconds")
-    # The same hole in the samplers: seconds=NaN never ended the window.
+    # The same hole in the samplers: seconds=NaN would never end the window.
     for key in _FINITE_SAMPLER_ARGS:
         if key in arguments and not _finite_number(arguments[key]):
             raise CoreToolError(f"{name}: {key!r} must be a finite number")
@@ -1815,24 +1805,24 @@ def _with_dependency_verdict(refreshed: VamResponse, block: _DependencyBlock | N
 #: is a SEPARATE, LABEL-KEYED guard closing exactly that gap, checked in `dispatch` before either
 #: op reaches the queue.
 #:
-#: THE WORD LIST TARGETS OUTPUT STATE, not "makes any sound" -- the project's hard rule is
-#: about un-muting, raising the master volume and re-enabling an audio device, never about a clip
-#: simply PLAYING at whatever level the user already chose. `detect_audio_effect` (audio.py) already
-#: draws this exact line for storable/param pairs, and this deliberately does NOT reuse it wholesale
-#: for a LABEL: `detect_audio_effect` also flags "audio" + "play"/"trigger" as PLAYBACK, which is
-#: fine to key on a real storable name but would blanket-ban the word "play" here -- catching an
-#: ordinary "Play Ambient Audio" or a scene-play-style button for no safety gain, and teaching a
-#: caller to route around the guard by rewording a label. So this list is narrower and STATE-only:
-#: mute/unmute (one substring catches both -- "unmute" contains "mute", and the DIRECTION of a mute
-#: toggle is exactly as unprovable from a label as a volume level is, so both are refused, not just
-#: unmute), volume, and the audio-device/output-device/speaker family (re-enabling an audio
-#: device is refused too). Hyphens are folded to spaces so "output-device" and "output device"
-#: both match.
+#: THE WORD LIST TARGETS OUTPUT STATE, not "makes any sound": mute, volume and audio devices change
+#: only through vam_core_audio_output, so the user's client can gate them on its own. A clip simply
+#: PLAYING at whatever level the user already chose is an ordinary control. `detect_audio_effect`
+#: (audio.py) already draws this exact line for storable/param pairs, and this deliberately does NOT
+#: reuse it wholesale for a LABEL: `detect_audio_effect` also flags "audio" + "play"/"trigger" as
+#: PLAYBACK, which is fine to key on a real storable name but would blanket-ban the word "play" here
+#: -- catching an ordinary "Play Ambient Audio" or a scene-play-style button for no safety gain, and
+#: teaching a caller to route around the guard by rewording a label. So this list is narrower and
+#: STATE-only: mute/unmute (one substring catches both -- "unmute" contains "mute", and the
+#: DIRECTION of a mute toggle is exactly as unprovable from a label as a volume level is, so both
+#: are sent to the audio tool, not just unmute), volume, and the audio-device/output-device/speaker
+#: family. Hyphens are folded to spaces so "output-device" and "output device" both match.
 #:
 #: ``"audio output"`` is listed because VaM's OWN control is labelled exactly that, and it
 #: matches none of the four device phrasings. Nothing broader is listed: letting "Play Ambient
 #: Audio" through is CORRECT (firing a clip at the level the user already chose is allowed;
-#: only output-state changes are blocked), and broadening toward "audio" alone would ban it.
+#: only output-state changes are sent to the audio tool), and broadening toward "audio" alone
+#: would catch it.
 _UI_AUDIO_STATE_LABEL_PATTERNS: tuple[str, ...] = (
     "mute",
     "volume",
@@ -1950,12 +1940,10 @@ def _note_clamped_limit(resp: VamResponse, asked: object, wire: Mapping[str, Any
 #: can reach them by -- the single call, `vam_invoke`, and a batch member -- or the same tool means
 #: different things depending on how it was called.
 #:
-#: Neither has a `CoreToolSpec`, because each has a bespoke dispatch method, so the batch's table
-#: lookup misses them. Giving them a spec ALONE would admit them while silently dropping both
-#: halves: VaM's raw page would reach the agent unbounded, and positions would arrive as
-#: SimpleJSON's quoted strings. So the prep and the shaping move HERE, where every path consults
-#: them, and the bespoke methods become callers of the ordinary one instead of parallel
-#: implementations of it.
+#: Both have an ordinary `CoreToolSpec`, so a batch can carry them. The spec alone is not enough:
+#: without this prep and shaping on every path, VaM's raw page would reach the agent unbounded, and
+#: positions would arrive as SimpleJSON's quoted strings. `describe_atom` and `list_atoms` on the
+#: dispatcher are callers of the ordinary path, not parallel implementations of it.
 @dataclass(frozen=True)
 class PagedRead:
     """How one paginated read turns caller arguments into wire arguments, and back again."""
@@ -1990,9 +1978,9 @@ def _describe_atom_wire_args(arguments: dict[str, Any]) -> dict[str, Any]:
         for k in _NARROWING_KEYS
         if isinstance(arguments.get(k), str) and str(arguments[k]).strip()
     }
-    # No filter is refused. The bridge lists the
-    # atom's STORABLES (its level-1 listing, paged) -- never the ~10k-morph param dump -- and the
-    # reply says how to narrow (`_describe_page`).
+    # A call with no filter is allowed: the bridge lists the atom's STORABLES (its level-1
+    # listing, paged) -- never the ~10k-morph param dump -- and the reply says how to narrow
+    # (`_describe_page`).
     wire: dict[str, Any] = {
         "offset": max(_as_int(arguments.get("offset", 0), 0), 0),
         "limit": min(
@@ -2346,25 +2334,15 @@ class CoreDispatcher:
         path): only then may it name the hub's own folder, Saves/vam_mcp.
 
         A METHOD RATHER THAN INLINE CODE because the irreversible path has a path-bearing op
-        (`overwrite_scene`), and the alternative was a second copy of this check
-        living in `commit_irreversible`. Two copies of a boundary check is how one of them ends up
+        (`overwrite_scene`), and the alternative is a second copy of this check
+        in `commit_irreversible`. Two copies of a boundary check is how one of them ends up
         missing the unconfigured-scope branch -- and that branch is the one that FAILS CLOSED.
         """
         if name not in _PATH_SCOPED:
             return None
-        # `vam_core_ui_file`'s `path` is OPTIONAL (only `goto` takes one) -- an ABSENT key must
-        # PASS, not be defaulted to `""` and refused as "empty path", or every `select`/`state`
-        # call would be denied for carrying no path at all. Tested on the KEY's presence, not on
-        # `.get(...) is None`: a caller who explicitly sends `path: null` for one of the three
-        # REQUIRED-path tools must still hit the validator below exactly as before (it always did,
-        # stringifying to `"None"` and failing the scope/lexical checks same as any other bad
-        # value) -- only a genuinely MISSING key means "nothing to scope-check" here.
-        #
-        # `vam_core_ui_file`'s `select` WRITES and carries no `path`, so it falls through here
-        # with nothing checked. That write is scoped bridge-side against the BROWSER's own
-        # SelectedPath/CurrentPath (`UiFileSelect`), the only place those are readable. This guard
-        # stays as it is: defaulting to `""` would refuse every `state` call without closing a gap
-        # that does not live here.
+        # An ABSENT `path` passes: there is nothing to check. Tested on the KEY's presence, not on
+        # `.get(...) is None`: an explicit `path: null` must still reach the validator below, which
+        # refuses it like any other bad value.
         if "path" not in arguments:
             return None
         if self.write_scope is None:
@@ -2548,9 +2526,9 @@ class CoreDispatcher:
         # discovery call and has nothing to scope.
         if name in _CONTENT_SCOPED and arguments.get("path") is not None:
             # Derived from the write scope's root rather than injected as its own field: the two
-            # scopes share the one thing they need (the install root), and a second field would be
-            # a second thing every caller must remember to wire -- the omission that repeatedly
-            # ships a guard with no production caller. Unset still means REFUSE, inherited from it.
+            # scopes share the one thing they need (the install root), and a second field would be a
+            # second thing every caller must remember to wire, and one left unwired is a guard that
+            # never runs. Unset still means REFUSE, inherited from it.
             if self.write_scope is None:
                 return _deny(
                     D011Category.PERMISSION_DENIED,
@@ -2995,11 +2973,10 @@ class CoreDispatcher:
         A bad op refuses the whole batch, naming the op's index, before anything is sent.
 
         WHY IT EXISTS. The serial queue awaits each op to completion, so a client sampling a live
-        system pays a full round trip per reading. Measured by a live session: ~1 Hz per-call versus
-        8+ Hz batched, which was the difference between resolving a ~1 second manoeuvre and not
-        being able to. Observing a moving system is the use case, and it needs several DIFFERENT
-        reads together -- two atoms' body parts and a morph filter describe one instant only if they
-        are taken at one instant.
+        system pays a full round trip per reading. Measured: ~1 Hz per call versus 8+ Hz batched,
+        the difference between resolving a ~1 second manoeuvre and missing it. Observing a moving
+        system is the use case, and it needs several DIFFERENT reads together -- two atoms' body
+        parts and a morph filter describe one instant only if they are taken at one instant.
 
         WHY READ-ONLY, AND WHY THAT IS NOT A COMPROMISE. The hard question about batching is N
         WRITES under one authorization; refusing writes here removes it entirely rather than
@@ -3295,9 +3272,10 @@ class CoreDispatcher:
         wants_slow = target_def.requires_polling
         op_class = OpClass.SLOW if wants_slow else OpClass.MUTATE
 
-        # ROUTING: a first-party tool's name IS its wire op, but a third-party tool's
-        # namespaced name means nothing to the bridge -- it must be dispatched as the `plugin-call`
-        # ABI op against the host storable discovery recorded. No route => refuse, never guess.
+        # ROUTING: an adapter tool is sent by its own name (a merged one by the op its mode picks),
+        # but a third-party tool's namespaced name means nothing to the bridge -- it must be
+        # dispatched as the `plugin-call` ABI op against the host storable discovery recorded. No
+        # route => refuse, never guess.
         wire_tool, wire_args = target_def.name, arguments
         vpb_call = None
         if kind is ProviderKind.ADAPTER:
@@ -3319,7 +3297,7 @@ class CoreDispatcher:
                     f"{name}: no invocation route for provider "
                     f"{target_def.provider_id!r} (not discovered, or not callable)",
                 )
-            # Spec section 10: one set of tools per plugin; `instance` picks the loaded copy. The
+            # One set of tools per plugin; `instance` picks the loaded copy. The
             # hub owns the argument (a plugin that declares one is not published), so it is taken
             # out here and the plugin never sees it.
             takes_instance = INSTANCE_ARG in (target_def.input_schema or {}).get("properties", {})
@@ -3404,7 +3382,7 @@ class CoreDispatcher:
         *,
         timeout: float | None = None,
     ) -> VamResponse:
-        """Bounded, paginated atom introspection (SPEC sec 16): introspection, not enumeration.
+        """Bounded, paginated atom introspection, not enumeration.
 
         Without a filter (storable/category/keyword) the atom's STORABLES are listed, never a
         Person's ~10k morphs -- and every page is hard-capped hub-side
@@ -4746,7 +4724,7 @@ class CoreDispatcher:
         """Put every lifted GI level back; True when each one was. Straight to the bridge, as the
         view reset beside it: an undo of this call's own write must not be refused by
         a lease that changed hands mid-call. A level the user changed since (it no longer reads
-        the value this call wrote) is theirs and left alone (the fov rule)."""
+        the value this call wrote) is theirs and left alone (as the camera's fov restore does)."""
         ok = True
         changed: list[str] = []
         for param, old in lifted.items():
@@ -5291,9 +5269,9 @@ class CoreDispatcher:
         if denial is not None:
             return denial
 
-        # ONE deadline for both bounds. The inner transport wait and the outer queue eviction used
-        # to be set independently -- 10s and 30s -- so the inner always fired first and a SLOW op
-        # could never use the budget its own tier allowed.
+        # ONE deadline for both bounds. Set independently, a shorter inner transport wait would
+        # always fire before the outer queue eviction, and a SLOW op could never use the budget its
+        # own tier allows.
         deadline = (
             timeout
             if timeout is not None
@@ -5424,10 +5402,10 @@ class CoreDispatcher:
         EXTRACTED rather than copied: a second transcription of this table is how one path would end
         up raising where the other fails closed.
 
-        A WRITE while a scene load is in flight waits for it, up to its own deadline (spec
-        2026-11-20 scene-load-progress): today the same call waited behind the held lane and died
-        `serial_queue_timeout`; now it runs once VaM has loaded, or says why it could not,
-        retriably. Reads never wait -- they are how a caller follows the load.
+        A WRITE while a scene load is in flight waits for it, up to its own deadline: it runs once
+        VaM has loaded, or says why it could not, retriably. Without the wait it would sit behind
+        the held lane and die as `serial_queue_timeout`. Reads never wait -- they are how a caller
+        follows the load.
         """
         tracker = self.scene_load
         if gate and op_class is not OpClass.READ and tracker is not None:
