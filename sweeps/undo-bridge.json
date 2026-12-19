@@ -11,14 +11,14 @@
     {
       "name": "a completed load does not move the scene epoch",
       "file": "bepinex/VamMcpBridge.cs",
-      "find": "            BumpSceneGeneration();   // G-034: an undo recorded before this load is stale",
+      "find": "            BumpSceneGeneration();   // an undo recorded before this load is stale",
       "replace": "",
       "within": "OnSceneLoaded"
     },
     {
       "name": "a load seen starting does not move the scene epoch",
       "file": "bepinex/VamMcpBridge.cs",
-      "find": "                if (!_loadPending) BumpSceneGeneration();   // G-034: a load STARTED\n                _loadPending = true;   // the gate: one is underway RIGHT NOW",
+      "find": "                if (!_loadPending) BumpSceneGeneration();   // a load STARTED\n                _loadPending = true;   // the gate: one is underway RIGHT NOW",
       "replace": "                _loadPending = true;   // the gate: one is underway RIGHT NOW",
       "within": "ObserveFrame"
     },

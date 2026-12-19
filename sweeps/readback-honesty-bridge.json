@@ -214,8 +214,8 @@
     {
       "name": "a floating url is not pinned",
       "file": "bepinex/VamMcpBridge.cs",
-      "find": "            url = ConcretePackageRef(url);\n            // Review M8",
-      "replace": "            url = url + \"\";\n            // Review M8",
+      "find": "            url = ConcretePackageRef(url);\n            // Judged by the RESULT",
+      "replace": "            url = url + \"\";\n            // Judged by the RESULT",
       "within": "AddPluginOp"
     },
     {

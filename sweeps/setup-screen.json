@@ -312,21 +312,21 @@
     {
       "name": "a frame does not follow the setup state",
       "file": "bepinex/VamMcpBridge.cs",
-      "find": "            ObserveSetup();  // spec 9b\n",
+      "find": "            ObserveSetup();\n",
       "replace": "",
       "within": "Update"
     },
     {
       "name": "shutdown does not wake the retry wait",
       "file": "bepinex/VamMcpBridge.cs",
-      "find": "            _retryNow.Set();  // spec 9b: a retry sleep would otherwise hold the thread up to 30s\n",
+      "find": "            _retryNow.Set();  // a retry sleep would otherwise hold the thread up to 30s\n",
       "replace": "",
       "within": "OnDestroy"
     },
     {
       "name": "a refusal does not reach the setup state",
       "file": "bepinex/VamMcpBridge.cs",
-      "find": "            NoteRefusal(trust, untrusted);  // spec 9b: the setup screen's state\n",
+      "find": "            NoteRefusal(trust, untrusted);  // the setup screen's state\n",
       "replace": "",
       "within": "ReportRefusal"
     },
