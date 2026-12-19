@@ -4,10 +4,13 @@
 A merged tool's MEMBERS are ordinary core records that are not published. Calling one by its own
 name would walk round the client's permission for the merged tool (vam_core_audio_param instead of
 vam_core_audio_output), so every route an agent has refuses it, before the lease and before VaM,
-with one text that names no tool but vam_list_tools and what the caller sent.
+with one text that names no tool but vam_list_tools and what the caller sent, after the batch tool's
+own name when the call came in a batch.
 
-The refusal is the router's, NEVER the lease classifier's: `_needs_lease` is asked about the
-RESOLVED member of a merged call, so it stays fail-closed for members and unknown names alike.
+The refusal is the router's, NEVER the lease classifier's. `_needs_lease` is asked about the
+RESOLVED member of a merged call, and classes a member by its own permission: READ needs no lease,
+except for the few in `STATE_CHANGING_READS` (they open or close a panel, or save a scene or a
+look), and anything else does. A name it does not know counts as a write.
 """
 
 from __future__ import annotations

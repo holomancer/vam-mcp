@@ -186,9 +186,9 @@ def _earlier_complete(rig: Rig) -> Path:
 
 
 def test_a_folder_a_live_process_holds_is_kept_whole_and_reused(rig: Rig, bundle: Bundle) -> None:
-    """A live proxy runs from the earlier `app/<NEW>`, so it cannot be renamed aside. Deleting it in
-    place would remove every file but the ones held open, a gutted folder that `boot.py` can take
-    for complete. So it is left whole, and the try-out decides."""
+    """A live process holds a file open in the earlier `app/<NEW>`, so it cannot be renamed aside.
+    Deleting it in place would remove every file but the ones held open, a gutted folder that
+    `boot.py` can take for complete. So it is left whole, and the try-out decides."""
     folder = _earlier_complete(rig)
     before = tree(folder)
     with (folder / "vam_mcp" / "__init__.py").open("rb"):
@@ -612,7 +612,9 @@ def test_prune_keeps_two_and_anything_a_live_process_started_from(rig: Rig, bund
     for version in ("2.0.0", "3.0.0", "4.0.0"):
         fake_app(rig, version)
     set_current(bundle, "4.0.0", previous="3.0.0")
-    # 1.0.0 is neither current nor previous and has no file open: only `in_use` protects it.
+    # 1.0.0 is neither current nor previous, so only `in_use` protects it. A library that a process
+    # has loaded from it would not: Windows lets the folder be renamed aside all the same, and the
+    # files nobody has loaded are then deleted.
     removed = prune(bundle, in_use={"1.0.0"})
     assert removed == ["2.0.0"]
     assert _version_folders(bundle) == ["1.0.0", "3.0.0", "4.0.0"]
@@ -631,7 +633,8 @@ def test_prune_never_removes_the_current_version_even_after_a_rollback(
 
 
 def test_prune_reports_only_the_folders_that_are_gone(rig: Rig, bundle: Bundle) -> None:
-    """A folder a live process holds cannot be removed; it is not reported as removed."""
+    """A folder in which a live process holds a file open cannot be removed; it is not reported as
+    removed."""
     for version in ("2.0.0", "3.0.0", "4.0.0", "5.0.0"):
         fake_app(rig, version)
     set_current(bundle, "5.0.0", previous="4.0.0")

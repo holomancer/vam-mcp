@@ -337,8 +337,9 @@ def test_an_apply_keeps_only_the_new_version_and_the_one_before(
 def test_an_apply_keeps_the_version_this_process_started_from(
     tmp_path: Path, vam_root: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The prune must not take away files a running hub can still need, so the version THIS hub runs
-    is kept even when it is neither current nor previous."""
+    """A library a running hub has loaded does not protect the hub's folder: Windows lets it be
+    renamed aside, and the files nobody has loaded are then deleted. So the version THIS hub runs is
+    kept even when it is neither current nor previous."""
     bundle = _older_versions(vam_root, "0.8.0", "0.9.0")
     monkeypatch.setattr("vam_mcp.__version__", "0.8.0")
     update_apply.apply(_install(tmp_path, vam_root, Server()), NEW)
@@ -397,7 +398,7 @@ def test_a_download_that_fails_its_digest_switches_neither_part(
     assert not (vam_root / "vam-mcp" / "staged").exists()
 
 
-def test_a_uvx_or_mcpb_hub_applies_the_plugin_and_explains_the_hub(
+def test_an_mcpb_hub_applies_the_plugin_and_explains_the_hub(
     tmp_path: Path, vam_root: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from vam_mcp import update_check

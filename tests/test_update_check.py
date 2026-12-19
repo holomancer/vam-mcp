@@ -3,9 +3,11 @@
 
 At most one request a day per state folder, none in the hub's first minute, none at all while the
 release source is "none", the switch is off, the hub's own version does not parse or this is a
-source checkout. A 304 keeps what was known; a failure keeps it and waits a day; a rate limit waits
-for its reset, never more than a day. Nothing the check does, however it fails, can reach the hub.
-No test reaches the network: one drives the real fetcher, and the suite's tripwire stops it.
+source checkout. The once-a-day limit, the switch and the source-checkout rule are the automatic
+check's: they do not hold back a check a person asks for (`check_now`). A 304 keeps what was known;
+a failure keeps it and waits a day; a rate limit waits for its reset, never more than a day. Nothing
+the check does, however it fails, can reach the hub. No test reaches the network: one drives the
+real fetcher, and the suite's tripwire stops it.
 """
 
 from __future__ import annotations

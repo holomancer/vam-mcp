@@ -2,10 +2,11 @@
 """What the hub tells VaM about updates, and what it does when a person presses a control there.
 
 When something is behind, the status heartbeat (`hub_status_frame`) carries a version-shaped
-`latestRelease` and a fixed `updateState`; a hub that answers presses adds its two switches and one
-fixed word, the answer to the last press. The bridge words every line itself. Nothing the network
-said reaches the frame except a version that passed `parse_version`, and the frame re-checks even
-that (digits and dots, at most 20 characters).
+`latestRelease` and a fixed `updateState`. A hub that answers presses also sends `updateControls`,
+the switches it has read (auto-update's only from a release bundle), the answer to a press as one
+fixed word, and a mark on news of a version the person rolled back from. The bridge words every line
+itself. Nothing the network said reaches the frame except a version that passed `parse_version`, and
+the frame re-checks even that (digits and dots, at most 20 characters).
 """
 
 from __future__ import annotations
