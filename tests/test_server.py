@@ -1,6 +1,6 @@
 """MCP server layer: a real in-memory client round-trip (list/call).
 
-The tools/list_changed fan-out is P0-4's, tested in test_list_changed.py.
+The tools/list_changed fan-out is tested in test_list_changed.py.
 """
 
 from __future__ import annotations
@@ -70,8 +70,9 @@ async def test_failed_transport_call_surfaces_as_tool_error() -> None:
 
 
 async def test_output_schema_tool_lists_and_calls_without_error() -> None:
-    # A tool declaring output_schema must still list + call cleanly: the SDK errors every call for
-    # an advertised outputSchema with no structured content, so we don't advertise it until P1-05.
+    # A tool declaring output_schema must still list + call cleanly. This registry-only server
+    # answers with text alone, and a client rejects a result without structured content when the
+    # tool advertises an outputSchema, so the server does not advertise one.
     reg = ProviderRegistry()
     reg.register(
         "core",
@@ -92,7 +93,7 @@ async def test_output_schema_tool_lists_and_calls_without_error() -> None:
 
     async with connect(server) as client:
         listed = await client.list_tools()
-        assert listed.tools[0].output_schema is None  # not advertised yet (P1-05)
+        assert listed.tools[0].output_schema is None  # not advertised: the results are text alone
         result = await client.call_tool("vam_core_typed", {})
 
     assert not result.is_error

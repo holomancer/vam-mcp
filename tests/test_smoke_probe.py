@@ -71,7 +71,7 @@ def test_the_probe_releases_only_a_lease_its_writes_TOOK() -> None:
     ids=["unreadable", "error", "not-an-object"],
 )
 def test_an_UNKNOWN_opening_status_never_releases(err: bool, before: object) -> None:
-    # Review of G-046 (1): the same hole as live_smoke's. An unknown opening status has no holder,
-    # which read as "free, so our writes took it" and dropped a hold the session already had.
+    # An unknown opening status names no holder. Reading that as "free, so our writes took it"
+    # would drop a hold the session already had. live_smoke has the same rule.
     me = "claude:6296"
     assert probe.release_at_end(err, before, {"holder": {"session": me}, "you": me}) is False

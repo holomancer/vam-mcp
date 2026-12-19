@@ -1,11 +1,11 @@
-"""P3-16 wiring: the two discovery tools on the router's transport-free branch.
+"""The two discovery tools on the router's transport-free branch, and what the camera tool says.
 
-The properties worth testing here are NOT "does find return items" -- test_content_index.py covers
-the index. They are the wiring claims:
+For discovery, the properties worth testing here are NOT "does find return items" --
+test_content_index.py covers the index. They are the wiring claims:
 
   * it works with VaM CLOSED (no transport call at all),
   * the scan root comes from the write scope and NEVER from a tool argument,
-  * a hit carries the needsMount bit, which is what decides whether a wear works,
+  * a hit carries the needsMount bit, which says whether its package has to be mounted first,
   * the published description tells an agent this tool is where a package uid comes from.
 """
 
@@ -28,8 +28,8 @@ from vam_mcp.router import HubRouter, HubToolError, hub_tool_definitions
 from vam_mcp.testing import MockVamTransport
 from vam_mcp.trust import TrustStore
 
-CLOTHING = "Custom/Clothing/Female/AmineKunai/Vanel Dress/Vanel Dress.vam"
-HAIR = "Custom/Hair/Female/vs1/Olivia/Olivia.vam"
+CLOTHING = "Custom/Clothing/Female/SomeCreator/Summer Dress/Summer Dress.vam"
+HAIR = "Custom/Hair/Female/sc1/Longbob/Longbob.vam"
 
 
 def make_var(path: Path, entries: dict[str, str], meta: dict[str, Any]) -> None:
@@ -58,9 +58,9 @@ def vam_root(tmp_path: Path) -> Path:
     make_var(
         root / "AddonPackages" / "Enabled.Pack.1.var",
         {CLOTHING: "x"},
-        {"creatorName": "AmineKunai", "licenseType": "CC BY"},
+        {"creatorName": "SomeCreator", "licenseType": "CC BY"},
     )
-    make_var(root / "AllPackages" / "Disabled.Pack.2.var", {HAIR: "x"}, {"creatorName": "vs1"})
+    make_var(root / "AllPackages" / "Disabled.Pack.2.var", {HAIR: "x"}, {"creatorName": "sc1"})
     (root / "Saves").mkdir(parents=True, exist_ok=True)
     return root
 
@@ -91,29 +91,30 @@ class TestFindContent:
         # The transport raises on any use, so reaching a result at all proves this is headless.
         out = await call(router, "vam_find_content", {"kind": "clothing"})
         assert out["total"] == 1
-        assert out["items"][0]["name"] == "Vanel Dress"
+        assert out["items"][0]["name"] == "Summer Dress"
 
     @pytest.mark.asyncio
-    async def test_a_hit_carries_a_ref_that_wear_item_accepts(self, router: HubRouter) -> None:
-        out = await call(router, "vam_find_content", {"keyword": "vanel"})
+    async def test_a_hit_carries_a_ref_shaped_for_wearing(self, router: HubRouter) -> None:
+        out = await call(router, "vam_find_content", {"keyword": "summer"})
         ref = out["items"][0]["ref"]
         assert ref == f"Enabled.Pack.1:/{CLOTHING}"
-        # Shaped like the argument wear_item takes: "<package uid>:/<path inside it>".
+        # Shaped like the item argument vam_core_wear takes: "<package uid>:/<path inside it>".
         assert ref.split(":/")[0] == "Enabled.Pack.1"
 
     @pytest.mark.asyncio
     async def test_keyword_narrows_the_results(self, router: HubRouter) -> None:
-        # Review of the argument rename (I5): a hub reading the wrong argument name ignored the
-        # narrowing, and a one-item library could not tell. A keyword nothing matches finds
-        # nothing; the same search without it finds the item.
+        # A hub that read the wrong argument name would ignore the narrowing, and a search whose
+        # keyword matches the only item could not tell. A keyword nothing matches finds nothing;
+        # the same search without it finds the item.
         assert (await call(router, "vam_find_content", {"kind": "clothing"}))["total"] == 1
         miss = await call(router, "vam_find_content", {"kind": "clothing", "keyword": "zzz-none"})
         assert miss["total"] == 0 and miss["items"] == []
 
     @pytest.mark.asyncio
     async def test_it_reports_needsMount_per_hit(self, router: HubRouter) -> None:
-        # The bit that decides whether a wear works or silently drops. Per hit, so a caller never
-        # needs a second call to learn it.
+        # True when the hit's package is not addressable until it is mounted. vam_core_wear mounts
+        # it itself (one the user disabled needs enable:true); vam_core_apply_preset does not. Per
+        # hit, so a caller never needs a second call to learn it.
         clothing = await call(router, "vam_find_content", {"kind": "clothing"})
         hair = await call(router, "vam_find_content", {"kind": "hair"})
         assert clothing["items"][0]["needsMount"] is False  # AddonPackages
@@ -129,7 +130,7 @@ class TestFindContent:
     async def test_no_tool_argument_can_redirect_the_SCAN(self, router: HubRouter) -> None:
         # SECURITY: the roots are derived from the write scope. The schema has no path argument at
         # all, so this is enforced by construction -- assert the schema stays that way, because a
-        # later "convenience" root/path argument would turn discovery into an arbitrary disk read.
+        # "convenience" root/path argument would turn discovery into an arbitrary disk read.
         schema = next(
             d.input_schema for d in hub_tool_definitions() if d.name == "vam_find_content"
         )
@@ -157,8 +158,8 @@ class TestFindContent:
 
     @pytest.mark.asyncio
     async def test_the_index_is_reused_across_calls(self, router: HubRouter) -> None:
-        # A cold scan of a real library takes about a minute; rescanning per call would make the
-        # tool unusable. Proven by DELETING the packages after the first call.
+        # A first scan of a large library can take about a minute; rescanning per call would make
+        # the tool unusable. Proven by DELETING the packages after the first call.
         first = await call(router, "vam_find_content", {})
         for var in (router.dispatcher.write_scope.vam_root).rglob("*.var"):  # type: ignore[union-attr]
             var.unlink()
@@ -180,7 +181,7 @@ class TestDescribePackage:
     @pytest.mark.asyncio
     async def test_it_describes_metadata_and_contents(self, router: HubRouter) -> None:
         out = await call(router, "vam_describe_package", {"package": "Enabled.Pack.1"})
-        assert out["creator"] == "AmineKunai"
+        assert out["creator"] == "SomeCreator"
         assert out["license"] == "CC BY"
         assert out["needsMount"] is False
         assert out["counts"] == {"clothing": 1}
@@ -204,10 +205,9 @@ class TestPublishedSurface:
         assert {"vam_find_content", "vam_describe_package"} <= names
 
     def test_find_contents_description_says_it_is_the_STARTING_POINT(self) -> None:
-        # The agent-facing contract. If the description does not say a uid comes from here, an
-        # agent has no reason to call it before wearing an item -- which is the exact gap P3-16
-        # exists to close, and a generic "Hub meta-tool: vam_find_content" would not close it.
-        # (Task 10 step 7: wear_item is now vam_core_wear, mode item.)
+        # The agent-facing contract. If the description does not say that a ref from here goes into
+        # wearing an item or mounting a package, an agent has no reason to call it first, and a
+        # generic "Hub meta-tool: vam_find_content" would not tell it.
         definition = next(d for d in hub_tool_definitions() if d.name == "vam_find_content")
         text = definition.description.lower()
         assert "vam_core_wear" in text or "mount_package" in text
@@ -216,17 +216,14 @@ class TestPublishedSurface:
 
 
 class TestCameraAutoResetIsDocumented:
-    """P3-26: the camera undoes itself by default, and that must be SAID, not inferred.
+    """The camera undoes itself by default, and that must be SAID, not inferred.
 
-    `auto_reset` defaults to True, so the pre-op view is restored the moment the call returns and a
-    screenshot taken afterwards shows the OLD view. The camera op still reports visibility for the
-    position it briefly held, so the response looks like a success either way.
+    `auto_reset` defaults to True, so the pre-op view is back when the call returns and a screenshot
+    taken afterwards shows the OLD view. The camera op still reports visibility for the position it
+    briefly held, so the response looks like a success either way.
 
-    This cost two full live runs of the P3-16 acceptance. The second one placed the camera, verified
-    "2 of 3 ankle keypoints visible", and then photographed the original torso framing, in which no
-    heel could ever appear -- a guard certifying a view that no longer existed. The default itself
-    is right (it stops an agent leaving the user's view yanked somewhere else); being SILENT about
-    it is the defect, and a description is a contract an agent reads rather than derives.
+    The default stops an agent leaving the user's view yanked somewhere else. But an agent can't
+    work it out: it has to read it in the description.
     """
 
     def test_the_description_warns_that_the_view_is_RESTORED_by_default(self) -> None:
@@ -240,14 +237,14 @@ class TestCameraAutoResetIsDocumented:
 
     def test_the_auto_reset_ARGUMENT_states_its_default(self) -> None:
         # The tool description is easy to skim past; an agent inspecting the argument must not be
-        # left thinking this is opt-IN. The old text said only "Restore the pre-op view
-        # afterwards", which reads exactly like a flag that is off unless you set it.
+        # left thinking this is opt-IN. "Restore the pre-op view afterwards" alone would read like
+        # a flag that is off unless you set it.
         camera = next(d for d in hub_tool_definitions() if d.name == "vam_core_camera")
         auto_reset = camera.input_schema["properties"]["auto_reset"]["description"].lower()
         assert "defaults to true" in auto_reset, auto_reset
 
     def test_the_description_has_no_dangling_fragment(self) -> None:
-        # It read "...scores N named angles in ONE call. for a clear angle." -- a sentence fragment
-        # left by an earlier edit, shipped in the published surface an agent reads.
+        # The description is published, and an agent reads it: no sentence fragment like
+        # "...in ONE call. for a clear angle."
         camera = next(d for d in hub_tool_definitions() if d.name == "vam_core_camera")
         assert ". for a clear angle" not in camera.description

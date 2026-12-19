@@ -1,21 +1,19 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The session soak test (owner, 2026-11-14): two sessions, a hub restart mid-task, a queued peer.
+"""The session soak test: two sessions, a hub restart mid-task, a queued peer.
 
-The task eval runs ONE fresh agent per task, so it never sees what peers keep hitting over a long
-session: G-019 (a session losing what it owned), G-022 (a hub restart dropping leases). This test
-runs the production path -- two real `python -m vam_mcp` proxies, each speaking for its own Claude
-session, attached to one real hub daemon -- and asserts, across a hub restart:
+The task eval runs ONE fresh agent per task, so it cannot see what goes wrong between sessions over
+time, such as a hub restart that drops a lease. This test runs the production path -- two real
+`python -m vam_mcp` proxies, each speaking for its own Claude session, attached to one real hub
+daemon -- and asserts, across a hub restart:
 
 * the holder's lease survives, and the queued peer is still queued behind it;
 * the restart is INVISIBLE: the calls made across it are answered with results, no errors, inside
   a deadline (they are only slower);
 * the queue proceeds: when the holder releases, the peer's next acquire is granted.
 
-History: this test FOUND (2026-11-14) that a restart surfaced as errors -- up to 2.3 s of -31001
-"NOT sent" while the proxy reattached, and a -31002 "outcome UNKNOWN" for the call that met the
-dying hub. Fixed the same day (owner's go-ahead): the proxy holds a call through a reattach, and a
-stopping hub answers late calls "NOT run" (resent by the proxy) and announces the stop. See
-tests/test_hub_restart_hold.py for the pieces.
+A restart stays invisible because the proxy holds a call through a reattach, and a stopping hub
+answers late calls "NOT run" (which the proxy resends) and announces the stop. The pieces are tested
+in tests/test_hub_restart_hold.py.
 """
 
 from __future__ import annotations
@@ -143,8 +141,7 @@ class TestTwoSessionsAcrossAHubRestart:
             assert shared_hub.stop_daemon(env, port), "the hub did not stop"
 
             # The first calls after the restart are ANSWERED -- held through the reattach, no
-            # error -- and the lease is still A's with B queued (G-022: a restart used to drop
-            # every lease).
+            # error -- and the lease is still A's with B queued.
             after = a.timed_lease("status")
             assert _holder(after) == "claude:soak-A", after
             assert "claude:soak-B" in _queued(after), after

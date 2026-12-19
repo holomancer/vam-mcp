@@ -1,4 +1,4 @@
-"""P1-17 integration: HubRouter routes each MCP tool call to its correct GATED dispatcher path."""
+"""HubRouter routes each MCP tool call to its correct GATED dispatcher path."""
 
 from __future__ import annotations
 
@@ -22,9 +22,8 @@ from vam_mcp.trust import TrustStore
 NOW = 1000.0
 
 
-#: A plugin's reply as the bridge returns it: the plugin-call ABI envelope, as a JSON string
-#: (Task 11 unwraps it, and refuses one without a status).
-#: A plugin's answer; `_counting` sends it as the bridge does, echoing the call's id (D-073).
+#: A plugin's answer, with the status the hub requires. `_counting` sends it as the bridge does: a
+#: JSON string that echoes the call's id.
 PLUGIN_OK = {"status": "ok", "content": "ok"}
 
 
@@ -175,9 +174,9 @@ async def test_route_plugin_not_opted_in_raises() -> None:
 
 
 def test_with_NO_trust_store_a_plugin_tool_is_never_listed() -> None:
-    # P3-4 sweep survivor: an unconfigured trust store must mean "nothing third-party is trusted",
-    # never "nothing is checked" -- a listed plugin tool puts its manifest text (attacker
-    # controlled) into the agent's context with no human approval.
+    # An unconfigured trust store must mean "nothing third-party is trusted", never "nothing is
+    # checked" -- a listed plugin tool puts its manifest text (attacker controlled) into the
+    # agent's context with no human approval.
     reg = ProviderRegistry()
     reg.register("acme", ProviderKind.PLUGIN, [_decl("do", PermissionClass.READ)])
     disp = CoreDispatcher(
@@ -194,10 +193,10 @@ def test_with_NO_trust_store_a_plugin_tool_is_never_listed() -> None:
 
 
 async def test_an_APPROVED_plugin_gets_the_SLOW_tier_it_declares() -> None:
-    # Refusal audit phase 6c (#9): `requires_polling` comes from the plugin's manifest, and the
-    # SLOW tier is a 30 s hold on the shared VaM lane. Before approval a plugin never reaches the
-    # queue at all; once the user approved it (vam_trust_plugin), its long job ("export the
-    # animation") gets the tier it declared instead of timing out at the MUTATE deadline.
+    # `requires_polling` comes from the plugin's manifest, and the SLOW tier lets one call hold the
+    # shared VaM lane for 30 s. Before approval a plugin never reaches the queue at all; once the
+    # user approved it (vam_trust_plugin), its long job ("export the animation") gets the tier it
+    # declared instead of timing out at the MUTATE deadline.
     from vam_mcp.errors import OpClass
 
     reg = ProviderRegistry()
@@ -233,12 +232,10 @@ async def test_an_APPROVED_plugin_gets_the_SLOW_tier_it_declares() -> None:
 
 
 async def test_vam_invoke_reaches_the_CAMERA_like_a_direct_call() -> None:
-    # Live 2026-10-09 (batch finding B2): vam_invoke{name:"vam_core_camera"} -> "no such tool",
-    # while the client's direct call worked. vam_invoke is THE path for a client whose tool list is
-    # stale, so a published tool it cannot reach is unreachable exactly when it is needed.
-    # EQUIVALENCE, not a particular outcome: via vam_invoke must answer exactly as a direct call
-    # does -- here the camera's own VR-consent gate refuses both (VR state is undetectable in a
-    # unit test), which proves the call reached the camera's path rather than "no such tool".
+    # The camera has a path of its own in the router. vam_invoke is THE path for a client whose tool
+    # list is stale, so a published tool it cannot reach is unreachable exactly when it is needed.
+    # EQUIVALENCE, not a particular outcome: vam_invoke must answer exactly as a direct call does,
+    # and never "no such tool".
     t = MockVamTransport()
     _counting(t, "camera", content={"position": {"x": "0", "y": "1", "z": "0"}})
     router, queue = _router(t, ProviderRegistry())
@@ -266,10 +263,10 @@ async def _outcome(router: HubRouter, name: str, args: dict[str, Any]) -> str:
 
 
 async def test_EVERY_published_hub_tool_answers_through_vam_invoke_as_it_does_directly() -> None:
-    # The symmetric guard: whatever path a hub tool is served by, vam_invoke must reach the SAME
-    # one. Errors are fine (no VaM, empty arguments) as long as both paths give the same one.
-    # EXCEPT the client-gated tools (D-048, PM-3 review I-1): those are refused through vam_invoke
-    # on purpose, so a client's rule on their NAME holds -- pinned below.
+    # Whatever path a hub tool is served by, vam_invoke must reach the SAME one. Errors are fine
+    # (no VaM, empty arguments) as long as both paths give the same one. EXCEPT the client-gated
+    # tools: those are refused through vam_invoke on purpose, so a client's rule on their NAME
+    # holds -- checked here too.
     from vam_mcp.router import CLIENT_GATED_TOOLS
 
     router, queue = _router(MockVamTransport(), ProviderRegistry())
@@ -307,9 +304,9 @@ async def test_route_meta_tools_return_serialized_data() -> None:
 
 
 async def test_health_says_how_to_reach_tools_a_STALE_client_cannot_see() -> None:
-    # P7-04 (live 2026-10-09): a session whose client cached an older catalogue silently worked
-    # without tools shipped since it connected. The hub cannot see the client's cache, so it states
-    # the live count and the in-session remedy every time.
+    # A client that cached an older catalogue silently works without the tools it lacks. The hub
+    # cannot see the client's cache, so it states the live count and the in-session remedy every
+    # time.
     reg = ProviderRegistry()
     reg.register("core", ProviderKind.CORE, [_decl("ping", PermissionClass.READ)])
     router, queue = _router(MockVamTransport(), reg)
@@ -319,17 +316,17 @@ async def test_health_says_how_to_reach_tools_a_STALE_client_cannot_see() -> Non
     finally:
         await queue.aclose()
     cat = h["catalogue"]
-    # F1: what is PUBLISHED (hub surface + opted-in registry tools), not the registry alone.
+    # What is PUBLISHED (hub surface + opted-in registry tools), not the registry alone.
     assert cat["published"] == len(router.published_tools()) == len(tools)
     assert "vam_list_tools" in cat["if_a_tool_is_missing"]
     assert "vam_invoke" in cat["if_a_tool_is_missing"]
 
 
 async def test_the_LIVE_list_is_the_list_the_MCP_server_publishes_on_a_real_hub() -> None:
-    # Live finding F1 (2026-10-09): on the real hub the registry holds NO core tools (they are
-    # hub_tool_definitions), so vam_list_tools returned [] and catalogue.published read 0 -- while
-    # vam_health told stale clients to "call vam_list_tools for the LIVE list". The test above held
-    # a core tool in its fake registry, which a real hub never does. Empty registry here, as live.
+    # On a real hub the registry holds NO core tools (they are hub_tool_definitions), so a list
+    # read from the registry alone would be empty -- while vam_health tells stale clients that
+    # vam_list_tools is the LIVE list. The test above holds a core tool in its registry, which a
+    # real hub never does. Here the registry is empty, as on a real hub without plugins or VPB.
     from vam_mcp.server import build_gated_server
     from vam_mcp.testing.mcp_connect import connect
 
@@ -349,8 +346,8 @@ async def test_the_LIVE_list_is_the_list_the_MCP_server_publishes_on_a_real_hub(
 
 
 async def test_vam_list_tools_filters_core_tools_and_returns_ONE_tools_live_schema() -> None:
-    # A stale client also holds stale SCHEMAS (live: sample's noiseFloor/clock were unknown to it),
-    # so naming one tool returns its live input schema -- what vam_invoke needs to call it right.
+    # A stale client also holds stale SCHEMAS, so naming one tool returns its live input schema --
+    # what vam_invoke needs to call it right.
     router, queue = _router(MockVamTransport(), ProviderRegistry())
     try:
         pose = await router.route("p", "c", "vam_list_tools", {"keyword": "pose"})
@@ -366,8 +363,8 @@ async def test_vam_list_tools_filters_core_tools_and_returns_ONE_tools_live_sche
 
 
 async def test_list_tools_by_NAME_never_reveals_a_hidden_plugin_tool() -> None:
-    # Review of F1: {name} returns input_schema -- for a plugin that is MANIFEST text, which must
-    # not reach an agent before a human opts the plugin in (is_tool_visible).
+    # {name} returns input_schema -- for a plugin that is MANIFEST text, which must not reach an
+    # agent before a human opts the plugin in (is_tool_visible).
     reg = ProviderRegistry()
     reg.register("core", ProviderKind.CORE, [_decl("ping", PermissionClass.READ)])
     reg.open_relay()
@@ -395,8 +392,8 @@ async def test_list_tools_by_NAME_never_reveals_a_hidden_plugin_tool() -> None:
     ],
 )
 async def test_a_malformed_NAME_lookup_is_refused_not_widened(args: dict[str, Any]) -> None:
-    # Review of F1: a blank/non-string name fell back to the FULL listing, and filters given with a
-    # name were silently ignored -- either way the caller got something other than what it asked.
+    # Falling back to the FULL listing for a blank or non-string name, or silently ignoring filters
+    # given with a name, would answer something other than what the caller asked.
     router, queue = _router(MockVamTransport(), ProviderRegistry())
     try:
         with pytest.raises(HubToolError):
@@ -405,18 +402,18 @@ async def test_a_malformed_NAME_lookup_is_refused_not_widened(args: dict[str, An
         await queue.aclose()
 
 
-async def test_the_STALE_catalogue_advice_names_a_call_that_actually_works() -> None:
+async def test_the_STALE_catalogue_advice_names_both_listing_calls() -> None:
     from vam_mcp.router import STALE_CATALOGUE_REMEDY
 
     # The exact call: the bulk list says WHAT exists, {name} returns the one live schema.
     assert "vam_list_tools{name}" in STALE_CATALOGUE_REMEDY
-    # ...and the bulk call on its own (a sweep survivor: {name} alone satisfied "vam_list_tools").
+    # ...and the bulk call on its own: the {name} form alone would satisfy a "vam_list_tools" check.
     assert "vam_list_tools lists the LIVE catalogue" in STALE_CATALOGUE_REMEDY
 
 
 async def test_health_reports_HOW_FAST_VaM_IS_RUNNING_and_warns_when_slow() -> None:
-    # P7-05 (live 2026-10-09): ~10-15 fps unfocused -> the sim at ~40% speed, so wall-clock waits
-    # were ~2.4x short and nothing said so.
+    # At a low frame rate VaM's physics runs slower than real time (here 40%), so a wall-clock wait
+    # covers too little of it, and the caller can't tell unless health says so.
     from vam_mcp.link import VamLink
 
     class _Inner(MockVamTransport):
@@ -463,7 +460,7 @@ async def test_health_never_shows_OLD_numbers_as_CURRENT(status: dict[str, Any])
 
 
 async def test_health_says_when_the_bridge_sends_NO_runtime_status() -> None:
-    # A bridge before its first window: say so, never report zeros.
+    # No measurement yet, as before the bridge's first window ends: say so, never report zeros.
     reg = ProviderRegistry()
     router, queue = _router(MockVamTransport(), reg)
     try:
@@ -478,7 +475,7 @@ async def test_route_irreversible_preview_then_commit() -> None:
     reg = ProviderRegistry()
     t = MockVamTransport()
     calls = _counting(t, "load_scene", content="loaded")
-    t.set_response("checkpoint", {"checkpoint": "auto.json"})  # P1-12
+    t.set_response("checkpoint", {"checkpoint": "auto.json"})  # the commit's automatic checkpoint
     policy = PolicyEngine()
     router, queue = _router(t, reg, policy=policy)
     try:
@@ -507,7 +504,7 @@ async def test_route_commit_without_token_raises() -> None:
         await queue.aclose()
 
 
-def test_hub_tool_definitions_publishes_the_full_surface() -> None:
+def test_hub_tool_definitions_include_core_commit_and_meta_tools() -> None:
     names = {d.name for d in hub_tool_definitions()}
     assert {
         "vam_core_get_param",
@@ -652,8 +649,8 @@ async def test_vam_list_tools_agrees_with_the_mcp_catalog() -> None:
 
 
 async def test_list_atoms_is_published_and_bounded() -> None:
-    # P1-31: an agent could not discover what atoms exist -- describe_atom needs a uid you must
-    # already know, and VaM RENAMES atoms on load, so a name from a scene file is unreliable.
+    # This is where an agent learns what atoms exist: describe_atom needs a uid you must already
+    # know, and VaM RENAMES atoms on load, so a name from a scene file is unreliable.
     reg = ProviderRegistry()
     t = MockVamTransport()
 
@@ -674,8 +671,8 @@ async def test_list_atoms_is_published_and_bounded() -> None:
         await queue.aclose()
 
 
-async def test_list_atoms_needs_no_narrowing_filter_unlike_describe_atom() -> None:
-    # Enumeration is the whole point here; requiring a filter would reproduce the gap.
+async def test_list_atoms_sends_the_type_filter_and_adds_no_keyword() -> None:
+    # Both filters are optional, so only the one the caller gave goes on the wire.
     reg = ProviderRegistry()
     t = MockVamTransport()
     seen: list[dict[str, object]] = []
@@ -697,9 +694,9 @@ async def test_list_atoms_needs_no_narrowing_filter_unlike_describe_atom() -> No
 async def test_a_plugin_result_that_does_not_echo_this_calls_id_is_refused(
     echo: str | None,
 ) -> None:
-    # D-073: one plugin hosts many tools behind ONE result slot, so a result without THIS call's
-    # id may be an earlier call's answer still sitting there. The ABI requires the echo; the hub
-    # refuses a result without it (as the bridge does), and none of the stale answer gets through.
+    # One plugin hosts many tools behind ONE result slot, so a result without THIS call's id may be
+    # an earlier call's answer still sitting there. The ABI requires the echo; the hub refuses a
+    # result without it (as the bridge does), and none of the stale answer gets through.
     reg = ProviderRegistry()
     reg.register("acme", ProviderKind.PLUGIN, [_decl("do", PermissionClass.READ)])
     t = MockVamTransport()
@@ -724,8 +721,8 @@ async def test_a_plugin_result_that_does_not_echo_this_calls_id_is_refused(
         await queue.aclose()
 
 
-async def test_vam_health_no_longer_reports_correlation() -> None:
-    # D-073: every result the hub accepts echoes its call's id, so there is nothing to report.
+async def test_vam_health_reports_nothing_about_correlation() -> None:
+    # Every result the hub accepts echoes its call's id, so there is nothing to report.
     router, queue = _router(MockVamTransport(), ProviderRegistry())
     try:
         assert "never_correlates" not in await router.route("p", "c", "vam_health", {})
@@ -733,12 +730,12 @@ async def test_vam_health_no_longer_reports_correlation() -> None:
         await queue.aclose()
 
 
-# --- P8-01 / D-033: the in-band DESTRUCTIVE arm ------------------------------------------------
+# --- what comes back is scanned as the tool it came from, also through vam_invoke --------------
 
 
 async def test_a_plugin_tools_result_is_scanned_as_a_plugins_even_through_vam_invoke() -> None:
-    # Pre-launch spec 3b: vam_invoke's own row does not rescan, so a third-party tool reached
-    # through it must arrive already scanned as itself (its `message` is prose, cleaned).
+    # vam_invoke's own row does not rescan, so a third-party tool reached through it must arrive
+    # already scanned as itself (its `message` is prose, cleaned).
     reg = ProviderRegistry()
     reg.register("acme", ProviderKind.PLUGIN, [_decl("do", PermissionClass.READ)])
     t = MockVamTransport()
@@ -761,7 +758,7 @@ async def test_a_plugin_tools_result_is_scanned_as_a_plugins_even_through_vam_in
 
 
 async def test_vam_invoke_of_a_hub_tool_is_scanned_as_that_tool() -> None:
-    # Review I6: the route a stale client is told to use must be scanned like the direct call.
+    # The route a stale client is told to use must be scanned like the direct call.
     reg = ProviderRegistry()
     t = MockVamTransport()
     _counting(t, "list_atoms", content={"items": [{"id": "Per\u200bson"}]})
@@ -776,7 +773,7 @@ async def test_vam_invoke_of_a_hub_tool_is_scanned_as_that_tool() -> None:
 
 
 async def test_a_refusals_details_are_scanned_once_even_through_vam_invoke() -> None:
-    # Review I2 + M1: a bridge refusal's details are the bridge's own reply (external text).
+    # A bridge refusal's details come from VaM, so they are scanned as external text.
     reg = ProviderRegistry()
     t = MockVamTransport()
 

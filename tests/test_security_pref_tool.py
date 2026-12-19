@@ -1,10 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """vam_core_security_pref READS VaM's nine security preferences and changes none of them.
 
-It was a setter (refusal audit phase 6c) that reached a private VaM toggle with reflection to do it,
-and the Hub's security screening rejected the release. The owner's ruling (2026-12-08): the agent
-may read all nine, change none in either direction, and nothing reaches VaM's private members.
-Changing one is the user's own act in VaM's preferences. Because it is now a plain read, no client
+Changing one, in either direction, is the user's own act in VaM's preferences: these settings limit
+what plugins and web pages may do, and an agent must not loosen them. The bridge reads each value
+through VaM's public getter, never a private member. Because the tool is a plain read, no client
 gates it by name and vam_invoke may call it."""
 
 from __future__ import annotations
@@ -62,7 +61,7 @@ def test_the_description_says_it_reads_and_changing_one_is_the_users_act() -> No
 
 @pytest.mark.parametrize("value", [True, False, "true", "false", 1, 0])
 def test_a_write_attempt_is_refused_for_any_value(value: object) -> None:
-    # Regression: it used to take {pref, value} and set the preference.
+    # The tool takes no `value`, so a call that tries to set a preference is refused, not ignored.
     with pytest.raises(CoreToolError, match="value"):
         validate_args(TOOL, {"pref": "enablePlugins", "value": value})
     with pytest.raises(CoreToolError, match="value"):
@@ -100,7 +99,7 @@ async def test_a_read_of_one_names_it_on_the_wire() -> None:
 @pytest.mark.parametrize(
     "name", ["enablePlugins", "allowPluginsNetworkAccess", "termsOfUseAccepted", "acceptPlugin"]
 )
-def test_the_generic_tools_still_refuse_a_security_pref_and_say_it_is_the_users(name: str) -> None:
+def test_the_generic_tools_refuse_a_security_pref_and_say_it_is_the_users(name: str) -> None:
     reason = TargetDenyList().denies(WriteTarget("UserPreferences", name))
     assert reason is not None
     assert "user's own act" in reason and TOOL in reason
@@ -108,12 +107,14 @@ def test_the_generic_tools_still_refuse_a_security_pref_and_say_it_is_the_users(
 
 @pytest.mark.parametrize("name", ["EnablePluginsOnLoad", "myacceptpluginlist", "enableHubTab"])
 def test_a_plugins_own_param_with_a_similar_name_is_writable(name: str) -> None:
-    # The old SUBSTRING match refused a third-party plugin's own params by accident.
+    # The deny list matches whole names. A SUBSTRING match would refuse a third-party plugin's own
+    # params by accident.
     assert TargetDenyList().denies(WriteTarget("plugin#0_X", name)) is None
 
 
 def test_the_bridge_source_has_no_private_toggle_reflection() -> None:
-    # The Hub rejected a release that read VaM's private network-access toggles with reflection.
+    # Nothing in the bridge may reach VaM's private network-access toggles with reflection: that
+    # would go around the preferences the user sets.
     from pathlib import Path
 
     root = Path(__file__).resolve().parent.parent / "bepinex"
@@ -131,8 +132,8 @@ def test_the_bridge_source_has_no_private_toggle_reflection() -> None:
 
 
 def test_the_slow_tier_flag_is_part_of_what_the_user_approved() -> None:
-    # Review of 6c, M1: requires_polling picks the 30 s tier, so a plugin that adds it after
-    # approval must ask again.
+    # requires_polling picks the 30 s tier, so a plugin that adds it after approval must be
+    # approved again.
     from vam_mcp.models import PermissionClass, ToolDeclaration
     from vam_mcp.trust import declarations_content_hash
 
@@ -146,8 +147,8 @@ def test_the_slow_tier_flag_is_part_of_what_the_user_approved() -> None:
 
 
 def test_a_pending_plugin_poll_gives_up_before_the_slow_tier_evicts_it() -> None:
-    # Review of 6c, I4: equal deadlines meant eviction always won, so the agent never learnt the
-    # plugin was still 'pending'.
+    # With equal deadlines eviction could win, and the agent would not learn that the plugin was
+    # still 'pending'.
     from vam_mcp.core_tools import CoreDispatcher
     from vam_mcp.errors import TIMEOUT_TIERS, OpClass
 

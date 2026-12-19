@@ -1,12 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-033 part 2, live finding L1: a framed look thumbnail is never stored without her head.
+"""A framed look thumbnail is never stored without the Person's head.
 
-Live 2026-11-27 (coordinator, ClaudeGate1_lit, Person Mia): `vam_core_save {mode: look, frame:
-true}` stored a TORSO close-up with the head cut off -- the room's collider pulled the camera in
-(11/24 key points, "blocked by Room") and the save went ahead with only a warning. Ruled: the
-framing sweeps yaw (autoSearch), takes `ignore` / `subjects` for the camera, and refuses to store
-when the `head` or `headroom` point is not visible. Spec: "Part 2 rulings", L1; vamctl's
-`live-save-look --settle` lesson is the `settle` wait.
+A room's collider can pull the camera in until the shot is a torso close-up with the head cut off.
+So the framing sweeps yaw for a clear view (autoSearch), takes `ignore` / `subjects` for the
+camera, and refuses to store when the `head` or `headroom` point is not visible. `settle` waits
+between the framing and the save.
 """
 
 from __future__ import annotations
@@ -41,7 +39,7 @@ async def test_the_recipe_sweeps_yaw_for_a_clear_front() -> None:
 
 
 @pytest.mark.parametrize(("head", "headroom"), [(False, True), (True, False), (False, False)])
-async def test_a_framing_that_cannot_see_her_head_stores_nothing(
+async def test_a_framing_that_cannot_see_the_head_stores_nothing(
     head: bool, headroom: bool
 ) -> None:
     blocked = {**FRAMED, "allVisible": "false", "keyPoints": _rows(head, headroom, "Room")}
@@ -114,7 +112,7 @@ async def test_settle_waits_between_the_framing_and_the_save(monkeypatch: Any) -
     assert [op for op, _a in order] == ["camera", "save_look", "camera"]
 
 
-async def test_a_search_that_ended_behind_her_still_saves_and_warns() -> None:
+async def test_a_search_that_ended_behind_the_Person_still_saves_and_warns() -> None:
     behind = {
         **FRAMED,
         "keyPoints": _rows(),
@@ -128,7 +126,7 @@ async def test_a_search_that_ended_behind_her_still_saves_and_warns() -> None:
     assert content["framing"]["autoSearched"] == "true"
 
 
-async def test_a_search_that_stayed_near_her_front_does_not_warn() -> None:
+async def test_a_search_that_stayed_near_the_front_does_not_warn() -> None:
     near = {
         **FRAMED,
         "keyPoints": _rows(),

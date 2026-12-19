@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Small release-facing claims, each pinned (final review, 2026-11-18).
+"""Small release-facing claims, each pinned.
 
 - pyproject uses the PEP 639 licence fields (an SPDX expression and the licence file), and says
-  what the project is (classifiers, keywords) without a legacy licence classifier.
+  what the project is (classifiers, keywords) without a licence classifier.
 - the sample VaM package's declared licence agrees with its MIT code.
-- CONTRIBUTING says the sign-off is checked by hand, since nothing automates it yet.
-- README says the Claude Desktop routes are untested, as docs/SUPPORT.md does.
-- `.superpowers/` (a local scratch folder) is ignored.
+- CONTRIBUTING says the sign-off is checked by hand, since nothing automates it.
+- docs/DEVELOPMENT.md and docs/SUPPORT.md agree on which Claude Desktop route was tested.
+- docs/DEVELOPMENT.md says how to let read-only tools through in Claude Desktop.
+- a local scratch folder is ignored by git.
 """
 
 from __future__ import annotations
@@ -15,8 +16,6 @@ import json
 import re
 import tomllib
 from pathlib import Path
-
-from tests.internal_files import internal
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -74,8 +73,8 @@ def test_contributing_says_the_sign_off_is_checked_by_the_maintainer() -> None:
     assert "no automated check" in text
 
 
-def test_the_readme_and_support_agree_on_what_claude_desktop_route_was_tested() -> None:
-    # Fresh-install test 2026-12-04: the .mcpb was tested; the hand-written config entry was not.
+def test_the_development_and_support_docs_agree_on_which_claude_desktop_route_was_tested() -> None:
+    # The .mcpb extension was tested; the hand-written config entry was not.
     support = _flat("docs/SUPPORT.md")
     assert "The `.mcpb` extension, Windows, 2026-12-04" in support
     assert "`claude_desktop_config.json` entry has not been checked" in support
@@ -86,13 +85,11 @@ def test_the_readme_and_support_agree_on_what_claude_desktop_route_was_tested() 
 
 
 def test_the_docs_say_how_to_let_read_only_tools_through_in_claude_desktop() -> None:
-    # Finding 16: every tool starts at "Needs approval" and the .mcpb spec cannot change that.
+    # In Claude Desktop every tool starts at "Needs approval", so the user has to change it.
     tip = "Read-only tools > Always allow"
     assert tip in _flat("docs/DEVELOPMENT.md")
-    internal(ROOT / "HUB-LISTING.md")
-    assert tip in _flat("HUB-LISTING.md")
 
 
-def test_superpowers_scratch_is_ignored() -> None:
+def test_the_local_scratch_folder_is_ignored() -> None:
     lines = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
     assert ".superpowers/" in [line.strip() for line in lines]

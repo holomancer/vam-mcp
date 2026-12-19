@@ -19,9 +19,10 @@ THREE DESIGN CHOICES, each with a reason that is not obvious:
    -- which is the entire point, because unregistered content is exactly what mount_package exists
    to reach, and an in-VaM enumeration would be blind to it.
 
-3. IT REPORTS WHETHER A MOUNT IS NEEDED. A package under AddonPackages is already addressable; one
-   held anywhere else (an on-demand store) is not, and must be mounted before it can be worn. That
-   single bit is the difference between a wear that works and one that silently drops, so discovery
+3. IT REPORTS WHETHER A MOUNT IS NEEDED. A package under AddonPackages is already addressable,
+   unless the user disabled it; one held anywhere else (an on-demand store) is not addressable until
+   it is mounted. vam_core_wear mounts an item's package itself (one the user disabled needs
+   enable:true), but a preset's package must be mounted before vam_core_apply_preset, so discovery
    answers it rather than leaving the caller to find out the hard way.
 
 MEASURED, not assumed -- a sample of 120 real packages:

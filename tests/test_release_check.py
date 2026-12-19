@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """scripts/release_check.py: each mechanised checklist item fails on the drift it exists to catch.
 
-Each check reads the module-level ``ROOT``, so a test points it at a small fake tree and shows the
-check failing on the bad shape and passing on the good one (final review, 2026-11-18).
+Each check tested here reads the module-level ``ROOT``, so a test can point it at a small fake tree
+and show the check failing on the bad shape and passing on the good one.
 """
 
 from __future__ import annotations
@@ -19,9 +19,9 @@ SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "release_check.py"
 OURS = "// SPDX-License-Identifier: LicenseRef-vam-mcp-1.0\n"
 MIT = "// SPDX-License-Identifier: MIT\n"
 PY_OURS = "# SPDX-License-Identifier: LicenseRef-vam-mcp-1.0\n"
-#: The licence the project left (D-068). A header still naming it is drift, not a valid header.
-#: Built in two parts so a search-and-replace over the tree can't rewrite it into a valid one.
-OLD = "// SPDX-License-Identifier: " + "AGPL-3.0-or-later\n"
+#: A header that names another licence, so not a valid one here. Built in two parts so a
+#: search-and-replace over the tree can't rewrite it into a valid one.
+OTHER_LICENCE = "// SPDX-License-Identifier: " + "AGPL-3.0-or-later\n"
 
 
 @pytest.fixture
@@ -117,12 +117,12 @@ class TestSpdxHeaders:
         assert not result.ok
         assert "VamMcpTools.cs" in result.detail
 
-    def test_a_leftover_AGPL_header_fails(self, rc: ModuleType, tmp_path: Path) -> None:
+    def test_an_AGPL_header_fails(self, rc: ModuleType, tmp_path: Path) -> None:
         self._good_tree(tmp_path)
-        _write(tmp_path, "bepinex/Old.cs", OLD)
+        _write(tmp_path, "bepinex/Other.cs", OTHER_LICENCE)
         result = rc.check_spdx_headers()
         assert not result.ok
-        assert "Old.cs" in result.detail
+        assert "Other.cs" in result.detail
 
     def test_a_missing_sample_helper_fails(self, rc: ModuleType, tmp_path: Path) -> None:
         # A glob that matches nothing must not read as "all carry the MIT header".
@@ -137,7 +137,7 @@ class TestLicenceShipped:
         result = rc.check_license_shipped()
         assert result.ok, result.detail
 
-    def test_the_old_AGPL_text_fails(self, rc: ModuleType, tmp_path: Path) -> None:
+    def test_an_AGPL_licence_text_fails(self, rc: ModuleType, tmp_path: Path) -> None:
         _write(tmp_path, "LICENSE", "GNU AFFERO GENERAL PUBLIC LICENSE\nVersion 3\n")
         assert not rc.check_license_shipped().ok
 
@@ -210,20 +210,22 @@ class TestReleaseMode:
 
 
 def test_the_gate_wording_does_not_count_the_gates(rc: ModuleType) -> None:
-    # "the ten CI gates" went stale as gates were added; the item now names the workflow instead.
+    # A count goes stale when a gate is added, so the item names the workflow file instead.
     names = [name for name, _why in rc.CANNOT_CHECK_HERE]
     assert not any("ten" in name.split() for name in names), names
 
 
-def test_the_version_docstring_names_the_plugin_not_the_hub(rc: ModuleType) -> None:
-    # `vam-mcp update` compares the INSTALLED PLUGIN's version (P0-13), not `__version__`.
+def test_the_version_docstring_does_not_say_update_compares_the_hubs_version(
+    rc: ModuleType,
+) -> None:
+    # `vam-mcp update` judges the plugin by the INSTALLED PLUGIN's version, not by `__version__`.
     doc = rc.check_version_agreement.__doc__ or ""
     assert "compares `vam_mcp.__version__`" not in doc
 
 
 class TestReleaseSource:
-    """D-075: a release's daily check asks this project's own repo. With "none" (as before the
-    first release) nobody would hear about the next one."""
+    """A release's daily check asks this project's own repo. With "none" nobody would hear about
+    the next release, and with another account's repo every user would be offered its code."""
 
     @staticmethod
     def _updater(root: Path, source: str) -> None:
@@ -258,16 +260,15 @@ class TestReleaseSource:
 
 
 def test_the_backlog_check_passes_where_the_backlog_is_not_carried(rc: ModuleType) -> None:
-    # P3-2: the plan (BACKLOG.md and its parser) stays in the private repo. The public repo's
-    # release run must not fail on a file it never has; the private repo still runs the check.
+    # This tree has no parser script for the check to run, and a release run must not fail on that.
     result = rc.check_backlog_has_no_ghosts()
     assert result.ok
     assert "private repo" in result.detail
 
 
 def test_the_user_docs_cover_both_halves_across_readme_and_development(rc: ModuleType) -> None:
-    # The README became the user entry point and the developer material moved to
-    # docs/DEVELOPMENT.md (#332); the check read only README.md and failed every release.
+    # README.md is for users and docs/DEVELOPMENT.md for developers, so the check reads the two
+    # together: here neither names everything on its own.
     _write(rc.ROOT, "README.md", "Install BepInEx, then VamMcpBridge.dll comes in the zip.")
     _write(rc.ROOT, "docs/DEVELOPMENT.md", "Run vam-mcp configure; later, vam-mcp update.")
     result = rc.check_readme_documents_both_halves()

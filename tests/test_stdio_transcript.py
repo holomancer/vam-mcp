@@ -1,15 +1,14 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Audit 2026-11-12, P05-6: a recorded stdio transcript -- the SDK 2.x migration's regression gate.
+"""A recorded stdio transcript: what actually goes over the wire.
 
-The migration (plan Phase 2) rewrites the server's handlers. The unit tests drive the server
-in-process through the SDK's own client, which the migration rewrites too, so a change in what
-actually goes over the wire could pass every one of them. This test drives the REAL entry point
+The unit tests drive the server in-process through the SDK's own client, so an SDK upgrade could
+change both ends at once and pass every one of them. This test drives the REAL entry point
 (`python -m vam_mcp hub stdio`) as a subprocess, writes raw JSON-RPC lines, and compares the
 protocol-level answers to a committed golden file. No VaM is attached, so every answer is
 deterministic; only reads and deliberately malformed calls are sent, so nothing is written.
 
 Volatile parts (ids of processes, timestamps, the tool catalogue's growth) are normalised away; the
-SHAPE is what the migration must preserve. Regenerate deliberately with
+SHAPE is what must not change unnoticed. Regenerate deliberately with
 `VAM_MCP_UPDATE_GOLDEN=1 pytest tests/test_stdio_transcript.py` and review the diff.
 """
 
@@ -43,8 +42,8 @@ SCRIPT: list[tuple[str, str, dict[str, Any]]] = [
     ("prompts/list", "prompts/list", {}),
     ("prompts/get", "prompts/get", {"name": "vam_usage_guide"}),
     ("resources/list", "resources/list", {}),
-    # P2-1 deferred minor: the recording never READ a resource or asked for an unknown name, so a
-    # change in those wire answers (an error code, a masked message) could pass unnoticed.
+    # Reading a resource and asking for an unknown name, so a change in those wire answers (an
+    # error code, a masked message) cannot pass unnoticed.
     ("resources/read", "resources/read", {"uri": "vam://hub/capabilities"}),
     ("resources/read: unknown", "resources/read", {"uri": "vam://hub/nope"}),
     ("prompts/get: unknown", "prompts/get", {"name": "vam_no_such_prompt"}),
@@ -55,8 +54,7 @@ SCRIPT: list[tuple[str, str, dict[str, Any]]] = [
         {"name": "vam_core_vam_log", "arguments": {"limit": "lots"}},
     ),
     (
-        # On SDK 1.x the direct call above is answered by the SDK's own input check; SDK 2.x drops
-        # it. vam_invoke reaches the HUB's validator (P0-11) on both, so this is the stable one.
+        # vam_invoke runs the HUB's own argument check, so it answers like the direct call above.
         "call: bad argument via vam_invoke",
         "tools/call",
         {
@@ -112,8 +110,8 @@ def _normalise(label: str, msg: dict[str, Any]) -> dict[str, Any]:
         text = content[0].get("text", "") if content else ""
         out: dict[str, Any] = {"isError": result.get("isError", False)}
         out["types"] = [c.get("type") for c in content]
-        # P1-1 (a): structured content is part of the contract the SDK migration must keep. Its
-        # KEYS (values can be run-specific) -- so dropping it, or renaming a field, shows here.
+        # Structured content is part of the contract. Its KEYS are recorded (values can be
+        # run-specific), so dropping it, or renaming a field, shows here.
         structured = result.get("structuredContent")
         out["structuredKeys"] = sorted(structured) if isinstance(structured, dict) else None
         if label == "call: health":

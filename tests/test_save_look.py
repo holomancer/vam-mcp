@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P3-42 `save_look`: the hub half of storing a preset.
+"""`save_look`: the hub half of storing a preset.
 
 The store mechanism -- and the modal it must never touch -- lives in the plugin and is tested there
 (`tests/csharp/SaveLookTests.cs`). What is asserted here is the SHAPE of the published tool, and the
@@ -63,8 +63,8 @@ def test_save_look_takes_a_NAME_and_no_path_argument() -> None:
     spec = CORE_TOOLS["vam_core_save_look"]
     allowed = set(spec.required) | set(spec.optional)
     assert "path" not in allowed
-    # P1-13 (c): `atom` became optional -- scope:"session" names the session preset manager,
-    # whose host atom has no uid. The bridge refuses neither-or-both.
+    # `atom` is optional because scope:"session" names the session preset manager, whose host atom
+    # has no uid. The bridge refuses neither-or-both.
     assert spec.required == ("name",)
     assert {"atom", "scope"} <= set(spec.optional)
 
@@ -89,11 +89,13 @@ def test_an_undeclared_argument_is_REJECTED_not_forwarded() -> None:
     # required+optional is the ALLOWLIST. A caller must not be able to smuggle, say, a `path`
     # through to the bridge by simply including it.
     ok = validate_args(
-        "vam_core_save_look", {"atom": "Person", "name": "Mia", "kind": "appearance"}
+        "vam_core_save_look", {"atom": "Person", "name": "Sample", "kind": "appearance"}
     )
     assert ok.wire_tool == "save_look"
     try:
-        validate_args("vam_core_save_look", {"atom": "Person", "name": "Mia", "path": "anywhere"})
+        validate_args(
+            "vam_core_save_look", {"atom": "Person", "name": "Sample", "path": "anywhere"}
+        )
     except CoreToolError:
         pass
     else:  # pragma: no cover - the assertion below is the failure report
@@ -102,13 +104,13 @@ def test_an_undeclared_argument_is_REJECTED_not_forwarded() -> None:
 
 async def test_the_arguments_reach_the_wire_tool_unchanged() -> None:
     t = MockVamTransport()
-    calls = _counting(t, "save_look", content={"preset": "Custom/x/Preset_Mia.vap"})
+    calls = _counting(t, "save_look", content={"preset": "Custom/x/Preset_Sample.vap"})
     disp, queue = _make(t)
     res = await _run(
-        disp.dispatch("p", "c", "vam_core_save_look", {"atom": "Person", "name": "Mia"}), queue
+        disp.dispatch("p", "c", "vam_core_save_look", {"atom": "Person", "name": "Sample"}), queue
     )
     assert res.ok
-    assert calls == [{"atom": "Person", "name": "Mia"}]
+    assert calls == [{"atom": "Person", "name": "Sample"}]
 
 
 def test_it_is_not_an_irreversible_op_because_it_cannot_destroy_anything() -> None:
@@ -119,31 +121,27 @@ def test_it_is_not_an_irreversible_op_because_it_cannot_destroy_anything() -> No
 
 
 def test_the_description_tells_an_agent_to_FRAME_FIRST_because_the_op_captures_now() -> None:
-    # THIS TEST USED TO ASSERT THE OPPOSITE, and the reversal is the point. The first design had the
-    # caller take the thumbnail with a second `screenshot` call; a live run refused every one of
-    # them, because presets live under Custom/ and the screenshot op confines its path to Saves/.
-    # save_look now writes the picture itself.
+    # save_look writes the thumbnail itself: a caller could not add it with a second `screenshot`
+    # call, because presets live under Custom/ and the screenshot op confines its path to Saves/.
     #
-    # What the description MUST still carry is the half of the old argument that was sound: this
-    # captures the CURRENT view rather than composing one, so an agent that does not frame the
-    # Person first gets whatever the camera happened to be looking at.
-    # Task 10 step 9: the member's own record (published as vam_core_save mode look).
+    # It captures the CURRENT view rather than composing one, so an agent that does not frame the
+    # Person first gets whatever the camera happened to be looking at. The description must say so.
+    # This reads the member's own record (it is published as vam_core_save mode look).
     from vam_mcp.tools import records
 
     save_look = records()["vam_core_save_look"].definition
     assert "FRAME THE PERSON FIRST" in save_look.description
     assert "thumbnail=false" in save_look.description
     assert save_look.permission is PermissionClass.READ
-    assert save_look.input_schema["required"] == ["name"]  # atom OR scope (P1-13 c)
+    assert save_look.input_schema["required"] == ["name"]  # atom OR scope
     assert save_look.input_schema["additionalProperties"] is False
     assert save_look.input_schema["properties"]["thumbnail"]["type"] == "boolean"
 
 
 def test_the_kind_argument_tells_an_agent_which_presets_are_NEUTRAL() -> None:
-    # Measured 2026-10-15 (docs/evidence/save-look-neutral-2026-10-15.json): VaM's own appearance
-    # and morph presets leave out every pose-control morph (fingers, hands, expressions, breast
-    # impact), while 'full' carries them. An agent asked for a neutral look must learn that the
-    # DEFAULT already is one -- or it zeroes pose morphs by hand and rebuilds what VaM does.
+    # VaM's own appearance and morph presets leave out the pose-control morphs (fingers, hands,
+    # expressions), while 'full' carries them. An agent asked for a neutral look must learn that
+    # the DEFAULT already is one -- or it zeroes pose morphs by hand and rebuilds what VaM does.
     from vam_mcp.tools import records
 
     definition = records()["vam_core_save_look"].definition

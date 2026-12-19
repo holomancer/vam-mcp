@@ -1,13 +1,12 @@
-"""P4-09: the runtime must DRAIN the link, and persist trust when an event changes it.
+"""The runtime must DRAIN the link, and persist trust when an event changes it.
 
-Found by suspecting my own P4-06 work. The runtime listened, accepted a connection and funnelled
-events into the link's queue -- and nothing read that queue. `pump_events` was exported, tested and
-had NO production caller, so in a real run the registry would never learn a provider exists and no
-plugin tool would ever be published. The hub would have looked healthy the whole time.
+The link only queues events; `pump_events` reads that queue. If nothing did, the registry would
+never learn that a provider exists and no plugin tool would ever be published, while the hub looked
+healthy the whole time.
 
-The persist half closes P4-04's last clause: "persists on every mutation". It is what lets the
-injection flags recorded by P4-08 outlive the process, which is the only way the human opt-in
-channel (P4-07) can ever see them.
+Persisting matters because an event can change the trust store: a manifest can record injection
+flags, and a stall takes the plugin's opt-in away. Both have to outlive the process, so that a hub
+restart neither forgets a flag nor gives a stalled plugin its opt-in back.
 """
 
 from __future__ import annotations
@@ -51,7 +50,7 @@ def hub_at(path: Path) -> Any:
         provider_content_hash=lambda _pid: HASH,
         start_queue=False,
     )
-    # The third-party relay stays CLOSED until a first-party provider registers.
+    # A plugin's manifest is refused until the relay is opened.
     app.registry.register("core", ProviderKind.CORE, [decl("noop")])
     app.registry.open_relay()
     return app
@@ -75,8 +74,8 @@ async def drain_briefly(link: VamLink, app: Any) -> None:
 
 class TestTheRegistryActuallyLearnsAboutProviders:
     async def test_a_registration_event_REACHES_the_registry(self, tmp_path: Path) -> None:
-        # The defect this task exists for: with nothing draining the link, this stays empty and
-        # no plugin tool is ever published, while the hub looks perfectly healthy.
+        # With nothing draining the link, this stays empty and no plugin tool is ever published,
+        # while the hub looks perfectly healthy.
         app = hub_at(tmp_path / "trust.json")
         link = VamLink()
         assert not any(t.provider_id == PLUGIN for t in app.registry.list_tools())
@@ -89,9 +88,9 @@ class TestTheRegistryActuallyLearnsAboutProviders:
 
 class TestTrustIsPersistedOnAMutation:
     async def test_the_INJECTION_FLAG_survives_the_process(self, tmp_path: Path) -> None:
-        # P4-04's last clause, end to end. P4-08 made the flag reach the trust store in memory;
-        # without this it dies with the process, so the human opt-in channel would never see it
-        # and the acknowledgement gate would be unreachable again -- by a different route.
+        # The flag reaches the trust store in memory. Unless it is also saved it dies with the
+        # process, and after a restart the plugin could be opted in without anyone acknowledging
+        # what was flagged.
         path = tmp_path / "trust.json"
         app = hub_at(path)
         event = PluginManifestRegistered(

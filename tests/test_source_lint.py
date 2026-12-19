@@ -1,4 +1,4 @@
-"""P1-12 D-005 source-lint: bans code-exec/native/reflection-invoke APIs in the plugin C# source."""
+"""The source lint: bans code-exec/native/reflection-invoke APIs in the plugin C# source."""
 
 from __future__ import annotations
 
@@ -15,8 +15,8 @@ def test_the_real_plugin_source_has_no_banned_api() -> None:
 
 
 def test_the_example_template_is_sandbox_clean() -> None:
-    # P2-15: examples/ are MVRScript plugins inside VaM's script sandbox, so they get the STRICTER
-    # rule set. This is the file third-party authors copy.
+    # examples/ are MVRScript plugins inside VaM's script sandbox, so they get the STRICTER rule
+    # set. This is the file third-party authors copy.
     assert scan_dir(EXAMPLES, extra=MVRSCRIPT_BANNED) == []
 
 
@@ -29,19 +29,16 @@ def test_the_example_template_is_sandbox_clean() -> None:
         "var t = obj.GetType();",
     ],
 )
-def test_reflection_is_banned_in_examples_but_allowed_in_the_bepinex_plugin(snippet: str) -> None:
+def test_reflection_is_banned_in_examples(snippet: str) -> None:
     # The two scopes differ on purpose: the BepInEx plugin is NOT sandboxed and legitimately
-    # reflects a private VaM field, while an MVRScript doing the same fails only once VaM loads it.
+    # reflects private VaM fields, while an MVRScript doing the same fails only once VaM loads it.
     assert scan(snippet, extra=MVRSCRIPT_BANNED) != []
 
 
 def test_the_bepinex_reflection_idiom_stays_allowed_IN_ITS_REVIEWED_FILE() -> None:
     # Guard against the stricter example rules leaking onto the bridge and breaking its build.
-    #
-    # P3-18 TIGHTENED THIS, and the test's premise changed with it. GetField used to be unbanned,
-    # so the idiom passed ANYWHERE and this scanned with no path at all. It is now allowed only
-    # where it is reviewed -- (file, literal) -- so the path is what the assertion turns on. The
-    # guard it was written for is unchanged and still asserted; what moved is the scope.
+    # GetField is allowed only where it is reviewed -- (file, literal) -- so the path is what the
+    # assertion turns on.
     line = 'var f = typeof(MVRPluginManager).GetField("plugins", BindingFlags.Instance);'
     assert scan(line, path="bepinex/VamMcpBridge.cs") == []
 
@@ -49,9 +46,9 @@ def test_the_bepinex_reflection_idiom_stays_allowed_IN_ITS_REVIEWED_FILE() -> No
 def test_a_reflective_invoke_is_exempt_only_by_exact_file_and_literal_name() -> None:
     """The exemption's teeth: it is keyed to a file AND a literal method name.
 
-    Loosening the reflection ban to build the content mount (P3-03) is only safe because nothing a
-    CALLER supplies can reach the choice of method. These cases are what enforce that -- if any of
-    them stopped flagging, the ban would have become a formality.
+    The content mount needs reflective lookups. Exempting them is only safe because nothing a CALLER
+    supplies can reach the choice of method. These cases are what enforce that -- if any of them
+    stopped flagging, the ban would be a formality.
     """
     allowed_file = "bepinex/ContentOps.cs"
     literal = '_m = typeof(FileManager).GetMethod("RegisterPackage", BindingFlags.NonPublic);'
@@ -65,21 +62,20 @@ def test_a_reflective_invoke_is_exempt_only_by_exact_file_and_literal_name() -> 
     # ...and a VARIABLE name is never exempt anywhere, which is the dangerous shape the ban is for
     assert scan("_m = t.GetMethod(nameFromTheWire);", path=allowed_file) != []
     assert scan('_m = t.GetMethod(prefix + "RegisterPackage");', path=allowed_file) != []
-    # ...INCLUDING literal-then-dynamic. This is the case the first cut of the exemption got wrong:
-    # the pattern matched a PREFIX, so a concatenation that merely STARTS with the reviewed literal
-    # was accepted while the name resolved at runtime was whatever `suffix` held. Only the
-    # dynamic-then-literal ordering above was covered, so nothing caught it (security review).
+    # ...INCLUDING literal-then-dynamic. An exemption that matched a PREFIX would accept a
+    # concatenation that merely STARTS with the reviewed literal, while the name resolved at
+    # runtime depends on whatever `suffix` holds. The dynamic-then-literal case above would not
+    # show that.
     assert scan('_m = t.GetMethod("RegisterPackage" + suffix, flags);', path=allowed_file) != []
     assert scan('_m = t.GetMethod("RegisterPackage".Replace(x, y));', path=allowed_file) != []
 
 
 def test_a_NAMED_type_lookup_is_caught_on_any_receiver() -> None:
-    """The gap a security review found: only `Type.GetType(` was banned.
+    """Banning only `Type.GetType(` would leave a gap.
 
-    `assembly.GetType("Some.Type")` resolves a type by name just as dynamically, and nothing
-    matched it -- so a reflective lookup sat OUTSIDE this gate while the gate's own docstring
-    claimed a new one would require a reviewed diff. The no-argument `obj.GetType()` is ordinary
-    C# and must stay allowed, so only a NAMED lookup may match.
+    `assembly.GetType("Some.Type")` resolves a type by name just as dynamically, so it needs a
+    reviewed exemption too. The no-argument `obj.GetType()` is ordinary C# and must stay allowed,
+    so only a NAMED lookup may match.
     """
     allowed_file = "bepinex/ContentOps.cs"
 
@@ -133,10 +129,10 @@ def test_a_line_comment_is_ignored() -> None:
     assert scan("Process.Start(x);  // real call") != []  # the code line still flags
 
 
-class TestP429SendMessageMustNameALiteral:
-    """P4-29: SendMessage dispatches BY NAME, so it is a dynamic-invoke primitive -- but banning it
-    outright would forbid speaking the Keybindings actions-provider protocol, which is how a large
-    part of the VaM ecosystem publishes its commands (see bepinex/BindingOps.cs).
+class TestSendMessageMustNameALiteral:
+    """SendMessage dispatches BY NAME, so it is a dynamic-invoke primitive -- but banning it
+    outright would forbid speaking the Keybindings actions-provider protocol, which VaM plugins use
+    to publish their commands (see bepinex/BindingOps.cs).
 
     So the rule is INVERTED relative to the reflection rules: allowed only with a literal first
     argument, banned with anything else. The literal is what a reviewer sees in the diff; a const,
@@ -164,10 +160,9 @@ class TestP429SendMessageMustNameALiteral:
     @pytest.mark.parametrize(
         ("label", "source"),
         [
-            # THE GAP A REVIEW SEAT FOUND: the rule was anchored on a RECEIVER (`x.SendMessage`),
-            # and VamMcpBridge is a MonoBehaviour -- so deleting `storable.` leaves legal C# that
-            # dispatches a caller-chosen name on the bridge's own GameObject, and passed the lint.
-            # That is exactly the "one-character edit" the rule's comment claimed to prevent.
+            # A rule anchored on a RECEIVER (`x.SendMessage`) would miss these. VamMcpBridge is a
+            # MonoBehaviour, so deleting `storable.` leaves legal C# that dispatches a caller-chosen
+            # name on the bridge's own GameObject.
             ("bare_sendmessage", 'SendMessage(args["method"].Value, raw, opts);'),
             ("bare_broadcast", "BroadcastMessage(evil, raw);"),
             ("bare_upwards", "SendMessageUpwards(evil);"),
@@ -214,17 +209,10 @@ class TestP429SendMessageMustNameALiteral:
         )
 
 
-class TestP318DynamicInvokePrimitives:
-    """P3-18: the routes to dynamic invoke that the ban list did not cover.
+class TestDynamicInvokePrimitives:
+    """The routes to dynamic invoke other than GetMethod.
 
-    The security reviewer said all of these produced ZERO violations, and re-running them against
-    the scanner confirmed it for seven -- but NOT for the eighth. `var mi = t.GetMethod(name)` was
-    already caught, because the `GetMethod(` rule fires regardless of the inferred type; the
-    reviewer's point that `var` dodges the MethodInfo TOKEN is true and irrelevant, since a
-    different rule catches the call. Recorded because acting on the claim unchecked would have
-    meant "fixing" something that was never broken.
-
-    The seven real gaps split by whether an exemption is even conceivable:
+    They split by whether an exemption is even conceivable:
       * no reviewable NAME (GetMethods/GetMembers/InvokeMember/CreateDelegate) -> never exempt;
       * a named lookup (GetProperty/GetField/GetEvent) -> exemptible on a string literal, exactly
         like GetMethod, and only in a reviewed file.
@@ -272,8 +260,8 @@ class TestP318DynamicInvokePrimitives:
         assert scan("x = t.GetField(name, BindingFlags.Instance);", path="bepinex/VamMcpBridge.cs")
 
     def test_a_CONCATENATED_field_name_is_never_exempt(self) -> None:
-        # The prefix-match trap that once let GetMethod("RegisterPackage" + suffix) through: the
-        # literal must be the WHOLE argument, or the name resolved at runtime is caller-chosen.
+        # The literal must be the WHOLE argument, not a prefix of it, or the name resolved at
+        # runtime is caller-chosen.
         assert scan(
             'x = t.GetField("plugins" + suffix, BindingFlags.Instance);',
             path="bepinex/VamMcpBridge.cs",
@@ -290,24 +278,24 @@ class TestP318DynamicInvokePrimitives:
         assert scan("t.GetMethods();", path="bepinex/ContentOps.cs")
         assert scan('var m = t.GetMethods("RegisterPackage");', path="bepinex/ContentOps.cs")
 
-    def test_the_REAL_plugin_source_still_passes(self) -> None:
+    def test_the_REAL_plugin_source_passes(self) -> None:
         # The gate is only useful if the shipped source satisfies it; a ban that forces a
         # permanent local suppression is a ban nobody keeps.
         assert scan_dir(BEPINEX) == []
 
 
 class TestTheWireBoolBanReachesLocalALIASES:
-    """P2-23: the P3-40 ban, paid for a second time.
+    """The ban on ``args["x"].AsBool`` must hold through a local alias too.
 
-    The rule is keyed to ``args[...]``, and ``set_param`` read its bool through a local alias --
-    ``JSONNode value = args["value"];`` then ``value.AsBool`` -- so the lint could not see it and an
-    agent sending ``0`` for a bool param was turning it ON. The alias pass is per-FILE and
-    line-oriented rules cannot express it, so it is checked separately here.
+    ``AsBool`` reads ``0`` as TRUE, so an agent sending ``0`` to turn something off would turn it
+    ON. A rule keyed to ``args[...]`` cannot see a read through an alias -- ``JSONNode value =
+    args["value"];`` then ``value.AsBool``. The alias pass is per-FILE, which a line-oriented rule
+    cannot express, so it is checked separately here.
     """
 
     ALIAS = '    JSONNode value = args["value"];\n'
 
-    def test_the_EXACT_shape_that_got_through_is_now_flagged(self) -> None:
+    def test_a_READ_through_a_local_alias_is_flagged(self) -> None:
         assert scan(self.ALIAS + "    bool b = value.AsBool;", path="bepinex/VamMcpBridge.cs")
 
     def test_the_HELPER_is_not_flagged(self) -> None:
@@ -328,19 +316,18 @@ class TestTheWireBoolBanReachesLocalALIASES:
         source = '    JSONNode r = Build();\n    if (r["ok"].AsBool) {}'
         assert scan(source, path="bepinex/x.cs") == []
 
-    def test_an_EQUALITY_comparison_is_still_a_READ(self) -> None:
+    def test_an_EQUALITY_comparison_is_a_READ(self) -> None:
         # `== ` must not be mistaken for the assignment exclusion.
         assert scan(self.ALIAS + "    if (value.AsBool == want) {}", path="bepinex/x.cs")
 
 
 class TestTheAudioMutatorBan:
-    """P3-43. The STRUCTURAL half of "audio_info cannot reach a write path".
+    """The STRUCTURAL half of "audio_info cannot reach a write path".
 
-    Everything below scanned CLEAN before the rule existed -- nothing in the plugin has ever touched
-    VaM's audio API -- so this bans something that is not there. That is the point: `audio_info`
-    makes the plugin a place where a one-word edit (`PlayNow` instead of `playingClip`) turns a read
-    into sound coming out of the user's speakers, and the standing constraint is that nothing may
-    ever become audible. A ban enforced by CI beats a comment asking reviewers to be careful.
+    `audio_info` handles VaM's audio objects, so a one-word edit (`PlayNow` instead of
+    `playingClip`) would turn a read into sound coming out of the user's speakers, and an assignment
+    to `mute` or `volume` would change the user's audio output, which only `vam_core_audio_output`
+    may do. A ban enforced by CI beats a comment asking reviewers to be careful.
     """
 
     @pytest.mark.parametrize(
@@ -394,15 +381,15 @@ class TestTheAudioMutatorBan:
         # uniquely audio or an ASSIGNMENT to an audio field -- the thing that changes output state.
         assert scan(snippet) == []
 
-    def test_the_REAL_plugin_source_still_passes(self) -> None:
+    def test_the_REAL_plugin_source_passes(self) -> None:
         # Including bepinex/AudioOps.cs, which reads this exact surface.
         assert scan_dir(BEPINEX) == []
 
 
 class TestTheAudioImportSite:
-    """Task 13 item 2. `QueueClip` stays banned (it is on the audio-mutator list) everywhere EXCEPT
-    the audio_import op, which adds a clip to the scene's library on purpose and plays nothing.
-    Only QueueClip is exempt there: every other mutator stays banned in that file too."""
+    """`QueueClip` is banned (it is on the audio-mutator list) everywhere EXCEPT the audio_import
+    op, which adds a clip to the scene's library on purpose and plays nothing. Only QueueClip is
+    exempt there: every other mutator stays banned in that file too."""
 
     LINE = "URLAudioClip clip = library.QueueClip(normalized, null, false);"
 
@@ -426,20 +413,19 @@ class TestTheAudioImportSite:
 
 
 class TestTheAudioClipActionSite:
-    """P1-13 (a). The ban on `CallAudioClipAction(` matched NOTHING: VaM's JSONStorable has no such
-    method (probe: Register/Deregister/GetNames/Is/Get only). The real route to play a clip action
-    is `GetAudioClipAction(name).actionCallback(clip)`, and it was NOT banned -- so the guarantee
-    that "audio_info cannot reach a write path" rested on nobody writing that line.
+    """The way to play a clip action is `GetAudioClipAction(name).actionCallback(clip)`, so
+    `GetAudioClipAction(` is banned everywhere EXCEPT one reviewed file: AtomOps.cs, whose
+    invoke_action audio branch plays a clip on purpose. AudioOps.cs -- audio_info -- is not that
+    file, so it cannot reach a clip action.
 
-    Now `GetAudioClipAction(` is banned everywhere EXCEPT one reviewed file: the invoke_action audio
-    branch, which plays a clip on purpose (D-029/D-038) and refuses by KIND when the operator blocks
-    audio output. AudioOps.cs -- audio_info -- is not that file, so the read-only proof still holds.
+    `CallAudioClipAction(` is banned everywhere. VaM's JSONStorable has no such method, so banning
+    that name alone would protect nothing.
     """
 
     def test_fetching_a_clip_action_is_FLAGGED_in_any_ordinary_file(self) -> None:
         assert scan("var a = st.GetAudioClipAction(name);", path="bepinex/AudioOps.cs") != []
 
-    def test_the_old_nonexistent_name_stays_banned_too(self) -> None:
+    def test_a_method_name_VaM_does_not_have_is_banned_too(self) -> None:
         assert scan("st.CallAudioClipAction(name, clip);", path="bepinex/AtomOps.cs") != []
 
     def test_it_is_ALLOWED_only_in_the_one_reviewed_file(self) -> None:
@@ -448,16 +434,15 @@ class TestTheAudioClipActionSite:
         assert scan(line, path="bepinex/AudioOps.cs") != []
         assert scan(line, path="bepinex/UiOps.cs") != []
 
-    def test_listing_clip_action_NAMES_is_still_just_a_read(self) -> None:
+    def test_listing_clip_action_NAMES_is_just_a_read(self) -> None:
         assert scan("var n = st.GetAudioClipActionNames();", path="bepinex/AudioOps.cs") == []
 
 
-# --- pre-launch Task 12: the plugin side ---------------------------------------------------------
+# --- the plugin side -----------------------------------------------------------------------------
 @pytest.mark.parametrize("snippet", ["foreach (var k in d.Keys) {}", "var v = d.Values;"])
 def test_keys_and_values_enumeration_is_banned_in_mvrscript_code(snippet: str) -> None:
-    # csc accepts it; VaM's in-game Mono compiler cannot load Dictionary.KeyCollection.Enumerator
-    # (Possession Manager's compile-check found it). The BepInEx plugin is compiled by csc, so
-    # the rule is scoped to MVRScript code.
+    # csc accepts it; VaM's in-game Mono compiler cannot load Dictionary.KeyCollection.Enumerator.
+    # The BepInEx plugin is compiled by csc, so the rule is scoped to MVRScript code.
     assert scan(snippet, extra=MVRSCRIPT_BANNED)
     assert not scan(snippet)
 
@@ -489,15 +474,14 @@ def test_the_gate_scans_the_plugin_side_sample(
 
 @pytest.mark.parametrize("snippet", ["public enum ArgType { A, B }", "    enum Mode { X }"])
 def test_an_enum_declaration_is_banned_in_mvrscript_code(snippet: str) -> None:
-    # Task 12 live batch, 2026-11-18: VaM's own script compiler crashed the WHOLE GAME (native,
-    # mono_custom_attrs_get_attr in TypeBuilder.CreateType) compiling a plugin that declared an
-    # enum -- the crash Possession Manager bisected (its D23: enums crashed 4/4, int constants
-    # loaded 2/2). csc accepts it, so only this rule catches it before VaM does.
+    # VaM's own script compiler can crash the WHOLE GAME (a native crash in
+    # TypeBuilder.CreateType) when it compiles a plugin that declares an enum. csc accepts it, so
+    # this rule has to catch it before VaM does. Int constants do the same job and load.
     assert scan(snippet, extra=MVRSCRIPT_BANNED)
     assert not scan(snippet)
 
 
-# --- review of the Task 12 live fix -------------------------------------------------------------
+# --- what counts as an enum declaration ----------------------------------------------------------
 @pytest.mark.parametrize(
     "snippet",
     [
@@ -537,8 +521,8 @@ def test_enum_in_an_identifier_comment_or_string_is_not_a_declaration(snippet: s
     ],
 )
 def test_an_auto_property_is_banned_in_mvrscript_code(snippet: str) -> None:
-    # Possession Manager removed auto-properties in the same bisect as its enums and bans them
-    # (AGENTS.md, SourceHygieneTests); never tested alone, so banned with them.
+    # Whether an auto-property alone crashes VaM's script compiler is not known, so it is banned
+    # along with enums.
     assert scan(snippet, extra=MVRSCRIPT_BANNED)
 
 
@@ -549,7 +533,7 @@ def test_a_property_with_a_body_is_not_an_auto_property() -> None:
 def test_a_folder_on_another_drive_is_scanned_and_named_in_full(
     monkeypatch: pytest.MonkeyPatch, tmp_path: pytest.TempPathFactory
 ) -> None:
-    # CI 2026-12-01: the checkout is on D: and the temp folder on C:, where no relative path exists.
+    # A checkout and its temp folder can be on different drives, where no relative path exists.
     import scripts.source_lint as sl
 
     bad = tmp_path / "Bad.cs"  # type: ignore[operator]
@@ -560,7 +544,7 @@ def test_a_folder_on_another_drive_is_scanned_and_named_in_full(
     assert [v.file for v in found] == [str(bad)]
 
 
-# --- Task 8 review: an IMGUI layout call passes its options array -------------------------------
+# --- an IMGUI layout call passes its options array -----------------------------------------------
 #
 # A GUILayout call that leaves out its `params GUILayoutOption[]` argument makes the compiler build
 # an empty array. Against net10.0 (the C# test tier) that is the shared Array.Empty, so AllocProbe

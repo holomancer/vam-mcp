@@ -1,9 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-005: N Claude sessions, ONE hub -- and when that is impossible, SAY WHY.
+"""N Claude sessions, ONE hub -- and when that is impossible, SAY WHY.
 
-The failure (2026-10-08): five sessions in one folder, each launching `python -m vam_mcp`, each
-binding the VaM port; the first won and every other session's server died with "Connection closed".
-These tests pin the replacement shape (D-010: one daemon, thin proxies) end to end with real
+Every session launches its own `python -m vam_mcp`, but only one process can hold the VaM port. So
+the sessions share one daemon, each through a thin proxy. These tests pin that end to end with real
 processes, plus the pieces that are only testable in isolation: the proxy surviving a daemon that
 goes away, and the parse that names whoever holds the port.
 """
@@ -48,9 +47,9 @@ from vam_mcp.shared_hub import (
     write_state,
 )
 
-#: How long any single read in these tests may block before it counts as a failure.
+#: How long a read on a test's own socket may block before it counts as a failure.
 READ_DEADLINE_S = 10.0
-#: The identity a test attach speaks for (D4: an attach without one is refused).
+#: The identity a test attach speaks for (an attach without one is refused).
 ME = ("claude:test", os.getpid())
 
 INIT = {
@@ -65,10 +64,10 @@ INIT = {
 }
 
 
-#: Test VaM ports come from BELOW every OS's ephemeral range (Linux 32768+, Windows/macOS 49152+).
-#: A port from bind(0) is ephemeral: once released, any process's outgoing connection can be given
-#: it before the daemon binds, and the test fails as a "foreign holder" (see TestTheTestPortCannot-
-#: BeStolen). A port here can still be taken by a LISTENER, but that is named, not a silent steal.
+#: Test VaM ports come from BELOW the ephemeral range (Windows hands out 49152 and up). A port from
+#: bind(0) is ephemeral: once released, any process's outgoing connection can be given it before
+#: the daemon binds, and the test fails as a "foreign holder". A port here can still be taken by a
+#: LISTENER, but that is named, not a silent steal.
 _TEST_PORTS = range(20000, 32768)
 
 
@@ -86,13 +85,13 @@ def _free_port() -> int:
 
 def _env(tmp_path: Path, port: int, linger: str = "1") -> dict[str, str]:
     env = {k: v for k, v in os.environ.items() if not k.startswith("VAM_MCP_")}
-    # Strip the caller's VAM_MCP_* settings, then RE-ASSERT the guard: stripping it is how test hubs
-    # self-provisioned a test port into the developer's real VaM config (2026-10-09).
+    # Strip the caller's VAM_MCP_* settings, then RE-ASSERT the guard the strip takes with it:
+    # without it a test hub could write its test port into the developer's real VaM config.
     env["VAM_MCP_SELF_PROVISION"] = "false"
     env["VAM_MCP_PORT"] = str(port)
     env["VAM_MCP_STATE_DIR"] = str(tmp_path / "state")
     env["VAM_MCP_HUB_LINGER"] = linger
-    # Never the user's real lease beside their VaM install (P6-09): each test hub gets its own.
+    # Never the user's real lease beside their VaM install: each test hub gets its own.
     env["VAM_MCP_LEASE_FILE"] = str(tmp_path / "lease.json")
     env["PYTHONUNBUFFERED"] = "1"
     hub_cleanup.track(env, port)  # stopped at teardown whatever the code under test does
@@ -170,13 +169,11 @@ def _wait_gone(path: Path, timeout: float = 20.0) -> bool:
 
 
 class TestTheTestPortCannotBeStolen:
-    def test_a_test_VaM_port_is_BELOW_every_OS_ephemeral_range_and_bindable(self) -> None:
-        # CI 2026-10-09 (ubuntu, main 7e42b51): the two-session test picked port 40693 -- inside
-        # Linux's ephemeral range (32768-60999) -- released it, and before either daemon bound it
-        # some process's OUTGOING connection was auto-assigned that local port. Both daemons lost,
-        # no listener existed ("owner unknown"), both sessions degraded. Reproduced exactly with a
-        # connected, non-listening socket on the port. 8760 in production is never ephemeral; the
-        # tests must not be either. Linux's floor is 32768, Windows'/macOS' 49152.
+    def test_a_test_VaM_port_is_BELOW_the_ephemeral_range_and_bindable(self) -> None:
+        # A test picks a port, releases it, and the daemon binds it a moment later. In between, an
+        # ephemeral port can be given to some process's OUTGOING connection: the daemon then loses
+        # the port although nothing listens on it ("owner unknown"), and the session degrades. The
+        # default port, 8760, is not ephemeral; the tests' must not be either.
         for _ in range(50):
             port = _free_port()
             assert 1024 < port < 32768, port
@@ -206,10 +203,9 @@ def _in_use() -> OSError:
 
 
 class TestASimultaneousStartIsRetriedNotLost:
-    """THE CI FLAKE, root-caused 2026-10-09 with in-daemon instrumentation on Linux CI: two daemons
-    started in the same millisecond BOTH bound the VaM port (SO_REUSEADDR permits that while
-    neither listens), then called listen() concurrently and BOTH got EADDRINUSE -- so no hub came
-    up and both sessions degraded, with nothing on the port afterwards ("owner unknown")."""
+    """A daemon that finds the port in use tries again before it calls the start lost: the port may
+    be free a moment later. The delay between tries is random, so two daemons that collide do not
+    retry in lockstep."""
 
     def _run(
         self,
@@ -319,10 +315,9 @@ def _record(env: dict[str, str], port: int, pid: int, started: float = 0.0) -> N
 
 
 class TestWhoHoldsThePortIsClassified:
-    """G-038d (live 2026-11-28, hub-8760.log line 11816): a start-race LOSER called the winning hub
-    "not a shared VaM MCP hub -- most likely an older per-session vam-mcp server", at ERROR.
-    `run_daemon` never asked who the holder was. These use REAL live PIDs and real claim/attach
-    files; only the OS lookup of the port's owner is given, as the PID it would name."""
+    """A daemon that loses a start race must not call the winning hub "not a shared VaM MCP hub", so
+    `run_daemon` asks who the holder is. These use REAL live PIDs and real claim/attach files; only
+    the OS lookup of the port's owner is given, as the PID it would name."""
 
     PORT = 8799
 
@@ -349,8 +344,7 @@ class TestWhoHoldsThePortIsClassified:
     def test_a_live_holder_with_neither_is_FOREIGN(
         self, tmp_path: Path, live_child: subprocess.Popen[bytes]
     ) -> None:
-        # client_and_withdrawal_live.py holding 8760 (line 11815) was this case, and was rightly
-        # an ERROR.
+        # Some other program holding the port is an ERROR, and the user has to be told.
         env = self._env(tmp_path)
         other = shared_hub.PortOwner(live_child.pid + 1_000_000)
         _claim(env, self.PORT, other.pid)  # someone ELSE's claim, and a dead one
@@ -413,7 +407,8 @@ class TestWhoHoldsThePortIsClassified:
     def test_a_winner_that_ADVERTISED_after_this_daemon_started_is_still_a_race(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, live_child: subprocess.Popen[bytes]
     ) -> None:
-        # Live 11816: the winner wrote its attach file at 54.88; the loser was spawned at ~52.
+        # The winner can finish starting, and advertise, while this daemon is still being refused
+        # the port.
         _record(self._env(tmp_path), self.PORT, live_child.pid, started=time.time() + 60)
         info = self._lose(monkeypatch, tmp_path, live_child.pid)
         assert isinstance(info.value, shared_hub.HubStartRaceLost)
@@ -421,9 +416,9 @@ class TestWhoHoldsThePortIsClassified:
     def test_a_winner_advertised_SECONDS_before_run_daemon_began_is_still_a_race(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, live_child: subprocess.Popen[bytes]
     ) -> None:
-        # Re-review Important: run_daemon starts ~1.6 s of imports after the spawn, so a winner
-        # spawned a moment earlier can advertise BEFORE the loser's run_daemon begins -- in the
-        # live incident, plausibly. 3 s before is still a race.
+        # run_daemon's clock starts only once the interpreter is up and the imports are done, so a
+        # winner spawned a moment earlier can advertise BEFORE the loser's run_daemon begins. 3 s
+        # before is still a race.
         _record(self._env(tmp_path), self.PORT, live_child.pid, started=time.time() - 3)
         info = self._lose(monkeypatch, tmp_path, live_child.pid)
         assert isinstance(info.value, shared_hub.HubStartRaceLost)
@@ -457,9 +452,9 @@ class TestWhoHoldsThePortIsClassified:
     def test_a_hub_that_was_UP_before_this_daemon_started_is_not_called_a_race(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, live_child: subprocess.Popen[bytes]
     ) -> None:
-        # Review minor 1: a proxy also spawns when an attach to a RUNNING hub fails (wedged, slow),
-        # and `hub serve` by hand meets a running hub. Neither is a race, and the session may well
-        # not attach: a WARNING-level class, with advice that names the PID.
+        # A proxy also spawns when an attach to a RUNNING hub fails (wedged, slow), and `hub serve`
+        # by hand meets a running hub. Neither is a race, and the session may well not attach: a
+        # WARNING-level class, with advice that names the PID.
         env = self._env(tmp_path)
         _claim(env, self.PORT, live_child.pid)
         _record(env, self.PORT, live_child.pid, started=time.time() - 3600)
@@ -485,8 +480,8 @@ class TestWhoHoldsThePortIsClassified:
     def test_a_session_that_could_not_attach_to_the_holding_hub_is_told_THAT(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, live_child: subprocess.Popen[bytes]
     ) -> None:
-        # _explain_exit is what a DEGRADED session shows its agent: the same false advice reached
-        # the user there whenever the attach timed out behind a hub that does hold the port.
+        # _explain_exit is what a DEGRADED session shows its agent, so it must not call the holder
+        # foreign when the attach timed out behind a hub that does hold the port.
         env = self._env(tmp_path)
         _claim(env, self.PORT, live_child.pid)
         monkeypatch.setattr(
@@ -496,9 +491,9 @@ class TestWhoHoldsThePortIsClassified:
         text = shared_hub._explain_exit(env, self.PORT, shared_hub.EXIT_PORT_HELD, log)
         assert "not a shared VaM MCP hub" not in text
         assert f"shared VaM MCP hub (PID {live_child.pid})" in text and str(log) in text
-        # Review minor 4: `hub stop` needs an answering hub; the PID is the way out when it is not.
+        # `hub stop` needs an answering hub; the PID is the way out when it is not.
         assert f"or end PID {live_child.pid}" in text
-        # ... and a foreign holder still gets the original sentence, word for word.
+        # ... and a foreign holder gets port_in_use_reason's sentence, word for word.
         shared_hub.starting_marker(env, self.PORT, live_child.pid).unlink()
         assert shared_hub._explain_exit(
             env, self.PORT, shared_hub.EXIT_PORT_HELD, log
@@ -526,8 +521,7 @@ class TestWhoHoldsThePortIsClassified:
 
 #: A process that holds a port the way a winning daemon does mid-start: a CLAIM file, then a
 #: listener. Prints its OWN pid once it listens: with a venv, `sys.executable` is a launcher whose
-#: child interpreter is what holds the port and writes the claim (live: launcher 15252, interpreter
-#: 28776), so `Popen.pid` is NOT the holder.
+#: child interpreter is what holds the port and writes the claim, so `Popen.pid` is NOT the holder.
 _CLAIMED_LISTENER = (
     "import os, socket, sys, time\n"
     "state, port = sys.argv[1], int(sys.argv[2])\n"
@@ -542,7 +536,7 @@ _CLAIMED_LISTENER = (
 def test_a_real_hub_serve_that_loses_the_race_logs_INFO_and_exits_port_held(
     tmp_path: Path,
 ) -> None:
-    # End to end, with the OS naming the holder (netstat on Windows; lsof elsewhere, if installed).
+    # End to end, with the OS naming the holder (through netstat).
     port = _free_port()
     env = _env(tmp_path, port)
     holder = subprocess.Popen(
@@ -582,10 +576,9 @@ def dead_pid() -> int:
 
 
 class TestDeadClaimsAreSwept:
-    """G-082 (live 2026-12-02): `%LOCALAPPDATA%\\vam-mcp` held about 100 `hub-8760.claim-<pid>`
-    files back to October. A daemon removes its own claim when it exits, but one that is killed
-    or crashes never does. Every hub now removes, at start, the claims for ITS port whose process
-    is gone -- never a live one's, and never another port's."""
+    """A daemon removes its own claim file when it exits, but one that is killed or crashes never
+    does, and the files would pile up. So every hub removes, at start, the claims for ITS port
+    whose process is gone -- never a live one's, and never another port's."""
 
     def _plant(self, env: dict[str, str], port: int, *pids: int) -> None:
         for pid in pids:
@@ -657,11 +650,10 @@ class TestDeadClaimsAreSwept:
 
 class TestTheClientIsAllowedToRefreshItsToolList:
     def test_initialize_DECLARES_that_the_tool_list_can_change(self, tmp_path: Path) -> None:
-        # P7-04 (live 2026-10-09): a session kept a stale catalogue -- new tools invisible -- after
-        # its proxy reattached to a newer hub, although the proxy DOES send tools/list_changed. The
-        # hub declared tools.listChanged=false (the SDK default), and a client honours that
-        # notification only when the server said its list can change. The registry's own
-        # list_changed for plugin-registered tools was ignored for the same reason.
+        # A client honours tools/list_changed only when the server said its list can change, and the
+        # SDK's default is tools.listChanged=false. Without the declaration a session would keep a
+        # stale catalogue -- new tools invisible -- after its proxy reattaches to a newer hub, or
+        # after a plugin registers tools.
         env = _env(tmp_path, _free_port())
         proxy = _start_proxy(env)
         try:
@@ -676,8 +668,8 @@ class TestTwoSessionsShareOneHub:
     def test_TWO_concurrent_sessions_both_get_the_core_tools_from_ONE_daemon(
         self, tmp_path: Path
     ) -> None:
-        # THE G-005 REGRESSION. Under the old shape the second process bound the same VaM port and
-        # died with OSError 10048; its client saw "Connection closed" and no tools at all.
+        # Only one process can hold the VaM port. If each session ran its own hub, the second would
+        # die on the bind, and its client would see "Connection closed" and no tools at all.
         port = _free_port()
         env = _env(tmp_path, port)
         first = _start_proxy(env)
@@ -699,8 +691,7 @@ class TestTwoSessionsShareOneHub:
     def test_the_daemon_EXITS_after_the_linger_once_nobody_is_attached(
         self, tmp_path: Path
     ) -> None:
-        # A hub nobody uses must not hold the VaM port forever -- the leaked-listener failure the
-        # old in-process hub avoided by dying with its one client.
+        # A hub nobody uses must not hold the VaM port forever.
         port = _free_port()
         env = _env(tmp_path, port, linger="1")
         proxy = _start_proxy(env)
@@ -714,8 +705,7 @@ class TestTwoSessionsShareOneHub:
         try:
             assert _wait_gone(attach_file), "daemon still advertised after the linger"
             # WAIT for it, with a deadline: the daemon withdraws its attach file FIRST (stop
-            # advertising, then tear down), so the listener can still be closing at this instant --
-            # an immediate probe flaked on Linux CI (2026-10-09, errno 98).
+            # advertising, then tear down), so the listener can still be closing at this instant.
             assert _wait_port_free(port), "the VaM port is still held after the daemon exited"
         finally:
             # A daemon that does NOT exit (the failure under test) must not outlive the test.
@@ -723,10 +713,9 @@ class TestTwoSessionsShareOneHub:
 
 
 def _fingerprint_1_1(env: dict[str, str]) -> str:
-    """`config_fingerprint` exactly as 1.0.1 and 1.1.0 shipped it (615cdcb0,
-    src/vam_mcp/shared_hub.py:222): EVERY `VAM_MCP_*` variable but the state dir and the config
-    path, the update switches included. A copy on purpose, not an import: it stands for an older
-    install's code, which this branch cannot change."""
+    """`config_fingerprint` exactly as 1.0.1 and 1.1.0 shipped it: EVERY `VAM_MCP_*` variable but
+    the state dir and the config path, the update switches included. A copy on purpose, not an
+    import: it stands for an older install's code, which no change here can reach."""
     import hashlib
 
     items = sorted(
@@ -753,8 +742,8 @@ def _wait_log(path: Path, needle: str, timeout: float = 20.0) -> str:
 
 
 class TestTheUpdateSettingsAreLive:
-    """Spec A6 / F1: the update switches are re-read live, so they leave the settings fingerprint,
-    and the proxy tells the daemon it spawns which keys came from `config.toml`."""
+    """The hub re-reads the update switches live, so the settings fingerprint leaves them out, and
+    the proxy tells the daemon it spawns which keys came from `config.toml`."""
 
     def test_spawned_daemon_receives_the_file_keys(self, tmp_path: Path) -> None:
         # A REAL proxy spawns a REAL daemon. The file supplies update_check; auto_update is set in
@@ -778,7 +767,7 @@ class TestTheUpdateSettingsAreLive:
         line = next(ln for ln in text.splitlines() if "settings the config file supplied" in ln)
         assert "VAM_MCP_UPDATE_CHECK" in line, line
         assert "VAM_MCP_AUTO_UPDATE" not in line, line
-        # The marker never reads as an unknown setting in the daemon (D8 warns about those).
+        # The marker never reads as an unknown setting in the daemon, which warns about those.
         assert "VAM_MCP_FILE_KEYS is not a VaM MCP setting" not in text
 
     def test_fingerprint_ignores_the_update_settings(self) -> None:
@@ -795,10 +784,10 @@ class TestTheUpdateSettingsAreLive:
         assert _fingerprint_1_1(live) != _fingerprint_1_1(base)
 
     def test_a_proxy_meeting_an_older_daemon_fingerprint_is_benign(self, tmp_path: Path) -> None:
-        # What a fingerprint mismatch does (1.0.1, 1.1.0 and now: Proxy.run, doctor._hub_check):
-        # the proxy prints settings_mismatch_note to stderr and attaches anyway; nothing refuses,
-        # restarts or respawns on it. Shown with REAL processes: the daemon's advertised
-        # fingerprint is replaced by what a 1.1 daemon started with these settings advertises.
+        # What a fingerprint mismatch does (see Proxy.run): the proxy prints settings_mismatch_note
+        # to stderr and attaches anyway; nothing refuses, restarts or respawns on it. Shown with
+        # REAL processes: the daemon's advertised fingerprint is replaced by what a 1.1 daemon
+        # started with these settings advertises.
         port = _free_port()
         env = _env(tmp_path, port, linger="30")
         env["VAM_MCP_UPDATE_CHECK"] = "true"
@@ -838,8 +827,8 @@ class TestTheUpdateSettingsAreLive:
 
 class TestAPortHeldBySomethingElseIsNamed:
     def test_the_session_is_DEGRADED_not_dead_and_names_the_cause(self, tmp_path: Path) -> None:
-        # G-005 ask (b). "Connection closed" told the agent nothing; the cause must reach the
-        # session that needs it -- in the server instructions AND behind vam_health.
+        # A bare "Connection closed" tells the agent nothing; the cause must reach the session that
+        # needs it -- in the server instructions AND behind vam_health.
         holder = socket.socket()
         holder.bind(("127.0.0.1", 0))
         holder.listen()
@@ -923,8 +912,7 @@ class TestStateFile:
         assert read_state(path) == self._state()
 
     def test_a_file_without_a_fingerprint_reads_as_NO_daemon(self, tmp_path: Path) -> None:
-        # Pre-release cleanup A (D3): every hub writes `fingerprint`; only an earlier private one
-        # did not. Such a file is not a hub to attach to (a damaged one reads the same way).
+        # Every hub writes `fingerprint`, so a file without one is damaged: not a hub to attach to.
         path = tmp_path / "hub.json"
         write_state(path, self._state())
         doc = json.loads(path.read_text(encoding="utf-8"))
@@ -936,7 +924,7 @@ class TestStateFile:
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         env = _env(tmp_path, _free_port())
-        env["VAM_LEASE_SESSION"] = "claude:prea4"
+        env["VAM_LEASE_SESSION"] = "claude:no-fp"
         path = shared_hub.state_path(env, int(env["VAM_MCP_PORT"]))
         path.parent.mkdir(parents=True, exist_ok=True)
         write_state(path, self._state())
@@ -992,9 +980,9 @@ class TestSettings:
     def test_a_blank_or_placeholder_setting_fingerprints_like_an_unset_one(
         self, blank: str
     ) -> None:
-        # P3-3 .mcpb review M4: an extension passes "" or the literal placeholder for a setting the
-        # user left blank; that means the same as Claude Code's unset variable, so attaching to a
-        # hub one of them started must not warn about "different settings".
+        # An extension passes "" or the literal placeholder for a setting the user left blank; that
+        # means the same as Claude Code's unset variable, so attaching to a hub one of them started
+        # must not warn about "different settings".
         base = {"VAM_MCP_PORT": "8760"}
         assert config_fingerprint(base) == config_fingerprint({**base, "VAM_MCP_VAM_ROOT": blank})
 
@@ -1002,9 +990,9 @@ class TestSettings:
 def test_the_daemon_does_not_run_from_the_spawning_clients_folder(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # P3-3 .mcpb review I4: a daemon spawned by a Claude Desktop extension inherited the extension's
-    # folder as its working directory, and on Windows a running process's cwd cannot be removed, so
-    # updating or uninstalling the extension could fail while the shared hub lived on.
+    # A daemon spawned by a Claude Desktop extension would inherit the extension's folder as its
+    # working directory. On Windows a running process's cwd cannot be removed, so updating or
+    # uninstalling the extension could then fail while the shared hub lives on.
     seen: dict[str, Any] = {}
 
     def fake_popen(argv: list[str], **kwargs: Any) -> Any:
@@ -1023,12 +1011,12 @@ def test_the_daemon_does_not_run_from_the_spawning_clients_folder(
 
 
 class _Daemon(tuple):  # type: ignore[type-arg]
-    """``(state, principals)`` -- unpacks as before -- plus the daemon's loop and the routers its
+    """``(state, principals)`` -- unpacks as that pair -- plus the daemon's loop and the routers its
     sessions were served with, so a test can make a REAL hub change on the hub's own thread."""
 
     loop: asyncio.AbstractEventLoop
     routers: list[Any]
-    #: Spec 9b: the VaM link each session counter reported to.
+    #: The VaM link each session counter reported to.
     links: list[Any]
 
     def __new__(
@@ -1115,9 +1103,9 @@ class TestTheAttachEndpoint:
     def test_a_LIVE_hub_change_reaches_an_attached_session_as_list_changed(
         self, daemon: _Daemon
     ) -> None:
-        # P0-4, through the production daemon: the socket, the per-proxy server, the hub's own
-        # notifier. The change is the VPB tag adapter publishing -- `sync_vpb_adapter`, which runs
-        # on every VaM attach -- not `trust.opt_in`, which has no production caller yet (P4-07).
+        # Through the production daemon: the socket, the per-proxy server, the hub's own notifier.
+        # The change is the VPB tag adapter publishing: `sync_vpb_adapter`, which runs on every VaM
+        # attach.
         from vam_mcp.testing import MockVamTransport
         from vam_mcp.transport import VamResponse
         from vam_mcp.vpb_adapter import sync_vpb_adapter
@@ -1154,7 +1142,7 @@ class TestTheAttachEndpoint:
             sock.close()
 
     def test_the_VaM_link_hears_how_many_AI_sessions_are_attached(self, daemon: _Daemon) -> None:
-        # Spec 9b: VaM's setup screen says "no AI app is using the hub" from this count.
+        # VaM's setup screen says "no AI app is using the hub" from this count.
         state, _ = daemon
         assert len(daemon.links) == 1
         link = daemon.links[0]
@@ -1175,8 +1163,8 @@ class TestTheAttachEndpoint:
     def test_each_session_is_its_OWN_principal_all_the_way_to_the_router(
         self, daemon: tuple[HubState, list[str]]
     ) -> None:
-        # Arm grants are per-principal (SPEC): two sessions sharing one identity would let one
-        # session's arm authorise the other's calls.
+        # A commit token is bound to the principal that previewed: two sessions sharing one
+        # identity would let one session redeem the other's token.
         state, principals = daemon
         first = try_attach(state, identity=ME)
         second = try_attach(state, identity=ME)
@@ -1201,10 +1189,9 @@ class _FakeDaemon:
 
     def __init__(self) -> None:
         self.ours, self.theirs = socket.socketpair()
-        # EVERY blocking read in this file has a deadline. Without one, a mutant that withholds a
-        # message (no error for the in-flight call, no re-initialize) HANGS the test instead of
-        # failing it -- and a hung sweep can only be stopped by a kill that skips the harness's
-        # restore, which is exactly how mutation 4 of shared-hub.json was left applied once.
+        # Every blocking read on a fake daemon has a deadline. Without one, a proxy that withholds
+        # a message (no error for the in-flight call, no re-initialize) would HANG the test instead
+        # of failing it.
         self.ours.settimeout(READ_DEADLINE_S)
         self.reader = self.ours.makefile("rb")
 
@@ -1223,7 +1210,7 @@ class _FakeDaemon:
 
 class TestThePingThatOpensNoSession:
     """`vam-mcp doctor` must see a running hub without becoming one of its sessions: an attach
-    opens a session, logs it, and restarts the idle timer on detach (doctor review I3)."""
+    opens a session, logs it, and restarts the idle timer on detach."""
 
     def test_a_running_hub_answers_alive_and_no_session_is_opened(
         self, daemon: tuple[HubState, list[str]]
@@ -1272,8 +1259,8 @@ class TestTheProxySurvivesItsDaemon:
 
         def connect() -> tuple[socket.socket, str, HubState]:
             # FAITHFUL to the real contract: connect_or_spawn raises AttachFailed when it cannot
-            # attach. A bare StopIteration here escaped the proxy's thread on CI (2026-10-09) when
-            # teardown's daemon-death beat the stdin EOF and the proxy tried one more reattach.
+            # attach. A bare StopIteration here would escape the proxy's thread when teardown's
+            # daemon-death beats the stdin EOF and the proxy tries one more reattach.
             link = next(links, None)
             if link is None:
                 raise shared_hub.AttachFailed("no more fake daemons")
@@ -1389,11 +1376,10 @@ def _adopt(client: _Client, daemon: _FakeDaemon) -> None:
 
 
 class TestTheProxySurvivesManyRestarts:
-    """2026-11-13: after a day of hub restarts, one session's next call hung for the client's
-    full 30-minute timeout. Two defects: the reattach counter never reset after a SUCCESS, so a
-    long-lived proxy gave up on its (max_reattach+1)th restart ever; and a request arriving after
-    the link was lost went into the old socket (still open at the OS level: its makefile reader
-    held it) and was never answered."""
+    """A long-lived session sees many hub restarts, and none may leave a call hanging. The reattach
+    budget is per loss, or a proxy would give up on its (max_reattach+1)th restart ever. A request
+    that arrives after the link is lost is held for the next hub: written to the old socket (still
+    open at the OS level, because its makefile reader holds it) it would never be answered."""
 
     STATE = HubState(
         pid=1,
@@ -1422,12 +1408,12 @@ class TestTheProxySurvivesManyRestarts:
             first.die()
             _adopt(client, second)
             # The second hub WORKS (it answers a call) before dying: only a link that carried a
-            # real message refills the budget (review I2), so a crash-loop cannot.
+            # real message refills the budget, so a crash-loop cannot.
             client.send({"jsonrpc": "2.0", "id": 8, "method": "tools/list"})
             assert second.recv()["id"] == 8
             second.send({"jsonrpc": "2.0", "id": 8, "result": {"tools": []}})
             assert client.recv()["id"] == 8
-            second.die()  # a SECOND restart: with a lifetime budget of 1 the proxy gave up here
+            second.die()  # a SECOND restart: a lifetime budget of 1 would be spent by now
             _adopt(client, third)
             client.send({"jsonrpc": "2.0", "id": 9, "method": "tools/list"})
             assert third.recv()["id"] == 9
@@ -1441,8 +1427,8 @@ class TestTheProxySurvivesManyRestarts:
     def test_a_hub_that_dies_right_after_the_handshake_does_NOT_loop_forever(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        # Review I2: with the budget refilled on every handshake, a crash-looping hub (answers the
-        # replayed initialize, then dies) was respawned forever with no backoff.
+        # If every handshake refilled the budget, a crash-looping hub (answers the replayed
+        # initialize, then dies) would be respawned forever.
         monkeypatch.setattr(shared_hub, "REATTACH_BACKOFF_S", 0.0)
         first = _FakeDaemon()
         connects = {"n": 0}
@@ -1476,11 +1462,11 @@ class TestTheProxySurvivesManyRestarts:
             client.close()
 
     def test_a_request_DURING_a_slow_reattach_is_HELD_and_delivered_not_lost(self) -> None:
-        # The hang's mechanism: while the proxy reattaches, `_sock` still pointed at the OLD
-        # socket (its makefile reader keeps it open at the OS level), so a request "sent" into it
-        # succeeded and vanished -- untracked, never answered, the client waiting out its timeout.
-        # 2026-11-14: such a request is now HELD and delivered to the replacement (it was never
-        # sent, so that is safe for any tool); tests/test_hub_restart_hold.py covers the limits.
+        # A request that arrives while the proxy reattaches must not go into the OLD socket: its
+        # makefile reader keeps it open at the OS level, so the send would succeed and the request
+        # vanish, the client waiting out its timeout. It is HELD and delivered to the replacement
+        # (it was never sent, so that is safe for any tool); tests/test_hub_restart_hold.py covers
+        # the limits.
         first, second = _FakeDaemon(), _FakeDaemon()
         reattaching = threading.Event()
         release = threading.Event()
@@ -1491,8 +1477,8 @@ class TestTheProxySurvivesManyRestarts:
             if calls["n"] == 1:
                 return first.theirs, "session", self.STATE
             if calls["n"] > 2:
-                # CI 2026-12-01: second.die() below can reach the proxy before the client's EOF
-                # does. Handing it `second` again then gave it a socket it had already closed.
+                # second.die() below can reach the proxy before the client's EOF does. Handing it
+                # `second` again would give it a socket it has already closed.
                 raise shared_hub.AttachFailed("no more fake daemons")
             reattaching.set()
             assert release.wait(READ_DEADLINE_S), "test never released the reattach"
@@ -1518,9 +1504,9 @@ class TestTheProxySurvivesManyRestarts:
     def test_a_link_already_closed_when_it_is_handed_over_is_a_FAILED_ATTEMPT(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        # CI 2026-12-01 (WinError 10038): a connect that returned a closed socket raised from
-        # `settimeout`, outside the handling of a failed attempt, and the proxy thread died with a
-        # bare traceback instead of trying the next hub.
+        # A connect can return a socket that is already closed, and `settimeout` then raises. That
+        # counts as a failed attempt, so the proxy tries the next hub; an escape would kill the
+        # proxy thread with a bare traceback.
         crashed: list[BaseException | None] = []
         monkeypatch.setattr(threading, "excepthook", lambda a: crashed.append(a.exc_value))
         first, closed, good = _FakeDaemon(), _FakeDaemon(), _FakeDaemon()
@@ -1547,8 +1533,8 @@ class TestTheProxySurvivesManyRestarts:
     def test_only_DEAD_links_exhaust_the_budget_and_the_reason_is_printed(
         self, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        # Review of #301, Minors 3 and 4: each dead link is one attempt of the budget, and "giving
-        # up" must not come without its cause.
+        # Each dead link is one attempt of the budget, and "giving up" must not come without its
+        # cause.
         first = _FakeDaemon()
         connects = {"n": 0}
 
@@ -1582,7 +1568,7 @@ class TestTheProxySurvivesManyRestarts:
 
 
 class TestProxyRaces:
-    """Review M4 of the fixes batch."""
+    """The stdin thread and the socket loop meeting the same loss at once."""
 
     STATE = HubState(
         pid=1,
@@ -1596,8 +1582,9 @@ class TestProxyRaces:
     )
 
     def test_one_request_gets_EXACTLY_one_answer_when_both_failure_paths_race(self) -> None:
-        # The stdin thread could record id X just before the socket loop's _fail_outstanding took
-        # its snapshot, then find no socket and fail X itself: two contradictory errors for one id.
+        # The stdin thread can record id X just before the socket loop's _fail_outstanding takes
+        # its snapshot, then find no socket and fail X itself. Without a check that would be two
+        # contradictory errors for one id.
         proxy = Proxy({}, io.BytesIO(), io.BytesIO(), connect=lambda: (None, "", self.STATE))  # type: ignore[arg-type,return-value]
         emitted: list[dict[str, Any]] = []
         proxy._emit_doc = emitted.append  # type: ignore[method-assign,assignment]
@@ -1608,8 +1595,8 @@ class TestProxyRaces:
         assert [d["id"] for d in emitted] == [5]
 
     def test_stdin_closing_DURING_a_reattach_still_lets_the_proxy_exit(self) -> None:
-        # stdin EOF while `_sock` is None used to leave the NEW socket open forever: the proxy
-        # blocked on it and kept the hub from going idle.
+        # On a stdin EOF during the reattach the NEW socket must be closed too, or the proxy would
+        # block on it and keep the hub from going idle.
         first, second = _FakeDaemon(), _FakeDaemon()
         reattaching, release = threading.Event(), threading.Event()
         calls = {"n": 0}
@@ -1643,8 +1630,8 @@ class TestAReplacementThatNeverAnswers:
     def test_a_SILENT_replacement_is_abandoned_for_the_next(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        # The reattach waited forever for the replayed initialize's answer; one silent hub held
-        # the whole session. It now gives up on that hub after REATTACH_HANDSHAKE_S and tries again.
+        # One silent hub must not hold the whole session: a reattach that gets no answer to the
+        # replayed initialize gives up on that hub after REATTACH_HANDSHAKE_S and tries again.
         monkeypatch.setattr(shared_hub, "REATTACH_HANDSHAKE_S", 0.3)
         state = HubState(
             pid=1,
@@ -1677,13 +1664,13 @@ class TestAReplacementThatNeverAnswers:
             client.runner.join(10)
 
 
-#: JSON-RPC's reserved range. 2026-07-28 calls -32000..-32019 the "legacy" sub-range that "new
-#: implementations SHOULD NOT use" (audit 01 I8); the rest is pre-defined by JSON-RPC itself.
+#: JSON-RPC's reserved range. The 2026-07-28 protocol calls -32000..-32019 the "legacy" sub-range
+#: that "new implementations SHOULD NOT use"; the rest is pre-defined by JSON-RPC itself.
 RESERVED = range(-32768, -32000 + 1)
 
 
 class TestTheProxyIsEraAgnostic:
-    """P2-1's deferred proxy items (audit 01 I8 step 2), built with P0-4 in Phase 3."""
+    """The proxy serves a client of either protocol era, and a reattach keeps to that era."""
 
     def test_a_MODERN_client_is_not_replayed_an_initialize_nor_sent_an_unsolicited_notice(
         self,
@@ -1758,15 +1745,15 @@ class TestTheProxyIsEraAgnostic:
         runner.join(10)
         assert not runner.is_alive()
 
-    def test_a_modern_client_that_FELL_BACK_to_initialize_is_still_treated_as_modern(
+    def test_a_modern_client_that_FELL_BACK_to_initialize_is_treated_as_modern(
         self,
     ) -> None:
-        # Review of 9d5d78b (I1). A 2.x client in "auto" mode probes `server/discover` with a 10 s
-        # timeout and, on a timeout, falls back to `initialize`. A cold hub spawn can take longer
-        # than that (the proxy waits up to 30 s), so the daemon answers discover -- locking the
-        # connection modern -- and refuses the late `initialize` with -32022. The proxy had
-        # already RECORDED that initialize, so a reattach replayed it, locking the NEW connection
-        # to the legacy era: every later modern request then failed for the rest of the session.
+        # A client in "auto" mode (SDK 2.x) probes `server/discover` with a 10 s timeout and, on a
+        # timeout, falls back to `initialize`. A cold hub spawn can take longer than that (the
+        # proxy waits up to 30 s), so the daemon answers discover -- locking the connection modern
+        # -- and refuses the late `initialize` with -32022. The proxy has seen that initialize, but
+        # a reattach must not replay it: it would lock the NEW connection to the legacy era, and
+        # every later modern request would fail for the rest of the session.
         state = HubState(
             pid=1,
             vam_port=0,
@@ -1851,9 +1838,9 @@ class TestAReattachThatCannotStartAHubGivesUpCleanly:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         # Spawning a replacement daemon can raise OSError (the venv's interpreter rebuilt by an
-        # update while a session was open). Only AttachFailed was caught, so the error escaped the
-        # reattach loop: the proxy died with a traceback and the client saw only "Connection
-        # closed", instead of the readable "could not reattach; giving up" with its reason.
+        # update while a session is open). It must not escape the reattach loop: the proxy would
+        # die with a traceback and the client see only "Connection closed", instead of the
+        # readable "could not reattach; giving up" with its reason.
         state = HubState(
             pid=1,
             vam_port=0,
@@ -1921,9 +1908,9 @@ class TestTheDaemonSpeaksForEachSessionsLease:
         sock.shutdown(socket.SHUT_RDWR)
         reader.close()
         sock.close()
-        # G-042: the daemon's thread releases the lease while this polls it, and a read that meets
-        # that write's os.replace fails on Windows: an unreadable read is "not yet". The seam makes
-        # the first poll meet one.
+        # The daemon's thread releases the lease while this polls it, and a read that meets that
+        # write's os.replace fails on Windows: an unreadable read is "not yet". The seam makes the
+        # first poll meet one.
         met = unreadable_here(monkeypatch, lease_file, reads=1)
         deadline = time.monotonic() + READ_DEADLINE_S
         last: lease.LeaseError | None = None
@@ -1944,10 +1931,10 @@ class TestTheDaemonSpeaksForEachSessionsLease:
 
 
 class TestAOneShotCallEndsOnlyWhatItTook:
-    """G6 (the 1.2.0 live run, D-096): `vam-mcp call` attached as its Claude session, the identity
-    that held the lease through a script, and its detach released that lease. Its proxy now says
-    it is one-shot in the attach hello (an additive key: an older hub ignores it, and a proxy's
-    hello is unchanged), and the hub binds it so."""
+    """`vam-mcp call` attaches as its Claude session, which may already hold the lease, and its
+    detach must not release that lease. So its proxy says it is one-shot in the attach hello (an
+    additive key: an older hub ignores it, and an ordinary proxy's hello does not carry it), and
+    the hub binds it so."""
 
     def test_only_a_one_shot_hello_carries_the_key(self) -> None:
         hello = shared_hub.attach_hello(identity=("claude:1", 1), token="t", one_shot=True)
@@ -1958,7 +1945,7 @@ class TestAOneShotCallEndsOnlyWhatItTook:
         ("hello", "one_shot"),
         [
             ({"one_shot": True}, True),
-            ({}, False),  # every proxy, and a 1.0-1.2.0 `call`: releases as before
+            ({}, False),  # an ordinary proxy, and a 1.0-1.2.0 `call`: its detach releases
             ({"one_shot": "true"}, False),  # only the JSON true counts
             ({"one_shot": 1}, False),
             ({"one_shot": [True]}, False),
@@ -2015,14 +2002,15 @@ class TestAOneShotCallEndsOnlyWhatItTook:
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
     ) -> None:
         # The whole production path: `call` starts the real proxy, which starts the real daemon.
-        # The lease is taken through the file, as the live run's script took it.
+        # The lease is taken through the file.
         from vam_mcp import call_cli
 
         port = _free_port()
         env = _env(tmp_path, port, linger="60")
-        env["VAM_LEASE_SESSION"] = "claude:g6"
+        env["VAM_LEASE_SESSION"] = "claude:batch"
         lease_file = Path(env["VAM_MCP_LEASE_FILE"])
-        assert lease.acquire(lease_file, Requester("claude:g6", os.getpid(), label="batch")).taken
+        requester = Requester("claude:batch", os.getpid(), label="batch")
+        assert lease.acquire(lease_file, requester).taken
         assert call_cli.run_call("vam_health", "{}", stream=False, env=env) == 0
         assert "lease" in json.loads(capsys.readouterr().out)
         log = shared_hub.log_path(env, port)
@@ -2035,11 +2023,11 @@ class TestAOneShotCallEndsOnlyWhatItTook:
         else:
             raise AssertionError("the call's session never detached")
         holder = lease.read_doc(lease_file)["holder"]
-        assert holder is not None and holder["session"] == "claude:g6"
+        assert holder is not None and holder["session"] == "claude:batch"
 
 
 class TestTheConversationTravelsWithTheIdentity:
-    """G-019: the proxy's hello carries the Claude conversation id, so the hub can tell the same
+    """The proxy's hello carries the Claude conversation id, so the hub can tell the same
     conversation in a replaced claude process from a stranger."""
 
     def test_the_hello_carries_a_sane_conversation_and_omits_an_absent_one(self) -> None:
@@ -2057,7 +2045,7 @@ class TestTheConversationTravelsWithTheIdentity:
             {"session": "claude:1", "session_pid": 1, "conversation": "a b/../c"}
         )
         assert isinstance(odd, Requester) and odd.conversation == ""
-        # A hello with no usable identity: a reason, never a requester (D4; the cases are in
+        # A hello with no usable identity: a reason, never a requester (more cases are in
         # test_attach_identity).
         assert isinstance(shared_hub.requester_from_hello({"session": "claude:1"}), str)
         assert isinstance(shared_hub.requester_from_hello({"session": 5, "session_pid": 1}), str)
@@ -2093,8 +2081,8 @@ class TestTheConversationTravelsWithTheIdentity:
     def test_a_real_attach_delivers_it_to_the_hub(
         self, daemon: tuple[HubState, list[str]], monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        # End to end over the socket (review M5): try_attach sends it, the hub's attach handler
-        # turns the hello into the requester it binds.
+        # End to end over the socket: try_attach sends it, the hub's attach handler turns the hello
+        # into the requester it binds.
         state, _ = daemon
         seen: list[Any] = []
         real = shared_hub.requester_from_hello
@@ -2113,8 +2101,8 @@ class TestTheConversationTravelsWithTheIdentity:
 
 class TestTheProxySendsItsIdentity:
     def test_a_real_session_is_known_to_the_hub_by_its_CLAUDE_session(self, tmp_path: Path) -> None:
-        # The id both the hub and vamctl key the lease on. VAM_LEASE_SESSION stands in for the
-        # claude.exe ancestor walk, which a test process has no claude ancestor for.
+        # The id the hub keys the lease on. VAM_LEASE_SESSION stands in for the claude.exe ancestor
+        # walk, because a test process may have no claude ancestor.
         env = _env(tmp_path, _free_port())
         env["VAM_LEASE_SESSION"] = "claude:e2e-session"
         proxy = _start_proxy(env)
@@ -2139,12 +2127,11 @@ class TestALoserWaitsForASlowWinner:
     def test_a_proxy_whose_daemon_LOST_the_race_attaches_to_the_winner_however_slow_it_is(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        # Found by CI (2 of 4 Windows runs, 2026-10-08): two sessions start together, both spawn a
-        # daemon, one wins the VaM port. The LOSER's proxy gave the winner a fixed 2 s to advertise
-        # itself, and on a slow runner the winner took longer -- so the proxy reported the shared
-        # hub ITSELF as "not a shared VaM MCP hub" and served a degraded session. Exactly the
-        # several-sessions-at-once case G-005 exists for. Here the winner is made slow on purpose:
-        # it binds the port, then takes 3 s (over the old grace) to advertise.
+        # Two sessions start together, both spawn a daemon, one wins the VaM port. The LOSER's proxy
+        # keeps waiting while the winner's claim is live (up to its overall limit): giving up after
+        # a short fixed time would serve a degraded session beside a hub that is merely slow. Here
+        # the winner is made slow on purpose: it binds the port, then takes 3 s to advertise, longer
+        # than EXIT_GRACE_S.
         port = _free_port()
         env = _env(tmp_path, port, linger="5")
         real_write = shared_hub.write_state
@@ -2188,9 +2175,9 @@ class TestALoserWaitsForASlowWinner:
 
 
 async def test_cancelling_the_idle_wait_with_sessions_attached_LEAKS_no_tasks() -> None:
-    # A daemon stopped by cancellation (Ctrl-C) while sessions are attached left the two helper
-    # waits it races pending forever -- "Task was destroyed but it is pending" at exit, and a leak
-    # for as long as the loop lives.
+    # A daemon stopped by cancellation (Ctrl-C) while sessions are attached must end the two helper
+    # waits it races. Left pending they would give "Task was destroyed but it is pending" at exit,
+    # and leak for as long as the loop lives.
     sessions = shared_hub._Sessions(linger=60)
     sessions.open()
     waiter = asyncio.ensure_future(sessions.wait_until_idle_too_long())
@@ -2207,10 +2194,9 @@ class TestStoppingWithSessionsAttached:
     def test_a_hub_asked_to_STOP_with_a_session_attached_actually_EXITS_and_frees_the_port(
         self, tmp_path: Path
     ) -> None:
-        # Found live (2026-10-09): `vam-mcp hub stop` with four sessions attached logged "shutting
-        # down" and then hung -- since Python 3.12, Server.wait_closed() waits for every OPEN
-        # connection, and shutdown never closed the sessions. The zombie kept the VaM port, so no
-        # new hub could start and every newly opened session came up degraded.
+        # Since Python 3.12, Server.wait_closed() waits for every OPEN connection, so a shutdown
+        # that did not close the sessions would hang. The zombie would keep the VaM port, no new
+        # hub could start, and every newly opened session would come up degraded.
         port = _free_port()
         env = _env(tmp_path, port, linger="60")
         loop = asyncio.new_event_loop()
@@ -2236,8 +2222,8 @@ class TestStoppingWithSessionsAttached:
         try:
             assert shared_hub.stop_daemon(env, port)
             assert done.wait(READ_DEADLINE_S), "the daemon never exited with a session attached"
-            # The session was told the hub is stopping (2026-11-14; every attached session is),
-            # then CLOSED (so its proxy reattaches), not left talking to a dead hub.
+            # The session was told the hub is stopping (every attached session is), then CLOSED (so
+            # its proxy reattaches), not left talking to a dead hub.
             received = b""
             while chunk := sock.recv(4096):
                 received += chunk
@@ -2251,9 +2237,9 @@ class TestStoppingWithSessionsAttached:
 
 class TestAHubRestartKeepsTheLease:
     def test_a_hub_STOP_does_not_release_an_attached_sessions_lease(self, tmp_path: Path) -> None:
-        # G-022 (seen twice, 2026-11-13): `vam-mcp hub stop` hung up on every session and each
-        # detach released its lease as if the session had ended -- mid-deploy, with a peer queued.
-        # The session is alive and reattaches to the next hub, so its lease must survive the stop.
+        # `vam-mcp hub stop` hangs up on every session, but the sessions have not ended: each is
+        # alive and reattaches to the next hub, so its lease must survive the stop. Released, it
+        # could go to a queued peer in the middle of the session's work.
         port = _free_port()
         env = _env(tmp_path, port, linger="60")
         loop = asyncio.new_event_loop()
@@ -2294,8 +2280,8 @@ class TestAHubRestartKeepsTheLease:
             assert done.wait(READ_DEADLINE_S), "the daemon never exited"
             # What asyncio.run does on exit, which the real hub process gets and this hand-run
             # loop does not: cancel the leftover tasks and let them finish. The session handlers'
-            # `finally` (the unbind that used to release the lease) runs HERE; without this the
-            # test passed with or without the fix.
+            # `finally` (the unbind, which must not release the lease) can run HERE; without this
+            # the test could not fail.
             # Gathered INSIDE the loop: with nothing left over (3.11, whose wait_closed lets the
             # handlers end first) a gather made out here asks for a current loop there is not.
             leftover = asyncio.all_tasks(loop)
@@ -2316,9 +2302,9 @@ class TestAHubRestartKeepsTheLease:
 
 
 class TestBothErasThroughTheRealProxy:
-    """P2-1 deferred minor: the dual-era tests ran in-process only. Here a real SDK client launches
-    the real `python -m vam_mcp` proxy over stdio, which attaches to a real daemon over its socket
-    -- the whole production path -- and the NEGOTIATED era is asserted, not assumed."""
+    """A real SDK client launches the real `python -m vam_mcp` proxy over stdio, which attaches to a
+    real daemon over its socket -- the whole production path -- and the NEGOTIATED era is asserted,
+    not assumed."""
 
     @pytest.mark.parametrize(("mode", "modern"), [("legacy", False), ("auto", True)])
     async def test_a_round_trip_in_each_era(self, tmp_path: Path, mode: str, modern: bool) -> None:
@@ -2341,9 +2327,9 @@ class TestBothErasThroughTheRealProxy:
 
 
 class TestHolds:
-    """Spec 2026-11-20 (perf review): a running VaM monitor keeps the shared hub alive while its VaM
-    runs, so a long heavy load stays guarded after the session that started it goes away. A hold is
-    NOT an AI session: VaM's setup screen never counts it."""
+    """A running VaM monitor keeps the shared hub alive while its VaM runs, so a long heavy load
+    stays guarded after the session that started it goes away. A hold is NOT an AI session: VaM's
+    setup screen never counts it."""
 
     async def test_a_hold_keeps_an_idle_hub_alive_and_its_release_starts_the_linger(self) -> None:
         sessions = shared_hub._Sessions(linger=0.05)
@@ -2401,8 +2387,8 @@ class TestTheMonitorIsWired:
         shared_hub._wire_monitor(Router(), shared_hub._Sessions(linger=60))  # no raise
 
     def test_serve_sessions_wires_it_and_detaches_it_at_shutdown(self) -> None:
-        # The daemon builds its own router, so the call sites are pinned here (the perf review's
-        # most important gap: a monitor that died with the hub's idle exit guarded nothing).
+        # The daemon builds its own router, so the call sites are pinned here. A monitor that is
+        # not wired holds nothing: it would die with the hub's idle exit and guard nothing.
         import inspect
 
         source = inspect.getsource(shared_hub._serve_sessions)

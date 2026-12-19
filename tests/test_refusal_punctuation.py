@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-038c: a refused handshake's sentence ends in ONE full stop, in the log and in vam_health.
+"""A refused handshake's sentence ends in ONE full stop, in the log and in vam_health.
 
-The G-030 explanation (`explain_refused_proof`) is a sentence of its own, ending in a full stop, and
-the hub's log line put another after it: `... on its next retry.. While it repeats, ...` (seen live
-2026-11-27), and `retry.; 3 refused since the last line` on the repeat line.
+The explanation (`explain_refused_proof`) is a sentence of its own, ending in a full stop, and both
+log lines punctuate after it. Joined as they are, the first line would read `... on its next
+retry.. While it repeats, ...`, and the repeat line `retry.; 3 refused since the last line`.
 """
 
 from __future__ import annotations
@@ -64,7 +64,7 @@ def test_the_repeat_line_does_not_put_a_semicolon_after_the_full_stop(
 def test_a_detail_without_a_full_stop_is_logged_as_it_is(
     refusals: RefusalLog, caplog: pytest.LogCaptureFixture
 ) -> None:
-    # G-32: only the duplicated full stop goes, never a word of the explanation.
+    # Only a duplicated full stop goes, never a word of the explanation.
     caplog.set_level(logging.WARNING, logger="vam_mcp.net")
     detail = "ends with no stop"
     net._note_refusal(HandshakeRejected("proof verification failed"), detail, "2")
@@ -81,7 +81,7 @@ def test_only_one_full_stop_is_taken_from_an_ellipsis(
     assert "-- and so on... While it repeats" in line, line
 
 
-def test_no_detail_still_reads_as_before(
+def test_no_detail_leaves_no_dash_and_one_full_stop(
     refusals: RefusalLog, caplog: pytest.LogCaptureFixture
 ) -> None:
     caplog.set_level(logging.WARNING, logger="vam_mcp.net")
@@ -90,7 +90,7 @@ def test_no_detail_still_reads_as_before(
     assert "this hub speaks 2). While it repeats" in line, line
 
 
-# --- vam_health: every explanation the hub can give ----------------------------------------------
+# --- vam_health: one explanation of each kind ----------------------------------------------------
 
 
 def _carrier_stale(tmp_path: Path) -> str:

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Task 8 review: the SHIPPED build makes no GUILayoutOption array per frame.
+"""The SHIPPED build makes no GUILayoutOption array per frame.
 
 A GUILayout call that leaves out its `params GUILayoutOption[]` makes the compiler build the empty
 array. Against net10.0, where the C# tests run, that is the shared `Array.Empty<T>()`, so

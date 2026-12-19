@@ -1,9 +1,8 @@
-"""P4-06: the hub as a startable PROCESS, and the link that survives VaM reconnecting.
+"""The hub as a startable PROCESS, and the link that survives VaM reconnecting.
 
 The headline test is `test_python_m_vam_mcp_answers_tools_list`: it launches the real entry point as
-a subprocess and speaks MCP to it over stdio. Everything else in this repo has been tested by
-assembling parts in-process, which is exactly how a hub that could not start at all still had 363
-green tests.
+a subprocess and speaks MCP to it over stdio. A test that assembles the parts in-process cannot
+show that the entry point starts at all.
 """
 
 from __future__ import annotations
@@ -28,7 +27,7 @@ from vam_mcp.transport import VamDisconnected, VamUnavailable
 class TestTheLinkSurvivesReconnects:
     async def test_a_call_before_VaM_connects_FAILS_TYPED_rather_than_hanging(self) -> None:
         # An MCP client is answered at startup while VaM may not be running for hours. A hang here
-        # is the NFR-3 failure mode; VamUnavailable is what the router already maps.
+        # would leave that client waiting; VamUnavailable is an error the router maps to an answer.
         link = VamLink()
 
         assert link.connected is False
@@ -131,8 +130,8 @@ class TestTheConnectionPump:
 
 
 class TestTheAttachHook:
-    # G-012: each VaM connection re-syncs the VPB tag adapter, because a disconnect clears every
-    # provider and the next VaM may or may not have VPB.
+    # Each VaM connection re-syncs the VPB tag adapter, because a disconnect clears every provider
+    # and the next VaM may or may not have VPB.
     async def test_pump_connection_runs_on_attach_once_per_connection(self) -> None:
         calls: list[bool] = []
 
@@ -171,8 +170,7 @@ class TestTheAttachHook:
         for _ in range(3):
             await asyncio.sleep(0)
         # OBSERVED, not inferred from "it has not finished yet" -- a 30 s hook that was never
-        # cancelled has not finished either, which is how the first version of this test passed
-        # with the cancel deleted.
+        # cancelled has not finished either, so that weaker check would pass without the cancel.
         assert cancelled == [True]
 
     async def test_a_raising_hook_does_not_end_the_event_pump(self) -> None:
@@ -227,14 +225,13 @@ def _read_reply(proc: subprocess.Popen[str], want_id: int, timeout: float = 20.0
 
 class TestTheProcessActuallyStarts:
     def test_python_m_vam_mcp_answers_tools_list(self, tmp_path: Any) -> None:
-        # THE END-TO-END CLAIM, and the one nothing else in the suite could make: the entry point
-        # starts, speaks MCP over stdio, and publishes the core surface -- with NO VaM running,
-        # which is the normal state when a client launches the hub.
+        # THE END-TO-END CLAIM: the entry point starts, speaks MCP over stdio, and publishes the
+        # core surface -- with NO VaM running, which is normal when a client launches the hub.
         env = dict(os.environ)
         env[ENV_PORT] = "0"  # ephemeral: never fight the real 8760 or a leaked listener
         env["PYTHONUNBUFFERED"] = "1"
-        # The entry point is now a PROXY to a shared daemon (G-005): keep that daemon's attach file
-        # out of the user's real state dir, and let it exit promptly once this test detaches.
+        # The entry point is a PROXY to a shared daemon: keep that daemon's attach file out of the
+        # user's real state dir, and let it exit promptly once this test detaches.
         env["VAM_MCP_STATE_DIR"] = str(tmp_path / "state")
         env["VAM_MCP_HUB_LINGER"] = "1"
         env["VAM_MCP_LEASE_FILE"] = str(tmp_path / "lease.json")  # never the user's real lease

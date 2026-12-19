@@ -34,8 +34,8 @@ def test_each_target_names_an_assembly_a_type_and_a_kind() -> None:
 
 
 def test_a_method_looked_up_by_SIGNATURE_is_checked_by_signature() -> None:
-    # Review I2: GetMethod with an exact Type[] returns null if the parameters change, even when
-    # the name survives -- so the gate must compare the parameters too.
+    # GetMethod with an exact Type[] returns null if the parameters change, even when the name
+    # survives -- so the gate must compare the parameters too.
     q = rn.queries()
     assert "method|MVR.FileManagement.FileManager|RegisterPackage|String" in q["Assembly-CSharp"]
     assert (
@@ -47,14 +47,14 @@ def test_a_method_looked_up_by_SIGNATURE_is_checked_by_signature() -> None:
 
 
 def test_a_field_read_with_DEFAULT_flags_must_be_public() -> None:
-    # Review I1: cat.GetType().GetField("name") finds PUBLIC members only.
+    # The bridge reads this one with GetField("name"), no flags, which finds PUBLIC members only.
     assert "publicfield|VPB.Gallery+Category|name|" in rn.queries()["VPB"]
 
 
 def test_a_tool_that_cannot_run_is_a_clear_error(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Review I3: no dotnet / a timeout / an odd encoding must report, not crash with a trace.
+    # A machine without dotnet gets a message and exit code 2, not a traceback.
     dll = tmp_path / rn.ASSEMBLIES["Assembly-CSharp"]
     dll.parent.mkdir(parents=True)
     dll.write_bytes(b"")
@@ -119,7 +119,7 @@ def test_the_reader_REPORTS_a_name_that_does_not_exist() -> None:
         "field|SuperController|noSuchFieldEver|",
         "method|SuperController|NoSuchMethodEver|",
         "type|NoSuchTypeEver|x|",
-        # Review T8: a REAL name on the wrong type, or of the wrong kind, is missing too.
+        # A REAL name on the wrong type, or of the wrong kind, is missing too.
         "field|SuperController|cachedFiles|",
         "method|SuperController|errorLog|",
         "type|SuperController+NoSuchNestedEver|x|",

@@ -1,10 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-040 finding 5: every path a documented recipe tells an agent to write passes the guard.
+"""Every path a documented recipe tells an agent to write passes the hub's path guard.
 
-docs/recipes/dock-check.md once used `Saves/vam_mcp/dock/check.jpg`, which capture refuses: that is
-vam-mcp's own folder, never an agent-chosen path (final security review M3). The recipe was
-pinned by a C# test of its CALL, which never meets the hub's path guard. This runs every recipe's
-documented `"path"` through the same `WriteScope.validate` the capture tools use.
+A C# test of a recipe's CALL never meets that guard, so it would accept a path the hub refuses, such
+as one in `Saves/vam_mcp`: that is vam-mcp's own folder, never an agent-chosen path. This runs every
+recipe's documented `"path"` through the same `WriteScope.validate` the capture tools use.
 """
 
 from __future__ import annotations
@@ -45,7 +44,7 @@ def test_every_recipe_path_passes_the_capture_guard(doc: str, raw: str) -> None:
 
 
 def test_the_guard_does_refuse_vam_mcps_own_folder() -> None:
-    # The check above can fail: the folder the recipe used to name is refused.
+    # The check above can fail: a path in vam-mcp's own folder is refused.
     root = Path(tempfile.mkdtemp(prefix="vam_recipe_paths_"))
     (root / "Saves").mkdir()
     with pytest.raises(PathScopeError):

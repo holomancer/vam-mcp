@@ -1,13 +1,12 @@
-"""P5-01: the README makes factual claims, so the claims are TESTED.
+"""docs/DEVELOPMENT.md makes factual claims, so the claims are TESTED.
 
-This file exists because of what was found when the docs were finally read: the status line still
-said "Phase 0 - architecture grounding. No functional code yet" long after the hub could start,
-serve MCP and gate a plugin opt-in. Prose rots silently, and a confidently wrong README is worse
-than a thin one -- it sends a reader to a command that does not exist.
+In this file "the README" (`README`, the `readme` fixture) means docs/DEVELOPMENT.md, the
+developer's README, not the one at the repo root.
 
-So every concrete claim the README makes about the interface is checked against the code here: the
-environment variables it names, the CLI commands it tells a human to run, and the tool count it
-quotes. A doc claim that no longer matches the code fails the suite instead of misleading someone.
+Prose goes stale silently, and a confidently wrong README is worse than a thin one: it sends a
+reader to a command that does not exist. So its claims about the interface are checked against the
+code: the environment variables it names, CLI commands it tells a human to run, and the tool
+counts it quotes. A claim that doesn't match the code fails here instead of misleading someone.
 """
 
 from __future__ import annotations
@@ -82,17 +81,15 @@ class TestTheEnvironmentVariablesItNamesAreReal:
     def test_each_variable_has_a_row_in_the_configuration_table(
         self, readme: str, name: str
     ) -> None:
-        # P3-6 review minor 12: a variable cited in Safety but missing from the table slipped past
-        # the mention-anywhere check above.
+        # A variable that the text mentions but the table lacks passes the mention-anywhere check
+        # above.
         assert re.search(rf"^\| `{name}` \|", readme, re.MULTILINE), (
             f"{name} has no row in the README Configuration table"
         )
 
     def test_the_README_invents_no_VAM_MCP_variable(self, readme: str) -> None:
-        # The direction that actually catches drift: a documented-but-nonexistent variable sends
-        # an operator to set something that does nothing, and they would never find out.
-        # A removed setting is not "known": the README must not send anyone to set something that
-        # is ignored.
+        # The other direction: a documented variable that doesn't exist sends an operator to set
+        # something that does nothing.
         known = {
             ENV_PORT,
             ENV_TOKEN,
@@ -140,10 +137,9 @@ class TestTheCommandsItTellsPeopleToRunActuallyParse:
 
 class TestTheCountsItQuotesAreTrue:
     def test_the_tool_count_matches_the_published_surface(self, readme: str) -> None:
-        # The README says "24 core tools". If the surface grows or shrinks, this fails rather than
-        # letting the number quietly become fiction.
-        # Task 14d: "73 tools (75 with VPB installed)" -- the VPB adapter's tools are published
-        # only while VPB is present, so both numbers are checked against the code.
+        # If the surface grows or shrinks, this fails rather than letting the number go stale. The
+        # VPB adapter's tools are published only while VPB is present, so the README gives a count
+        # without them and one with them, and both are checked.
         from vam_mcp import vpb_adapter
 
         quoted = re.search(r"publishes (\d+) tools \((\d+) with VPB installed\)", readme)
@@ -154,9 +150,7 @@ class TestTheCountsItQuotesAreTrue:
 
 
 class TestItDoesNotUNDERSTATEWhatExists:
-    def test_the_status_does_not_still_claim_there_is_no_code(self, readme: str) -> None:
-        # The exact rot this file was written for. It stood long after the hub could start, serve
-        # MCP and gate an opt-in.
+    def test_it_does_not_claim_there_is_no_code(self, readme: str) -> None:
         assert "No functional code yet" not in readme
         assert "Not yet available" not in readme
 
@@ -167,12 +161,11 @@ class TestItDoesNotUNDERSTATEWhatExists:
             assert "LICENSE` file is still missing" in readme
 
 
-def test_the_plugin_setup_stays_within_the_NFR9_STEP_BUDGET() -> None:
-    """NFR-9 budgets <=3 steps to first tool call. This pins the STEP half.
+def test_the_plugin_setup_takes_at_most_THREE_STEPS() -> None:
+    """Setting up the plugin stays short: at most 3 numbered steps. The hub or the configurator
+    writes the link token, so no step is a copy and paste.
 
-    P4-01's configurator removed the copy-paste step (4 -> 3) and this stops it silently growing
-    back. It does NOT measure the TIME half: <=5 min to first tool call needs a from-zero run on a
-    clean machine, which cannot be staged here -- that is a CANNOT, not a pass.
+    This counts steps. It doesn't measure how long they take, which needs a run on a clean machine.
     """
     import re
     from pathlib import Path
@@ -182,20 +175,21 @@ def test_the_plugin_setup_stays_within_the_NFR9_STEP_BUDGET() -> None:
     )
     section = readme.split("### The other half: the in-VaM plugin", 1)[1].split("###", 1)[0]
     steps = re.findall(r"^\d+\. \*\*", section, flags=re.MULTILINE)
-    assert len(steps) <= 3, f"plugin setup is {len(steps)} steps; NFR-9 budgets 3"
+    assert len(steps) <= 3, f"plugin setup is {len(steps)} steps; at most 3 are allowed"
 
 
-class TestAudit20261112ReadmeAccuracy:
-    """P0-8 (audit 05 I1/I2, 06 C1): claims a stranger would act on, pinned so they cannot rot."""
+class TestClaimsAStrangerWouldActOn:
+    """Claims a stranger would act on, pinned so they cannot go stale."""
 
     def test_no_control_characters(self, readme: str) -> None:
-        # README:176 carried a literal vertical tab: "%LOCALAPPDATA%\v" was read as an escape and
-        # the default state dir rendered as "%LOCALAPPDATA%am-mcp".
+        # A Windows path written through an escape loses a letter: the `\v` of
+        # "%LOCALAPPDATA%\vam-mcp" becomes a vertical tab, and the folder reads
+        # "%LOCALAPPDATA%am-mcp".
         bad = [hex(ord(c)) for c in readme if ord(c) < 32 and c not in "\n\t"]
         assert not bad, f"control characters in README: {bad}"
 
     def test_the_token_is_not_said_to_be_logged(self, readme: str) -> None:
-        # P0-12 stopped logging it; a README that says it is logged sends people hunting for it.
+        # The hub never logs the token; a README that says it does sends people hunting for it.
         assert "generates one per start and logs it" not in readme
         assert "never logged" in readme
 
@@ -203,8 +197,7 @@ class TestAudit20261112ReadmeAccuracy:
         assert "get wired when the in-VaM component lands" not in readme
 
     def test_the_license_section_names_the_vam_mcp_licence(self, readme: str) -> None:
-        # D-068: the AGPL was replaced. A README still saying AGPL would offer terms the owner no
-        # longer gives.
+        # A README naming another licence, such as the AGPL, would offer terms nobody has given.
         section = readme.split("## License", 1)[1].split("\n## ", 1)[0]
         assert "vam-mcp Licence" in section
         assert "LicenseRef-vam-mcp-1.0" in section
@@ -218,10 +211,7 @@ class TestAudit20261112ReadmeAccuracy:
         assert readme.lower().replace("-", " ").count("open source") == 1
 
     def test_the_third_party_path_is_described_as_it_is(self, readme: str) -> None:
-        # Superseded 2026-11-15: this test used to REQUIRE the README to say the plugin path was
-        # "not wired in production yet". That stopped being true on 2026-11-13 (discovery wired,
-        # proven live), and the stale requirement kept the wrong claim in three docs. The README
-        # now says the hub discovers plugins and shows them once a person approves the plugin.
+        # The hub discovers plugins' tools, and publishes them once a person approves the plugin.
         flat = " ".join(readme.split())
         assert "discovers them" in flat
         assert "approved that plugin" in flat
@@ -257,7 +247,7 @@ class TestAudit20261112ReadmeAccuracy:
 
 
 def test_vam_mcp_VERSION_prints_the_package_version(capsys: pytest.CaptureFixture[str]) -> None:
-    # P3-6: a bug report needs the version; SECURITY.md asks for it.
+    # A bug report needs the version; SECURITY.md asks for it.
     from vam_mcp import __version__
     from vam_mcp.cli import run_cli
 
@@ -268,8 +258,8 @@ def test_vam_mcp_VERSION_prints_the_package_version(capsys: pytest.CaptureFixtur
 
 
 def test_the_package_version_has_one_value() -> None:
-    # P3-6 review minor 9: __version__ is written in two places; a release that bumps one would
-    # report the wrong version in every bug report.
+    # The version is written in two places, `__version__` and pyproject.toml. A release that bumps
+    # only one of them reports two versions.
     import tomllib
 
     from vam_mcp import __version__
@@ -280,7 +270,8 @@ def test_the_package_version_has_one_value() -> None:
 
 
 def test_there_is_no_arm_command() -> None:
-    # The arm is gone (pre-launch spec section 2); `vam-mcp --help` is what strangers read.
+    # The MCP client is the only human gate, so no command "arms" anything, and `vam-mcp --help`,
+    # which is what strangers read, must not offer one.
     import argparse
 
     parser = build_parser()
@@ -292,9 +283,8 @@ def test_there_is_no_arm_command() -> None:
     "doc", ["docs/DEVELOPMENT.md", "SECURITY.md", "docs/PERMISSIONS.md", "examples/README.md"]
 )
 def test_no_doc_says_plugin_discovery_is_unwired(doc: str) -> None:
-    # 2026-11-15: three docs still said the plugin sweep "is not wired in production" -- false
-    # since 2026-11-13 (runtime.py wires PluginDiscovery with a periodic re-sweep), and the claim
-    # was then repeated in a report as fact.
+    # runtime.py wires PluginDiscovery with a periodic re-sweep, so a doc that says plugin
+    # discovery isn't wired, or needs a hub restart, is wrong.
     root = Path(__file__).resolve().parents[1]
     text = " ".join((root / doc).read_text(encoding="utf-8").split()).lower()
     for stale in (

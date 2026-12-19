@@ -1,10 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""A long scene load detaches instead of timing out (spec 2026-11-20 scene-load-progress, T3-4).
+"""A long scene load detaches instead of timing out.
 
-The TGC load (G-029) answered `serial_queue_timeout; not retriable` after 30 s while VaM kept
-loading, the token spent and the bridge's verdict dropped. Now the commit waits exactly as long as
-before; past that it answers `{state: "loading", loadId}`, frees the lane, and the tracker records
-the real outcome when the bridge replies.
+A time-out would be a wrong answer: VaM keeps loading, the commit token is spent, and the bridge's
+verdict would be dropped. So a commit whose budget runs out answers `{state: "loading", loadId}`
+and frees the lane, and the tracker records the real outcome when the bridge replies.
 """
 
 from __future__ import annotations
@@ -257,7 +256,7 @@ async def test_restore_detaches_the_same_way(rig: Rig) -> None:
     assert rig.tracker.view()["state"] == "done"  # type: ignore[index]
 
 
-async def test_without_a_tracker_a_commit_is_exactly_as_before(rig: Rig) -> None:
+async def test_without_a_tracker_a_commit_sends_no_load_id_and_keeps_its_budget(rig: Rig) -> None:
     rig.disp.scene_load = None
     rig.release.set()
     prev = await rig.preview()
@@ -272,7 +271,7 @@ def test_scene_load_ceiling_matches_the_bridge() -> None:
     assert m is not None and float(m.group(1)) == SCENE_LOAD_CEILING_S
 
 
-# --- Task 4: writes wait for an in-flight load --------------------------------------------------
+# --- writes wait for an in-flight load ----------------------------------------------------------
 
 SET = {"atom": "Person", "storable": "geometry", "param": "x", "value": 1}
 
@@ -311,11 +310,11 @@ async def test_reads_never_wait_for_a_load(rig: Rig) -> None:
     assert res.ok
 
 
-# --- final review fixes -------------------------------------------------------------------------
+# --- races: two commits, a lost link, a write already queued ------------------------------------
 
 
 async def test_two_concurrent_commits_one_is_refused_before_its_token_is_spent(rig: Rig) -> None:
-    # Review I2: parallel tool calls must never both reach the bridge.
+    # Parallel load commits must never both reach the bridge.
     a = await rig.preview(args={"path": "A.json"})
     b = await rig.preview(args={"path": "B.json"})
     ra, rb = await asyncio.gather(
@@ -343,7 +342,7 @@ async def test_a_detached_load_is_owed_to_wait(rig: Rig) -> None:
 
 
 async def test_a_commit_while_disconnected_begins_no_load(rig: Rig) -> None:
-    # Review M9: nothing was sent, so there is no load to report as lost.
+    # Nothing was sent, so there is no load to report as lost.
     args = {"path": "A.json", "autoCheckpoint": False}
     prev = await rig.preview(args=args)
     rig.t.disconnect()
@@ -353,7 +352,7 @@ async def test_a_commit_while_disconnected_begins_no_load(rig: Rig) -> None:
 
 
 async def test_a_write_admitted_before_a_load_began_is_refused_when_it_runs(rig: Rig) -> None:
-    # Review M10: the admission check passed, then a load began before the write's turn.
+    # The admission check passed, then a load began before the write's turn.
     gate = asyncio.Event()
 
     async def slow_read(_a: dict[str, Any]) -> VamResponse:
@@ -374,7 +373,7 @@ async def test_a_write_admitted_before_a_load_began_is_refused_when_it_runs(rig:
 
 
 async def test_the_send_refuses_if_another_load_began_since_its_checks(rig: Any) -> None:
-    # Review I2, the last line of defence: whatever reached the send (a path without the commit's
+    # The last line of defence: whatever reached the send (a path without the commit's
     # reservation), a load already in flight is never overwritten and nothing is sent.
     rig.tracker.begin("load-x", "load_scene", "x")
     res = await rig.disp._scene_load_submit(
@@ -387,8 +386,8 @@ async def test_the_send_refuses_if_another_load_began_since_its_checks(rig: Any)
 
 
 def test_the_hub_listens_past_the_bridges_worst_case() -> None:
-    # Review Minor 1: uid settle now has its own clock, so the bridge's worst case is the commit
-    # wait + min(t, 60) + min(t, 120); the hub listens past it, pinned to the C# constants.
+    # The uid settle and the recovery each have their own clock, so the bridge's worst case is the
+    # commit wait + min(t, 60) + min(t, 120); the hub listens past it, pinned to the C# constants.
     import re
     from pathlib import Path as _P
 

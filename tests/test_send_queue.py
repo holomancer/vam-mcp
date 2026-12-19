@@ -1,4 +1,4 @@
-"""P1-14 outbound send-queue: frame-class-scoped drop-oldest backpressure (NFR-4b)."""
+"""The outbound send queue: drop-oldest backpressure, scoped by frame class."""
 
 from __future__ import annotations
 

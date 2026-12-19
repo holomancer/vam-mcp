@@ -1,12 +1,11 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Found live 2026-11-20: `vam_core_repair_scene {timeout: 300}` came back serial_queue_timeout.
+"""A scene repair's time budget fits under the hub's cap on one op.
 
-The schema allowed 300 s (and the bridge defaulted to 300), but the hub caps any op at
-MAX_OP_SECONDS (180) -- and with NO timeout it waited only the SLOW tier (30 s) while the bridge
-spent up to 300. So a repair that used its budget was abandoned while VaM was still working. The
-repair budget is now the lane's own ceiling less the margin (160 s): schema maximum and default,
-the bridge's default and cap (pinned to the C# constant), and the deadline the hub assumes when the
-caller sends none.
+The hub caps any op at MAX_OP_SECONDS (180 s). If a repair could ask for more, or if the hub waited
+only the SLOW tier (30 s) for a caller who sent no timeout, a repair that used its budget would be
+abandoned while VaM was still working. So the budget is that cap less the hub's margin (160 s). It
+is the schema's maximum and default, the bridge's default and cap (pinned to the C# constant), and
+the budget the hub assumes when the caller sends none.
 """
 
 from __future__ import annotations
@@ -81,8 +80,8 @@ async def test_a_short_timeout_keeps_a_short_deadline() -> None:
 
 
 def test_a_default_budget_must_leave_the_hubs_margin() -> None:
-    # Review M2: a default past MAX_OP_SECONDS - margin would recreate this bug silently, since
-    # transport_deadline clamps the hub's wait while the bridge spends the whole default.
+    # With a default past MAX_OP_SECONDS less the margin, the bridge could silently outlive the
+    # hub: transport_deadline clamps the hub's wait while the bridge spends the whole default.
     spec = CORE_TOOLS["vam_core_repair_scene"]
     with pytest.raises(ValueError, match="default_budget_s"):
         dataclasses.replace(spec, default_budget_s=REPAIR_BUDGET_MAX_S + 1)

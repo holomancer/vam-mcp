@@ -1,9 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Audit 2026-11-12, P0-14 (01 M1): `serverInfo.version` is vam-mcp's version, not the SDK's.
+"""`serverInfo.version` is vam-mcp's version, not the SDK's.
 
-The low-level `Server` falls back to the installed `mcp` package's version when none is given, so
-every client saw vam-mcp reporting itself as "1.30.x" -- the SDK's version. A bug report or a
-support matrix keyed on that number would name the wrong thing.
+The low-level `Server` falls back to the installed `mcp` package's version when none is given. A
+bug report or a support matrix keyed on that number would name the wrong thing.
 
 Checked through a real `initialize` handshake, served with the same initialization options the
 hub uses in production (`server.initialization_options`), for every server the hub can build.
