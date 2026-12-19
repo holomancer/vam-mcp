@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// Audit 2026-11-12, P05-4 item (e): remove_atom is DESTRUCTIVE and reported `removed` without
-// re-reading, and no C# test covered it at all -- the stub's RemoveAtom was an empty body, so a
-// test could not have told success from a silent no-op. Real VaM (IL, 2026-11-12):
-// SuperController.RemoveAtom removes the atom from its `atoms` dictionary IMMEDIATELY (so
-// GetAtomByUid sees it at once), and returns SILENTLY, removing nothing, when the atom is already
-// marked `destroyed`. The stub now does both, and the op verifies by effect.
+// remove_atom is DESTRUCTIVE, so it looks the atom up again before it reports `removed`. Real VaM
+// (read from its IL): SuperController.RemoveAtom takes the atom out of its `atoms` dictionary
+// IMMEDIATELY (so GetAtomByUid sees it at once), and returns SILENTLY, removing nothing, when the
+// atom is already marked `destroyed`. The stub does both.
 using SimpleJSON;
 using Xunit;
 

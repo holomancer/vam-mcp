@@ -1,10 +1,9 @@
-// P7-05: the bridge's heartbeat carries HOW FAST VaM IS RUNNING, so vam_health can say it.
+// The bridge's heartbeat carries HOW FAST VaM IS RUNNING, so vam_health can say it.
 //
-// Live 2026-10-09: VaM rendered ~10-15 fps unfocused and the simulation ran at ~40% of real time
-// (2 physics steps max per rendered frame), so every wall-clock wait an agent chose was ~2.4x too
-// short -- and nothing on the surface said so. The measurement is taken on the MAIN thread (only it
-// may read Unity's clocks) over a rolling window, and copied into the heartbeat the connection thread
-// sends.
+// Measured live: unfocused, VaM rendered ~10-15 fps and the simulation ran at ~40% of real time (at
+// most 2 physics steps per rendered frame), so a wall-clock wait chosen for full speed was ~2.4x
+// too short. The measurement is taken on the MAIN thread (only it may read Unity's clocks) over a
+// rolling window, and copied into the heartbeat the connection thread sends.
 using SimpleJSON;
 using UnityEngine;
 using Xunit;
@@ -42,8 +41,8 @@ namespace VamMcp.Tests
         [Fact]
         public void THE_HEARTBEAT_CARRIES_UNITYS_HEAP_FIGURES()
         {
-            // Spec 2026-11-20 (perf request 1, bonus): Mono used/heap and Unity allocated/reserved,
-            // sampled on the MAIN thread with the frame rate, sent with the heartbeat (no call).
+            // Mono used/heap and Unity allocated/reserved, sampled on the MAIN thread with the
+            // frame rate and sent with the heartbeat, so reading them costs no call.
             using (var w = new VamWorld())
             {
                 UnityEngine.Profiling.Profiler.Stub_MonoUsed = 111L;
@@ -77,8 +76,8 @@ namespace VamMcp.Tests
         [Fact]
         public void THE_HEARTBEAT_CARRIES_UNITYS_OWN_XR_STATE()
         {
-            // Perf request G, perf-review ruling 1: SteamVR seeing a headset does not mean VaM came
-            // up in VR, so ask Unity itself, on the main thread, with the frame rate.
+            // SteamVR seeing a headset does not mean VaM came up in VR, so the bridge asks Unity
+            // itself, on the main thread, with the frame rate.
             using (var w = new VamWorld())
             {
                 UnityEngine.XR.XRSettings.Stub_Enabled = true;
@@ -196,10 +195,10 @@ namespace VamMcp.Tests
         [Fact]
         public void A_MEASUREMENT_FROM_A_STALLED_MAIN_THREAD_IS_WITHHELD_NOT_REPEATED()
         {
-            // Review of P7-05: the CONNECTION thread keeps sending heartbeats while VaM's main thread
-            // is stuck (a scene-load freeze), and it re-sent the last completed window -- "60 fps"
-            // about a game doing 0. The payload states how old the measurement is and drops the
-            // numbers once it is older than a few windows.
+            // The CONNECTION thread keeps sending heartbeats while VaM's main thread is stuck (a
+            // scene-load freeze), and repeating the last completed window would say "60 fps" about
+            // a game doing 0. The payload states how old the measurement is and drops the numbers
+            // once it is older than three windows.
             using (var w = new VamWorld())
             {
                 double now = 100.0;

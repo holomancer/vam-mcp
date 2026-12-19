@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// P1-24 clause 3: put back ONLY what the verification found missing.
+// Recovery puts back ONLY what the content check found missing.
 //
 // The distinction that matters most here is between "we could not put it back" and "you do not
-// have this package". Nothing the hub can do conjures content the machine lacks, so calling that a
-// failure sends a caller to debug the wrong thing -- it is a shopping list, not a bug.
+// have this package". No retry produces content the machine lacks: it needs an install, so calling
+// that a failure would send a caller to debug the wrong thing.
 //
 // Recovery reuses MountCoreCo and TryActivate rather than re-implementing either, so it cannot
 // drift from what wear_item does.
@@ -29,10 +29,8 @@ namespace VamMcp.Tests
 
         /// <summary>An item that ARRIVED: catalogued AND worn.</summary>
         /// <remarks>
-        /// `active = true` matters since P3-08's defect-1 fix: the stub defaults it to FALSE, so
-        /// this helper used to build a catalogued-but-UNWORN item while the tests called the scene
-        /// "already complete". That is the exact state a scene used to report HEALTHY with nothing
-        /// on the Person.
+        /// `active = true` matters: the stub defaults it to FALSE, which is a catalogued item that
+        /// is NOT worn, and a scene with one is not complete.
         /// </remarks>
         static DAZClothingItem Wearable(string path)
         {
@@ -82,7 +80,8 @@ namespace VamMcp.Tests
                 Assert.Equal(1, content["recovery"]["recovered"].AsInt);
                 Assert.True(content["recovery"]["complete"].AsBool);
                 Assert.Equal("recovered", content["recovery"]["items"][0]["outcome"].Value);
-                // 2026-11-20: recovery time is reported apart from the settle wait (load-time A/B).
+                // Recovery time is reported apart from the settle wait, so that two load times can
+                // be compared without it.
                 Assert.True(content["recoverySec"].AsFloat > 0f, content.ToString(""));
             }
         }
@@ -90,8 +89,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AnUNINSTALLEDPackageIsReportedAsSuchNotAsAFailure()
         {
-            // THE DISTINCTION THIS CLAUSE EXISTS FOR. Retrying cannot help, so labelling it a
-            // failure would send the caller to debug the hub instead of installing the package.
+            // Retrying cannot help, so labelling it a failure would send the caller to debug the
+            // hub instead of installing the package.
             using (var w = new VamWorld())
             {
                 DAZCharacterSelector geo = w.AddPersonWithGeometry("Person");
@@ -110,8 +109,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AnItemItsInstalledPackageLacksIsReportedAsSuch()
         {
-            // Review minor 4: the scene names a path the installed package does not contain. Not
-            // "mounted but did not appear" -- the package's own file list says why.
+            // The scene names a path the installed package does not contain. Not "mounted but did
+            // not appear": the package's own file list says why.
             using (var w = new VamWorld())
             {
                 VarPackage vp = FileManager.Stub_Install(Pkg, OnDemandPath, true, 0);
@@ -128,7 +127,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void AnUninstalledPackageStillLeavesRecoveryINCOMPLETE()
+        public void AnUninstalledPackageLeavesRecoveryINCOMPLETE()
         {
             // Nothing FAILED, but the scene is still not what the file asked for. Reporting
             // complete here would tell the caller everything is fine while an item is absent.
@@ -157,8 +156,7 @@ namespace VamMcp.Tests
 
                 Assert.True(content["contentCheck"]["complete"].AsBool);
                 // Asserted on the SERIALISED form: SimpleJSON hands back a DEFAULT node for a
-                // missing key, so a null/empty check cannot tell "absent" from "present but
-                // empty" -- the same trap that made an earlier test vacuous.
+                // missing key, so a null/empty check cannot tell "absent" from "present but empty".
                 Assert.DoesNotContain("\"recovery\"", content.ToString(""));
             }
         }
@@ -200,7 +198,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // ---- review of perf-followups-2 ----
+        // ---- the time budget ------------------------------------------------------------------
 
         static JSONNode Repair(VamWorld w, string timeout)
         {
@@ -216,8 +214,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ASlowItemGetsTheLeftoverBudgetAfterThePerItemCap()
         {
-            // Review I1: a legitimately slow mount (~30 s) must still be recovered under a 300 s
-            // repair -- the 20 s cap is a FIRST pass; what remains goes to the items that timed out.
+            // A slow mount (~30 s) must be recovered under a 300 s repair: the 20 s cap per item is
+            // a FIRST pass, and what remains goes to the items that timed out in it.
             using (var w = new VamWorld())
             {
                 FileManager.Stub_Install(Pkg, OnDemandPath, true, 4);
@@ -240,7 +238,7 @@ namespace VamMcp.Tests
         [Fact]
         public void AnItemThatRunsOutOfTimeSaysSoNotNotInstalled()
         {
-            // Review I1: a step that ran out of time is "timed_out" with how long it waited -- never
+            // A step that ran out of time is "timed_out" with how long it waited -- never
             // "package_not_installed ... no amount of retrying will produce the item".
             using (var w = new VamWorld())
             {
@@ -259,8 +257,8 @@ namespace VamMcp.Tests
         [Fact]
         public void APackageNobodyCanFindFailsFast()
         {
-            // Review M3: neither VPB nor VaM knows the package -- the whole item budget used to be
-            // spent polling for it, so six missing dependencies ate the 120 s again.
+            // Neither VPB nor VaM knows the package. Polling for it would spend the whole 20 s item
+            // budget, and six such items would use up the 120 s of a load's recovery.
             using (var w = new VamWorld())
             {
                 DAZCharacterSelector geo = w.AddPersonWithGeometry("Person");
@@ -280,7 +278,7 @@ namespace VamMcp.Tests
         [Fact]
         public void ANewSceneOrAMergeSaysWhyRecoveryDidNotRun()
         {
-            // Review I2: both force recovery off; the caller never passed recover:false.
+            // Both force recovery off; the caller never passed recover:false.
             using (var w = new VamWorld())
             {
                 var payload = new JSONClass();
@@ -307,8 +305,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AnUncheckedSceneIsNotReportedAsACompleteRecovery()
         {
-            // Review M6: an unreadable scene file leaves contentCheck.checked=false; recovery used to
-            // run over nothing and report complete=true.
+            // An unreadable scene file leaves contentCheck.checked=false. A recovery would run over
+            // nothing and report complete=true, so none runs.
             using (var w = new VamWorld())
             {
                 w.AddPersonWithGeometry("Person");

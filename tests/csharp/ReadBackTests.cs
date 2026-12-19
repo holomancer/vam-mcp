@@ -1,26 +1,14 @@
-// P2-23: does a failed read-back report SUCCESS? It did, in three different ways.
+// set_param compares its read-back with the request, and a write that did nothing is a failure.
 //
-// `vam_core_set_param` advertises itself as "verified by read-back" in its own published description
-// and D-011 reserves `readback_mismatch` for the failure, but nothing on either side emitted it. The
-// task was to establish BY READING THE OP whether the comparison happened and was reported as
-// something else, or whether a disagreeing read-back reported success. The answer was both:
+// `vam_core_set_param` describes itself as "verified by read-back", so every kind of param has to
+// COMPARE the value it reads back, not only return it: a param that ignored the write must not
+// report ok with its unchanged value.
 //
-//   float / bool / string  -- read the value back and RETURNED it, never comparing. A param that
-//                             ignored the write reported ok with the unchanged value.
-//   url                    -- compared, and reported a refusal as SUCCESS with a note.
-//   chooser                -- compared and failed the call, but under `item_missing`: a RETRIABLE
-//                             category, and one that says the PARAM is missing when the param exists
-//                             and the VALUE was refused. An agent was told to re-send a value that
-//                             can never be accepted.
-//
-// AND NONE OF IT WAS TESTABLE. Five of the six branches were unreachable from this tier, because the
-// stub's float/string/chooser/url/colour lookups all returned null unconditionally -- so there was no
-// offline path into the code that was meant to do the comparing. The stub upgrade in VamApiStub.cs is
-// half of this task.
-//
-// THE FIX MEASURES THE TRANSITION: after==want is VERIFIED, after!=want but moved is ADJUSTED (a
+// The op measures the transition: after==want is VERIFIED, after!=want but moved is ADJUSTED (a
 // clamp or a normalisation -- still a success, because the write landed), and after==before is NO
-// EFFECT, which is the one genuine failure.
+// EFFECT, the one real failure, reported as `readback_mismatch`. A value that is not one of a
+// chooser's choices is the caller's mistake and a `bad_request`. Neither is `item_missing`, a
+// retriable category that says the PARAM is missing.
 using SimpleJSON;
 using Xunit;
 
@@ -28,7 +16,7 @@ namespace VamMcp.Tests
 {
     public class ReadBackTests
     {
-        const string Uid = "Mia";
+        const string Uid = "Person";
         const string Id = "thing";
 
         static JSONStorable Storable(VamWorld w)
@@ -62,9 +50,8 @@ namespace VamMcp.Tests
         static float KeepOld(float incoming, float current) { return current; }
 
         // --- a param name that does not exist -------------------------------------------------
-        // Audit 2026-11-12 (02 C2): a mistyped param on a storable that EXISTS came back
-        // `item_missing`, a RETRIABLE category, so the hub would retry a typo. The storable was
-        // found; the name is simply wrong. That is `not_found`, which no retry can change.
+        // A mistyped param on a storable that EXISTS is `not_found`: the storable was found and the
+        // name is simply wrong, which no retry can change. `item_missing` is a RETRIABLE category.
 
         [Fact]
         public void SET_on_a_param_name_that_does_not_exist_is_NOT_FOUND_not_retriable()
@@ -113,8 +100,8 @@ namespace VamMcp.Tests
         [Fact]
         public void A_FLOAT_THAT_DID_NOT_MOVE_AT_ALL_is_a_READBACK_MISMATCH()
         {
-            // THE DEFECT. Before this, a param that ignored the write answered ok with its old value,
-            // so an agent had no signal at all that its mutation had not happened.
+            // If a param that ignored the write answered ok with its old value, an agent would have
+            // no signal that its change had not happened.
             using (var w = new VamWorld())
             {
                 Storable(w).Stub_FloatParams["size"] =
@@ -135,8 +122,7 @@ namespace VamMcp.Tests
         public void A_CLAMPED_FLOAT_is_a_SUCCESS_reporting_the_CLAMPED_value()
         {
             // A constrained slider refusing 5.0 and storing 1.0 is VaM working correctly, not a
-            // failed write. Reporting this as a mismatch would have made the check unusable and then
-            // switched off -- which is why the verdict distinguishes "adjusted" from "no effect".
+            // failed write, so the verdict keeps "adjusted" apart from "no effect".
             using (var w = new VamWorld())
             {
                 Storable(w).Stub_FloatParams["size"] = new JSONStorableFloat
@@ -196,16 +182,14 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- bool: the last member of the P3-40 family -------------------------------------------
+        // --- bool --------------------------------------------------------------------------------
 
         [Fact]
         public void A_BOOL_SET_TO_ZERO_TURNS_THE_PARAM_OFF_not_ON()
         {
-            // P3-40's ban is keyed to `args[...]`, and this read went through a local alias of
-            // `args["value"]`, so the lint could not see it. `value` has no declared type in the
-            // published schema, so an agent sending 0 for a bool -- an entirely natural thing to
-            // write -- was TURNING THE PARAM ON, because AsBool reads any non-empty unparseable
-            // string as true.
+            // `value` has no declared type in the published schema, so an agent may send 0 for a
+            // bool. SimpleJSON's AsBool reads any non-empty unparseable string as true, so it would
+            // turn the param ON; the op reads the value with _Truthy instead.
             using (var w = new VamWorld())
             {
                 var flag = new JSONStorableBool();
@@ -294,13 +278,12 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- chooser: two failures that were reported as one -------------------------------------
+        // --- chooser: two different failures -----------------------------------------------------
 
         [Fact]
         public void A_VALUE_OUTSIDE_THE_CHOICES_is_a_BAD_REQUEST_with_the_choices()
         {
-            // Was `item_missing`, which is RETRIABLE and names the wrong thing as missing. The caller
-            // sent an invalid value; a retry cannot fix that, and the choice list can.
+            // The caller sent an invalid value: a retry cannot fix that, and the choice list can.
             using (var w = new VamWorld())
             {
                 JSONStorable st = Storable(w);
@@ -362,7 +345,7 @@ namespace VamMcp.Tests
         // --- url ---------------------------------------------------------------------------------
 
         [Fact]
-        public void A_URL_THAT_IS_NORMALISED_stays_a_SUCCESS_WITH_A_NOTE()
+        public void A_URL_THAT_IS_NORMALISED_is_a_SUCCESS_WITH_A_NOTE()
         {
             using (var w = new VamWorld())
             {
@@ -386,8 +369,7 @@ namespace VamMcp.Tests
         [Fact]
         public void A_URL_THAT_IS_REFUSED_OUTRIGHT_is_a_READBACK_MISMATCH()
         {
-            // This path already compared -- and called a refusal a success with a note. Only the
-            // BEFORE value separates "normalised" from "refused".
+            // Only the BEFORE value separates "normalised" from "refused".
             using (var w = new VamWorld())
             {
                 Storable(w).Stub_UrlParams["texture"] = new JSONStorableUrl
@@ -449,12 +431,9 @@ namespace VamMcp.Tests
             // At s=0 every hue is the same grey, so VaM keeping its own hue on a set-to-white is a
             // colour that landed EXACTLY right, and comparing H would call it a failure.
             //
-            // THIS TEST IS THE SHAPE A SURVIVING MUTATION FORCED. The first version staged a grey
-            // arriving from a saturated colour and asserted only `ok` -- which passed with the hue
-            // gate REMOVED too, because the verdict merely slid from Verified to Adjusted and both
-            // are successes. The discriminating case is a grey that is ALREADY STORED: then
-            // after == before, so an ungated hue compare turns a perfectly-correct set into
-            // `readback_mismatch`.
+            // The stored colour has to be a grey ALREADY: then after == before, so a compare that
+            // counts the hue turns a correct set into `readback_mismatch`. From a saturated colour
+            // the verdict would only change from Verified to Adjusted, and both are successes.
             using (var w = new VamWorld())
             {
                 Storable(w).Stub_ColorParams["Diffuse Color"] = new JSONStorableColor

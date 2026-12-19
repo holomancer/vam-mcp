@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// P1-24 clause 2: did the scene's content actually ARRIVE?
+// Did the scene's clothing and hair actually ARRIVE?
 //
-// The sibling measured 34 of 38 clothing/hair items silently dropping on a bridge load, and HAIR
-// LOGS NOTHING AT ALL -- so the VaM log cannot be the observable. The scene file says what was
-// intended; the live Person's catalog says what exists. Comparing them is the only honest check.
+// Measured: 34 of 38 clothing/hair items silently dropped on a bridge load, and HAIR LOGS NOTHING
+// AT ALL, so the VaM log cannot answer this. The scene file says what was intended; the live Person
+// says what is in its catalog and what it wears. load_scene compares the two in `contentCheck`.
 //
-// These are READ-ONLY verification tests. Recovery is the remaining clause and is deliberately not
-// covered here -- a verification step that mutated the scene it judges would be a worse tool.
+// The check only reads. Putting back what it finds missing is a separate step, in
+// SceneRecoveryTests.
 using SimpleJSON;
 using Xunit;
 
@@ -36,11 +36,8 @@ namespace VamMcp.Tests
 
         /// <summary>An item that ARRIVED: in the Person's catalog AND actually worn.</summary>
         /// <remarks>
-        /// `active = true` is not decoration. The stub defaults it to FALSE, so before P3-08's
-        /// defect-1 fix this helper built a catalogued-but-UNWORN item and every test called it
-        /// "arrived" -- which is exactly the state the old check could not see and the state a
-        /// scene reported HEALTHY while the Person wore nothing. A fixture that cannot tell the two
-        /// apart cannot test the difference.
+        /// `active = true` matters: the stub defaults it to FALSE, which is a catalogued item that
+        /// is NOT worn -- one the check has to report as missing.
         /// </remarks>
         static DAZClothingItem Wearable(string path)
         {
@@ -53,7 +50,7 @@ namespace VamMcp.Tests
             };
         }
 
-        /// <summary>In the catalog, NOT worn -- the P3-08 defect-1 state.</summary>
+        /// <summary>In the catalog, NOT worn.</summary>
         static DAZClothingItem CataloguedNotWorn(string path)
         {
             DAZClothingItem item = Wearable(path);
@@ -80,8 +77,7 @@ namespace VamMcp.Tests
         [Fact]
         public void ADROPPEDItemIsReportedMissing()
         {
-            // THE CASE THIS EXISTS FOR. The scene asked for a dress; the Person's catalog does not
-            // have it. Nothing in the VaM log would have said so.
+            // The scene asked for a dress; the Person's catalog does not have it.
             using (var w = new VamWorld())
             {
                 DAZCharacterSelector geo = w.AddPersonWithGeometry("Person");
@@ -119,12 +115,9 @@ namespace VamMcp.Tests
         [Fact]
         public void AnItemINTheCatalogButNOTWORNIsReportedMISSING()
         {
-            // P3-08 DEFECT 1, measured live: after a fetch+refresh the package was
-            // resolved/enabled/usable with 31 file entries, `missing` was EMPTY and repair had
-            // nothing to do -- while `content-status` said the item was INACTIVE. The check asked
-            // `FindDynamicItem(...) != null`, i.e. catalog MEMBERSHIP, so once the refresh
-            // repopulated the catalog the gap became invisible to diagnose AND to repair, and the
-            // scene reported HEALTHY with nothing on the Person.
+            // Being in the catalog is not being worn. After a package refresh an item can be
+            // catalogued and INACTIVE: a check of catalog membership alone would call the scene
+            // complete with nothing on the Person, and leave repair nothing to do.
             using (var w = new VamWorld())
             {
                 DAZCharacterSelector geo = w.AddPersonWithGeometry("Person");
@@ -144,11 +137,11 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void AnItemThatIsNEITHERCataloguedNORWornIsStillReportedTheOldWay()
+        public void AnItemThatIsNEITHERCataloguedNORWornIsReportedAsNotInTheCatalog()
         {
-            // The other gap must not be swallowed by the new one: an absent package still reads as
-            // "not in the catalog", and must NOT be counted as catalogued-but-unworn -- a caller
-            // choosing between fetching and activating relies on that split.
+            // The two gaps stay apart: an absent item reads as "not in the catalog" and must NOT be
+            // counted as catalogued-but-unworn. A caller choosing between fetching and activating
+            // relies on that split.
             using (var w = new VamWorld())
             {
                 w.AddPersonWithGeometry("Person");   // no catalog entries at all
@@ -165,10 +158,9 @@ namespace VamMcp.Tests
         [Fact]
         public void AnItemTheSceneDISABLEDIsNotReportedEvenThoughItIsNotWorn()
         {
-            // THE FALSE-ALARM GUARD. `enabled:"false"` means the scene deliberately switched the
-            // item off, so it is not worn ON PURPOSE. Requiring worn state must not turn every
-            // deliberately-disabled item into a fault -- that is the fastest way to make a health
-            // signal something callers ignore.
+            // `enabled:"false"` means the scene deliberately switched the item off, so it is not
+            // worn ON PURPOSE. Counting that as a fault would be a false alarm, and callers learn
+            // to ignore a health signal that raises those.
             using (var w = new VamWorld())
             {
                 DAZCharacterSelector geo = w.AddPersonWithGeometry("Person");

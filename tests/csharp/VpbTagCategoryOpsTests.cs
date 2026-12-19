@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 //
-// G-090: VPB's tag CATEGORIES -- the four wire ops driven through the REAL dispatch and the REAL
+// VPB's tag CATEGORIES -- the four wire ops driven through the REAL dispatch and the REAL
 // reflection against the VPB-shaped fakes (FakeVpb.cs). Every write must report what a READ-BACK
 // shows, never VPB's return value; nothing may be created behind the caller's back; an old VPB
 // keeps its tag ops and says which VPB the category ops need.
@@ -80,7 +80,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void OldVpb_CategoryOpsArePreconditionFailedNamingTheVersion_TagOpsStillWork()
+        public void OldVpb_CategoryOpsArePreconditionFailedNamingTheVersion_TagOpsWork()
         {
             using (var w = World(typeof(VpbLocalDatabaseNoCategories)))
             {
@@ -423,11 +423,12 @@ namespace VamMcp.Tests
             }
         }
 
-        // ---- #316 review minors -----------------------------------------------------------------
+        // ---- what VPB's lookup and the read-back say --------------------------------------------
 
-        // Review 1: VPB finds a tag with `name=?` (a BINARY compare) after lowercasing the request.
-        // A stored name that is not lowercase therefore does not match, and VPB would create a
-        // lowercase twin -- so the guard must compare the normalised name ordinally, too.
+        // VPB finds a tag with `name=?` (a BINARY compare) after lowercasing the request. A stored
+        // name that is not lowercase therefore does not match, and VPB would create a lowercase
+        // twin
+        // -- so the guard must compare the normalised name ordinally, too.
         [Fact]
         public void Set_ANonLowercaseStoredTagIsUnknownToVpbsLookup_SoNothingIsWritten()
         {
@@ -445,9 +446,9 @@ namespace VamMcp.Tests
             }
         }
 
-        // Review 2: a write that landed but cannot be read back is not a plain failure.
+        // A write that landed but cannot be read back is not a plain failure.
         [Fact]
-        public void Set_AReadBackThatFailsAfterTheWriteSaysItMayHaveLanded_AndStillRefreshes()
+        public void Set_AReadBackThatFailsAfterTheWriteSaysItMayHaveLanded_AndRefreshes()
         {
             using (var w = World())
             {
@@ -467,7 +468,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void Create_AReadBackThatFailsAfterTheWriteSaysItMayHaveLanded_AndStillRefreshes()
+        public void Create_AReadBackThatFailsAfterTheWriteSaysItMayHaveLanded_AndRefreshes()
         {
             using (var w = World())
             {
@@ -483,7 +484,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void Create_AnUnreadableIdSaysTheWriteMayHaveLanded_AndStillRefreshes()
+        public void Create_AnUnreadableIdSaysTheWriteMayHaveLanded_AndRefreshes()
         {
             using (var w = World())
             {
@@ -497,7 +498,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // Review 3: `created` comes from the read-back, never from VPB's bool.
+        // `created` comes from the read-back, never from VPB's bool.
         [Fact]
         public void Create_AnIdThatWasAlreadyThereBeforeIsNotReportedCreated()
         {
@@ -512,7 +513,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // Review 4: a retyped Name or Color is a binding failure, not a silent "".
+        // A retyped Name or Color is a binding failure, not a silent "".
         [Fact]
         public void ARetypedRowFieldIsPreconditionFailed_NotSilentEmptyNames()
         {
@@ -524,7 +525,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // Review 5: set never turns into a clear, whatever id a category reads back with.
+        // Set never turns into a clear, whatever id a category reads back with.
         [Fact]
         public void Set_ACategoryWithANegativeIdIsRefused_SetNeverClears()
         {
@@ -541,7 +542,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // ---- D-080: delete --------------------------------------------------------------------
+        // ---- delete ---------------------------------------------------------------------------
 
         static JSONClass Named(string category)
         {
@@ -612,8 +613,7 @@ namespace VamMcp.Tests
                 Assert.Equal("provider_error", r["category"].Value);
                 Assert.True(r["content"]["stillListed"].AsBool, r.ToString(""));
                 // VPB's own failure is said as such (not as a lying "deleted, but still listed"),
-                // and nothing changed, so VPB's gallery is not refreshed. Found by the D-080 sweep:
-                // a row still listed hid a mutant that skipped this branch.
+                // and nothing changed, so VPB's gallery is not refreshed.
                 Assert.Contains("reported failure", r["error"].Value);
                 Assert.Equal(0, g.Panels[0].Refreshes);
             }
@@ -652,7 +652,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void Delete_AReadBackThatFailsAfterwardsSaysItMayHaveLanded_AndStillRefreshes()
+        public void Delete_AReadBackThatFailsAfterwardsSaysItMayHaveLanded_AndRefreshes()
         {
             using (var w = World())
             {
@@ -695,7 +695,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // ---- D-080: tag rename / delete / merge, category rename / recolour ----------------------
+        // ---- tag rename / delete / merge, category rename / recolour ----------------------------
 
         const string Pkg = "A.Pack.3", Path1 = "Saves/scene/one.json", Path2 = "Saves/scene/two.json";
 
@@ -760,7 +760,7 @@ namespace VamMcp.Tests
                 JSONNode r = Call(w, "rename_tag", A("tag", "pose", "newName", "stance"));
                 Assert.Equal("bad_request", r["category"].Value);
                 Assert.Contains("merge_tags", r["error"].Value);
-                Assert.DoesNotContain("vam_adapter_vpb_", r["error"].Value);   // D-073
+                Assert.DoesNotContain("vam_adapter_vpb_", r["error"].Value);  // the hub names it
                 Assert.Equal(0, Store.TagAdminCalls);
                 Assert.Contains("pose", Store.Vocabulary);
             }
@@ -994,10 +994,11 @@ namespace VamMcp.Tests
             }
         }
 
-        // ---- #319 review --------------------------------------------------------------------------
+        // ---- what a tag-wide write must not hide ------------------------------------------
 
-        // I1: VPB 0.32.688's preview fails whenever a FREE target precedes another target (it resets
-        // its statement only on a hit), so a tag with a "<tag> ..." child could never be renamed.
+        // VPB 0.32.688's preview fails whenever a FREE target precedes another target (it resets
+        // its statement only on a hit), so a bridge that relied on it could not rename a tag with a
+        // "<tag> ..." child.
         [Fact]
         public void RenameTag_ATagWithAChild_Renames_DespiteVpbsPreviewDefect()
         {
@@ -1025,7 +1026,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // I2: renaming back must undo it -- not also sweep up an existing "<newName> ..." tag.
+        // Renaming back must undo it -- not also sweep up an existing "<newName> ..." tag.
         [Fact]
         public void RenameTag_RefusedWhenRenamingBackWouldAlsoCatchAnotherTag()
         {
@@ -1040,7 +1041,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // I3: the merge's rebuild needs the items the TARGET carried before.
+        // The merge's rebuild needs the items the TARGET carried before.
         [Fact]
         public void MergeTags_ReportsTheItemsTheTargetCarriedBefore()
         {
@@ -1054,7 +1055,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // Minor 5: `complete` checks that every source item now carries the target.
+        // `complete` checks that every source item carries the target after the merge.
         [Fact]
         public void MergeTags_SourceItemsThatDidNotReachTheTargetMakeItIncomplete()
         {
@@ -1103,7 +1104,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // I4: the WHOLE link table -- a pseudo-category row and a loose file are counted, flagged as
+        // The WHOLE link table -- a pseudo-category row and a loose file are counted, flagged as
         // not rebuildable with add_tags, and checked against VPB's own count.
         [Fact]
         public void DeleteTag_SeesEveryLink_FlaggingWhatAddTagsCannotRebuild()
@@ -1127,7 +1128,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // Minor 4: an old colour VPB accepts but this mode cannot set is said, not advertised as an undo.
+        // An old colour VPB accepts but this mode cannot set is said, not advertised as an undo.
         [Fact]
         public void SetTagCategoryColor_AnOldColourThatIsNotRRGGBB_SaysHowToRestoreIt()
         {
@@ -1140,7 +1141,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // Minor 1: the create note points at the mode that recolours.
+        // The create note points at the mode that recolours.
         [Fact]
         public void CreateTagCategory_AnExistingNameSaysWhichModeRecolours()
         {
@@ -1152,9 +1153,9 @@ namespace VamMcp.Tests
             }
         }
 
-        // The refresh residual: a tag-wide write runs VPB's own tag refresh (InvalidateTags, then
-        // RefreshFilesThenUpdateTabs(true), then AfterTagCategoryChange) and reports a panel still
-        // filtering on a name that is gone.
+        // A tag-wide write runs VPB's own tag refresh (InvalidateTags, then
+        // RefreshFilesThenUpdateTabs(true), then AfterTagCategoryChange) and reports a panel that
+        // filters on a name that is gone.
         [Fact]
         public void ATagWideWriteRunsVpbsTagRefresh_AndReportsStaleFilters()
         {
@@ -1178,10 +1179,10 @@ namespace VamMcp.Tests
             }
         }
 
-        // #319 re-review: VPB's RefreshFiles stops the panel's loading and restarts it with
-        // StartCoroutine, which Unity refuses on an inactive panel -- so a hidden panel gets no tag
-        // refresh (VPB's own handlers refresh only the active one); it is counted, and the category
-        // refresh still runs on it as before.
+        // VPB's RefreshFiles stops the panel's loading and restarts it with StartCoroutine, which
+        // Unity refuses on an inactive panel -- so a hidden panel gets no tag refresh (VPB's own
+        // handlers refresh only the active one); it is counted, and the category refresh runs on it
+        // all the same.
         [Fact]
         public void ATagWideWriteSkipsTheTagRefreshOnAnInactivePanel()
         {
@@ -1206,8 +1207,9 @@ namespace VamMcp.Tests
             }
         }
 
-        // The I2 check looks at the tags left AFTER the rename: a "<newName> ..." tag that is itself
-        // renamed away is no obstacle, since renaming back maps every target back exactly.
+        // The rename-back check looks at the tags left AFTER the rename: a "<newName> ..." tag that
+        // is itself renamed away is no obstacle, since renaming back maps every target back
+        // exactly.
         [Fact]
         public void RenameTag_ATagSweptOnlyByItsOwnRenameIsAllowed_AndRenamingBackUndoesIt()
         {
@@ -1285,7 +1287,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void NoGalleryIsReported_TheWriteStillHappens()
+        public void NoGalleryIsReported_TheWriteHappens()
         {
             using (var w = World())
             {

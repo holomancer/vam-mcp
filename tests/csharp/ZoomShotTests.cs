@@ -1,12 +1,12 @@
-// P6-05: zoom_shot -- a zoomed shot from the USER's viewpoint without moving the user's camera.
+// zoom_shot -- a zoomed shot from the USER's viewpoint without moving the user's camera.
 //
-// MECHANISM = VaM's OWN screenshot path, IL-verified 2026-10-09: VaM never calls Camera.Render() for
-// a screenshot (ProcessSaveScreenshot / ProcessHiResScreenshot); it ENABLES its screenshot camera so it
-// renders in the normal pipeline into its targetTexture, then reads that texture. A manual Render() is
-// what drops Person skin (the black-silhouette trap), so this op must NEVER call it.
+// MECHANISM = VaM's OWN screenshot path. VaM does not call Camera.Render() for a screenshot
+// (ProcessSaveScreenshot / ProcessHiResScreenshot); it ENABLES its screenshot camera so it renders
+// in the normal pipeline into its targetTexture, then reads that texture. A manual Render() is what
+// drops Person skin (the black-silhouette trap), so this op must NEVER call it.
 //
-// User decision (2026-10-09): if the off-screen frame comes out skin-blank, REFUSE with the evidence --
-// never fall back to moving the user's camera.
+// If the off-screen frame comes out skin-blank, the op REFUSES with the evidence. It does not fall
+// back to moving the user's camera.
 using System.Collections;
 using System.IO;
 using SimpleJSON;
@@ -90,8 +90,8 @@ namespace VamMcp.Tests
             }
         }
 
-        // G-017: zoom's fov shares camera's meaning AND range (vertical degrees, 1..120). 95 was
-        // the width the gap asked for; the old cap of 90 sent it back to 15 without a word.
+        // zoom's fov shares camera's meaning AND range (vertical degrees, 1..120); a value outside
+        // it gives the default, 15.
         [Theory]
         [InlineData("95", "95")]
         [InlineData("120", "120")]
@@ -112,11 +112,11 @@ namespace VamMcp.Tests
         [Fact]
         public void ItShootsFromTheCANONICALViewpointAndReportsTheHudOffset()
         {
-            // Camera review I2 follow-up: VaM slides the desktop view sideways while its main HUD is
-            // open (MonitorRig.localPosition.x). Screenshots and camera place/get work at the
-            // canonical rig, so a zoom from the LIVE position came from a different viewpoint than
-            // the screenshot beside it. It now shoots from the canonical one, says how far the live
-            // view sits from it, and leaves the user's view exactly as it was.
+            // VaM slides the desktop view sideways while its main HUD is open
+            // (MonitorRig.localPosition.x). Screenshots and camera place/get work at the canonical
+            // rig, so a zoom from the LIVE position would come from a different viewpoint than the
+            // screenshot beside it. It shoots from the canonical one, says how far the live view
+            // sits from it, and leaves the user's view exactly as it was.
             using (var w = new VamWorld())
             {
                 Rig r = Stage(w);
@@ -144,7 +144,7 @@ namespace VamMcp.Tests
         [Fact]
         public void TheBorrowedCameraRendersFromTheCanonicalPosition()
         {
-            // Review M5: the reply's `from` is a claim; this reads where the camera WAS at render.
+            // The reply's `from` is a claim; this reads where the camera WAS at render.
             using (var w = new VamWorld())
             {
                 Rig r = Stage(w);
@@ -179,7 +179,7 @@ namespace VamMcp.Tests
         [Fact]
         public void ARefusedZoomDoesNotTouchTheRig()
         {
-            // Review M4: the lane is claimed first, so a refused call writes nothing.
+            // The lane is claimed first, so a refused call writes nothing.
             using (var w = new VamWorld())
             {
                 Stage(w);
@@ -336,7 +336,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- live finding 2026-10-09: VaM repositions its screenshot camera every frame ---------
+        // --- VaM repositions its screenshot camera every frame ----------------------------------
 
         /// <summary>Plays VaM: every frame something re-poses the borrowed camera the way the user's
         /// view faces (straight ahead), then the render runs the pre-cull callbacks, then the
@@ -388,7 +388,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AnAimThatDidNotLandIsREFUSEDWithTheMeasuredError()
         {
-            // The live failure: a shot of the WAIST returned as a successful shot of the HEAD.
+            // Unchecked, a shot aimed at the WAIST could come back as a successful shot of the
+            // HEAD.
             using (var w = new VamWorld())
             {
                 Rig r = Stage(w);

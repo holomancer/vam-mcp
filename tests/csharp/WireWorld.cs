@@ -76,8 +76,8 @@ namespace VamMcp.Tests
 
             // AddAtomTests: VaM creates only a type it has a prefab for.
             w.Controller.atomPrefabs = new[] { new Atom { type = "Cube" }, new Atom { type = "InvisibleLight" } };
-            // B3 review M-3: an added atom has what a real one has -- a main controller, so it can be
-            // positioned, and a still attach point -- so the recorded reply carries settled/settleSec.
+            // An added atom has what a real one has -- a main controller, so it can be positioned,
+            // and a still attach point -- so the recorded reply carries settled/settleSec.
             w.Controller.Stub_OnAtomAdded = added =>
             {
                 added.mainController = new FreeControllerV3 { name = "control", containingAtom = added };
@@ -122,8 +122,8 @@ namespace VamMcp.Tests
             slider.gameObject.Stub_AddComponent(new RectTransform { Stub_Corners = Corners(300f, 340f, up, right) });
             Resources.Stub_Objects.Add(slider);
 
-            // UI gaps (b): a plain status Text on the panel, so `ui tree {includeText}` records a Text
-            // row end to end. Created AFTER the two widgets, so their refs above do not move.
+            // A plain status Text on the panel, so `ui tree {includeText}` records a Text row end
+            // to end. Created AFTER the two widgets, so their refs above do not move.
             var status = new Text { text = "Probe status: ready" };
             var statusGo = new GameObject { name = "Status" };
             status.Stub_BindGameObject(statusGo);
@@ -275,7 +275,7 @@ namespace VamMcp.Tests
             ctl.Stub_Stage(vol: 0.5f, p: 1.0f, lp: false);
             ctl.Stub_SetStoreId("HeadAudioSource");
             ctl.Stub_FloatParams["volume"] = new JSONStorableFloat { name = "volume", val = 0.5f, min = 0f, max = 1f };
-            // Refusal audit phase 4b: an output-state ACTION for vam_core_audio_output mode action.
+            // An output-state ACTION for vam_core_audio_output mode action.
             ctl.Stub_Actions.Add("Mute");
             ctl.Stub_AllParamAndActionNames.AddRange(new[] { "volume", "Mute" });
             person.audioSourceControls = new[] { ctl };
@@ -287,7 +287,7 @@ namespace VamMcp.Tests
             {
                 new NamedAudioClip { uid = "probe_clip", displayName = "Probe Clip", category = "Probe" },
             };
-            // audio_import (Task 13 item 2): a queued clip loads on the next frame, as a small file does.
+            // audio_import: a queued clip loads on the next frame, as a small file does.
             library.Stub_OnQueue = c => c.Stub_ReadyAfterFrames = 1;
             URLAudioClipManager.singleton = library;
         }
@@ -311,7 +311,7 @@ namespace VamMcp.Tests
                 var list = arg as List<object>;
                 if (list == null) return;
                 list.Add(new JSONStorableAction { name = "Probe Command", actionCallback = delegate { } });
-                // Refusal audit phase 4b: a sound command for vam_core_audio_output mode binding.
+                // A sound command for vam_core_audio_output mode binding.
                 list.Add(new JSONStorableAction { name = "Probe Toggle Mute", actionCallback = delegate { } });
             };
             person.Stub_Storables[PluginStore] = script;
@@ -370,7 +370,7 @@ namespace VamMcp.Tests
             Store.Vocabulary.Add("probe");
             Store.Rows[Store.Key("Scenes", VpbItemPackage, VpbItemPath)] =
                 new System.Collections.Generic.HashSet<string> { "probe" };
-            // G-090: one tag category, holding nothing yet; VPB's gallery not opened (no panels).
+            // One tag category, holding nothing yet; VPB's gallery not opened (no panels).
             Store.SeedCategory("Group", "#4C6B8C");
             VamMcpBridge.T_SetVpbTagTypes(typeof(VpbLocalDatabase), typeof(VamHookPlugin));
             VamMcpBridge.T_SetVpbGalleryType(typeof(Gallery));

@@ -1,7 +1,8 @@
-// G-037 item 1 (spec 2026-11-27-g037-smalls-design.md). Live 2026-11-27: set_param geometry
-// "morph: Breasts Small" 5 on a 0..1 morph WIDENED it to 0..5 and replied {"result":"5"}. The IL of
-// JSONStorableFloat.InternalSetVal says why: an UNCONSTRAINED float takes the value and grows its
-// range to fit; a CONSTRAINED one clamps. Both are VaM working as designed, and both must be SAID.
+// set_param on a float says what VaM did to its range, and on a morph says which morph it reached.
+//
+// From the IL of JSONStorableFloat.InternalSetVal: an UNCONSTRAINED float takes the value and grows
+// its range to fit (5 on a 0..1 morph widens it to 0..5); a CONSTRAINED one clamps. Both are VaM
+// working as designed, and both must be SAID: a bare "5" looks like an ordinary set.
 using SimpleJSON;
 using Xunit;
 
@@ -9,7 +10,7 @@ namespace VamMcp.Tests
 {
     public class SetParamRangeTests
     {
-        const string Uid = "Mia";
+        const string Uid = "Person";
 
         static JSONStorable Storable(VamWorld w, JSONStorable st = null, string id = "thing")
         {
@@ -77,7 +78,7 @@ namespace VamMcp.Tests
         [Fact]
         public void AWideningIsReportedNotUndone()
         {
-            // M-03: real content drives morphs past their UI range on purpose. Report, never clamp.
+            // Real content drives morphs past their UI range on purpose. Report, never clamp.
             using (var w = new VamWorld())
             {
                 var f = new JSONStorableFloat { min = 0f, max = 1f, val = 0f };
@@ -114,8 +115,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AClampAtTheBoundItAlreadyHeldIsAClampNotANoEffectError()
         {
-            // Before: after == before read as "NO EFFECT" (readback_mismatch). The write DID take;
-            // VaM clamped it to where it already was.
+            // after == before here, which alone would read as "NO EFFECT" (readback_mismatch). The
+            // write DID take; VaM clamped it to where it already was.
             using (var w = new VamWorld())
             {
                 Storable(w).Stub_FloatParams["size"] =
@@ -129,7 +130,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void AConstrainedFloatThatIgnoresAnInRangeWriteIsStillNoEffect()
+        public void AConstrainedFloatThatIgnoresAnInRangeWriteIsNoEffect()
         {
             // The clamp exemption is only for a value OUTSIDE the range.
             using (var w = new VamWorld())
@@ -228,7 +229,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void TheLiveCaseBreastsSmallTo5ReportsTheWidening()
+        public void AMorphSetPastItsMaxReportsTheWidening()
         {
             using (var w = new VamWorld())
             {
@@ -247,7 +248,7 @@ namespace VamMcp.Tests
         [Fact]
         public void AMorphSetInsideANegativeRangeIsPlain()
         {
-            // M-03: Mouth Open is -0.5..2; -0.4 is inside it, so nothing to say about the range.
+            // Mouth Open is -0.5..2; -0.4 is inside it, so nothing to say about the range.
             using (var w = new VamWorld())
             {
                 DAZCharacterSelector dcs = Person(w);
@@ -309,7 +310,7 @@ namespace VamMcp.Tests
         [Fact]
         public void AUniversalMorphDoesNotWarn()
         {
-            // M-06: on a female, universal morphs report from the OTHER-gender bank too, so bank
+            // On a female, universal morphs report from the OTHER-gender bank too, so bank
             // membership cannot say "male". Only the uid path can.
             using (var w = new VamWorld())
             {
@@ -354,12 +355,12 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- review fixes ----------------------------------------------------------------------
+        // --- ignored, clamped and non-finite writes ---------------------------------------------
 
         [Fact]
-        public void AnOutOfRangeWriteVaMIgnoresIsStillNoEffect()
+        public void AnOutOfRangeWriteVaMIgnoresIsNoEffect()
         {
-            // Review I2: a real clamp of 5 lands on MAX; staying at MIN is an ignored write.
+            // A real clamp of 5 lands on MAX; staying at MIN is an ignored write.
             using (var w = new VamWorld())
             {
                 Storable(w).Stub_FloatParams["size"] = new JSONStorableFloat
@@ -395,7 +396,7 @@ namespace VamMcp.Tests
         [InlineData("-Infinity")]
         public void ANonFiniteFloatIsRefusedAndNothingIsWritten(string raw)
         {
-            // Review I3: +inf widened a morph's max to +inf and then read as "no effect"; NaN stored.
+            // VaM's setter would store NaN, and +inf would widen the param's max to +inf.
             using (var w = new VamWorld())
             {
                 var f = new JSONStorableFloat { min = 0f, max = 1f, val = 0.25f };
@@ -409,11 +410,13 @@ namespace VamMcp.Tests
             }
         }
 
+        // --- finding the morph behind the param --------------------------------------------------
+
         [Fact]
         public void FindingTheMorphDoesNotActivateASameNamedMorphInAnotherBank()
         {
-            // Review I1: GetMorphByDisplayName DEMAND-ACTIVATES (IL). Asking bank 1 for the name of
-            // an other-gender morph would load an unrelated same-named package morph.
+            // GetMorphByDisplayName DEMAND-ACTIVATES (IL). Asking bank 1 for the name of an
+            // other-gender morph would load an unrelated same-named package morph.
             using (var w = new VamWorld())
             {
                 DAZCharacterSelector dcs = Person(w);
@@ -455,8 +458,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ANamesakeInAnEarlierBankDoesNotHideTheMorph()
         {
-            // Re-review N2: a just-activated morph (not yet in `morphs`) in bank 2, with an
-            // unrelated same-named morph in bank 1: the lookup moves on instead of giving up.
+            // A just-activated morph (not yet in `morphs`) in bank 2, with an unrelated same-named
+            // morph in bank 1: the lookup moves on instead of giving up.
             using (var w = new VamWorld())
             {
                 DAZCharacterSelector dcs = Person(w);

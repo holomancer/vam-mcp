@@ -1,8 +1,8 @@
-// P4-22 temporal primitives: sample a value OVER TIME rather than at an instant.
+// The `sample` op reads a value OVER TIME instead of at one instant.
 //
-// THE FAILURES THIS PREVENTS, both reported from live work and both reproduced below as tests:
-//   * a value sampled once, 16s after a change, with slow convergence called "no engagement";
-//   * a value read once while swinging +/-1.3cm at ~1Hz, giving a different answer every time.
+// Two mistakes a single read invites, both staged below:
+//   * read while the value is still converging, it says nothing happened;
+//   * read while it swings +/-1.3cm at ~1Hz, it gives a different answer every time.
 //
 // The stub drives Time.realtimeSinceStartup by hand, so a "3 second" window costs no wall clock and
 // the SHAPE of the signal is staged deliberately -- an oscillation really oscillates and a settling
@@ -54,7 +54,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void ASTEADYValueIsReportedWithZeroRangeAndReadsAsSettled()
+        public void ASTEADYValueIsReportedWithZeroRange()
         {
             using (var w = new VamWorld())
             {
@@ -72,12 +72,11 @@ namespace VamMcp.Tests
         [Fact]
         public void AnOSCILLATIONIsReportedAsOSCILLATINGRatherThanAsItsMean()
         {
-            // THE REPORTED FAILURE. Reading once while this swings lands anywhere in the band. The
-            // op has to say the band exists -- reporting only the mean would repeat the mistake in
-            // a more authoritative-looking way.
+            // Reading once while this swings lands anywhere in the band. The op has to say the band
+            // exists: reporting only the mean would repeat the mistake with more authority.
             using (var w = new VamWorld())
             {
-                // +/-0.013 at ~1Hz: the reported amplitude and frequency.
+                // +/-0.013 at ~1Hz.
                 StageParam(w, t => 0.5f + 0.013f * Mathf.Sin(t * 6.2832f));
 
                 JSONNode c = Run(w, Args1("seconds", 3f), false)["content"];
@@ -93,8 +92,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ASTILLMOVINGValueIsDistinguishedFromAnOscillationByNetChange()
         {
-            // The other half of the reported failure: slow convergence called "no engagement". A
-            // ramp and an oscillation can have the SAME range; only the net change separates them.
+            // Slow convergence must not read as "nothing is happening". A ramp and an oscillation
+            // can have the SAME range; only the net change separates them.
             using (var w = new VamWorld())
             {
                 float t0 = Time.realtimeSinceStartup;
@@ -110,9 +109,9 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- P7-05: settling happens in SIMULATED time, and the sim slows when VaM is unfocused ---
-        // Live 2026-10-09: desktop physics 72 Hz with at most 2 steps per rendered frame; at the
-        // ~10-15 fps VaM renders unfocused, the sim ran ~40% speed, so every wall-clock wait was
+        // --- settling happens in SIMULATED time, and the sim slows when VaM is unfocused --------
+        // Desktop physics runs at 72 Hz with at most 2 steps per rendered frame. Measured live: at
+        // the ~10-15 fps VaM renders unfocused, the sim ran at ~40% speed, so a wall-clock wait was
         // ~2.4x too short. The stub's Time.time runs at Time.Stub_SimRate x real time.
 
         static float F(JSONNode n)
@@ -187,7 +186,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void CLOCK_SIM_STILL_RESPECTS_THE_REAL_TIME_CAP_ON_THE_SERIAL_LANE()
+        public void CLOCK_SIM_RESPECTS_THE_REAL_TIME_CAP_ON_THE_SERIAL_LANE()
         {
             // A 20 simulated-second window at 40% speed would hold the lane 50 real seconds.
             using (var w = new VamWorld())
@@ -202,7 +201,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- review of P7-01: windows that cannot be judged must say so, never blame the value ---
+        // --- a window that cannot be judged says so and never blames the value ------------------
 
         [Fact]
         public void AN_EXPLICIT_WINDOW_THAT_CANNOT_FIT_IN_THE_RUN_IS_REFUSED()
@@ -220,8 +219,8 @@ namespace VamMcp.Tests
         [Fact]
         public void A_DEFAULT_WINDOW_LONGER_THAN_THE_RUN_SHRINKS_AND_A_FLAT_VALUE_SETTLES()
         {
-            // seconds=0.5 with the 0.75 s default window: it used to be clamped to the run length,
-            // which made "stable" unreachable and reported a perfectly flat value as NEVER SETTLED.
+            // seconds=0.5 with the 0.75 s default window, which shrinks to half the run. Clamped to
+            // the whole run it could never be judged, and a flat value would read NEVER SETTLED.
             using (var w = new VamWorld())
             {
                 StageParam(w, t => 5f);
@@ -268,9 +267,9 @@ namespace VamMcp.Tests
         [Fact]
         public void A_WAIT_MET_ON_ITS_FIRST_FRAME_CLAIMS_NO_SIM_SPEED()
         {
-            // Review of P7-05: a condition already true ends the sampler on its first frame. Real
-            // time has moved a few microseconds, game time not at all -- which read as "SLOW SIM: 0%"
-            // and fps 0: a false alarm and a plausible zero for something never measured.
+            // A condition already true ends the sampler on its first frame. Real time has moved a
+            // few microseconds and game time not at all, which would read as "SLOW SIM: 0%" and fps
+            // 0: a false alarm, and a plausible zero for something never measured.
             using (var w = new VamWorld())
             {
                 StageParam(w, t => 5f);
@@ -288,7 +287,7 @@ namespace VamMcp.Tests
         [Fact]
         public void A_TINY_SWING_THAT_NEVER_SETTLED_IS_NOT_PRINTED_AS_ZERO()
         {
-            // Review: "IT NEVER SETTLED ... still swings 0.0000 (tolerance 0.0000)" -- a verdict
+            // "IT NEVER SETTLED ... still swings 0.0000 (tolerance 0.0000)" would be a verdict
             // whose own numbers read as no movement against no tolerance.
             using (var w = new VamWorld())
             {
@@ -313,9 +312,8 @@ namespace VamMcp.Tests
         [Fact]
         public void A_PLAIN_SAMPLE_MAKES_NO_STABLE_CLAIM_IT_NEVER_JUDGED()
         {
-            // Live finding F3 (2026-10-09): a plain sample (no tolerance) printed "stable: false"
-            // beside "STILL" -- a verdict nobody asked for, read as a contradiction. Without a
-            // tolerance there is nothing to judge, so there is no `stable` key at all.
+            // Without a tolerance there is nothing to judge, so a plain sample has no `stable` key
+            // at all: "stable: false" beside "STILL" would read as a contradiction.
             using (var w = new VamWorld())
             {
                 StageParam(w, t => 1f);
@@ -334,9 +332,8 @@ namespace VamMcp.Tests
         [Fact]
         public void MICROMETRE_JITTER_IS_STILL_NOT_MOVING_OR_OSCILLATING()
         {
-            // P7-02, LIVE 2026-10-09: 0.8 um and 3 um ranges were labelled "MOVING" and
-            // "OSCILLATING ... swings 0.0000" -- right numbers, wrong verdict. Physics jitter on a
-            // body that is not moving is that size; it must read as STILL.
+            // Physics jitter on a body that is not moving has a range of 0.8 to 3 um (measured
+            // live). It must read as STILL, not as MOVING or OSCILLATING.
             using (var w = new VamWorld())
             {
                 StageParam(w, t => 1f + ((Time.frameCount & 1) == 0 ? 0.0000004f : -0.0000004f)
@@ -352,7 +349,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void A_SWING_JUST_ABOVE_THE_FLOOR_IS_STILL_REPORTED_AS_MOTION()
+        public void A_SWING_JUST_ABOVE_THE_FLOOR_IS_REPORTED_AS_MOTION()
         {
             // The floor must not hide real motion: 50 um at ~1 Hz is an oscillation.
             using (var w = new VamWorld())
@@ -382,14 +379,13 @@ namespace VamMcp.Tests
 
         [Theory]
         [InlineData(1)]   // 60 fps
-        [InlineData(4)]   // 15 fps -- the unfocused rate the posing session measured
+        [InlineData(4)]   // 15 fps -- about what VaM renders unfocused
         [InlineData(9)]   // ~7 fps
         public void A_TRAILING_WINDOW_IS_NEVER_JUDGED_BEFORE_IT_HAS_ELAPSED(int framesPerStep)
         {
-            // P7-01, LIVE 2026-10-09: settleWindow=1.5 returned stable:true after 0.13 s / 3 samples
-            // / 2 frames, straight after a state change. Three samples were treated as a window. A
-            // value that is still from the very first frame is the HARDEST case: every reading
-            // agrees, so only the elapsed observation time can stop a premature verdict.
+            // Three agreeing samples are not a window: settleWindow=1.5 must not answer stable:true
+            // after 0.13 s. A value that is still from the very first frame is the HARDEST case:
+            // every reading agrees, so only the elapsed time can stop a premature verdict.
             using (var w = new VamWorld())
             {
                 StageParam(w, t => 5f);
@@ -444,10 +440,11 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void STABILITYIsPEAKTOPEAKNotStandardDeviation()
+        public void ASwingWiderThanTheToleranceIsNotStableAndItsStdDevIsSmallerThanTheSwing()
         {
-            // An oscillation with a steady mean has a SMALL standard deviation relative to its
-            // swing. Judging stability by stdDev would call this settled; peak-to-peak does not.
+            // An oscillation with a steady mean has a standard deviation smaller than its swing, so
+            // judging by stdDev could call a live swing settled. The op judges the peak-to-peak
+            // range.
             using (var w = new VamWorld())
             {
                 StageParam(w, t => 1f + 0.02f * Mathf.Sin(t * 6.2832f));
@@ -481,11 +478,8 @@ namespace VamMcp.Tests
         [Fact]
         public void EveryReportedStatisticComesFromREADINGSThatWereActuallyTaken()
         {
-            // The weaker but HONEST version of "zero readings must not read as zero". The
-            // empty-window guard in the op is DEFENSIVE and not reachable through a float param,
-            // which always returns a number -- so rather than stage a state that cannot occur, this
-            // asserts the property that matters: the sample count is real and the stats describe
-            // those samples, not a default.
+            // The sample count is real and the stats describe those samples, not a default. (A
+            // window without one good reading is an error, which the NaN tests below cover.)
             using (var w = new VamWorld())
             {
                 StageParam(w, t => 7f);
@@ -506,22 +500,22 @@ namespace VamMcp.Tests
             // gap is not a param.
             using (var w = new VamWorld())
             {
-                var a = new Atom { uid = "Fairy", type = "Person" };
+                var a = new Atom { uid = "Girl", type = "Person" };
                 var rb1 = new Rigidbody { name = "pelvis", position = new Vector3(0f, 0f, 0f) };
                 a.linkableRigidbodies = new[] { rb1 };
-                var b = new Atom { uid = "Giant", type = "Person" };
+                var b = new Atom { uid = "Guy", type = "Person" };
                 var rb2 = new Rigidbody { name = "penisTip", position = new Vector3(0f, 0f, 1f) };
                 b.linkableRigidbodies = new[] { rb2 };
-                w.Controller.Stub_Atoms["Fairy"] = a;
-                w.Controller.Stub_Atoms["Giant"] = b;
+                w.Controller.Stub_Atoms["Girl"] = a;
+                w.Controller.Stub_Atoms["Guy"] = b;
 
-                var args = Args.Of("atom", "Fairy", "bodyPartA", "pelvis",
-                                   "atomB", "Giant", "bodyPartB", "penisTip", "seconds", "1");
+                var args = Args.Of("atom", "Girl", "bodyPartA", "pelvis",
+                                   "atomB", "Guy", "bodyPartB", "penisTip", "seconds", "1");
 
                 JSONNode c = Run(w, args, false)["content"];
 
                 Assert.Equal("1", c["mean"].Value);
-                Assert.Contains("distance Fairy/pelvis", c["source"].Value);
+                Assert.Contains("distance Girl/pelvis", c["source"].Value);
             }
         }
 
@@ -558,18 +552,12 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- ACHIEVED vs REQUESTED rate (measured live 2026-08-07) ------------------------------
+        // --- ACHIEVED vs REQUESTED rate ---------------------------------------------------------
         //
-        // THE FAILURE. A live 2-second window at hz=30 returned EIGHT samples -- 3.8 Hz -- and the
-        // reply said `hz: 30`. Asking for 5, 30 and 90 Hz all delivered ~2 Hz, so the requested
-        // figure was pure echo. That is this project's own instrument-validation rule broken by the
-        // instrument built to enforce it: a reader reporting the rate it was ASKED for rather than
-        // the rate it ACHIEVED is exactly the clean-looking-but-wrong number that started P4-22.
-        //
-        // WHY IT HAPPENS, and why it is not a bug to fix in the loop: the sampler can only read on a
-        // frame it is resumed on, so VaM's frame rate is a hard ceiling on hz. Nothing in the op can
-        // raise it. What the op CAN do -- and must -- is say what it actually got, so a caller never
-        // divides by a rate that did not happen or reads density into a sparse window.
+        // The sampler can only read on a frame it is resumed on, so VaM's frame rate is a hard
+        // ceiling on hz that nothing in the op can raise. Measured live: a 2-second window at hz=30
+        // returned eight samples, 3.8 Hz. So the reply says the rate it actually got, and a caller
+        // never divides by a rate that did not happen or reads density into a sparse window.
 
         [Fact]
         public void TheACHIEVEDRateIsReportedAndNotJustTheREQUESTEDOne()
@@ -592,8 +580,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AFrameRateTooSLOWForTheRequestIsFLAGGEDRatherThanEchoedBack()
         {
-            // 30 frames of stub clock per resume = one resume every 0.5s = a 2 Hz ceiling, which is
-            // what the live run actually measured. Asking for 30 Hz here CANNOT be honoured.
+            // 30 frames of stub clock per resume = one resume every 0.5s = a 2 Hz ceiling. Asking
+            // for 30 Hz here CANNOT be honoured.
             using (var w = new VamWorld())
             {
                 StageParam(w, t => 5f);
@@ -613,11 +601,10 @@ namespace VamMcp.Tests
         [Fact]
         public void AnEARLYReturnRatesItselfOverTheWindowItACTUALLYRanNotTheOneRequested()
         {
-            // A MUTATION SURVIVED HERE. Dividing by the REQUESTED `seconds` instead of the elapsed
-            // time passed every test above, because in those the two are nearly equal. They are NOT
-            // equal in the case that matters most: `wait_until_stable` RETURNS EARLY, so a settled
-            // value might sample for 0.3s of a 20s budget -- and rating 6 samples over "20 seconds"
-            // reports 0.3 Hz for a sampler that was running at a healthy 20, then warns about it.
+            // The rate divides by the ELAPSED time, not the requested `seconds`. In the tests above
+            // the two are nearly equal; a wait for stability returns early, so here they are not.
+            // Rating 6 samples from 0.3s over a 20s budget would report 0.3 Hz for a sampler that
+            // ran at a healthy 20, and warn about it.
             using (var w = new VamWorld())
             {
                 StageParam(w, t => 5f);   // dead steady: settles almost immediately
@@ -640,7 +627,7 @@ namespace VamMcp.Tests
             // The two causes of a sparse window need different fixes -- a slow game is nothing the
             // caller can do anything about, an expensive read is. One number separates them: if
             // frames is high and samples is low the READ is dropping them; if frames is low the game
-            // is. Without it the live diagnosis took a focus test and three probe scripts.
+            // is.
             using (var w = new VamWorld())
             {
                 StageParam(w, t => 5f);
@@ -671,7 +658,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- P6-02: wait_until (mode=until) ---------------------------------------------------
+        // --- mode=until: wait for a threshold -------------------------------------------------
 
         [Fact]
         public void UNTILStopsEarlyOnceTheConditionHoldsAndReportsTheValueReached()
@@ -761,8 +748,8 @@ namespace VamMcp.Tests
         [InlineData("hz")]
         public void ANonFiniteWindowArgumentIsRefusedBeforeTheSamplerStarts(string arg)
         {
-            // P1-14 review finding 6: seconds=NaN survived `<= 0` and `> max`, and `elapsed >= NaN` is
-            // never true -- the sampler held the serial lane forever and never replied.
+            // seconds=NaN passes both `<= 0` and `> max`, and `elapsed >= NaN` is never true: the
+            // sampler would hold the serial lane forever and never reply.
             using (var w = new VamWorld())
             {
                 StageParam(w, t => 5f);
@@ -777,23 +764,23 @@ namespace VamMcp.Tests
         [Fact]
         public void ANaNBODYPARTPositionIsUNREADABLENeverADistance()
         {
-            // The distance path has its own NaN guard (sweep verification-plugin, 2026-11-15: no
-            // test fed it one). A rigidbody that has blown up reports a NaN position; the distance
-            // is then NaN, which must count as a failed read, exactly like a NaN param.
+            // The distance path has its own NaN guard. A rigidbody that has blown up reports a NaN
+            // position; the distance is then NaN, which must count as a failed read, exactly like a
+            // NaN param.
             using (var w = new VamWorld())
             {
-                var a = new Atom { uid = "Fairy", type = "Person" };
+                var a = new Atom { uid = "Girl", type = "Person" };
                 var rb1 = new Rigidbody { name = "pelvis", position = new Vector3(float.NaN, 0f, 0f) };
                 a.linkableRigidbodies = new[] { rb1 };
-                var b = new Atom { uid = "Giant", type = "Person" };
+                var b = new Atom { uid = "Guy", type = "Person" };
                 var rb2 = new Rigidbody { name = "penisTip", position = new Vector3(0f, 0f, 1f) };
                 b.linkableRigidbodies = new[] { rb2 };
-                w.Controller.Stub_Atoms["Fairy"] = a;
-                w.Controller.Stub_Atoms["Giant"] = b;
+                w.Controller.Stub_Atoms["Girl"] = a;
+                w.Controller.Stub_Atoms["Guy"] = b;
 
                 var args = Args.Of("mode", "until", "op", "ge", "value", "1",
-                                   "atom", "Fairy", "bodyPartA", "pelvis",
-                                   "atomB", "Giant", "bodyPartB", "penisTip", "seconds", "0.5");
+                                   "atom", "Girl", "bodyPartA", "pelvis",
+                                   "atomB", "Guy", "bodyPartB", "penisTip", "seconds", "0.5");
 
                 JSONNode r = Run(w, args, false);
 

@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// P1-13 (b) (audit 03 rank 9): Vector3 params were unreadable and unsettable -- get_param/set_param
-// knew float/bool/string/chooser/url/colour only. VaM's own users are HairSimControl 'wind' and
-// ClothSimControl 'force' (Cecil scan for `newobj JSONStorableVector3`), plus any plugin that
-// registers one. On the MCP surface a vector is a {x,y,z} OBJECT (P7-13), so that is the shape here.
+// Vector3 params through get_param/set_param. VaM's own users are HairSimControl 'wind' and
+// ClothSimControl 'force', plus any plugin that registers one. On the MCP surface a vector is a
+// {x,y,z} OBJECT, so that is the shape here.
 //
-// Two VaM facts (IL) the tests pin:
-//   * RegisterVector3 adds to vector3ParamNames, NOT to allParamAndActionNames -- the same gap P3-12
-//     found for colours -- so describe_atom's search has to ask for them explicitly.
+// Two VaM facts the tests pin:
+//   * RegisterVector3 adds to vector3ParamNames, NOT to allParamAndActionNames (colours have the
+//     same gap), so describe_atom's search has to ask for them explicitly.
 //   * a constrained JSONStorableVector3 clamps x, y AND z to [min.x, max.x] (InternalSetVal). The
 //     read-back reports what VaM actually stored, never the request.
 using SimpleJSON;
@@ -17,7 +16,7 @@ namespace VamMcp.Tests
 {
     public class Vector3ParamTests
     {
-        const string Uid = "Mia";
+        const string Uid = "Person";
         const string Id = "rearHairSim";
 
         static JSONStorable Storable(VamWorld w)

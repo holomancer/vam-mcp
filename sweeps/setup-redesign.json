@@ -5,7 +5,7 @@
     "test",
     "tests/csharp/",
     "--filter",
-    "FullyQualifiedName~SetupRedesignTests|FullyQualifiedName~StatusBadgeSettingTests|FullyQualifiedName~BridgeSettingsTests|FullyQualifiedName~SetupScreenTests"
+    "FullyQualifiedName~SetupWindowTests|FullyQualifiedName~StatusBadgeSettingTests|FullyQualifiedName~BridgeSettingsTests|FullyQualifiedName~SetupScreenTests"
   ],
   "mutations": [
     {

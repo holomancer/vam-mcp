@@ -1,9 +1,8 @@
-// P6-03: watch_hold -- "did my write HOLD to the rendered frame?"
+// watch_hold -- "did my write HOLD to the rendered frame?"
 //
-// THE FAILURE (FairyTouch, ported as a learning): a write that is correct mid-frame and overwritten
-// later in the SAME frame -- the humanoid Animator reset bone lengths within 20 ms, so a check taken
-// in Update only ever saw the value it had just written. VaM has the same shape: animation, IK and
-// LateUpdate all run after a coroutine's normal resume point.
+// THE FAILURE: a write that is correct mid-frame and overwritten later in the SAME frame. In VaM
+// animation, IK and LateUpdate all run after a coroutine's normal resume point, so a check taken
+// there only ever sees the value it has just written.
 //
 // So the runner below PLAYS THE ANIMATOR: whenever the op yields WaitForEndOfFrame it applies the
 // "late" overwrite before resuming it, and on any other yield it restores the written value. A check

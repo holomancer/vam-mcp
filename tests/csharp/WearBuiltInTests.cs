@@ -1,7 +1,6 @@
-// G-037 item 6 (live 2026-11-27): vam_core_wear refused 'SimV2 Hair' (it wanted a package path),
-// while set_param geometry "hair:SimV2 Hair" true/false worked and describe_atom geometry (bool)
-// lists exactly that catalog. A built-in item is in the same catalog, behind the same toggle, so
-// wear takes it: by its catalog uid, or by the toggle name, with nothing mounted.
+// A built-in item, such as 'SimV2 Hair', has no package path, but it is in the same catalog as a
+// package's items, behind the same toggle (geometry "hair:SimV2 Hair"). So wear_item takes it by
+// its catalog uid or by the toggle name, with nothing mounted.
 using System.Collections.Generic;
 using MVR.FileManagement;
 using SimpleJSON;
@@ -69,11 +68,10 @@ namespace VamMcp.Tests
             }
         }
 
-        // G-040 finding 3 (live 2026-11-28): 'SimV2 Hair' registers NO material storable, so wear
-        // waited 15 s and said load_timeout / worn:false while it was plainly on. IL: VaM sets
-        // JSONStorableDynamic.ready in OnLoadComplete, after RegisterDynamicObjs, and counts its
-        // "loaded hair items" by it (DAZCharacterSelector.ReportMemory). A built-in item is loaded
-        // when VaM says ready.
+        // 'SimV2 Hair' registers NO material storable, so a wear that waited for one would time out
+        // and say worn:false while the hair is plainly on. VaM sets JSONStorableDynamic.ready in
+        // OnLoadComplete, after RegisterDynamicObjs, and counts its "loaded hair items" by it
+        // (DAZCharacterSelector.ReportMemory). A built-in item is loaded when VaM says ready.
         [Fact]
         public void ABuiltInHairWithNoMaterialsIsWornOnceVaMSaysReady()
         {
@@ -100,7 +98,7 @@ namespace VamMcp.Tests
         // creator flow waits for ready and only THEN loads the .vam (DelayLoadHairCreatorItem ->
         // DAZRuntimeCreator.LoadFromPath). Those keep the material/sim signal.
         [Fact]
-        public void ARuntimeItemThatIsReadyWithoutMaterialsStillWaits()
+        public void ARuntimeItemThatIsReadyWithoutMaterialsWaits()
         {
             using (var w = new VamWorld())
             {
@@ -119,7 +117,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void ABuiltInThatIsNotReadyAndHasNoMaterialsStillTimesOut()
+        public void ABuiltInThatIsNotReadyAndHasNoMaterialsTimesOut()
         {
             using (var w = new VamWorld())
             {
@@ -220,8 +218,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ABareFilenameIsNotMountedAndEndsAsNotFound()
         {
-            // It used to be refused up front ("full addressed path"); it is now looked up as a
-            // catalog name, finds nothing, and says how to name a built-in or a package item.
+            // A bare name is looked up as a catalog name, finds nothing, and the reply says how to
+            // name a built-in or a package item.
             using (var w = new VamWorld())
             {
                 Atom atom;
@@ -236,7 +234,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void AnEmptyItemIsStillRefusedUpFront()
+        public void AnEmptyItemIsRefusedUpFront()
         {
             using (var w = new VamWorld())
             {
@@ -250,7 +248,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- review fixes ----------------------------------------------------------------------
+        // --- what is asked of VPB, and toggle prefixes ---------------------------------------
 
         [Fact]
         public void ABuiltInWearAsksVpbForNothing()
@@ -272,8 +270,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ATogglePrefixOnAPackageItemIsStrippedAndThePackageMounted()
         {
-            // Review I5: describe_atom lists a package item as 'clothing:<uid>', and the uid is
-            // often a path. The prefix comes off; the path is mounted as usual.
+            // describe_atom lists a package item as 'clothing:<uid>', and the uid is often a path.
+            // The prefix comes off; the path is mounted as usual.
             using (var w = new VamWorld())
             {
                 const string Item = "Creator.Heels.1:/Custom/Clothing/Female/Creator/Heels/heels.vam";

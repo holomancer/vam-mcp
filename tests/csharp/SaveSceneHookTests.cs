@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// G-027 (Possession Manager session, 2026-11-14): `save_scene` built the JSON itself and never fired
-// VaM's before/after-save hooks, so its file differed from a player's save. Possession Manager
-// re-enables a paused Embody in `onBeforeSceneSaveHandlers` and pauses it again in
-// `onSceneSavedHandlers`; Embody saves itself inactive the same way. VaM's own save
-// (SuperController.SaveInternalFinish, IL 2026-11-14) runs: before hooks, GetSaveJSON,
-// SaveJSONInternal, saved hooks. `save_scene` and `overwrite_scene` now run the same hooks around
-// the same serialization. A CHECKPOINT does not: it is a snapshot of the live state, for restore.
+// `save_scene` and `overwrite_scene` run VaM's before- and after-save hooks around the
+// serialization, as VaM's own save does (SuperController.SaveInternalFinish, from its IL: before
+// hooks, GetSaveJSON, SaveJSONInternal, saved hooks). Plugins tidy live state there: one may
+// re-enable something it had paused in `onBeforeSceneSaveHandlers` and pause it again in
+// `onSceneSavedHandlers`, so a save without the hooks would write a file a player's save would not.
+// A CHECKPOINT runs none: it is a snapshot of the live state, for restore.
 using System.Collections.Generic;
 using System.IO;
 using SimpleJSON;
@@ -87,10 +86,10 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void TheAfterHookStillRunsWhenTheSaveFails()
+        public void TheAfterHookRunsWhenTheSaveFails()
         {
             // A plugin that changed live state before the save must get to change it back, or a
-            // failed save leaves (say) Embody re-enabled while Possession Manager thinks it paused.
+            // failed save leaves the scene in the state meant only for the file.
             using (var w = new VamWorld())
             {
                 var sc = w.Controller;
@@ -107,7 +106,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void ABeforeHookThatThrowsWritesNothingButStillRunsTheAfterHooks()
+        public void ABeforeHookThatThrowsWritesNothingButRunsTheAfterHooks()
         {
             using (var w = new VamWorld())
             {
@@ -167,8 +166,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ACheckpointRunsNoHooks()
         {
-            // A checkpoint is a snapshot of the LIVE state, for restore: a hook that re-enables a
-            // paused Embody for the save would make restore re-enable it too.
+            // A checkpoint is a snapshot of the LIVE state, for restore: if a hook re-enabled a
+            // paused plugin for the save, restore would re-enable it too.
             using (var w = new VamWorld())
             {
                 var sc = w.Controller;
@@ -183,45 +182,45 @@ namespace VamMcp.Tests
             }
         }
 
-        // ------------------------------------------------------------ review of 91642e8
+        // ---- one plugin's hook that throws does not stop another's ----------------------------
 
         [Fact]
-        public void I1_OneThrowingAfterHookDoesNotStopAnotherPluginsRestore()
+        public void OneThrowingAfterHookDoesNotStopAnotherPluginsRestore()
         {
-            // Plugin A's saved-hook throws; Possession Manager's (registered after it) must still
-            // run, or Embody stays re-enabled after the save -- the very outcome G-027 prevents.
+            // Plugin A's saved-hook throws; plugin B's, registered after it, must run all the same,
+            // or whatever B changed for the save stays changed.
             using (var w = new VamWorld())
             {
                 var sc = w.Controller;
                 var events = new List<string>();
                 sc.onSceneSavedHandlers += () => { events.Add("A.after"); throw new System.Exception("A broke"); };
-                sc.onSceneSavedHandlers += () => events.Add("PM.after");
+                sc.onSceneSavedHandlers += () => events.Add("B.after");
 
                 JSONNode r = w.Bridge.T_SaveSceneOp(Args.Of("path", "Saves/scene/Multi.json"), false);
 
                 Assert.True(r["ok"].AsBool, r.ToString(""));
-                Assert.Equal(new[] { "A.after", "PM.after" }, events.ToArray());
+                Assert.Equal(new[] { "A.after", "B.after" }, events.ToArray());
                 Assert.Contains("A broke", r["content"]["saveHooks"]["afterErrors"][0].Value);
             }
         }
 
         [Fact]
-        public void I2_EveryBeforeHookRunsThenAThrowAbortsTheWriteAndEveryAfterHookRuns()
+        public void EveryBeforeHookRunsThenAThrowAbortsTheWriteAndEveryAfterHookRuns()
         {
-            // So no plugin's after-hook "undoes" a before-hook that never ran.
+            // So no plugin's after-hook "undoes" a before-hook that had no chance to run.
             using (var w = new VamWorld())
             {
                 var sc = w.Controller;
                 var events = new List<string>();
                 sc.onBeforeSceneSaveHandlers += () => { events.Add("A.before"); throw new System.Exception("A broke"); };
-                sc.onBeforeSceneSaveHandlers += () => events.Add("PM.before");
+                sc.onBeforeSceneSaveHandlers += () => events.Add("B.before");
                 sc.onSceneSavedHandlers += () => events.Add("A.after");
-                sc.onSceneSavedHandlers += () => events.Add("PM.after");
+                sc.onSceneSavedHandlers += () => events.Add("B.after");
 
                 JSONNode r = w.Bridge.T_SaveSceneOp(Args.Of("path", "Saves/scene/Multi.json"), false);
 
                 Assert.False(r["ok"].AsBool);
-                Assert.Equal(new[] { "A.before", "PM.before", "A.after", "PM.after" }, events.ToArray());
+                Assert.Equal(new[] { "A.before", "B.before", "A.after", "B.after" }, events.ToArray());
                 Assert.Equal(0, sc.Stub_SaveJSONCalls);
                 Assert.False(File.Exists(Full(w, "Saves/scene/Multi.json")));
                 Assert.Contains("A broke", r["content"]["saveHooks"]["beforeErrors"][0].Value);
@@ -229,7 +228,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void AWriteFailureStillRunsTheAfterHooksForSaveAndOverwrite()
+        public void AWriteFailureRunsTheAfterHooksForSaveAndOverwrite()
         {
             foreach (bool overwrite in new[] { false, true })
             {

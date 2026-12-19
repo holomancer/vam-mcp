@@ -1,8 +1,7 @@
-// Refusal audit phase 6c (#8): a plugin that once blocked VaM's main thread past the stall deadline
-// was quarantined until VaM restarted, with no other way out -- a slow-but-correct tool too. The
-// refusal now says how long it blocked and names the route; `plugin_unquarantine` clears every
-// quarantine (what the restart did, minus the restart), reached only through the hub's
-// client-gated vam_trust_plugin mode clear_quarantine.
+// A plugin that blocks VaM's main thread past the stall deadline is quarantined, and a slow but
+// correct tool can be caught too. The refusal says how long it blocked and names the way out:
+// `plugin_unquarantine` clears every quarantine, as a VaM restart would. The hub sends that op only
+// for vam_trust_plugin mode clear_quarantine, a tool the user's client can gate by name.
 using SimpleJSON;
 using Xunit;
 
@@ -58,9 +57,9 @@ namespace VamMcp.Tests
         [Fact]
         public void ACLEAREDPluginThatFreezesAgainIsQuarantinedAgain()
         {
-            // Review of phase 6c, C1: the watchdog's per-host latch outlived the clear, so a second
-            // stall of the same host was never reported or quarantined -- an unattributed freeze on
-            // every later call, the exact failure the watchdog exists to prevent.
+            // The clear also resets the watchdog's per-host latch. If that latch outlived the
+            // clear, a second stall of the same host would never be reported or quarantined: a
+            // freeze with no attribution, which the watchdog exists to prevent.
             using (var w = new VamWorld())
             {
                 w.Bridge.T_WatchdogSeesStall(Key, "atom", "Person", "plugin#0_Echo", 15000);

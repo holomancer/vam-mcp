@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// P7-14, from P7-11's live runs (docs/evidence/p7-11-live-2026-10-09.json). The occlusion pull-in cast
-// from the CAMERA toward the focus and moved the camera to the near face of the FIRST thing it hit --
-// the obstacle nearest the CAMERA. That never clears anything standing between camera and subject:
-// live, the camera went to the outside face of the locker-room wall (still 0/4 visible), and to the
-// near side of a cube placed in front of the subject (still 0/4). A spring-arm casts the other way:
-// FROM the focus OUT to the camera, and stops the camera before the first obstacle from the SUBJECT's
-// side -- the obstacle nearest the subject -- which leaves nothing between them.
+// The occlusion pull-in is a spring arm: it casts FROM the focus OUT to the camera and stops the
+// camera before the first obstacle on that line, the one nearest the SUBJECT, which leaves nothing
+// between them. Casting the other way, from the camera toward the focus, stops at the obstacle
+// nearest the CAMERA: the camera then stands at the outside face of a wall, or at the near side of
+// a cube in front of the subject, and the subject is as hidden as before.
 using SimpleJSON;
 using UnityEngine;
 using Xunit;
@@ -70,9 +68,10 @@ namespace VamMcp.Tests
         [Fact]
         public void The_camera_stops_on_the_SUBJECTS_side_of_the_obstacle_nearest_the_subject()
         {
-            // Hit distances are measured FROM the focus. The sofa touches the cast sphere 1.0 m out, so
-            // the camera goes 1.0 - radius = 0.94 m from the focus -- between sofa and subject. Casting
-            // from the camera instead put it 2.94 m out: on the far side of the sofa, still blocked.
+            // Hit distances are measured FROM the focus. The sofa touches the cast sphere 1.0 m
+            // out, so the camera goes 1.0 - radius = 0.94 m from the focus -- between sofa and
+            // subject. A cast from the camera would stop on the far side of the sofa, where the
+            // shot is still blocked.
             using (var w = new VamWorld())
             {
                 w.StageCameraRig();
@@ -93,8 +92,8 @@ namespace VamMcp.Tests
         [Fact]
         public void The_subjects_OWN_colliders_around_the_focus_are_passed_through()
         {
-            // The focus usually sits INSIDE the subject (hip, chest), so the outward cast meets her body
-            // first. Those hits are the subject, not obstacles.
+            // The focus usually sits INSIDE the subject (hip, chest), so the outward cast meets the
+            // subject's own body first. Those hits are the subject, not obstacles.
             using (var w = new VamWorld())
             {
                 w.StageCameraRig();
@@ -112,10 +111,10 @@ namespace VamMcp.Tests
         [Fact]
         public void An_obstacle_too_close_to_the_subject_is_NO_CLEAR_SHOT_and_the_camera_stays_put()
         {
-            // 0.1 m out leaves no room for a camera (MinFocusDistance 0.15): nowhere on this line sees
-            // the subject. A pull-in cannot help -- parked at the minimum the camera straddled the
-            // obstacle, and EmbeddedAt then pushed it out the far side (review of dca7ab6). So the
-            // camera stays where it was asked to be, and the reply says why the shot is blocked.
+            // 0.1 m out leaves no room for a camera (MinFocusDistance 0.15): nowhere on this line
+            // sees the subject. A pull-in cannot help: parked at the minimum, the camera straddles
+            // the obstacle, and EmbeddedAt would then push it out the far side. So the camera stays
+            // where it was asked to be, and the reply says why the shot is blocked.
             using (var w = new VamWorld())
             {
                 w.StageCameraRig();
@@ -181,7 +180,8 @@ namespace VamMcp.Tests
         public void A_wall_the_focus_sphere_STARTS_in_is_found_by_a_ray_along_the_arm()
         {
             // Unity reports a collider the sweep starts overlapping once, at distance 0, and never
-            // again. A wall within a radius of the focus, between subject and camera, was dropped.
+            // again. So a wall within a radius of the focus, between subject and camera, needs a
+            // ray.
             using (var w = new VamWorld())
             {
                 w.StageCameraRig();
@@ -193,7 +193,7 @@ namespace VamMcp.Tests
                 JSONNode c = w.Bridge.T_CameraOp(PlaceArgs())["content"];
 
                 // The ray starts AT THE FOCUS and runs out toward the camera, the full 4 m (no key
-                // points, so it is the only ray). From the camera it would be the bug P7-14 removed.
+                // points, so it is the only ray).
                 Assert.Single(Physics.Stub_Rays);
                 Assert.Equal(1.5f, Physics.Stub_Rays[0].Origin.y, 4);
                 Assert.Equal(0f, Physics.Stub_Rays[0].Origin.z, 4);
@@ -211,8 +211,8 @@ namespace VamMcp.Tests
         [Fact]
         public void A_wall_the_focus_sphere_starts_in_but_that_is_BEHIND_the_subject_is_no_obstacle()
         {
-            // Her back is on the wall and the camera is in front: the ray toward the camera meets
-            // nothing.
+            // The subject stands against the wall and the camera is in front: the ray toward the
+            // camera meets nothing.
             using (var w = new VamWorld())
             {
                 w.StageCameraRig();
@@ -241,7 +241,7 @@ namespace VamMcp.Tests
 
                 Assert.False(c["pulledInForOcclusion"].AsBool);
                 Assert.Equal(-4f, c["placed"]["z"].AsFloat, 4);
-                Assert.Equal(0, Physics.Stub_RaycastCalls);   // her own body never costs a ray
+                Assert.Equal(0, Physics.Stub_RaycastCalls);   // the subject's own body costs no ray
             }
         }
 
@@ -348,9 +348,8 @@ namespace VamMcp.Tests
                 var angles = new JSONArray();
                 angles.Add(new JSONData("front"));
                 args["angles"] = angles;
-                // G-040: 3 m out, so the 1 m hit is really between the aim and the camera (the fit
-                // alone stands this camera 0.2 m off, and a "pull-in" to where it already was is
-                // no move -- reported as none since every move now carries its reason).
+                // 3 m out, so the 1 m hit is really between the aim and the camera. The fit alone
+                // stands this camera 0.2 m off, and a "pull-in" to where it already was is no move.
                 args["distance"].AsFloat = 3f;
 
                 JSONNode row = w.Bridge.T_CameraOp(args)["content"]["angles"][0];

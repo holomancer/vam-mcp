@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// P8-05: view-set CAPTURE. `view-set` scores N angles in one call; with `path` it also captures each
-// known angle and composes ONE strip -- inside the call, because the hub restores the user's view
+// View-set CAPTURE. `view-set` scores N angles in one call; with `path` it also captures each known
+// angle and composes ONE strip -- inside the call, because the hub restores the user's view
 // (auto_reset) the moment the call returns. Each image must be read from the placement its row
 // reports, through the same backbuffer path a screenshot uses.
 using System.Collections.Generic;
@@ -48,9 +48,9 @@ namespace VamMcp.Tests
         [Fact]
         public void A_capture_dispatched_by_the_hub_answers_the_request_that_asked_for_it()
         {
-            // Task 9 step 3: the op registry hands every handler the frame's request id. A deferred
-            // reply under any other id is an answer the hub never reads (and a timeout it can't
-            // explain), so drive the capture through Dispatch, as a hub frame arrives.
+            // The op registry hands every handler the frame's request id. A deferred reply under
+            // any other id is an answer the hub never reads (and a timeout it can't explain), so
+            // drive the capture through Dispatch, as a hub frame arrives.
             using (var w = new VamWorld())
             {
                 w.StageCameraRig();
@@ -128,9 +128,9 @@ namespace VamMcp.Tests
         [Fact]
         public void TheUsersViewIsSnapshottedBeforeTheCaptureTouchesTheRig()
         {
-            // Review I1. The routine normalises VaM's UI-open rig offset (and may hide the UI)
-            // before its first placement; a snapshot taken there would record the view WITHOUT
-            // the offset, and every later reset of that displacement would land shifted.
+            // The routine normalises VaM's UI-open rig offset (and may hide the UI) before its
+            // first placement; a snapshot taken there would record the view WITHOUT the offset, and
+            // every later reset of that displacement would land shifted.
             using (var w = new VamWorld())
             {
                 w.StageCameraRig();
@@ -146,8 +146,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AnotherCameraMoveIsRefusedWhileACaptureRuns()
         {
-            // Review I2. A move mid-capture would be saved under the NEXT angle's label, then
-            // overridden by the capture's own placement.
+            // A move mid-capture would be saved under the NEXT angle's label, then overridden by
+            // the capture's own placement.
             using (var w = new VamWorld())
             {
                 w.StageCameraRig();
@@ -167,8 +167,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AResetMidCaptureStopsItAndRestoresTheView()
         {
-            // Review I2. The hub sends a reset when it stops waiting (timeout, hard stop). The
-            // capture must not keep teleporting the user's view through the remaining angles.
+            // The hub sends a reset when it stops waiting (timeout, hard stop). The capture must
+            // not keep teleporting the user's view through the remaining angles.
             using (var w = new VamWorld())
             {
                 w.StageCameraRig();
@@ -230,7 +230,7 @@ namespace VamMcp.Tests
         [Fact]
         public void EachRowSaysWhichFrameItWasReadOn()
         {
-            // Minor 5, re-graded: the live check of "one frame per angle" needs the frame numbers.
+            // The frame numbers are how a caller can see that each angle was read on its own frame.
             using (var w = new VamWorld())
             {
                 w.StageCameraRig();
@@ -280,8 +280,8 @@ namespace VamMcp.Tests
             }
         }
 
-        // G-033 F4: `path` on place / orbit / frame now captures the placed view
-        // (CameraMoveCaptureTests); get and reset still refuse it.
+        // `path` on place / orbit / frame captures the placed view (CameraMoveCaptureTests); get
+        // and reset refuse it.
 
         [Fact]
         public void TooManyAnglesToCaptureAreRefused()
@@ -298,7 +298,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void WithoutAPathViewSetStillAnswersAtOnceAndCapturesNothing()
+        public void WithoutAPathViewSetAnswersAtOnceAndCapturesNothing()
         {
             using (var w = new VamWorld())
             {
@@ -311,7 +311,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void TheIgnoreListStillAppliesWhileTheCaptureRuns()
+        public void TheIgnoreListAppliesWhileTheCaptureRuns()
         {
             // CameraOp clears the ignore list when it RETURNS -- before the coroutine places a single
             // angle. Without its own copy, a room the caller ignored would block every captured shot.

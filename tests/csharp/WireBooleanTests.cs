@@ -1,18 +1,14 @@
-// P3-40: how the plugin reads a BOOLEAN off the wire, and why AsBool is banned for it.
+// How the plugin reads a BOOLEAN off the wire, and why AsBool is banned for it.
 //
-// THE HAZARD IS NOT A STYLE PREFERENCE, and it was dumped from the IL rather than assumed.
-// `SimpleJSON.JSONNode::get_AsBool` is:
+// THE HAZARD IS NOT A STYLE PREFERENCE. VaM's `SimpleJSON.JSONNode::get_AsBool` is:
 //
 //     Boolean.TryParse(Value, out b) ? b : !String.IsNullOrEmpty(Value)
 //
 // Correct for "true"/"false"/"True"; TRUE for every OTHER non-empty string -- "0" and "no" included.
-// So a caller DISABLING something with "0" enabled it. Five arguments read this way: `merge`,
-// `autoSearch`, `poll`, plus `recover`/`strict` which compared against literals instead.
+// So a caller DISABLING something with "0" would enable it.
 //
-// This file could not have existed before the stub was made faithful: its `AsBool` used to implement
-// the SAFE version, so the hazard was invisible to every test. The first case below is therefore as
-// much a check on the STUB as on the plugin -- if it ever passes for the wrong reason, the stub has
-// drifted back to being kinder than reality.
+// The stub's `AsBool` copies that behaviour. The first case below is therefore as much a check on
+// the STUB as on the plugin: a stub with a safer AsBool would hide the hazard from every test.
 using SimpleJSON;
 using Xunit;
 
@@ -89,9 +85,8 @@ namespace VamMcp.Tests
         [InlineData("")]
         public void TruthyOr_uses_the_FALLBACK_when_the_argument_is_absent_or_empty(string raw)
         {
-            // THE CASE THAT MADE THIS HELPER NECESSARY. `recover` defaults to TRUE, so reading it
-            // with plain `_Truthy` would have silently disabled load recovery for every caller who
-            // said nothing -- a fix that broke the default is not a fix.
+            // `recover` defaults to TRUE, so reading it with plain `_Truthy` would silently disable
+            // load recovery for every caller who said nothing.
             JSONNode n = raw == null ? null : Node(raw);
             Assert.True(VamMcpBridge.T_TruthyOr(n, true));
             Assert.False(VamMcpBridge.T_TruthyOr(n, false));

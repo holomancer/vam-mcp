@@ -1,15 +1,11 @@
-// P3-41 save_scene: persist live tuning to a scene file the CALLER names.
+// save_scene writes the live scene to a file the CALLER names.
 //
-// The authoring round-trip's missing half -- an agent could compose and adjust a scene and then had
-// nowhere to put it. The SERIALISATION is not new: `checkpoint` already had it, and P3-41 extracted
-// `TrySerializeScene` so there is exactly ONE copy of the four hard-won details (GetSaveJSON(null,
-// true, true); the ToString(prefix, StringBuilder) OVERLOAD, the no-arg one NREs; System.IO rather
-// than SuperController.SaveJSON, which silently no-ops; never DoSaveScreenshot, a modal). The tests
-// below therefore concentrate on what IS new: the destination, and the refusal to overwrite.
+// The serialization is the one `checkpoint` uses (TrySerializeScene). The tests below concentrate
+// on what differs: the destination, and the refusal to overwrite.
 //
-// THE REFUSAL IS THE POINT. Writing over an existing scene destroys work that is not ours and
-// cannot be given back. Overwriting is a SEPARATE wire op so the hub's commit token binds to it --
-// a token minted for a harmless save can never be redeemed for a destructive replace.
+// Writing over an existing scene destroys work that is not ours and cannot be given back, so
+// save_scene refuses. Overwriting is a SEPARATE wire op, so the hub's commit token binds to it: a
+// token minted for a harmless save can never be redeemed for a destructive replace.
 using System.IO;
 using SimpleJSON;
 using Xunit;
@@ -99,10 +95,10 @@ namespace VamMcp.Tests
         [InlineData("overwrite_scene", true)]
         public void TheWIREOpDecidesWhetherAnExistingSceneIsReplaced(string op, bool replaces)
         {
-            // Task 9 step 3 review I1: the two ops share one handler and differ only in the flag
-            // the op registry passes. Through Dispatch, as a hub frame arrives: a registry slip
-            // that made save_scene overwrite would destroy a user's scene without the two-call
-            // commit that overwrite_scene requires.
+            // The two ops share one handler and differ only in the flag the op registry passes.
+            // Through Dispatch, as a hub frame arrives: a registry slip that made save_scene
+            // overwrite would destroy a user's scene without the two-call commit that the hub
+            // requires for overwrite_scene.
             using (var w = new VamWorld())
             {
                 string rel = "Saves/scene/Precious.json";
@@ -165,9 +161,8 @@ namespace VamMcp.Tests
         [Fact]
         public void APathOUTSIDETheWritableScopeIsREFUSED()
         {
-            // Belt and braces with the hub's WriteScope check: the plugin is the only party that can
-            // see the filesystem, and a bridge that trusted the hub to have scoped the path would be
-            // one misconfigured deployment away from writing anywhere.
+            // Belt and braces with the hub's WriteScope check: a bridge that trusted the hub to
+            // have scoped the path would write anywhere as soon as one path got past it.
             using (var w = new VamWorld())
             {
                 w.Controller.Stub_SaveJSON = SceneWith("Person");
@@ -218,10 +213,9 @@ namespace VamMcp.Tests
         [Fact]
         public void AnUnserializableStorableIsDROPPEDAndLOUDLYReported()
         {
-            // Inherited from checkpoint via the shared TrySerializeScene, and asserted HERE too
-            // because the consequence differs: a checkpoint with a dropped storable is a partial
-            // UNDO, while a SAVE with one is a file the user will keep and reload believing it
-            // complete. Same mechanism, and the warning has to reach both callers.
+            // The same mechanism as in checkpoint (TrySerializeScene), asserted HERE too because
+            // the consequence differs: a checkpoint with a dropped storable is a partial UNDO,
+            // while a SAVE with one is a file the user will keep and reload believing it complete.
             using (var w = new VamWorld())
             {
                 var scene = new JSONClass();
@@ -232,7 +226,7 @@ namespace VamMcp.Tests
                 var good = new JSONClass();
                 good["id"] = "geometry";
                 var bad = new JSONClass();
-                bad["id"] = "FocusOnMe";
+                bad["id"] = "plugin#0_Someone.Broken";
                 bad.Stub_ToStringThrows = true;
                 storables.Add(good);
                 storables.Add(bad);
@@ -244,7 +238,7 @@ namespace VamMcp.Tests
                 JSONNode r = w.Bridge.T_SaveSceneOp(Args.Of("path", "Saves/scene/Partial.json"), false);
 
                 Assert.True(r["ok"].AsBool, r.ToString(""));
-                Assert.Equal("Person/FocusOnMe", r["content"]["droppedStorables"][0].Value);
+                Assert.Equal("Person/plugin#0_Someone.Broken", r["content"]["droppedStorables"][0].Value);
                 Assert.Contains("INCOMPLETE SAVE", r["content"]["warning"].Value);
                 Assert.True(File.Exists(Full(w, "Saves/scene/Partial.json")));
             }

@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// User, 2026-11-12: "can MCP read info and error messages? The ones the user can read through the
-// menu by opening the respective panels?" It could not (audit 03 rank 5 / plan P1-8), which hurt most
-// on plugin reloads: a compile error the user sees in the Error Log was invisible to the agent.
-// VaM keeps both logs as private strings on SuperController (IL: Error/Message append to `errorLog` /
-// `msgLog`) and counts them publicly (errorCount / msgCount); `vam_log` reads exactly those.
+// The two logs a user reads in VaM's own message and error panels. A plugin's compile error shows
+// up there, so an agent that reloads a plugin needs them. VaM keeps both as private strings on
+// SuperController (Error/Message append to `errorLog` / `msgLog`) and counts them publicly
+// (errorCount / msgCount); `vam_log` reads exactly those.
 using SimpleJSON;
 using Xunit;
 
@@ -25,16 +24,16 @@ namespace VamMcp.Tests
             using (var w = new VamWorld())
             {
                 var sc = SuperController.singleton;
-                sc.Stub_Message("Loaded scene GothTrad");
-                sc.Stub_Error("Compile of PossessionManager.cs failed");
+                sc.Stub_Message("Loaded scene Example");
+                sc.Stub_Error("Compile of Sample.cs failed");
 
                 JSONNode r = Log(w, new JSONClass());
 
                 Assert.True(r["ok"].AsBool, r.ToString(""));
                 Assert.Equal(1, r["content"]["errorCount"].AsInt);
                 Assert.Equal(1, r["content"]["messageCount"].AsInt);
-                Assert.Equal("Compile of PossessionManager.cs failed", r["content"]["errors"][0].Value);
-                Assert.Equal("Loaded scene GothTrad", r["content"]["messages"][0].Value);
+                Assert.Equal("Compile of Sample.cs failed", r["content"]["errors"][0].Value);
+                Assert.Equal("Loaded scene Example", r["content"]["messages"][0].Value);
             }
         }
 

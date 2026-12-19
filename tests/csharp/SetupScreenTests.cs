@@ -1,8 +1,7 @@
-// Spec 9b: the in-VaM setup screen. Someone who installed only the VaM half used to get one line,
-// "vam-mcp: waiting for the hub", and nothing about what vam-mcp is, what is missing or how to get
-// it. The bridge already tells the link states apart; these tests pin what each one SAYS, when the
-// panel opens and closes, and the three things a user can do from it (copy a command, check again,
-// reopen it).
+// The in-VaM setup screen. Someone who installed only the VaM half needs to be told what VaM MCP
+// is, what is missing and how to get it. The bridge tells the link states apart; these tests pin
+// what each one SAYS, when the panel opens and closes, and the three things a user can do from it
+// (copy a command, check again, reopen it).
 using System.Collections.Generic;
 using System.IO;
 using SimpleJSON;
@@ -15,8 +14,8 @@ namespace VamMcp.Tests
     {
         const string Token = "the-shared-secret";
         const string OurNonce = "0123456789abcdef0123456789abcdef";
-        // Fresh-install test 2026-12-04, finding 2: the plugin ships only in the release zip, whose
-        // own Python runs these from the VaM folder. `vam-mcp` is not on PyPI, so uvx found nothing.
+        // The plugin ships in the release zip, whose own Python runs these from the VaM folder.
+        // `vam-mcp` is not on PyPI, so a command that fetches it by name would find nothing.
         const string Zip = @"vam-mcp\python\python.exe vam-mcp\boot.py ";
         const string Connect = Zip + "connect claude-code";
         const int Hold = SetupPanel.HoldMs;
@@ -37,7 +36,7 @@ namespace VamMcp.Tests
         static VamMcpBridge.HubTrust Verified(VamMcpBridge b)
         {
             var trust = Fresh();
-            b.T_BeginLink(trust);   // what the read loop does before the first frame (wave B, M1)
+            b.T_BeginLink(trust);   // what the read loop does before the first frame
             b.T_HandleHubFrame(trust, F(FrameType.Handshake, Ack(VamMcpBridge.ProveToken(Token, OurNonce))));
             Assert.True(trust.Verified);
             return trust;
@@ -253,7 +252,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void A_REQUEST_after_verification_is_still_dispatched()
+        public void A_REQUEST_after_verification_is_dispatched()
         {
             using (var w = new VamWorld())
             {
@@ -653,8 +652,8 @@ namespace VamMcp.Tests
         [Fact]
         public void A_BRIDGE_THE_USER_DISABLED_DRAWS_NOTHING()
         {
-            // Final review 2026-11-18: with `bridge / enabled` off nothing dials, so the line said
-            // "waiting for the hub (retrying every 2s)" forever about a retry that never happens.
+            // With `bridge / enabled` off nothing dials, so "waiting for the hub (retrying every
+            // 2s)" would name a retry that never happens.
             using (var w = new VamWorld())
             {
                 GUI.Stub_Reset();
@@ -669,8 +668,8 @@ namespace VamMcp.Tests
         [Fact]
         public void CHECK_AGAIN_RACING_THE_DOUBLING_is_not_overwritten_by_it()
         {
-            // Final review 2026-11-18: the doubling read the delay and wrote it back; a "Check again"
-            // landing between the two was overwritten by the doubled old value.
+            // The doubling reads the delay and writes it back: a "Check again" that lands between
+            // the two must not be overwritten by the doubled old value.
             using (var w = new VamWorld())
             {
                 w.Bridge.T_SetReconnectDelayMs(16000);
@@ -701,8 +700,8 @@ namespace VamMcp.Tests
             }
         }
 
-        // Final review 2026-11-18: the panel's message was cached on the state alone, so a second
-        // skewed hub speaking a different protocol kept the first one's version on screen.
+        // The panel's message is cached. The key has to hold the protocol as well as the state, or
+        // a second skewed hub on another protocol would leave the first one's version on screen.
         [Fact]
         public void A_DIFFERENT_SKEWED_PROTOCOL_IN_THE_SAME_STATE_UPDATES_THE_TEXT()
         {
@@ -723,8 +722,8 @@ namespace VamMcp.Tests
             }
         }
 
-        // Final review 2026-11-18: OnGUI runs several times a frame with the CPU patch holding GC
-        // off, so text it can build once is built once.
+        // OnGUI runs several times a frame, and a performance patch may be holding GC off, so text
+        // it can build once is built once.
         [Fact]
         public void A_REDRAW_BUILDS_NO_NEW_TEXT_OR_LAYOUT_OPTIONS()
         {
@@ -766,10 +765,10 @@ namespace VamMcp.Tests
             }
         }
 
-        // Final review 2026-11-18: IMGUI calls OnGUI for LAYOUT and then for each event, and the
-        // controls must match. `_checking` and the link state are written by the connection thread,
-        // so one flipping between the two passes made GUILayout ask for a control Layout never
-        // recorded. The state is read once, on Layout.
+        // IMGUI calls OnGUI for LAYOUT and then for each event, and the controls must match.
+        // `_checking` and the link state are written by the connection thread: if one flips between
+        // the two passes, GUILayout is asked for a control Layout did not record. So the state is
+        // read once, on Layout.
         [Fact]
         public void CHECKING_FLIPPING_BETWEEN_LAYOUT_AND_REPAINT_DOES_NOT_CHANGE_THE_CONTROLS()
         {
@@ -866,9 +865,9 @@ namespace VamMcp.Tests
         [Fact]
         public void CLOSE_AND_CHECK_AGAIN_ARE_THE_LAST_CONTROLS_Check_again_first()
         {
-            // Redesign 2026-12-04: the text reads first and the actions follow it, Check again on the
-            // left and Close on the right. The text scrolls above them (capped height), so a long
-            // message still cannot push Close out of reach.
+            // The text reads first and the actions follow it, Check again on the left and Close on
+            // the right. The text scrolls above them (capped height), so a long message cannot push
+            // Close out of reach.
             using (var w = new VamWorld())
             {
                 OpenOn(w);
@@ -926,7 +925,7 @@ namespace VamMcp.Tests
             {
                 GUI.Stub_Reset();
                 GUILayout.Stub_Reset();
-                w.Bridge.T_SetConnected(true);   // the connection first, then its link (M3)
+                w.Bridge.T_SetConnected(true);   // the connection first, then its link
                 var trust = Verified(w.Bridge);
                 w.Bridge.T_HandleHubFrame(trust, F(FrameType.Heartbeat, Sessions("0")));
                 Held(w);
@@ -945,7 +944,7 @@ namespace VamMcp.Tests
             // Its first screenshot must be clean: drawing follows the LIVE state, not the held one.
             using (var w = new VamWorld())
             {
-                w.Bridge.T_SetConnected(true);   // the connection first, then its link (M3)
+                w.Bridge.T_SetConnected(true);   // the connection first, then its link
                 var trust = Verified(w.Bridge);
                 w.Bridge.T_HandleHubFrame(trust, F(FrameType.Heartbeat, Sessions("0")));
                 Held(w);
@@ -966,7 +965,7 @@ namespace VamMcp.Tests
         [Fact]
         public void IN_A_STATE_WITH_A_PANEL_THE_STATUS_LINE_IS_ITS_SHORT_TITLE()
         {
-            // Live 2026-11-18: the long refusal sentence ran off the right edge of a 2560 px screen.
+            // The long refusal sentence runs off the right edge even of a 2560 px screen.
             using (var w = new VamWorld())
             {
                 w.Bridge.T_SetConnected(false);
@@ -982,9 +981,9 @@ namespace VamMcp.Tests
         [Fact]
         public void THE_STATUS_LINE_FOLLOWS_THE_LIVE_STATE_during_the_hold()
         {
-            // The panel waits out the hold; the one-line status does not need to. Without this, the
-            // long refusal sentence (the thing that ran off-screen) showed for the first 3 s of every
-            // refusal, and a linked VaM read "the two halves do not match" after a refusal.
+            // The panel waits out the hold; the one-line status does not need to. Otherwise the
+            // long refusal sentence, which runs off the screen, would show for the first 3 s of
+            // every refusal, and a linked VaM would read "the two halves do not match" after one.
             using (var w = new VamWorld())
             {
                 w.Bridge.T_SetConnected(false);
@@ -1016,10 +1015,9 @@ namespace VamMcp.Tests
         [Fact]
         public void THE_STATUS_LINE_AND_ITS_BUTTON_SIT_IN_THE_TOP_STRIP_clear_of_VaMs_bottom_toolbar()
         {
-            // Live 2026-11-18, twice: at the bottom-left the line was drawn over VaM's own bar ("Use F1
-            // Key" / "Toggle UI", ~2.6% of the height), and once a scene is loaded VaM's full toolbar
-            // (VPB, Play/Edit Mode, the icon grid) takes ~15% there. VaM draws nothing of its own in
-            // the top-left strip.
+            // The bottom-left is taken: VaM's own bar ("Use F1 Key" / "Toggle UI") covers ~2.6% of
+            // the height there, and with a scene loaded its full toolbar (VPB, Play/Edit Mode, the
+            // icon grid) covers ~15%. VaM draws nothing of its own in the top-left strip.
             int before = Screen.height;
             using (var w = new VamWorld())
             try
@@ -1033,7 +1031,7 @@ namespace VamMcp.Tests
                 Assert.True(line.y >= 1600 * 0.02f, "status line under the very top edge");
                 Assert.Equal(new[] { VamMcpBridge.DetailsLabel }, GUI.Stub_Buttons.ToArray());
                 Rect button = GUI.Stub_ButtonRects[0];
-                // Redesign 2026-12-04: one badge, the button on the same row, right of the text.
+                // One badge: the button is on the same row, right of the text.
                 Assert.True(button.x >= line.x + line.width, "the button overlaps the text");
                 Assert.Equal(line.y, button.y);
                 // The badge's opaque fill holds both, and ends above the panel (12% of the height).
@@ -1062,7 +1060,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- 1.2 spec B1: the Update section ---------------------------------------------------
+        // --- the Update section ----------------------------------------------------------------
 
         const string Newer = "99.0.0";
 
@@ -1082,7 +1080,7 @@ namespace VamMcp.Tests
         /// <summary>Linked (an AI app attached), the setup screen asked for from F1.</summary>
         static VamMcpBridge.HubTrust AskedFor(VamWorld w, MemoryStream sent, JSONClass first)
         {
-            w.Bridge.T_SetStream(sent);   // the connection first, then its link (M3)
+            w.Bridge.T_SetStream(sent);   // the connection first, then its link
             var trust = Verified(w.Bridge);
             w.Bridge.T_HandleHubFrame(trust, F(FrameType.Heartbeat, first));
             Redraw(w);   // a frame of the working link first: the F1 press comes after it
@@ -1127,7 +1125,7 @@ namespace VamMcp.Tests
                 Assert.Contains(UpdateText.UpdateNowLabel, GUILayout.Stub_Buttons);
                 Assert.Contains(UpdateText.CheckNowLabel, GUILayout.Stub_Buttons);
                 Assert.Contains(UpdateText.NotNowLabel, GUILayout.Stub_Buttons);
-                // On, with the check off: it waits for the check (D-093).
+                // On, with the check off: it waits for the check.
                 Assert.Contains(UpdateText.AutoUpdateWaits, GUILayout.Stub_Labels);
                 Assert.Contains(UpdateText.TurnAutoUpdateOff, GUILayout.Stub_Buttons);
                 Assert.Contains(UpdateText.UpdateCheckOff, GUILayout.Stub_Labels);
@@ -1140,7 +1138,7 @@ namespace VamMcp.Tests
         [Fact]
         public void No_buttons_without_the_capability()
         {
-            // Review Focus 4: a 1.0-1.1 hub logs an event it does not know as a traceback, so a
+            // A hub from release 1.0 or 1.1 logs an event it does not know as a traceback, so a
             // bridge sends `update_requested` only to a hub whose heartbeat said `updateControls`.
             using (var w = new VamWorld())
             {
@@ -1232,9 +1230,9 @@ namespace VamMcp.Tests
         [Fact]
         public void Auto_update_on_with_the_check_off_says_it_waits_for_the_check()
         {
-            // D-093: the hub sends auto_update as STORED. On with the daily check off, it installs
-            // nothing until the check is back on: the line says so, instead of "install by
-            // themselves" (wrong now) or "off" (wrong once the check is turned back on).
+            // The hub sends auto_update as STORED. On with the daily check off, it installs nothing
+            // until the check is back on: the line says so, instead of "install by themselves"
+            // (wrong while the check is off) or "off" (wrong once the check is turned back on).
             using (var w = new VamWorld())
             {
                 var sent = new MemoryStream();
@@ -1271,8 +1269,8 @@ namespace VamMcp.Tests
         [Fact]
         public void Env_override_also_names_a_hub_an_older_version_started()
         {
-            // Review minor 8: a hub a 1.1 proxy started has no VAM_MCP_FILE_KEYS, so every value
-            // the file supplied reads as the environment's. The text names that case too.
+            // A hub that a 1.1 proxy started has no VAM_MCP_FILE_KEYS, so every value the file
+            // supplied reads as the environment's. The text names that case too.
             string said = UpdateText.ResultText(UpdateText.EnvOverride);
             Assert.Contains("or VaM MCP was started by an older version; restart your AI app", said);
             Assert.Contains("VAM_MCP_AUTO_UPDATE", said);
@@ -1294,9 +1292,9 @@ namespace VamMcp.Tests
         [Fact]
         public void A_hub_that_could_not_read_its_switches_keeps_the_section_without_them()
         {
-            // Task 8 review: the hub's own frame (heartbeatControlsUnread) when its switch read
-            // failed before any read worked: the capability, the news, no switch values. The
-            // section stays (Update, Check, Not now) and draws no switch it was not told.
+            // The hub's own frame (heartbeatControlsUnread) when its switch read failed before any
+            // read worked: the capability, the news, no switch values. The section stays (Update,
+            // Check, Not now) and draws no switch it was not told.
             string path = Path.Combine(WireFixturesDir(), "hub-status.json");
             byte[] bytes = FromHex(JSON.Parse(File.ReadAllText(path))["heartbeatControlsUnread"].Value);
             List<Frame> frames = new FrameReader().Feed(bytes, bytes.Length);
@@ -1310,7 +1308,7 @@ namespace VamMcp.Tests
             using (var w = new VamWorld())
             {
                 var sent = new MemoryStream();
-                w.Bridge.T_SetStream(sent);   // the connection first, then its link (M3)
+                w.Bridge.T_SetStream(sent);   // the connection first, then its link
                 var trust = Verified(w.Bridge);
                 w.Bridge.T_HandleHubFrame(trust, frames[0]);
                 Redraw(w);
@@ -1346,13 +1344,13 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- D-094: the update-only link (1.2 spec C3, F3) ----------------------------------------
+        // --- the update-only link ----------------------------------------------------------------
         //
         // A proven hub on another protocol links for updates only. VaM is shown as NOT connected
         // (no AI app can use it), the window names both protocols and says VaM can still take
-        // updates, and only the update controls are live. Update is offered by version order
-        // (spec F3: either way; a hub that cannot update itself answers hub_first), and "restart
-        // VaM to finish" appears only once the hub reports the plugin staged.
+        // updates, and only the update controls are live. Update is offered whichever half is the
+        // older one (a hub that cannot update itself answers hub_first), and "restart VaM to
+        // finish" appears only once the hub reports the plugin staged.
 
         const string OtherProtocol = "77";
         //: Older than this bridge whatever it is released as (no version-pinned tests).
@@ -1436,11 +1434,10 @@ namespace VamMcp.Tests
             }
         }
 
-        // Round 1 (review): Update is offered only when the news offers it (CanUpdate). Version
-        // order alone was a dead end: with no news the hub's `_plan` has no release to apply and
-        // answers "up_to_date" while VaM stays unconnected. The first two rows used to expect
-        // Update with no news; they now expect the Check now step. The order still picks the
-        // step's words when Update IS offered (F3: either way, whenever the hub knows a release).
+        // Update is offered only when the news offers it (CanUpdate). Version order alone would be
+        // a dead end: with no news the hub's `_plan` has no release to apply and answers
+        // "up_to_date" while VaM stays unconnected, so the first three rows expect the Check now
+        // step. When Update IS offered, the version order picks the step's words.
         [Theory]
         [InlineData(Newer, null, false, "Press Check now below")]
         [InlineData(Older, null, false, "Press Check now below")]
@@ -1448,7 +1445,8 @@ namespace VamMcp.Tests
         [InlineData(Newer, Newer, true, "This plugin is the older one. Press Update now")]
         [InlineData(Older, Newer, true, "The server is the older one. Press Update now")]
         [InlineData(null, Newer, true, "Press Update now below to bring both")]
-        public void Update_offered_by_version_order(string hubVersion, string news, bool offered, string step)
+        public void Update_is_offered_only_when_the_news_offers_it(string hubVersion,
+            string news, bool offered, string step)
         {
             using (var w = new VamWorld())
             {
@@ -1470,9 +1468,9 @@ namespace VamMcp.Tests
             }
         }
 
-        // Round 1 (review): "applied" follows F3's staged rule. Its press has nothing to do (the
-        // hub's `plugin_waiting`, no answer), so Update beside it sat on "Updating..." for good.
-        // It used to be in the no-restart list below; it is a restart row now.
+        // "applied" counts as staged, so it asks for a restart too. A press would have nothing to
+        // do (the hub's `plugin_waiting`, no answer), and an Update beside it would sit on
+        // "Updating..." for good.
         [Theory]
         [InlineData(Newer, "staged")]
         [InlineData(Older, "staged")]
@@ -1494,7 +1492,7 @@ namespace VamMcp.Tests
                     Redraw(w);
                     Assert.False(Drawn(RestartToFinish), "restart offered for " + state);
                 }
-                // No news: no restart, and (Round 1) no Update either -- nothing to apply.
+                // No news: no restart, and no Update either -- nothing to apply.
                 w.Bridge.T_HandleHubFrame(trust, F(FrameType.Heartbeat, UpdateBeat("0", null, null)));
                 Redraw(w);
                 Assert.False(Drawn(RestartToFinish));
@@ -1524,7 +1522,7 @@ namespace VamMcp.Tests
         [Fact]
         public void An_update_only_hub_that_offers_no_controls_is_sent_nothing()
         {
-            // Review Focus 4 / D-092 on this link too: no `updateControls`, no update_requested.
+            // On this link too: no `updateControls`, no update_requested.
             using (var w = new VamWorld())
             {
                 var sent = new MemoryStream();
@@ -1533,7 +1531,7 @@ namespace VamMcp.Tests
                 Assert.DoesNotContain(UpdateText.UpdateNowLabel, GUILayout.Stub_Buttons);
                 Assert.DoesNotContain(UpdateText.SectionTitle, GUILayout.Stub_Labels);
                 Assert.True(Drawn("Replace VamMcpBridge.dll"));   // the manual way, as Skew says it
-                Assert.False(Drawn("Press Check now"));   // Round 1: no Check now is drawn to press
+                Assert.False(Drawn("Press Check now"));   // no Check now is drawn to press
                 Assert.False(w.Bridge.T_RequestUpdate("apply", null, false));
                 Assert.Equal(0, sent.Length);
             }
@@ -1612,7 +1610,7 @@ namespace VamMcp.Tests
                     UpdateBeat("0", VamMcpBridge.PluginVersion, "staged"));
                 Redraw(w);
                 Assert.False(Drawn(RestartToFinish));
-                // Round 1: no Update either (it used to be offered by version order alone).
+                // No Update either: the version order alone does not offer it.
                 Assert.DoesNotContain(UpdateText.UpdateNowLabel, GUILayout.Stub_Buttons);
             }
         }

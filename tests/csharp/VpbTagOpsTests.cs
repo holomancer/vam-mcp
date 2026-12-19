@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 //
-// G-012 Task 2: the five VPB tag wire ops, driven through the REAL dispatch and the REAL reflection
-// against the VPB-shaped fakes (FakeVpb.cs). Every mutator's `after` must come from a read-back.
+// The five VPB tag wire ops, driven through the REAL dispatch and the REAL reflection against the
+// VPB-shaped fakes (FakeVpb.cs). Every mutator's `after` must come from a read-back.
 using System;
 using System.Linq;
 using SimpleJSON;
@@ -152,8 +152,8 @@ namespace VamMcp.Tests
         [InlineData("find_tagged")]
         public void ARefusalNamesNoOp(string op)
         {
-            // D-073: the bridge names no tool or op (it once named one that does not exist); the
-            // hub puts the merged tool and its mode in front.
+            // The bridge names no tool or op: it knows only wire names, which a client cannot call.
+            // The hub puts the merged tool and its mode in front.
             using (var w = World("Scenes"))
             {
                 JSONClass args = op == "get_item_tags" ? Args("not an item", null) : Args(null, null);
@@ -267,7 +267,7 @@ namespace VamMcp.Tests
 
         // VPB's "All" tab lists whole .var packages, and VPB keys those rows to <pkg>:/meta.json
         // (GalleryPanel.UserTags.cs TryGetGalleryRowKeysForUserTags). A tag on an ITEM filed under
-        // "All" is stored but no gallery view ever shows it (code check, 2026-11-11).
+        // "All" is stored, but no gallery view shows it.
         [Fact]
         public void TagItem_AllTabRefusedBecauseItShowsPackagesNotItems()
         {
@@ -281,7 +281,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void UntagItem_AllTabStillAllowedSoOldRowsCanBeCleanedUp()
+        public void UntagItem_AllTabIsAllowedSoStrayRowsCanBeCleanedUp()
         {
             using (var w = World("Scenes", "All"))
             {

@@ -1,16 +1,15 @@
-// P3-07 slice 1: does the bridge report whether VPB is loaded?
+// Does the bridge report whether VPB is loaded?
 //
-// The task's acceptance is "VPB tools appear when VPB is present; degrade cleanly when absent", and
-// neither half can be built until the hub can TELL. `ping` now carries it.
+// The VPB tools appear when VPB is present and stay away when it is not, so the hub has to be able
+// to TELL. `ping` carries it.
 //
-// DETECTED BY CAPABILITY, NEVER BY CONFIG -- the stance the bridge already takes elsewhere. What
-// matters is whether the assembly is loaded in THIS process; a config file or an install marker can
-// claim a plugin is present when it is not, and the reverse.
+// DETECTED BY CAPABILITY, NEVER BY CONFIG. What matters is whether the assembly is loaded in THIS
+// process; a config file or an install marker can claim a plugin is present when it is not, and the
+// reverse.
 //
-// The unit tier runs with VPB genuinely absent, which is exactly the case the acceptance's second
-// half names, so ABSENCE is the condition under test here. The present-case cannot be faked from
-// inside the same process -- a type that is not loaded cannot be made loaded -- so it stays a
-// live-only claim and is NOT asserted as if it were covered.
+// The unit tier runs with VPB genuinely absent, so ABSENCE is the condition under test here. The
+// present case cannot be faked from inside the same process -- a type that is not loaded cannot be
+// made loaded -- so it needs a running VaM and these tests do not claim it.
 using SimpleJSON;
 using Xunit;
 
@@ -37,12 +36,9 @@ namespace VamMcp.Tests
                 // "absent" from "the bridge did not say" would have to guess, and guessing wrong in
                 // the safe direction means the adapter never appears for anyone.
                 //
-                // ASSERTED ON THE SERIALISED JSON, and that detail is the test. My first version
-                // used Assert.NotNull(c["vpb"]) plus AsBool -- and a mutation DELETING the field
-                // entirely left it green, because SimpleJSON hands back a default node for a
-                // missing key, so `present` reads false whether the bridge said false or said
-                // nothing at all. The assertion that claimed to tell those apart was the one thing
-                // that could not.
+                // ASSERTED ON THE SERIALISED JSON, and that detail is the test. SimpleJSON hands
+                // back a default node for a missing key, so `present` reads false through AsBool,
+                // and c["vpb"] is not null, whether the bridge said false or said nothing at all.
                 string json = c.ToString("");
                 Assert.Contains("\"vpb\"", json);
                 Assert.Contains("\"present\"", json);
@@ -53,8 +49,7 @@ namespace VamMcp.Tests
         [Fact]
         public void AnAbsentVpbIsNotAnErrorAnywhereInThePingReport()
         {
-            // "Degrade cleanly" starts here: with no VPB the ping is still a healthy ping, so the
-            // hub keeps working for the overwhelming majority of installs that do not have it.
+            // With no VPB the ping is a healthy ping, so the hub works for an install without it.
             using (var w = new VamWorld())
             {
                 JSONNode r = Ping(w);
