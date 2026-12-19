@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P4-01 / D-100: find VaM, and write the MCP client config without destroying it.
+"""Find VaM, and write the MCP client config without destroying it.
 
 Setup is where a project loses people. The README already explains the steps; this removes the two
 that are pure clerical risk -- knowing where VaM lives, and hand-editing a JSON file that some other
@@ -39,8 +39,9 @@ VAM_ROOT_MARKERS: tuple[str, ...] = ("VaM.exe", "VaM_Data")
 ENV_VAM_ROOT = "VAM_MCP_VAM_ROOT"
 
 #: The key our entry occupies in a client's `mcpServers` map.
-#: The client-config server name -- the SAME as `vam-mcp connect` prints (review of P3-3 I3: two
-#: names gave a client two servers with duplicated tools), and what `mcp__vam__<tool>` rules key on.
+#: The client-config server name -- the SAME as `vam-mcp connect` prints (two
+#: names would give a client two servers with duplicated tools), and what `mcp__vam__<tool>`
+#: rules key on.
 SERVER_KEY = "vam"
 
 
@@ -60,10 +61,10 @@ class Detection:
 def explicit_vam_root(env: Mapping[str, str] | None = None) -> Path | None:
     """The folder `VAM_MCP_VAM_ROOT` names, or None when it names none.
 
-    Only an ABSOLUTE path counts (P3-3 review C1). A host fills a setting the user never set with
+    Only an ABSOLUTE path counts. A host fills a setting the user never set with
     something that is not a folder: a Claude Desktop extension passes `${user_config.vam_root}`
-    literally when unset, "" when cleared and "null" for a null (mcpb `src/shared/config.ts`, read
-    2026-11-15). Every one of those is relative, and a relative path would resolve against the
+    literally when unset, "" when cleared and "null" for a null (mcpb `src/shared/config.ts`).
+    Every one of those is relative, and a relative path would resolve against the
     directory the client started us in, which for an extension is its own folder. Whether the
     folder is a VaM install is a separate question (`resolve_vam_root`).
     """
@@ -81,7 +82,7 @@ def resolve_vam_root(
     """THE VaM install: the operator's setting when there is one, else detection.
 
     A valid setting is authoritative, so a second install elsewhere does not make it refuse -- the
-    setting exists for exactly that case (P3-3 review I1). An INVALID setting refuses rather than
+    setting exists for exactly that case. An INVALID setting refuses rather than
     falling back to detection, which could pick a different install than the one the operator named.
     """
     probe = looks_like_vam_root if exists is None else exists
@@ -355,7 +356,7 @@ def merge_bridge_cfg(existing: str | None, token: str, *, port: int) -> str:
 
     BepInEx writes this file itself, with its own comments and the plugin's other settings
     (`enabled`, `heartbeatMs`, `maxOpsPerFrame`, `stallMs`; an older file may still carry `host`,
-    which the plugin no longer reads, D-083). Rewriting it wholesale would silently reset those to
+    which the plugin does not read). Rewriting it wholesale would silently reset those to
     defaults, so the merge is line-wise: known keys are replaced in place
     and everything else -- comments included -- is copied through untouched.
     """
@@ -367,8 +368,8 @@ def merge_bridge_cfg(existing: str | None, token: str, *, port: int) -> str:
     lines = existing.splitlines()
     out: list[str] = []
     in_bridge = False
-    # A REAL section header, not the text anywhere: a comment that mentions "[bridge]" used to
-    # stop the section being added, so the token never landed (P3-4 sweep).
+    # A REAL section header, not the text anywhere: a comment that mentions "[bridge]" must not
+    # stop the section being added, or the token never lands.
     had_bridge = False
     seen: set[str] = set()
     for line in lines:
@@ -399,7 +400,7 @@ def write_bridge_cfg(path: Path, text: str) -> None:
     """Atomic tmp+replace, same reason as the client config: never truncate a file BepInEx owns.
 
     The text carries the link token, so the file is owner-only like the hub's own token files
-    (P0-12, audit 04 M2). The temp is locked while still EMPTY, so the secret never sits at default
+    The temp is locked while still EMPTY, so the secret never sits at default
     permissions. Only the FILE is restricted: the directory is BepInEx's, and VaM writes there.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -418,14 +419,14 @@ def write_bridge_cfg(path: Path, text: str) -> None:
 def install_plugin_dll(source: Path, vam_root: Path, *, dry_run: bool = False) -> PluginInstall:
     """Put the prebuilt plugin where BepInEx will load it, backing up whatever was there.
 
-    The DLL ships PREBUILT (user ruling 2026-07-29) as a separate release asset (D-025), because
+    The DLL ships PREBUILT as a separate release asset, because
     neither distribution framework can write into a game directory: a `.mcpb` installs a server for
     a HOST and a Claude Code plugin installs components for CLAUDE CODE, and neither knows VaM
     exists. So this is the one delivery step the project owns.
 
-    DELIBERATELY DOES NOT DOWNLOAD. Fetching is P4-12's scope; this installs a file the user already
-    has, which keeps the network -- and every trust question that comes with it -- out of the path
-    that has to work on a machine with no certificate story.
+    DELIBERATELY DOES NOT DOWNLOAD (`vam-mcp update` fetches); this installs a file the user
+    already has, which keeps the network -- and every trust question that comes with it -- out of
+    the path that has to work on a machine with no certificate story.
 
     VERIFIED BY EFFECT: the bytes are read back from the target and compared. A copy call not
     raising is not evidence -- an antivirus quarantine, a full disk or a read-only file all produce
@@ -446,9 +447,8 @@ def install_plugin_dll(source: Path, vam_root: Path, *, dry_run: bool = False) -
         tmp.write_bytes(data)
         os.replace(tmp, plan.target)
     except OSError as exc:
-        # THE MOST LIKELY REAL FAILURE, and without this it escaped as a raw traceback: Windows
-        # locks a loaded assembly, so replacing the DLL while VaM is RUNNING fails with a permission
-        # error that says nothing about VaM. Found in review, not by a test -- the test came after.
+        # THE MOST LIKELY REAL FAILURE: Windows locks a loaded assembly, so replacing the DLL while
+        # VaM is RUNNING fails with a permission error that says nothing about VaM.
         raise ConfigureError(
             f"could not write {plan.target}: {exc}. If VaM is running, close it first -- Windows "
             "locks a DLL that BepInEx has loaded. Otherwise check the file is not read-only."
@@ -459,7 +459,7 @@ def install_plugin_dll(source: Path, vam_root: Path, *, dry_run: bool = False) -
             f"wrote {plan.target} but it reads back different ({len(written)} bytes, expected "
             f"{len(data)}). Check for antivirus quarantine or a read-only file."
         )
-    # Update channel (review I1): a plugin installed this way is not the one the last update
+    # A plugin installed this way is not the one the last update
     # installed, and a staged update must not be swapped in over it. Imported here: plugin_update
     # imports this module.
     from vam_mcp.plugin_update import forget_update
@@ -541,18 +541,16 @@ def self_provision(
     read: Callable[[Path], str | None] | None = None,
     write: Callable[[Path, str], None] | None = None,
 ) -> Provisioned:
-    """Put the hub's token where the plugin will read it, WITHOUT anyone running a command (P4-15).
+    """Put the hub's token where the plugin will read it, WITHOUT anyone running a command.
 
-    WHY THIS EXISTS. The user walked the documented install and stopped at the honest place: "you
-    cannot expect general users to use CLI". Installing BepInEx and copying a DLL is fine; running
-    `vam-mcp configure` is not. And it turns out nothing needed a command in the first place -- the
-    hub ALREADY mints a token when none is set, and the ONLY reason `configure` exists is that the
-    PLUGIN never receives it. So the hub hands it over itself.
+    WHY THIS EXISTS. A general user cannot be expected to use a CLI: installing BepInEx and
+    copying a DLL is fine; running `vam-mcp configure` is not. The hub ALREADY mints a token when
+    none is set, and the ONLY reason `configure` exists is that the PLUGIN never receives it. So the
+    hub hands it over itself.
 
     COMPOSED FROM THE CLI'S OWN FUNCTIONS, deliberately. `detect_vam_root`, `merge_bridge_cfg` and
     `write_bridge_cfg` are reused rather than reimplemented, so the guards that make `configure`
-    safe cannot drift away from the path a user actually takes -- which is the path that now matters
-    more.
+    safe cannot drift away from the path a user actually takes.
 
     IT NEVER RAISES. A hub that refuses to start because a game folder was unwritable would be worse
     than one that starts and reports `connected: false`; every failure becomes a `Provisioned` with

@@ -1,32 +1,21 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P4-05: the COMPOSITION ROOT -- the one place the hub's parts become an application.
+"""The COMPOSITION ROOT: the one place the hub's parts become an application.
 
-WHY THIS EXISTS, and it is a gap rather than a refactor. Every piece of this hub was built and
-tested, and nothing in ``src/`` ever assembled them: no module constructed a ``CoreDispatcher``, a
-``HubRouter`` or a ``TrustStore``, nothing called ``build_gated_server``, and there was no
-``__main__``. Only tests wired the parts together, each in its own way. Three consequences were
-already showing up as separate "bugs":
-
-  * P4-03 could persist trust but had nobody to persist it FOR -- the store had no owner;
-  * ``trust.opt_in`` and ``note_quarantined`` have no production caller either, so the plugin
-    trust gate is fully tested logic that no running code path exercises;
-  * P4-01's acceptance ("a clean machine reaches first-tool-call") silently presumed a startable
-    server.
-
-Assembling the parts in ONE audited place is what turns those from three mysteries into one fact.
+``build_hub`` constructs the ``CoreDispatcher``, ``HubRouter``, ``TrustStore`` and the rest, so the
+code that runs in production is the code the tests assemble. If each test (or each caller) wired
+its own hub, a missing part would go unnoticed until a real client hit it.
 
 WHAT THIS DELIBERATELY IS NOT. It is assembly, not a runtime: no sockets, no stdio loop, no event
-loop of its own. That separation is the point -- assembly can then be tested exactly as production
-builds it, instead of each test inventing a slightly different hub whose differences are invisible
-until one of them is the wrong one. The process entry point (listen for the VaM plugin, serve MCP
-over stdio) is P4-06 and builds ON this.
+loop of its own. That separation lets assembly be tested exactly as production builds it, instead
+of each test inventing a slightly different hub whose differences are invisible until one of them
+is the wrong one. The process entry point (listen for the VaM plugin, serve MCP over stdio) builds
+ON this.
 
-THE TRUST STORE IS CONSTRUCTED HERE, ONCE, and loaded from the operator's configured path. That is
-the missing owner P4-04 named: with it, an opt-in made yesterday is honoured today, which is the
-whole point of P4-03. The failure direction is inherited deliberately -- a MISSING trust file is a
-normal first run, a CORRUPT one raises and refuses to start. Starting with an empty store after a
-corrupt read would look exactly like a first run to the user, who would then re-approve everything;
-that is the habit the persistence work exists to prevent, and it would equally hide tampering.
+THE TRUST STORE IS CONSTRUCTED HERE, ONCE, and loaded from the operator's configured path, so an
+opt-in made yesterday is honoured today. A MISSING trust file is a normal first run; a CORRUPT one
+raises and refuses to start. Starting with an empty store after a corrupt read would look exactly
+like a first run to the user, who would then re-approve everything, and it would equally hide
+tampering.
 """
 
 from __future__ import annotations
@@ -93,16 +82,14 @@ def _unreadable_scene_hash() -> str:
 
 
 def _detect_write_scope(env: Mapping[str, str] | None) -> WriteScope | None:
-    """The P1-09 write scope for path-bearing tools, or None when the VaM root cannot be resolved.
+    """The write scope for path-bearing tools, or None when the VaM root cannot be resolved.
 
-    THE SECOND HALF OF THE SAME BUG the commit-token store was. `write_scope` is Optional on the
-    dispatcher and `build_hub` never set it, so on a real hub EVERY path-bearing tool answered
-    "no write scope configured; a path-bearing tool is refused unscoped" -- screenshot, save_scene,
-    overwrite_scene, and apply_preset whenever a path was supplied. It was not in the bug report
-    because the reporter only reached load_scene; the wiring test found it.
+    `write_scope` is Optional on the dispatcher, and `build_hub` must set it: without it EVERY
+    path-bearing tool (screenshot, save_scene, overwrite_scene, apply_preset with a path) answers
+    "no write scope configured; a path-bearing tool is refused unscoped".
 
-    RETURNING None IS STILL A REAL OUTCOME and the refusal downstream is correct: an unconfigured
-    guard must never mean no guard. What was wrong was never even TRYING to configure it.
+    RETURNING None IS A REAL OUTCOME and the refusal downstream is correct: an unconfigured
+    guard must never mean no guard.
 
     Resolution reuses `configure`'s own detector, so the hub scopes writes to the same install
     `configure` would provision and `_diagnose` reports on -- three answers from one function
@@ -116,10 +103,10 @@ def _detect_write_scope(env: Mapping[str, str] | None) -> WriteScope | None:
 
 
 def _diagnose(connected: bool, env: Mapping[str, str] | None) -> LinkDiagnosis:
-    """P4-14: explain a DOWN link from the install on disk.
+    """Explain a DOWN link from the install on disk.
 
     The imports are INSIDE the function because `vam_mcp.runtime` imports this module, so pulling
-    `token_from_env` in at module scope is a cycle (it was, and every app test failed to collect).
+    `token_from_env` in at module scope is a cycle.
     They are only needed when a link is actually down, so deferring costs nothing on the healthy
     path -- and `configure` is a heavy module to import for a hub that never needs it.
     """
@@ -133,11 +120,10 @@ def _diagnose(connected: bool, env: Mapping[str, str] | None) -> LinkDiagnosis:
         last_refusal=REFUSALS.last,
         hub_protocol=PROTOCOL_VERSION,
         # Resolved PER CALL, not captured at startup: a user who installs the plugin while the hub
-        # is
-        # already running gets the new answer without restarting it.
+        # is already running gets the new answer without restarting it.
         vam_root=resolve_vam_root(env).root,
-        # The operator's pinned token, else the one this hub minted at start (Task 13 review:
-        # the environment alone left a generated token unseen).
+        # The operator's pinned token, else the one this hub minted at start (the environment
+        # alone would leave a generated token unseen).
         hub_token=token_from_env(env) or HUB_TOKEN.value,
     )
 
@@ -151,24 +137,24 @@ class HubApp:
     queue: SerialOpQueue
     dispatcher: CoreDispatcher
     router: HubRouter
-    #: P0-4: tells connected clients their tool list changed. Each served connection attaches
+    #: Tells connected clients their tool list changed. Each served connection attaches
     #: (``notifier.attach()``) and passes the attachment to ``build_gated_server``. REQUIRED, not
     #: defaulted: a notifier built here would be wired to no change source and deliver nothing,
-    #: silently (review M3). ``build_hub`` builds the one that is wired.
+    #: silently. ``build_hub`` builds the one that is wired.
     notifier: ToolListNotifier
     #: Where trust is persisted, or None when the operator configured no path (in-memory only).
     trust_path: str | None = None
-    #: The trust file's (mtime_ns, size) when this hub last read or wrote it (Phase 5 E-2). Size
+    #: The trust file's (mtime_ns, size) when this hub last read or wrote it. Size
     #: too: a write inside the same mtime tick (FAT, network shares) must still be seen.
     trust_signature: tuple[int, int] | None = None
 
-    # --- the trust FILE as a live human channel (Phase 5 E-2, audit 06 C2.3-5) ------------------
+    # --- the trust FILE as a live human channel --------------------------------------------------
     #
     # The human grants through the CLI, a separate process editing the file. So every sync
     # MERGES: the file's grants, with exactly the grants and revocations THIS hub made since its
     # last sync applied over them (in production that is a stall's purge), plus this hub's latest
-    # injection flags. Before, the hub rewrote the whole file from the copy it loaded at startup,
-    # silently undoing a CLI grant made while it ran, and an opt-in needed a hub restart.
+    # injection flags. The hub never rewrites the whole file from the copy it loaded at startup,
+    # which would silently undo a CLI grant made while it ran.
 
     def persist_trust(self) -> bool:
         """Merge with the file and write it back; ``False`` when no path is configured."""
@@ -195,16 +181,16 @@ class HubApp:
         return synced
 
     def reconcile_grants(self) -> bool:
-        """Bring each grant in line with the plugins running now (D-082); True if any changed.
+        """Bring each grant in line with the plugins running now; True if any changed.
 
-        - A grant stored under D-042's version-bound hash (``legacy_grant_hash``) is re-keyed to the
+        - A grant stored under a version-bound hash (``legacy_grant_hash``) is re-keyed to the
           surface hash, when it is EXACTLY that hash for a running provider's version and surface:
           proof the person approved this surface, which the new rule covers at any version. A grant
           for a version no longer running cannot be proven and stays as it is (still pending).
         - A grant at a running provider's surface with no (or another) tool record gets the record,
           so a CLI grant can later say what changed.
         Kept as bookkeeping for the next file sync, which applies each only while the file still
-        holds the grant it came from (review I1). Cheap: one pass over providers.
+        holds the grant it came from. Cheap: one pass over providers.
         """
         resolver = self.dispatcher.provider_content_hash
         if resolver is None:
@@ -230,8 +216,8 @@ class HubApp:
         """List discovered, un-granted plugins beside the trust file (`vam-mcp trust pending`)."""
         if self.trust_path is None:
             return
-        # Without the tools' own text: no reader needs it, and it is the plugin's (spec 3b). Nor
-        # their digests (D-082): only the hub's approval path records those.
+        # Without the tools' own text: no reader needs it, and it is the plugin's. Nor
+        # their digests: only the hub's approval path records those.
         entries = [
             {k: v for k, v in e.items() if k not in ("texts", "toolDigests")}
             for e in self.plugin_trust().pending_entries()
@@ -257,7 +243,7 @@ class HubApp:
             trust=self.trust,
             content_hash=self.dispatcher.provider_content_hash,
             persist=persist,
-            # Looked up per call, so the CLI's latest file is read before acting (review I4).
+            # Looked up per call, so the CLI's latest file is read before acting.
             refresh=lambda: self.refresh_trust(),
         )
 
@@ -270,7 +256,7 @@ class HubApp:
         if not save:
             return self._merge_with_file(save=False)
         try:
-            # Held across load AND save, so the human's CLI cannot write in between (review I5).
+            # Held across load AND save, so the human's CLI cannot write in between.
             with trust_file_lock(self.trust_path, timeout=HUB_TRUST_LOCK_SEC):
                 return self._merge_with_file(save=True)
         except TrustLockBusy:
@@ -287,18 +273,18 @@ class HubApp:
             logger.warning("trust file unreadable, keeping current grants: %s", exc)
             return False
         before = self.trust.snapshot()
-        # PEEK, not take: the journal is handed over only once the file holds it (review I2). Taken
-        # first, a failed save lost a stall's revocation and the next reload resurrected the grant.
+        # PEEK, not take: the journal is handed over only once the file holds it. Taken first, a
+        # failed save would lose a stall's revocation and the next reload would resurrect the grant.
         granted, revoked = self.trust.peek_changes()
         disk = on_disk.snapshot()
         opted = {s: h for s, h in disk["optedIn"].items() if s not in revoked}
         opted.update(granted)
-        # D-082: a grant's tool record travels with it -- the file's for a grant it holds, ours
+        # A grant's tool record travels with it -- the file's for a grant it holds, ours
         # for a grant this hub made (restore drops a record whose grant is gone).
         records = {s: t for s, t in disk["approvedTools"].items() if s not in granted}
         records.update({s: t for s, t in before["approvedTools"].items() if s in granted})
         # Re-keys and records this hub derived: each only while the file still holds the grant it
-        # was derived from. A CLI revoke or re-grant meanwhile wins (review I1).
+        # was derived from. A CLI revoke or re-grant meanwhile wins.
         for s, (derived_from, now, tools) in self.trust.peek_reconciled().items():
             if opted.get(s) == derived_from:
                 opted[s] = now
@@ -314,7 +300,7 @@ class HubApp:
         # in may be an old version-bound one, or a CLI grant with no tool record: reconcile BEFORE
         # deciding whether to write, so the file gets the result.
         self.trust.clear_reconciled()
-        # Muted: a re-key here is part of this merge, which tells clients once below (review M4).
+        # Muted: a re-key here is part of this merge, which tells clients once below.
         notify, self.trust.on_change = self.trust.on_change, None
         try:
             self.reconcile_grants()
@@ -323,7 +309,7 @@ class HubApp:
         merged = self.trust.snapshot()
         if save and merged != disk:
             # Written only when it differs: a no-op rewrite on every registration event widened
-            # every race with the CLI for nothing (review I5).
+            # every race with the CLI for nothing.
             try:
                 save_trust(self.trust, self.trust_path)
             except OSError as exc:
@@ -388,13 +374,12 @@ def build_hub(
     ``CoreDispatcher`` insists on it: a token expiry the caller could influence is not a check.
     """
     source: Mapping[str, str] | None = env
-    # P0-4: the REAL change sources -- a provider registering/withdrawing and a trust grant or
-    # revoke -- tell connected clients their tool list changed. Advertised, and never sent,
-    # until this was wired.
+    # The change sources -- a provider registering/withdrawing and a trust grant or revoke --
+    # tell connected clients their tool list changed.
     notifier = ToolListNotifier()
     registry = ProviderRegistry(on_change=notifier.changed)
-    # Phase 5 E-1: third-party manifests are accepted from the start. Nothing in src/ ever opened
-    # the relay, so every plugin was refused; the reserved-id set is what guards first-party ids.
+    # Third-party manifests are accepted from the start; the reserved-id set is what guards
+    # first-party ids.
     registry.open_relay()
 
     # TRUST: constructed ONCE, and loaded if the operator asked for persistence. A corrupt file
@@ -410,30 +395,24 @@ def build_hub(
     # THE CONTENT-HASH RESOLVER, and without one the whole opt-in is inert: `is_tool_visible`
     # falls back to an empty hash, `is_opted_in` refuses an empty hash, so NO plugin could ever
     # become visible however many times a human opted it in -- and `invoke` refuses outright when
-    # this is None. It was None in production until P4-10.
+    # this is None.
     def resolve_hash(provider_id: str) -> str:
         # The LOCAL names, not the registry's namespaced ones: those embed the provider id, which
         # differs per host, so one package's surface would hash differently on every host and one
-        # grant could never cover them (Phase 5 E-2).
+        # grant could never cover them.
         #
-        # D-082 (owner, 2026-12-04): the declared surface ALONE. Phase 5 E-2 mixed the package
-        # version in, so every release re-asked even when nothing the agent reads had changed. The
-        # code runs inside VaM whatever the grant says; the grant gates an AI calling these tools,
-        # and a change to their text or schemas still lapses it. No tools stays "" (never a grant).
+        # The declared surface ALONE, not the package version: a release that changes nothing the
+        # agent reads must not re-ask. The code runs inside VaM whatever the grant says; the grant
+        # gates an AI calling these tools, and a change to their text or schemas still lapses it.
+        # No tools stays "" (never a grant).
         return declarations_content_hash(local_tools(registry, provider_id))
 
     # THE COMMIT-TOKEN STORE AND THE SCENE-HASH RESOLVER. Without BOTH, every irreversible op --
     # load_scene, remove_atom, restore, overwrite_scene -- raises
     # "irreversible ops require a commit-token store + scene-hash resolver" before doing anything,
-    # and since no token is ever issued the `_commit` half is unreachable too. They were missing
-    # here until a real client session hit it: five published tools, dead on arrival, while every
-    # test passed because tests construct the dispatcher by hand WITH them.
-    #
-    # THAT IS THE THIRD TIME THIS EXACT SHAPE HAS BITTEN THIS FILE -- see `resolve_hash` right above
-    # ("It was None in production until P4-10") and P2-26's operator ceremony whose only callers
-    # were test drivers. The lesson that did not generalise the first two times is now a test:
-    # `test_app_wiring.py` asserts the PRODUCTION-BUILT dispatcher can actually serve every tool it
-    # publishes, rather than trusting a hand-built one.
+    # and since no token is ever issued the `_commit` half is unreachable too. A dispatcher built
+    # by hand WITH them would hide that, so `test_app_wiring.py` asserts the PRODUCTION-BUILT
+    # dispatcher can actually serve every tool it publishes.
     #
     # WHY list_atoms IS THE HASH. The token binds a preview to the scene it previewed, so a scene
     # that changed underneath refuses at commit (STALE_SCENE). The atom set -- uid + type, sorted --
@@ -442,7 +421,7 @@ def build_hub(
     #
     # RESIDUAL, stated rather than discovered: this notices atoms ADDED, REMOVED or RENAMED, not a
     # param tweak on an atom that stayed. That matches what the flow is for -- accident prevention
-    # between two calls by the SAME agent (P1-10), not defence against a racing adversary.
+    # between two calls by the SAME agent, not defence against a racing adversary.
     #
     # It calls the TRANSPORT directly rather than re-entering dispatch: both callers invoke it
     # before they take the serial lane, and routing it back through the queue would risk waiting on
@@ -489,7 +468,7 @@ def build_hub(
         router=HubRouter(
             dispatcher=dispatcher,
             registry=registry,
-            # P4-14: so the hub can say WHY the link is down and what to do, instead of reporting
+            # So the hub can say WHY the link is down and what to do, instead of reporting
             # `vam_connected: false` with no hint -- the state a user reaches by installing one half
             # of a two-component product. Resolved per call rather than captured at startup: a user
             # who installs the plugin while the hub is up gets the new answer without a restart.

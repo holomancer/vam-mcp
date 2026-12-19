@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""LIVE acceptance harness policy (P1-21): golden diffs, black-frame guard, drift, flakiness.
+"""LIVE acceptance harness policy: golden diffs, black-frame guard, drift, flakiness.
 
 The live tier is where "it worked" is *proved* rather than asserted, and the failure modes this
-guards are ones that have actually bitten in the sibling project:
+guards are ones that have actually bitten in practice:
 
 * **black-frame / black-skin guard** -- a Person rendered with no real-time light comes out a BLACK
   SILHOUETTE while every API call reports success. A screenshot check that only compares "did we get
   an image" passes that happily, so luminance is checked explicitly and a (near-)black frame
-  AUTO-FAILS (SPEC NFR-7 / the black-skin lesson).
+  AUTO-FAILS.
 * **golden diff** -- a rendered view is compared to a stored golden within a tolerance, so silent
   visual regressions are caught by effect rather than by a success flag.
 * **vision soft-gate** -- a model's opinion of a frame FLAGS but never BLOCKS (it is advisory; a
@@ -36,13 +36,13 @@ DEFAULT_MIN_MEAN_LUMINANCE = 12.0
 DEFAULT_MIN_PEAK_LUMINANCE = 40.0
 #: Max normalized mean-absolute difference (0-1) a golden comparison tolerates.
 DEFAULT_GOLDEN_TOLERANCE = 0.02
-#: Consecutive passing runs a flakiness-sensitive check must achieve (SPEC: 20/20).
+#: Consecutive passing runs a flakiness-sensitive check must achieve.
 DEFAULT_REQUIRED_STREAK = 20
 
 
 @dataclass(frozen=True)
 class WriteVerdict:
-    """The outcome of a settle-then-reverify write (P1-25). ``reverted`` is the dangerous case."""
+    """The outcome of a settle-then-reverify write. ``reverted`` is the dangerous case."""
 
     applied: bool
     reverted: bool
@@ -144,7 +144,7 @@ def capture_evidence_guard(content: Mapping[str, object] | None) -> CheckResult:
     with no luminance variance (minimized or occluded window) tells you nothing about the scene.
     Without this guard the ``blankFrame`` field is advisory only, and an agent that does not happen
     to parse one key treats a flat image as a valid observation -- the same vacuous-measurement trap
-    as grading a zero-pixel sample (QA review MAJOR-1).
+    as grading a zero-pixel sample.
 
     Fails CLOSED on a missing/None content block: no report is not evidence of a good capture.
     """
@@ -162,8 +162,8 @@ def capture_evidence_guard(content: Mapping[str, object] | None) -> CheckResult:
     return CheckResult(True, "capture reports a non-blank frame", None)
 
 
-#: Atom types that RENDER something in a shot without being the subject (P1-30b). The sibling
-#: watched AnimationPattern/AnimationStep draw a visible PINK PANEL and UI canvases photobomb a
+#: Atom types that RENDER something in a shot without being the subject. A watched
+#: AnimationPattern/AnimationStep draws a visible PINK PANEL and UI canvases photobomb a
 #: capture; a live `list_atoms` on VaM's own default scene returns UIButton/UISlider/UIToggle and a
 #: PlayerNavigationPanel, so this is not a hypothetical set.
 PHOTOBOMB_ATOM_TYPES: frozenset[str] = frozenset(
@@ -180,9 +180,9 @@ PHOTOBOMB_ATOM_TYPES: frozenset[str] = frozenset(
 
 
 def subject_in_frame_guard(report: Mapping[str, object] | None) -> CheckResult:
-    """Refuse to grade a golden whose SUBJECT is not in frame (P1-30a).
+    """Refuse to grade a golden whose SUBJECT is not in frame.
 
-    The sibling "validated" a strapon belt from a shot that actually showed the skirt's own
+    A strapon belt could be "validated" from a shot that actually showed the skirt's own
     hardware: the op succeeded, the image was fine, and it was evidence of nothing because the
     subject was never framed. A golden diff over such a frame is the same vacuous measurement as
     grading a zero-pixel sample -- and worse, it can PASS, because two wrongly-framed shots agree.
@@ -214,7 +214,7 @@ def subject_in_frame_guard(report: Mapping[str, object] | None) -> CheckResult:
 
 
 def photobomber_guard(atoms: Sequence[Mapping[str, object]] | None) -> CheckResult:
-    """Fail a golden shot while a known photobombing atom is still VISIBLE (P1-30b).
+    """Fail a golden shot while a known photobombing atom is still VISIBLE.
 
     An AnimationPattern draws a pink panel and a UI canvas floats in the view; either one changes
     the pixels without the SUBJECT changing at all, so a golden diff starts reporting regressions
@@ -223,11 +223,11 @@ def photobomber_guard(atoms: Sequence[Mapping[str, object]] | None) -> CheckResu
     Visibility is read from the atom's own `on` field, off the wire, so `_is_true` does the reading
     -- SimpleJSON hands these back as the quoted strings "true"/"false".
 
-    `hidden` deliberately does NOT clear this guard, though it used to. The plugin's own AtomOps.cs
+    `hidden` deliberately does NOT clear this guard. The plugin's own AtomOps.cs
     documents the distinction: ``hidden`` controls whether an atom appears in VaM's atom LIST -- it
     is a selector filter -- while ``on`` controls whether the atom exists in the scene and therefore
     whether it DRAWS. A merely-hidden AnimationPattern is still in the shot, so accepting `hidden`
-    was a false negative in a guard whose only purpose is to prevent false confidence.
+    would be a false negative in a guard whose only purpose is to prevent false confidence.
     """
     if atoms is None:
         return CheckResult(False, "no atom list; cannot confirm photobombers are hidden", None)
@@ -295,7 +295,7 @@ def golden_capture_gate(
     golden: Sequence[float] | None = None,
     tolerance: float = DEFAULT_GOLDEN_TOLERANCE,
 ) -> list[CheckResult]:
-    """Every precondition a capture must meet before its pixels mean anything (P1-30).
+    """Every precondition a capture must meet before its pixels mean anything.
 
     ORDER MATTERS. The two framing checks run BEFORE any pixel comparison, because a golden diff
     over a shot that does not contain its subject can PASS -- two identically wrong frames agree
@@ -350,7 +350,7 @@ class MockDriftGuard:
 
 @dataclass
 class FlakinessTracker:
-    """Requires N consecutive passing runs; ANY failure resets and fails the gate (SPEC 20/20)."""
+    """Requires N consecutive passing runs; ANY failure resets and fails the gate."""
 
     required: int = DEFAULT_REQUIRED_STREAK
     _streak: int = field(default=0, init=False)

@@ -51,8 +51,8 @@
     {
       "name": "uvx loses the vam root",
       "file": "src/vam_mcp/connect.py",
-      "find": "    if vam_root:\n        # Review I1/M1",
-      "replace": "    if False:\n        # Review I1/M1",
+      "find": "    if vam_root:\n        # Absolute, and no",
+      "replace": "    if False:\n        # Absolute, and no",
       "within": "launch_entry"
     },
     {

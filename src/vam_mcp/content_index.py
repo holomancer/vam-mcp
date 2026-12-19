@@ -1,18 +1,18 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P3-16: find installed content on disk, so a package uid is something an agent can DERIVE.
+"""Find installed content on disk, so a package uid is something an agent can DERIVE.
 
 WHY THIS EXISTS. `wear_item` and `mount_package` both require a package uid and an item path, and
-until now NOTHING in the tool surface produced one -- `list_atoms` enumerates atoms already in the
+NOTHING else in the tool surface produces one -- `list_atoms` enumerates atoms already in the
 scene, which is a different universe from packages on disk. An agent handed the published tool list
 could not dress a character at all without a human pasting in a uid. Discovery is what closes that.
 
-THREE DESIGN DECISIONS, each with a reason that is not obvious:
+THREE DESIGN CHOICES, each with a reason that is not obvious:
 
-1. IT READS THE .var FILES, NOT VPB's DATABASE. The sibling project queries VPB's private SQLite
-   index, which is far less work -- but DECISIONS.md records that core content-load "stays
-   native/VPB-independent" and that VPB is "NOT a hard dependency", and discovery is core surface:
-   it is the thing that makes wear_item callable. Binding it to a third party's undocumented schema
-   would mean vam-mcp cannot find content unless the user happens to run that third party's tool.
+1. IT READS THE .var FILES, NOT VPB's DATABASE. Querying VPB's private SQLite index would be far
+   less work -- but core content-load stays native and VPB is NOT a hard dependency, and discovery
+   is core surface: it is the thing that makes wear_item callable. Binding it to a third party's
+   undocumented schema would mean vam-mcp cannot find content unless the user happens to run that
+   third party's tool.
 
 2. IT WORKS WITH VaM CLOSED. Scanning archives locally means an agent can plan a scene before the
    game is even launched, and it needs no plugin deploy. It also sees content VaM has NOT registered
@@ -140,7 +140,7 @@ class PackageInfo:
     #: Set when the archive could not be read. A corrupt or truncated .var is common enough in a
     #: large library that it must be REPORTED and skipped, never allowed to abort a whole scan.
     error: str = ""
-    #: True when this package's author-written meta.json text READS LIKE AN INSTRUCTION (P2-25).
+    #: True when this package's author-written meta.json text READS LIKE AN INSTRUCTION.
     #: PROVENANCE for the agent, not a verdict and not a filter -- the text is still returned,
     #: because dropping it would lose real content and prove nothing about a determined author.
     text_flagged: bool = False
@@ -269,13 +269,12 @@ MAX_META_FIELD = 256
 
 
 def _meta_fields(meta: dict[str, Any]) -> dict[str, Any]:
-    """Read the author-controlled fields out of meta.json -- NEUTRALISED (P2-25).
+    """Read the author-controlled fields out of meta.json -- NEUTRALISED.
 
     THIS IS UNTRUSTED INPUT ON THE SAME FOOTING AS A PLUGIN MANIFEST. It is written by whoever
     built the `.var`, and it reaches an agent verbatim: `vam_describe_package` publishes
     `description`, `creator` and `license`, and `vam_find_content` publishes each item's `name` and
-    `creator`. That path was TRACED before this was written rather than assumed -- the honest
-    alternative outcome was "it never leaves the index", and it turned out not to be the case.
+    `creator`.
 
     Neutralised HERE, at ingestion, rather than at each tool: the index and its on-disk cache then
     hold clean text, so a reply added later cannot reintroduce the raw string by reading a field
@@ -382,12 +381,13 @@ def scan_var(var_path: str, *, addressable: bool) -> PackageInfo:
 def _walk_once(base: str, *, confine: bool) -> Iterator[tuple[str, list[str]]]:
     """`os.walk(base)` that never enters one real folder twice: `(dirpath, filenames)`.
 
-    os.walk follows a Windows junction on every Python (measured on 3.11, 3.12 and 3.14,
-    2026-12-01), so one pointing back at its own parent listed each file 64 times (G-051). With
-    `confine`, a folder whose real path leaves `base` is not entered either (review M6).
+    os.walk follows a Windows junction on every Python (measured on 3.11, 3.12 and 3.14),
+    so one pointing back at its own parent listed each file 64 times. With `confine`, a folder
+    whose real path leaves `base` is not entered either.
 
-    Review of #307: a directory SYMLINK is never entered (os.walk does not follow one), so it
-    claims nothing: marking its target seen hid the real folder when the link was listed first.
+    A directory SYMLINK is never entered (os.walk does not follow one), so it
+    claims nothing: marking its target seen would hide the real folder when the link was listed
+    first.
     A JUNCTION is entered only after every real folder has been walked, so a folder reached both
     ways is listed by its real spelling.
     """
@@ -664,7 +664,7 @@ class ContentLibrary:
     vam_root: str
     cache_path: str = ""
     _index: ContentIndex | None = None
-    #: The loose Custom/ scan, kept until an install invalidates it (review, Task 7): a long-time
+    #: The loose Custom/ scan, kept until an install invalidates it: a long-time
     #: user's Custom/ can hold tens of thousands of files, too many to walk on every search.
     _loose_custom: tuple[ContentItem, ...] | None = None
 
@@ -675,7 +675,7 @@ class ContentLibrary:
         return [os.path.join(self.vam_root, ADDON_DIR)]
 
     def invalidate(self) -> None:
-        """Forget the cached index so the next ensure() rescans (after an install, review M8)."""
+        """Forget the cached index so the next ensure() rescans (after an install)."""
         self._index = None
         self._loose_custom = None
 
@@ -694,7 +694,7 @@ class ContentLibrary:
         after installing something new.
         """
         if self._index is not None and not refresh:
-            if loose:  # only a SEARCH needs them (review M6)
+            if loose:  # only a SEARCH needs them
                 self._index.loose = self._loose()
             return self._index
         if refresh:
@@ -721,7 +721,7 @@ def scan_loose_scenes(vam_root: str) -> tuple[ContentItem, ...]:
     takes. The root is derived from the configured VaM root only, never from a tool argument."""
     base = os.path.join(vam_root, *LOOSE_SCENE_DIR)
     found: list[ContentItem] = []
-    # Review M6: a junction out of Saves/scene made files elsewhere on disk look like scenes with
+    # A junction out of Saves/scene made files elsewhere on disk look like scenes with
     # a Saves/scene ref, so the walk is confined; symlinked files are skipped below.
     for dirpath, filenames in _walk_once(base, confine=True):
         for filename in filenames:
@@ -753,7 +753,7 @@ def scan_loose_custom(vam_root: str) -> tuple[ContentItem, ...]:
     """Every addressable item under ``<vam_root>/Custom``, classified exactly as a package's are.
 
     The ``ref`` is the VaM-relative path with forward slashes (``Custom/Clothing/...``), which is
-    how VaM itself names loose content. Pre-launch spec section 5: an older install lands here, so
+    how VaM itself names loose content. An older install lands here, so
     the search must find it. The root is derived from the configured VaM root only.
     """
     base = os.path.join(vam_root, LOOSE_CUSTOM_DIR)

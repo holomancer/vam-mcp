@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """The self-contained release bundle: where it is, its version pointer, and how vam-mcp starts
-itself again (update-channel spec 5 and 5.1).
+itself again.
 
 THE LAYOUT. The release zip is extracted into the VaM folder:
 
@@ -8,16 +8,16 @@ THE LAYOUT. The release zip is extracted into the VaM folder:
     <VaM>/vam-mcp/boot.py         stable: picks the version and runs vam_mcp from app/<version>
     <VaM>/vam-mcp/current.json    {"version": "<version>"} (and "previous", once an update ran)
     <VaM>/vam-mcp/app/<version>/  vam_mcp and its dependencies
-    <VaM>/vam-mcp/in-use/<version>/<pid>-<created>  each live process's version (G-076)
+    <VaM>/vam-mcp/in-use/<version>/<pid>-<created>  each live process's version
 
 An AI app starts the hub as `python\\python.exe boot.py`, and that line never changes across
 updates: an update unpacks a new `app/<version>/` and flips `current.json`.
 
-STARTING AGAIN. The spike (spec 5.1) found the daemon spawned with `sys.executable -m vam_mcp`.
-In a bundle that skips `boot.py`, so nothing puts `app/<version>` on the path: "No module named
-vam_mcp", and every session degraded to one tool. :func:`self_command` is the one way vam-mcp starts
-itself (the daemon, `vam-mcp call`, the snippets `connect` prints), and `tests/test_bundle.py`
-fails if another place spells it out.
+STARTING AGAIN. A daemon spawned with `sys.executable -m vam_mcp` skips `boot.py` in a bundle, so
+nothing puts `app/<version>` on the path: "No module named vam_mcp", and every session degrades
+to one tool. :func:`self_command` is the one way vam-mcp starts itself (the daemon,
+`vam-mcp call`, the snippets `connect` prints), and `tests/test_bundle.py` fails if another place
+spells it out.
 """
 
 from __future__ import annotations
@@ -99,13 +99,13 @@ _BARE_WORD = re.compile(r"[A-Za-z0-9_.:\\/-]+", re.ASCII)
 def shell_command(paths: Sequence[str], tail: str = "") -> str:
     """A command line a PERSON pastes into a terminal: ``paths`` (the program, and the script it
     runs, if any), then ``tail`` (the arguments, as written). THE rule for every command line the
-    hub shows a person (review round 2 of the 1.2.0 update wording):
+    hub shows a person:
 
     * a path no character of which needs quoting is shown bare, so the line runs as-is in both
-      PowerShell and cmd (#311 review: quoted only where a path needs it);
+      PowerShell and cmd (quoted only where a path needs it);
     * when a path must be quoted, the line is for PowerShell, the shell our docs send people to:
       the path goes in single quotes, inside which PowerShell expands nothing (in double quotes a
-      `$` or a backtick in the path would, review round 3: `Joe$Home` ran another file), with any
+      `$` or a backtick in the path would: `Joe$Home` ran another file), with any
       `'` doubled; and the line starts with `& `, PowerShell's call operator, without which it
       reads a line that starts with a quoted string as a value and the next word as a parse error
       ("Unexpected token"). cmd has neither the call operator nor single quotes, so such a line is
@@ -122,7 +122,7 @@ def command_line(*args: str) -> str:
     """How a PERSON runs a vam-mcp command from this install, for a message to show them: the
     release bundle has no `vam-mcp` command (its build strips every .exe but Python's), so there it
     is the bundle's own Python and boot.py by their real paths (:func:`shell_command`); `vam-mcp
-    ...` anywhere else (review of #310, I2)."""
+    ...` anywhere else."""
     found = find_bundle()
     tail = " ".join(args)
     if found is None:
@@ -139,8 +139,7 @@ def python_command_line(tail: str) -> str:
 def module_command_line(*args: str) -> str:
     """How a PERSON runs a vam-mcp command with THIS process's own Python, for an install that may
     have no `vam-mcp` on PATH (a source checkout's or pip's environment): `<python> -m vam_mcp
-    ...` (:func:`python_command_line`). The release bundle's own form is :func:`command_line`
-    (review round 1 of the 1.2.0 update wording, I1)."""
+    ...` (:func:`python_command_line`). The release bundle's own form is :func:`command_line`."""
     return python_command_line("-m vam_mcp " + " ".join(args))
 
 
@@ -183,14 +182,14 @@ def read_previous(bundle: Bundle) -> str | None:
 #: How long a replace of `current.json` is retried while a reader holds it open, in seconds.
 #: Windows refuses to replace a file any process has open without delete sharing, and boot.py
 #: reads it on every start (antivirus may too); such a read lasts milliseconds. The lease file's
-#: retry is the same shape, measured there (G-045, D-064).
+#: retry is the same shape.
 REPLACE_RETRY_S = 1.0
 _REPLACE_STEP_S = 0.01
 
 
 def replace_retrying(source: str, target: Path) -> None:
     """`os.replace`, retried for :data:`REPLACE_RETRY_S` while a reader holds ``target`` open
-    (`current.json` here, and the daily check's state file, G-064). Raises the last
+    (`current.json` here, and the daily check's state file). Raises the last
     PermissionError once the time is up."""
     deadline = time.monotonic() + REPLACE_RETRY_S
     while True:
@@ -226,15 +225,15 @@ def set_current(bundle: Bundle, version: str, *, previous: str | None = None) ->
         raise
 
 
-# -- which versions live processes run from (G-076, option b) -------------------------------------
+# -- which versions live processes run from ------------------------------------------------------
 #
 # Every process a bundle starts (boot.py's entry, `vam_mcp.__main__`: the daemon, each AI app's
 # proxy, the CLI) writes `in-use/<version>/<pid>-<creation time>` beside `app/`, and removes it at
-# a clean exit. A file lock is no protection (a library a live process had loaded was deleted in
-# the spike, spec 5.1), so `update_apply.prune` reads these instead. A marker counts only while
+# a clean exit. A file lock is no protection (a library a live process had loaded can be
+# deleted under it), so `update_apply.prune` reads these instead. A marker counts only while
 # that pid runs AND was created at that time: Windows reuses pids, and a reused one must neither
 # keep a stale marker alive nor kill a live one. Outside `app/`, so replacing a version's folder
-# (G-071) never takes its markers with it.
+# never takes its markers with it.
 
 #: The markers' folder, in the bundle root.
 IN_USE_DIR = "in-use"
@@ -243,7 +242,7 @@ _MARKER = re.compile(r"([1-9][0-9]{0,9})-([1-9][0-9]{0,19})", re.ASCII)
 
 
 # `process_started` and `UNKNOWN` (a marker with that pid COUNTS: a version is never deleted on a
-# guess) are `procs`', the one rule every process check here shares (#312 review, minor 1).
+# guess) are `procs`', the one rule every process check here shares.
 def mark_in_use(bundle: Bundle, version: str, *, pid: int | None = None) -> Path | None:
     """Record that ``pid`` (default: this process) runs from ``version``: written to a unique
     file, then renamed, so a reader sees a whole marker or none. None when the process is not
@@ -310,7 +309,7 @@ def running_version(bundle: Bundle, *, module_file: str | None = None) -> str | 
     """The `app/<version>` THIS process's vam_mcp was imported from (``module_file``, default
     `vam_mcp.__file__`), or None when it does not run from ``bundle``'s app folder.
 
-    Both sides are RESOLVED (#312 review, minor 2): a bundle reached through a junction, a subst
+    Both sides are RESOLVED: a bundle reached through a junction, a subst
     drive or an 8.3 name names one folder two ways, and an abspath comparison silently wrote no
     marker for it."""
     import vam_mcp

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""One config file instead of environment variables only (P3-6, D-049).
+"""One config file instead of environment variables only.
 
 `config.toml` in the hub's state directory (`%LOCALAPPDATA%\\vam-mcp` on Windows), or the file
 `VAM_MCP_CONFIG` names, sets the same things as the `VAM_MCP_*` variables, keyed WITHOUT the prefix:
@@ -15,7 +15,7 @@ empty) counts as unset, so the file still applies.
 It is merged into the process environment at the entry point, before anything reads a setting --
 so every loader, and the shared hub daemon the process spawns (which inherits the environment),
 sees one set of values, and the hub's settings fingerprint covers them. The two update switches are
-the exception: the hub re-reads those from the file while it runs (spec A6), so they are not in the
+the exception: the hub re-reads those from the file while it runs, so they are not in the
 fingerprint, and the entry point names the keys the file supplied in `VAM_MCP_FILE_KEYS`.
 
 Operator input fails LOUDLY, like every other setting: an unknown key (a typo), a wrong type, a
@@ -45,10 +45,10 @@ from typing import Any
 
 ENV_CONFIG = "VAM_MCP_CONFIG"
 CONFIG_NAME = "config.toml"
-#: Spec F1. Which `VAM_MCP_*` variables the FILE supplied, comma-separated, written by the entry
+#: Which `VAM_MCP_*` variables the FILE supplied, comma-separated, written by the entry
 #: point beside the merge. Once merged, a file value looks like an environment value, and the hub
 #: daemon the proxy spawns inherits only the environment; this marker is how the daemon still knows
-#: which values to re-read from the file live (the update switches, spec A6) and which a real
+#: which values to re-read from the file live (the update switches) and which a real
 #: environment variable pins. Absent (an older proxy spawned the daemon): every value present counts
 #: as the environment's, the safe reading. Not a file key, and not part of the hub's fingerprint.
 ENV_FILE_KEYS = "VAM_MCP_FILE_KEYS"
@@ -202,7 +202,7 @@ def apply_config_file(environ: MutableMapping[str, str] | None = None) -> Path |
     None when there is none. Raises ConfigFileError on a bad file, or on a `VAM_MCP_CONFIG` that
     names a file that is not there.
 
-    It also records the variables the file supplied in `VAM_MCP_FILE_KEYS` (spec F1), so the hub
+    It also records the variables the file supplied in `VAM_MCP_FILE_KEYS`, so the hub
     daemon this process spawns, which inherits `environ`, knows them. Those already listed are
     kept: the daemon runs this entry point again, when every file value is already present and the
     file supplies nothing new, and the list its proxy handed over must survive that."""
@@ -264,7 +264,7 @@ def _scan_top_level(lines: list[str]) -> list[bool]:
 
 
 def set_bool(path: Path, key: str, value: bool) -> None:
-    """Set the boolean setting `key` in the config file at `path` to `value` (spec B5).
+    """Set the boolean setting `key` in the config file at `path` to `value`.
 
     Only the known boolean keys. The key's TOP-LEVEL line is rewritten in place (its indent,
     quoting, trailing comment and line ending stay); a key that is absent is added above the first

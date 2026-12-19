@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Task 13 item 2 (pre-launch spec section 10): bring a sound file into VaM so a scene can use it.
+"""Bring a sound file into VaM so a scene can use it.
 
 The hub half of `vam_core_audio_import`. A sound file the user has anywhere on this computer is
 COPIED into the write scope, ``Saves/vam_mcp/audio/<its name>``, and only that copy is handed to
@@ -120,7 +120,7 @@ def _refuse_links(vam_root: Path, rel: str) -> None:
             linked = is_link(step)
         except OSError as exc:
             # Fail closed, naming the DESTINATION: the caller reads any other OSError as the user's
-            # own file (review of #301, Minor 1).
+            # own file.
             raise AudioWriteError(
                 f"could not check {'/'.join(parts[:depth])}: {exc.strerror or exc}; nothing was "
                 "written"
@@ -153,7 +153,7 @@ def _move_no_replace(tmp: Path, target: Path) -> None:
 def place_audio_file(source: Path, *, scope: WriteScope) -> AudioPlacement:
     """Copy ``source`` to ``Saves/vam_mcp/audio/<name>``, atomically and never over another file.
 
-    A network share stays refused (refusal audit phase 5, #27 KEPT): this tool is not
+    A network share is refused: this tool is not
     client-gated (the careful profile allows it, `vam_invoke` reaches it), so nothing the user
     controls would stand between injected text and Windows offering their credentials."""
     try:
@@ -175,13 +175,13 @@ def place_audio_file(source: Path, *, scope: WriteScope) -> AudioPlacement:
             f"{source.name[:60]!r}: Windows does not allow that file name (a character it refuses, "
             f"or more than {MAX_NAME_LENGTH} characters)"
         )
-    # After the name checks, so a name Windows refuses is reported as that (D-071).
+    # After the name checks, so a name Windows refuses is reported as that.
     private = PrivateFiles(scope.vam_root, AudioImportError)
     private.check(source)
     name = source.stem + kind
     rel = f"{AUDIO_DIR}/{name}"
     try:
-        # The hub's own folder: this writer chose it, not the agent (review M3).
+        # The hub's own folder: this writer chose it, not the agent.
         target = scope.validate(rel, hub_owned=True)
     except PathScopeError as exc:
         raise AudioImportError(f"{name} cannot be written into the VaM folder: {exc}") from exc
