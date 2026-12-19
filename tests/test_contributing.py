@@ -1,7 +1,6 @@
 """CONTRIBUTING.md carries a sign-off rule. It is prose, so these tests pin the parts that can go
 stale against the repository: the commands it tells a contributor to run, the files it says are
-MIT, and that the linking-exception draft is marked superseded (the licence it was written for was
-replaced).
+MIT, and that the licence carries no AGPL linking exception.
 """
 
 from __future__ import annotations
@@ -9,11 +8,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from tests.internal_files import internal
-
 ROOT = Path(__file__).resolve().parents[1]
 CONTRIBUTING = ROOT / "CONTRIBUTING.md"
-EXCEPTION = ROOT / "docs" / "LINKING-EXCEPTION-DRAFT.md"
 
 
 def _text(path: Path) -> str:
@@ -70,10 +66,25 @@ def test_every_project_file_it_names_exists() -> None:
         assert rel in _text(CONTRIBUTING)
 
 
+def _missing_files(text: str) -> list[str]:
+    """Every .md file and relative link target `text` names that is not in the repo."""
+    named = set(re.findall(r"[\w./-]+\.md\b", text))
+    for target in re.findall(r"\]\(([^)\s]+)\)", text):
+        if not target.startswith(("http://", "https://", "mailto:", "#")):
+            named.add(target.split("#")[0])
+    return sorted(n for n in named if n and not (ROOT / n).exists())
+
+
 def test_it_points_at_no_file_the_public_repo_lacks() -> None:
-    # The maintainers' own notes stay out of the public repo; an outside contributor told to
-    # read them would find nothing.
-    assert "AGENTS-INTERNAL" not in _text(CONTRIBUTING)
+    # A contributor told to read a file that is not in the repo would find nothing.
+    assert _missing_files(_text(CONTRIBUTING)) == []
+
+
+def test_the_missing_file_check_can_fail() -> None:
+    assert _missing_files("Read docs/NO-SUCH-FILE.md and [x](no/such/dir).") == [
+        "docs/NO-SUCH-FILE.md",
+        "no/such/dir",
+    ]
 
 
 def test_it_sends_an_agent_to_the_public_agents_guide() -> None:
@@ -111,11 +122,9 @@ def test_the_mixed_fixtures_are_not_called_MIT_wholesale() -> None:
         assert "a few in-VaM test fixtures" in _text(CONTRIBUTING)
 
 
-def test_the_linking_exception_draft_is_SUPERSEDED_and_never_entered_the_licence() -> None:
-    # The exception was an AGPL section 7 permission. The vam-mcp Licence has no copyleft
-    # for it to relax, so the draft stays only as history and must say so at the top.
-    draft = _text(internal(EXCEPTION))
-    assert "Status: superseded" in draft
+def test_the_licence_carries_no_linking_exception_permission() -> None:
+    # An AGPL section 7 permission has nothing to relax in the vam-mcp Licence, which has no
+    # copyleft, so the LICENSE must not carry one.
     assert "Additional permission under GNU AGPL version 3 section 7" not in _text(ROOT / "LICENSE")
     bridge = (ROOT / "bepinex" / "VamMcpBridge.cs").read_text(encoding="utf-8").splitlines()[0]
     assert bridge == "// SPDX-License-Identifier: LicenseRef-vam-mcp-1.0"

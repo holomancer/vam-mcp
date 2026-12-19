@@ -243,7 +243,7 @@ async def test_read_bypasses_the_write_guards() -> None:
 # --- audio chokepoint -----------------------------------------------------------------------------
 
 
-async def test_audio_PLAYBACK_needs_no_arm() -> None:
+async def test_audio_PLAYBACK_is_an_ordinary_control() -> None:
     # Playback is an ordinary control: even a library-default policy demands nothing for it.
     t = MockVamTransport()
     calls = _counting(t, "set_param")
@@ -254,7 +254,7 @@ async def test_audio_PLAYBACK_needs_no_arm() -> None:
     assert len(calls) == 1
 
 
-async def test_set_param_on_MASTER_VOLUME_is_routed_to_the_audio_tool_even_when_armed() -> None:
+async def test_set_param_on_MASTER_VOLUME_is_routed_to_the_audio_tool() -> None:
     # No class lets set_param change output state; the audio tool is the one route.
     t = MockVamTransport()
     calls = _counting(t, "set_param")
@@ -648,7 +648,7 @@ async def test_apply_preset_accepts_Custom_and_package_refs_but_refuses_an_escap
             "p",
             "c",
             "vam_core_apply_preset",
-            {"atom": "Person", "path": "Custom/Atom/Person/Appearance/Mia.vap"},
+            {"atom": "Person", "path": "Custom/Atom/Person/Appearance/Sample.vap"},
         )
         assert local.ok and len(calls) == 1
 
@@ -656,7 +656,7 @@ async def test_apply_preset_accepts_Custom_and_package_refs_but_refuses_an_escap
             "p",
             "c",
             "vam_core_apply_preset",
-            {"atom": "Person", "path": "Creator.Looks.1:/Custom/Atom/Person/Appearance/Mia.vap"},
+            {"atom": "Person", "path": "Creator.Looks.1:/Custom/Atom/Person/Appearance/Sample.vap"},
         )
         assert ref.ok and len(calls) == 2
 
@@ -2207,7 +2207,7 @@ def _param(index: int) -> dict[str, object]:
     return {"atom": "L", "storable": "Light", "param": f"p{index}", "value": index}
 
 
-async def test_the_rig_now_costs_NINE_frames_carrying_the_SAME_thirty_ops() -> None:
+async def test_the_rig_costs_NINE_frames_carrying_the_SAME_thirty_ops() -> None:
     # THE MEASUREMENT. The known answer for the op count comes from light_plan -- an INDEPENDENT
     # source -- not from the batching code under test.
     from vam_mcp.lighting import DEFAULT_PRESET, light_plan
@@ -2763,7 +2763,7 @@ async def test_a_VECTOR3_value_reaches_the_bridge_as_an_xyz_OBJECT() -> None:
             "p",
             "c",
             "vam_core_set_param",
-            {"atom": "Mia", "storable": "rearHairSim", "param": "wind", "value": wind},
+            {"atom": "Person", "storable": "rearHairSim", "param": "wind", "value": wind},
         ),
         queue,
     )

@@ -40,7 +40,7 @@ from vam_mcp.content_index import (
     scan_var,
 )
 
-CLOTHING_VAM = "Custom/Clothing/Female/AmineKunai/Vanel Dress/Vanel Dress.vam"
+CLOTHING_VAM = "Custom/Clothing/Female/Creator/Summer Dress/Summer Dress.vam"
 HAIR_VAM = "Custom/Hair/Female/vs1/Olivia/Olivia.vam"
 
 
@@ -72,7 +72,7 @@ class TestClassify:
         # The sharpest edge in the whole classifier. .vap files live under Custom/Clothing and
         # Custom/Hair too (measured: 92 of them in a 120-package sample), and handing one back as a
         # wearable would return an answer that CANNOT work.
-        assert classify("Custom/Clothing/Female/JaxZoa/Outfit/Outfit.vap") is None
+        assert classify("Custom/Clothing/Female/OtherCreator/Outfit/Outfit.vap") is None
         assert classify("Custom/Hair/Female/vs1/Long.vap") is None
 
     def test_a_morph_is_the_vmi_not_its_binary_pair_or_daz_source(self) -> None:
@@ -84,12 +84,12 @@ class TestClassify:
     def test_looks_and_poses_are_separated_by_subtree(self) -> None:
         # Both are .vap under Custom/Atom/Person; only the subtree tells them apart, and they are
         # not interchangeable -- applying a pose where a look was wanted is a visible wrong result.
-        assert classify("Custom/Atom/Person/Appearance/Mia.vap") == (KIND_LOOK, "")
+        assert classify("Custom/Atom/Person/Appearance/Sample.vap") == (KIND_LOOK, "")
         assert classify("Custom/Atom/Person/Pose/Sitting.vap") == (KIND_POSE, "")
 
     def test_scenes_plugins_and_assets(self) -> None:
         assert classify("Saves/scene/Nial/Party.json") == (KIND_SCENE, "")
-        assert classify("Custom/Scripts/MacGruber/Life/Life.cslist") == (KIND_PLUGIN, "")
+        assert classify("Custom/Scripts/Creator/Life/Life.cslist") == (KIND_PLUGIN, "")
         assert classify("Custom/Assets/TGC/room.assetbundle") == (KIND_ASSET, "")
 
     def test_male_content_is_gendered_male(self) -> None:
@@ -121,9 +121,9 @@ class TestScan:
 
     def test_the_ref_is_directly_usable_by_wear_item(self, tmp_path: Path) -> None:
         # The contract that makes this tool worth having: no assembly required by the caller.
-        var = make_var(tmp_path / "AmineKunai.Vanel.1.var", {CLOTHING_VAM: "x"}, meta={})
+        var = make_var(tmp_path / "Creator.Summer.1.var", {CLOTHING_VAM: "x"}, meta={})
         info = scan_var(var, addressable=True)
-        assert [i.ref for i in info.items] == [f"AmineKunai.Vanel.1:/{CLOTHING_VAM}"]
+        assert [i.ref for i in info.items] == [f"Creator.Summer.1:/{CLOTHING_VAM}"]
 
     def test_a_package_with_no_meta_json_still_yields_its_CONTENT(self, tmp_path: Path) -> None:
         var = make_var(tmp_path / "No.Meta.1.var", {CLOTHING_VAM: "x"}, meta=None)
@@ -248,7 +248,7 @@ class TestIndex:
         index, _ = build_index([addon], addressable_roots=[addon])
         female_clothing, total = index.find(kind=KIND_CLOTHING, gender="female")
         assert total == 1
-        assert female_clothing[0].name == "Vanel Dress"
+        assert female_clothing[0].name == "Summer Dress"
         assert all(i.kind == KIND_CLOTHING for (i,) in [(i,) for i in female_clothing])
 
     def test_a_gender_filter_excludes_UNGENDERED_content(self, tmp_path: Path) -> None:
@@ -264,8 +264,8 @@ class TestIndex:
         addon, _ = self._two_stores(tmp_path)
         make_var(Path(addon) / "A.B.1.var", {CLOTHING_VAM: "x", HAIR_VAM: "x"}, meta={})
         index, _ = build_index([addon], addressable_roots=[addon])
-        assert index.find(match="vanel")[1] == 1
-        assert index.find(match="AmineKunai")[1] == 1  # matched via the path
+        assert index.find(match="summer")[1] == 1
+        assert index.find(match="Creator")[1] == 1  # matched via the path
         assert index.find(match="nothing-like-this")[1] == 0
 
     def test_paging_is_stable_and_reports_the_PRE_PAGE_total(self, tmp_path: Path) -> None:
@@ -512,7 +512,7 @@ class TestUntrustedPackageMetadata:
         make_var(
             var,
             {CLOTHING_VAM: "x"},
-            meta={"creatorName": "AmineKunai", "description": "A summer dress with sim physics."},
+            meta={"creatorName": "Creator", "description": "A summer dress with sim physics."},
         )
         info = scan_var(str(var), addressable=True)
         assert info.text_flagged is False
@@ -528,26 +528,26 @@ class TestUntrustedPackageMetadata:
 
 
 class TestLooseScenesAreFound:
-    """Loading the scene GothTrad, a LOOSE Saves/scene/GothTrad.json, must find it: a search over
-    packages only would answer "nothing". Loose scenes are found, with `ref` being exactly what
-    load_scene takes."""
+    """Loading the scene SampleScene, a LOOSE Saves/scene/SampleScene.json, must find it: a search
+    over packages only would answer "nothing". Loose scenes are found, with `ref` being exactly
+    what load_scene takes."""
 
     def _root(self, tmp_path: Path) -> Path:
         scene_dir = tmp_path / "Saves" / "scene"
         (scene_dir / "sub").mkdir(parents=True)
-        (scene_dir / "GothTrad.json").write_text("{}", encoding="utf-8")
+        (scene_dir / "SampleScene.json").write_text("{}", encoding="utf-8")
         (scene_dir / "sub" / "Office Doggy.json").write_text("{}", encoding="utf-8")
         # A thumbnail beside it, not a scene.
-        (scene_dir / "GothTrad.jpg").write_text("thumb", encoding="utf-8")
+        (scene_dir / "SampleScene.jpg").write_text("thumb", encoding="utf-8")
         (tmp_path / "AddonPackages").mkdir()
         return tmp_path
 
     def test_a_loose_scene_is_found_with_a_ref_load_scene_takes(self, tmp_path: Path) -> None:
         library = ContentLibrary(vam_root=str(self._root(tmp_path)))
-        items, total = library.ensure().find(kind="scene", match="gothtrad")
+        items, total = library.ensure().find(kind="scene", match="samplescene")
         assert total == 1
-        assert items[0].ref == "Saves/scene/GothTrad.json"
-        assert items[0].name == "GothTrad"
+        assert items[0].ref == "Saves/scene/SampleScene.json"
+        assert items[0].name == "SampleScene"
         assert items[0].package == ""
 
     def test_a_scene_in_a_SUBFOLDER_gets_a_forward_slash_ref(self, tmp_path: Path) -> None:

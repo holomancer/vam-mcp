@@ -79,7 +79,7 @@ def test_per_source_volume_write_is_gated_as_playback() -> None:
         ("plugin#0_SpeechPlugin", "mute", "nah"),
         ("plugin#0_SpeechPlugin", "isMuted", ""),
         # Audio plugins whose storable carries no audio word.
-        ("plugin#0_MacGruber.LifeXXL", "Breath Volume", 1.0),
+        ("plugin#0_Creator.Lifelike", "Breath Volume", 1.0),
         ("plugin#0_VamTimeline.AtomPlugin", "Audio Volume", 1.0),
         ("plugin#0_Creator.Thing", "Volume", 0.5),  # a plugin's bare volume, no audio word at all
         # Mute words with no separator, and synonyms.

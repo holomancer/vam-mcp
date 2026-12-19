@@ -87,7 +87,7 @@ async def test_include_physical_reaches_the_bridge_on_a_framed_save() -> None:
 async def test_include_physical_reaches_the_bridge_on_overwrite() -> None:
     disp, queue, _t, order = _make()
     try:
-        args = {"name": "Mia", "atom": "Girl", "includePhysical": True}
+        args = {"name": "Sample", "atom": "Girl", "includePhysical": True}
         prev = await _preview(disp, args)
         assert prev.ok, prev.error
         res = await disp.commit_irreversible("p", "c", OP, dict(args), prev.content["commit_token"])

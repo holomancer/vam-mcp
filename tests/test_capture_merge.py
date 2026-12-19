@@ -83,7 +83,7 @@ def test_the_merge_is_declared() -> None:
 
 
 @pytest.mark.parametrize("mode", list(CALLS))
-async def test_each_mode_sends_the_bridge_exactly_the_frame_its_old_tool_sent(mode: str) -> None:
+async def test_each_mode_sends_the_bridge_exactly_the_frame_its_member_tool_sent(mode: str) -> None:
     old, op, args = CALLS[mode]
     hub, t = _hub()
     await hub.router.route_scanned("p", "c", CAPTURE, {"mode": mode, **args})
@@ -177,7 +177,7 @@ async def test_a_members_own_name_is_refused(old: str) -> None:
     assert t.sent_frames == []
 
 
-async def test_each_mode_classifies_for_the_lease_as_its_old_tool_did() -> None:
+async def test_each_mode_classifies_for_the_lease_as_its_member_tool_did() -> None:
     hub, _t = _hub()
     needs = hub.router._needs_lease
     for mode, (old, _op, args) in CALLS.items():
@@ -209,7 +209,7 @@ def test_each_mode_returns_its_image_inline(tmp_path: Path, mode: str) -> None:
     assert blocks and any(getattr(b, "type", "") == "image" for b in blocks)
 
 
-def test_the_description_keeps_what_each_old_tool_promised() -> None:
+def test_the_description_keeps_what_each_member_tool_promised() -> None:
     text = {d.name: d for d in hub_tool_definitions()}[CAPTURE].description
     first = text.split(". ", 1)[0].lower()
     assert "image" in first or "screenshot" in first

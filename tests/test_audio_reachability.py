@@ -133,7 +133,7 @@ def test_a_PER_SOURCE_volume_is_NOT_target_denied() -> None:
     assert deny.denies(WriteTarget(storable="plugin#0_VAMMoan", param="Voice volume")) is None
 
 
-def test_the_deny_no_longer_refuses_audio_at_all() -> None:
+def test_the_deny_refuses_no_audio_target() -> None:
     # Routing handles audio; the deny has no audio rule, so nothing audio-shaped is denied there.
     deny = TargetDenyList()
     assert deny.denies(WriteTarget(storable="AudioSource", param="unmute")) is None
@@ -188,7 +188,7 @@ async def test_set_param_REFUSES_output_state_with_a_pointer_and_sends_nothing(
     assert sent == []
 
 
-async def test_the_audio_tool_moves_a_volume_BOTH_ways_with_no_arm() -> None:
+async def test_the_audio_tool_moves_a_volume_BOTH_ways() -> None:
     # The client gates the tool; the server checks no direction.
     down, sent_down = await _write("vam_core_audio_param", "HeadAudioSource", "volume", 0.2)
     assert down.ok, down.error

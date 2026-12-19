@@ -98,7 +98,7 @@ def test_a_PUBLISHED_tool_with_a_bespoke_dispatch_path_is_not_called_unknown() -
     assert "real tool" in message
 
 
-def test_the_two_paged_reads_are_no_longer_rejected_at_all() -> None:
+def test_the_two_paged_reads_are_not_rejected_at_all() -> None:
     # These two are batchable, so no rejection applies to them. Pinned so that "it says something
     # nice about them" can never be mistaken for "they work".
     assert batch_read_rejection("vam_core_list_atoms") == ""
@@ -123,7 +123,7 @@ def test_an_absent_name_in_OUR_OWN_namespace_is_unknown_not_someone_elses_tool()
     assert "unknown" in message.lower()
 
 
-def test_the_get_transform_refusal_still_names_its_REASON_and_now_points_somewhere() -> None:
+def test_the_get_transform_refusal_names_its_REASON_and_points_somewhere() -> None:
     # This one is good and must stay good. It also names the tool that is the right instrument
     # for contact work anyway, which is where the constraint was pushing the caller regardless.
     message = batch_read_rejection("vam_core_get_transform")

@@ -112,7 +112,7 @@ def test_every_published_irreversible_op_can_reach_its_PREVIEW_on_a_production_h
     asyncio.run(preview_all())
 
 
-def test_the_reported_repro_load_scene_now_issues_a_token(tmp_path: Any) -> None:
+def test_load_scene_of_a_package_scene_issues_a_token(tmp_path: Any) -> None:
     # A package-addressed scene ref with a timeout must issue a token, not fail with
     # "irreversible ops require a commit-token store + scene-hash resolver".
     app = build_hub(
@@ -120,7 +120,7 @@ def test_the_reported_repro_load_scene_now_issues_a_token(tmp_path: Any) -> None
         write_scope=_scope(tmp_path),
         start_queue=False,
     )
-    scene = "KittyMocap.KM344_Fuck_a_Little_Fairy.1:/Saves/scene/4/KM344 Fuck a Little Fairy.json"
+    scene = "Creator.Pack.1:/Saves/scene/4/Sample Scene Name.json"
 
     async def go() -> None:
         res = await app.dispatcher.preview_irreversible(

@@ -23,8 +23,8 @@ from vam_mcp.testing.mock_transport import MockVamTransport
 from vam_mcp.transport import VamResponse
 
 NOW = 1000.0
-SCENE = "Saves/scene/MeshedVR/default.json"
-OTHER = "Saves/scene/MeshedVR/other.json"
+SCENE = "Saves/scene/Creator/default.json"
+OTHER = "Saves/scene/Creator/other.json"
 
 
 async def _hash() -> str:
@@ -189,7 +189,7 @@ async def test_a_token_from_ANOTHER_ops_preview_lends_nothing_and_is_refused() -
     assert _changes(transport) == []
 
 
-def test_the_wrong_op_hint_no_longer_asks_for_every_argument() -> None:
+def test_the_wrong_op_hint_does_not_ask_for_every_argument() -> None:
     # The hint must not describe a contract where every argument is repeated.
     from vam_mcp.commit_token import CommitDenial, CommitTokenError
 

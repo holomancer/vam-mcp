@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 import tomllib
 import urllib.parse
 
@@ -89,7 +90,8 @@ def test_the_cli_lists_clients_and_refuses_an_unsupported_one(
     assert run_cli(["connect", "chatgpt"], env={}) == 1
     err = capsys.readouterr().err
     assert "unsupported" in err.lower() and "expose VaM control to the internet" in err
-    assert "D-047" not in err
+    assert not re.search(r"\b[DG]-\d{3}\b", err)  # no internal record label
+    assert re.search(r"\b[DG]-\d{3}\b", "see " + "D" + "-047")  # the pattern does catch one
 
 
 def test_the_cli_prints_the_uvx_snippet(capsys: pytest.CaptureFixture[str]) -> None:

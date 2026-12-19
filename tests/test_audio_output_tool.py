@@ -360,7 +360,7 @@ def _plugin_store(t: MockVamTransport, current: dict[str, Any]) -> list[dict[str
     return restores
 
 
-@pytest.mark.parametrize("storable", ["plugin#0_MacGruber.LifeXXL", "HeadAudioSource"])
+@pytest.mark.parametrize("storable", ["plugin#0_Creator.Lifelike", "HeadAudioSource"])
 @pytest.mark.parametrize("reset", [True, "true", "1", "yes", 1])
 async def test_a_RESET_of_a_storable_holding_output_state_is_refused(
     storable: str, reset: object

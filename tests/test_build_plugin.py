@@ -436,8 +436,8 @@ def test_a_deterministic_build_records_every_input_in_order(tmp_path: Path) -> N
 
 
 def test_a_checkout_source_is_recorded_by_its_repo_path() -> None:
-    src = Path(bp.BEPINEX) / "ClaudeBridgeOrAnything.cs"
-    assert bp.source_key(str(src)) == "bepinex/ClaudeBridgeOrAnything.cs"
+    src = Path(bp.BEPINEX) / "SomeSource.cs"
+    assert bp.source_key(str(src)) == "bepinex/SomeSource.cs"
 
 
 def test_a_failed_deterministic_build_leaves_no_stale_record(tmp_path: Path) -> None:

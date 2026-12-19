@@ -222,7 +222,7 @@ def test_a_frame_replayed_at_exactly_its_last_fresh_instant_is_refused() -> None
     assert frame["nonce"] not in v._seen
 
 
-def test_a_past_dated_frame_expires_its_nonce_at_now_plus_max_age_as_before() -> None:
+def test_a_past_dated_frame_expires_its_nonce_at_now_plus_max_age() -> None:
     tok = generate_token()
     clock = {"t": NOW}
     v = HandshakeVerifier(tok, PROTOCOL, max_age_s=30.0, clock=lambda: clock["t"])
@@ -581,7 +581,7 @@ def test_the_cross_language_proof_vector_is_stable() -> None:
     assert prove_token(VECTOR_TOKEN, f"{VECTOR_NONCE}.{VECTOR_TS}") == VECTOR_PROOF
 
 
-def test_the_verifier_accepts_the_payload_the_PLUGIN_now_builds() -> None:
+def test_the_verifier_accepts_the_payload_the_PLUGIN_builds() -> None:
     tok = generate_token()
     ts = f"{NOW:.3f}"  # the plugin formats "F3" invariantly
     nonce = "9f86d081884c7d659a2feaa0c55ad015"  # 16 random bytes, hex -- the plugin's shape
@@ -598,7 +598,7 @@ def test_the_verifier_accepts_the_payload_the_PLUGIN_now_builds() -> None:
     assert v.verify(payload).ok
 
 
-def test_the_payload_the_plugin_USED_to_send_is_still_refused() -> None:
+def test_the_bare_token_payload_is_refused() -> None:
     tok = generate_token()
     v = HandshakeVerifier(tok, PROTOCOL, clock=lambda: NOW)
     res = v.verify({"protocol": PROTOCOL, "role": "vam", "token": tok})

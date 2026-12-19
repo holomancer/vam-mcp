@@ -351,7 +351,7 @@ def test_EVERY_tool_the_hub_will_batch_is_ALSO_batchable_at_the_BRIDGE() -> None
 # --- the two paginated READS are batchable, WITHOUT losing their hub-side guards -----------------
 
 
-def test_list_atoms_and_describe_atom_are_batchable_now() -> None:
+def test_list_atoms_and_describe_atom_are_batchable() -> None:
     # Both have a CoreToolSpec, so the batch's table lookup finds them, and `list_atoms` is
     # batchable in the BRIDGE's own registry too.
     names = batchable_core_reads()
