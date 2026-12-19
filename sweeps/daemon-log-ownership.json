@@ -54,7 +54,7 @@
       "name": "a failed reopen kills the hub",
       "file": "src/vam_mcp/shared_hub.py",
       "find": "    except OSError as exc:\n        # This runs before",
-      "replace": "    except ValueError as exc:\n        # Review minor 2",
+      "replace": "    except ValueError as exc:\n        # This runs before",
       "within": "_reopen_std_appending"
     },
     {

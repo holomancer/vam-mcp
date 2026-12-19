@@ -2,14 +2,14 @@
 """The hub side of the VaM lease -- WHICH calls need it, and on whose behalf.
 
 `lease.py` implements the file protocol; this maps hub principals (one per attached session) onto
-lease sessions (one per Claude session), takes the lease
-implicitly for a call that needs it, refreshes the holder's heartbeat on every other call, and
-releases when the last proxy carrying a session leaves.
+lease sessions (one per Claude session, shared by its proxies, its `vam-mcp call`s and its
+scripts), takes the lease implicitly for a call that needs it, refreshes the holder's heartbeat
+on every other call, and releases when the last proxy carrying a session leaves.
 
 A gate whose file location is unknown (no VaM root configured or detected) ENFORCES NOTHING and
-says so in `vam_health`: the lease is cooperative coordination, not a security layer, and a
-hub that refused every write because it could not find a coordination file would be broken for
-the very users who never run a second session.
+says so in `vam_health`: the lease is cooperative coordination, not a security layer, and a hub
+that refused every write because it could not find a coordination file would be broken for the
+very users who never run a second session.
 """
 
 from __future__ import annotations
@@ -52,22 +52,22 @@ LEASE_HELD = _LEASE_HELD
 
 log = logging.getLogger(__name__)
 
-#: The window of a BEST-EFFORT lease call, whose failure only costs a heartbeat or
-#: is retried later (logged). `unbind` runs on the hub's event loop (shared_hub's detach), where
+#: The window of a BEST-EFFORT lease call, whose failure only costs a heartbeat or is retried
+#: later (logged). `unbind` runs on the hub's event loop (shared_hub's detach), where
 #: the full 1 s read window, the 5 s lock wait (behind a worker that is itself waiting out a read)
 #: or the 2 s replace wait would stall every session, so it bounds its lock, its read and its
 #: write by this, and hands a release it could not make to a background thread. A READ call's
 #: heartbeat `touch` bounds its lock and its read by it, so it never holds the lock for the full
-#: second, nor waits seconds for it. 50 ms covers the longest replace window measured (under
-#: 9 ms) five times over.
+#: second, nor waits seconds for it. 50 ms covers the PermissionError window measured (under 9 ms)
+#: five times over; a longer block is skipped or retried in the background.
 BEST_EFFORT_TIMEOUT_S = 0.05
 #: The longest pause between a background release's attempts (it starts at the best-effort window
 #: and doubles): a file held for minutes is not polled hard, and a short spell costs little delay.
 RELEASE_RETRY_MAX_S = 5.0
 
 
-#: What a caller is told when its session's last proxy left while the lease
-#: was being taken for it (the acquire runs in a worker thread), and the lease went straight back.
+#: What a caller is told when its session's last proxy left while the lease was being taken for
+#: it (the acquire runs in a worker thread), and the lease went straight back.
 LEFT_DURING_ACQUIRE = (
     "this session's last connection to the hub closed while its lease was being taken, so the "
     "lease was given back and nothing was sent to VaM; retry from a connected session"
@@ -111,8 +111,8 @@ class NoLeaseIdentity(RuntimeError):
 
 class SessionLeft(RuntimeError):
     """The call's session left (before the call, or while its lease was being taken). Not
-    `LeaseHeld`: nobody else holds anything, and a retry from a departed session can never succeed
-    (reporting it as lease_held, retriable, would be wrong). precondition_failed."""
+    `LeaseHeld`: that is retriable, and a retry from a departed session can never succeed.
+    precondition_failed."""
 
 
 class LeaseHeld(RuntimeError):
@@ -137,46 +137,47 @@ class LeaseGate:
         self.now = now
         self.alive = alive
         self._bound: dict[str, Requester] = {}
-        #: Lease calls run in worker threads while the loop binds and unbinds,
-        #: so `_bound` is changed, and iterated, only under this (never held across file work).
+        #: Lease calls run in worker threads while the loop binds and unbinds, so `_bound` is
+        #: changed, and iterated, only under this (never held across file work).
         self._bound_lock = threading.Lock()
-        #: Principals whose proxy has left (unbound, not bound again). A lease call still running
-        #: for one -- or queued for a worker thread before it left -- takes nothing and writes
-        #: nothing: its session has no binding left
-        #: to act as. Read and changed under `_bound_lock`.
+        #: Principals whose proxy has left (unbound, not bound again). A lease call that starts
+        #: after the departure (including one queued for a worker thread before it left) takes and
+        #: writes nothing: its session has no binding left to act as. What a call already running
+        #: took is given back (`_give_back_left`). Read and changed under `_bound_lock`.
         #: Principals are per connection (`session-<n>`, never reused), so this grows by one short
         #: string per connection closed.
         self._departed: set[str] = set()
         #: The departures the hub's own close caused: their sessions keep what they hold.
         self._closed_out: set[str] = set()
-        #: Principals attached ONE-SHOT, a `vam-mcp call` (or
-        #: `plugin call`) connection. Its session identity is its Claude session's, which may hold
-        #: the lease by another route (a script); its detach must not end that lease.
+        #: Principals attached ONE-SHOT, a `vam-mcp call` (or `plugin call`) connection. Its
+        #: session identity is its Claude session's, which may hold the lease by another route (a
+        #: script); its detach must not end that lease.
         #: Kept after the detach, like `_departed` (principals are never reused), so a lease call
         #: still running for one knows what it was. Read and changed under `_bound_lock`.
         self._one_shot: set[str] = set()
         #: The one-shot principals that took a hold or made a queue entry themselves, each with
         #: that acquisition's `hold_id` (`AcquireResult.hold`): on its detach the call gives back
-        #: that one only, and only while it is still in the file. Cleared for a
-        #: session whose lease this gate releases. Read and changed under `_bound_lock`.
+        #: that one only, and only while it is still in the file. Cleared for a session whose
+        #: lease this gate releases. Read and changed under `_bound_lock`.
         self._owes: dict[str, str] = {}
         #: Called with the Claude session id whenever this gate RELEASES that session's
-        #: lease (an explicit `vam_lease release`, or its last proxy leaving). The router uses it to
-        #: stop a motion driver the session started -- a driver must not outlive its lease.
+        #: lease (an explicit `vam_lease release`, its last proxy leaving, a close's give-back, or
+        #: the user taking VaM). The router uses it to stop a motion driver the session started -- a
+        #: driver must not outlive its lease.
         self.on_release: Callable[[str], None] | None = None
-        #: How many times each session's lease has been RELEASED here
-        #: (every release that fires `on_release`). A motion or frames start reads it before and
-        #: after: a release in between fired the hook before the run had an owner to stop. A count,
-        #: not a state check at the end: the session may have reattached meanwhile. Read and
-        #: changed under `_bound_lock`; one small int per session.
+        #: How many times each session's lease has been RELEASED here (every release that fires
+        #: `on_release`). A motion or frames start reads it before and after: a release in between
+        #: fired the hook before the run had an owner to stop. A count, not a state check at the
+        #: end: the session may have reattached meanwhile. Read and changed under `_bound_lock`;
+        #: one small int per session.
         self._releases: dict[str, int] = {}
         #: Set while the HUB itself shuts down. Its proxies detach then, but their Claude
         #: sessions are alive and reattach to the next hub as the same session, so their leases
         #: are kept (the lease file still lapses on pid death or heartbeat TTL as always).
-        #: Known limit: a session whose MCP server stays disconnected while its Claude
-        #: process lives keeps the lease until the heartbeat TTL (600 s) -- the pid is the nearest
-        #: `claude` ancestor, which can be the long-lived desktop app. Never reset: a gate belongs
-        #: to one hub process, which does not serve again after it starts closing.
+        #: Known limit: a session whose MCP server stays disconnected while its Claude process
+        #: lives keeps the lease until the heartbeat TTL (600 s) -- the pid is the nearest `claude`
+        #: ancestor, which can be the long-lived desktop app. Never reset: a gate belongs to one
+        #: hub process, which does not serve again after it starts closing.
         self._hub_closing = False
 
     # -- identity ---------------------------------------------------------------------------------
@@ -276,14 +277,14 @@ class LeaseGate:
 
     def _release_later(self, session: str, *, only: str | None = None) -> None:
         """unbind's fallback: the same release in a daemon thread, with the full read and replace
-        windows, unless the session has reattached by then (it keeps its lease).
-        The reattach is checked once the FILE lock is held (`release(unless=)`), so a session that
-        came back while the lock was busy is never released by it. A busy lock, an unreadable file
-        or a blocked replace is tried again, backing off to RELEASE_RETRY_MAX_S, for up to the
-        heartbeat TTL (by then a hold has lapsed anyway; only a queue entry is
-        left, and it is the one that would otherwise wait for its pid). It stops once the hub is
-        closing (a daemon thread frozen at exit inside the lock leaves a lock file
-        the next hub waits out; the session reattaches there instead)."""
+        windows, unless the session has reattached by then (it keeps its lease). The reattach is
+        checked once the FILE lock is held (`release(unless=)`), so a session that came back while
+        the lock was busy is never released by it. A busy lock, an unreadable file or a blocked
+        replace is tried again, backing off to RELEASE_RETRY_MAX_S, for up to the heartbeat TTL (by
+        then a hold has lapsed anyway; only a queue entry is left, and it is the one that would
+        otherwise wait for its pid). It stops once the hub is closing (a daemon thread frozen at
+        exit inside the lock leaves a lock file the next hub waits out; the session reattaches
+        there instead)."""
         path = self.path
         if path is None:
             return
@@ -463,10 +464,10 @@ class LeaseGate:
         return result.taken
 
     def give_back(self, principal: str, session: str | None = None) -> None:
-        """Release a lease a one-shot call took implicitly (a close that kept it would
-        leave the next session queued behind a lease that protected nothing).
-        ``session``: the identity the call took it as (`identity_of` before the call), so a
-        principal that unbound meanwhile still gives back the right one."""
+        """Release a lease a `vam_process` close took implicitly: kept, it would leave the next
+        session queued behind a lease that protects nothing. ``session``: the identity the call
+        took it as (`identity_of` before the call), so a principal that unbound meanwhile still
+        gives back the right one."""
         if self.path is None:
             return
         if session is None:

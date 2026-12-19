@@ -2,9 +2,9 @@
 """The VaM LEASE -- several sessions, one running VaM, no trampling.
 
 The format and rules are the lease protocol in `docs/lease/`, which vam-mcp owns; any other tool
-that drives the same VaM reads and writes the same file and tests
-against `tests/fixtures/lease/`. This module is the reference implementation of that spec, kept
-free of the hub so it can be tested on its own and so the spec has one executable reading.
+that drives the same VaM reads and writes the same file and tests against
+`tests/fixtures/lease/`. This module is the reference implementation of that spec, kept free of
+the hub so it can be tested on its own and so the spec has one executable reading.
 
 **Cooperative coordination between our own sessions, not a security boundary.** Any same-user
 process can write the file or claim any session id. It prevents accidents between well-behaved
@@ -51,26 +51,25 @@ HUMAN_MIN_HOURS = 1 / 60
 #: is capped and kept to one plain line.
 HUMAN_LABEL_MAX = 80
 ENV_SESSION = "VAM_LEASE_SESSION"
-#: Claude Code's id for the CONVERSATION. It outlives the claude process (a
-#: `--resume` keeps it in the MCP server's environment), so a launch record can name it. Not the
-#: lease identity: `--continue` hands the MCP server a FRESH id, so a proxy and a CLI could
-#: disagree.
+#: Claude Code's id for the CONVERSATION. It outlives the claude process (a `--resume` keeps it
+#: in the MCP server's environment), so a launch record can name it. Not the lease identity:
+#: `--continue` hands the MCP server a FRESH id, so a proxy and a CLI could disagree.
 ENV_CONVERSATION = "CLAUDE_CODE_SESSION_ID"
 _CONVERSATION_RE = re.compile(r"[0-9A-Za-z][0-9A-Za-z._-]{0,127}")
 LOCK_RETRY_S = 0.05
 #: How long a writer waits for a Windows reader to let go of the lease file (see write_doc).
 REPLACE_TIMEOUT_S = 2.0
-#: A Windows READ that meets that replace fails with PermissionError for a moment
-#: (measured beside a rewriting process with scripts/lease_read_race.py: every window
-#: under 9 ms). Tried again every READ_RETRY_S for up to READ_TIMEOUT_S -- over 100x the longest
-#: window, and short enough for a reader holding the lock. It blocks the reading thread, so the
-#: hub makes these reads in worker threads.
+#: A Windows READ that meets that replace fails with PermissionError for a moment (measured
+#: beside a rewriting process with scripts/lease_read_race.py: every window under 9 ms). Tried
+#: again every READ_RETRY_S for up to READ_TIMEOUT_S -- over 100x the longest window, and short
+#: enough for a reader holding the lock. It blocks the reading thread, so the hub makes these
+#: reads in worker threads.
 READ_RETRY_S = 0.01
 READ_TIMEOUT_S = 1.0
-#: A `.tmp` written longer ago than this is a LEFTOVER, never a replace
-#: in flight. `write_doc` writes it, then replaces within its replace window (REPLACE_TIMEOUT_S at
-#: most), and one blocked rename lasts well under a second (82 ms measured). The `.tmp`'s age, not
-#: a caller's read window, says "its writer is gone": a short window must never read as free.
+#: A `.tmp` written longer ago than this is a LEFTOVER, never a replace in flight. `write_doc`
+#: writes it, then replaces within its replace window (REPLACE_TIMEOUT_S at most), and one
+#: blocked rename lasts well under a second (82 ms measured). The `.tmp`'s age, not a caller's
+#: read window, says "its writer is gone": a short window must never read as free.
 LEFTOVER_TMP_S = REPLACE_TIMEOUT_S + 1.0
 LOCK_TIMEOUT_S = 5.0
 LOCK_STALE_S = 10.0
@@ -253,16 +252,16 @@ def session_identity(
 
 
 #: The session id the lease gives the user's own hold (`set_human`). No agent may act as it: it
-#: would refresh, and release, the user's hold as its own (pre-release cleanup A, inventory S2).
+#: would refresh, and release, the user's hold as its own.
 RESERVED_SESSION = "human"
 
-#: The widest pid an identity may carry: a Windows process id is a DWORD. Final fix wave, M1: a
-#: wider one made `pid_alive` raise in every session's check of the holder it was.
+#: The widest pid an identity may carry: a Windows process id is a DWORD. A
+#: wider one would make `pid_alive` raise in every session's check of that holder.
 MAX_PID = 0xFFFFFFFF
 
 
 def identity_refusal(session: object, pid: object) -> str | None:
-    """Why `(session, pid)` cannot be an agent's lease identity, or None when it can (D4).
+    """Why `(session, pid)` cannot be an agent's lease identity, or None when it can.
 
     The ONE check every way in uses: the shared hub's attach, the proxy before it spawns a hub, and
     the stdio hub at start. A session id is a non-empty string other than RESERVED_SESSION; a pid
@@ -300,7 +299,8 @@ def locked(
         except PermissionError:
             # O_CREAT|O_EXCL on a lock file another holder is DELETING fails with
             # ERROR_ACCESS_DENIED, not ERROR_FILE_EXISTS: the same contention, reported
-            # differently. Seen in CI -- one of eight concurrent acquirers crashed out of acquire().
+            # differently. Without this branch one of eight concurrent acquirers crashed out of
+            # acquire().
             if time.monotonic() >= deadline:
                 raise LeaseLockTimeout(f"could not lock {lock} within {timeout:g}s") from None
             time.sleep(retry)
@@ -336,16 +336,16 @@ def empty_doc() -> dict[str, Any]:
 
 def read_raw(path: Path, *, timeout: float | None = None) -> str | None:
     """The file's text, or None when there is no file. RAISES `LeaseUnreadable` when it is there
-    but cannot be read: a PermissionError -- a read meeting a writer's
-    `os.replace`, another process holding the file, or a directory at the path -- is tried again
-    every READ_RETRY_S for up to ``timeout`` (default READ_TIMEOUT_S) first; any other OSError is
-    unreadable at once, since waiting cannot fix it. Bytes that are not UTF-8 raise ValueError
+    but cannot be read: a PermissionError -- a read meeting a writer's `os.replace`, another
+    process holding the file, or a directory at the path -- is tried again every READ_RETRY_S for
+    up to ``timeout`` (default READ_TIMEOUT_S) first; any other OSError is unreadable at once,
+    since waiting cannot fix it. Bytes that are not UTF-8 raise ValueError
     (UnicodeDecodeError): that is a CORRUPT file, the callers' "unparseable" case, not this one.
 
     A MISSING file is tried again the same way while a replace may be in flight
-    (`_replace_in_flight`): on Windows the name can be gone for as long as
-    a writer's rename call blocks. Otherwise it is read once more at once, and missing twice in a
-    row is None: a file that never existed is None without a wait.
+    (`_replace_in_flight`): on Windows the name can be gone for as long as a writer's rename call
+    blocks. Otherwise it is read once more at once, and missing twice in a row is None: a file that
+    never existed is None without a wait.
 
     The wait BLOCKS the calling thread: a caller on the hub's event loop runs this in a worker
     thread, or passes a short ``timeout`` (one stalled loop stalls every session)."""
@@ -416,9 +416,9 @@ def _unreadable_message(path: Path, exc: OSError, window: float) -> str:
 def read_doc_strict(path: Path) -> dict[str, Any]:
     """The lease document, RAISING `LeaseError` for a CORRUPT file too -- where `read_doc` calls a
     corrupt file FREE. For the VaM monitor, which ends when the record names another run, so must
-    never read "no record" from a file it could not make sense of. Unreadable is handled
-    exactly as `read_doc` handles it (the replace window
-    waited out, then `LeaseUnreadable`); a file that does not exist is genuinely empty."""
+    never read "no record" from a file it could not make sense of. Unreadable is handled exactly
+    as `read_doc` handles it (the replace window waited out, then `LeaseUnreadable`); a file that
+    does not exist is genuinely empty."""
     try:
         text = read_raw(path)
         if text is None:
@@ -474,7 +474,7 @@ def write_doc(path: Path, doc: Mapping[str, Any], *, replace_timeout: float | No
     tmp.write_text(json.dumps(dict(doc), indent=2), encoding="utf-8", newline="\n")
     # Windows: `status()` reads without the lock (by design), and an open handle makes os.replace
     # onto the file fail with ERROR_ACCESS_DENIED. A reader holds it for one read, so wait a moment
-    # rather than LOSE the write -- seen in CI as a release that never happened. Bounded.
+    # rather than LOSE the write (a release that never happened). Bounded.
     deadline = time.monotonic() + (
         REPLACE_TIMEOUT_S if replace_timeout is None else replace_timeout
     )
@@ -510,8 +510,9 @@ class AcquireResult:
     #: Generations others held it since this session last did; None = it never held it.
     generations_since: int | None = None
     #: True when THIS call took a free lease (False when it only refreshed one already held), so
-    #: a one-shot call that took it implicitly can hand it back when it ends. A lease the session
-    #: held but let lapse (past its TTL) counts as free: it is taken again, so given back too.
+    #: a call that took it implicitly (a `vam_process` close) can hand it back when it ends. A lease
+    #: the session held but let lapse (past its TTL) counts as free: it is taken again, so given
+    #: back too.
     taken: bool = False
     #: True when THIS call put the session in the queue (False when it was there already), so a
     #: one-shot attach that queued can drop the entry it made, and only that one.

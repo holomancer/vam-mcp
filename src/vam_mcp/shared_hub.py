@@ -7,14 +7,14 @@ and every other session's server dies at startup with `OSError 10048`; the clien
 "Connection closed", so the sessions that NEED VaM silently have no tools. VaM dials exactly one
 hub, so N hubs could never all be useful anyway.
 
-The shape is a standalone daemon, every client a thin proxy that never spawns its own hub:
+The shape is a standalone daemon, every client a thin proxy that never runs a hub of its own:
 
   * the DAEMON (`vam-mcp hub serve`) owns the VaM port and the whole hub (`runtime.running_hub`),
     and accepts MCP sessions on an authenticated loopback endpoint. Each attached session is its own
-    PRINCIPAL, so commit tokens and the lease stay per-session and the op queue's
-    per-client fairness finally has real clients to be fair between;
-  * the PROXY (`python -m vam_mcp`, unchanged in `.mcp.json`) attaches to that daemon --
-    spawning it, detached, when none is running -- and pumps the client's stdio through.
+    PRINCIPAL, so commit tokens and the lease stay per-session and the op queue's per-client
+    fairness has real clients to be fair between;
+  * the PROXY (`python -m vam_mcp`) attaches to that daemon -- spawning it, detached, when none
+    is running -- and pumps the client's stdio through.
 
 LIFECYCLE: whoever needs a hub and finds none starts one.
 It lives while any session is attached, plus a LINGER after the last one leaves, so a Claude restart
@@ -117,16 +117,15 @@ CONTROL_KEY = "vam_mcp_control"
 #: restart).
 RESTART_DETACHED = "restart_detached"
 #: The attach protocol: what an attach hello carries under ATTACH_KEY, and what the daemon writes
-#: in its state file. Raise it whenever a proxy and a daemon of different
-#: versions could no longer work together. After an update the daemon restarts into the new
-#: version, but each AI app's proxy keeps the code it started with: a proxy and a daemon whose
-#: numbers differ say "restart your AI app to finish the update" instead of failing.
-#: THE RELEASE THAT RAISES IT must also fix the proxy's AttachRefused message and its retry: an AI
-#: app started while an auto-update's detached restart waits (`RESTART_DETACHED`) meets the
-#: OLD daemon, is refused, and is told to restart itself, which cannot help while another app stays
-#: attached; and `_reattach` treats AttachRefused as terminal, so it never tries the new daemon
-#: once the restart happens. It should say the hub restarts once the other apps disconnect, and
-#: retry until then.
+#: in its state file. Raise it whenever a proxy and a daemon of different versions could no
+#: longer work together. After an update the daemon restarts into the new version, but each AI app's
+#: proxy keeps the code it started with: a proxy and a daemon whose numbers differ say "restart your
+#: AI app to finish the update" instead of failing. THE RELEASE THAT RAISES IT must also fix the
+#: proxy's AttachRefused message and its retry: an AI app started while an auto-update's detached
+#: restart waits (`RESTART_DETACHED`) meets the OLD daemon, is refused, and is told to restart
+#: itself, which cannot help while another app stays attached; and `_reattach` treats AttachRefused
+#: as terminal, so it never tries the new daemon once the restart happens. It should say the hub
+#: restarts once the other apps disconnect, and retry until then.
 ATTACH_PROTOCOL = 1
 #: The words every attach-protocol mismatch ends with.
 RESTART_APP = "restart your AI app to finish the update"
@@ -137,9 +136,9 @@ ERR_RESTART_APP = -31004
 REATTACH_ID_PREFIX = "vam-mcp-proxy-reattach-"
 
 #: The proxy's own JSON-RPC error codes, APPLICATION codes outside JSON-RPC's reserved
-#: -32768..-32000. The -32000 sub-range is the "legacy" one that new
-#: implementations should not use. Two codes, because a client must treat
-#: them differently: one was never sent (safe to retry), the other's outcome is unknown.
+#: -32768..-32000. The MCP spec calls -32000 and its neighbours a legacy range that new
+#: implementations should not use. Two codes, because a client must treat them differently: one
+#: was never sent (safe to retry), the other's outcome is unknown.
 ERR_REATTACHING_NOT_SENT = -31001
 ERR_LOST_IN_FLIGHT = -31002
 #: From a STOPPING hub: this request arrived after the stop began and was NOT run. The
@@ -247,11 +246,10 @@ def config_fingerprint(env: Mapping[str, str] | None = None) -> str:
     blank value or a host's `${...}` placeholder counts as unset, because that is what it means: a
     Claude Desktop extension passes one for a setting the user left blank.
 
-    The two update switches and `VAM_MCP_FILE_KEYS` are excluded too: the hub
-    re-reads the switches while it runs, so a different value needs no restart to take
-    effect.
-    That changes the digest for an install that sets either switch, so a 1.0-1.1 proxy meeting this
-    hub (or this proxy meeting a 1.0-1.1 hub) can see a mismatch. A mismatch has only ever printed
+    The two update switches and `VAM_MCP_FILE_KEYS` are excluded too: the hub re-reads the
+    switches while it runs, so a different value needs no restart to take effect. 1.0 and 1.1
+    counted them, so for an install that sets either switch a 1.0-1.1 proxy meeting this hub (or
+    this proxy meeting a 1.0-1.1 hub) can see a mismatch. A mismatch has only ever printed
     :func:`settings_mismatch_note` (and a doctor warning); nothing refuses, restarts or respawns
     on it, as `test_a_proxy_meeting_an_older_daemon_fingerprint_is_benign` shows with real
     processes.
@@ -264,7 +262,7 @@ def config_fingerprint(env: Mapping[str, str] | None = None) -> str:
         # file's VALUES are merged into the variables and counted there).
         ENV_STATE_DIR,
         "VAM_MCP_CONFIG",
-        # Read live, not fixed at the start (A6), and the marker that says where from (F1).
+        # Re-read while the hub runs, and the marker naming the keys the config file supplied.
         ENV_UPDATE_CHECK,
         ENV_AUTO_UPDATE,
         ENV_FILE_KEYS,
@@ -455,7 +453,7 @@ def lease_blocks_restart(lease: Any) -> bool:
 
 
 # --------------------------------------------------------------------------------------------------
-# Who holds the port (0(b): name the cause)
+# Who holds the port, so a message can name the cause
 # --------------------------------------------------------------------------------------------------
 
 
@@ -531,7 +529,7 @@ def port_in_use_reason(port: int, owner: PortOwner | None, log: Path | None = No
 
 
 def holder_is_shared_hub(env: Mapping[str, str] | None, port: int, owner: PortOwner | None) -> bool:
-    """G-038d: is the process holding VaM `port` a shared vam-mcp hub daemon for that port?
+    """Is the process holding VaM `port` a shared vam-mcp hub daemon for that port?
 
     True when its PID has a LIVE claim on the port (a daemon starting or up: it claims before it
     binds) or is the live PID the attach file records (a live hub whose claim file was deleted,
@@ -570,7 +568,7 @@ UP_BEFORE_MARGIN_S = SPAWN_WAIT_S
 
 
 def race_lost_reason(port: int, owner: PortOwner) -> str:
-    """The INFO line of a daemon that lost a start race to a shared hub (G-038d)."""
+    """The INFO line of a daemon that lost a start race to a shared hub."""
     return (
         f"VaM MCP: another shared hub ({owner.describe()}) won the start race for VaM port {port}; "
         f"this one exits, and a session attaches to that hub."
@@ -578,7 +576,7 @@ def race_lost_reason(port: int, owner: PortOwner) -> str:
 
 
 def already_running_reason(port: int, owner: PortOwner) -> str:
-    """The WARNING line of a daemon started while a shared hub was already up (G-038d)."""
+    """The WARNING line of a daemon started while a shared hub was already up."""
     return (
         f"VaM MCP: another shared hub ({owner.describe()}) already holds VaM port {port} and was "
         f"up before this one started; this one exits. If a session cannot attach to it, "
@@ -597,7 +595,7 @@ def settings_mismatch_note() -> str:
 
 
 def held_by_hub_reason(port: int, owner: PortOwner, log: Path | None = None) -> str:
-    """A session's line when a shared hub holds the port but did not take its attach (G-038d)."""
+    """A session's line when a shared hub holds the port but did not take its attach."""
     line = (
         f"VaM MCP: VaM port {port} is held by the shared VaM MCP hub ({owner.describe()}), but "
         f"this session could not attach to it in time. Reconnect this MCP server; if it keeps "
@@ -618,13 +616,13 @@ class HubAlreadyHeld(RuntimeError):
 
 
 class HubStartRaceLost(HubAlreadyHeld):
-    """The VaM port is taken BY A SHARED HUB: this daemon lost a start race, which is not an error
-    (G-038d). A HubAlreadyHeld, so every existing catch and the exit code stay as they were."""
+    """The VaM port is taken BY A SHARED HUB: this daemon lost a start race, which is not an error.
+    A HubAlreadyHeld, so the same catches and exit code apply."""
 
 
 class HubAlreadyRunning(HubAlreadyHeld):
     """The VaM port is taken by a shared hub that was up BEFORE this daemon started: no race, and
-    possibly a hub its session could not attach to (G-038d). Logged as a WARNING."""
+    possibly a hub its session could not attach to. Logged as a WARNING."""
 
 
 def _send_line(writer: asyncio.StreamWriter, doc: Mapping[str, Any]) -> None:
@@ -670,9 +668,9 @@ class StopGate:
 
 #: Requests that stay open BY DESIGN, answered only when their stream ends. A
 #: 2026-07-28 client keeps one `subscriptions/listen` open for its connection's life, so counting
-#: it as a running call made every stop wait out DRAIN_S and warn once per session. It is not
-#: waited for: the hang-up ends it, the proxy answers it "lost", and the client re-listens on the
-#: next hub (a graceful close would say the server ended it on purpose). The only such method in
+#: it as a running call would make every stop wait out DRAIN_S and warn once per session. It is
+#: not waited for: the hang-up ends it, the proxy answers it "lost", and the client re-listens on
+#: the next hub (a graceful close would say the server ended it on purpose). The only such method in
 #: that protocol revision's request set.
 OPEN_ENDED_METHODS = frozenset({"subscriptions/listen"})
 
@@ -708,9 +706,9 @@ async def serve_mcp_over_stream(
     """
     in_send, in_recv = anyio.create_memory_object_stream[SessionMessage | Exception](0)
     out_send, out_recv = anyio.create_memory_object_stream[SessionMessage](0)
-    #: The requests THIS stream counted as running, by id. A global
-    #: begin/end leaked whenever a request was never answered -- the SDK never answers a request
-    #: the client CANCELLED (Esc on a tool call) -- and every later stop then waited DRAIN_S.
+    #: The requests THIS stream counted as running, by id. A global begin/end would leak whenever
+    #: a request is never answered -- the SDK never answers a request the client CANCELLED (Esc on
+    #: a tool call) -- and every later stop would then wait DRAIN_S.
     running: set[str] = set()
 
     def _stop_counting(key: str) -> None:
@@ -812,14 +810,14 @@ class _Sessions:
     def __init__(self, linger: float, on_change: Callable[[int], None] | None = None) -> None:
         self.linger = linger
         self.active = 0
-        #: Spec 9b: told the live count after every attach and detach (VaM's setup screen).
+        #: Told the live count after every attach and detach (VaM's setup screen).
         self.on_change = on_change
         self.issued = 0
         self.changed = asyncio.Event()
         self.stop = asyncio.Event()
-        #: Every attached session's connection, so shutdown can CLOSE them. Found live: a stop with
-        #: sessions attached hung forever, because Server.wait_closed() (Python 3.12+) waits for
-        #: every open connection and nothing ever closed them.
+        #: Every attached session's connection, so shutdown can CLOSE them: Server.wait_closed()
+        #: (Python 3.12+) waits for every open connection, so a stop with sessions attached would
+        #: hang forever unless something closes them.
         self.writers: set[asyncio.StreamWriter] = set()
         #: A running VaM monitor HOLDS the hub up while its VaM runs,
         #: so a long heavy load stays guarded after the session that started it is gone. Counted for
@@ -996,7 +994,7 @@ async def run_daemon(
     source = os.environ if env is None else env
     vam_port = port if port is not None else port_from_env(source)
     linger = linger_from_env(source)
-    began = time.time()  # G-038d: a hub advertised before this is no start-race winner
+    began = time.time()  # a hub advertised well before this is no start-race winner
     # Claim the port BEFORE racing for it, and keep the claim for this daemon's whole life: a proxy
     # whose own daemon lost the race waits on a LIVE claim instead of guessing how long the
     # winner takes to advertise itself (see connect_or_spawn).
@@ -1090,13 +1088,13 @@ async def _serve_sessions(
             hello = json.loads(raw[:MAX_ATTACH_LINE].decode("utf-8")) if raw else {}
         except (UnicodeDecodeError, ValueError, RecursionError):
             # RecursionError: a line of nested brackets well inside the cap (1000 levels on 3.11)
-            # escaped here, before the token check, with no answer and the connection open.
+            # would escape here, before the token check, with no answer and the connection open.
             hello = {}
         # A str or nothing: str() of a deeply nested value can recurse out just the same.
         offered = hello.get("token") if isinstance(hello, dict) else None
         presented = offered if isinstance(offered, str) else ""
-        # isascii first: compare_digest RAISES on a non-ASCII str, which left this connection open
-        # with no answer (inventory S1). The hub's token is URL-safe base64: such a token is wrong.
+        # isascii first: compare_digest RAISES on a non-ASCII str, which would leave this connection
+        # open with no answer. The hub's token is URL-safe base64: such a token is wrong.
         if not presented or not presented.isascii() or not secrets.compare_digest(presented, token):
             _send_line(writer, {"attached": False, "reason": BAD_ATTACH_TOKEN})
             with contextlib.suppress(ConnectionError):
@@ -1151,9 +1149,9 @@ async def _serve_sessions(
                 await writer.drain()
             writer.close()
             return
-        # Which CLAUDE session this proxy speaks for -- the id the VaM lease is keyed on.
-        # Required: refused with its reason
-        # before a session is opened, so nothing runs without one.
+        # Which CLAUDE session this proxy speaks for -- the id the VaM lease is keyed on, shared by
+        # everything that session runs. Required: refused with its reason before a session is
+        # opened, so nothing runs without one.
         bound = requester_from_hello(hello)
         if isinstance(bound, str):
             logger.warning("refused an attach: %s", bound)
@@ -1232,8 +1230,8 @@ async def _serve_sessions(
         on_ready(state)
     try:
         await sessions.wait_until_idle_too_long()
-        # Name the cause. "no sessions for 120s (or stop requested)" with six attached read
-        # like an idle exit; it was always a `hub stop`.
+        # Name the cause. "no sessions for 120s (or stop requested)" with six attached would read
+        # like an idle exit when it is a `hub stop`.
         if sessions.stop.is_set():
             logger.info("stop requested: shutting down")
         else:
@@ -1279,8 +1277,9 @@ class AttachFailed(RuntimeError):
 
 
 class AttachRefused(AttachFailed):
-    """The running hub REFUSED this session (its identity), with its reason. Starting another
-    hub cannot help -- it would lose the port -- so nothing is spawned and the reason is shown."""
+    """This session cannot attach, with the reason: its identity is refused (by the hub, or here
+    before one is looked for), or the running hub speaks another attach protocol after an update.
+    Starting another hub cannot help -- it would lose the port -- so nothing is spawned."""
 
 
 def attach_hello(
@@ -1450,7 +1449,7 @@ def spawn_daemon(env: Mapping[str, str], log: Path) -> subprocess.Popen[bytes]:
     # same as one a hand-started hub wrote (that handler is UTF-8); an operator's own choice stays.
     child_env = {"PYTHONIOENCODING": "utf-8", **env}
     # Through boot.py in a release bundle, so the daemon runs the version current.json names now:
-    # `-m vam_mcp` skipped it, and a bundled hub could not start at all.
+    # `-m vam_mcp` would skip it, and a bundled hub could not start at all.
     return spawn_detached([*self_command(), "hub", "serve"], child_env, log)
 
 
@@ -1585,8 +1584,8 @@ def connect_or_spawn(
         if code is not None:
             # It exited. If it LOST a start race, the winner may still be coming up: wait on a
             # CONDITION -- some live daemon claims this port -- not on a guessed delay. A fixed
-            # 2 s grace was what CI broke (2 of 4 Windows runs): the winner took longer to
-            # advertise, and the shared hub itself was reported as a foreign process. With no live
+            # grace is wrong: a winner that takes longer to advertise would have the shared hub
+            # itself reported as a foreign process. With no live
             # claim, a short grace remains (EXIT_GRACE_S says for what).
             grace_until = time.monotonic() + EXIT_GRACE_S
             while time.monotonic() < deadline:
@@ -1898,8 +1897,8 @@ class Proxy:
             try:
                 sock, _principal, _state = self._connect()
             # OSError too: spawning a replacement can fail at the OS (an interpreter removed by an
-            # update mid-session). Escaping here killed the proxy with a bare traceback; as a failed
-            # attempt it is printed, retried, and ends in the readable "giving up".
+            # update mid-session). An escape here would kill the proxy with a bare traceback; as a
+            # failed attempt it is printed, retried, and ends in the readable "giving up".
             except (AttachFailed, OSError) as exc:
                 print(str(exc), file=sys.stderr, flush=True)
                 if isinstance(exc, AttachRefused):
@@ -1921,7 +1920,7 @@ class Proxy:
                 sock.settimeout(REATTACH_HANDSHAKE_S)
             except OSError as exc:
                 # A link already dead when it was handed over: a failed attempt, like one that dies
-                # in the handshake below. Escaping here killed the proxy thread.
+                # in the handshake below. An escape here would kill the proxy thread.
                 print(str(exc), file=sys.stderr, flush=True)
                 with contextlib.suppress(OSError):
                     reader.close()
@@ -2017,11 +2016,10 @@ class Proxy:
                         self._requests.pop(key, None)
                     self._settle_initialize(doc)
                 self._emit(line)
-            # Drop the dead link BEFORE reattaching. While `_sock` still pointed at
-            # it, a request "sent" during the reattach would go into a socket the makefile reader
-            # keeps open at the OS level, never tracked, and the client would wait out its
-            # 30-minute timeout. With no socket, _send fails and the request is answered
-            # "NOT sent" at once.
+            # Drop the dead link BEFORE reattaching. If `_sock` still pointed at it, a request sent
+            # during the reattach would go into a socket the makefile reader keeps open at the OS
+            # level, and the client would wait out its own timeout. With no socket, _send refuses
+            # the request and _hold_and_send holds it for the replacement link.
             with self._sock_lock:
                 self._sock = None
                 self._reader = None
@@ -2135,11 +2133,11 @@ class Proxy:
         """Adopt the client's `initialize` as THE handshake only if the daemon accepted it.
 
         Era detection keys on "this client completed an initialize handshake". Recording the request
-        when it was SENT misclassified a modern client: a 2.x client in "auto" mode falls back to
-        `initialize` when its `server/discover` probe times out (10 s; a cold hub spawn can take
+        when it was SENT would misclassify a modern client: a 2.x client in "auto" mode falls back
+        to `initialize` when its `server/discover` probe times out (10 s; a cold hub spawn can take
         longer), the daemon -- already locked modern by the discover -- refuses it with -32022, and
-        the client carries on modern. Replaying that refused initialize on a reattach locked the
-        NEW connection to the legacy era, and every later modern request failed.
+        the client carries on modern. Replaying that refused initialize on a reattach would lock the
+        NEW connection to the legacy era, and every later modern request would fail.
         """
         pending = self._pending_initialize
         if pending is None or response.get("id") != pending.get("id"):
@@ -2285,12 +2283,11 @@ def _reopen_std_appending(log: Path) -> str | None:
 def _attach_hub_log(env: Mapping[str, str] | None) -> logging.Handler | None:
     """A hub started BY HAND also logs to the shared hub log.
 
-    A hub started with `Start-Process ... hub serve` logged only to its own stderr, which nobody
-    reads, so the next investigation found no lines. A daemon `spawn_daemon` started already writes
-    its stderr to that file, and gets nothing added (each line once) -- but its std handles are
-    re-opened to append (:func:`_reopen_std_appending`), whichever version of the spawner opened
-    them. Opened with :func:`open_append_only`, like the spawner's handle, so the two never
-    overwrite each other.
+    Such a hub would otherwise log only to its own stderr, which nobody reads. A daemon
+    `spawn_daemon` started already writes its stderr to that file, and gets nothing added (each line
+    once) -- but its std handles are re-opened to append (:func:`_reopen_std_appending`), whichever
+    version of the spawner opened them. Opened with :func:`open_append_only`, like the spawner's
+    handle, so the two never overwrite each other.
     """
     source = os.environ if env is None else env
     log = log_path(source, port_from_env(source))

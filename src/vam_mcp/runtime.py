@@ -1,25 +1,28 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The process entry point -- the hub as something you can actually START.
+"""The process entry point, and the hub's shared setup and teardown.
 
-`app.py` assembles the parts; this turns the assembly into a
-process that does the two things the design requires AT THE SAME TIME:
+`app.py` assembles the parts; `running_hub` here turns them into a live hub that LISTENS on
+loopback for the in-VaM plugin (which dials OUT to us) while MCP sessions are served. Two callers
+use it:
 
-  * LISTEN on loopback for the in-VaM plugin, which dials OUT to us;
-  * SERVE MCP over stdio to the client that launched us.
+  * the shared daemon (`shared_hub.run_daemon`), which serves many sessions;
+  * `run_hub` (`vam-mcp hub stdio`), which serves ONE session over stdio.
 
-Neither can wait for the other. An MCP client expects `initialize` answered promptly at startup,
-and VaM may not be running for hours -- so the hub comes up with NO VaM attached and says so
-honestly (`VamLink.connected` is False, calls raise `VamUnavailable`) instead of blocking startup
-on a game that might never launch.
+With no arguments `main` runs neither: it runs the proxy, which attaches to the shared daemon.
+
+Neither listening nor serving can wait for the other. An MCP client expects `initialize` answered
+promptly at startup, and VaM may not be running for hours -- so the hub comes up with NO VaM
+attached and says so honestly (`VamLink.connected` is False, calls raise `VamUnavailable`) instead
+of blocking startup on a game that might never launch.
 
 THE HUB IS BUILT ONCE, around a `VamLink` whose inner client is swapped per connection. Building it
 inside the connection handler would rebuild the registry and trust store on every reconnect -- and
 VaM reconnects routinely (scene load, plugin reload, restart) -- which would drop every registered
 provider and silently re-arm the approval gate.
 
-SHUTDOWN is stdio-driven: when the MCP client closes stdin the server returns, and this tears the
-listener down with it. A hub outliving the client it serves would hold port 8760 against the next
-one.
+SHUTDOWN: `running_hub` always closes the listener on exit, because a leaked one would hold the VaM
+port against the next hub. The stdio hub exits when its client closes stdin; the daemon exits
+after its linger, or when asked to stop.
 """
 
 from __future__ import annotations
@@ -98,7 +101,8 @@ DEFAULT_PORT = 8760
 PROTOCOL_VERSION = WIRE_PROTOCOL
 
 #: Shared secret the in-VaM plugin must present to connect. Set it in the plugin's BepInEx config
-#: under [bridge] token. If unset, the hub GENERATES one per start and logs it.
+#: under [bridge] token. If unset, the hub GENERATES one per start and hands it to the plugin
+#: through a file in the VaM install; it is never logged.
 ENV_TOKEN = "VAM_MCP_TOKEN"
 
 
@@ -239,8 +243,8 @@ async def pump_update_only(
         logger.debug("update-only VaM link ended: %s", exc)
     finally:
         link.close_update_only(client)
-        # DEBUG (Round 1): a 1.0-1.1 bridge opens and closes one every 30 s. The link itself is
-        # said once per cause, by the listener (`net._note_update_only`).
+        # DEBUG: a 1.0-1.1 bridge opens and closes one every 30 s. The link itself is said once
+        # per cause, by the listener (`net._note_update_only`).
         logger.debug("update-only VaM link closed")
 
 
@@ -249,7 +253,7 @@ async def pump_update_only(
 #: user's decision), so persisting on it would be pure churn.
 TRUST_AFFECTING = (PluginManifestRegistered, ProviderUnregistered, ProviderStalled)
 
-#: Phase 5 E-2: how often the hub checks the trust file for a human's CLI edit (one stat).
+#: How often the hub checks the trust file for a human's CLI edit (one stat).
 TRUST_WATCH_SEC = 2.0
 
 
@@ -281,9 +285,9 @@ class RunningHub:
     hub: HubApp
     #: The port ACTUALLY bound -- differs from the requested one when that was 0 (tests).
     vam_port: int
-    #: Phase 5 E-1: the plugin-manifest sweeper (also run on attach and after plugin-changing ops).
+    #: The plugin-manifest sweeper (also run on attach and after plugin-changing ops).
     discovery: PluginDiscovery
-    #: Spec 9b: the VaM link, so the session-serving layer can tell VaM how many AI sessions use it.
+    #: The VaM link, so the session-serving layer can tell VaM how many AI sessions use it.
     link: VamLink
 
 
@@ -301,7 +305,7 @@ async def running_hub(
     provisioning logic would be two places for the auth tiers to drift apart.
     """
     link = VamLink()
-    # Phase 5 E-2: the production hub ALWAYS has a trust file -- the operator's, else the default
+    # The production hub ALWAYS has a trust file -- the operator's, else the default
     # beside its state -- so the CLI and the hub meet at one file. `build_hub` itself takes only an
     # explicit path, so no test that builds a hub can land on a real user's file.
     hub_env = dict(os.environ if env is None else env)
@@ -309,7 +313,7 @@ async def running_hub(
     hub = app if app is not None else build_hub(link, env=hub_env)
     listen_port = port if port is not None else port_from_env(env)
 
-    # Phase 5 E-1: third-party plugin tools. Registrations travel through the LINK's event queue
+    # Third-party plugin tools. Registrations travel through the LINK's event queue
     # (ordered after a pending disconnect) and are applied by the same pump as every other event.
     def set_routes(routes: dict[str, dict[str, dict[str, str]]]) -> None:
         hub.dispatcher.plugin_routes = routes
@@ -341,7 +345,7 @@ async def running_hub(
     # impersonate VaM, answering the agent's tool calls with whatever it liked. Loopback-only is not
     # authentication -- it only means the attacker has to be local, which is exactly the case
     # that matters for a desktop app.
-    # The ZERO-COPY-PASTE half. THREE tiers, each for a stated reason:
+    # Nothing to copy by hand: THREE tiers, each for a stated reason:
     #   1. an explicit VAM_MCP_TOKEN wins -- the operator pinned it deliberately;
     #   2. otherwise, if the VaM root is known, PROVISION: mint a fresh token per start and write
     #      it to `<root>/claude_mcp/bridge_info.json`, which the plugin reads. Nothing to paste,
@@ -443,8 +447,8 @@ async def running_hub(
             # pump_events, so a read-only trust file costs one save, not the whole event stream.
             if isinstance(event, PluginManifestRegistered):
                 # A grant is bound to a hash the hub derives, so nobody can compute it from
-                # a file on disk. `vam-mcp trust pending` is the human's route to it; the log keeps
-                # saying it too, naming the SUBJECT a grant is keyed to (the package).
+                # a file on disk. `vam-mcp trust pending` and `vam_trust_list` show it; the log says
+                # it too, naming the SUBJECT a grant is keyed to (the package).
                 resolver = hub.dispatcher.provider_content_hash
                 digest = resolver(event.provider_id) if resolver is not None else ""
                 subject = hub.registry.subject_of(event.provider_id)
@@ -453,7 +457,7 @@ async def running_hub(
                 )
             if isinstance(event, TRUST_AFFECTING):
                 hub.persist_trust()
-                hub.write_pending()  # what `vam-mcp trust pending` shows a human
+                hub.write_pending()  # what `vam-mcp trust pending` and `vam_trust_list` show
 
         tasks.append(
             asyncio.create_task(pump_events(link, hub.registry, hub.trust, on_applied=after))
@@ -515,8 +519,8 @@ async def running_hub(
         # The VaM lease, located beside the SAME install the write scope resolved (or at
         # an explicit VAM_MCP_LEASE_FILE). Attached here, in the production entry point, rather
         # than in `build_hub` -- so no unit test that assembles a hub can ever touch a real lease
-        # file. `attach_coordination` itself is tested directly, and the live runs prove the call
-        # (vam_lease status shows the shared lease file).
+        # file. `attach_coordination` itself is tested directly, and `vam_lease` status shows the
+        # shared lease file.
         attach_coordination(hub, env)
         # `vam_mcp_update`, on this hub's own bundle and VaM install, with
         # a restart request to the shared hub on this port once the hub half is switched.
@@ -614,7 +618,8 @@ async def running_hub(
         for task in tasks:
             with contextlib.suppress(asyncio.CancelledError, Exception):
                 await task
-        # Hangs up VaM too, and bounded: an unbounded wait_closed() here wedged a live hub forever.
+        # Hangs up VaM too, and bounded: an unbounded wait_closed() here would wedge a live hub
+        # forever.
         await close_vam_server(server)
         # The carrier is PER-RUN: one left behind would shadow the next hub's token.
         # `_retire_own_carrier` itself is tested directly.
@@ -821,8 +826,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     """Console entry point. Logs to STDERR -- stdout is the MCP transport and must stay clean.
 
     With NO arguments it SERVES, because that is how an MCP client launches it. Arguments select a
-    human-only subcommand instead; those never run inside the served process, which is what
-    keeps the trust switch out of the agent's reach.
+    command-line subcommand instead (`vam_mcp.cli`). Approving a plugin is possible either way:
+    there, or through `vam_trust_plugin`, which the user's MCP client asks about and `vam_invoke`
+    refuses.
     """
     args = list(sys.argv[1:] if argv is None else argv)
     # The config file joins the environment before anything reads a setting, so every loader
@@ -853,7 +859,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return run_cli(args)
 
     # Attach to the ONE shared hub (starting it if none is running) rather than binding the
-    # VaM port here. `vam-mcp hub stdio` keeps the old in-process shape for a client that needs it.
+    # VaM port here. `vam-mcp hub stdio` runs the in-process, single-session hub for a client that
+    # needs it.
     from vam_mcp.shared_hub import run_proxy
 
     try:
