@@ -1,16 +1,17 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Phase 5 E-2 step 1 (audit 06 C2.1): a provider is identified by WHAT it is, not WHERE it sits.
+"""A provider is identified by WHAT it is, not WHERE it sits.
 
-The id used to come from the host slot -- `plugin#N_Class` on an atom -- so re-ordering a scene's
-plugins, or loading the same plugin on another atom or in another scene, made it a NEW provider,
-and the human's opt-in was gone. Now the bridge reports the plugin's url (VaM's own
+An id taken from the host slot -- `plugin#N_Class` on an atom -- would make a plugin a NEW provider,
+and drop the human's opt-in, whenever a scene's plugins are re-ordered or the plugin is loaded on
+another atom or in another scene. So the bridge reports the plugin's url (VaM's own
 `pluginURLJSON`, never manifest text) and the hub derives:
-- a provider id (namespaces tool names) from the package + script path + host, WITHOUT the slot or
-  the version;
+- a provider id (namespaces tool names) from the creator, package and class, WITHOUT the host, the
+  slot or the version;
 - a trust SUBJECT (what a grant names): the package's SCRIPT (package + path + class) -- one grant
-  for every host of it (review of E-1/E-2: a whole-package subject let two scripts fight over one
-  grant and one flag set, and made two scripts of one .cslist collide);
-- the version, which the grant hash binds (task 4).
+  for every host of it. A whole-package subject would let two scripts share one grant and one flag
+  set, and make two scripts of one .cslist collide;
+- the version, which is shown but which the grant does not bind.
+A plugin with no such url falls back to its slot, for the id and for the grant.
 """
 
 from __future__ import annotations
@@ -110,7 +111,7 @@ class TestTheIdIsStableWhereItShouldBe:
         assert (old.version, new.version) == ("12", "13")
 
     def test_another_atom_is_the_same_plugin_and_another_script_another_one(self) -> None:
-        # Spec section 10: every copy of a plugin is ONE provider; a different script is not.
+        # Every copy of a plugin is ONE provider; a different script is another one.
         (both,) = diff_manifests([_row(), _row(atom="Person#2")]).providers.values()
         assert len(both.hosts) == 2
         other_script = URL.replace("Echo.cslist", "Other.cslist")
@@ -123,8 +124,8 @@ class TestTheIdIsStableWhereItShouldBe:
         assert pid not in ("core", "vpb")
 
 
-class TestTheSubjectIsThePackage:
-    def test_two_hosts_of_one_package_share_ONE_subject(self) -> None:
+class TestTheSubjectIsTheScript:
+    def test_two_hosts_of_one_script_share_ONE_subject(self) -> None:
         (reg,) = _sweep(_row(atom="Person"), _row(atom="Person#2"), registrations=1)
         assert reg.subject == SUBJECT
         assert reg.host_keys == ("4:atom|6:Person|plugin#0_Echo", "4:atom|8:Person#2|plugin#0_Echo")
@@ -139,8 +140,8 @@ class TestTheSubjectIsThePackage:
         [
             None,
             "SELF:/Custom/Scripts/X.cs",
-            # Display spoofing (review): a right-to-left override or a zero-width character can
-            # make a look-alike of a trusted package in `trust pending`. ASCII-only identity.
+            # Display spoofing: a right-to-left override or a zero-width character can make a
+            # look-alike of a trusted package in `trust pending`. ASCII-only identity.
             "Acme.Echo\u202eTools.12:/Custom/Scripts/X.cs",
             "Acme.Echo\u200bTools.12:/Custom/Scripts/X.cs",
             "Acme.EchoTools.12:/Custom/Scripts/X\u202e.cs",
@@ -161,8 +162,8 @@ class TestTheSubjectIsThePackage:
 
 class TestOneGrantIsOneScript:
     def test_two_scripts_of_ONE_cslist_are_two_providers_not_a_collision(self) -> None:
-        # Review I7: a .cslist can register several MVRScripts under one url; excluding the slot
-        # from the id made the second one a "collision" and silently dropped it.
+        # A .cslist can register several MVRScripts under one url. The id leaves the slot out, so
+        # the class must tell them apart, or the second one would be a collision and be dropped.
         result = diff_manifests([_row(storable="plugin#0_Echo"), _row(storable="plugin#0_Other")])
         assert result.skipped == []
         a, b = result.events
@@ -171,8 +172,8 @@ class TestOneGrantIsOneScript:
         assert a.subject != b.subject
 
     def test_two_scripts_of_one_package_are_two_subjects(self) -> None:
-        # Review I1: one subject per package let script B's registration pop script A's
-        # injection flags, and granting B overwrite A's grant.
+        # With one subject per package, script B's registration would pop script A's injection
+        # flags, and granting B would overwrite A's grant.
         a = _one(_row(url=URL))
         b = _one(_row(url=URL.replace("Echo.cslist", "Other.cslist")))
         assert a.subject != b.subject
@@ -219,16 +220,15 @@ class TestTheRegistryKeepsIt:
         assert reg.provider_for_host(event.host_key) is None
 
 
-def test_a_NAMESPACED_script_class_is_still_an_identity() -> None:
-    # Found LIVE (2026-11-13): VaM names a plugin script's storable `plugin#N_<Namespace>.<Class>`
-    # (here `plugin#1_VamMcpExample.VamMcpExampleTool`). The class pattern allowed no dot, so every
-    # namespaced plugin -- most real ones -- fell back to the SLOT identity and lost its grant on
-    # every scene change. Every unit fixture had used a bare class name.
+def test_a_NAMESPACED_script_class_is_an_identity() -> None:
+    # VaM names a plugin script's storable `plugin#N_<Namespace>.<Class>`. A class pattern that
+    # allowed no dot would drop every namespaced plugin to the SLOT identity, where it loses its
+    # grant on a scene change.
     url = "Custom/Scripts/vam-mcp-livetest/VamMcpExampleTool.cs"
     reg = _one(_row(url=url, storable="plugin#1_VamMcpExample.VamMcpExampleTool"))
     assert reg.subject == f"local:{url}#VamMcpExample.VamMcpExampleTool"
     moved = _one(_row(url=url, storable="plugin#4_VamMcpExample.VamMcpExampleTool"))
-    assert moved.provider_id == reg.provider_id  # re-ordering still keeps it
+    assert moved.provider_id == reg.provider_id  # re-ordering keeps it
 
 
 @pytest.mark.parametrize("storable", ["plugin#0_.Echo", "plugin#0_Echo.", "plugin#0_A..B"])
@@ -296,7 +296,7 @@ def test_approving_an_app_plugin_names_it_in_the_reply() -> None:
 
 
 def test_an_approved_app_plugin_that_is_not_loaded_is_named_by_its_guid_alone() -> None:
-    # Final review minor: it read "BepInEx plugin ?  (<guid>)" once the plugin was gone.
+    # With the plugin gone its name is unknown; the label must not show a placeholder for it.
     from vam_mcp.hub_events import apply_hub_event
     from vam_mcp.transport import ProviderUnregistered
 
@@ -320,8 +320,8 @@ def test_app_version_change_keeps_the_grant() -> None:
 
 
 def test_rewritten_app_manifest_lapses_the_grant() -> None:
-    # Spec 6.5: a scene script can rewrite the storable's manifest text; that changes the declared
-    # surface, so the grant lapses and the person is asked again (D-082).
+    # A scene script can rewrite the storable's manifest text; that changes the declared surface,
+    # so the grant lapses and the person is asked again.
     app = _app_hub()
     first = _app_register(app)
     _app_approve(app)

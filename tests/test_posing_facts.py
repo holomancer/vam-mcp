@@ -1,9 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P7-12: the posing facts an agent needs, where an agent will see them.
+"""The posing facts an agent needs, where an agent will see them.
 
-The posing sibling verified them live (2026-10-09). An MCP-connected agent reliably sees only tool
-descriptions and the usage-guide prompt, so the action-relevant ones go in the guide, and the full
-list lives in docs/vam-posing-facts.md, which the guide names.
+An agent working through MCP may never open the docs folder, so the action-relevant facts go in the
+usage-guide prompt, and the full list lives in docs/vam-posing-facts.md, which the guide names.
 """
 
 from __future__ import annotations
@@ -61,6 +60,6 @@ def test_the_facts_doc_names_its_evidence_and_the_key_facts() -> None:
         "holdRotationSpring",
         "rIndex2",
         "Gen2",
-        "measured on real VaM, 2026-10-09",  # the run records stay in the private repo
+        "measured on real VaM, 2026-10-09",
     ):
         assert fact in text, fact

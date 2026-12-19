@@ -1,30 +1,21 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P1-18 / D-008: the dated lifecycle-conformance gate.
+"""The lifecycle-conformance gate: which MCP protocol revisions the hub's model was checked against.
 
-D-008 parked this until the MCP spec RC dated **2026-07-28** existed, because P1-05 (transport
-lifecycle) and P1-14 (stateful queue) locked their model PROVISIONALLY pending it. The RC has now
-landed -- confirmed by listing the spec repo's `schema/` directory, which really does contain a
-`2026-07-28` revision alongside `2025-11-25` -- and its changelog was read as raw bytes rather than
-recalled.
+The hub serves two eras: the initialize handshake (up to revision 2025-11-25) and the sessionless
+revision 2026-07-28, called "the RC" in the names and messages below. That revision touches the hub
+in two places:
 
-WHAT THE RC DOES, in the two places it touches us:
+* **It makes MCP STATELESS.** There is no `initialize`/`notifications/initialized` handshake: every
+  request carries its protocol version and client capabilities in `_meta`. There are no
+  protocol-level sessions and no `Mcp-Session-Id`, and a server needing cross-call state is told to
+  use explicit, SERVER-MINTED handles passed as ordinary tool arguments.
+* **It removes** `ping`, `logging/setLevel`, `notifications/roots/list_changed`, and the
+  server-initiated `roots/list`, `sampling/createMessage` and `elicitation/create` requests
+  (replaced by the Multi Round-Trip Requests pattern).
 
-* **It makes MCP STATELESS.** The `initialize`/`notifications/initialized` handshake is REMOVED;
-  every request now carries its protocol version and client capabilities in `_meta`. Protocol-level
-  sessions and `Mcp-Session-Id` are gone, and a server needing cross-call state is told to use
-  explicit, SERVER-MINTED handles passed as ordinary tool arguments.
-* **It removes surfaces D-008 warned against depending on** -- `ping`, `logging/setLevel`,
-  `notifications/roots/list_changed`, and the server-initiated `roots/list`,
-  `sampling/createMessage` and `elicitation/create` requests (replaced by the Multi Round-Trip
-  Requests pattern).
-
-THE GAP THAT MATTERS: the installed SDK implements **2025-11-25**, not the RC. So nothing here is
-broken today, and this is NOT the moment to rewrite the lifecycle -- it is the moment to record what
-re-validation found and to make the next SDK bump FAIL A TEST rather than the field, which is
-exactly what D-008 asked for.
-
-These tests are the gate. They are deliberately change-detectors, not behaviour tests: their whole
-job is to stop a version moving underneath a model that was validated against a different one.
+These tests are deliberately change-detectors, not behaviour tests: an SDK that moves to another
+revision fails one of them, instead of changing the protocol under a model that was checked against
+a different one.
 """
 
 from __future__ import annotations
@@ -33,20 +24,18 @@ from pathlib import Path
 
 import mcp.types
 
-#: The spec revision this project has been read against, by hand, changelog included.
+#: The newest spec revision the hub's lifecycle model has been checked against.
 VALIDATED_SPEC_REVISION = "2026-07-28"
 
-#: What the installed SDK actually speaks. P2-1 (SDK 2.3.0) moved it from 2025-11-25 to the revision
-#: above, and the re-validation this gate demanded was done from the 2.3.0 source (audit 07 sec 7):
-#: the hub builds ONE Server per attached proxy with the principal in a closure, and Server.run
-#: serves one stream in one era -- so identity and the per-client queue fairness never rode on the
-#: SDK's session (now rebuilt per request) and need no re-deriving. Legacy clients still get the
-#: initialize handshake (LATEST_HANDSHAKE_VERSION). The NEXT revision trips this again.
+#: The newest revision the installed SDK speaks. The hub builds ONE Server per attached proxy and
+#: passes it that proxy's identity, so identity and the per-client queue fairness do not depend on
+#: the SDK's session.
 SDK_IMPLEMENTED_VERSION = "2026-07-28"
+#: The newest revision it speaks to a client that sends `initialize`.
 SDK_HANDSHAKE_VERSION = "2025-11-25"
 
-#: Protocol methods the RC REMOVES. D-008 said not to hard-depend on these; this is the assertion
-#: that we did not. Absence is the property, so it has to be asserted rather than assumed.
+#: Protocol methods the RC REMOVES. The hub must not depend on any of them, and that absence has to
+#: be asserted rather than assumed. (`ping` is left out: the plain word is common in the source.)
 REMOVED_BY_RC = (
     "sampling/createMessage",
     "roots/list",
@@ -62,10 +51,9 @@ def _src_text() -> str:
     return "\n".join(p.read_text(encoding="utf-8") for p in sorted(SRC.glob("**/*.py")))
 
 
-def test_the_SDK_still_speaks_the_version_our_runtime_was_validated_against() -> None:
-    # THE GATE D-008 ASKED FOR: "add a lifecycle conformance test so a future bump fails a test,
-    # not the field." When the SDK moves to the stateless RC this fails, and the failure message is
-    # the re-validation checklist.
+def test_the_SDK_speaks_the_version_our_runtime_was_validated_against() -> None:
+    # An SDK that speaks another revision fails here, and the message says what to check again
+    # before the constant above is changed.
     assert mcp.types.LATEST_PROTOCOL_VERSION == SDK_IMPLEMENTED_VERSION, (
         f"The MCP SDK now speaks {mcp.types.LATEST_PROTOCOL_VERSION}, not "
         f"{SDK_IMPLEMENTED_VERSION}. RE-VALIDATE FIRST: the "
@@ -75,18 +63,16 @@ def test_the_SDK_still_speaks_the_version_our_runtime_was_validated_against() ->
     )
 
 
-def test_legacy_clients_still_get_the_handshake_era_we_serve() -> None:
-    # Dual-era serving (audit 07 sec 1): a client that sends `initialize` is served the newest
-    # HANDSHAKE revision. Pinned so a bump of that era is noticed too.
+def test_legacy_clients_get_the_handshake_era_we_serve() -> None:
+    # A client that sends `initialize` is served the newest HANDSHAKE revision. Pinned so a bump of
+    # that era is noticed too.
     from mcp_types.version import LATEST_HANDSHAKE_VERSION
 
     assert LATEST_HANDSHAKE_VERSION == SDK_HANDSHAKE_VERSION
 
 
 def test_we_do_not_depend_on_any_surface_the_RC_REMOVES() -> None:
-    # D-008's standing instruction, checked rather than trusted. An ABSENCE is the security/
-    # portability property here, so it is asserted explicitly -- if one of these ever appears, the
-    # stateless migration acquires a blocker that nobody chose.
+    # Code that used one of these would not work with a client of the sessionless revision.
     source = _src_text()
     present = [method for method in REMOVED_BY_RC if method in source]
     assert not present, (
@@ -95,14 +81,11 @@ def test_we_do_not_depend_on_any_surface_the_RC_REMOVES() -> None:
 
 
 def test_queue_fairness_does_NOT_key_on_a_CLIENT_SUPPLIED_identity() -> None:
-    # The sharpest consequence of going stateless, and the reason this test exists at all.
-    #
-    # Today one stdio server serves one client and `client_id` is a HUB-SIDE default, so the
-    # per-client cap means something. Under the RC there are no protocol sessions and client
-    # identity arrives per-request in `_meta` (`io.modelcontextprotocol/clientInfo`) -- which is
-    # CLIENT-SUPPLIED. Keying the fairness cap on that would let a greedy client rotate its
-    # clientInfo and defeat the cap entirely, which is the "never take a security fact off the
-    # wire" rule in its next disguise. The RC itself points at the answer: SERVER-MINTED handles.
+    # The per-client cap means something because `client_id` is HUB-DERIVED: the principal the
+    # shared hub gives each attached proxy, or a hub-side default. Under the RC there are no
+    # protocol sessions, and client identity arrives per request in `_meta`
+    # (`io.modelcontextprotocol/clientInfo`), which is CLIENT-SUPPLIED. Keying the fairness cap on
+    # that would let a greedy client rotate its clientInfo and defeat the cap entirely.
     source = _src_text()
     assert "clientInfo" not in source, (
         "src/ reads clientInfo. Per-client queue fairness must key on a HUB-DERIVED identity "

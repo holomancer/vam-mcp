@@ -1,8 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-037 item 3: plugin conflict and supersession ADVICE (never a refusal; D-053, owner ruling).
-
-The tables and rules are the prototype's (vamctl.py `_conflict_findings`, `_plugin_capability`),
-ported as advice, with Deeper's scope corrected from the later deep read."""
+"""Plugin conflict and supersession ADVICE (never a refusal)."""
 
 from __future__ import annotations
 
@@ -28,20 +25,20 @@ def _kinds(found: list[dict[str, str]]) -> list[str]:
     return [f["kind"] for f in found]
 
 
-# --- capability identity (P-07) ---------------------------------------------------------------
+# --- capability identity ----------------------------------------------------------------------
 
 
 def test_capability_strips_extensions_rls_and_ee() -> None:
     assert pa.capability(DEEPER) == "deeperplugin"
     assert pa.capability(EMBODY) == "embody"
-    # A fork suffix comes off only toward a KNOWN capability (review M1).
+    # A fork suffix comes off only toward a KNOWN capability.
     assert pa.capability("X.Y.1:/Custom/Scripts/EmbodyEE.cslist") == "embody"
     assert pa.capability("X.Y.1:/Custom/Scripts/CameraExtra.cs") == "cameraextra"
     assert pa.capability("X.Y.1:/Custom/Scripts/HandsFree.cs") == "handsfree"
 
 
 def test_two_unrelated_plugins_with_the_same_entry_name_are_not_duplicates() -> None:
-    # review M1: many plugins ship ADD_ME.cslist; an unknown name needs the same package too.
+    # Many plugins ship ADD_ME.cslist; an unknown name needs the same package too.
     one = "Creator.One.1:/Custom/Scripts/Creator/One/ADD_ME.cslist"
     two = "Other.Two.3:/Custom/Scripts/Other/Two/ADD_ME.cslist"
     assert pa.findings(one, "atom", "Person", {"Person": [_row("plugin#0", two)]}) == []
@@ -72,8 +69,8 @@ def test_the_same_plugin_twice_on_one_atom_is_a_duplicate() -> None:
 
 
 def test_two_embody_on_two_persons_is_not_a_finding() -> None:
-    # One Embody per Person is normal (P-08); only the candidate's host and the scene/session are
-    # read, so another Person's Embody never appears here at all.
+    # One Embody per Person is normal; only the candidate's host and the scene/session are read, so
+    # another Person's Embody never appears here at all.
     found = pa.findings(EMBODY, "atom", "Person", {"Person": [], "session": [], "scene": []})
     assert found == []
 
@@ -97,7 +94,7 @@ def test_naturalis_supersedes_tittymagic() -> None:
 
 
 def test_a_role_clash_add_proceeds_with_the_finding() -> None:
-    # Two gaze-HEAD drivers fight every frame. Advice: the add already happened (P-10).
+    # Two gaze-HEAD drivers fight every frame. Advice: the add already happened.
     found = pa.findings(EASYGAZE, "atom", "Person", {"Person": [_row("plugin#0", GAZE)]})
     assert _kinds(found) == ["roleClash"]
     assert "gaze-head" in found[0]["message"]
@@ -109,7 +106,7 @@ def test_gaze_head_plus_glance_eyes_is_fine() -> None:
 
 
 def test_bodylanguage_and_deeper_coexist_naming_the_setting() -> None:
-    # Deeper runs at SESSION (or scene) scope; BodyLanguage on the Person (review I6).
+    # Deeper runs at SESSION (or scene) scope; BodyLanguage on the Person.
     found = pa.findings(
         BODYLANGUAGE,
         "atom",
@@ -127,7 +124,7 @@ def test_gaze_head_with_possession_is_advisory() -> None:
     assert _kinds(found) == ["advisory"]
 
 
-# --- across scopes (P-08) -------------------------------------------------------------------
+# --- across scopes --------------------------------------------------------------------------
 
 
 def test_deeper_at_session_and_scene_is_a_duplicate() -> None:
@@ -160,7 +157,7 @@ def test_the_fork_itself_gets_no_fork_finding() -> None:
 
 
 def test_deeper_scope_is_scene_or_session() -> None:
-    # reference/plugins/deeper.md section 2 (the later deep read) overrides plugins.md's "atom".
+    # On an atom Deeper gets a scope finding; at session scope it gets none.
     found = pa.findings(DEEPER, "atom", "Person", {"Person": []})
     assert _kinds(found) == ["scope"]
     assert pa.findings(DEEPER, "session", "session", {"session": []}) == []
@@ -171,7 +168,7 @@ def test_an_unknown_plugin_gets_no_finding() -> None:
     assert pa.findings(url, "atom", "Person", {"Person": [_row("plugin#0", url + "x")]}) == []
 
 
-# --- the check's own status (P-11) ------------------------------------------------------------
+# --- the check's own status -------------------------------------------------------------------
 
 
 def test_an_unreadable_list_says_skipped() -> None:
@@ -227,7 +224,7 @@ def test_hosts_to_read_dedupes_the_candidates_own_scope() -> None:
     ]
 
 
-# --- re-review N1: an atom-only plugin on the scene's atom is not the Person's twin ----------
+# --- an atom-only plugin on the scene's atom is not the Person's twin ------------------------
 
 TIMELINE = (
     "AcidBubbles.Timeline.291:/Custom/Scripts/AcidBubbles/Timeline/VamTimeline.AtomAnimation.cslist"
@@ -249,6 +246,6 @@ def test_easygaze_with_a_scene_timeline_is_not_advisory() -> None:
     assert found == []
 
 
-def test_the_same_timeline_twice_on_one_person_is_still_a_duplicate() -> None:
+def test_the_same_timeline_twice_on_one_person_is_a_duplicate() -> None:
     found = pa.findings(TIMELINE, "atom", "Person", {"Person": [_row("p#0", TIMELINE)]})
     assert [f["kind"] for f in found] == ["duplicate"]

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P2-1 deferred decision (D-041 amendment): the hub's servers carry no OpenTelemetry middleware.
+"""The hub's servers carry no OpenTelemetry middleware.
 
 SDK 2.x installs one on every low-level `Server` by default: a SERVER span per message, naming the
 method and tool. It is a no-op until an OTel SDK and exporter are present -- but if one ever is (an
@@ -21,7 +21,7 @@ def _otel(server: Server) -> list[str]:
     return [type(m).__name__ for m in server.middleware if "OpenTelemetry" in type(m).__name__]
 
 
-def test_the_sdk_default_still_installs_it() -> None:
+def test_the_sdk_installs_it_by_default() -> None:
     # The premise. If a future SDK drops the default (or renames `middleware`, which it calls
     # provisional), this fails and the opt-out below can be revisited rather than left as dead code.
     assert _otel(Server("plain")) == ["OpenTelemetryMiddleware"]
@@ -33,8 +33,8 @@ async def test_the_hubs_gated_server_has_none() -> None:
 
 
 def test_the_degraded_and_skeleton_servers_have_none_either() -> None:
-    # Review of 9d5d78b (I2): the degraded server runs in production (it reports why the hub is
-    # down, log paths included), and it was a plain `Server` still carrying the middleware.
+    # The degraded server runs in production (it reports why the hub is down, log paths included),
+    # so it must not carry the middleware either.
     from vam_mcp.registry import ProviderRegistry
     from vam_mcp.server import build_server
     from vam_mcp.shared_hub import build_degraded_server

@@ -1,12 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P1-14 (b), G-010: `vam_core_motion` -- the frame-rate motion driver's hub surface.
+"""`vam_core_motion`: the frame-rate motion driver's hub surface.
 
 The driver itself (profiles, tick, stops, restore) lives in the bridge and is pinned by the C# tier
-(MotionProfileTests, MotionTests); spec in docs/superpowers/specs/ (motion-driver-design).
-Here: it is
-ONE tool (D-039) that MUTATES under the lease, its write target is exactly what set_transform /
-set_param would declare -- so an operator's deny cannot be bypassed through the driver -- and a call
-reaches the wire unchanged.
+(MotionProfileTests, MotionTests). Here: it is ONE tool that MUTATES, its write target is exactly
+what set_transform / set_param would declare -- so the deny list and the audio routing cannot be
+bypassed through the driver -- and a call reaches the wire unchanged.
 """
 
 from __future__ import annotations
@@ -72,7 +70,7 @@ def test_status_and_stop_target_the_driver_itself() -> None:
         assert t is not None and (t.storable, t.param) == ("motion", None)
 
 
-def test_the_schema_offers_the_spec_arguments() -> None:
+def test_the_schema_offers_exactly_these_arguments() -> None:
     d = next(t for t in core_tool_definitions() if t.name == NAME)
     props = d.input_schema["properties"]
     assert set(props) == {
@@ -136,9 +134,9 @@ async def test_a_non_finite_run_length_is_refused_at_the_hub() -> None:
 
 
 async def test_a_volume_drive_is_routed_to_the_audio_tool_like_set_param() -> None:
-    # Found by test_audio_reachability on the first gate run: a param drive names a FREE target, so
-    # a volume ramp through the driver meets the same routing as set_param (D-048: output state only
-    # through vam_core_audio_output), and nothing reaches the wire.
+    # A param drive names a FREE target, so a volume ramp through the driver meets the same routing
+    # as set_param: audio output state changes only through vam_core_audio_output, the one tool the
+    # user's MCP client gates for it. Nothing reaches the wire.
     t = MockVamTransport()
     seen: list[dict[str, Any]] = []
 

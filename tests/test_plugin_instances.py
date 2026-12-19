@@ -1,8 +1,9 @@
-"""One set of tools per plugin; the agent picks the copy with `instance` (spec section 10).
+"""One set of tools per plugin; the agent picks the copy with `instance`.
 
-Owner, 2026-12-11: a client remembers a permission by the tool's NAME, so a name depends only on
-which plugin it is (creator + package, or a BepInEx GUID), never on what else is loaded. Every copy
-of a plugin shares its tools and its approval; `instance` says which copy a call is for.
+A client remembers a permission by the tool's NAME, so a name depends only on which plugin it is
+(creator, package and class, or a BepInEx GUID), not on what else is loaded. (Two different plugins
+whose names reduce to the same text are the exception: each gains a digest.) Every copy of a plugin
+shares its tools and its approval; `instance` says which copy a call is for.
 """
 
 from __future__ import annotations
@@ -160,7 +161,7 @@ def test_copies_with_the_same_tools_at_two_versions_are_both_kept() -> None:
 @pytest.mark.parametrize("ref", ["latest", "min3"])
 def test_a_latest_or_min_reference_outranks_a_numbered_copy(ref: str) -> None:
     # VaM loads the NEWEST installed version for `.latest` and `.minN`, so that copy is never older
-    # than a pinned `.12` one; it must define the tools (final review minor).
+    # than a pinned `.12` one; it must define the tools.
     doc = json.loads(_manifest())
     doc["tools"].append(dict(doc["tools"][0], name="echo_lower"))
     newest = _row("Person#2", url=URL.replace(".12:", f".{ref}:"), manifest=json.dumps(doc))
@@ -173,7 +174,7 @@ def test_a_latest_or_min_reference_outranks_a_numbered_copy(ref: str) -> None:
 
 def test_every_copy_gets_its_own_instance_name_even_when_labels_meet() -> None:
     # An atom named `session` meets the session copy; a uid containing `/` meets the slot-suffixed
-    # name of a plugin loaded twice on one atom. Each copy must stay addressable (final review).
+    # name of a plugin loaded twice on one atom. Each copy must stay addressable.
     rows = [
         _row("session"),
         _row("", scope="session"),
@@ -187,8 +188,8 @@ def test_every_copy_gets_its_own_instance_name_even_when_labels_meet() -> None:
 
 
 def test_a_copys_plain_name_stays_with_it_when_another_copy_is_added() -> None:
-    # Review of the minors fix: atom `Person/plugin#0_Echo` is named that. When `Person` loads a
-    # second copy, Person's first copy takes the same slot name; the name must not move to it.
+    # Atom `Person/plugin#0_Echo` is named that. When `Person` loads a second copy, Person's first
+    # copy takes the same slot name; the name must not move to it.
     before = [_row("Person"), _row("Person/plugin#0_Echo")]
     after = [*before, _row("Person", storable="plugin#1_Echo")]
 
@@ -263,8 +264,8 @@ async def test_several_copies_and_no_instance_is_refused_with_the_copies_listed(
 
 
 async def test_a_copy_left_out_for_other_tools_is_never_called() -> None:
-    # Final review minor: the copy whose tools differ is not a host, so naming it is refused and
-    # nothing reaches it, even though it is loaded.
+    # The copy whose tools differ is not a host, so naming it is refused and nothing reaches it,
+    # even though it is loaded.
     doc = json.loads(_manifest())
     doc["tools"].append(dict(doc["tools"][0], name="echo_lower"))
     newer = _row("Person#2", url=URL.replace(".12:", ".13:"), manifest=json.dumps(doc))

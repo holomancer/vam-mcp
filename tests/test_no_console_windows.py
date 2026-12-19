@@ -1,12 +1,11 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""No flashing console windows (user report, 2026-10-09: "a million terminals pop up with no
-content, then mostly disappear").
+"""No flashing console windows.
 
 On Windows a process with NO console that starts a console program gets a NEW, visible console
-window for it. The shared hub daemon was spawned DETACHED (no console), so the venv launcher's
-child interpreter, and every icacls / netstat / tasklist the hub runs, each opened a window. The
-fix: spawn the daemon with CREATE_NO_WINDOW (a console that is never shown, which its children
-inherit), and run those tools with CREATE_NO_WINDOW too.
+window for it. A shared hub daemon without a console would open one for the venv launcher's child
+interpreter, and for every icacls / netstat / tasklist it runs. So the daemon is spawned with
+CREATE_NO_WINDOW (a console that is never shown, which its children inherit), and those tools run
+with CREATE_NO_WINDOW too.
 """
 
 from __future__ import annotations

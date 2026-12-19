@@ -1,10 +1,9 @@
-"""vam_core_plugin (pre-launch spec 6b, Task 10 step 6): add or reload a plugin.
+"""vam_core_plugin: add or reload a plugin.
 
-One merged tool over add_plugin (mode add) and reload_plugin (mode reload): both run a plugin's
-code and share their hints. remove_plugin stays separate (it runs no code, so it is not
-open-world). Every mode must send the bridge exactly the frame its old tool sent, take the lease,
-be refused by a batch, and re-sweep the loaded plugins after it succeeds (Phase 5 E-1), exactly as
-the old tools did.
+One merged tool over two members, add_plugin (mode add) and reload_plugin (mode reload): both run a
+plugin's code and share their hints. remove_plugin stays separate (it runs no code, so it is not
+open-world). Every mode must send the bridge exactly the frame its member sends, take the lease, be
+refused by a batch, and re-sweep the loaded plugins after it succeeds.
 """
 
 from __future__ import annotations
@@ -24,7 +23,7 @@ C = "vam_core_"
 PLUGIN = C + "plugin"
 URL = "Probe.Pack.1:/Custom/Scripts/Probe/Second.cslist"
 
-#: mode -> (old tool, its wire op, a valid call's arguments, minus mode)
+#: mode -> (member, its wire op, a valid call's arguments, minus mode)
 CALLS: dict[str, tuple[str, str, dict[str, Any]]] = {
     "add": (C + "add_plugin", "add_plugin", {"scope": "atom", "atom": "Person", "url": URL}),
     "reload": (
@@ -41,7 +40,7 @@ def _hub() -> tuple[Any, MockVamTransport]:
     async def ok(_args: dict[str, Any]) -> VamResponse:
         return VamResponse(ok=True, content={"added": "true", "reloaded": "true"})
 
-    for _old, op, _a in CALLS.values():
+    for _member, op, _a in CALLS.values():
         t.on_call(op, ok)
     return build_hub(t, env={}), t
 
@@ -53,7 +52,7 @@ def _frames(t: MockVamTransport, op: str) -> list[Any]:
 def test_plugin_is_published_with_add_and_reload_and_its_members_are_not() -> None:
     defs = {d.name: d for d in hub_tool_definitions()}
     assert PLUGIN in defs
-    assert not {old for old, _op, _a in CALLS.values()} & set(defs)
+    assert not {member for member, _op, _a in CALLS.values()} & set(defs)
     schema = defs[PLUGIN].input_schema
     assert schema["properties"]["mode"]["enum"] == list(CALLS)
     assert schema["required"] == ["mode", "scope"]
@@ -63,16 +62,16 @@ def test_plugin_is_published_with_add_and_reload_and_its_members_are_not() -> No
 
 
 def test_the_merge_is_declared() -> None:
-    assert dict(MERGES[PLUGIN].modes) == {m: old for m, (old, _op, _a) in CALLS.items()}
+    assert dict(MERGES[PLUGIN].modes) == {m: member for m, (member, _op, _a) in CALLS.items()}
 
 
 @pytest.mark.parametrize("mode", list(CALLS))
-async def test_each_mode_sends_the_bridge_exactly_the_frame_its_old_tool_sent(mode: str) -> None:
-    old, op, args = CALLS[mode]
+async def test_each_mode_sends_the_bridge_exactly_the_frame_its_member_sends(mode: str) -> None:
+    member, op, args = CALLS[mode]
     hub, t = _hub()
     await hub.router.route_scanned("p", "c", PLUGIN, {"mode": mode, **args})
     hub2, t2 = _hub()
-    await hub2.dispatcher.dispatch("p", "c", old, dict(args))
+    await hub2.dispatcher.dispatch("p", "c", member, dict(args))
     assert _frames(t, op) and _frames(t, op) == _frames(t2, op)
 
 
@@ -82,7 +81,7 @@ async def test_each_mode_sends_the_bridge_exactly_the_frame_its_old_tool_sent(mo
 async def test_an_argument_of_the_other_mode_is_refused_before_vam(
     mode: str, extra: dict[str, Any]
 ) -> None:
-    _old, _op, args = CALLS[mode]
+    _member, _op, args = CALLS[mode]
     hub, t = _hub()
     with pytest.raises(HubToolError) as err:
         await hub.router.route_scanned("p", "c", PLUGIN, {"mode": mode, **args, **extra})
@@ -90,20 +89,20 @@ async def test_an_argument_of_the_other_mode_is_refused_before_vam(
     assert t.sent_frames == []
 
 
-@pytest.mark.parametrize("old", sorted({old for old, _op, _a in CALLS.values()}))
-async def test_a_members_own_name_is_refused(old: str) -> None:
+@pytest.mark.parametrize("member", sorted({member for member, _op, _a in CALLS.values()}))
+async def test_a_members_own_name_is_refused(member: str) -> None:
     hub, t = _hub()
     with pytest.raises(HubToolError) as err:
-        await hub.router.route_scanned("p", "c", old, {"scope": "session", "uid": "plugin#0"})
-    assert str(err.value) == unpublished_refusal(old)
+        await hub.router.route_scanned("p", "c", member, {"scope": "session", "uid": "plugin#0"})
+    assert str(err.value) == unpublished_refusal(member)
     assert t.sent_frames == []
 
 
 async def test_both_modes_take_the_lease_directly_and_through_vam_invoke() -> None:
     hub, _t = _hub()
     needs = hub.router._needs_lease
-    for mode, (old, _op, args) in CALLS.items():
-        assert needs(old, args) is True, mode
+    for mode, (member, _op, args) in CALLS.items():
+        assert needs(member, args) is True, mode
         assert needs(PLUGIN, {"mode": mode, **args}) is True, mode
         assert needs("vam_invoke", {"name": PLUGIN, "arguments": {"mode": mode, **args}}) is True
 
@@ -118,9 +117,9 @@ async def test_a_batch_refuses_plugin_naming_the_merged_tool() -> None:
 
 @pytest.mark.parametrize("mode", list(CALLS))
 async def test_a_merged_call_re_sweeps_the_plugins_after_it_succeeds(mode: str) -> None:
-    # Phase 5 E-1: the loaded plugins may differ after an add or reload, so discovery re-sweeps.
-    # The router keys that on the MEMBER's name; the merged call must still reach it.
-    _old, _op, args = CALLS[mode]
+    # The loaded plugins may differ after an add or reload, so discovery re-sweeps. The router keys
+    # that on the MEMBER's name; the merged call must reach it too.
+    _member, _op, args = CALLS[mode]
     hub, _t = _hub()
     swept: list[int] = []
 
@@ -132,7 +131,7 @@ async def test_a_merged_call_re_sweeps_the_plugins_after_it_succeeds(mode: str) 
     assert swept == [1]
 
 
-def test_the_description_keeps_what_each_old_tool_promised() -> None:
+def test_the_description_says_what_each_mode_promises() -> None:
     text = {d.name: d for d in hub_tool_definitions()}[PLUGIN].description
     # add: success means compiled and running; checkpoint first; session scope outlives scenes.
     assert "running, not merely listed" in text
@@ -143,10 +142,9 @@ def test_the_description_keeps_what_each_old_tool_promised() -> None:
 
 @pytest.mark.parametrize("mode", list(CALLS))
 async def test_a_timeout_out_of_range_is_refused_alike_in_both_modes(mode: str) -> None:
-    # Review of step 6 (M-1): add refused timeout 100, reload forwarded it and the bridge silently
-    # clamped it to 30 -- one argument, two behaviours. Both now refuse, and the published schema
-    # is one plain bounded number (no anyOf).
-    _old, _op, args = CALLS[mode]
+    # One argument, one behaviour: neither mode forwards a value the bridge would silently clamp,
+    # and the published schema is one plain bounded number (no anyOf).
+    _member, _op, args = CALLS[mode]
     hub, t = _hub()
     with pytest.raises(HubToolError) as err:
         await hub.router.route_scanned("p", "c", PLUGIN, {"mode": mode, **args, "timeout": 100})
@@ -158,8 +156,7 @@ async def test_a_timeout_out_of_range_is_refused_alike_in_both_modes(mode: str) 
 
 
 def test_the_first_sentence_says_what_the_tool_does() -> None:
-    # Review of step 6 (M-4): the first sentence is TOOLS.md's Purpose column -- "Run a plugin's
-    # code." named neither adding nor reloading.
+    # The first sentence is TOOLS.md's Purpose column, so it must name both adding and reloading.
     text = {d.name: d for d in hub_tool_definitions()}[PLUGIN].description
     first = text.split(". ", 1)[0].lower()
     assert "add" in first and "reload" in first
@@ -167,7 +164,7 @@ def test_the_first_sentence_says_what_the_tool_does() -> None:
 
 
 async def test_a_bridge_refusal_names_the_merged_tool_and_mode_not_the_wire_op() -> None:
-    # D-073: the bridge names no op; the hub puts the merged tool and the mode in front.
+    # The bridge names no op; the hub puts the merged tool and the mode in front.
     t = MockVamTransport()
 
     async def refuse(_args: dict[str, Any]) -> VamResponse:
@@ -180,7 +177,7 @@ async def test_a_bridge_refusal_names_the_merged_tool_and_mode_not_the_wire_op()
 
     t.on_call("reload_plugin", refuse)
     hub = build_hub(t, env={})
-    _old, _op, args = CALLS["reload"]
+    _member, _op, args = CALLS["reload"]
     with pytest.raises(HubToolError) as err:
         await hub.router.route_scanned("p", "c", PLUGIN, {"mode": "reload", **args})
     text = str(err.value)

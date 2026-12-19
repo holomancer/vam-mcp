@@ -1,15 +1,13 @@
-"""P3-22: the hub's deadline must follow the op's CLASS and respect the caller's budget.
+"""The hub's deadline must follow the op's CLASS and respect the caller's budget.
 
-THE BUG, observed live twice during the P3-16 acceptance. `VamClient.call()` had no notion of op
-class, so every call fell back to the MUTATE tier (10s) -- while the op queue allowed a SLOW op 30s
-and `wear_item` advertised a `timeout` up to 120s whose failure text told the caller to RAISE it.
-Past ~10s the hub returned a non-retriable TIMEOUT while the coroutine was still legitimately
-running, and the item ended up worn anyway. The advice was impossible to act on.
+A SLOW op held to the MUTATE tier would get a TIMEOUT while VaM is still doing the work, and a tool
+that tells its caller to RAISE `timeout` (such as wearing an item) would give advice that changes
+nothing if the hub's deadline ignored that `timeout`.
 
-The subtler half, and the reason a 10s-vs-30s framing alone would not have fixed it: the caller's
-`timeout` is the budget the PLUGIN spends waiting for a mesh, and the hub's deadline is how long it
-waits for the plugin's reply. Two different clocks. If they are equal the hub gives up at the exact
-moment the plugin finishes, so any op that uses its full budget always looks like a failure.
+The caller's `timeout` is the budget the PLUGIN spends waiting for a mesh, and the hub's deadline is
+how long it waits for the plugin's reply. Two different clocks. If they are equal the hub gives up
+at the exact moment the plugin finishes, so any op that uses its full budget always looks like a
+failure.
 """
 
 from __future__ import annotations
@@ -28,7 +26,6 @@ from vam_mcp.errors import (
 
 class TestTransportDeadline:
     def test_a_SLOW_op_is_not_cut_off_at_the_MUTATE_tier(self) -> None:
-        # The regression that would fail before the fix: 30, not 10.
         assert transport_deadline(OpClass.SLOW, None) == TIMEOUT_TIERS[OpClass.SLOW]
         assert transport_deadline(OpClass.SLOW, None) > TIMEOUT_TIERS[OpClass.MUTATE]
 
@@ -37,13 +34,12 @@ class TestTransportDeadline:
             assert transport_deadline(op_class, None) == TIMEOUT_TIERS[op_class]
 
     def test_the_hub_OUTLASTS_the_callers_in_VaM_budget(self) -> None:
-        # The two-clocks bug. A hub deadline equal to the plugin's budget means the plugin can never
-        # use all of it, so this asserts a STRICT inequality rather than "close enough".
+        # Two clocks: a hub deadline equal to the plugin's budget means the plugin can never use all
+        # of it, so this asserts a STRICT inequality rather than "close enough".
         for budget in (5.0, 15.0, 60.0):
             assert transport_deadline(OpClass.SLOW, budget) > budget
 
     def test_a_caller_asking_for_60s_is_actually_waited_on_for_60s(self) -> None:
-        # The acceptance clause, stated as a test. At the MUTATE tier this was 10.
         assert transport_deadline(OpClass.SLOW, 60.0) >= 60.0 + OP_DEADLINE_MARGIN_SECONDS
 
     def test_a_caller_budget_never_SHORTENS_the_tier(self) -> None:
@@ -52,8 +48,8 @@ class TestTransportDeadline:
         assert transport_deadline(OpClass.SLOW, 1.0) == TIMEOUT_TIERS[OpClass.SLOW]
 
     def test_an_absurd_budget_is_CAPPED(self) -> None:
-        # MINOR-3's concern, answered by a ceiling rather than by ignoring the caller: the lane is
-        # shared, so an unbounded wait is a denial of service against every other client.
+        # A ceiling, rather than ignoring the caller: the lane is shared, so an unbounded wait is a
+        # denial of service against every other client.
         assert transport_deadline(OpClass.SLOW, 10_000.0) == MAX_OP_SECONDS
 
     def test_a_nonsense_budget_falls_back_to_the_tier(self) -> None:
@@ -67,7 +63,7 @@ class TestCallerBudget:
         assert caller_budget({"timeout": 12.5}) == 12.5
 
     def test_a_tool_without_a_timeout_has_no_budget(self) -> None:
-        assert caller_budget({"atom": "Mia"}) is None
+        assert caller_budget({"atom": "Person"}) is None
 
     def test_a_BOOL_is_not_a_budget(self) -> None:
         # bool is a subclass of int in Python, so `timeout: true` would otherwise become 1.0 second
@@ -85,18 +81,18 @@ class TestCallerBudget:
         assert caller_budget({"timeout": -3}) is None
 
 
-def test_the_tier_invariant_still_holds() -> None:
+def test_the_tier_invariant_holds() -> None:
     assert (
         TIMEOUT_TIERS[OpClass.SLOW] >= TIMEOUT_TIERS[OpClass.MUTATE] >= TIMEOUT_TIERS[OpClass.READ]
     )
 
 
 class TestTheDispatcherActuallyUsesIt:
-    """The helper being right is not the fix. The dispatcher has to PASS it.
+    """The helper being right is not enough: the dispatcher has to PASS it.
 
-    Before P3-22 the dispatcher forwarded ``timeout=None`` (nobody set the kwarg), so the transport
-    fell back to MUTATE regardless of everything above. These assert the wiring, by recording what
-    the transport was actually handed.
+    A dispatcher that forwards ``timeout=None`` leaves the transport on its own default regardless
+    of everything above. These assert the wiring, by recording what the transport was actually
+    handed.
     """
 
     @staticmethod
@@ -150,7 +146,7 @@ class TestTheDispatcherActuallyUsesIt:
                 "p",
                 "c",
                 "vam_core_wear_item",
-                {"atom": "Mia", "item": "Creator.Pack.1:/Custom/Clothing/Female/X/X.vam"},
+                {"atom": "Person", "item": "Creator.Pack.1:/Custom/Clothing/Female/X/X.vam"},
             )
             await dispatcher.queue.aclose()  # type: ignore[attr-defined]
 
@@ -173,7 +169,7 @@ class TestTheDispatcherActuallyUsesIt:
                 "c",
                 "vam_core_wear_item",
                 {
-                    "atom": "Mia",
+                    "atom": "Person",
                     "item": "Creator.Pack.1:/Custom/Clothing/Female/X/X.vam",
                     "timeout": 60,
                 },
@@ -187,7 +183,7 @@ class TestTheDispatcherActuallyUsesIt:
 
 
 class TestFindMorphsIsPublishedAsARead:
-    """P3-13 wiring. A search must not be classed as a mutation, or every caller needs an arm."""
+    """A search must not be classed as a mutation, or it would need the lease."""
 
     def test_it_is_published(self) -> None:
         from vam_mcp.router import hub_tool_definitions
@@ -202,16 +198,13 @@ class TestFindMorphsIsPublishedAsARead:
         assert spec.declared is PermissionClass.READ
         assert spec.writes is False
         # Assert the BEHAVIOUR, not the field. `target_storable_arg` keeps its default here and is
-        # simply inert -- _write_target short-circuits on `writes`. My first version of this test
-        # asserted the field was None, which failed while the code was correct: an implementation
-        # detail standing in for the property that actually matters, which is that a SEARCH never
-        # lands on the Tier-0/1 write-deny path.
-        assert _write_target(spec, {"atom": "Mia", "keyword": "cheek"}) is None
+        # simply inert -- _write_target short-circuits on `writes`. What matters is that a SEARCH
+        # has no write target for the deny list to judge.
+        assert _write_target(spec, {"atom": "Person", "keyword": "cheek"}) is None
 
     def test_the_description_points_at_the_ROUND_TRIP_field(self) -> None:
-        # The acceptance is that a returned name works in set_param. If the description does not
-        # name the field that carries it, an agent will reach for displayName -- which is exactly
-        # the name that does not reliably resolve.
+        # A returned name must work in set_param. If the description does not name the field that
+        # carries it, an agent will reach for displayName, the name that does not reliably resolve.
         from vam_mcp.router import hub_tool_definitions
 
         d = next(t for t in hub_tool_definitions() if t.name == "vam_core_find_morphs")

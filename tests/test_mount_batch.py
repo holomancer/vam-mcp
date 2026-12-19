@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-037 item 5, the hub half of the batch mount: `packages` is validated before VaM hears
-anything, each package meets the deny list as its own target, and the hub fills in a whole-batch
-`timeout` it then waits out (its deadline must outlast the bridge's)."""
+"""The hub half of the batch mount: `packages` is validated before VaM hears anything, each package
+meets the deny list as its own target, and the hub fills in a whole-batch `timeout` it then waits
+out (its deadline must outlast the bridge's)."""
 
 from __future__ import annotations
 
@@ -51,7 +51,7 @@ def test_an_empty_list_is_the_resync_call() -> None:
     validate_args(MOUNT, {"packages": []})
 
 
-def test_the_single_package_target_is_unchanged() -> None:
+def test_a_single_packages_target_is_that_package() -> None:
     target = _write_target(CORE_TOOLS[MOUNT], {"package": "Creator.Pack.1"})
     assert target == WriteTarget(storable="Creator.Pack.1", param="mount_package")
 
@@ -145,7 +145,7 @@ def test_the_batch_limits_match_the_bridge() -> None:
 
 
 async def test_a_content_path_meets_the_deny_list_as_its_package() -> None:
-    # review M4: the bridge trims 'X:/path' to X, so the deny list must judge X.
+    # The bridge trims 'X:/path' to X, so the deny list must judge X.
     t = MockVamTransport()
     calls = _counting(t, "mount_package", content={"status": "mounted"})
     disp, queue = _make(t, policy=PolicyEngine(deny_list=_DenyOne()))
@@ -159,7 +159,7 @@ async def test_a_content_path_meets_the_deny_list_as_its_package() -> None:
 
 
 async def test_a_mount_cannot_go_through_the_internal_batch_path() -> None:
-    # review M4: dispatch_batch authorises per CALL and would miss a batch's packages.
+    # dispatch_batch authorises per CALL and would miss a batch's packages.
     disp, queue = _make(MockVamTransport())
     try:
         with pytest.raises(CoreToolError, match="on its own"):

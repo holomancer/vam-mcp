@@ -66,10 +66,10 @@
       "within": "_walk"
     },
     {
-      "name": "the bridge-token rule blocks the user's ClaudeBridge plugin again",
+      "name": "the bridge-token rule blocks a user's plugin named like a bridge",
       "file": "src/vam_mcp/policy.py",
       "find": "        if name == \"bridgetoken\":",
-      "replace": "        if name == \"bridgetoken\" or \"claudebridge\" in target.storable.lower():",
+      "replace": "        if name == \"bridgetoken\" or \"bridge\" in target.storable.lower():",
       "within": "denies"
     },
     {

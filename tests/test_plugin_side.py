@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The plugin side (pre-launch Task 12): the "MCP Tools Sample" manifest, as the hub will read it.
+"""The plugin side: the "MCP Tools Sample" manifest, as the hub will read it.
 
 The C# tests (tests/csharp-plugin) pin the manifest the sample GENERATES to the committed golden
 file plugins/mcp-tools-sample/manifest.json; these check that file the way an author would before

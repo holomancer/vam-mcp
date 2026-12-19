@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-033 F12: `frame` on vam_core_overwrite_look -- the framed thumbnail in the two-call path.
+"""`frame` on vam_core_overwrite_look: the framed thumbnail in the two-call path.
 
 `frame` (and its companions) are part of the preview's arguments, so the commit token binds them;
 the preview refuses what the save refuses; the commit frames, writes through the overwrite_look
-wire op, and restores the view. A framing refusal leaves the token unspent. Spec "Part 2 rulings".
+wire op, and restores the view. A framing refusal leaves the token unspent.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from vam_mcp.testing.mock_transport import MockVamTransport
 from vam_mcp.transport import VamResponse
 
 OP = "vam_core_overwrite_look"
-LOOK = {"name": "Mia", "atom": "Girl"}
+LOOK = {"name": "Sample", "atom": "Girl"}
 VISIBLE = [{"part": "head", "visible": "true"}, {"part": "headroom", "visible": "true"}]
 
 
@@ -48,7 +48,7 @@ def _make(
 
     async def write(args: dict[str, Any]) -> VamResponse:
         order.append(("overwrite_look", dict(args)))
-        return VamResponse(ok=True, content={"preset": "Custom/x/Preset_Mia.vap"})
+        return VamResponse(ok=True, content={"preset": "Custom/x/Preset_Sample.vap"})
 
     t.on_call("gpu_info", gpu)
     t.on_call("camera", cam)
@@ -86,7 +86,7 @@ async def test_a_framed_overwrite_frames_writes_then_puts_the_view_back() -> Non
         written = order[1][1]
         for key in ("frame", "ignore", "subjects", "settle", "liftLighting"):
             assert key not in written
-        assert written["name"] == "Mia"
+        assert written["name"] == "Sample"
         assert res.content["viewRestored"] is True and "framing" in res.content
     finally:
         await queue.aclose()
@@ -147,7 +147,7 @@ async def test_a_framing_that_cannot_see_her_head_writes_nothing_and_keeps_the_t
         await queue.aclose()
 
 
-async def test_an_unframed_overwrite_is_unchanged() -> None:
+async def test_an_unframed_overwrite_only_writes() -> None:
     disp, queue, _t, order = _make()
     try:
         prev = await _preview(disp, LOOK)

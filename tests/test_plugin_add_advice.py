@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-037 item 3, the hub half: `vam_core_plugin add` reads the host's, the session's and the scene's
-plugins BEFORE the add and, after a successful add, says what the new plugin conflicts with or
-supersedes. ADVICE: the add is never refused for it (owner ruling, D-053)."""
+"""The hub half of the plugin advice: `vam_core_plugin add` reads the host's, the session's and the
+scene's plugins BEFORE the add and, after a successful add, says what the new plugin conflicts with
+or supersedes. ADVICE: the add is never refused for it."""
 
 from __future__ import annotations
 
@@ -156,7 +156,7 @@ async def test_no_conflict_says_done_with_an_empty_list(tmp_path: Path) -> None:
 
 
 async def test_an_add_to_the_coreControl_atom_is_judged_as_the_scene(tmp_path: Path) -> None:
-    # re-review N4: CoreControl IS the scene host, so a scene plugin there gets no scope finding.
+    # CoreControl IS the scene host, so a scene plugin there gets no scope finding.
     deeper = "Boris47.DeeperPlugin.12:/Custom/Scripts/Boris47/DeeperPlugin.rls.cs"
     bridge = Bridge({"scene": [], "session": []})
     res = await _add(tmp_path, bridge, {"scope": "atom", "atom": "CoreControl", "url": deeper})
@@ -166,8 +166,8 @@ async def test_an_add_to_the_coreControl_atom_is_judged_as_the_scene(tmp_path: P
 
 
 async def test_an_atom_plugin_on_the_coreControl_atom_gets_no_scope_finding(tmp_path: Path) -> None:
-    # Second re-review: CoreControl IS an atom, so an atom-only plugin there (a scene Timeline) is
-    # a correct setup, not a scope mistake.
+    # CoreControl IS an atom, so an atom-only plugin there (a scene Timeline) is a correct setup,
+    # not a scope mistake.
     timeline = (
         "AcidBubbles.Timeline.291:/Custom/Scripts/AcidBubbles/Timeline/"
         "VamTimeline.AtomAnimation.cslist"

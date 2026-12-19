@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""`procs.pid_alive`: a process the hub may not open is still a process (#311 review, minor).
+"""`procs.pid_alive`: a process the hub may not open is still a process.
 
 OpenProcess fails for two different reasons. ERROR_INVALID_PARAMETER (87) means no process has the
 pid: dead. ERROR_ACCESS_DENIED (5) means one does, and we may not query it (System, a protected
-process, another user's): alive. Reading every failure as dead made `sweep_dead_claims` delete a
-claim it could not query, and the lease drop a holder it could not see.
+process, another user's): alive. Reading every failure as dead would make `sweep_dead_claims` delete
+a claim it could not query, and the lease drop a holder it could not see.
 """
 
 from __future__ import annotations
@@ -52,12 +52,12 @@ def test_the_error_codes_are_windows_own() -> None:
 
 def test_the_real_system_process_is_alive() -> None:
     # PID 4 is Windows' System process, always running. A process that is not elevated is refused
-    # PROCESS_QUERY_LIMITED_INFORMATION on it (access denied, measured 2026-12-03), so this read it
-    # as dead; an elevated one (a CI runner) opens it and reads STILL_ACTIVE. Either way: alive.
+    # PROCESS_QUERY_LIMITED_INFORMATION on it (access denied); an elevated one opens it and reads
+    # STILL_ACTIVE. Either way: alive.
     assert procs.pid_alive(4) is True
 
 
-def test_a_pid_that_names_no_process_is_still_dead() -> None:
+def test_a_pid_that_names_no_process_is_dead() -> None:
     # The real call, not the seam: a child that exited, with its handle closed, names no process,
     # so OpenProcess answers 87 and the pid reads as dead (the sweep's case).
     import subprocess

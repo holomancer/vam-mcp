@@ -1,7 +1,7 @@
 """The CLI's opt-in channel, and the property that exactly one client-gated tool can grant.
 
 The security claim is that no MCP tool other than `vam_trust_plugin` can reach `trust.opt_in`,
-and that one is marked so every client asks before it runs. A missing route is easy to gain by
+and that a client can gate that one by its hints or by its name. A missing route is easy to gain by
 accident, so this is asserted explicitly against the published surface rather than assumed.
 
 The functional claim is asserted end to end: after the CLI writes a grant, a hub built from that
@@ -180,10 +180,11 @@ class TestACorruptFileStopsTheCLI:
 
 
 class TestOnlyTheClientGatedToolCanGrant:
-    def test_exactly_one_published_tool_grants_and_every_client_asks_first(self) -> None:
-        # The MCP client is the only human gate: exactly ONE published tool grants, it is marked
-        # so every client asks before it runs, and vam_invoke refuses it, so allowing vam_invoke
-        # cannot allow it.
+    def test_exactly_one_published_tool_grants_and_it_is_client_gated(self) -> None:
+        # The MCP client is the only human gate. Exactly ONE published tool grants. It is marked
+        # destructive and open-world, so a client that goes by hints asks before it runs; a client
+        # that goes by names can gate it, and vam_invoke refuses it, so allowing vam_invoke cannot
+        # allow it.
         from vam_mcp.annotations import tool_annotations
         from vam_mcp.router import CLIENT_GATED_TOOLS
 

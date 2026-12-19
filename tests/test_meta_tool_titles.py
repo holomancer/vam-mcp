@@ -1,8 +1,5 @@
-"""Meta-tool titles spell the product as people read it (D-084 naming pass).
-
-The titles were built with ``str.title()``, so ``vam_mcp_update`` showed as "Vam Mcp Update" and
-every other meta tool as "Vam ..." in a client's tool list.
-"""
+"""Meta-tool titles spell the product as people read it: "VaM MCP Update", where ``str.title()``
+would give "Vam Mcp Update" in a client's tool list."""
 
 from vam_mcp.router import _META_TOOL_SCHEMAS, hub_tool_definitions
 

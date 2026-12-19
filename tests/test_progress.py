@@ -1,12 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P1-3 (audit 01 I6): a long tool call sends progress notifications, in both protocol eras.
+"""A long tool call sends progress notifications, in both protocol eras.
 
-Several calls hold a tool call open for a long time: a heavy scene load (minutes),
-`vam_lease acquire` waiting up to 120 s, plugin `pending` polling, `wait_until`, installs.
-They sent nothing, so a client could not tell a slow call from a hung one. Every call now
-carries a heartbeat while it is open: elapsed seconds, strictly increasing (the spec's MUST),
-and nothing after the result (the other MUST). Claude Code shows the latest one; it does not
-extend the client's timeout.
+Several calls hold a tool call open for a long time: a heavy scene load (minutes), `vam_lease
+acquire` waiting for the lease, plugin `pending` polling, installs. Without progress a client cannot
+tell a slow call from a hung one. So every call carries a heartbeat while it is open: elapsed
+seconds, strictly increasing (the MCP spec's MUST), and nothing after the result (its other MUST).
 """
 
 from __future__ import annotations
@@ -68,7 +66,7 @@ async def _call(
     """Make one call; return its result, the progress seen, and how many had arrived AT return.
 
     Over the JSON-RPC wire the daemon serves (``over_wire``), and with the NEGOTIATED era asserted:
-    in-process, a modern client never touches JSON-RPC at all (review of P1-3).
+    in-process, a modern client never touches JSON-RPC at all.
     """
     server, queue = _server(delay, interval)
     seen = _Progress()
@@ -112,7 +110,7 @@ async def test_a_quick_call_sends_none(mode: str) -> None:
 
 
 @ERAS
-async def test_a_client_that_asked_for_none_still_gets_its_result(mode: str) -> None:
+async def test_a_client_that_asked_for_none_gets_its_result(mode: str) -> None:
     res, _seen, _ = await _call(mode, delay=TICK * 4, listen=False)
     assert res.is_error is False
     assert res.structured_content == {"result": 1.0}
@@ -144,8 +142,8 @@ async def test_a_broken_progress_channel_does_not_fail_the_call() -> None:
 
 
 async def test_the_calls_own_exception_comes_back_as_itself() -> None:
-    # Not wrapped in an ExceptionGroup by the task group: the hub's error mapping (D-041) keys on
-    # the exception's type, so a wrapped one would lose its category.
+    # Not wrapped in an ExceptionGroup by the task group: the hub's error mapping keys on the
+    # exception's type, so a wrapped one would lose its category.
     async def failing() -> str:
         await anyio.sleep(TICK * 2)
         raise ConnectionResetError("bridge reset")
@@ -155,8 +153,8 @@ async def test_the_calls_own_exception_comes_back_as_itself() -> None:
 
 
 async def test_nothing_is_reported_after_the_call_returns() -> None:
-    # Review of P1-3 (M1): over the wire the SDK drops a notification once the handler has
-    # returned, so a ticker LEFT RUNNING would be invisible there. Assert on the wrapper itself.
+    # Over the wire the SDK drops a notification once the handler has returned, so a ticker LEFT
+    # RUNNING would be invisible there. Assert on the wrapper itself.
     ctx = _Ctx(broken=False)
 
     async def slow() -> str:

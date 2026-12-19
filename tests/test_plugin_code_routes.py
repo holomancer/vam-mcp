@@ -1,14 +1,12 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Plugin presets and plugin stacks load, and the reply says which plugins changed.
 
-History: the final security review (I1) refused two named routes to plugin code -- a
-`storable_json` restore of a PluginManager's `plugins`, and an `apply_preset` load of a plugin or
-session preset -- pointing at `vam_core_plugin`. The refusal audit (owner, 2026-11-18) found that
-this blocked the user's own request with no route left: `vam_core_plugin add` loads a script with
-DEFAULT settings, so a plugin preset could not be loaded with its settings at all, while a general
-preset carrying the same plugins, or a scene load, ran them anyway. Both tools are destructive-
-hinted, so the user's client asks before each (D-052). The refusal is gone; what stays is telling
-the user exactly which plugins the call added or removed (INFORM).
+A `storable_json` restore of a PluginManager's `plugins`, and an `apply_preset` load of a plugin or
+session preset, both run plugin code. Neither is refused: `vam_core_plugin add` loads a script with
+DEFAULT settings, so these are the way to load plugins with their settings, and a general preset or
+a scene load runs the plugins it carries too. Both tools are destructive-hinted, so a client that
+goes by hints asks before each; the reply tells the user exactly which plugins the call added or
+removed.
 """
 
 from __future__ import annotations
@@ -101,7 +99,7 @@ async def test_a_plugin_carrying_preset_loads_and_reports_what_changed(
         await queue.aclose()
     assert res.ok, res.error
     assert plugins.loaded
-    # A replace (live 2026-11-18: BodyNet -> AltFuta) reports both sides.
+    # A replace reports both sides.
     assert res.content["plugins"] == {"added": [PLUGIN_URL], "removed": [OTHER_URL]}
     expected = {"scope": "session"} if "scope" in args else {"scope": "atom", "atom": "Person"}
     assert plugins.reads == [expected, expected]
@@ -173,7 +171,7 @@ async def test_a_failed_plugin_read_never_fails_the_load(tmp_path: Path) -> None
 @pytest.mark.parametrize(
     "args",
     [
-        {"atom": "Person", "path": "Custom/Atom/Person/Appearance/Mia.vap"},
+        {"atom": "Person", "path": "Custom/Atom/Person/Appearance/Sample.vap"},
         {"atom": "Person", "kind": "pose", "path": "Custom/Atom/Person/Pose/P.vap"},
         {"scope": "session"},
         {"atom": "Person", "kind": "plugin"},
@@ -237,8 +235,8 @@ async def test_a_batch_of_PluginManager_restores_is_sent() -> None:
 async def test_a_preset_load_through_invoke_action_reports_plugin_changes_too(
     tmp_path: Path, storable: str
 ) -> None:
-    # Live 2026-11-18: invoke_action LoadPresetWithPath on PluginPresets loads a plugin preset (a
-    # third route); it must say what changed like apply_preset does.
+    # invoke_action LoadPresetWithPath on PluginPresets loads a plugin preset too, so it must say
+    # what changed like apply_preset does.
     plugins = Plugins(before=[OTHER_URL], after=[PLUGIN_URL])
     disp, queue = _rig(tmp_path, plugins, "invoke_action")
     try:
@@ -276,7 +274,7 @@ async def test_an_ordinary_action_reads_no_plugins(tmp_path: Path) -> None:
 
 
 async def test_a_second_copy_of_a_plugin_is_reported(tmp_path: Path) -> None:
-    # Review: a list diff by membership called [X] -> [X, X] "nothing changed".
+    # A list diff by membership would call [X] -> [X, X] "nothing changed".
     plugins = Plugins(before=[PLUGIN_URL], after=[PLUGIN_URL, PLUGIN_URL])
     disp, queue = _rig(tmp_path, plugins, "apply_preset")
     try:
@@ -303,7 +301,7 @@ async def test_a_failed_BEFORE_read_is_said_even_when_the_after_read_works(tmp_p
 
 
 async def test_a_load_that_timed_out_still_reports_what_changed(tmp_path: Path) -> None:
-    # Review: an indeterminate load may have acted; the user still learns what it did.
+    # An indeterminate load may have acted: the user still learns what it did.
     timed_out = VamResponse(ok=False, error="timed out", category="indeterminate", content={})
     plugins = Plugins(before=[], after=[PLUGIN_URL], result=timed_out)
     disp, queue = _rig(tmp_path, plugins, "apply_preset")
@@ -318,7 +316,7 @@ async def test_a_load_that_timed_out_still_reports_what_changed(tmp_path: Path) 
 
 
 async def test_the_no_argument_LoadPreset_route_reports_too(tmp_path: Path) -> None:
-    # Review: PresetManagerControl's LoadPreset loads whatever presetName names, no value.
+    # PresetManagerControl's LoadPreset loads whatever presetName names, no value.
     plugins = Plugins(before=[], after=[PLUGIN_URL])
     disp, queue = _rig(tmp_path, plugins, "invoke_action")
     try:
@@ -355,7 +353,7 @@ async def test_the_no_argument_LoadPreset_route_reports_too(tmp_path: Path) -> N
 async def test_calls_that_cannot_change_plugins_cost_no_reads(
     tmp_path: Path, call: tuple[str, dict[str, str]]
 ) -> None:
-    # Review: a look load paid two round trips for nothing; no atom read 'atom: None'.
+    # A look load would pay two round trips for nothing; a call with no atom has none to read.
     name, args = call
     plugins = Plugins(before=[], after=[PLUGIN_URL])
     disp, queue = _rig(tmp_path, plugins, "apply_preset" if "preset" in name else "invoke_action")

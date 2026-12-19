@@ -1,12 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Phase 5 E-1 (audit 06 C1): third-party plugin tools are DISCOVERED in production.
+"""Third-party plugin tools are DISCOVERED in production.
 
-Nothing in `src/` ever swept for manifests, so the bridge's `manifests` op, `diff_manifests` and
-the call routes ran only in hand-assembled scripts
-(`scripts/client_and_withdrawal_live.py`). A `PluginDiscovery` service now sweeps on every VaM
-attach and after any op that changes the loaded plugins. It feeds
-the events through the link's own event queue -- ordered after a pending disconnect -- and keeps
-the dispatcher's call routes current.
+A `PluginDiscovery` service sweeps for manifests on every VaM attach, after any op that changes the
+loaded plugins, and periodically (tests/test_plugin_resweep.py). It feeds the events through the
+link's own event queue -- ordered after a pending disconnect -- and keeps the dispatcher's call
+routes current.
 """
 
 from __future__ import annotations
@@ -68,8 +66,7 @@ class TestTheSweep:
         (event,) = sink.posted
         assert isinstance(event, PluginManifestRegistered)
         # The url travels in the route so the bridge can refuse a slot that now runs a different
-        # plugin (review of E-1/E-2, I4).
-        # One route per loaded copy, by the `instance` a call names it with (spec section 10).
+        # plugin. One route per loaded copy, by the `instance` a call names it with.
         assert sink.routes == {
             event.provider_id: {
                 "Person": {
@@ -188,7 +185,7 @@ class TestTheTriggers:
 async def test_the_PRODUCTION_path_discovers_gates_calls_and_keeps_the_grant(
     tmp_path: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """What the audit asked for: no hand-opened relay, no hand-set routes, no injected hash."""
+    """No hand-opened relay, no hand-set routes, no injected hash."""
     seen: dict[str, Any] = {}
 
     class FakeServer:
@@ -244,10 +241,10 @@ async def test_the_PRODUCTION_path_discovers_gates_calls_and_keeps_the_grant(
         app.trust.opt_in(SUBJECT, resolver(pid))
         assert tool in {t.name for t in app.router.published_tools()}
 
-        # A plugin tool is floored to destructive; the user's client asks before it (no arm).
+        # A plugin tool is floored to destructive; the user's client decides whether to ask.
         await app.router.route("p", "c", tool, {"text": "hi"})
         assert calls and calls[-1]["storable"] == "plugin#0_Echo"  # routed to the real host
-        assert calls[-1]["url"] == URL  # with the plugin it must still be running (review I4)
+        assert calls[-1]["url"] == URL  # with the plugin it must still be running
 
         # The plugin leaves the scene (a sweep sees it gone), then comes back.
         rows.clear()
@@ -275,9 +272,9 @@ async def test_a_provider_found_WITHOUT_a_url_routes_without_one() -> None:
 
 
 async def test_a_DROPPED_event_is_sent_again_on_the_next_sweep() -> None:
-    # Review (minor): the link's event queue is bounded and DROPS when full. The sweep advanced its
-    # memory anyway, so a dropped withdrawal was never re-sent and a dead plugin's tool stayed
-    # published until the next disconnect.
+    # The link's event queue is bounded and DROPS when full. A sweep that advanced its memory anyway
+    # would never re-send a dropped withdrawal, and a dead plugin's tool would stay published until
+    # the next disconnect.
     rows = [_row()]
     sink = _Sink()
     service = _service(_bridge(rows), sink)
@@ -294,8 +291,8 @@ async def test_a_DROPPED_event_is_sent_again_on_the_next_sweep() -> None:
 
 
 async def test_an_UNIDENTIFIED_providers_raw_url_is_still_verified_on_every_call() -> None:
-    # A SELF:/ url gives no package identity (its grant is slot-keyed, see I3), but the bridge can
-    # still refuse a slot that now runs a different plugin -- the very reuse I3 is about.
+    # A SELF:/ url gives no package identity, so its grant is keyed to the slot. The url lets the
+    # bridge refuse a slot that now runs a different plugin.
     sink = _Sink()
     await _service(_bridge([_row(url="SELF:/Custom/Scripts/Tools.cs")]), sink).sweep()
     (routes,) = sink.routes.values()

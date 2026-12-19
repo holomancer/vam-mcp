@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The allow-listed rebuild of a plugin's output schema (vam_mcp.plugin_schema, Task 11 review)."""
+"""The allow-listed rebuild of a plugin's output schema (vam_mcp.plugin_schema)."""
 
 from __future__ import annotations
 
@@ -16,8 +16,8 @@ def _nested(depth: int) -> dict[str, Any]:
 
 
 def test_the_depth_cap_alone_refuses_a_deep_but_small_schema() -> None:
-    # Sweep plugin-path: a 3000-deep schema was refused by the NODE cap first, so the depth cap was
-    # untested. Twenty levels is far under the node cap, so only the depth cap can refuse it.
+    # A schema thousands deep is refused by the NODE cap first. This one is far under the node cap,
+    # so only the depth cap can refuse it.
     deep = _nested(MAX_DEPTH + 4)
     assert MAX_DEPTH + 4 < MAX_NODES
     outcome = publishable_output_schema(deep)
@@ -57,8 +57,8 @@ def test_a_plugins_own_untrusted_key_is_described_where_the_scan_moves_it() -> N
 
 
 def test_a_published_schema_never_closes_on_keys_its_dropped_regex_admitted() -> None:
-    # Review of the minors fix: additionalProperties:false beside patternProperties meant "no keys
-    # but these patterns"; kept alone it refused every patterned key the plugin returns.
+    # additionalProperties:false beside patternProperties means "no keys but these patterns"; kept
+    # alone it would refuse every patterned key the plugin returns.
     declared = {"type": "object", "patternProperties": {"^x-": {}}, "additionalProperties": False}
     outcome = publishable_output_schema(declared)
     assert outcome.schema is not None

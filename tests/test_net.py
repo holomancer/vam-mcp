@@ -1,4 +1,4 @@
-"""The concrete loopback socket layer: a real VaM dial-in over 127.0.0.1 (P1-05 final slice)."""
+"""The concrete loopback socket layer: a VaM-side dial-in over 127.0.0.1."""
 
 from __future__ import annotations
 
@@ -156,7 +156,7 @@ async def test_socket_idle_timeout_kills_a_silent_link() -> None:
 
 
 async def test_heartbeat_sustains_a_slow_link() -> None:
-    # The central D-017 contract: any frame (incl. HEARTBEAT) resets the idle window, so a steady
+    # The heartbeat contract: any frame (incl. HEARTBEAT) resets the idle window, so a steady
     # heartbeat keeps a link alive across multiple idle periods until the real response lands.
     result: dict[str, Any] = {}
     done = asyncio.Event()
@@ -210,7 +210,7 @@ async def test_reconnect_reaccepts_a_fresh_client() -> None:
         await server.wait_closed()
 
 
-# --- P1-07 accept-loop handshake gate -------------------------------------------------------------
+# --- the accept loop's handshake gate -------------------------------------------------------------
 
 
 async def test_handshake_gate_accepts_a_valid_dial_in_and_proves_the_hub() -> None:
@@ -312,7 +312,7 @@ async def test_handshake_gate_rejects_a_replayed_handshake() -> None:
         await server.wait_closed()
 
 
-# --- 1.2 spec C (D-094): the update-only link -----------------------------------------------------
+# --- the update-only link -------------------------------------------------------------------------
 
 
 async def test_a_proven_dial_in_on_another_protocol_reaches_only_the_update_only_handler() -> None:
@@ -376,8 +376,8 @@ async def test_an_update_only_link_clears_no_refusal() -> None:
         await plugin.send(_handshake_frame(token, protocol="2")[0])
         await asyncio.wait_for(plugin.recv(), 2.0)
         plugin.close()
-        # Not cleared: the earlier refusal is still counted (Round 1: the update-only record does
-        # start a new generation, so a refusal still being explained is dropped).
+        # Not cleared: the earlier refusal is still counted. (The update-only record does start a
+        # new generation, so a refusal still being explained is dropped.)
         assert REFUSALS.generation == generation + 1
         assert REFUSALS.last is not None and REFUSALS.last.update_only
         assert REFUSALS.clear() == 1  # the earlier refusal, and only it

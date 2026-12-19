@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P1-5 (a) (audit 03 rank 2; D-039): merge-load is a MODE of load_scene, inside its two-call flow.
+"""Merge-load is an argument of load_scene, so it runs inside that tool's two-call flow.
 
-The commit token binds the preview's arguments, so a preview WITHOUT merge cannot be committed as a
-merge (or the reverse) -- what the agent confirmed is what runs.
+Both calls publish `merge`: the commit must state merge:true itself, because the commit is what the
+user's MCP client shows, and a commit whose `merge` differs from the preview's is refused.
 """
 
 from __future__ import annotations
