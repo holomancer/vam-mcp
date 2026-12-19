@@ -1,13 +1,8 @@
-// P3-32. The occlusion engine had NO headless coverage, because the Unity stub could not stage a
-// cast: SphereCast always missed, RaycastHit.collider was always null, and GetComponentInParent
-// always returned default -- which is indistinguishable from "an ownerless collider is in the way",
-// the very state the engine treats as a blocker. So the subject-skip branch, the one that decides
-// whether a shot is of the subject or of the subject's own elbow, was never executed by a test.
-//
-// The measured failure these tests pin (2026-07-28, docs/evidence/p1-17-distinctive-set-*.json):
-// `camera mode=frame` reported `blockedBy:"control"` and pulled the camera from z=5.28 to z=0.27
-// with 0 of 2 key points visible. `control` is a Person's ROOT CONTROL -- the subject blocking
-// itself, because the caller never passed `subjects`. The collider name alone could not say that.
+// Occlusion: the subject's own colliders never block a shot of it, and a blocker is named by the
+// ATOM that owns the collider, not by the collider alone. `blockedBy: "control"` can be a Person's
+// ROOT CONTROL: the subject blocking itself, because the caller did not pass `subjects`. The
+// collider's name cannot say that. The stub stages each cast: its hits, their colliders and the
+// atom that owns each one.
 using SimpleJSON;
 using UnityEngine;
 using Xunit;
@@ -100,9 +95,8 @@ namespace VamMcp.Tests
         [Fact]
         public void An_UNLISTED_subject_blocks_ITSELF_and_the_report_says_WHOSE_collider_it_was()
         {
-            // The exact 2026-07-28 measurement, in the headless tier. `subjects` is omitted, so the
-            // Person's own root control counts as an occluder and the camera is dragged onto it.
-            // Before this task the report said only `blockedBy:"control"` -- true, and useless.
+            // `subjects` is omitted, so the Person's own root control counts as an occluder.
+            // `blockedBy:"control"` alone would be true, and useless.
             using (var w = new VamWorld())
             {
                 w.StageCameraRig();
@@ -115,9 +109,9 @@ namespace VamMcp.Tests
                 JSONNode reply = w.Bridge.T_CameraOp(PlaceArgs(null, null));
                 JSONNode content = reply["content"];
 
-                // P7-14: the spring-arm now casts FROM the focus, which sits inside her, so her own
-                // collider 0.2 m out leaves no room for a camera -- a blocked shot (noClearShot), not a
-                // pull-in. What this test pins is unchanged: the report names WHOSE collider it was.
+                // The spring-arm casts FROM the focus, which sits inside the Person, so a collider
+                // of theirs 0.2 m out leaves no room for a camera: a blocked shot (noClearShot),
+                // not a pull-in.
                 Assert.True(content["noClearShot"].AsBool);
                 Assert.Equal("control", content["blockedBy"].Value);
                 Assert.Equal("Girl", content["blockedByAtom"].Value);
@@ -195,11 +189,9 @@ namespace VamMcp.Tests
     }
 
     /// <summary>
-    /// P1-30b's photobomber guard clears an atom only when `on` is explicitly false -- and
-    /// `list_atoms`, the ONLY production source of an atom list, did not emit the field. So the
-    /// guard's PASS branch had no producer: it could be satisfied by a hand-written test dict and
-    /// by nothing else, which means in production it could only ever fail. Measured live
-    /// 2026-07-28: 8 atoms were turned off, read back off, and the guard still named all 8.
+    /// What a `list_atoms` row says about whether and where an atom draws: `on`, `hidden` and
+    /// `position`. A caller that checks a shot for stray atoms can rule one out only when its row
+    /// says `on` is false.
     /// </summary>
     public class ListAtomsVisibilityTests
     {
@@ -230,9 +222,9 @@ namespace VamMcp.Tests
         [Fact]
         public void The_reported_position_is_the_MAIN_CONTROLLERS_not_the_container_root()
         {
-            // Measured live: a freshly-added Cube's atom root stayed at its spawn point while its
-            // mainController moved 3.30 METRES away to where `add_atom` had placed it. Reporting
-            // the root sent a camera to empty space. The controller is the actionable point.
+            // A freshly-added Cube's atom root stays at its spawn point while its mainController
+            // moves to where `add_atom` places it (measured live, 3.30 m apart). Reporting the root
+            // would send a camera to empty space. The controller is the actionable point.
             using (var w = new VamWorld())
             {
                 var atom = new Atom { uid = "Prop", type = "Cube" };

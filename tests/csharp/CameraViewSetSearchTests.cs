@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// G-033 part 2, F2 + F3: view-set `autoSearch` (per angle, with the angle's own placement) and a fixed
-// `distance` per angle (the reference engine's fixed-distance orbit; the dock check's close-up).
+// view-set `autoSearch` (per angle, with the angle's own placement) and a fixed `distance` per
+// angle, for a close-up at the same distance from every side.
 using SimpleJSON;
 using UnityEngine;
 using Xunit;
@@ -44,7 +44,8 @@ namespace VamMcp.Tests
             using (var w = new VamWorld())
             {
                 Camera cam = FollowingRig(w);
-                // In frame only once the camera is off the front (+X side): the search's 2nd step.
+                // In frame only once the camera is off the front (+X side): the search's first
+                // step.
                 cam.Stub_ViewportPointFor = p => cam.transform.position.x > 0.5f
                     ? new Vector3(0.5f, 0.5f, 3f) : new Vector3(0.5f, 0.5f, -1f);
                 JSONClass a = CameraViewSetAnglesTests.KeyViewSet("front");
@@ -178,7 +179,7 @@ namespace VamMcp.Tests
                 Assert.Equal(5f, row["distance"].AsFloat, 4);
                 Assert.Equal(0.945f, row["lookAt"]["y"].AsFloat, 3);
                 Assert.False(Supplied(row["fitDistance"]));
-                // Placed there, not at the fit: 5 m in front of the fitted aim (sweep survivor).
+                // Placed there, not at the fit: 5 m in front of the fitted aim.
                 Assert.Equal(5f, w.Controller.MonitorCenterCamera.transform.position.z, 3);
             }
         }
@@ -189,7 +190,7 @@ namespace VamMcp.Tests
         [InlineData("NaN")]
         [InlineData("abc")]
         [InlineData("1001")]
-        public void A_distance_that_is_not_a_positive_number_is_refused(string d)
+        public void A_distance_not_above_0_and_at_most_1000_is_refused(string d)
         {
             using (var w = new VamWorld())
             {

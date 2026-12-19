@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// G-033 part 2, F5: `shot` with no `subject` frames every atom in `subjects` together -- the union of
-// their shot parts, each head with its own headroom point (the reference engine's `--also`, proven live
-// on 2- and 3-person scenes). `subjects` keeps its meaning: the atoms the shot is of, never occluders.
+// `shot` with no `subject` frames every atom in `subjects` together: the union of their shot parts,
+// each head with its own headroom point. `subjects` means the same as elsewhere: the atoms the shot
+// is of, never occluders.
 using System.Collections.Generic;
 using SimpleJSON;
 using UnityEngine;
@@ -158,7 +158,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void A_shot_with_neither_subject_nor_subjects_is_still_refused()
+        public void A_shot_with_neither_subject_nor_subjects_is_refused()
         {
             using (var w = new VamWorld())
             {

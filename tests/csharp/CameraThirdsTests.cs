@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// G-033 F6: rule of thirds on a subject frame / view-set. The design said "aim 0.34 x half-height below
-// the box centre", which at margin 1.25 pushes the headroom point (the box top, at 0.8 of the half)
-// out of the frame -- cropping the crown the shot had just added. Ruled instead: the HEAD sits on the
-// upper third line, and the fit grows when needed so the headroom point stays inside the margin.
+// Rule of thirds on a subject frame / view-set: the HEAD sits on the upper third line, and the fit
+// grows when needed so the headroom point stays inside the margin. Aiming a fixed share of the
+// half-height below the box centre would not do: at margin 1.25 the headroom point is already at
+// 0.8 of the half, so a 0.34 shift would push it out of the frame and crop the crown.
 using SimpleJSON;
 using UnityEngine;
 using Xunit;
@@ -88,7 +88,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void Lead_room_opens_toward_the_side_she_faces()
+        public void Lead_room_opens_toward_the_side_the_subject_faces()
         {
             using (var w = new VamWorld())
             {
@@ -96,10 +96,10 @@ namespace VamMcp.Tests
                 CameraSubjectTests.StagePerson(w, "Girl", 1f);   // faces world -Z
                 JSONClass a = Thirds("chest");
                 a["facing"] = "subject";
-                a["yaw"].AsFloat = 90f;   // a profile: her front runs across the view
+                a["yaw"].AsFloat = 90f;   // a profile: the subject's front runs across the view
                 JSONNode c = Ok(w, a);
                 Assert.True(c["leadRoom"].AsBool, c.ToString(""));
-                // The aim moves toward where she faces (-Z), so she sits on the far third.
+                // The aim moves toward where the subject faces (-Z), leaving that side open.
                 Assert.True(c["lookAt"]["z"].AsFloat < -0.05f, c["lookAt"].ToString(""));
             }
         }

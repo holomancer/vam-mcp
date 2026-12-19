@@ -1,8 +1,10 @@
-// Unit tier for P3-14, atom lifecycle. Executes the shipped bepinex/AtomOps.cs.
+// Unit tier for the atom lifecycle ops, add_atom and set_atom_state. Executes the shipped
+// bepinex/AtomOps.cs.
 //
-// The behaviour that needs proving is not "did AddAtomByType get called". It is that the op reports
-// the atom it can actually SEE -- because VaM's own coroutine returns before the atom is resolvable,
-// and because an unknown type produces no atom at all without necessarily throwing.
+// For add_atom, the behaviour that needs proving is not "did AddAtomByType get called". It is that
+// the op reports the atom it can actually SEE -- because VaM's own coroutine returns before the
+// atom is resolvable, and because an unknown type produces no atom at all without necessarily
+// throwing.
 using System.Collections;
 using SimpleJSON;
 using UnityEngine;
@@ -69,8 +71,9 @@ namespace VamMcp.Tests
         [Fact]
         public void AnUnknownTypeFailsWithTheAVAILABLETypesRatherThanJustNo()
         {
-            // An unknown type produces no atom and no exception -- the silent-no-op case. Verified by
-            // effect, and the failure names what IS valid so an agent is not guessing type strings.
+            // An unknown type can produce no atom and no exception -- the silent-no-op case.
+            // Verified by effect, and the failure names what IS valid so an agent is not guessing
+            // type strings.
             using (var w = new VamWorld())
             {
                 Prefabs(w, "InvisibleLight", "Cube", "Person");
@@ -163,12 +166,12 @@ namespace VamMcp.Tests
             }
         }
 
-        // B3 (live 2026-11-16): add_atom places the CONTROLLER at once, but the atom's BODY travels
-        // from VaM's spawn point over the next physics steps (a Cube's 'object' rigidbody was 0.66 m
+        // add_atom places the CONTROLLER at once, but the atom's BODY travels from VaM's spawn
+        // point over the next physics steps (in a live VaM, a Cube's 'object' rigidbody was 0.66 m
         // short at the first read). set_parent attaches a child under the parent's
-        // childAtomContainer, so a child parented meanwhile rides that travel: set_parent straight
-        // after add_atom moved the child 1.6 m at once and 2.6 m within a second. So a positioned
-        // add replies only once that point has stopped moving -- judged in SIMULATED time.
+        // childAtomContainer, so a child parented meanwhile rides that travel: 2.6 m within a
+        // second, in a live VaM. So a positioned add replies only once that point has stopped
+        // moving, judged in SIMULATED time, or when a cap runs out.
 
         // The point a child would be attached to, moving at `speed` (m per simulated second) along
         // x; the per-frame hook can change the speed at given frames.
@@ -261,8 +264,8 @@ namespace VamMcp.Tests
         [Fact]
         public void APauseShorterThanTheStillRunIsNotTakenForArrival()
         {
-            // Live, physics overshoots and turns back: the point is briefly still mid-travel. A pause
-            // one frame short of a still run, then 15 frames of travel, then the real stop.
+            // Real physics overshoots and turns back: the point is briefly still mid-travel. A
+            // pause one frame short of a still run, then 15 frames of travel, then the real stop.
             int pause = VamMcpBridge.T_BodyStillFrames - 1;
             using (var w = new VamWorld())
             {
@@ -298,8 +301,7 @@ namespace VamMcp.Tests
         [Fact]
         public void AnAtomRemovedWhileSettlingIsSaidAtOnceNotWaitedOut()
         {
-            // Final review 2026-11-18: the settle loop kept sampling a removed atom's attach point
-            // until the cap, then reported it "still moving".
+            // Sampling a removed atom's attach point until the cap would report it "still moving".
             using (var w = new VamWorld())
             {
                 JSONNode c = AddWithMover(w, (f, m) =>
@@ -443,10 +445,8 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void TheStateIsREADBACKNotEchoed()
+        public void DisablingTurnsTheRealAtomOff()
         {
-            // "false" is the SimpleJSON string trap AND the read-back test in one: a naive
-            // implementation both mis-parses it as true and reports what it was asked for.
             using (var w = new VamWorld())
             {
                 var atom = w.AddPerson("Person", "control");

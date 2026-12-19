@@ -1,13 +1,9 @@
-// P4-14 state 1: what the plugin does when the hub is NOT there.
+// What the plugin does when the hub is NOT there: a throttled log line, and a label in-game, so
+// that a user who installed the plugin and never started the hub gets a signal without a log full
+// of one repeated sentence.
 //
-// MEASURED FIRST, then changed. With no hub running, the connection thread retried every 2s forever
-// and logged every failure: 20 identical "connection error: No connection could be made because the
-// target machine actively refused it." lines in one live log, ~30 a minute, indefinitely. VaM was
-// unharmed, but the log filled with one repeated sentence and nothing surfaced in-game -- so a user
-// who installed the plugin and never started the hub got no signal at all.
-//
-// How OFTEN we retry and how often we SAY SO are separate questions, and they are fixed separately:
-// backing off alone would still log every attempt, and throttling alone would still hammer the socket.
+// How OFTEN it retries and how often it SAYS SO are separate questions with separate answers:
+// backing off alone would still log every attempt, and throttling alone would still dial every 2s.
 using UnityEngine;
 using Xunit;
 
@@ -17,8 +13,7 @@ namespace VamMcp.Tests
     {
         const string Refused = "No connection could be made because the target machine refused it.";
 
-        /// <summary>A bridge with a clock the test drives. `now` starts high enough that the very
-        /// first failure is past the cooldown, matching a fresh process.</summary>
+        /// <summary>A bridge with a clock the test drives.</summary>
         static VamMcpBridge Bridged(VamWorld w, out int[] clock)
         {
             clock = new int[] { 1000000 };
@@ -55,7 +50,7 @@ namespace VamMcp.Tests
         [Fact]
         public void IDENTICAL_REPEATS_WITHIN_THE_COOLDOWN_ARE_NOT_LOGGED()
         {
-            // The actual complaint: ~30 lines a minute of one sentence.
+            // Unthrottled, a retry every 2s is about 30 lines a minute of one sentence.
             using (var w = new VamWorld())
             {
                 int[] clock;
@@ -67,8 +62,8 @@ namespace VamMcp.Tests
                     clock[0] += 2000; // as if retrying every 2s
                 }
 
-                // 30 failures over ~60s must not be 30 lines. One, or at most two once the cooldown
-                // edge is crossed.
+                // 30 failures over ~60s must not be 30 lines: one, or two if the run crosses the
+                // cooldown.
                 Assert.InRange(ConnectionLines(w).Length, 1, 2);
             }
         }
@@ -160,8 +155,7 @@ namespace VamMcp.Tests
         [Fact]
         public void THE_INDICATOR_IS_DRAWN_WHILE_DISCONNECTED()
         {
-            // The other half of the complaint: nothing surfaced IN-GAME, so a user with no hub had no
-            // signal at all short of reading a log file.
+            // Without it, a user with no hub would have no sign short of reading a log file.
             using (var w = new VamWorld())
             {
                 GUI.Stub_Reset();
@@ -178,11 +172,9 @@ namespace VamMcp.Tests
         public void IT_IS_NOT_DRAWN_ONCE_CONNECTED_which_is_what_keeps_it_OUT_OF_SCREENSHOTS()
         {
             // A CORRECTNESS requirement, not restraint. Our own OnGUI overlay is NOT hidden by the
-            // capture path's `includeUi=false` (that only hides VaM's own HUD), so an always-on label
-            // would be burned into every screenshot this project takes: the golden baseline, P3-20's
-            // frame diffs, every image an agent is asked to judge. Drawing only while disconnected
-            // makes that impossible by construction -- a screenshot is taken THROUGH the bridge, so if
-            // the label is up, nothing can be asking for one.
+            // capture path's `includeUi=false` (that only hides VaM's own HUD), so an always-on
+            // label would be burned into every screenshot taken through the bridge. While the link
+            // is down nothing can be asking for one, because the request would come over that link.
             using (var w = new VamWorld())
             {
                 GUI.Stub_Reset();
@@ -197,8 +189,8 @@ namespace VamMcp.Tests
         [Fact]
         public void IT_IS_SUPPRESSED_MID_CAPTURE_EVEN_IF_THE_LINK_JUST_DROPPED()
         {
-            // Belt-and-braces for the one window the argument above does not cover: a capture already
-            // in flight when the connection dies.
+            // The one window the argument above does not cover: a capture already in flight when
+            // the connection dies.
             using (var w = new VamWorld())
             {
                 GUI.Stub_Reset();
@@ -227,10 +219,10 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void THE_BASE_DELAY_IS_STILL_TWO_SECONDS()
+        public void THE_BASE_DELAY_IS_TWO_SECONDS()
         {
             // Backoff must not make a hub that starts alongside VaM feel broken: the FIRST wait is
-            // unchanged, and only repeated failure stretches it.
+            // short, and only repeated failure stretches it.
             using (var w = new VamWorld())
             {
                 Assert.Equal(2000, w.Bridge.T_ReconnectDelayMs);

@@ -1,6 +1,6 @@
-// Task 13 item 2: audio_import -- put a sound file the hub copied under Saves/ into the scene's
-// clip library, the way VaM's own Scene Audio panel does (NormalizePath + QueueClip), and answer
-// once VaM has loaded it.
+// audio_import -- put a sound file the hub copied under Saves/ into the scene's clip library, the
+// way VaM's own Scene Audio panel does (NormalizePath + QueueClip), and answer once VaM has loaded
+// it.
 //
 // What the tests pin: only a Saves/ sound file is ever queued; a clip NAME already in the library
 // from a different file is refused rather than silently reused (VaM keys clips by file name and
@@ -171,7 +171,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- review of item 2 --------------------------------------------------------------------
+        // --- a file imported before, and loads that end some other way ---------------------------
 
         [Fact]
         public void AnEarlierImportThatFAILEDIsReportedAsTheFailureNotAsAlready()

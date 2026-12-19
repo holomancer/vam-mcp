@@ -1,9 +1,9 @@
-// P6-06: burst capture -- N frames, one every k, for defects that last only a few frames.
+// Burst capture: N frames, one every k, for defects that last only a few frames.
 //
-// "It is visible, it's just so fast" (the user, about breasts clipping into a belly mid-motion). A
-// single screenshot is one frame; freezing changes the motion. A burst records consecutive frames
-// WITHOUT freezing anything, each read from the composited backbuffer at end of frame exactly like a
-// normal screenshot, and composes them into ONE strip so they can be compared at a glance.
+// A single screenshot is one frame and can miss such a defect, and freezing changes the motion. A
+// burst records frames WITHOUT freezing anything, each read from the composited backbuffer at end
+// of frame exactly like a normal screenshot, and composes them into ONE strip so they can be
+// compared at a glance.
 using System.Collections.Generic;
 using System.IO;
 using SimpleJSON;

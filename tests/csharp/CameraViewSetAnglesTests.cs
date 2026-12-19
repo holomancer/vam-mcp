@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// G-033 part 2, F1: view-set angle names `high` / `top` / `low` and numeric "yaw" / "yaw/pitch"
-// (spec docs/superpowers/specs/2026-11-27-camera-framing-design.md, "Part 2 rulings"). The reference
-// engine (vamctl live-view-set) took both; without them a top-down or a 45-degree three-quarter was
-// unreachable from one view-set call, and the dock check needed three separate placements.
+// view-set angle names `high` / `top` / `low` and numeric "yaw" / "yaw/pitch", so one view-set call
+// can mix heights: a top-down, a side view and a 45-degree three-quarter.
 using System.IO;
 using SimpleJSON;
 using UnityEngine;
@@ -56,7 +54,7 @@ namespace VamMcp.Tests
         [Fact]
         public void High_raises_the_camera_and_low_lowers_it()
         {
-            // The reference's latent pitch-sign bug: +pitch once LOWERED the camera.
+            // The sign of pitch: a positive one RAISES the camera.
             using (var w = new VamWorld())
             {
                 Camera cam = w.StageCameraRig();
@@ -88,7 +86,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void Yaw_slash_pitch_places_at_both_numbers()
+        public void Yaw_slash_pitch_sets_both_numbers()
         {
             using (var w = new VamWorld())
             {
@@ -100,8 +98,7 @@ namespace VamMcp.Tests
                 Assert.Equal(10f, c["angles"][0]["pitch"].AsFloat, 3);
                 Assert.Equal(-30.5f, c["angles"][1]["yaw"].AsFloat, 3);
                 Assert.Equal(-12f, c["angles"][1]["pitch"].AsFloat, 3);
-                // Placed there: the camera sits above the aim at +10 degrees.
-                Assert.Equal("", c["angles"][0]["error"].Value);
+                Assert.Equal("", c["angles"][0]["error"].Value);   // placed, not an error row
             }
         }
 
@@ -127,7 +124,7 @@ namespace VamMcp.Tests
         [InlineData("Infinity/0")]
         [InlineData("/10")]
         [InlineData("")]
-        public void Anything_unparseable_stays_an_unknown_angle_row(string name)
+        public void Anything_unparseable_is_an_unknown_angle_row(string name)
         {
             using (var w = new VamWorld())
             {
@@ -164,7 +161,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void Facing_subject_turns_named_heights_and_numbers_to_her_front()
+        public void Facing_subject_turns_named_heights_and_numbers_to_the_subjects_front()
         {
             using (var w = new VamWorld())
             {
@@ -201,7 +198,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void An_unparseable_angle_is_not_captured_or_counted()
+        public void A_refused_angle_is_not_captured_or_counted()
         {
             using (var w = new VamWorld())
             {

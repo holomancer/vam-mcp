@@ -1,15 +1,15 @@
-// P3-43 audio_info: the guardrail blocks OUTPUT, never INSPECTION.
+// audio_info READS audio state and changes none of it.
 //
-// The whole point of this op is that it can be TRUSTED not to make sound, so the tests are shaped
-// around proving that rather than around the report's contents. The stub records EVERY mutation --
-// play/queue/stop on the source, mute/volume assignment on the Unity AudioSource, Test() on a clip,
-// TestClip() on the manager -- and the first test asserts that record is EMPTY afterwards. Without
-// those recording setters a read-only op and one that plays a clip are the same observation, which
-// is exactly the trap apply_preset fell into.
+// The op has to be TRUSTED not to play anything or touch the audio output, so the first test proves
+// that before the others look at the report's contents. The stub's audio classes record mutations
+// -- play/queue/stop and volume on the source control, mute/volume/time on the Unity AudioSource,
+// Test() on a clip, TestClip() on the manager -- and that test asserts each record is EMPTY
+// afterwards. Without them a read-only op and one that plays a clip would look the same here.
 //
-// The OTHER two proofs live elsewhere on purpose: `scripts/source_lint.py` bans VaM's audio
-// mutators across the whole plugin (structural, enforced by CI), and the hub publishes this as
-// PermissionClass.READ with writes=False (so it carries no WriteTarget at all).
+// Two other proofs live elsewhere: `scripts/source_lint.py` bans VaM's audio mutators across the
+// plugin, apart from two reviewed call sites in other ops (invoke_action's clip call,
+// audio_import's QueueClip), and the hub publishes this op as PermissionClass.READ with
+// writes=False (so it carries no WriteTarget at all).
 using System.Collections.Generic;
 using SimpleJSON;
 using Xunit;
@@ -23,7 +23,7 @@ namespace VamMcp.Tests
             return new NamedAudioClip { uid = uid, displayName = display, category = cat };
         }
 
-        /// <summary>A Person with one wired audio source, a playing clip, and a moan-style plugin.</summary>
+        /// <summary>An atom with one wired audio source and a playing clip.</summary>
         static Atom StageAudioAtom(VamWorld w, string uid = "Person")
         {
             var atom = new Atom { uid = uid, type = "Person" };
@@ -79,9 +79,9 @@ namespace VamMcp.Tests
         [Fact]
         public void ItMUTATESNOTHING_WhichIsTheWholePointOfTheOp()
         {
-            // THE test. Everything the op touches records its own mutation, so an empty record is
-            // evidence rather than an assertion -- and it covers paths a source scan cannot see,
-            // like a setter reached through a property the report happens to read.
+            // THE test. The audio objects staged here record their own mutations, so an empty
+            // record is evidence -- and it covers paths a source scan cannot see, like a setter
+            // reached through a property the report happens to read.
             using (var w = new VamWorld())
             {
                 Atom atom = StageAudioAtom(w);
@@ -150,7 +150,7 @@ namespace VamMcp.Tests
         [Fact]
         public void AnAtomWithNoAudioSourcesReportsAnEmptyListRatherThanFailing()
         {
-            // Most atoms have none. That is a fact about the scene, not an error.
+            // An atom can have none. That is a fact about the scene, not an error.
             using (var w = new VamWorld())
             {
                 w.Controller.Stub_Atoms["Cube"] = new Atom { uid = "Cube", type = "Cube" };
@@ -191,8 +191,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ANonPluginStorableIsNotReportedAsAPlugin()
         {
-            // `geometry` has params with "hair"/"clothing" in them and no audio role. The scan is
-            // scoped to plugin# storables so a Person's own machinery does not flood the report.
+            // The scan is scoped to plugin# storables, so a Person's own machinery does not flood
+            // the report even where a param's name matches, as this one on `geometry` does.
             using (var w = new VamWorld())
             {
                 Atom atom = StageAudioAtom(w);
@@ -227,8 +227,8 @@ namespace VamMcp.Tests
         [Fact]
         public void TheSceneCLIPLIBRARYIsReportedSoATriggerCanBeWiredFromThisReportAlone()
         {
-            // The acceptance case: an agent must be able to wire an audio trigger from the report
-            // WITHOUT playing anything to find out what exists.
+            // An agent must be able to wire an audio trigger from the report WITHOUT playing
+            // anything to find out what exists.
             using (var w = new VamWorld())
             {
                 StageAudioAtom(w);
@@ -247,10 +247,10 @@ namespace VamMcp.Tests
         [Fact]
         public void VaMsBUILTINClipLibraryIsReportedTooSoAClipActionHasSomethingToPlay()
         {
-            // P1-13 (a), found LIVE: invoke_action's audio branch tells a caller to find clip uids
-            // here, but only the SCENE's library was listed -- 0 clips in a fresh scene, so nothing
-            // was playable without guessing a uid. VaM's built-in library (EmbeddedAudioClipManager)
-            // is read the same way, and reading it must mutate nothing either.
+            // invoke_action's audio branch tells a caller to find clip uids here, and it plays from
+            // VaM's built-in library (EmbeddedAudioClipManager) as well as the scene's. A fresh
+            // scene has 0 clips of its own, so without the built-in ones nothing would be playable
+            // without guessing a uid. Reading that library must mutate nothing either.
             using (var w = new VamWorld())
             {
                 StageAudioAtom(w);
@@ -273,9 +273,9 @@ namespace VamMcp.Tests
         [Fact]
         public void ByDEFAULTTheBuiltInLibraryIsSummarisedNotDumped()
         {
-            // Measured live: VaM ships 332 built-in clips in 11 categories, and listing them on every
-            // call cost ~20 KB of reply. The default is the CATEGORIES and the real total; a
-            // category lists its uids on request. A summary that hid the total would read as "few".
+            // VaM ships 332 built-in clips in 11 categories, and listing them on every call would
+            // cost ~20 KB of reply. The default is the CATEGORIES and the real total; a category
+            // lists its uids on request. A summary that hid the total would read as "few".
             using (var w = new VamWorld())
             {
                 StageAudioAtom(w);
@@ -395,7 +395,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- G-037 item 4 (A-01): playback position, from the C# properties --------------------
+        // --- playback position, from the C# properties -----------------------------------------
 
         [Fact]
         public void AudioInfoReportsPlaybackTimeAndClipLength()
@@ -420,7 +420,7 @@ namespace VamMcp.Tests
         [Fact]
         public void AudioInfoOmitsTimeWithoutAClip()
         {
-            // G-02: no clip is no reading -- absent, never a 0 that looks like "at the start".
+            // No clip is no reading -- absent, never a 0 that looks like "at the start".
             using (var w = new VamWorld())
             {
                 Atom atom = StageAudioAtom(w);

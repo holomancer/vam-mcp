@@ -1,8 +1,9 @@
 // Unit tier for the coroutine capture path. Everything here EXECUTES the shipped bepinex sources.
 //
-// The three properties worth testing by execution rather than by reading:
-//   1. exactly one reply per request id, on every exit path (a breach = a hub request that hangs)
-//   2. the monitor UI is restored iff WE hid it (a breach = the user's game left unusable)
+// Three properties matter most:
+//   1. one reply per request id, also after a teardown (no reply = a hub request that hangs)
+//   2. the monitor UI is restored iff WE hid it (a breach = the user left without a UI, or with one
+//      they had hidden)
 //   3. a path outside Saves/ never becomes a write (a breach = arbitrary file write)
 using System;
 using System.Collections;
@@ -29,11 +30,11 @@ namespace VamMcp.Tests
         }
 
         [Theory]
-        // THE POSIX BEHAVIOUR, ASSERTED FROM WINDOWS. The InlineData cases below run end to end and
-        // pass here for the wrong reason -- backslash IS a separator on this platform, so they
-        // could not fail locally however broken the resolver was. Passing the separator explicitly
-        // is what lets the Linux semantics be checked on a machine that cannot produce them: with
-        // sep='/', a backslash path must still come out as one the scope checks can split.
+        // THE POSIX BEHAVIOUR, ASSERTED FROM WINDOWS. A backslash IS a separator on Windows, so the
+        // end-to-end backslash cases below would pass here even without the folding. Passing the
+        // separator explicitly lets the POSIX semantics be checked on a machine that cannot produce
+        // them: with sep='/', a backslash path must still come out as one the scope checks can
+        // split.
         [InlineData(@"Saves\BepInEx\x.jpg", '/', "Saves/BepInEx/x.jpg")]
         [InlineData("Saves/vam_mcp/a.jpg", '/', "Saves/vam_mcp/a.jpg")]
         [InlineData(@"Saves/mixed\b.jpg", '/', "Saves/mixed/b.jpg")]
@@ -45,14 +46,11 @@ namespace VamMcp.Tests
         }
 
         [Theory]
-        // THE SEPARATOR NORMALISATION, and why it is not Windows-only pedantry even though VaM is.
-        // The resolver used to map '/' onto the platform separator and leave '\' alone. On Windows
-        // that is fine -- both ARE separators. On Linux a backslash is an ordinary filename
-        // character, so "Saves\BepInEx\x.jpg" is ONE filename: it neither starts with "Saves/" nor
-        // splits into segments, which means the excluded-directory and reserved-name checks below
-        // never see "BepInEx" at all. The ubuntu leg of CI is what caught it -- the plugin itself
-        // only ever runs inside VaM, on Windows, so this is the TEST TIER being made honest rather
-        // than a live vulnerability being closed.
+        // Why both separators are folded onto one, although VaM runs only on Windows, where '/' and
+        // '\' are BOTH separators. On Linux a backslash is an ordinary filename character, so
+        // "Saves\BepInEx\x.jpg" is ONE filename: it neither starts with "Saves/" nor splits into
+        // segments, and the excluded-directory and reserved-name checks never see "BepInEx" at all.
+        // The folding makes the checks, and this test, mean the same on any host.
         [InlineData("Saves\\BepInEx\\x.jpg")]
         [InlineData("Saves\\AddonPackages\\x.jpg")]
         [InlineData("Saves\\CON.jpg")]
@@ -108,8 +106,8 @@ namespace VamMcp.Tests
         [InlineData(" true ", true)]
         [InlineData("1", true)]
         [InlineData("yes", true)]
-        // The trap: VaM sends booleans as quoted strings, and a naive truth test reads BOTH of these
-        // as true because they are non-empty strings.
+        // The trap: VaM sends booleans as quoted strings, and a naive truth test reads "false" and
+        // "0" as true because they are non-empty strings.
         [InlineData("false", false)]
         [InlineData("0", false)]
         [InlineData("", false)]
@@ -159,8 +157,8 @@ namespace VamMcp.Tests
         public void AnAbandonedCaptureIsStillAnsweredExactlyOnce()
         {
             // Unity does not reliably Dispose an abandoned coroutine's iterator, so the finally block
-            // may never run. This is the belt to that suspenders: teardown answers what is in flight
-            // rather than leaving the hub to time out with no diagnosis.
+            // may never run. The teardown then answers what is in flight, rather than leaving the
+            // hub to time out with no diagnosis.
             using (var w = new VamWorld())
             {
                 w.Bridge.T_ScreenshotAsync(Args.Of("path", w.SavesPath("a.jpg")), "req-2");
@@ -277,8 +275,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AUiAlreadyHiddenByTheUserIsLeftHidden()
         {
-            // The defect this locks down: HideMonitorUI silently no-ops when the UI is already hidden,
-            // so an unconditional restore would turn ON the UI of a user who deliberately hid it.
+            // HideMonitorUI silently no-ops when the UI is already hidden, so an unconditional
+            // restore would turn ON the UI of a user who deliberately hid it.
             using (var w = new VamWorld())
             {
                 w.HideMonitorUi();
@@ -307,10 +305,10 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void UiHiddenIsMeasuredAtCaptureTimeNotAssumedFromTheRequest()
+        public void WithNoMonitorUiTheCaptureSucceedsAndReportsTheUiHidden()
         {
-            // With no MonitorUI transform, HideMonitorUI cannot do anything and does not throw. A flag
-            // derived from "the call did not throw" would claim true here; a measured one says false.
+            // With no MonitorUI object there is nothing to hide and nothing to restore, and neither
+            // may fail the capture.
             using (var w = new VamWorld())
             {
                 w.Controller.MonitorUI = null;
@@ -320,8 +318,8 @@ namespace VamMcp.Tests
                 Coro.RunToCompletion(w.Bridge.Stub_StartedCoroutines[0]);
 
                 Assert.True(w.Bridge.LastReply["ok"].AsBool);
-                // MonitorUiVisible() reports false when there is no UI object, which is the truth:
-                // there is no UI in the frame.
+                // MonitorUiVisible() is false when there is no UI object, so uiHidden is true:
+                // VaM's monitor UI is not in the frame.
                 Assert.True(w.Bridge.LastReply["content"]["uiHidden"].AsBool);
             }
         }
@@ -359,9 +357,10 @@ namespace VamMcp.Tests
         [Fact]
         public void APlaceReportsTheHudOffsetItsDriftCannotSee()
         {
-            // Task 13 follow-up (live 2026-11-18: requested x 0, achieved x 0.15, driftMeters 0). The
-            // drift is measured at the canonical rig; the user's view then gets VaM's HUD offset back.
-            // The reply says both: where a clean capture renders from, and how far the live view sits.
+            // The drift is measured at the canonical rig; the user's view then gets VaM's HUD
+            // offset back. So the live view can sit 0.15 m from the requested position with a drift
+            // of 0. The reply says both: where a clean capture renders from, and how far off the
+            // live view sits.
             using (var w = new VamWorld())
             {
                 StageHungCamera(w, 0.15f, new Vector3(1f, 0f, 0f));
@@ -381,8 +380,8 @@ namespace VamMcp.Tests
 
         /// <summary>The camera hangs under the navigation rig and the monitor rig: moving either
         /// moves it (the stub Transform has no hierarchy, so this models one). A unit of rig-local X
-        /// moves the camera by `axis` in the world. ORDER MATTERS (review M5): the rig offset is set
-        /// BEFORE the seam is installed, so setting it does not itself shift the camera.</summary>
+        /// moves the camera by `axis` in the world. ORDER MATTERS: the rig offset is set BEFORE the
+        /// seam is installed, so setting it does not itself shift the camera.</summary>
         static Camera StageHungCamera(VamWorld w, float rigOffset, Vector3 axis)
         {
             Camera cam = w.StageCameraRig();
@@ -413,8 +412,9 @@ namespace VamMcp.Tests
         [Fact]
         public void TheHudOffsetIsAWorldDistanceNotTheSignedRigValue()
         {
-            // Review M4: live the rig value was -0.15 on a rig yawed ~180 degrees. A reply echoing
-            // the signed rig value, or its absolute value, would pass a +X-only test.
+            // The rig value is signed and runs along the rig's own axis (seen live: -0.15 on a rig
+            // yawed about 180 degrees). A test with a positive offset along +X could not tell a
+            // reply that echoes the rig value from one that measures the distance.
             using (var w = new VamWorld())
             {
                 StageHungCamera(w, -0.15f, new Vector3(-0.6f, 0f, 0.8f));   // rotated, unit length
@@ -441,8 +441,8 @@ namespace VamMcp.Tests
         [Fact]
         public void GetReportsTheCanonicalPositionAndTheHudOffsetToo()
         {
-            // Review I1: `get` returned only the live position, so the 0.15 m reappeared there
-            // unexplained -- and a get-then-place of a human-set angle landed one offset away.
+            // With only the live position, the 0.15 m would be in `get`'s reply unexplained, and a
+            // get-then-place of a view set by hand would land one offset away.
             using (var w = new VamWorld())
             {
                 Camera cam = StageHungCamera(w, 0.15f, new Vector3(1f, 0f, 0f));
@@ -483,7 +483,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AnAlreadyCanonicalRigIsReportedAsZeroAndLeftAlone()
         {
-            // A restore that "restores" a value nobody displaced is how a no-op guard hides a bug.
+            // The rig is not displaced: there is no offset to remove, so nothing to report or put
+            // back.
             using (var w = new VamWorld())
             {
                 w.RigOffsetX = 0f;
@@ -495,10 +496,10 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void TheRigIsRestoredEvenWhenTheCaptureIsAbandoned()
+        public void TheRigIsAtZeroWhileTheCaptureRunsAndRestoredWhenItEnds()
         {
-            // The restore lives in the coroutine's finally, so it has to survive the abnormal exit --
-            // otherwise a failed capture leaves the user's view shifted with no op left to fix it.
+            // The restore lives in the coroutine's finally, so that a capture that fails does not
+            // leave the user's view shifted. This one ends normally.
             using (var w = new VamWorld())
             {
                 w.RigOffsetX = 0.25f;
@@ -544,9 +545,8 @@ namespace VamMcp.Tests
         [Fact]
         public void APngPathGetsPngBytesAndAJpgPathGetsJpgBytes()
         {
-            // Writing JPEG bytes to a .png path silently broke two acceptance scripts that decode
-            // their captures as PNG: the magic-byte check failed, zero samples came back, and a decode
-            // failure was reported as a render failure.
+            // A script that decodes its capture as PNG fails the magic-byte check on JPEG bytes in
+            // a .png file, gets no samples, and reports a decode failure as a render failure.
             using (var w = new VamWorld())
             {
                 JSONNode png = Capture(w, "path", w.SavesPath("a.png"));
@@ -618,8 +618,8 @@ namespace VamMcp.Tests
         [Theory]
         // An out-of-range size falls back to the DEFAULT (512) rather than being pinned to the
         // nearest bound -- an absurd request is treated as "you did not mean this", not as 4096.
-        // Worth an explicit test either way, because the JSON schema's min/max are advisory:
-        // nothing hub-side range-checks them, so this clamp IS the guard.
+        // The hub refuses a size outside its published range (16 to 4096) before it gets here; this
+        // is the bridge's own guard, for a caller that is not the hub.
         [InlineData(5000, 512)]
         [InlineData(1, 512)]
         [InlineData(0, 512)]
@@ -635,7 +635,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void ScaleAndQualityAreClampedAndOutOfRangeFallsBackToTheDefault()
+        public void AnOutOfRangeScaleFallsBackToTheDefaultAndQualityIsClamped()
         {
             using (var w = new VamWorld())
             {
@@ -672,8 +672,8 @@ namespace VamMcp.Tests
         [Fact]
         public void SettleDefaultsToTwoFramesNotZero()
         {
-            // The sibling's PLAIN-screenshot default is 2; the 0 originally ported here came from its
-            // CAMERA call sites, which override to 0 because a camera move changes no physics.
+            // Two frames let in-flight UI and animation settle. A caller that needs none says
+            // settle 0.
             using (var w = new VamWorld())
             {
                 int explicitZero = Coro.RunToCompletion(Start(w, "path", w.SavesPath("a.jpg"), "settle", 0));

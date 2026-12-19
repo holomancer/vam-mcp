@@ -1,7 +1,7 @@
-// G-037 item 2: the character a Person wears, and its UV set. UVname is on NO storable (a real
-// DAZCharacter field), and VaM's default female skin is UV Olympia, not Base Female -- the real cause
-// of an AltFuta graft seam once (live 2026-07-19). worn_items is the Person-appearance read, so the
-// character rides on it.
+// The character a Person wears, and its UV set. UVname is a field of DAZCharacter and on NO
+// storable, so no param read reaches it; worn_items, the read of a Person's appearance, reports it.
+// It matters to a plugin that grafts onto the body and needs a Base Female UV: VaM's default female
+// skin has UV Olympia.
 using SimpleJSON;
 using Xunit;
 
@@ -71,7 +71,7 @@ namespace VamMcp.Tests
 
                 Assert.Equal("", ch["name"].Value);
                 Assert.Contains("no character", ch["note"].Value);
-                // G-02: an unread field is absent, never a default that looks like a reading.
+                // An unread field is absent, never a default that looks like a reading.
                 Assert.Null(ch["uvName"] as JSONData);
             }
         }

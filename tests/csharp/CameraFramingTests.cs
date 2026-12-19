@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// P7-11, from a live investigation (docs/evidence/p7-batch-live-2026-10-09.json). Two defects made
-// `camera mode=frame` useless in a furnished room, and neither said so:
-//   (a) with no `lookAt` the op silently orbited (0,0,0) -- the world origin, at FLOOR level -- so
-//       the camera went to y=0, 5.6 m out;
-//   (b) one-sided environment walls: from the user's OWN viewpoint every key point scored "blocked
-//       by Room" and the camera was pulled in, while a render from that exact point showed the
-//       subject clear. The wall's back face is culled; its collider still stops the casts.
-// The fix for (b) is an explicit `ignore` list, and the reply must say what that costs: a real
-// occluder that belongs to an ignored atom (furniture baked into a room asset) is not flagged either.
+// Two things `camera` needs to frame a subject in a furnished room:
+//   (a) an omitted `lookAt` aims at the key points' centre, or is refused. Read as (0,0,0) it would
+//       be the world origin, at FLOOR level, and stand the camera at y=0;
+//   (b) an explicit `ignore` list, for one-sided environment walls. The wall's back face is culled,
+//       so a render sees the subject through it, but its collider still stops the casts. The reply
+//       must say what ignoring costs: a real occluder that belongs to an ignored atom (furniture
+//       baked into a room asset) is not flagged either.
 using SimpleJSON;
 using UnityEngine;
 using Xunit;
@@ -286,8 +284,8 @@ namespace VamMcp.Tests
         [Fact]
         public void A_FULL_hit_buffer_re_casts_so_a_nearer_blocker_beyond_it_is_still_FOUND()
         {
-            // Live 2026-10-09: aiming INSIDE a Person fills the 64-hit buffer with her own colliders,
-            // and Unity keeps an arbitrary subset. Here the real blocker sits past the first 64.
+            // Aiming INSIDE a Person fills the 64-hit buffer with that Person's own colliders, and
+            // Unity keeps an arbitrary subset. Here the real blocker sits past the first 64.
             using (var w = new VamWorld())
             {
                 Camera cam = w.StageCameraRig();
@@ -324,12 +322,12 @@ namespace VamMcp.Tests
             }
         }
 
-        // ---- review of c88634d: the sphere cast's INITIAL-OVERLAP hits -----------------------------
-        // Unity's single-hit SphereCast skips a collider the sphere already overlaps at the start; the
-        // multi-hit casts report it at distance 0. Taken as "nearest", that changed behaviour for
-        // callers passing no `ignore` at all. Since P7-14 the cast starts at the FOCUS, so these are
-        // overlaps at the subject's end of the arm; an obstacle among them is found by a ray along the
-        // arm (SpringArmTests), and with nothing ahead it is not a blocker.
+        // ---- the sphere cast's INITIAL-OVERLAP hits ---------------------------------------------
+        // A multi-hit sphere cast reports a collider the sphere already overlaps at its start, at
+        // distance 0. Taken as "nearest", it would invent a blocker there. The cast starts at the
+        // FOCUS, so these are overlaps at the subject's end of the arm; an obstacle among them is
+        // found by a ray along the arm (SpringArmTests), and with nothing ahead it is not a
+        // blocker.
 
         [Fact]
         public void A_wall_touching_the_cast_sphere_at_its_START_with_nothing_ahead_is_not_a_blocker()
@@ -365,7 +363,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // ---- review: the rest -------------------------------------------------------------------------
+        // ---- subject and ignore together, view-set, and malformed arguments ---------------------
 
         [Fact]
         public void A_SUBJECT_also_listed_in_ignore_is_still_SEEN_when_hit()

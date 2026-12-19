@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// camera reset restores the view from just before THIS displacement, not a stale one.
-// Found by the capture smoke review, 2026-11-16: EnsureViewSnapshot ran once per VaM session, so a
-// user who moved the camera after any earlier camera op was yanked back to the first-ever view by
-// every later reset -- including every default auto_reset call.
+// camera reset restores the view from just before THIS displacement, not a stale one. With one
+// snapshot per VaM session, a user who moved the camera after any earlier camera op would be yanked
+// back to the first-ever view by every later reset, including every default auto_reset call.
 
 using SimpleJSON;
 using UnityEngine;
@@ -151,10 +150,10 @@ namespace VamMcp.Tests
         [Fact]
         public void APartResetIsNotMistakenForTheUserTakingOver()
         {
-            // Final review 2026-11-18: a reset that moved the rig but fell short kept the snapshot
-            // without noting where it left the rig. The next move then read the rig's movement as
-            // the USER flying, snapshotted our half-way view, and the reset after it never came
-            // back to the user's.
+            // A reset that moves the rig but falls short keeps the snapshot and notes where it left
+            // the rig. Without the note, the next move would read the rig's movement as the USER
+            // flying and snapshot our half-way view, and the reset after it would never come back
+            // to the user's.
             using (var w = new VamWorld())
             {
                 Camera cam = Stage(w);

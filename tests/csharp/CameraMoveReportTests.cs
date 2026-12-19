@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// G-033 part 2: the reference engine's lessons that were still open (checklist
-// vamctl-lessons-for-vam-mcp.md; spec "Lessons applied"). Each test names its lesson id.
+// What a camera move reports beside its placement (in frame or not, dropped subjects, a failed
+// search, lead room, a hidden UI), its straight-down look, and the cap on a view-set's angles.
 using SimpleJSON;
 using UnityEngine;
 using Xunit;
 
 namespace VamMcp.Tests
 {
-    public class CameraLessonsTests
+    public class CameraMoveReportTests
     {
         static JSONNode Ok(VamWorld w, JSONClass args)
         {
@@ -28,7 +28,7 @@ namespace VamMcp.Tests
             return a;
         }
 
-        // C-19: a point at 0.98 with the scalp cut read as in frame; the prototype added a 0.03 margin.
+        // A point counts as in frame only 0.03 inside every edge: at 0.98 the scalp can be cut off.
         [Theory]
         [InlineData(0.98f, 0.5f, false)]
         [InlineData(0.5f, 0.985f, false)]
@@ -46,7 +46,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // C-30: a straight-down look built with world up is degenerate (LookRotation gimbal lock).
+        // A straight-down look built with world up is degenerate (LookRotation gimbal lock).
         [Fact]
         public void A_camera_straight_above_its_aim_gets_a_finite_downward_rotation()
         {
@@ -65,7 +65,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // C-41: an unresolved extra subject is said, never dropped silently.
+        // An unresolved extra subject is said, never dropped silently.
         [Fact]
         public void An_unknown_subjects_uid_is_reported_as_dropped()
         {
@@ -81,7 +81,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // C-32: a yaw sweep cannot clear an overhead blocker; the failed search says what to try.
+        // A yaw sweep cannot clear an overhead blocker; the failed search says what to try.
         [Fact]
         public void A_failed_view_set_search_says_to_change_pitch_or_distance()
         {
@@ -97,7 +97,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // C-34: the angle count is bounded with the call's time; a non-capture view-set too.
+        // The angle count bounds the call's time, so a view-set that captures nothing has it too.
         [Fact]
         public void More_than_24_angles_are_refused()
         {
@@ -113,7 +113,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // C-38: lead room only when facing is known.
+        // Lead room only when facing is known.
         [Fact]
         public void A_facing_fallback_gives_the_eyeline_but_no_lead_room()
         {
@@ -138,7 +138,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // C-45: a clean capture hides only VaM's own UI; the reply says what was hidden.
+        // A clean capture hides only VaM's own UI; the reply says whether it was hidden.
         [Fact]
         public void A_move_capture_reports_whether_the_ui_was_hidden()
         {

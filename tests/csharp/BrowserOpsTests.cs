@@ -1,9 +1,9 @@
-// Refusal audit phase 2b (#14): "open the Hub in that browser panel". Every route refused a web
-// address in a url param with no way to do what the user asked. the browser op writes a
-// WebBrowser/WebPanel atom's address through VaM's own param (BrowserGUI.url, a VRWebBrowser),
-// after VaM's own two gates -- the web browser setting and the domain whitelist -- so a page VaM
-// would refuse changes nothing and names the setting instead. It is published only as a tool the
-// user's client gates by name, so the URL is in the user's prompt.
+// The browser op, for "open the Hub in that browser panel" (the general writers refuse a web
+// address in a url param). It writes a WebBrowser/WebPanel atom's address through VaM's own param
+// (BrowserGUI.url, a VRWebBrowser). It asks VaM's own two gates first (the web browser setting and
+// the site list) and also checks the site it parsed itself, so a page VaM would refuse changes
+// nothing and the refusal names the setting. It is published only as vam_core_browser, a tool the
+// user's client can gate by name.
 using SimpleJSON;
 using Xunit;
 
@@ -28,7 +28,7 @@ namespace VamMcp.Tests
             return url;
         }
 
-        // VaM's real whitelist_domains.json starts with these (2026-11-19), ports included.
+        // Entries of the kind VaM's whitelist_domains.json holds, one with a port.
         static readonly string[] Sites = { "virtamate.com", "google.com", "llmserve.com:8080" };
 
         static UserPreferences Prefs(bool web = true, bool anyDomain = false, string[] sites = null)
@@ -94,9 +94,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AnUppercaseSchemeIsWrittenLowercaseSoVaMsSiteCheckReadsIt()
         {
-            // Review of 2b, M1: VaM's ExtractTopDomain strips only a lowercase "https://"; an
-            // uppercase one reads as the site "HTTPS:" and was refused, with advice to turn the
-            // whole site list off.
+            // VaM's ExtractTopDomain strips only a lowercase "https://"; an uppercase one would
+            // read as the site "HTTPS:" and be refused though the site is listed.
             using (var w = new VamWorld())
             {
                 JSONStorableUrl url = Browser(w);
@@ -139,9 +138,9 @@ namespace VamMcp.Tests
         }
 
         [Theory]
-        // Review of 2b, I1 (live-confirmed 2026-11-19): VaM's site check reads the 2nd and 3rd
-        // labels and never stops at '?' or '#', so these all pass VaM's own check while the
-        // browser loads another site. The op also checks the site it parsed.
+        // VaM's site check reads the 2nd and 3rd labels and never stops at '?' or '#', so these all
+        // pass VaM's own check while the browser loads another site. The op also checks the site it
+        // parsed.
         [InlineData("https://x.virtamate.com.example.com/login")]
         [InlineData("http://2130706433?.virtamate.com")]
         [InlineData("http://localhost:8188?.virtamate.com")]
@@ -199,8 +198,7 @@ namespace VamMcp.Tests
         [InlineData("", "bad_request")]
         public void AMissingAtomSaysSoWithoutOfferingAScope(string atom, string category)
         {
-            // Review of 2b, M5: the generic resolver suggests scope='session'/'scene', which this
-            // tool does not take.
+            // The generic resolver suggests scope='session'/'scene', which this tool does not take.
             using (var w = new VamWorld())
             {
                 Browser(w);
@@ -234,7 +232,7 @@ namespace VamMcp.Tests
         [InlineData("https://ex\u00e4mple.com/", "xn--")]          // a non-ASCII site name
         [InlineData("https://example.com/\u202Eevil", "non-ASCII")] // a bidi control
         [InlineData("https://example.com/\u200B", "non-ASCII")]     // a zero-width space
-        public void OnlyAWebPageAddressIsOpened(string bad, string why)
+        public void AnAddressItCannotOpenIsRefusedSayingWhy(string bad, string why)
         {
             using (var w = new VamWorld())
             {
@@ -251,7 +249,7 @@ namespace VamMcp.Tests
         [Fact]
         public void AnAddressWithAUserNameOrPasswordIsRefusedSayingWhy()
         {
-            // Review of 2b, I4: the old theory passed on any message, since each echoes the url.
+            // The message names the reason: the category alone would not show which check refused.
             using (var w = new VamWorld())
             {
                 JSONStorableUrl url = Browser(w);
@@ -267,9 +265,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ALocalPageOpensAsAFileAddress()
         {
-            // Review of 2b, I2: VaM's browser opens file: addresses without its site list, and no
-            // other route works ('C:/x.html' in a url param is read by VaM's site check as the
-            // site 'C:' and blanked). The client still asks about the exact path.
+            // VaM's browser opens file: addresses without asking its site list. A bare path would
+            // not work: VaM's site check reads 'C:/x.html' as the site 'C:' and blanks the page.
             using (var w = new VamWorld())
             {
                 JSONStorableUrl url = Browser(w);
@@ -338,8 +335,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ADomainVaMWouldBlankIsRefusedNamingBothRoutes()
         {
-            // VaM's own SyncUrl would blank the page to about:blank with its own message. Review of
-            // 2b, M2: the narrower route (one site on VaM's list) comes before the whole list off.
+            // VaM's own SyncUrl would blank the page to about:blank with its own message. The
+            // narrower route (one site on VaM's list) comes before turning the whole list off.
             using (var w = new VamWorld())
             {
                 JSONStorableUrl url = Browser(w);
@@ -420,7 +417,7 @@ namespace VamMcp.Tests
         [Fact]
         public void TheStorableJsonUrlRefusalOnABrowserNamesTheBrowserTool()
         {
-            // Review of 2b, I3: this call site's hint had no test.
+            // storable_json has its own call to the url check, so its hint is checked on its own.
             using (var w = new VamWorld())
             {
                 JSONStorableUrl url = Browser(w);

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// G-033 part 2, code-review round 1: each finding's regression test, watched failing first.
+// Limits of the camera's move arguments (thirds with a fixed distance, the margin range, a steep
+// pitch), and a reset that lands while a move capture is hiding the UI.
 using System.Collections;
 using SimpleJSON;
 using UnityEngine;
@@ -7,7 +8,7 @@ using Xunit;
 
 namespace VamMcp.Tests
 {
-    public class CameraReviewFixTests
+    public class CameraMoveLimitsTests
     {
         static JSONNode Refused(VamWorld w, JSONClass args, string words)
         {
@@ -25,7 +26,7 @@ namespace VamMcp.Tests
             return r["content"];
         }
 
-        // I1: thirds is solved for the fitted frame; a fixed distance renders another one.
+        // Thirds is solved for the fitted frame; a fixed distance renders another one.
         [Fact]
         public void Thirds_with_a_fixed_distance_is_refused()
         {
@@ -40,14 +41,15 @@ namespace VamMcp.Tests
             }
         }
 
-        // I2: below 1 / (1 - 2 x 0.03) the fit's edge points fall in the in-frame margin.
+        // Below 1 / (1 - 2 x 0.03) the fit's edge points fall in the in-frame margin. Above 10, and
+        // a margin that is no number, are refused too.
         [Theory]
         [InlineData("1")]
         [InlineData("1.05")]
         [InlineData("0")]
         [InlineData("abc")]
         [InlineData("11")]
-        public void A_margin_that_cannot_frame_every_point_is_refused(string margin)
+        public void A_margin_outside_1_07_to_10_is_refused(string margin)
         {
             using (var w = new VamWorld())
             {
@@ -60,7 +62,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void The_smallest_margin_still_frames_every_point()
+        public void The_smallest_margin_is_accepted()
         {
             using (var w = new VamWorld())
             {
@@ -90,7 +92,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // I5: a steep but allowed pitch keeps world up, so the image agrees with the fit's basis.
+        // A steep but allowed pitch keeps world up, so the image agrees with the fit's basis.
         [Fact]
         public void Pitch_89_keeps_world_up()
         {
@@ -108,7 +110,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // Minor 9: a reset that lands while the routine hides the UI stops it before it moves.
+        // A reset that lands while the routine hides the UI stops it before it moves.
         [Fact]
         public void A_reset_during_the_ui_hide_stops_a_move_capture_before_it_moves()
         {

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// G-040 finding 2 (spec docs/superpowers/specs/2026-11-28-g040-camera-wear-design.md, ruling 2):
-// live, view-set `top` in the LockerRoom with ignore:[Room] stood at y ~3.2 m among the ceiling
-// fixtures -- the ignored room's ceiling was invisible to the spring-arm. The probe looks up the
+// The ceiling clamp. The spring-arm does not see an ignored atom, so a high shot in a room listed
+// in `ignore` could stand above the room's ceiling or among its fixtures. The probe looks up the
 // camera's own column: anything just above the camera (touching), or an IGNORED atom's surface
 // under it that also spans the subject (a ceiling, not a counter the camera stands over).
 using System.Collections.Generic;
@@ -156,8 +155,8 @@ namespace VamMcp.Tests
             }
         }
 
-        // Review I2: furniture the camera stands over is not a ceiling. A non-ignored one is the
-        // spring-arm's to see (it is on the aim line or it is not in the way at all).
+        // Furniture the camera stands over is not a ceiling. A non-ignored one is the spring-arm's
+        // to see (it is on the aim line or it is not in the way at all).
         [Fact]
         public void A_table_under_the_camera_is_not_a_ceiling()
         {
@@ -188,9 +187,9 @@ namespace VamMcp.Tests
             }
         }
 
-        // Review round 2, I1: the LIVE shape -- ONE ignored Room atom owns the ceiling AND the
-        // counters. Over a counter, the nearest surface under the camera is the counter; it is not
-        // the ceiling because the same atom's surface over the subject is 2 m higher.
+        // One ignored Room atom can own the ceiling AND the counters. Over a counter, the probe
+        // meets the counter first; it is not the ceiling, because the same atom's surface over the
+        // subject is 2.1 m higher.
         [Fact]
         public void One_ignored_room_with_a_counter_and_a_ceiling_clamps_under_the_ceiling()
         {
@@ -209,8 +208,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // Review round 2, M2: a surface exactly at the probe's end is already 2r clear -- no move,
-        // and nothing listed.
+        // A surface exactly at the probe's end is already 2r clear: no move, and nothing listed.
         [Fact]
         public void A_surface_at_the_probes_end_is_already_clear()
         {
@@ -218,8 +216,8 @@ namespace VamMcp.Tests
             {
                 Rig(w);
                 Stage(Ceiling(Atom(w, "Beam", "Cube"), 1.72f));
-                // Round 3: prove the probe MET the surface at its very end, so the test reaches
-                // the clear gate rather than passing because the hit was filtered out.
+                // Prove the probe MET the surface at its very end, so the test reaches the clear
+                // gate rather than passing because the hit was filtered out.
                 var stage = Physics.Stub_RayHitsFor;
                 bool metAtEnd = false;
                 Physics.Stub_RayHitsFor = (origin, dir, max) =>
@@ -257,8 +255,8 @@ namespace VamMcp.Tests
             }
         }
 
-        // The camera's OWN column is probed: a surface just above the camera counts (any atom), one
-        // just above the subject but not over the camera does not.
+        // The camera's OWN column is probed: a surface just above the camera counts (of any atom
+        // but a subject or a Person), one just above the subject but not over the camera does not.
         [Fact]
         public void A_surface_touching_the_camera_counts_whoever_owns_it()
         {
@@ -289,7 +287,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void A_person_above_the_camera_column_is_not_a_ceiling()
+        public void A_person_in_the_camera_column_is_not_a_ceiling()
         {
             using (var w = new VamWorld())
             {
@@ -299,7 +297,7 @@ namespace VamMcp.Tests
                 Assert.Equal(2.5f, c["placed"]["y"].AsFloat, 4);
                 Assert.False(c["adjusted"].AsBool);
                 Assert.False(c["aboveCeiling"].AsBool);
-                // Touching him is no ceiling either.
+                // Just above the camera (touching), a Person is no ceiling either.
                 Stage(Ceiling(w.Controller.Stub_Atoms["Guy"], 2.55f));
                 JSONNode t = Ok(w, Place(new Vector3(0f, 2.5f, 1.5f), new Vector3(0f, 1f, 0f)));
                 Assert.False(t["adjusted"].AsBool);

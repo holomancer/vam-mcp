@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// G-017: `camera` sets the DESKTOP view's vertical field of view through VaM's own setting,
-// SuperController.monitorCameraFOV (spec docs/superpowers/specs/2026-11-27-camera-fov-design.md).
+// `camera` sets the DESKTOP view's vertical field of view through VaM's own setting,
+// SuperController.monitorCameraFOV.
 //
 // Why the setting and not Camera.fieldOfView: VaM re-applies the setting whenever its world UI
 // (scene browser, wizard, Hub) closes, so a value written into the camera is undone; one written
@@ -272,7 +272,7 @@ namespace VamMcp.Tests
         public void AUserWhoFliesAfterAnUnresetFovMoveKeepsTheFovTheyFlewWith()
         {
             // The user flying ends the displacement: the view they now have -- this fov included
-            // -- is theirs, as the position snapshot already treats it.
+            // -- is theirs, as the position snapshot treats it.
             using (var w = new VamWorld())
             {
                 Camera cam = Stage(w);
@@ -414,13 +414,14 @@ namespace VamMcp.Tests
             }
         }
 
-        // ---- final review (G-017) ------------------------------------------------------------------
+        // ---- VaM's own FOV slider, and what a search, a drift or a failure must not lose --------
 
         [Fact]
         public void AFovOutsideVaMsSliderRangeIsStillApplied()
         {
-            // Review I1: VaM's setter moves its FOV slider, whose onValueChanged calls the setter
-            // back; a Unity slider clamps to its range, so 110 on a 10..100 slider came back 100.
+            // VaM's setter moves its FOV slider, whose onValueChanged calls the setter back. A
+            // Unity slider clamps to its range, so 110 on a 10..100 slider would come back 100: the
+            // range is widened first.
             using (var w = new VamWorld())
             {
                 Camera cam = Stage(w);
@@ -493,7 +494,7 @@ namespace VamMcp.Tests
         [Fact]
         public void AutoSearchKeepsTheFovInTheReply()
         {
-            // Review I2: the search returns a fresh report, which dropped fov/fovRequested.
+            // The search returns a fresh report, so fov/fovRequested are added after it.
             using (var w = new VamWorld())
             {
                 Stage(w);
@@ -517,8 +518,9 @@ namespace VamMcp.Tests
         [Fact]
         public void AskingForTheSettingsOwnValueResyncsADriftedCamera()
         {
-            // Review I3: VaM's setter returns early on an unchanged value, so the setting at 40 and
-            // a camera something else left at 65 made fov:40 a readback_mismatch.
+            // VaM's setter returns early on an unchanged value. With the setting at 40 and a camera
+            // something else left at 65, setting 40 alone would change nothing, so the op steps off
+            // the value and back.
             using (var w = new VamWorld())
             {
                 Camera cam = Stage(w);
@@ -533,8 +535,9 @@ namespace VamMcp.Tests
         [Fact]
         public void AFailedFovSetStillNoticesALaterUserFlight()
         {
-            // Review M4: the failed call snapshotted the view without marking the rig, so a later
-            // flight went unseen and a reset sent the user back to the view before it.
+            // The failed call has snapshotted the view, so it must also mark where the rig is. Not
+            // marked, a later flight would go unseen and a reset would send the user back to the
+            // view before it.
             using (var w = new VamWorld())
             {
                 Camera cam = Stage(w);
@@ -554,8 +557,7 @@ namespace VamMcp.Tests
         [Fact]
         public void AMoveThatCannotBePlacedPutsTheFovBack()
         {
-            // Review M5: a placement refused as not finite (a NaN cast distance) had already set
-            // the fov.
+            // A placement refused as not finite (a NaN cast distance) comes after the fov is set.
             using (var w = new VamWorld())
             {
                 Camera cam = Stage(w);
@@ -577,8 +579,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ASecondResetAfterAFovEqualToTheUsersLeavesTheFovAlone()
         {
-            // Sweep survivor: a fov equal to the user's own reads as "not changed since", so only
-            // clearing the snapshot stops a second reset re-restoring.
+            // A fov equal to the user's own reads as "not changed since", so only clearing the
+            // snapshot stops a second reset from restoring again.
             using (var w = new VamWorld())
             {
                 Stage(w);

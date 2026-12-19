@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// P2-09: N ops in ONE wire frame, still one-at-a-time on VaM's main thread.
+// N ops in ONE wire frame, still one-at-a-time on VaM's main thread.
 //
-// WHY THIS EXISTS AT ALL, measured rather than assumed: the hub's SerialOpQueue awaits each op to
-// completion, so exactly one request is ever in flight and the bridge's maxOpsPerFrame never has
-// more than one op to drain. `add_light_rig` pays 30 sequential round trips inside a SINGLE agent
-// call (3 lights x 1 add_atom + 8 set_param + 1 set_transform).
+// WHY THIS EXISTS AT ALL: the hub's SerialOpQueue awaits each op to completion, so exactly one
+// request is ever in flight and the bridge's maxOpsPerFrame never has more than one op to drain.
+// Without a batch, `add_light_rig` would pay 30 sequential round trips inside a SINGLE agent call
+// (3 lights x 1 add_atom + 8 set_param + 1 set_transform).
 //
 // THE PROPERTY THAT MATTERS MOST here is not throughput, it is that an ASYNCHRONOUS op can never
 // get inside a batch. An async op registers a pending reply that would later answer over the
@@ -12,9 +12,9 @@
 // The test for that carries its own control: the same payload dispatched directly DOES start a
 // coroutine, which is what makes "no coroutine started" evidence rather than a vacuous zero.
 //
-// NOT COVERED HERE: that every op on the allow-list is genuinely synchronous forever. That is a
-// property of the list, and the honest guard is the backstop in BatchOp plus this file's async
-// refusal test -- a list can still rot if someone makes a listed op asynchronous.
+// NOT COVERED HERE: that every op on the allow-list is genuinely synchronous. The list can rot if
+// someone makes a listed op asynchronous; the guard for that is the backstop in BatchOp, which
+// reports it.
 using SimpleJSON;
 using Xunit;
 
@@ -55,7 +55,7 @@ namespace VamMcp.Tests
         {
             using (var w = new VamWorld())
             {
-                w.AddPersonWithGeometry("Mia");
+                w.AddPersonWithGeometry("Girl");
 
                 JSONNode reply = RunBatch(w,
                     Op("ping", null),
@@ -72,7 +72,7 @@ namespace VamMcp.Tests
                 Assert.Equal("list_atoms", c["ops"][1]["tool"].Value);
                 // The middle op REALLY executed: its content names the atom this world contains.
                 // Asserting only ok=true would pass against an op that did nothing at all.
-                Assert.Contains("Mia", c["ops"][1]["result"]["content"].ToString(""));
+                Assert.Contains("Girl", c["ops"][1]["result"]["content"].ToString(""));
             }
         }
 
