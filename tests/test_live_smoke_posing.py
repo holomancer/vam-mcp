@@ -1,12 +1,14 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The posing family of live smoke checks (pre-launch spec section 8).
+"""The posing family of live smoke checks.
 
-The fake answers in the shapes the smoke HARNESS saw live on 2026-11-16
-(tests/fixtures/smoke/live-shapes-posing-2026-11-16.json): a stock Person added beside VaM's New
-scene, its lHand driven by pose_apply, a Cube parented to that hand, and a sine motion on the Cube.
-Every posing check is judged by a reader other than the tool it exercises: anatomy positions from
-list_body_parts, handle positions from get_transform, atom positions from list_atoms. Each check
-must FAIL when the tool reports success but the effect did not happen.
+The fake answers in shapes recorded from a live run
+(tests/fixtures/smoke/live-shapes-posing-2026-11-16.json): a stock Person added beside the one in
+VaM's New scene, its lHand driven by pose_apply, a Cube parented to that hand, and a sine motion on
+the Cube. The checks judge by a reader other than the tool they exercise: anatomy positions from
+list_body_parts, handle positions from get_transform, atom positions from list_atoms. Only joint
+limits have no second reader, so that check judges what can be seen: plausible angles, and joints
+whose two bodies are neighbours. Each check must FAIL when the tool reports success but the effect
+did not happen.
 """
 
 from __future__ import annotations
@@ -573,7 +575,7 @@ def test_a_single_fault_FAILS_its_check(fault: str, check: str) -> None:
 
 
 def test_a_person_already_there_FAILS_add_person_and_adds_nothing() -> None:
-    # A Person left by an earlier run: VaM would add 'SmokePerson#2' on top of it (review I-6).
+    # A Person left by an earlier run: VaM would add 'SmokePerson#2' on top of it.
     vam = PoseVaM()
     vam.atoms["SmokePerson"] = (-2.0, 0.0, 1.0)
     assert asyncio.run(smoke.check_add_person(vam.call, _ctx(vam)))["passed"] is False
@@ -595,7 +597,8 @@ def test_removing_a_person_that_is_not_there_FAILS() -> None:
 
 
 def test_the_cube_is_linked_from_beside_the_hand() -> None:
-    # A long lever arm turns the hand's small rotation into a large swing (live: 5.6 m, 0.6 m).
+    # A long lever arm turns the hand's small rotation into a large swing (live, a Cube 5.6 m away
+    # swung 0.6 m sideways).
     vam = PoseVaM()
     asyncio.run(smoke.check_add_person(vam.call, _ctx(vam)))
     ctx = {**_ctx(vam), "person": "SmokePerson"}
@@ -604,7 +607,7 @@ def test_the_cube_is_linked_from_beside_the_hand() -> None:
     assert i < vam.calls.index("vam_core_link_controller")
 
 
-# --- review findings (smoke-posing review, 2026-11-16) -------------------------------------------
+# --- ties, subtler faults, unreadable states and put-backs ---------------------------------------
 
 
 def _with_person(vam: PoseVaM) -> dict[str, Any]:
@@ -616,7 +619,7 @@ def _with_person(vam: PoseVaM) -> dict[str, Any]:
 
 def test_the_fixtures_own_near_reply_is_not_misordered() -> None:
     # Live: lElbowControl and lForeArm tie at 0.234009415; rounded positions recompute them in the
-    # wrong order by ~1e-6 (review I-1). A tie is not a misorder.
+    # wrong order by ~1e-6. A tie is not a misorder.
     reply = SHAPES["vam_core_list_body_parts#near"]
     point = _v(reply["near"])
     recomputed = [math.dist(_v(p["position"]), point) for p in reply["parts"]]
@@ -641,7 +644,7 @@ def test_the_fixtures_own_near_reply_is_not_misordered() -> None:
         ("restored_string", "check_motion"),
     ],
 )
-def test_a_review_fault_FAILS_its_check(fault: str, check: str) -> None:
+def test_a_subtler_fault_FAILS_its_check(fault: str, check: str) -> None:
     vam = PoseVaM()
     vam.faults.add(fault)
     assert passed(run_family(vam))[check] is False
@@ -663,8 +666,8 @@ def test_a_crowded_spot_FAILS_add_person_and_adds_nothing() -> None:
     result = asyncio.run(smoke.check_add_person(vam.call, _ctx(vam)))
     assert result["passed"] is False
     assert "vam_core_add_atom" not in vam.calls
-    # G-044 review nit 13: the refusal points at the usual cause (a --no-scene run on a scene
-    # other than the New scene) and names what is in the way.
+    # The refusal points at the usual cause (a --no-scene run on a scene other than the New scene)
+    # and names what is in the way.
     assert "--no-scene" in result["observer"] and result["before"] == {"near": ["Wall"]}
 
 
@@ -697,7 +700,7 @@ def test_a_person_whose_post_add_read_failed_is_still_removed() -> None:
 
 
 def test_remove_person_with_an_unreadable_after_state_FAILS() -> None:
-    # The commit "worked" but removed nothing, and the next listing errs (review I-3).
+    # The commit "worked" but removed nothing, and the next listing errs.
     vam = PoseVaM()
     ctx = _with_person(vam)
     real = vam.call
@@ -715,7 +718,7 @@ def test_remove_person_with_an_unreadable_after_state_FAILS() -> None:
 
 
 def test_an_unreadable_hand_after_lowering_FAILS_the_link() -> None:
-    # inf from an unread hand must never count as "the hand moved" (review I-4).
+    # inf from an unread hand must never count as "the hand moved".
     vam = PoseVaM()
     ctx = _with_person(vam)
     real = vam.call
@@ -803,7 +806,7 @@ def test_a_leftover_person_is_modelled_with_vams_id_suffix() -> None:
 
 
 def test_list_body_parts_ranks_around_the_handle_where_it_is() -> None:
-    # If the pose never happened, the ranking still centres on the real handle (review M-8).
+    # If the pose never happened, the ranking still centres on the real handle.
     vam = PoseVaM()
     ctx = _with_person(vam)
     vam.calls.clear()
@@ -811,7 +814,7 @@ def test_list_body_parts_ranks_around_the_handle_where_it_is() -> None:
     assert vam.calls[0] == "vam_core_get_transform"
 
 
-# --- guards each isolated (sweep survivors, 2026-11-16) ------------------------------------------
+# --- guards, each isolated -----------------------------------------------------------------------
 
 
 def test_a_leftover_person_anywhere_FAILS_add_person_and_adds_nothing() -> None:
@@ -885,8 +888,8 @@ def test_link_with_an_unreadable_hand_before_links_nothing() -> None:
 
 
 def test_the_cube_goes_back_where_it_was_after_the_link() -> None:
-    # Carried up with the hand, the Cube sat where the next check raises the hand (live: it
-    # blocked the mesh_delta raise to 9.7 cm of 20 cm).
+    # Left where the hand carried it, the Cube is in the way when the next check raises the hand
+    # (live, it stops the mesh_delta raise at 9.7 cm of 20 cm).
     vam = PoseVaM()
     ctx = _with_person(vam)
     home = vam.atoms["SmokeCube"]

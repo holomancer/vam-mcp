@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The sampling family of live smoke checks (pre-launch spec section 8).
+"""The sampling family of live smoke checks.
 
-The fake answers in the shapes the smoke HARNESS saw live on 2026-11-16
+The fake answers in shapes recorded from a live run
 (tests/fixtures/smoke/live-shapes-sampling-2026-11-16.json). vam_core_motion drives the smoke Cube's
 `scale` as a sine of known amplitude, so each sampling tool is judged against a value whose
 behaviour is KNOWN. The fake keeps a virtual clock: every call spends its `seconds`, the drive ends
@@ -100,8 +100,8 @@ class SampleVaM:
         return reply
 
     async def call(self, name: str, args: dict[str, Any]) -> tuple[bool, Any]:
-        # The check calls vam_core_watch with a mode (Task 10); this fake answers as the member
-        # the hub resolves it to, so its recorded shapes stay keyed by the old tools.
+        # The check calls vam_core_watch with a mode; this fake answers as the member the hub
+        # resolves it to, because the recorded shapes are keyed by the members' names.
         if name in member_names():  # a member's own name is refused, as the hub refuses it
             self.calls.append(name)
             return True, f"[not_found; not retriable] {unpublished_refusal(name)}"
@@ -469,6 +469,6 @@ def test_after_the_checks_raised_no_settle_drive_is_started() -> None:
 
 
 def test_the_settle_drive_outlasts_a_slow_round_trip() -> None:
-    # The watch must start while the short drive is still moving the value; one simulated second
-    # was within one slow round trip (review M7).
+    # The watch must start while the short drive is still moving the value; a drive of one simulated
+    # second can be over within one slow round trip.
     assert smoke.SETTLE_DRIVE_S >= 3.0

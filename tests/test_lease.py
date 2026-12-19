@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P6-09: the VaM lease file (docs/lease/SPEC.md) -- conformance against the canonical fixtures,
-then every rule the spec states.
+"""The VaM lease file (docs/lease/SPEC.md): conformance against the canonical fixtures, then the
+rules for acquiring, heartbeats, releasing, the human hold, the file itself and session identity.
 
-The fixtures are the cross-implementation contract: the scene-builder's vamctl reads the same file
-and tests against the same five files, so a drift in either reader fails somewhere. Time and process
-liveness are injected, so every rule is checked at its boundary rather than "roughly now".
+The fixtures are the contract between implementations: any other tool that drives the same VaM reads
+the same file and can test against them, so a reader that drifts fails on its own side. Time and
+process liveness are injected, so every rule is checked at its boundary, not "roughly now".
 """
 
 from __future__ import annotations
@@ -162,7 +162,7 @@ class TestAcquire:
         g = acquire(path, me(101), now=at(), alive=alive).generation
         again = acquire(path, me(101), now=at(500), alive=alive)
         assert again.granted and again.generation == g
-        # ...so it is still valid 500 s after the ORIGINAL heartbeat would have lapsed
+        # ...so it is still valid 499 s after the ORIGINAL heartbeat would have lapsed
         assert not acquire(path, me(102), now=at(500 + TTL_S - 1), alive=alive).granted
 
     def test_FIFO_only_the_head_of_the_queue_may_take_a_freed_lease(self, path: Path) -> None:
@@ -224,8 +224,8 @@ class TestHeartbeatAndRelease:
         assert read_doc(path)["queue"] == []
 
     def test_each_acquisition_has_its_own_hold_id(self, path: Path) -> None:
-        # D-096, review round 1: a hold taken again by the same session in the same second is
-        # another acquisition, and says so.
+        # A hold taken again by the same session in the same second is another acquisition, and its
+        # id says so.
         first = acquire(path, me(101), now=at(), alive=alive)
         assert first.taken and first.hold and read_doc(path)["holder"]["hold_id"] == first.hold
         refreshed = acquire(path, me(101), now=at(1), alive=alive)
@@ -319,10 +319,9 @@ class TestTheFileItself:
     def test_a_WINDOWS_pending_delete_is_contention_not_a_crash(
         self, path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        # Seen in CI (windows, py3.11): one of 8 concurrent acquirers died with PermissionError.
         # On Windows, O_CREAT|O_EXCL on a lock file another holder is DELETING fails with
-        # ERROR_ACCESS_DENIED, not ERROR_FILE_EXISTS -- it is the same contention, and the caller
-        # must wait for the lock, not crash out of acquire().
+        # ERROR_ACCESS_DENIED, not ERROR_FILE_EXISTS. It is the same contention, so the caller must
+        # wait for the lock, not crash out of acquire().
         real_open = os.open
         calls = {"n": 0}
 
@@ -340,11 +339,11 @@ class TestTheFileItself:
     def test_a_WINDOWS_reader_holding_the_file_does_not_lose_a_WRITE(
         self, path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        # Seen in CI (windows, py3.12, PR #63): `status()` reads lease.json WITHOUT the lock (by
-        # design: every writer ends in os.replace). On Windows an open handle makes os.replace onto
-        # that file fail with ERROR_ACCESS_DENIED, so a release raced by another session's
-        # vam_health was LOST -- "the lease outlived the only session that held it". A reader
-        # holds the file for one read, so the writer waits a moment instead of failing.
+        # `status()` reads the lease file WITHOUT the lock (by design: every writer ends in
+        # os.replace). On Windows an open handle makes os.replace onto that file fail with
+        # ERROR_ACCESS_DENIED. Failing at once would LOSE a release raced by another session's
+        # vam_health, and the lease would outlive the session that held it. A reader holds the file
+        # for one read, so the writer waits a moment instead.
         real_replace = os.replace
         calls = {"n": 0}
 
@@ -392,7 +391,7 @@ class TestTheFileItself:
 
 class TestIdentity:
     TABLE = {
-        50: (40, "python.exe"),  # the proxy / vamctl
+        50: (40, "python.exe"),  # the hub's proxy, or a command-line tool
         40: (30, "bash.exe"),
         30: (20, "claude.exe"),  # the session
         20: (10, "claude.exe"),  # an OUTER claude: the nearest one wins
@@ -417,17 +416,17 @@ class TestIdentity:
         assert session_identity({}, start_pid=10, table=self.TABLE) == ("proc:10", 10)
 
     def test_a_vam_mcp_call_process_is_the_same_session_as_the_mcp_server(self) -> None:
-        # The undo stack and the lease are keyed by this id (D-059), so a `python -m vam_mcp call`
-        # the session runs (pid 60, a sibling of the MCP server proxy, pid 50) must resolve to the
-        # SAME session, while a hand-run script outside Claude gets its own `proc:<pid>`.
+        # The undo stack and the lease are keyed by this id, so a `python -m vam_mcp call` the
+        # session runs (pid 60, a sibling of the MCP server proxy, pid 50) must resolve to the SAME
+        # session, while a hand-run script outside Claude gets its own `proc:<pid>`.
         table = {**self.TABLE, 60: (40, "python.exe"), 70: (10, "python.exe")}
         assert session_identity({}, start_pid=60, table=table)[0] == "claude:30"
         assert session_identity({}, start_pid=50, table=table)[0] == "claude:30"
         assert session_identity({}, start_pid=70, table=table)[0] == "proc:70"
 
     def test_the_CONVERSATION_is_Claude_Codes_session_id_when_it_is_sane(self) -> None:
-        # G-019: it outlives the claude PROCESS (measured: `--resume` keeps it), so a launch record
-        # can name it. Anything odd counts as absent -- it ends up in a shared file and messages.
+        # It outlives the claude PROCESS (`--resume` keeps it), so a launch record can name it.
+        # Anything odd counts as absent: it ends up in a shared file and in messages.
         sid = "f7a6f66d-d052-4627-9dbb-0d14c22b9a4c"
         assert conversation_id({"CLAUDE_CODE_SESSION_ID": sid}) == sid
         assert conversation_id({"CLAUDE_CODE_SESSION_ID": f"  {sid}\n"}) == sid
@@ -458,10 +457,11 @@ class TestIdentity:
 
 
 class TestAQueuedPidReusedByAnotherProcess:
-    """#312 review, I2: a queue entry lapsed only when its pid was dead, and a pid Windows cannot
-    open reads as alive. A session queues, its hub crashes (no release), its claude exits, and a
-    SYSTEM or elevated process gets the pid: a ghost at the head of the queue for good, so nobody
-    takes the lease. Entries now carry the queued process's creation time."""
+    """A pid Windows cannot open reads as alive. So when a session queues, its hub crashes (no
+    release), its claude exits, and a SYSTEM or elevated process gets the pid, an entry judged by
+    its pid alone would be a ghost at the head of the queue for good, and nobody could take the
+    lease. An entry therefore carries the queued process's creation time, and is gone once that no
+    longer matches."""
 
     GHOST = 900
 
@@ -517,8 +517,8 @@ class TestAQueuedPidReusedByAnotherProcess:
     def test_an_unreadable_entry_without_a_time_lapses_after_the_ttl(
         self, ghost: Path, monkeypatch: pytest.MonkeyPatch, age: float, kept: bool
     ) -> None:
-        """An entry another writer queued without a time (vamctl): Windows cannot say who has its
-        pid now, so it is believed only for the holder's TTL, then it lapses."""
+        """An entry another writer queued without a time: Windows cannot say who has its pid now, so
+        it is believed only for the holder's TTL, then it lapses."""
         doc = read_doc(ghost)
         del doc["queue"][0]["started"]
         lease.write_doc(ghost, doc)
@@ -528,7 +528,7 @@ class TestAQueuedPidReusedByAnotherProcess:
 
 
 def test_fixtures_directory_is_complete() -> None:
-    # The spec names six; a missing one is a contract the other reader cannot test against.
+    # The spec names these six; a missing one is a state no other reader can test against.
     assert sorted(p.name for p in FIXTURES.glob("*.json")) == [
         "free.json",
         "held-stale.json",
@@ -540,7 +540,8 @@ def test_fixtures_directory_is_complete() -> None:
 
 
 def test_read_doc_strict_raises_where_read_doc_would_say_free(tmp_path: Path) -> None:
-    # Review of the memory monitor (I1): a lease read mid-replace must not read as "no record".
+    # For the VaM monitor, which ends when the record names another run: a file it cannot make sense
+    # of must not read as "no record".
     path = tmp_path / "vam_lease.json"
     assert lease.read_doc_strict(path) == lease.empty_doc()  # absent IS empty
     path.write_text("{ not json", encoding="utf-8")

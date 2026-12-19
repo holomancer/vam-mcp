@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P0-4 (audit 2026-11-12, Phase 3): ``tools/list_changed`` is DELIVERED, in both protocol eras.
+"""``tools/list_changed`` is DELIVERED, in both protocol eras.
 
-It was advertised (legacy) and never sent: nothing in production called the fan-out, and on the
-2026-07-28 era the SDK drops list-change notifications outright -- that era delivers them only on a
-``subscriptions/listen`` stream, which the hub did not serve (so modern discover said
-``listChanged: false``). Every test here uses a REAL change source inside a production-built hub
-(a trust grant or revoke, a provider registering), never a synthetic call to the notifier.
+A legacy client gets a notification on its connection. On the 2026-07-28 era the SDK drops
+list-change notifications there, and a client gets them only on a ``subscriptions/listen`` stream.
+The tests that connect a client use a REAL change source inside a production-built hub (a trust
+grant or revoke, a provider registering), never a synthetic call to the notifier. The ones below
+them drive the notifier on its own.
 """
 
 from __future__ import annotations
@@ -159,7 +159,7 @@ async def test_a_dead_legacy_session_neither_blocks_the_rest_nor_stays() -> None
     assert dead.session is None  # dropped on its first failure, not retried every change
 
 
-async def test_a_detached_server_is_no_longer_notified() -> None:
+async def test_a_detached_server_is_not_notified() -> None:
     notifier = ToolListNotifier()
     att = notifier.attach()
     session = _Session()
@@ -186,7 +186,7 @@ def test_detaching_releases_the_connection() -> None:
     assert notifier.connections == 0
 
 
-# --- review of P0-4, 2026-11-12 --------------------------------------------------------------
+# --- stalled clients, changes during a broadcast, and closing -------------------------------------
 
 
 class _Stalled:
@@ -200,9 +200,9 @@ class _Stalled:
 
 
 async def test_a_stalled_session_does_not_starve_the_others() -> None:
-    # Review I1: the daemon's per-connection stream has no buffer and its writer drains with no
-    # timeout, so a client that stops reading blocks the send. Sent in turn, that one client held
-    # every connection after it hostage for as long as it stayed alive.
+    # The daemon's per-connection stream has no buffer and its writer drains with no timeout, so a
+    # client that stops reading blocks the send. Sent in turn, that one client would hold every
+    # connection after it for as long as it stayed alive.
     notifier = ToolListNotifier(send_timeout=0.1)
     stalled, live = notifier.attach(), notifier.attach()
     stalled.session, live.session = _Stalled(), _Session()
@@ -224,8 +224,8 @@ class _Slow:
 
 
 async def test_a_change_during_a_broadcast_does_not_cancel_it() -> None:
-    # Review I1: `changed()` cancelled the previous task even after it had left its debounce sleep,
-    # so a steady trickle of changes could abort every broadcast part-way and tell nobody.
+    # `changed()` resets the debounce timer only. If it cancelled a broadcast that is already
+    # sending, a steady trickle of changes could abort every broadcast part-way and tell nobody.
     notifier = ToolListNotifier(coalesce_window=0.01)
     att = notifier.attach()
     slow = _Slow()
@@ -241,7 +241,7 @@ async def test_a_change_during_a_broadcast_does_not_cancel_it() -> None:
 
 
 def test_trust_reports_a_change_only_when_a_grant_actually_changed() -> None:
-    # Review M2: every stall of a never-granted plugin used to tell every client to re-list.
+    # A stall of a plugin that was never granted must not tell every client to re-list.
     from vam_mcp.trust import TrustStore
 
     store = TrustStore()
@@ -250,17 +250,17 @@ def test_trust_reports_a_change_only_when_a_grant_actually_changed() -> None:
     store.opt_out("never.granted")
     assert fired == []
     store.opt_in("p", "h1")
-    store.opt_in("p", "h1")  # same version again: nothing changed
+    store.opt_in("p", "h1")  # the same declared tools again: nothing changed
     assert len(fired) == 1
-    store.opt_in("p", "h2")  # a new version is a change
+    store.opt_in("p", "h2")  # other declared tools are a change
     store.opt_out("p")
     store.opt_out("p")
     assert len(fired) == 3
 
 
 async def test_a_pending_notice_is_cancelled_on_close() -> None:
-    # Review M5: a coalesced broadcast still pending when the hub stops is cancelled, not left
-    # for the loop to destroy ("Task was destroyed but it is pending").
+    # A coalesced broadcast still pending when the hub stops is cancelled, not left for the loop to
+    # destroy ("Task was destroyed but it is pending").
     notifier = ToolListNotifier(coalesce_window=10.0)
     att = notifier.attach()
     session = _Session()
@@ -274,7 +274,7 @@ async def test_a_pending_notice_is_cancelled_on_close() -> None:
 async def test_stalled_sessions_cost_ONE_timeout_not_one_each() -> None:
     # Sent in turn, every stalled client would add a full timeout before the clients behind it
     # heard anything (5 s each in production). Sent together, the whole broadcast costs one.
-    # Generous margins (review): together ~1 s, in turn >= 3 s, the bound halfway between.
+    # Generous margins: together ~1 s, in turn >= 3 s, the bound halfway between.
     notifier = ToolListNotifier(send_timeout=1.0)
     for _ in range(3):
         notifier.attach().session = _Stalled()
@@ -288,8 +288,8 @@ async def test_stalled_sessions_cost_ONE_timeout_not_one_each() -> None:
 
 
 async def test_a_closed_notifier_stays_closed() -> None:
-    # Review of P1-3 (M3): a change arriving after `aclose` (a straggling registry event during
-    # shutdown) re-armed the timer and started a broadcast on a hub that had stopped.
+    # A change arriving after `aclose` (a straggling registry event during shutdown) must not re-arm
+    # the timer and start a broadcast on a hub that has stopped.
     notifier = ToolListNotifier(coalesce_window=0.01)
     att = notifier.attach()
     session = _Session()

@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P4-17 `list_body_parts`: the hub half, and the DOCUMENTATION fix that matters as much.
+"""`list_body_parts`: the hub half, and the tool DESCRIPTIONS that send an agent to it.
 
 The read is the plugin's job and is tested there (`tests/csharp/ListBodyPartsTests.cs`). What is
-asserted here is the tool's shape -- and, deliberately, the two DESCRIPTIONS. The reported failure
-was not caused by a bug in `get_transform`: it did exactly what it promised. It was caused by an
-agent reasonably believing a control handle was the body part, because nothing said otherwise.
+asserted here is the tool's shape, and the descriptions of this tool, `get_transform` and
+`set_transform`. `get_transform` does exactly what it promises, but a control handle is not the body
+part, and an agent that is not told so will reasonably take one for the other.
 
-A tool description is the only thing an agent reads before choosing. Pinning these sentences in a
-test is the difference between a lesson recorded and a lesson enforced.
+The description is what an agent reads before it chooses a tool, so these tests pin the sentences
+that steer it.
 """
 
 from __future__ import annotations
@@ -88,8 +88,8 @@ def test_an_undeclared_argument_is_rejected() -> None:
 
 def test_near_is_published_as_a_VEC3_OBJECT_not_a_string() -> None:
     # The plugin parses `near` with TryVec3, which reads x/y/z KEYS. Publishing it as a string would
-    # produce a schema that validates something the bridge silently ignores -- the caller would get
-    # an unranked list back and no error. (My first draft of the C# test made exactly that mistake.)
+    # produce a schema that validates something the bridge silently ignores: the caller would get an
+    # unranked list back and no error.
     defs = {d.name: d for d in core_tool_definitions()}
     near = defs["vam_core_list_body_parts"].input_schema["properties"]["near"]
     assert near["type"] == "object"
@@ -97,15 +97,14 @@ def test_near_is_published_as_a_VEC3_OBJECT_not_a_string() -> None:
     assert near["required"] == ["x", "y", "z"]
 
 
-# --- the documentation fix ------------------------------------------------------------------------
+# --- what the descriptions say --------------------------------------------------------------------
 
 
-def test_get_transform_now_says_a_handle_is_NOT_the_body_part() -> None:
-    """THE ONE SENTENCE THAT WOULD HAVE PREVENTED THE REPORTED FAILURE.
+def test_get_transform_says_a_handle_is_NOT_the_body_part() -> None:
+    """Two control handles can sit 2 mm apart while the bodies they drive are far from touching.
 
-    An agent aligned two control handles to 2mm and reported success while the bodies were 784mm
-    apart. `get_transform` was not wrong -- it was silent about what it returns, and there was no
-    other tool to point at.
+    The reply cannot show that, so the description says what a handle is and names the tool that
+    lists where the body parts are.
     """
     defs = {d.name: d for d in core_tool_definitions()}
     desc = defs["vam_core_get_transform"].description
@@ -115,32 +114,32 @@ def test_get_transform_now_says_a_handle_is_NOT_the_body_part() -> None:
 
 
 def test_set_transform_warns_that_a_PHYSICS_DRIVEN_target_does_not_converge() -> None:
-    # The second finding from the same session: aligning to a controller whose positionState is Off
-    # MOVES the target, so a measured correction re-opened a 0.03m gap to 0.73m. `held=true` is
-    # honest about where this controller went and cannot know the target left.
+    # Aligning to a controller whose positionState is Off MOVES the target, so a measured correction
+    # can open the gap it was meant to close. `held=true` is honest about where this controller went
+    # and cannot know the target left.
     defs = {d.name: d for d in core_tool_definitions()}
     desc = defs["vam_core_set_transform"].description
     assert "PHYSICS-DRIVEN TARGET" in desc
     assert "positionState On" in desc, "the remediation must be named, not implied"
 
 
-def test_the_new_tool_tells_an_agent_when_to_reach_for_it() -> None:
+def test_the_description_tells_an_agent_when_to_reach_for_it() -> None:
     defs = {d.name: d for d in core_tool_definitions()}
     desc = defs["vam_core_list_body_parts"].description
     assert "not control handles" in desc
     assert "unsupported" in desc, "the non-Person case is part of the contract, not a surprise"
 
 
-# --- P4-18: the frame of a position delta --------------------------------------------------------
+# --- the frame of a position delta ----------------------------------------------------------------
 
 
 def test_set_transform_publishes_deltaSpace_as_a_THREE_WAY_enum() -> None:
-    """A boolean would only have moved the guessing.
+    """A boolean would only move the guessing.
 
-    Reported: on a Person at rot (70,180,180) a WORLD +Y "raise the feet" drove the legs backward
-    over the spine, and the 180 yaw mirrored left/right. The ambiguity about WHICH FRAME is the bug,
-    so the frames are named -- and 'atom' (the person's own) is a different answer from 'controller'
-    (the handle's own), which is why one flag could not have covered it.
+    On a Person lying down, a WORLD +Y delta meant to "raise the feet" does not move the legs along
+    the body's own up, and a turned body swaps left and right. WHICH FRAME is the ambiguity, so the
+    frames are named. 'atom' (the Person's own) is a different answer from 'controller' (the
+    handle's own), so one flag could not cover it.
     """
     defs = {d.name: d for d in core_tool_definitions()}
     prop = defs["vam_core_set_transform"].input_schema["properties"]["deltaSpace"]
@@ -154,14 +153,14 @@ def test_deltaSpace_is_accepted_and_deltaPosition_says_which_frame_it_is_in() ->
     assert "deltaSpace" in spec.optional
     defs = {d.name: d for d in core_tool_definitions()}
     delta = defs["vam_core_set_transform"].input_schema["properties"]["deltaPosition"]
-    # The original said only "Relative offset" -- true, and silent about the frame, which is exactly
-    # how a caller ends up applying world axes to a face-down body.
+    # "Relative offset" alone would be true and silent about the frame, and a caller would apply
+    # world axes to a face-down body.
     assert "WORLD by default" in delta["description"]
 
 
-def test_world_remains_the_DEFAULT_so_existing_callers_are_unchanged() -> None:
-    # A new frame that silently became the default would rewrite the behaviour of every existing
-    # caller -- the opposite of fixing an ambiguity.
+def test_world_is_the_DEFAULT_frame() -> None:
+    # A caller that names no frame gets world axes: any other default would change what its deltas
+    # mean.
     defs = {d.name: d for d in core_tool_definitions()}
     prop = defs["vam_core_set_transform"].input_schema["properties"]["deltaSpace"]
     assert prop["enum"][0] == "world"

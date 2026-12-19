@@ -1,13 +1,12 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The content family of live smoke checks (pre-launch spec section 8).
+"""The content family of live smoke checks.
 
-Shapes grounded live 2026-11-16 (tests/fixtures/smoke/live-shapes-content-2026-11-16.json). The
-fake keeps REAL files on disk, because the checks are judged by them: the chosen clothing item
-must be inside its package's .var, and a saved look is a .vap file. Worn-ness is judged by the
-Person's own
-`clothing:<uid>` toggle on the geometry storable (get_param) -- which, as live, exists only once the
-item is catalogued -- and by worn_items; a morph by get_param on the param find_morphs names.
-Review findings that reshaped this: vam-mcp-content-review-2026-11-16.md.
+The fake answers in shapes recorded from a live run
+(tests/fixtures/smoke/live-shapes-content-2026-11-16.json). It keeps REAL files on disk, because the
+checks are judged by them: the chosen clothing item must be inside its package's .var, and a saved
+look is a .vap file. Worn-ness is judged by the Person's own `clothing:<uid>` toggle on the geometry
+storable (get_param), which, as live, exists only once the item is catalogued, and by worn_items; a
+morph by get_param on the param find_morphs names.
 """
 
 from __future__ import annotations
@@ -132,7 +131,7 @@ class ContentVaM:
         return {"vam_root": str(self.root), "person": PERSON, "stamp": STAMP, "sleep": _no_sleep}
 
     async def call(self, name: str, args: dict[str, Any]) -> tuple[bool, Any]:
-        # The checks call vam_core_wear with a mode (Task 10); answer as the member.
+        # The checks call vam_core_wear with a mode; answer as the member.
         if name in member_names():  # a member's own name is refused, as the hub refuses it
             self.calls.append(name)
             return True, f"[not_found; not retriable] {unpublished_refusal(name)}"
@@ -357,7 +356,7 @@ class ContentVaM:
         return False, {"commit_token": f"t{self.tokens}", "arguments": args}
 
     def _overwrite_look_commit(self, args: dict[str, Any]) -> tuple[bool, Any]:
-        """Refusal audit phase 6b (#63): the bridge moves the old preset aside, then stores."""
+        """The bridge moves the old preset aside, then stores the new one."""
         rel = f"Custom/Atom/Person/Appearance/Preset_{args['name']}.vap"
         path = self.root / rel
         reply: dict[str, Any] = {"atom": args["atom"], "name": args["name"], "preset": rel}
@@ -441,7 +440,7 @@ def test_a_package_found_in_a_nested_folder_counts(tmp_path: Path) -> None:
 
 
 def test_a_package_name_with_glob_characters_is_found(tmp_path: Path) -> None:
-    pkg = "Nial.[Scenes]_Thing.1"
+    pkg = "Nora.[Scenes]_Thing.1"
     _var(tmp_path, pkg, ["Custom/Clothing/Female/x.vam"])
     assert smoke._var_holds({"vam_root": str(tmp_path)}, f"{pkg}:/Custom/Clothing/Female/x.vam")
 
@@ -513,7 +512,7 @@ def test_an_existing_preset_of_that_name_is_never_touched(tmp_path: Path) -> Non
     assert "vam_core_remove_all_worn" not in vam.calls
 
 
-# --- mount (review I1, I2) --------------------------------------------------------------------
+# --- mount ----------------------------------------------------------------------------------------
 
 
 def test_every_mount_is_scoped_to_the_smoke_person(tmp_path: Path) -> None:
@@ -524,7 +523,7 @@ def test_every_mount_is_scoped_to_the_smoke_person(tmp_path: Path) -> None:
 
 
 def test_no_mount_names_an_item_its_installed_package_lacks(tmp_path: Path) -> None:
-    # Live, such a mount unregisters and re-registers the user's package (review I1).
+    # Live, such a mount unregisters and re-registers the user's package.
     vam = ContentVaM(tmp_path)
     run_family(vam)
     for a in vam.args_of("vam_core_mount_package"):
@@ -532,7 +531,7 @@ def test_no_mount_names_an_item_its_installed_package_lacks(tmp_path: Path) -> N
             assert smoke._var_holds({"vam_root": str(tmp_path)}, a["verifyItem"])
 
 
-# --- the wear and the look (review I3, M7) -------------------------------------------------------
+# --- the wear and the look ------------------------------------------------------------------------
 
 
 def test_a_person_with_no_clothing_still_gets_the_look_round_trip(tmp_path: Path) -> None:
@@ -751,7 +750,7 @@ def test_a_slow_preset_load_is_waited_for(tmp_path: Path) -> None:
     assert asyncio.run(smoke.check_look_round_trip(vam.call, ctx))["passed"] is True
 
 
-# --- morph choice (review M3, M4) ----------------------------------------------------------------
+# --- morph choice ---------------------------------------------------------------------------------
 
 
 def test_the_morph_choice_skips_pose_controls_short_ranges_and_no_room() -> None:
@@ -817,15 +816,15 @@ def test_find_morphs_is_read_for_the_morph_by_uid_not_by_name(tmp_path: Path) ->
 
 
 def test_an_item_with_no_material_storable_is_still_judged_worn(tmp_path: Path) -> None:
-    # Nothing claimed, nothing to confirm: such items exist (a decal-like DripDrop).
+    # Nothing claimed, nothing to confirm: an item can have no material storable.
     vam = ContentVaM(tmp_path)
     vam.faults.add("item_has_no_materials")
     assert run_family(vam)["check_wear_item"] is True
 
 
 def test_the_strip_includes_items_that_are_not_real_clothing(tmp_path: Path) -> None:
-    # Live, the chosen eyebrows item is not "real" clothing: without includeNonReal the strip
-    # leaves it on, and the look round trip never tests the item it put on.
+    # A decal-like item is not "real" clothing to VaM, as the one put on here: without
+    # includeNonReal the strip leaves it on, and the look round trip never tests it.
     vam = ContentVaM(tmp_path)
     run_family(vam)
     assert [a.get("includeNonReal") for a in vam.args_of("vam_core_remove_all_worn")] == [True]

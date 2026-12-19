@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The install tool for older content (pre-launch spec section 5): a Hub resource id, or a local
-`.vac`, `.zip` or folder, through the one `vam_core_install_package` call."""
+"""The install tool for older content: a Hub resource id, or a local `.vac`, `.zip` or folder,
+through the one `vam_core_install_package` call."""
 
 from __future__ import annotations
 
@@ -12,8 +12,9 @@ from typing import Any
 
 import pytest
 
-# The fixed-time fixture: line ~175 compares its bytes from two calls (see its own test).
 from tests.hub_prefs import write_hub_prefs
+
+# `_var_bytes` pins its entry time, so a test here can compare the bytes of two calls.
 from tests.test_legacy_install import _var_bytes
 from vam_mcp.core_tools import CoreDispatcher, CoreToolError
 from vam_mcp.errors import D011Category
@@ -64,7 +65,7 @@ def _make(tmp_path: Path, hub: HubFake | None = None):  # type: ignore[no-untype
     queue.start()
     transport = MockVamTransport()
     transport.set_response("refresh_packages", {"packages": 1})
-    write_hub_prefs(vam)  # VaM's Hub switches on (D-086)
+    write_hub_prefs(vam)  # VaM's Hub switches on
     hub = hub or HubFake({})
     disp = CoreDispatcher(
         transport=transport,
@@ -94,7 +95,7 @@ class TestTheSchema:
 
 
 class TestExactlyOneSource:
-    """The schema no longer caps the property count (a source takes options), so the executor's
+    """The schema does not cap the property count (a source takes options), so the executor's
     exactly-one-source rule is what keeps 'package' and 'file' from mixing."""
 
     @pytest.mark.parametrize(
@@ -113,9 +114,9 @@ class TestExactlyOneSource:
 
 
 class TestARenamedVar:
-    """Refusal audit phase 5 (#36): a .var a browser saved under another name (download.zip) is
-    installed as Creator.Package.<version>.var. Its meta.json names the creator and package but
-    not the version, so the version is an argument the client shows in its prompt."""
+    """A .var a browser saved under another name (download.zip) is installed as
+    Creator.Package.<version>.var. Its meta.json names the creator and package but not the
+    version, so the version is an argument the client shows in its prompt."""
 
     async def test_without_a_version_the_reply_names_the_package_and_asks(
         self, tmp_path: Path
@@ -156,7 +157,7 @@ class TestARenamedVar:
         assert not res.ok and "version" in (res.error or "")
 
     async def test_a_version_on_a_well_named_var_is_refused(self, tmp_path: Path) -> None:
-        # Review I4: the prompt would show a version that is never used.
+        # The client's prompt would show a version that is never used.
         disp, queue, _t, _vam, _hub = _make(tmp_path)
         src = tmp_path / "Ann.Look.3.var"
         src.write_bytes(_var_bytes("Ann", "Look"))
@@ -167,7 +168,7 @@ class TestARenamedVar:
         assert not res.ok and "version" in (res.error or "")
 
     async def test_a_badly_named_var_takes_the_rename_route(self, tmp_path: Path) -> None:
-        # Review I4: "download.var" is a .var whose NAME does not say what it is.
+        # "download.var" is a .var whose NAME does not say what it is.
         disp, queue, _t, vam, _hub = _make(tmp_path)
         src = tmp_path / "download.var"
         src.write_bytes(_var_bytes("Ann", "Look"))
@@ -181,7 +182,7 @@ class TestARenamedVar:
         assert (vam / "AddonPackages" / "Ann.Look.2.var").exists()
 
     async def test_case_variants_of_meta_json_are_the_same_package(self, tmp_path: Path) -> None:
-        # Review minor 6: one detector for "a .var under another name".
+        # The check for "a .var under another name" reads meta.json and its keys in any case.
         disp, queue, _t, _vam, _hub = _make(tmp_path)
         src = tmp_path / "download.zip"
         src.write_bytes(_zip_bytes({"Meta.json": '{"CreatorName": "Ann", "PackageName": "Look"}'}))
@@ -309,7 +310,7 @@ class TestAHubResource:
         hub = HubFake(
             {"resource_id": "18012", "hub_hosted": "0", "external_url": ""},
             file=_zip_bytes({"Lady.json": SCENE}),
-            filename="Lady Victoria.vac",
+            filename="Lady Rosalind.vac",
         )
         disp, queue, _t, vam, _hub = _make(tmp_path, hub)
         try:
@@ -317,7 +318,7 @@ class TestAHubResource:
         finally:
             await queue.aclose()
         assert res.ok, res.error
-        assert (vam / "Saves" / "scene" / "Lady Victoria" / "Lady.json").exists()
+        assert (vam / "Saves" / "scene" / "Lady Rosalind" / "Lady.json").exists()
         assert "https://hub.virtamate.com/resources/18012/download" in hub.calls
 
     async def test_a_resource_hosted_elsewhere_is_refused_with_the_link(
@@ -370,8 +371,8 @@ class TestArguments:
 
 
 class TestReplaceAnArchive:
-    """Refusal audit phase 5b (#33): replace:true moves clashing files aside (kept under
-    Saves/vam_mcp/replaced/<time>/ with their relative paths) instead of refusing."""
+    """replace:true moves clashing files aside (kept under Saves/vam_mcp/replaced/<time>/ with
+    their relative paths) instead of refusing."""
 
     def _old_scene(self, vam: Path) -> Path:
         old = vam / "Saves" / "scene" / "Lady" / "Lady.json"
@@ -465,8 +466,8 @@ class TestReplaceAnArchive:
 
 
 class TestInstallInto:
-    """Refusal audit phase 5b (#35): a zip of loose presets (no Custom/Saves folders) installs
-    into the folder ``into`` names, a folder under Custom/ or Saves/."""
+    """A zip of loose presets (no Custom/Saves folders) installs into the folder ``into`` names,
+    a folder under Custom/ or Saves/."""
 
     async def test_without_into_the_refusal_names_it(self, tmp_path: Path) -> None:
         disp, queue, _t, _vam, _hub = _make(tmp_path)
@@ -598,8 +599,8 @@ class TestInstallInto:
         assert (vam / "Saves" / "Person" / "Mine" / "P.vap").read_text() == "{}"
 
 
-class TestReplaceAnArchiveReview:
-    """The phase 5b review's findings on the archive replace path, each pinned."""
+class TestReplaceAnArchiveEdges:
+    """Edge cases of replacing an archive's clashing files."""
 
     def _two_old(self, vam: Path) -> tuple[Path, Path]:
         a = vam / "Saves" / "scene" / "Lady" / "Lady.json"
@@ -726,8 +727,8 @@ async def _into(
     return res, vam
 
 
-class TestInstallIntoReview:
-    """`into` edge cases the phase 5b review listed."""
+class TestInstallIntoEdges:
+    """`into` edge cases."""
 
     async def test_backslashes_are_folder_separators(self, tmp_path: Path) -> None:
         res, vam = await _into(tmp_path, "Custom\\Atom\\Mine", {"P.vap": "{}"})

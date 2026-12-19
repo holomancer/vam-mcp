@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The plugins family of live smoke checks (pre-launch spec section 8).
+"""The plugins family of live smoke checks.
 
-Shapes grounded live 2026-11-16 (tests/fixtures/smoke/live-shapes-plugins-2026-11-16.json). The
-harness copies its own fixture plugin (tests/fixtures/vam/VamMcpSmokePlugin.cs) into
-Custom/Scripts/vam_mcp_smoke/ and hosts it on the smoke Cube. The fake COMPILES the file on disk:
-it reads the build number from the source, so a reload is proven by a new param NAME appearing
-(and the old one going), and a source that does not compile makes a reload fail as live.
+The fake answers in shapes recorded from a live run
+(tests/fixtures/smoke/live-shapes-plugins-2026-11-16.json). The harness copies its own fixture
+plugin (tests/fixtures/vam/VamMcpSmokePlugin.cs) into Custom/Scripts/vam_mcp_smoke/ and hosts it on
+the smoke Cube. The fake COMPILES the file on disk: it reads the build number from the source, so a
+reload is proven by a new param NAME appearing (and the old one going), and a source that does not
+compile makes a reload fail as live.
 """
 
 from __future__ import annotations
@@ -110,7 +111,7 @@ class PluginVaM:
         return None
 
     async def call(self, name: str, args: dict[str, Any]) -> tuple[bool, Any]:
-        # The checks call vam_core_plugin with a mode (Task 10); answer as the member.
+        # The checks call vam_core_plugin with a mode; answer as the member.
         if name in member_names():  # a member's own name is refused, as the hub refuses it
             self.calls.append(name)
             return True, f"[not_found; not retriable] {unpublished_refusal(name)}"
@@ -295,8 +296,8 @@ def test_the_installed_source_is_the_repo_fixture_with_the_build_filled_in(tmp_p
 
 
 def test_the_committed_fixture_is_valid_csharp_with_one_build_line() -> None:
-    # Review I-1: scripts/build_plugin.py --check compiles tests/fixtures/vam/*.cs, so the
-    # committed file must compile as it stands -- no placeholder token.
+    # scripts/build_plugin.py --check compiles tests/fixtures/vam/*.cs, so the committed file must
+    # compile as it stands, with no placeholder token.
     src = smoke.PLUGIN_SOURCE.read_text(encoding="utf-8")
     assert src.count("const int Build = 0;") == 1
     assert "SMOKE_BUILD" not in src
@@ -453,7 +454,7 @@ def test_the_remove_check_cleans_up_even_when_add_failed(tmp_path: Path) -> None
 
 
 def test_a_failed_add_that_left_an_entry_is_still_removed(tmp_path: Path) -> None:
-    # Review I-2: live, a failed add keeps the entry and names its uid only in the error.
+    # Live, a failed add keeps the entry and names its uid only in the error.
     vam = PluginVaM(tmp_path)
     vam.faults.add("add_errs_but_creates")
     run_family(vam)
@@ -462,7 +463,7 @@ def test_a_failed_add_that_left_an_entry_is_still_removed(tmp_path: Path) -> Non
 
 
 def test_a_foreign_file_appearing_mid_run_is_never_written_beside(tmp_path: Path) -> None:
-    # Review I-3: the folder stops being ours; the broken source must not be written into it.
+    # The folder stops being ours; build 2 must not be written into it.
     vam = PluginVaM(tmp_path)
     ctx = vam.ctx()
     asyncio.run(smoke.check_add_plugin(vam.call, ctx))
@@ -476,7 +477,7 @@ def test_a_foreign_file_appearing_mid_run_is_never_written_beside(tmp_path: Path
 
 
 def test_the_broken_reload_waits_only_briefly(tmp_path: Path) -> None:
-    # Review M-4: a compile error is reported at once; waiting 10 s for it is wasted.
+    # A broken source is reported once the wait for a running script ends, so a long wait is wasted.
     vam = PluginVaM(tmp_path)
     run_family(vam)
     timeouts = [float(a["timeout"]) for n, a in vam.args if n == "vam_core_reload_plugin"]
@@ -493,8 +494,8 @@ def test_a_missing_fixture_adds_nothing(tmp_path: Path, monkeypatch: pytest.Monk
 
 
 def test_a_foreign_file_appearing_during_a_reload_is_never_written_beside(tmp_path: Path) -> None:
-    # Review I-3: between the build-2 write and the broken write the folder stops being ours; the
-    # broken source must not be written then either.
+    # Between the build-2 write and the broken write the folder stops being ours; the broken source
+    # must not be written then either.
     vam = PluginVaM(tmp_path)
     vam.faults.add("foreign_file_on_reload")
     ctx = vam.ctx()

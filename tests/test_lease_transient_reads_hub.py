@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-045 / D-064 above the lease module: what every reader and writer of the lease does when the
-file stays UNREADABLE past the retry window (spec 2026-11-28-g045-lease-transient-reads-design.md,
-"What each unlocked reader does").
+"""Above the lease module: what the hub and the CLI do when the lease file stays UNREADABLE past the
+retry window, how long a best-effort lease call may wait, and what a session that leaves while a
+lease call runs may leave behind.
 
-The file is made unreadable for real, from every thread (the hub reads the lease in worker
-threads, which `tests.lease_reads.unreadable_here` deliberately does not reach): on Windows an open
-handle that shares nothing -- exactly a foreign process holding the file without read sharing. The
-rule under test: refuse retriably, or say "unreadable", never answer as if the lease were free.
+Where a test needs the file unreadable, it is mostly made so for real, from every thread (the hub
+reads the lease in worker threads, which `tests.lease_reads.unreadable_here` deliberately does not
+reach): on Windows an open handle that shares nothing -- exactly a foreign process holding the file
+without read sharing. The rule there: refuse retriably, or say "unreadable", never answer as if the
+lease were free.
 """
 
 from __future__ import annotations
@@ -174,8 +175,8 @@ def test_the_gate_status_says_UNREADABLE_never_free(tmp_path: Path) -> None:
     gate = LeaseGate(path, alive=lambda _pid: True)
     with held_unreadable(path):
         view = gate.status()
-    # G-046 (4): `available: true` beside `readable: false` read as "free". Absent, not false:
-    # false already means "no lease file, nothing is gated", which is not true here either.
+    # `available: true` beside `readable: false` would read as "free". Absent, not false: false
+    # already means "no lease file, nothing is gated", which is not true here either.
     assert "available" not in view
     assert view["retriable"] is True
     assert view["readable"] is False
@@ -251,7 +252,7 @@ async def test_vam_process_refuses_RETRIABLY_when_the_lease_is_unreadable(
     fake.running[5000] = "VaM.exe"
     fake.started[5000] = 5100
     before = path.read_bytes()
-    # A wait bounded at 1 s: before G-045 it fell back to an ordinary wait and timed out.
+    # A wait bounded at 1 s: one that went on without the lease would time out, not refuse.
     args: dict[str, Any] = {"mode": mode, **({"timeout": 1} if mode == "wait" else {})}
     with held_unreadable(path), pytest.raises(HubToolError) as caught:
         await router.route("me", "c", "vam_process", args)
@@ -299,7 +300,7 @@ async def test_vam_health_says_the_lease_is_unreadable(hub: Any) -> None:
         out = await router.route("me", "c", "vam_health", {})
     assert "could not be read" in out["lease"]["reasons"]["file"]
     assert "holder" not in out["lease"]
-    assert "available" not in out["lease"]  # G-046 (4): unknown never reads as free
+    assert "available" not in out["lease"]  # unknown never reads as free
     assert out["lease"]["readable"] is False
 
 
@@ -360,7 +361,7 @@ async def test_a_ready_wait_says_VR_UNKNOWN_when_the_lease_became_unreadable(
     router, _fake, path, transport = hub
     lease.write_doc(path, _record(vrmode="OpenVR"))
     with held_unreadable(path):
-        pass  # review n7: a hold that cannot be made fails HERE, not in the callback below
+        pass  # a hold that cannot be made fails HERE, not in the callback below
     holding = contextlib.ExitStack()
 
     async def ready(_args: dict[str, Any]) -> VamResponse:
@@ -407,15 +408,15 @@ def test_the_held_file_really_is_unreadable_and_comes_back(tmp_path: Path) -> No
     assert lease.read_doc(path)["holder"]["session"] == OTHER
 
 
-# -- review fold (G-045 review, 2026-11-28) -------------------------------------------------------
+# -- how long a lease call may wait, and what a departed session may leave behind ------------------
 
 
 @pytest.mark.parametrize(
     ("tool", "arguments"),
     [
-        # (A READ call's heartbeat touch is not here: since the second review it gives up after
-        # the short best-effort window, so it waits too little to show a stall. That it runs off
-        # the loop is pinned by test_no_lease_read_is_made_on_the_EVENT_LOOP_thread[touch].)
+        # (A READ call's heartbeat touch is not here: it gives up after the short best-effort
+        # window, so it waits too little to show a stall. That it runs off the loop is pinned by
+        # test_no_lease_read_is_made_on_the_EVENT_LOOP_thread[touch].)
         ("vam_health", {}),
         ("vam_lease", {"mode": "status"}),
         ("vam_lease", {"mode": "acquire", "wait_s": 1}),
@@ -426,8 +427,8 @@ def test_the_held_file_really_is_unreadable_and_comes_back(tmp_path: Path) -> No
 async def test_an_unreadable_lease_never_STALLS_the_hubs_event_loop(
     hub: Any, monkeypatch: pytest.MonkeyPatch, tool: str, arguments: dict[str, Any]
 ) -> None:
-    # Review M1: every session shares the hub's loop, so a lease read that waits out its retry
-    # window must wait in a worker thread. A ticker on the loop shows any stall as a gap.
+    # Every session shares the hub's loop, so a lease read that waits out its retry window must wait
+    # in a worker thread. A ticker on the loop shows any stall as a gap.
     import vam_mcp.router as router_mod
 
     monkeypatch.setattr(lease, "READ_TIMEOUT_S", 0.5)
@@ -477,9 +478,9 @@ _ON_THE_LOOP_CALLS: dict[str, tuple[str, dict[str, Any]]] = {
 async def test_no_lease_read_is_made_on_the_EVENT_LOOP_thread(
     hub: Any, monkeypatch: pytest.MonkeyPatch, call: str
 ) -> None:
-    # Review M1, on every platform (the stall test above needs Windows' retry): every read of the
-    # lease file a routed call makes is made in a worker thread. `unreadable_here` faults only the
-    # thread that installs it -- here the event loop's -- so a read made ON the loop is recorded.
+    # Every read of the lease file a routed call makes is made in a worker thread. `unreadable_here`
+    # faults only the thread that installs it -- here the event loop's -- so a read made ON the loop
+    # is recorded.
     from tests.test_vam_process_tool import _memory
 
     router, fake, path, transport = hub
@@ -518,11 +519,10 @@ async def test_no_lease_read_is_made_on_the_EVENT_LOOP_thread(
 def test_unbind_on_the_event_loop_reads_with_a_SHORT_window_and_says_when_it_could_not_release(
     tmp_path: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Review M1 + m1: shared_hub calls unbind on the loop, so its best-effort release gives up
-    # after LeaseGate's short window; a release it could not make is logged, never silent.
-    # Second review I2: the FULL window is long here, or a mutant dropping the short one survives.
-    # G-054: long enough (60 s) that the short wait (0.05 s) has 10 s of room on a slow runner and
-    # the long one still cannot be mistaken for it. The bound is a race with nothing but the gap.
+    # shared_hub calls unbind on the loop, so its best-effort release gives up after LeaseGate's
+    # short window (0.05 s); a release it could not make is logged, never silent. The FULL window is
+    # 60 s here, so the bound leaves a slow runner 10 s of room and the full one cannot pass for the
+    # short one.
     monkeypatch.setattr(lease, "READ_TIMEOUT_S", 60.0)
     path = tmp_path / "lease.json"
     lease.write_doc(path, _held_doc(ME, 111))
@@ -533,8 +533,8 @@ def test_unbind_on_the_event_loop_reads_with_a_SHORT_window_and_says_when_it_cou
         gate.unbind("me")
     assert time.monotonic() - started < 10.0
     assert any("could not release" in r.getMessage() for r in caplog.records)
-    # Convergence m-4: not "kept until the TTL" any more -- the background release gets through
-    # once the file is readable again (joined, so this never races it).
+    # The background release gets through once the file is readable again (joined, so this never
+    # races it).
     _join_background_releases()
     assert lease.read_doc(path)["holder"] is None
 
@@ -542,9 +542,9 @@ def test_unbind_on_the_event_loop_reads_with_a_SHORT_window_and_says_when_it_cou
 def test_unbind_never_waits_long_for_a_LOCK_another_thread_holds(
     tmp_path: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Second review I1: the short window bounded only unbind's READ. Its release first waits for
-    # the lock, which a worker thread can hold for a whole read window (or a lock timeout's 5 s).
-    # G-054: the long wait is 60 s here, so "short" is anything well under it (see the test above).
+    # unbind's release first waits for the lock, which a worker thread can hold for a whole read
+    # window, so that wait is the short one too. The full lock wait is 60 s here, so "short" is
+    # anything well under it (see the test above).
     monkeypatch.setattr(lease, "LOCK_TIMEOUT_S", 60.0)
     path = tmp_path / "lease.json"
     lease.write_doc(path, _held_doc(ME, 111))
@@ -565,9 +565,9 @@ def test_unbind_never_waits_long_for_a_LOCK_another_thread_holds(
 def test_a_heartbeat_touch_gives_up_on_an_unreadable_file_after_the_SHORT_window(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Second review m4: a touch is best-effort (the TTL is 600 s), and every READ call makes one.
-    # With the full window it held the lock for the whole second, so every other lease call
-    # (and unbind) queued behind it. G-054: the full window is 60 s, the bound 10 s (see above).
+    # A touch is best-effort (the TTL is 600 s), and a READ call makes one. With the full window it
+    # would hold the lock all that time, with every other lease call (and unbind) queued behind it.
+    # The full window is 60 s here, the bound 10 s (see above).
     monkeypatch.setattr(lease, "READ_TIMEOUT_S", 60.0)
     path = tmp_path / "lease.json"
     lease.write_doc(path, _held_doc(ME, 111))
@@ -582,8 +582,8 @@ def test_a_heartbeat_touch_gives_up_on_an_unreadable_file_after_the_SHORT_window
 async def test_a_lock_that_cannot_be_had_refuses_a_gated_call_RETRIABLY(
     hub: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Second review m4: a lock timeout from the gate's acquire escaped as an unmapped error; it is
-    # the lease stopping the call before VaM, so it is lease_held, retriable, and nothing is sent.
+    # A lock timeout in the gate's acquire is the lease stopping the call before VaM, so it is
+    # lease_held, retriable, and nothing is sent.
     monkeypatch.setattr(lease, "LOCK_TIMEOUT_S", 0.1)
     router, _fake, path, transport = hub
     lease.write_doc(path, lease.empty_doc())
@@ -600,7 +600,7 @@ async def test_a_lock_that_cannot_be_had_refuses_a_gated_call_RETRIABLY(
 async def test_the_routers_desktop_launch_check_RAISES_when_the_lease_is_unreadable(
     hub: Any,
 ) -> None:
-    # Second review I2: the camera says why only if the router's helper lets the error through.
+    # The camera tool can say why only if the router's helper lets the error through.
     router, _fake, path, _transport = hub
     lease.write_doc(path, _record(vrmode="None"))
     with held_unreadable(path), pytest.raises(LeaseUnreadable):
@@ -610,9 +610,9 @@ async def test_the_routers_desktop_launch_check_RAISES_when_the_lease_is_unreada
 async def test_a_session_that_LEFT_while_its_lease_was_being_taken_is_not_left_holding_it(
     hub: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Second review m3: the acquire now runs in a worker thread, so the session's last proxy can
-    # leave (unbind, on the loop) before it writes. A lease granted then would protect nobody
-    # until the TTL, with every other session queued behind it.
+    # The acquire runs in a worker thread, so the session's last proxy can leave (unbind, on the
+    # loop) before it writes. A lease granted then would protect nobody until the TTL, with every
+    # other session queued behind it.
     import vam_mcp.lease_gate as gate_mod
 
     router, _fake, path, transport = hub
@@ -636,8 +636,8 @@ async def test_a_session_that_LEFT_while_its_lease_was_being_taken_is_not_left_h
 async def test_a_labelled_acquire_never_rebinds_a_principal_that_LEFT(
     hub: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Second review m3: `vam_lease acquire {label}` re-bound the principal from the worker, which
-    # could put back one unbind had just removed; that ghost kept the session's other proxies
+    # `vam_lease acquire {label}` re-binds the principal with its label, from the worker. That must
+    # never put back one unbind has just removed: the ghost would keep the session's other proxies
     # from ever releasing on their detach.
     import vam_mcp.lease_gate as gate_mod
 
@@ -660,8 +660,8 @@ async def test_a_labelled_acquire_never_rebinds_a_principal_that_LEFT(
 async def test_a_WAITING_acquire_whose_session_left_stops_at_once_and_holds_nothing(
     hub: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Polling on would take the lease for the next poll's fallback identity (the principal is
-    # unbound now), for nobody; the wait ends with the reason instead.
+    # There is nothing to wait for: the principal is unbound, so no later poll could take the lease
+    # for it. The wait ends with the reason instead.
     import vam_mcp.lease_gate as gate_mod
 
     router, _fake, path, _transport = hub
@@ -675,7 +675,7 @@ async def test_a_WAITING_acquire_whose_session_left_stops_at_once_and_holds_noth
 
     monkeypatch.setattr(gate_mod, "acquire", left_first)
     started = time.monotonic()
-    # G-054: it must stop at once, not at the wait's end: 60 s asked for, 10 s of room.
+    # It must stop at once, not at the wait's end: 60 s asked for, 10 s of room.
     out = await router.route("me", "c", "vam_lease", {"mode": "acquire", "wait_s": 60})
     assert time.monotonic() - started < 10.0
     assert out["granted"] is False and "connection" in out["advice"]
@@ -691,13 +691,13 @@ async def test_a_labelled_acquire_from_a_principal_ALREADY_gone_binds_no_ghost(h
     gate.unbind("me")
     out = await router.route("me", "c", "vam_lease", {"mode": "acquire", "label": "batch"})
     assert gate.requester_of("me") is None
-    # Re-review M1: nor does it take the lease as the hub-local fallback id (the hub's own pid
-    # never dies, so a queued fallback entry would wedge everyone for the hub's life).
+    # Nor does it take the lease, or queue for it, under a stand-in id of the hub's own (the hub's
+    # pid lives as long as the hub, so such a queue entry would block everyone for the hub's life).
     assert out["granted"] is False
     doc = lease.read_doc(path)
     assert doc["holder"] is None and doc["queue"] == []
-    # Final review I1: and nothing was taken and given back meanwhile -- no generation bump that
-    # tells every other session "someone else used VaM".
+    # And nothing was taken and given back meanwhile -- no generation bump that tells every other
+    # session "someone else used VaM".
     assert doc["generation"] == 0 and "hub:me" not in doc["last_generation"]
 
 
@@ -708,7 +708,7 @@ async def test_a_gated_call_from_a_principal_ALREADY_gone_takes_nothing(
     import vam_mcp.lease_gate as gate_mod
 
     router, _fake, path, transport = hub
-    # Held: a fallback id would QUEUE (then be dropped, leaving the same bytes); free: it would be
+    # Held: an attempt would QUEUE (then be dropped, leaving the same holder); free: it would be
     # GRANTED (then given back, bumping the generation).
     lease.write_doc(path, _held_doc() if held else lease.empty_doc())
     router.lease.unbind("me")
@@ -726,15 +726,15 @@ async def test_a_gated_call_from_a_principal_ALREADY_gone_takes_nothing(
         await router.route("me", "c", "vam_core_set_param", args)
     assert caught.value.category == "precondition_failed"  # a departed session's retry cannot win
     assert transport.sent_frames == []
-    # Convergence I-1: the acquire was never even attempted (the file alone cannot tell, held).
+    # The acquire was never even attempted (with the lease held, the file alone cannot tell).
     assert attempted == []
     assert path.read_bytes() == before
 
 
 def test_a_call_after_a_detach_the_HUB_CLOSE_caused_takes_nothing_either(tmp_path: Path) -> None:
-    # Convergence m-1: a detach during the hub's close kept the session's lease (G-022) by not
-    # recording the departure -- which let a call still running afterwards act as the fallback id,
-    # with the dying hub's pid. Every detach is a departure; only the give-back spares the close's.
+    # A detach the hub's own close causes keeps the session's lease for its reattach, but it is a
+    # departure like any other: a call still running afterwards takes nothing. Only the give-back
+    # spares the close's.
     path = tmp_path / "lease.json"
     lease.write_doc(path, lease.empty_doc())
     gate = LeaseGate(path, alive=lambda _pid: True)
@@ -753,10 +753,9 @@ def test_a_call_after_a_detach_the_HUB_CLOSE_caused_takes_nothing_either(tmp_pat
 async def test_a_session_that_LEFT_while_QUEUED_is_taken_out_of_the_queue(
     hub: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Re-review I-A: the give-back acted only on a GRANTED acquire. One that queued the session
-    # behind another holder left a queue entry nobody would ever claim; queue entries lapse only
-    # when their pid dies, which for a long-lived desktop app can be hours, and everyone after it
-    # waits that long.
+    # The give-back covers an acquire that QUEUED the session, not only a granted one: a queue entry
+    # nobody will claim lapses only when its pid dies, which for a long-lived desktop app can be
+    # hours, and everyone after it waits that long.
     import vam_mcp.lease_gate as gate_mod
 
     router, _fake, path, _transport = hub
@@ -780,9 +779,9 @@ async def test_a_session_that_LEFT_while_QUEUED_is_taken_out_of_the_queue(
 def test_an_unbind_that_could_not_release_RETRIES_off_the_loop(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    # Re-review I-A: unbind's best-effort release gets two lock tries; a session it could not take
-    # out (holder or queue entry) is released again in a worker thread with the full windows, so
-    # a queue entry does not wait for its pid's death.
+    # unbind waits only a moment for the lock. A session it could not take out (holder or queue
+    # entry) is released again in a background thread with the full read and replace windows, so a
+    # queue entry does not wait for its pid's death.
     import threading
 
     path = tmp_path / "lease.json"
@@ -811,7 +810,7 @@ def test_an_unbind_that_could_not_release_RETRIES_off_the_loop(
 
 def _join_background_releases(timeout: float = 10.0) -> None:
     """Wait for the gate's background release threads, so an assertion after them is about what
-    they DID, never about a thread that has not run yet (final review m3)."""
+    they DID, never about a thread that has not run yet."""
     import threading
 
     for t in threading.enumerate():
@@ -823,8 +822,8 @@ def _join_background_releases(timeout: float = 10.0) -> None:
 def test_a_background_release_retries_through_an_UNREADABLE_spell(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    # Final review m5: one LeaseUnreadable ended the background release, which is G-045's own
-    # premise (a file held for more than a read window); a queue entry then waited for its pid.
+    # One LeaseUnreadable does not end the background release: a file can be held for longer than a
+    # read window, and a queue entry left behind would wait for its pid's death.
     path = tmp_path / "lease.json"
     lease.write_doc(path, _held_doc(ME, 111))
     gate = LeaseGate(path, alive=lambda _pid: True)
@@ -838,9 +837,9 @@ def test_a_background_release_retries_through_an_UNREADABLE_spell(
 
 
 def test_a_background_release_stops_when_the_HUB_closes(tmp_path: Path) -> None:
-    # Final review m6: a daemon thread frozen at interpreter exit while it holds the lock leaves a
-    # lock file the next hub waits out; it gives up once the hub is closing instead (the session
-    # reattaches to the next hub, G-022).
+    # A daemon thread frozen at interpreter exit while it holds the lock leaves a lock file the next
+    # hub waits out, so the release gives up once the hub is closing (the session reattaches to the
+    # next hub and keeps its lease).
     import threading
 
     path = tmp_path / "lease.json"
@@ -866,9 +865,8 @@ def test_a_background_release_stops_when_the_HUB_closes(tmp_path: Path) -> None:
 
 
 async def test_a_principal_with_NO_identity_leaves_no_queue_entry_behind(hub: Any) -> None:
-    # Final review I2's dead queue entry came from the stand-in `hub:<principal>` identity (the
-    # hub's own pid, which never dies). Pre-release cleanup A (D4) removed it: a principal with no
-    # binding is refused before the lease file is touched, so there is no entry to leave behind.
+    # A principal with no binding is refused before the lease file is touched, so there is no entry
+    # to leave behind.
     router, _fake, path, _transport = hub
     gate = router.lease
     lease.write_doc(path, _held_doc())
@@ -885,8 +883,8 @@ async def test_a_principal_with_NO_identity_leaves_no_queue_entry_behind(hub: An
 async def test_a_session_that_left_BEFORE_the_hub_began_closing_is_still_given_back(
     hub: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Final review m7: the G-022 exception is for sessions the CLOSE detached (they reattach to
-    # the next hub). One that left on its own first is gone, and its grant is given back.
+    # A lease is kept only for a session the CLOSE detached (it reattaches to the next hub). One
+    # that left on its own first is gone, and its grant is given back.
     import vam_mcp.lease_gate as gate_mod
 
     router, _fake, path, _transport = hub
@@ -909,8 +907,8 @@ async def test_a_session_that_left_BEFORE_the_hub_began_closing_is_still_given_b
 async def test_the_left_give_back_spares_a_session_that_REATTACHED_before_it_ran(
     hub: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Final review m8: the give-back waits for the lock; a session back by the time it has it
-    # keeps its lease, as the background release's `unless` already does.
+    # The give-back waits for the lock; a session back by the time it has it keeps its lease, as
+    # with the background release.
     import vam_mcp.lease_gate as gate_mod
 
     router, _fake, path, _transport = hub
@@ -938,11 +936,11 @@ async def test_the_left_give_back_spares_a_session_that_REATTACHED_before_it_ran
 def test_a_touch_and_a_give_back_whose_WRITE_is_blocked_never_raise(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Final review m4: past write_doc's replace wait the PermissionError (an OSError, not a
-    # LeaseError) escaped a touch -- failing a READ call -- and a give-back, from a close's
-    # `finally`, replacing the close's own result. A touch's replace wait is the short one too.
-    # G-054: the touch's wait is proved against a 60 s default, not a 0.3 s stopwatch (a slow
-    # write on a CI runner took 0.375 s); the give-back keeps a short default so the test is quick.
+    # Past write_doc's replace wait comes a PermissionError (an OSError, not a LeaseError). Escaping
+    # a touch, it would fail the READ call the touch rides on; escaping a give-back, which runs in a
+    # close's `finally`, it would replace the close's own result. The touch's wait is the short one:
+    # the default is 60 s here, with 10 s of room. The give-back uses the default, cut to 0.1 s so
+    # the test is quick.
     import ctypes
 
     path = tmp_path / "lease.json"
@@ -994,8 +992,8 @@ def test_a_background_release_keeps_the_lease_of_a_session_that_REATTACHED(
 def test_a_refresh_in_flight_as_the_HUB_closes_keeps_the_lease(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Re-review M2: G-022 keeps a session's lease across a hub restart; the left-during-acquire
-    # give-back must not undo that for a call still running as the hub shuts down.
+    # A session keeps its lease across a hub restart; the give-back for a session that left during
+    # its acquire must not undo that for a call still running as the hub shuts down.
     import vam_mcp.lease_gate as gate_mod
 
     path = tmp_path / "lease.json"
@@ -1020,8 +1018,8 @@ def test_a_refresh_in_flight_as_the_HUB_closes_keeps_the_lease(
 def test_a_heartbeat_touch_never_waits_long_for_the_LOCK(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Re-review M3: the router awaits a touch before every READ call; it is best-effort, so its
-    # lock wait is bounded like its read. G-054: against a 60 s default, with 10 s of room.
+    # The router awaits a touch before a READ call. It is best-effort, so its lock wait is bounded
+    # like its read: the default is 60 s here, with 10 s of room.
     monkeypatch.setattr(lease, "LOCK_TIMEOUT_S", 60.0)
     path = tmp_path / "lease.json"
     lease.write_doc(path, _held_doc(ME, 111))
@@ -1037,9 +1035,9 @@ def test_a_heartbeat_touch_never_waits_long_for_the_LOCK(
 async def test_a_close_gives_back_by_the_SESSION_it_took_for(
     hub: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Re-review M4: the give-back looked the session up by principal when the call ENDED; a
-    # principal that unbound meanwhile (another proxy still carrying the session) resolved to
-    # the fallback id, so the close kept its lease.
+    # The close gives back by the session it took the lease for, read before the acquire. Looked up
+    # by principal when the call ENDS, one that unbound meanwhile (another proxy still carrying the
+    # session) has no session, and the close would keep its lease.
     import vam_mcp.lease_gate as gate_mod
 
     router, _fake, path, _transport = hub
@@ -1064,9 +1062,10 @@ async def test_a_close_gives_back_by_the_SESSION_it_took_for(
 def test_unbind_never_raises_or_waits_long_when_the_WRITE_is_blocked(
     tmp_path: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Re-review M5: a scanner holding the file for READ (share-read) lets the read through but
-    # blocks os.replace; write_doc waited 2 s on the loop and its PermissionError escaped the
-    # detach, skipping shared_hub's session bookkeeping. G-054: against a 60 s default, 10 s room.
+    # A scanner holding the file for READ (share-read) lets the read through but blocks os.replace.
+    # write_doc's full wait would stall the loop, and its PermissionError must not escape the
+    # detach, or shared_hub's session bookkeeping is skipped. The default is 60 s here, with 10 s of
+    # room.
     import ctypes
 
     monkeypatch.setattr(lease, "REPLACE_TIMEOUT_S", 60.0)
@@ -1092,7 +1091,7 @@ def test_unbind_never_raises_or_waits_long_when_the_WRITE_is_blocked(
 
 
 def test_a_short_lock_timeout_is_SAID_exactly(tmp_path: Path) -> None:
-    # Re-review M6: "within 0.1s" for a 0.05 s window misstated it.
+    # Not rounded to "within 0.1s".
     path = tmp_path / "lease.json"
     with lease.locked(path), pytest.raises(lease.LeaseLockTimeout, match=r"within 0\.05s"):
         with lease.locked(path, timeout=0.05):
@@ -1102,9 +1101,9 @@ def test_a_short_lock_timeout_is_SAID_exactly(tmp_path: Path) -> None:
 async def test_a_close_CANCELLED_while_its_lease_is_taken_still_gives_it_back(
     hub: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Second review m3: a close takes the lease implicitly and gives it back when it ends. With the
-    # acquire in a worker thread, a cancel (the user's Esc) during it skipped the give-back, and
-    # the session kept a lease that protected nothing (the 2026-11-20 peer finding, back).
+    # A close takes the lease implicitly and gives it back when it ends. The acquire runs in a
+    # worker thread, which a cancel (the user's Esc) does not stop, so the give-back must follow it
+    # even then, or the session keeps a lease that protects nothing.
     import threading
 
     import vam_mcp.lease_gate as gate_mod
@@ -1126,9 +1125,9 @@ async def test_a_close_CANCELLED_while_its_lease_is_taken_still_gives_it_back(
     with contextlib.suppress(asyncio.CancelledError):
         await task
     go_on.set()
-    # The give-back runs once the acquire's thread is done. G-054: ONE read per look (two reads let
-    # the acquire land between them: "free" from the first, "generation > 0" from the second, and
-    # the loop ended before the give-back ran), and a deadline, not a 2 s budget, for a slow runner.
+    # The give-back runs once the acquire's thread is done. ONE read per look: with two, the acquire
+    # can land between them ("free" from the first, "generation > 0" from the second), and the loop
+    # would end before the give-back ran. The 30 s deadline is room for a slow runner.
     deadline = time.monotonic() + 30
     while time.monotonic() < deadline:
         seen = lease.read_doc(path)
@@ -1169,7 +1168,8 @@ class _VamProcessReadsFail:
 async def test_vam_processs_OWN_read_failing_after_the_gate_took_the_lease_refuses_retriably(
     hub: Any, monkeypatch: pytest.MonkeyPatch, mode: str
 ) -> None:
-    # Review m2: the parametrized test above is refused at the gate; this one passes the gate.
+    # With the file itself unreadable, a launch or close is refused at the gate (the parametrized
+    # test near the top); this one passes the gate.
     import vam_mcp.vam_process as vam_process_mod
 
     router, fake, path, _transport = hub
@@ -1185,14 +1185,15 @@ async def test_vam_processs_OWN_read_failing_after_the_gate_took_the_lease_refus
     doc = lease.read_doc(path)
     assert doc["vam"] == _record()["vam"]  # the record is untouched
     assert doc["lastRun"] == _record()["lastRun"]
-    # A close is one-shot: the lease it took implicitly went back. A launch keeps it (as ever).
+    # A close is one-shot: the lease it took implicitly went back. A launch keeps it.
     assert (doc["holder"] or {}).get("session") == (ME if mode == "launch" else None)
 
 
 def test_a_close_whose_final_read_fails_NAMES_the_logs_it_already_kept(
     root: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Review m1: with keepLogs the logs are copied between the dry pass and the close.
+    # With keepLogs the logs are copied between the dry pass and the close, so a close that cannot
+    # go on after that says where they are.
     import vam_mcp.vam_process as vam_process_mod
 
     fake = FakeOS()
@@ -1200,10 +1201,10 @@ def test_a_close_whose_final_read_fails_NAMES_the_logs_it_already_kept(
 
     def kept(*_a: Any, **_kw: Any) -> dict[str, Any]:
         monkeypatch.setattr(vam_process_mod, "lease", _VamProcessReadsFail())
-        return {"folder": "Saves/vam_mcp/logs/g045-kept"}
+        return {"folder": "Saves/vam_mcp/logs/batch-kept"}
 
     monkeypatch.setattr(vam_process_mod, "keep_logs", kept)
-    with pytest.raises(LeaseUnreadable, match="g045-kept") as caught:
+    with pytest.raises(LeaseUnreadable, match="batch-kept") as caught:
         close_vam(
             root,
             _lease_file(root),
@@ -1211,7 +1212,7 @@ def test_a_close_whose_final_read_fails_NAMES_the_logs_it_already_kept(
             fake.ops(),
             now=lambda: NOW,
             alive=_alive,
-            keep_logs_label="g045",
+            keep_logs_label="batch",
         )
     assert "nothing was closed" in str(caught.value)
     assert fake.terminated == []
@@ -1220,7 +1221,7 @@ def test_a_close_whose_final_read_fails_NAMES_the_logs_it_already_kept(
 def test_the_cli_lease_status_EXITS_1_when_the_lease_is_unreadable(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # Review m6: the exit code agrees with the prose.
+    # The exit code agrees with the prose.
     path = tmp_path / "lease.json"
     lease.write_doc(path, _held_doc())
     env = {"VAM_MCP_LEASE_FILE": str(path)}
@@ -1232,13 +1233,14 @@ def test_the_cli_lease_status_EXITS_1_when_the_lease_is_unreadable(
     assert "could not be read" in capsys.readouterr().out
 
 
-# --- G-061: the best-effort window, pinned without a stopwatch -----------------------------------
+# --- the best-effort window, pinned without a stopwatch ------------------------------------------
 
 
 def test_the_best_effort_window_stays_a_short_one() -> None:
-    # The window bounds waits ON the event loop (unbind) and before every READ (touch): 50 ms
-    # covers the longest replace measured (under 9 ms) five times over. A full second there stalls
-    # every session whenever the file is busy, and since #303 no stopwatch test catches it.
+    # The window bounds waits ON the event loop (unbind) and before a READ call (touch): 50 ms
+    # covers the longest PermissionError window measured (under 9 ms) five times over. A full second
+    # there would stall every session whenever the file is busy, and the 10 s bounds above are too
+    # loose to catch it.
     import vam_mcp.lease_gate as gate_mod
 
     assert 0 < gate_mod.BEST_EFFORT_TIMEOUT_S <= 0.1
@@ -1247,7 +1249,7 @@ def test_the_best_effort_window_stays_a_short_one() -> None:
 def test_touch_unbind_and_the_background_release_pass_the_short_windows(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # G-061: what each best-effort call hands the lease file functions, read at the seam.
+    # What each best-effort call hands the lease file functions, read at the seam.
     import vam_mcp.lease_gate as gate_mod
 
     seen: list[tuple[str, dict[str, Any]]] = []
@@ -1277,6 +1279,7 @@ def test_touch_unbind_and_the_background_release_pass_the_short_windows(
     w = gate_mod.BEST_EFFORT_TIMEOUT_S
     full = {"read_timeout": w, "lock_timeout": w, "replace_timeout": w}
     assert seen[0] == ("heartbeat", {"now": gate.now, **full})
-    # A proxy (not a one-shot call) releases its session's lease whatever hold it is (D-096).
+    # A proxy (not a one-shot call) releases its session's lease whatever hold it is.
     assert seen[1] == ("release", {**full, "only": None})  # unbind, on the event loop
-    assert seen[2] == ("release", {"lock_timeout": w, "only": None})  # background: full windows
+    # The background release: the short lock wait, the full read and replace windows.
+    assert seen[2] == ("release", {"lock_timeout": w, "only": None})

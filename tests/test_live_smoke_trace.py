@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-036 (spec 2026-11-27 frame-trace): the live smoke check for `vam_core_frames` `trace`.
+"""The live smoke check for `vam_core_frames` `trace`.
 
-A known sine drives the smoke Cube's root; the check must recover its peak-to-peak and period
-from the CSV, see nothing off the axis and a rising clock, and find the trace's first pose where
-get_transform read the controller before anything moved. It must FAIL when the file was not
-written, is flat, has the wrong period, or a call errs -- and both runs are stopped either way.
+A known sine drives the smoke Cube's root; the check must recover its peak-to-peak and period from
+the CSV, see nothing off the axis and a rising clock, and find the trace's first pose where
+get_transform read the controller before anything moved. It must FAIL when the file was not written,
+is flat, has the wrong period, or when a start or the trace's stop errs -- and both runs are stopped
+either way.
 """
 
 from __future__ import annotations
@@ -28,9 +29,9 @@ _spec.loader.exec_module(smoke)
 
 HEADER = "frame,t,st,sx,sy,sz,sqx,sqy,sqz,sqw,tx,ty,tz,tqx,tqy,tqz,tqw,sact,tact"
 FIXTURES = ROOT / "tests" / "fixtures" / "smoke"
-#: G-044: the two CSVs the live smoke wrote on main e9bc5457 (2026-11-28, ~31 fps, so VaM's 72 Hz
-#: physics at 2 steps a frame ran at ~0.86 of the wall clock). The old judge measured the period on
-#: `t` and failed both: 1.157 s and 1.176 s for a 1 Hz sine. On `st` both are 1.000 s.
+#: Two CSVs a live smoke run wrote at ~31 fps, where VaM's 72 Hz physics, at most 2 steps a frame,
+#: ran at ~0.86 of the wall clock. On the wall clock `t` their 1 Hz sine has a period of 1.157 s and
+#: 1.176 s; on `st` both are 1.000 s.
 LIVE_RUNS = {
     "trace-slow-sim-2026-11-28-run1.csv": {"wall": 1.1572, "speed": 0.8652, "sim": 4.0833},
     "trace-slow-sim-2026-11-28-run2.csv": {"wall": 1.1763, "speed": 0.8512, "sim": 3.9444},
@@ -156,8 +157,8 @@ def test_a_sim_clock_that_steps_back_does_not_advance() -> None:
 
 
 def test_a_sim_clock_that_holds_for_a_row_still_advances() -> None:
-    # Review G-044 nit 8: st is float32 Time.time, so after hours of uptime two fast frames can
-    # share a value. A held row breaks no crossing (they interpolate on x), a step back would.
+    # st is float32 Time.time, so after hours of uptime two fast frames can share a value. A held
+    # row breaks no crossing (they interpolate on x), a step back would.
     s = smoke.trace_csv_summary(_csv(st_glitch="held"))
     assert s["stAdvances"] is True
     assert abs(s["periodS"] - 1.0) < 0.05
@@ -207,8 +208,8 @@ class TraceVaM:
         self.text: str | None = None
         #: With the "motion_ends" fault, the status poll at which the motion reports it stopped.
         self.motion_ends_at = 3
-        #: The fake's wall clock (review round 5): the harness's sleeps advance it, and so do the
-        #: round trips below, so the trace, the motion and the harness's clock agree on time.
+        #: The fake's wall clock: the harness's sleeps advance it, and so do the round trips below,
+        #: so the trace, the motion and the harness's clock agree on time.
         self.now = 0.0
         #: Wall seconds from the trace's start to the motion's (one round trip); the trace's rest
         #: rows are this long.
@@ -271,7 +272,7 @@ class TraceVaM:
                 elapsed = 0.0  # a driver that says it runs but never ticks
             if "motion_ends" in self.faults and self.motion_polls >= self.motion_ends_at:
                 # MotionOps' own stop causes (tests/csharp/MotionTests.cs): grabbed, target-gone.
-                # Its `elapsed` freezes at the stop (StopMotion), as here (review round 4).
+                # Its `elapsed` freezes at the stop (StopMotion), as here.
                 elapsed = self.sim_rate * smoke.TRACE_POLL_S * self.motion_ends_at
                 return False, {
                     "running": False,
@@ -290,11 +291,11 @@ class TraceVaM:
             return "start_errs" in self.faults, {"trace": {"sourceStart": first}}
         if mode == "status":
             return False, {"running": True}
-        # Review round 3: the CSV spans the wall time the harness really polled for (a poll every
-        # TRACE_POLL_S), so its `st` agrees with the motion's `elapsed` as a real trace's does.
-        # "truncated" writes only the first three quarters of it (a trace that lost rows). The
-        # rest rows come first (review round 4), and the sine runs on while the stop is served.
-        # A trace whose own maxSeconds passes ends itself there (FrameOps: max-seconds).
+        # The CSV spans the wall time the harness really polled for (a poll every TRACE_POLL_S), so
+        # its `st` agrees with the motion's `elapsed` as a real trace's does. "truncated" writes
+        # only the first three quarters of it (a trace that lost rows). The rest rows come first,
+        # and the sine runs on while the stop is served. A trace whose own maxSeconds passes ends
+        # itself there (FrameOps: max-seconds).
         self.now += self.stop_s
         self_stopped = self.now - self.trace_started > self.max_seconds
         wall = max(self.motion_polls, 1) * smoke.TRACE_POLL_S + self.stop_s
@@ -373,9 +374,9 @@ def test_a_single_fault_FAILS_the_check(tmp_path: Path, fault: str) -> None:
 
 
 def test_a_run_too_slow_to_show_two_periods_cannot_be_graded(tmp_path: Path) -> None:
-    # Review G-044 minor 5, round 3: the run waits up to 20 wall seconds for 4 simulated ones, so
-    # only a VaM below ~0.11 of real time is cut short of the 2.25 periods the period needs: at
-    # 0.05 the motion has run 1 simulated second. Say so rather than "wrong period".
+    # The run waits up to 20 wall seconds for 4 simulated ones, so only a VaM below ~0.11 of real
+    # time is cut short of the 2.25 periods the period needs: at 0.05 the motion has run 1 simulated
+    # second. Say so rather than "wrong period".
     vam = TraceVaM(tmp_path)
     vam.sim_rate = 0.05
     result = _run(vam)
@@ -388,14 +389,14 @@ def test_a_run_too_slow_to_show_two_periods_cannot_be_graded(tmp_path: Path) -> 
 
 
 @pytest.mark.parametrize(("sim_rate", "start_s"), [(0.01, 0.1), (0.03, 0.1), (0.115, 2.0)])
-def test_a_vam_slower_still_cannot_be_graded_either(
+def test_other_runs_too_short_for_the_period_cannot_be_graded_either(
     tmp_path: Path, sim_rate: float, start_s: float
 ) -> None:
-    # Review round 4: at 0.01 and 0.03 the motion ran 0.2 and 0.6 simulated s, too little for the
-    # sine to reach its trough (0.75 periods), so its peak-to-peak is judged only within what it
-    # could have shown. At 0.115 after a slow 2 s round trip it ran 2.07 s: the trace spans 2.30 s
-    # with its rest rows, but the MOTION ran under the 2.25 s the period needs, so the need is
-    # judged on its own `elapsed`.
+    # At 0.01 and 0.03 the motion ran 0.2 and 0.6 simulated s, too little for the sine to reach its
+    # trough (0.75 periods), so its peak-to-peak is judged only within what it could have shown. At
+    # 0.115 after a slow 2 s round trip it ran 2.07 s: the trace spans 2.30 s with its rest rows,
+    # but the MOTION ran under the 2.25 s the period needs, so the need is judged on its own
+    # `elapsed`.
     vam = TraceVaM(tmp_path)
     vam.sim_rate, vam.start_s = sim_rate, start_s
     result = _run(vam)
@@ -413,8 +414,8 @@ def test_a_vam_slower_still_cannot_be_graded_either(
 def test_a_wrong_source_in_a_very_short_run_is_a_graded_failure(
     tmp_path: Path, sim_rate: float, fault: str
 ) -> None:
-    # Review round 5: below 0.75 periods the peak-to-peak is still bounded by what the sine must
-    # have shown, so a flat or oversized source is reported, not called too short to judge.
+    # Below 0.75 periods the peak-to-peak is still bounded by what the sine must have shown, so a
+    # flat or oversized source is reported, not called too short to judge.
     vam = TraceVaM(tmp_path)
     vam.sim_rate = sim_rate
     vam.faults.add(fault)
@@ -427,9 +428,9 @@ def test_a_wrong_source_in_a_very_short_run_is_a_graded_failure(
 def test_a_motion_whose_elapsed_disagrees_with_the_trace_is_a_graded_failure(
     tmp_path: Path, faults: tuple[str, ...]
 ) -> None:
-    # Review round 5: at full speed the motion reports a tenth of its run (or nothing, from a
-    # driver that never ticks). The trace's own clocks say VaM ran at real time, so "VaM ran too
-    # slow" would be false: the trace spans far more simulated time than the motion says it ran.
+    # At full speed the motion reports a tenth of its run (or nothing, from a driver that never
+    # ticks). The trace's own clocks say VaM ran at real time, so "VaM ran too slow" would be false:
+    # the trace spans far more simulated time than the motion says it ran.
     vam = TraceVaM(tmp_path)
     vam.faults.update(faults)
     result = _run(vam)
@@ -440,9 +441,9 @@ def test_a_motion_whose_elapsed_disagrees_with_the_trace_is_a_graded_failure(
 
 
 def test_a_slow_stop_is_still_the_harness_ending_the_trace(tmp_path: Path) -> None:
-    # Review round 5: a 30 s stall on the shared link before the stop is served. The trace's own
-    # cap leaves room for it, so the harness's stop still ends the run, and the trace that ran on
-    # through the stall agrees with the motion (the stall is measured, not assumed).
+    # A 30 s stall on the shared link before the stop is served. The trace's own cap leaves room for
+    # it, so the harness's stop still ends the run, and the trace that ran on through the stall
+    # agrees with the motion (the stall is measured, not assumed).
     vam = TraceVaM(tmp_path)
     vam.stop_s = 30.0
     result = _run(vam)
@@ -450,9 +451,9 @@ def test_a_slow_stop_is_still_the_harness_ending_the_trace(tmp_path: Path) -> No
 
 
 def test_a_wrong_period_read_from_a_short_run_is_a_graded_failure(tmp_path: Path) -> None:
-    # Review round 6: at 0.1 the cap leaves 2 simulated s of motion, under the 2.25 the period
-    # needs, but a 2 Hz sine (a frequency defect) still shows three crossings 0.5 s apart. A
-    # period that was read and is wrong is a defect, not a run too short to judge.
+    # At 0.1 the cap leaves 2 simulated s of motion, under the 2.25 the period needs, but a 2 Hz
+    # sine (a frequency defect) still shows three crossings 0.5 s apart. A period that was read and
+    # is wrong is a defect, not a run too short to judge.
     vam = TraceVaM(tmp_path)
     vam.sim_rate = 0.1
     vam.faults.add("wrong_period")
@@ -463,10 +464,10 @@ def test_a_wrong_period_read_from_a_short_run_is_a_graded_failure(tmp_path: Path
 
 
 def test_the_tail_is_measured_from_the_poll_whose_reading_was_kept(tmp_path: Path) -> None:
-    # Review round 6: the last 30 status polls err (the link went bad), so the motion's `elapsed`
-    # is the 70th poll's. The trace ran on through those 30 polls; the time it may exceed that
-    # `elapsed` by is measured from the 70th poll, so a slow VaM still reads CANNOT GRADE rather
-    # than a trace that disagrees with the motion.
+    # The last 30 status polls err (the link went bad), so the motion's `elapsed` is the 70th
+    # poll's. The trace ran on through those 30 polls; the time it may exceed that `elapsed` by is
+    # measured from the 70th poll, so a slow VaM still reads CANNOT GRADE rather than a trace that
+    # disagrees with the motion.
     vam = TraceVaM(tmp_path)
     vam.sim_rate = 0.1
     vam.faults.add("motion_status_tail_errs")
@@ -495,9 +496,9 @@ def test_a_clock_that_never_moves_still_ends_the_run(tmp_path: Path) -> None:
 
 
 def test_a_slow_motion_start_is_measured_too(tmp_path: Path) -> None:
-    # Review round 5: 5 s pass between the trace's start and the motion's (a busy link), so the
-    # trace has 5 s of rest rows the motion's `elapsed` never counted. Measured on the harness's
-    # clock, they are allowed for; the run still passes.
+    # 5 s pass between the trace's start and the motion's (a busy link), so the trace has 5 s of
+    # rest rows the motion's `elapsed` never counted. Measured on the harness's clock, they are
+    # allowed for; the run still passes.
     vam = TraceVaM(tmp_path)
     vam.start_s = 5.0
     result = _run(vam)
@@ -529,8 +530,8 @@ def test_a_flat_source_on_a_slow_run_is_a_graded_failure(tmp_path: Path) -> None
 def test_a_run_at_physics_speed_0_4_waits_for_its_4_simulated_seconds_and_PASSES(
     tmp_path: Path,
 ) -> None:
-    # Review round 3: the slow speed earlier runs here saw is no longer a cannot-grade: the run
-    # lasts 10 wall seconds (50 polls) and covers its two periods and more.
+    # At this speed the run lasts 10 wall seconds (50 polls) and covers its two periods and more, so
+    # it is graded.
     vam = TraceVaM(tmp_path)
     vam.sim_rate = 0.4
     result = _run(vam)
@@ -540,9 +541,9 @@ def test_a_run_at_physics_speed_0_4_waits_for_its_4_simulated_seconds_and_PASSES
 
 
 def test_a_motion_that_stopped_early_FAILS_and_is_not_called_slow(tmp_path: Path) -> None:
-    # Review round 3: at full speed the motion stopped after 0.6 simulated s (a grab, a scene
-    # load). The trace is short because the MOTION ended, not because VaM ran slow: a graded
-    # failure, with the motion's own stop reason in the evidence.
+    # At full speed the motion stopped after 0.6 simulated s (a grab, a scene load). The trace is
+    # short because the MOTION ended, not because VaM ran slow: a graded failure, with the motion's
+    # own stop reason in the evidence.
     vam = TraceVaM(tmp_path)
     vam.faults.add("motion_ends")
     result = _run(vam)
@@ -568,8 +569,8 @@ def test_a_motion_that_stopped_early_FAILS_even_when_its_trace_reads_well(tmp_pa
 def test_a_trace_whose_sim_clock_under_reports_FAILS_and_is_not_called_slow(
     tmp_path: Path,
 ) -> None:
-    # Review round 3: the motion ran its 4 simulated seconds but `st` reads 0.3 of them (a
-    # FrameTraceOps defect). That is a wrong trace, not a slow VaM.
+    # The motion ran its 4 simulated seconds but `st` reads 0.3 of them (a FrameTraceOps defect).
+    # That is a wrong trace, not a slow VaM.
     vam = TraceVaM(tmp_path)
     vam.faults.add("st_scaled")
     result = _run(vam)
@@ -623,8 +624,8 @@ def test_a_status_poll_that_errs_keeps_the_last_reading(tmp_path: Path) -> None:
     ("sim_rate", "faults", "polls"),
     [
         (1.0, (), 20),  # 4 simulated s at real time: 20 polls of 0.2 s
-        (0.85, (), 24),  # the G-044 live run's speed: 4.7 wall s
-        (0.5, (), 40),  # the speed earlier smoke runs here saw
+        (0.85, (), 24),  # about the speed of the two recorded runs: 4.7 wall s
+        (0.5, (), 40),  # 8 wall s
         (0.1, (), 100),  # never gets there: capped at 20 wall s (100 polls)
         (1.0, ("motion_status_unreadable",), 100),  # no measurement: the cap, never a guess
         (1.0, ("motion_ends",), 3),  # the motion stopped (a grab, a scene load): no point waiting
@@ -633,8 +634,8 @@ def test_a_status_poll_that_errs_keeps_the_last_reading(tmp_path: Path) -> None:
 def test_the_trace_runs_until_the_motion_has_run_4_simulated_seconds(
     tmp_path: Path, sim_rate: float, faults: tuple[str, ...], polls: int
 ) -> None:
-    # G-044 review: the motion and st run on SIMULATED time, so the run lasts until the motion's
-    # own `elapsed` (simulated seconds) reaches TRACE_SIM_S, measured rather than predicted.
+    # The motion and st run on SIMULATED time, so the run lasts until the motion's own `elapsed`
+    # (simulated seconds) reaches TRACE_SIM_S, measured rather than predicted.
     vam = TraceVaM(tmp_path)
     vam.sim_rate = sim_rate
     vam.faults.update(faults)
@@ -672,8 +673,8 @@ def test_the_trace_stops_at_the_wall_clock_cap(tmp_path: Path) -> None:
 def test_a_real_failure_in_a_short_run_is_not_called_cannot_grade(
     tmp_path: Path, fault: str
 ) -> None:
-    # Review round 2: CANNOT GRADE is only for a run whose other clauses all passed; a defect
-    # that run length cannot explain must not read as "VaM ran too slow".
+    # CANNOT GRADE is only for a run whose other clauses all passed; a defect that run length cannot
+    # explain must not read as "VaM ran too slow".
     vam = TraceVaM(tmp_path)
     vam.sim_rate = 0.05
     vam.faults.add(fault)
@@ -683,8 +684,7 @@ def test_a_real_failure_in_a_short_run_is_not_called_cannot_grade(
 
 
 def test_the_console_line_says_cannot_grade() -> None:
-    # Review round 3 (AGENTS evidence rule 8): a cannot-grade is a result, not a failure, so its
-    # line does not say FAIL.
+    # A cannot-grade is a result, not a failure, so its line does not say FAIL.
     graded = {"check": "frames trace", "passed": False, "after": {"cannotGrade": None}}
     short = {
         "check": "frames trace",
@@ -700,7 +700,7 @@ def test_the_console_line_says_cannot_grade() -> None:
 
 
 def test_the_reason_does_not_repeat_the_verdict(tmp_path: Path) -> None:
-    # Review round 4: the console line says CANNOT GRADE once; the reason is just the reason.
+    # The console line says CANNOT GRADE once; the reason is just the reason.
     vam = TraceVaM(tmp_path)
     vam.sim_rate = 0.05
     reason = _run(vam)["after"]["cannotGrade"]
@@ -708,9 +708,9 @@ def test_the_reason_does_not_repeat_the_verdict(tmp_path: Path) -> None:
 
 
 def test_a_cannot_grade_does_not_fail_the_run_and_is_named() -> None:
-    # Rule 8: the exit code must agree with the prose, so a run whose only non-pass could not be
-    # graded passes; the check is named in the evidence so nobody reads it as a pass. The list is
-    # `cannotGradeChecks`: a check's own `cannotGrade` is its reason (review round 4).
+    # The exit code must agree with the prose, so a run whose only non-pass could not be graded
+    # passes; the check is named in the evidence so nobody reads it as a pass. The list is
+    # `cannotGradeChecks`: a check's own `cannotGrade` is its reason.
     ok = {"check": "a", "passed": True}
     short = {"check": "frames trace", "passed": False, "gradeable": False}
     bad = {"check": "b", "passed": False}
@@ -782,7 +782,7 @@ def test_a_graded_run_says_nothing_about_grading(tmp_path: Path) -> None:
 
 
 def test_the_trace_check_PASSES_while_vam_runs_slow(tmp_path: Path) -> None:
-    # G-044: the live failure. VaM's sim at 0.85 of real time, the sine on the sim clock.
+    # VaM's sim at 0.85 of real time, the sine on the sim clock.
     vam = TraceVaM(tmp_path)
     vam.sim_rate = 0.85
     result = _run(vam)

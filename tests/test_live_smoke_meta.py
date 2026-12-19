@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The meta family of live smoke checks (pre-launch spec section 8).
+"""The meta family of live smoke checks.
 
-The fake answers in the shapes the smoke HARNESS saw live on 2026-11-16
-(tests/fixtures/smoke/live-shapes-meta-2026-11-16.json). Each meta tool is judged by something
-other than the hub's own reply: the lease file on disk, the protocol's tools/list, the trust file,
-the OS process list (tasklist), and storable_json for a write made through vam_invoke. Each check
-must FAIL when the tool's reply disagrees with that observer.
+The fake answers in the shapes recorded from a live run
+(tests/fixtures/smoke/live-shapes-meta-2026-11-16.json), except where a comment below says the reply
+has another shape. Each meta tool is judged by something other than the hub's own reply: the lease
+file on disk, the protocol's tools/list, the trust file, the OS process list (tasklist), and
+storable_json for a write made through vam_invoke. Each check must FAIL when the tool's reply
+disagrees with that observer.
 """
 
 from __future__ import annotations
@@ -39,16 +40,15 @@ SUBJECT = (
     "local:Custom/Scripts/vam-mcp-livetest/VamMcpExampleTool.cs#VamMcpExample.VamMcpExampleTool"
 )
 DIGEST = "468d2a379c351aea1ead6c75c7f34d0cac44a62e74a31f69b4e5da3c131cd6c0"
-#: G-044: what set_param answers since G-034 (#288, vam_core_undo): an OBJECT -- the value read
-#: back, the value it replaced and the undo block -- never the bare value the 2026-11-16 shapes
-#: show. Taken from the dispatch fixture, so a change to the reply changes this fake too.
+#: What set_param answers: an OBJECT (the value read back, the value it replaced and the undo
+#: block), never the bare value the recorded shapes show. Taken from the dispatch fixture, so a
+#: change to the reply changes this fake too.
 SET_PARAM_REPLY: dict[str, Any] = json.loads(
     (ROOT / "tests" / "fixtures" / "dispatch" / "vam_core_set_param.json").read_text(
         encoding="utf-8"
     )
 )["cases"]["probe:default"]["results"][0]["result"]
-#: The reply vam_invoke{vam_core_set_param} gave in the live run on main e9bc5457 (2026-11-28,
-#: the smoke Cube's scale 1 -> 1.75), which the old judge failed although the write landed.
+#: What vam_invoke{vam_core_set_param} answers live when it writes the smoke Cube's scale 1 -> 1.75.
 LIVE_INVOKE_REPLY: dict[str, Any] = {
     "value": "1.75",
     "before": "1",
@@ -101,8 +101,8 @@ class MetaVaM:
         self.capabilities = copy.deepcopy(SHAPES["vam_list_capabilities"])
         self.trust_reply = copy.deepcopy(SHAPES["vam_trust_list"])
         self.process = copy.deepcopy(SHAPES["vam_process"])
-        # Perf request G: the 2026-11-16 live shape predates the vr block; this is the shape
-        # status gave on 2026-11-24 with SteamVR closed (trimmed to what the check reads).
+        # The recorded shape has no vr block. This is what status gives with SteamVR closed, trimmed
+        # to what the check reads.
         self.process["vr"] = VR_CLOSED
         self.calls: list[str] = []
         self.listings = 0
@@ -347,7 +347,7 @@ def test_invoke_without_a_smoke_atom_FAILS(tmp_path: Path) -> None:
     assert asyncio.run(smoke.check_invoke(vam.call, ctx))["passed"] is False
 
 
-# --- G-044: the invoke judge reads the reply set_param really gives ------------------------------
+# --- the invoke judge reads the reply set_param really gives --------------------------------------
 
 
 def test_the_fake_answers_in_the_dispatch_fixtures_set_param_shape() -> None:
@@ -358,7 +358,7 @@ def test_the_fake_answers_in_the_dispatch_fixtures_set_param_shape() -> None:
 
 
 def test_the_live_invoke_reply_PASSES(tmp_path: Path) -> None:
-    # The exact reply of the live run that the old judge failed: scale 1 -> 1.75, landed, put back.
+    # The reply is an object, not the bare value: scale 1 -> 1.75, landed, put back.
     vam = MetaVaM(tmp_path)
     real = vam.call
 
@@ -408,7 +408,7 @@ def test_an_invoke_reply_without_a_value_FAILS(tmp_path: Path) -> None:
         ({"value": True}, "true"),
         ({"before": "1", "undo": {}}, None),
         ({"result": "1.75"}, None),  # get_param's client wrapping is not a set_param reply
-        (1.75, None),  # the pre-G-034 bare value: set_param never answers so since
+        (1.75, None),  # a bare value is not what set_param answers
         ("1.75", None),
         (None, None),
         ({"value": None}, None),
@@ -505,7 +505,7 @@ def test_tasklist_output_is_read_by_image_name(text: str, want: set[int]) -> Non
 # --- every meta tool is covered -------------------------------------------------------------------
 
 
-def test_the_meta_family_is_no_longer_pending() -> None:
+def test_the_meta_family_is_covered_and_not_pending() -> None:
     assert "meta" not in set(smoke.PENDING.values())
     covered = {t for tools in smoke.COVERS.values() for t in tools}
     assert {
@@ -652,7 +652,7 @@ def test_a_recorded_vam_reported_not_running_while_it_runs_FAILS(tmp_path: Path)
     assert run(smoke.check_process, vam)["passed"] is False
 
 
-# --- review findings (smoke-meta review, 2026-11-16) ---------------------------------------------
+# --- refusals, a catalogue that changes mid-check, and unreadable observers -----------------------
 
 
 def test_list_tools_answering_with_the_whole_catalogue_FAILS(tmp_path: Path) -> None:
@@ -757,7 +757,7 @@ def test_the_lease_file_named_by_the_environment_is_the_one_compared(tmp_path: P
 def test_tasklist_output_that_could_not_be_decoded_reads_as_unknown(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # subprocess hands back stdout=None when its reader thread fails to decode (review M-7).
+    # subprocess hands back stdout=None when its reader thread fails to decode.
     class Done:
         stdout = None
 
@@ -814,7 +814,7 @@ def test_capabilities_reread_when_the_adapter_is_withdrawn_mid_check(tmp_path: P
 
 @pytest.mark.parametrize("vr", [None, "text", {}, {"hmd": "maybe"}])
 def test_a_status_without_a_vr_verdict_FAILS(tmp_path: Path, vr: Any) -> None:
-    # Perf request G: status always carries a vr block with one of the four hmd verdicts.
+    # status always carries a vr block with one of the four hmd verdicts.
     vam = MetaVaM(tmp_path)
     assert run(smoke.check_process, vam)["passed"] is True
     if vr is None:
