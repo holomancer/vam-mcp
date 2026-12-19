@@ -311,7 +311,7 @@ class TestIndex:
         assert index.unreadable == ("Bad.Pack.1",)
         assert index.find()[1] == 1  # the good one still works
 
-    def test_wearable_kinds_are_exactly_what_wear_item_accepts(self) -> None:
+    def test_wearable_kinds_are_the_kinds_vam_core_wear_takes_for_one_item(self) -> None:
         assert WEARABLE_KINDS == {KIND_CLOTHING, KIND_HAIR}
 
 

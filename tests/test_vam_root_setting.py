@@ -1,15 +1,15 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P3-3 .mcpb review C1/I1: what `VAM_MCP_VAM_ROOT` means when a HOST filled it in.
+"""What `VAM_MCP_VAM_ROOT` means when a HOST filled it in.
 
 A Claude Desktop extension passes the user's "VaM folder" setting as `${user_config.vam_root}`. The
 host's own substitution code (modelcontextprotocol/mcpb `src/shared/config.ts`) leaves that literal
-in place when the user never set it, passes "" when they cleared it, and "null" for a null. The hub
-used to take each of those as a real folder: the token went into `<cwd>/${user_config.vam_root}/`,
-self-provisioning was skipped, and VaM never connected while the log said "provisioned" (C1).
+in place when the user never set it, passes "" when they cleared it, and "null" for a null. None of
+those is a folder. Taken as one, the token would go into `<cwd>/${user_config.vam_root}/` and
+self-provisioning would be skipped, so VaM would never connect while the log said "provisioned".
 
 And a VALID setting is the operator naming THE install: detection must not then refuse because a
-second install also exists (I1) -- that left every path tool refused and the lease ungated while the
-token still went to the named install.
+second install also exists. That would leave every path tool refused while the token still went to
+the named install.
 """
 
 from __future__ import annotations
@@ -42,7 +42,7 @@ def test_an_absolute_path_is_the_explicit_root(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("raw", ["${user_config.vam_root}", "", "null"])
 def test_the_hub_does_not_provision_into_a_placeholder(raw: str) -> None:
-    # C1: the runtime's "operator told us where VaM is" branch must not fire, so the ordinary
+    # The runtime's "operator told us where VaM is" branch must not fire, so the ordinary
     # self-provisioning path runs instead.
     assert vam_root_from_env({ENV_VAM_ROOT: raw}) is None
 
@@ -58,7 +58,7 @@ def test_the_hub_provisions_into_a_real_VaM_folder(tmp_path: Path) -> None:
 
 
 def test_a_valid_setting_WINS_over_a_second_detected_install(tmp_path: Path) -> None:
-    # I1: the setting's own description says to set it when there is more than one install.
+    # The setting's own description says to set it when there is more than one install.
     named = tmp_path / "VAMX2"
     other = Path("C:/Games/VaMX")  # one of the default candidates
     found = resolve_vam_root({ENV_VAM_ROOT: str(named)}, exists=lambda p: p in (named, other))
@@ -82,7 +82,7 @@ def test_an_unset_or_placeholder_setting_falls_back_to_detection() -> None:
 def test_the_write_scope_follows_the_setting_when_two_installs_exist(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # I1, end to end at the hub's own resolver: a scope of None refuses every path tool.
+    # At the hub's own resolver: a scope of None refuses every path tool.
     from vam_mcp import app, configure
 
     named = _make_vam(tmp_path / "VAMX2")

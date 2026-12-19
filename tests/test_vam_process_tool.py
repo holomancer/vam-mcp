@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P1-9 (audit 02 I4, 08; D-040): launch / close / status VaM as ONE MCP tool, `vam_process`.
+"""`vam_process`: VaM's own process as ONE MCP tool (launch, close, status, wait, memory, logs).
 
-Agents shelled out to `vam-mcp vam launch`, and a fresh session with VaM closed hit a dead end at
-its first call (02's T7). The tool wraps the SAME functions the CLI uses, so every rule they enforce
-stays: no second instance, close only the VaM THIS session launched, never while another session
-holds or queues for the lease. Process effects are injected -- zero real processes.
+It launches and closes through the SAME functions the CLI uses, so their rules hold here too: no
+second instance, a close takes only the VaM THIS session launched unless `force` is asked for, and
+nothing is closed while another session holds or queues for the lease. Process effects are injected
+-- zero real processes.
 """
 
 from __future__ import annotations
@@ -70,7 +70,7 @@ class FakeOS:
 
 @dataclass
 class FakeVr:
-    """SteamVR's files and processes for `vam_process`'s `vr` block (perf request G)."""
+    """SteamVR's files and processes for `vam_process`'s `vr` block."""
 
     streamer: bool = True
     #: How many VaM launches had happened each time the block read the process table.
@@ -117,15 +117,15 @@ async def rig(tmp_path: Path) -> Any:
     )
     disp.write_scope = WriteScope(vam_root=root)
     # The fake sessions' pids are not real processes: treat them as alive, or a held lease reads
-    # as stale and is handed over -- which would make the lease test pass for the wrong reason.
+    # as stale and is handed over.
     gate = LeaseGate(tmp_path / "lease.json", alive=lambda _pid: True)
     gate.bind("me", Requester(ME, 111))
     gate.bind("other", Requester(OTHER, 222))
     router = HubRouter(disp, registry, lease=gate, process_ops=fake.ops())
     router.temp_dir = tmp_path / "Temp"
-    # Perf request G: never this PC's real SteamVR files in a test.
+    # Never this PC's real SteamVR files in a test.
     router.vr_ops = FakeVr().ops(fake)
-    # G-084: nor this PC's real Unity player log.
+    # Nor this PC's real Unity player log.
     router.local_low_dir = tmp_path / "LocalLow"
     try:
         yield router, fake
@@ -184,14 +184,14 @@ async def test_a_bad_scene_path_is_refused_before_anything_starts(rig: Any) -> N
     assert fake.launched == []
 
 
-# --- task eval 2026-11-13 (T16): after a launch, an agent had no general way to wait for VaM ------
+# --- wait: until VaM is connected and its scene is ready ------------------------------------------
 
 
 async def test_wait_returns_once_VaM_is_connected_and_its_scene_is_READY(
     rig: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # T16 launched VaM, then tried vam_core_wait_until (which needs an atom) and lost turns to
-    # "SuperController not ready". `wait` blocks until the bridge reports the scene ready.
+    # `wait` blocks until the bridge reports the scene ready, so an agent need not call tools that
+    # fail while VaM is starting.
     import vam_mcp.router as router_mod
 
     monkeypatch.setattr(router_mod, "VAM_WAIT_POLL_S", 0.0)
@@ -271,8 +271,8 @@ def _stage_plugin_update(router: Any) -> tuple[Path, bytes, bytes]:
 
 
 async def test_a_launch_installs_a_staged_plugin_update_BEFORE_vam_starts(rig: Any) -> None:
-    # Update-channel spec 7.2: the swap happens only while VaM is closed, so a launch is the last
-    # moment before the next VaM loads the old plugin again.
+    # The swap happens only while VaM is closed, so a launch is the last moment before the next VaM
+    # loads the old plugin again.
     router, fake = rig
     plugin, _old, new = _stage_plugin_update(router)
     seen_at_launch: list[bytes] = []
@@ -306,8 +306,8 @@ async def test_a_launch_with_nothing_staged_says_nothing_about_updates(rig: Any)
 
 
 async def test_the_same_conversation_in_a_NEW_claude_process_can_close_it(tmp_path: Path) -> None:
-    # G-019, through the tool: the proxy's hello carries the conversation id, the gate binds it, and
-    # vam_process passes it on. The old claude process (pid 111) is gone; its successor closes.
+    # Through the tool: the proxy's hello carries the conversation id, the gate binds it, and
+    # vam_process passes it on. Once the old claude process (pid 111) is gone, its successor closes.
     root = tmp_path / "VaMX"
     (root / "VaM_Data").mkdir(parents=True)
     (root / "VaM.exe").write_text("", encoding="utf-8")
@@ -344,8 +344,8 @@ async def test_the_same_conversation_in_a_NEW_claude_process_can_close_it(tmp_pa
 async def test_a_vam_this_hub_launched_in_desktop_mode_can_be_framed_without_a_vr_probe(
     rig: Any,
 ) -> None:
-    # Refusal audit phase 6a (#55), end to end: the launch records -vrmode None, and a camera
-    # call whose VR probe gives no answer uses that record instead of refusing.
+    # End to end: the launch records -vrmode None, and a camera call whose VR probe gives no answer
+    # uses that record instead of refusing.
     router, fake = rig
     await router.route("me", "c", "vam_process", {"mode": "launch"})
     transport = router.dispatcher.transport
@@ -358,7 +358,7 @@ async def test_a_vam_this_hub_launched_in_desktop_mode_can_be_framed_without_a_v
 
 
 async def test_an_unreadable_process_table_is_no_desktop_evidence(rig: Any) -> None:
-    # Review of phase 6a, M6: the router's helper turns any failure into "no evidence".
+    # A failure to read the process table is "no evidence", never an error.
     router, fake = rig
     await router.route("me", "c", "vam_process", {"mode": "launch"})
 
@@ -370,7 +370,6 @@ async def test_an_unreadable_process_table_is_no_desktop_evidence(rig: Any) -> N
 
 
 async def test_launch_with_vr_reaches_vam_as_openvr(rig: Any) -> None:
-    # Refusal audit phase 6b (#70): "start VaM in VR".
     router, fake = rig
     await router.route("me", "c", "vam_process", {"mode": "launch", "vr": True})
     args = fake.launched[0]
@@ -378,7 +377,7 @@ async def test_launch_with_vr_reaches_vam_as_openvr(rig: Any) -> None:
 
 
 async def test_force_close_reaches_a_vam_the_user_started(rig: Any) -> None:
-    # Refusal audit phase 6b (#68): "close VaM" for the user's own instance.
+    # The user's own VaM: a plain close refuses and names force, and force closes it.
     router, fake = rig
     fake.running[4242] = "VaM.exe"
     with pytest.raises(HubToolError, match="force: true"):
@@ -416,7 +415,7 @@ async def test_a_malformed_expectation_is_refused(rig: Any, bad: dict[str, Any])
     assert fake.terminated == []
 
 
-# --- spec 2026-11-20: memory readings, the launch monitor, kept logs ----------------------------
+# --- memory readings, the launch monitor, kept logs ---------------------------------------------
 
 from vam_mcp.vam_memory import MemoryOps  # noqa: E402
 
@@ -424,7 +423,7 @@ GIB = 2**30
 
 
 async def _until(cond: Any, seconds: float = 30.0) -> None:
-    """Monitor ticks run in worker threads (review I4): wait on time, not on loop turns."""
+    """Monitor ticks run in worker threads: wait on time, not on loop turns."""
     import time
 
     deadline = time.monotonic() + seconds
@@ -507,10 +506,10 @@ async def test_launch_with_a_monitor_starts_it_and_status_reports_it(rig: Any) -
     status = await router.route("me", "c", "vam_process", {"mode": "status"})
     assert status["monitor"]["active"] is True
     assert status["monitor"]["limits"] == {"maxPrivateGiB": 28.0}
-    assert status["monitor"]["pid"] == launched["pid"]  # review M3: says WHICH run
+    assert status["monitor"]["pid"] == launched["pid"]  # says WHICH run
     assert status["monitor"]["peak"]["privateBytes"] == 4 * GIB
     assert "curve" not in status["monitor"] and "curveTail" in status["monitor"]
-    assert "resumed" not in status["monitor"]  # a launch started it (review M5)
+    assert "resumed" not in status["monitor"]  # a launch started it
 
 
 @pytest.mark.parametrize(
@@ -533,7 +532,7 @@ async def test_close_keep_logs_reaches_the_folder_and_returns_the_summary(rig: A
     folder = Path(out["logs"]["folder"])
     assert folder.name.startswith("ab-1-")
     assert out["monitor"]["peakPrivateBytes"] == 4 * GIB
-    # Review I5: the whole curve is kept beside the logs.
+    # The whole curve is kept beside the logs.
     kept = json.loads((folder / "monitor.json").read_text(encoding="utf-8"))
     assert kept["curve"] and kept["peakPrivateBytes"] == 4 * GIB
 
@@ -609,7 +608,7 @@ async def test_a_memory_reading_carries_unity_only_when_the_runtime_is_fresh(rig
     out = await router.route("me", "c", "vam_process", {"mode": "memory"})
     assert out["unity"] == {"monoUsedBytes": 7, "ageS": 1.0}
     assert "unity" not in out.get("reasons", {})
-    # Review M14: an absent figure says WHY.
+    # An absent figure says WHY.
     cases = [
         ({**fresh, "ageSeconds": 60.0}, "too old"),
         ({**fresh, "mainThreadStalled": True}, "stalled"),
@@ -630,7 +629,7 @@ async def test_close_never_reports_another_runs_monitor(rig: Any) -> None:
     await _until(lambda: _monitored(router))
     await router.route("me", "c", "vam_process", {"mode": "close"})
     await router.route("me", "c", "vam_process", {"mode": "launch"})  # no monitor this time
-    # Review M3: status never shows the previous run's monitor as this VaM's.
+    # status never shows the previous run's monitor as this VaM's.
     status = await router.route("me", "c", "vam_process", {"mode": "status"})
     assert "monitor" not in status
     out = await router.route("me", "c", "vam_process", {"mode": "close"})
@@ -640,7 +639,7 @@ async def test_close_never_reports_another_runs_monitor(rig: Any) -> None:
 async def test_a_monitor_that_cannot_run_refuses_the_launch_before_vam_starts(
     rig: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Review M7: asking for a monitor that cannot exist must not leave an unmonitored VaM running.
+    # Asking for a monitor that cannot exist must not leave an unmonitored VaM running.
     router, fake = rig
     monkeypatch.setattr(router, "attach_monitor", lambda hold, resume=True: None)
     with pytest.raises(HubToolError, match="monitor"):
@@ -651,12 +650,12 @@ async def test_a_monitor_that_cannot_run_refuses_the_launch_before_vam_starts(
 async def test_a_monitor_that_fails_to_start_is_reported_not_an_error(
     rig: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Review M7: VaM is already running when the monitor's start fails: say so in the result.
+    # VaM is already running when the monitor's start fails: say so in the result.
     router, fake = rig
     router.memory_ops = _memory()
     monitor = router._monitor()
 
-    def broken(*, fresh: bool = False, doc: Any = None) -> bool:  # doc: G-045's off-loop read
+    def broken(*, fresh: bool = False, doc: Any = None) -> bool:  # doc: the lease, already read
         raise RuntimeError("lease unreadable")
 
     monkeypatch.setattr(monitor, "resume", broken)
@@ -666,7 +665,7 @@ async def test_a_monitor_that_fails_to_start_is_reported_not_an_error(
 
 
 async def test_a_lazily_built_monitor_holds_the_hub_too(rig: Any) -> None:
-    # Review M6: a monitor built on first use (none attached yet) gets the hub's hold.
+    # A monitor built on first use (none attached yet) gets the hub's hold.
     router, fake = rig
     router.memory_ops = _memory()
     holds: list[int] = []
@@ -682,7 +681,7 @@ async def test_a_lazily_built_monitor_holds_the_hub_too(rig: Any) -> None:
 
 
 async def test_attaching_again_stops_the_old_monitor(rig: Any) -> None:
-    # Review M6: a second attach must not leave two tasks watching one VaM.
+    # A second attach must not leave two tasks watching one VaM.
     router, fake = rig
     router.memory_ops = _memory()
     await router.route("me", "c", "vam_process", {"mode": "launch", "monitor": {}})
@@ -695,7 +694,7 @@ async def test_attaching_again_stops_the_old_monitor(rig: Any) -> None:
 
 
 async def test_a_memory_reading_never_blocks_the_event_loop(rig: Any) -> None:
-    # Review I4: a reading stuck in the OS must not freeze every other session's calls.
+    # A reading stuck in the OS must not freeze every other session's calls.
     import threading
     import time
 
@@ -713,8 +712,8 @@ async def test_a_memory_reading_never_blocks_the_event_loop(rig: Any) -> None:
     task = asyncio.ensure_future(router.route("me", "c", "vam_process", {"mode": "memory"}))
     started = time.monotonic()
     # The reading starts in a worker thread, after route()'s own thread hops: wait for its signal,
-    # not for a fixed 0.05 s those hops can outlast on a loaded machine. On the loop, it would
-    # block it until the gate's 5 s timeout, and the check below fails.
+    # not for a fixed time that those hops can outlast on a loaded machine. A reading on the loop
+    # would block it until the gate's 5 s timeout, and the check below would fail.
     await _until(stalled.is_set)
     assert time.monotonic() - started < 1.0
     assert stalled.is_set() and not gate.is_set()
@@ -724,8 +723,8 @@ async def test_a_memory_reading_never_blocks_the_event_loop(rig: Any) -> None:
 
 
 async def test_the_shared_hubs_hold_keeps_it_up_while_a_monitored_vam_runs(rig: Any) -> None:
-    # Review M18: the wiring, by behaviour -- a hub (re)starting mid-run resumes the monitor with
-    # the sessions' HOLD, so its idle exit waits for VaM; the hold goes when VaM does.
+    # The wiring, by behaviour: a hub (re)starting mid-run resumes the monitor with the sessions'
+    # HOLD, so its idle exit waits for VaM; the hold goes when VaM does.
     from vam_mcp import shared_hub
 
     router, fake = rig
@@ -738,9 +737,9 @@ async def test_the_shared_hubs_hold_keeps_it_up_while_a_monitored_vam_runs(rig: 
     await _until(lambda: sessions.holds == 0)
 
 
-# --- spec 2026-11-20 scene-load progress (G-029): status / wait / health ------------------------
+# --- scene-load progress: status / wait / health ------------------------------------------------
 
-REPLY = {"ready": True, "waitedSec": 40.0, "recoverySec": 1.5, "sceneName": "TGC"}
+REPLY = {"ready": True, "waitedSec": 40.0, "recoverySec": 1.5, "sceneName": "Loft"}
 
 
 def _tracker(router: Any) -> Any:
@@ -759,7 +758,7 @@ async def test_an_in_flight_load_holds_the_hub(rig: Any) -> None:
 
     router.hub_hold = hold
     tracker = _tracker(router)
-    tracker.begin("load-1", "load_scene", "Saves/scene/TGC.json")
+    tracker.begin("load-1", "load_scene", "Saves/scene/Loft.json")
     assert holds == [1]
     tracker.finish(REPLY, load_id="load-1")
     assert holds == [1, -1]
@@ -771,7 +770,7 @@ async def test_status_shows_a_loading_load_with_memory_and_the_bridge(rig: Any) 
     router.dispatcher.transport.set_response(
         "last_load", {"isLoading": "true", "loadsCompleted": "3", "lastLoad": {"loadId": "load-1"}}
     )
-    _tracker(router).begin("load-1", "load_scene", "Saves/scene/TGC.json")
+    _tracker(router).begin("load-1", "load_scene", "Saves/scene/Loft.json")
     status = await router.route("me", "c", "vam_process", {"mode": "status"})
     load = status["load"]
     assert load["loadId"] == "load-1" and load["state"] == "loading" and "elapsedS" in load
@@ -824,9 +823,9 @@ def _end_the_load_once_wait_blocks_on_it(
     monkeypatch: pytest.MonkeyPatch, tracker: Any, end: Any
 ) -> list[bool]:
     """Run `end` (finish or forget the tracked load) while the wait is blocked on that load, and
-    return a list that holds True once it ran. Ordered by the wait itself, never by a timer: a
-    `sleep(0.05)` that did this raced the wait's lease hop, which runs BEFORE the wait decides
-    what it waits on, and lost it on a loaded machine (2026-12-16)."""
+    return a list that holds True once it ran. Ordered by the wait itself, never by a timer: the
+    wait first reads the lease in a worker thread, and on a loaded machine a fixed sleep can end
+    before that read does, so the load would be over before the wait blocks on it."""
     real = tracker.wait_done
     ran: list[bool] = []
 
@@ -845,7 +844,7 @@ async def test_wait_returns_the_done_view_for_a_detached_load(
 ) -> None:
     router, fake = rig
     router.dispatcher.transport.set_response(
-        "get_state", {"ready": "true", "loading": "false", "scene": "TGC"}
+        "get_state", {"ready": "true", "loading": "false", "scene": "Loft"}
     )
     tracker = _tracker(router)
     tracker.begin("load-1", "load_scene", "s")
@@ -861,13 +860,12 @@ async def test_wait_returns_the_done_view_for_a_detached_load(
 async def test_wait_returns_the_load_that_ends_while_it_reads_the_lease(
     rig: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # G-062: the wait read the lease in a worker thread BEFORE it looked at the tracked load. A
-    # load that ended during that hop (an un-detached one: nobody is owed it later) was then not
-    # this wait's at all, and its outcome was dropped. CI py3.11, run 46868124622: the 50 ms the
-    # test above gives the load was shorter than the hop. Forced here: the load ends IN the hop.
+    # The wait looks at the tracked load BEFORE it reads the lease in a worker thread. So a load
+    # that ends during that read is still this wait's, even an un-detached one, which nobody is
+    # owed later; looked at after the read, its outcome would be dropped. Here it ends IN the read.
     router, fake = rig
     router.dispatcher.transport.set_response(
-        "get_state", {"ready": "true", "loading": "false", "scene": "TGC"}
+        "get_state", {"ready": "true", "loading": "false", "scene": "Loft"}
     )
     tracker = _tracker(router)
     tracker.begin("load-1", "load_scene", "s")
@@ -898,11 +896,11 @@ async def test_health_shows_an_in_flight_load(rig: Any) -> None:
     assert out["load"]["loadId"] == "load-1" and out["load"]["state"] == "loading"
 
 
-# --- scene-load final review fixes --------------------------------------------------------------
+# --- a load that finished before it was asked about ---------------------------------------------
 
 
 async def test_wait_returns_a_detached_load_that_finished_before_wait(rig: Any) -> None:
-    # Review I1: MacGruber detaches at 30 s, finishes at 36.9 s; wait comes later and still gets it.
+    # The load detached and finished before wait was called; its outcome is owed to the next wait.
     router, fake = rig
     router.dispatcher.transport.set_response(
         "get_state", {"ready": "true", "loading": "false", "scene": "S"}
@@ -918,8 +916,7 @@ async def test_wait_returns_a_detached_load_that_finished_before_wait(rig: Any) 
 
 
 async def test_status_reconciles_a_load_the_bridge_finished(rig: Any) -> None:
-    # Review I3: the reply was lost without a link drop (or the coroutine threw after replying);
-    # the bridge's own record ends the hub's.
+    # The reply was lost without a link drop: the bridge's own record ends the hub's.
     router, fake = rig
     record = {"loadId": "load-1", "state": "done", "waitedSec": "40", "result": REPLY}
     router.dispatcher.transport.set_response(
@@ -964,7 +961,7 @@ async def test_wait_reconciles_from_the_bridge(rig: Any) -> None:
 
 
 async def test_the_second_opinion_is_named_only_when_vpb_is_published(rig: Any) -> None:
-    # Review M8: never point at a tool the agent cannot see.
+    # Never point at a tool the agent cannot see.
     from vam_mcp import vpb_adapter
     from vam_mcp.models import ProviderKind
 
@@ -981,7 +978,7 @@ async def test_the_second_opinion_is_named_only_when_vpb_is_published(rig: Any) 
     assert load["secondOpinion"] == vpb_adapter.LOAD_STATS_TOOL
 
 
-# --- peer finding 2026-11-20: a one-shot close must not leave its implicit lease behind ----------
+# --- a one-shot close leaves no implicit lease behind --------------------------------------------
 
 
 def _holder(router: Any) -> Any:
@@ -991,8 +988,8 @@ def _holder(router: Any) -> Any:
 
 
 async def test_a_close_releases_the_lease_it_took_implicitly(rig: Any) -> None:
-    # Found live: close took the free lease, closed VaM and kept holding it (empty label), so the
-    # next session queued behind a lease that protected nothing.
+    # A close that takes the free lease gives it back. Kept, it would make the next session queue
+    # behind a lease that protects nothing.
     router, fake = rig
     await router.route("me", "c", "vam_process", {"mode": "launch"})
     await router.route("me", "c", "vam_lease", {"mode": "release"})
@@ -1019,7 +1016,7 @@ async def test_a_refused_close_does_not_keep_the_lease_either(rig: Any) -> None:
     assert _holder(router) is None
 
 
-# --- perf validation of B (2026-11-20): phase, a stale load, a watchdog stop --------------------
+# --- a load's phase, the previous VaM's load, a watchdog stop -----------------------------------
 
 
 async def test_status_shows_which_phase_the_bridge_load_is_in(rig: Any) -> None:
@@ -1039,7 +1036,7 @@ async def test_status_shows_which_phase_the_bridge_load_is_in(rig: Any) -> None:
 
 
 async def test_a_launch_forgets_the_previous_vams_load(rig: Any) -> None:
-    # Found in validation: after a fresh launch, wait returned the PREVIOUS VaM's load record.
+    # After a fresh launch, the PREVIOUS VaM's load record is not this one's.
     router, fake = rig
     tracker = _tracker(router)
     tracker.begin("load-old", "load_scene", "s")
@@ -1058,7 +1055,7 @@ async def test_a_load_lost_to_a_watchdog_stop_says_so(rig: Any) -> None:
     router.dispatcher.transport.disconnect("watchdog stopped VaM")
     tracker = _tracker(router)
     tracker.now = lambda: 1_800_000_000.0
-    tracker.begin("load-1", "load_scene", "Saves/scene/TGC.json")
+    tracker.begin("load-1", "load_scene", "Saves/scene/Loft.json")
     doc = lease_mod.read_doc(router.lease.path)
     doc["lastRun"] = {
         # written as the link dropped: 2 s after the load began, and as it was lost
@@ -1090,8 +1087,7 @@ async def test_a_watchdog_stop_from_before_the_load_is_not_blamed(rig: Any) -> N
 
 
 async def test_a_watchdog_stop_long_after_the_load_was_lost_is_not_blamed(rig: Any) -> None:
-    # Review Minor 4b: a load lost to a dropped link, then a watchdog kill minutes later, is not the
-    # watchdog's doing.
+    # A load lost to a dropped link is not the doing of a watchdog that kills VaM minutes later.
     from vam_mcp import lease as lease_mod
 
     router, fake = rig
@@ -1110,7 +1106,7 @@ async def test_a_watchdog_stop_long_after_the_load_was_lost_is_not_blamed(rig: A
 
 
 async def test_a_watchdog_stop_with_a_naive_timestamp_does_not_break_status(rig: Any) -> None:
-    # Review Minor 4a: a hand-edited closedUtc without a zone must not fail the status call.
+    # A hand-edited closedUtc without a zone must not fail the status call.
     from vam_mcp import lease as lease_mod
 
     router, fake = rig
@@ -1128,8 +1124,7 @@ async def test_a_watchdog_stop_with_a_naive_timestamp_does_not_break_status(rig:
 async def test_a_wait_whose_load_a_launch_forgot_returns_no_load(
     rig: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Review M6: a wait blocked on a load that another session's launch forgot must not return
-    # `load: {}`.
+    # A wait blocked on a load that another session's launch forgot must not return `load: {}`.
     router, fake = rig
     router.dispatcher.transport.set_response(
         "get_state", {"ready": "true", "loading": "false", "scene": "x"}
@@ -1142,7 +1137,7 @@ async def test_a_wait_whose_load_a_launch_forgot_returns_no_load(
     assert out["ready"] is True and "load" not in out
 
 
-# --- spec 2026-11-20 vam-benchmarks ---------------------------------------------------------------
+# --- benchmarks: launch ---------------------------------------------------------------------------
 
 
 async def test_launch_benchmark_through_the_tool(rig: Any) -> None:
@@ -1170,7 +1165,7 @@ async def test_benchmark_with_vr_is_refused_through_the_tool(rig: Any) -> None:
     assert fake.launched == []
 
 
-# --- vam-benchmarks Task 3: wait reads the result ------------------------------------------------
+# --- benchmarks: wait reads the result -----------------------------------------------------------
 
 from vam_mcp.vam_memory import FILETIME_EPOCH_OFFSET, filetime_to_epoch  # noqa: E402
 
@@ -1208,10 +1203,9 @@ def _write_line(log: Path) -> None:
 
 def _write_line_after_an_empty_poll(monkeypatch: pytest.MonkeyPatch, log: Path) -> list[bool]:
     """Write the result line right after the wait's first look at the log found nothing, and
-    return a list that holds True once it did. Ordered by the wait's own poll, never by a timer: a
-    `sleep(0.05)` writer raced that first poll and won it on a loaded machine (py3.12 full gate,
-    2026-12-16), so the wait saw the line on its first look and reported an upper bound instead of
-    `precisionS`."""
+    return a list that holds True once it did. Ordered by the wait's own poll, never by a timer: on
+    a loaded machine a writer on a timer can win against that first look, and the wait would then
+    report an upper bound instead of `precisionS`."""
     from vam_mcp.vam_benchmark import find_result as real
 
     wrote: list[bool] = []
@@ -1286,7 +1280,7 @@ async def test_memory_at_result(rig: Any) -> None:
     assert out["memoryAtResult"]["process"]["privateBytes"] == 4 * GIB
 
 
-async def test_an_ordinary_wait_is_unchanged(rig: Any) -> None:
+async def test_an_ordinary_wait_returns_nothing_about_a_benchmark(rig: Any) -> None:
     router, fake = rig
     router.dispatcher.transport.set_response(
         "get_state", {"ready": "true", "loading": "false", "scene": "S"}
@@ -1306,11 +1300,10 @@ async def test_a_benchmark_wait_writes_nothing(rig: Any) -> None:
     assert lease_file.read_bytes() == before
 
 
-# --- vam-benchmarks final review fixes ------------------------------------------------------------
+# --- benchmarks: units, edge cases, the event loop ------------------------------------------------
 
 
 async def test_a_benchmark_wait_and_launch_say_what_they_mean(rig: Any) -> None:
-    # Final review I3.
     router, fake = rig
     launched = await _bench_launch(router, fake)
     assert "result line" in launched["next"]
@@ -1326,7 +1319,7 @@ async def test_a_benchmark_wait_and_launch_say_what_they_mean(rig: Any) -> None:
 async def test_a_missing_start_time_never_reads_as_gone(
     rig: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Final review M1: started None (unreadable at launch) is not "another process".
+    # started None (unreadable at launch) is not "another process".
     from vam_mcp import lease as lease_mod
 
     router, fake = rig
@@ -1340,13 +1333,13 @@ async def test_a_missing_start_time_never_reads_as_gone(
     out = await router.route("me", "c", "vam_process", {"mode": "wait", "timeout": 5})
     assert wrote == [True] and out["raw"] == BENCH_LINE
     # precisionS needs a poll that found VaM ALIVE: a missing start time read as "gone" reaches
-    # the line only through M2's one more look, which leaves an upper bound instead.
+    # the line only through the one more look at a dead VaM's log, which leaves an upper bound.
     assert out["precisionS"] == 0.01 and "upperBound" not in out
     assert "secondsAfterLaunch" not in out and "secondsAfterLaunch" in out["reasons"]
 
 
 async def test_a_line_written_as_vam_exits_is_still_the_result(rig: Any) -> None:
-    # Final review M2: the line lands, then VaM exits, between the read and the liveness check.
+    # The line lands, then VaM exits, between the read and the liveness check.
     router, fake = rig
     launched = await _bench_launch(router, fake)
     base = router.process_ops
@@ -1362,7 +1355,7 @@ async def test_a_line_written_as_vam_exits_is_still_the_result(rig: Any) -> None
 
 
 async def test_benchmark_with_vr_is_a_bad_request(rig: Any) -> None:
-    # Final review M3: an argument error, not a state that might change.
+    # An argument error, not a state that might change.
     router, fake = rig
     with pytest.raises(HubToolError) as err:
         await router.route(
@@ -1372,7 +1365,6 @@ async def test_benchmark_with_vr_is_a_bad_request(rig: Any) -> None:
 
 
 async def test_the_timeout_mentions_a_cold_first_run(rig: Any) -> None:
-    # Final review M4.
     router, fake = rig
     await _bench_launch(router, fake)
     with pytest.raises(HubToolError, match="cold"):
@@ -1382,7 +1374,6 @@ async def test_the_timeout_mentions_a_cold_first_run(rig: Any) -> None:
 async def test_the_benchmark_lease_read_runs_off_the_event_loop(
     rig: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Final review M5.
     import threading
 
     from vam_mcp.lease import read_doc as real
@@ -1401,7 +1392,7 @@ async def test_the_benchmark_lease_read_runs_off_the_event_loop(
     assert on_loop and not any(on_loop)
 
 
-# --- B + C together (merge, 2026-11-20) ---------------------------------------------------------
+# --- a scene load in a VaM that a benchmark launch started --------------------------------------
 
 
 async def test_a_scene_load_in_a_benchmark_launched_vam_is_what_wait_returns(
@@ -1412,7 +1403,7 @@ async def test_a_scene_load_in_a_benchmark_launched_vam_is_what_wait_returns(
     router, fake = rig
     await _bench_launch(router, fake)
     router.dispatcher.transport.set_response(
-        "get_state", {"ready": "true", "loading": "false", "scene": "TGC"}
+        "get_state", {"ready": "true", "loading": "false", "scene": "Loft"}
     )
     tracker = _tracker(router)
     tracker.begin("load-1", "load_scene", "s")
@@ -1424,7 +1415,7 @@ async def test_a_scene_load_in_a_benchmark_launched_vam_is_what_wait_returns(
     assert out["load"]["state"] == "done" and "benchmark" not in out
 
 
-# --- perf request G: the vr block -------------------------------------------------------------
+# --- the vr block -----------------------------------------------------------------------------
 
 
 async def test_status_carries_the_vr_block(rig: Any) -> None:
@@ -1457,7 +1448,7 @@ async def test_a_vr_launch_reports_a_preflight_block_taken_before_the_spawn(rig:
 
 
 async def test_a_vr_launch_with_no_streamer_warns_but_still_launches(rig: Any) -> None:
-    # No new refusal: it reports, it does not refuse.
+    # A missing streamer is reported, not a reason to refuse.
     router, fake = rig
     router.vr_ops = FakeVr(streamer=False).ops(fake)
     out = await router.route("me", "c", "vam_process", {"mode": "launch", "vr": True})
@@ -1543,8 +1534,8 @@ async def test_vam_health_runtime_shows_the_xr_state(rig: Any) -> None:
 async def test_a_vr_block_that_crashes_gives_the_full_shape_masked_and_no_warning(
     rig: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Review C-1 / M-3: the router's last-resort block had no steamvr/virtualDesktop/vam/hints,
-    # carried str(exc) unmasked, and made a VR launch warn about a streamer it never checked.
+    # The router's last-resort block keeps the usual shape, masks the user name in the error it
+    # quotes, and does not make a VR launch warn about a streamer that was never checked.
     import vam_mcp.router as router_mod
 
     def crash(*_a: Any, **_k: Any) -> Any:
@@ -1583,9 +1574,10 @@ def _heartbeat_once_the_vr_wait_sleeps(
 ) -> list[bool]:
     """Deliver `report` as the runtime status when the VR wait, past its ready moment, first
     SLEEPS -- which it does only after refusing the report standing at ready. Returns a list that
-    holds True once it did. A wait that took that report sleeps never, so it builds its block from
-    it and the test sees it. Ordered by the wait itself: a `sleep(0.2)` heartbeat that landed before
-    ready (a slow machine) passed without the wait judging the report it found at ready."""
+    holds True once it did. A wait that took the standing report would never sleep, and would build
+    its block from it, which the test sees. Ordered by the wait itself, never by a timer: a
+    heartbeat that landed before ready (a slow machine) would let the test pass without the wait
+    judging the report it found at ready."""
     real = router._vr_block_after_ready
     armed: list[bool] = []
     sent: list[bool] = []
@@ -1607,9 +1599,10 @@ def _heartbeat_once_the_vr_wait_sleeps(
 async def test_the_vr_wait_holds_for_a_heartbeat_newer_than_ready(
     rig: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Review I-2: the bridge sends a heartbeat only after 5 s with nothing inbound, and wait's own
-    # polling keeps the link busy, so at the moment VaM is ready the last runtime report is old or
-    # stalled. The VR wait stops polling and waits for a FRESH report before it builds the block.
+    # The bridge sends a heartbeat only after a while (5 s by default) with nothing inbound, and
+    # wait's own polling keeps the link busy, so at the moment VaM is ready the last runtime report
+    # is old or stalled. The VR wait stops polling and waits for a FRESH report before it builds the
+    # block.
     import vam_mcp.router as router_mod
 
     monkeypatch.setattr(router_mod, "VAM_WAIT_POLL_S", 0.0)
@@ -1645,8 +1638,8 @@ async def test_the_vr_wait_says_where_to_look_when_no_heartbeat_comes(
 async def test_the_vr_wait_ignores_a_report_from_before_ready(
     rig: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Sweep survivor: a report that is fresh by the 12 s rule but OLDER than the ready moment (taken
-    # while VaM was still bringing XR up) is not the answer; the next one is.
+    # A report that is fresh by RUNTIME_STALE_AFTER_S (12 s) but OLDER than the ready moment (taken
+    # while VaM was bringing XR up) is not the answer; the next one is.
     import vam_mcp.router as router_mod
 
     monkeypatch.setattr(router_mod, "VAM_WAIT_POLL_S", 0.0)
@@ -1668,9 +1661,8 @@ async def test_the_vr_wait_ignores_a_report_from_before_ready(
 
 
 async def test_a_close_takes_the_closed_vams_load_with_it(rig: Any) -> None:
-    # Perf validation of d60e35bb (minor): after a close, status still showed the previous
-    # launch's `load` with nothing saying it belonged to a VaM that is gone. A launch already
-    # forgets the old load; a close that closed the VaM does too.
+    # After a close, status must not go on showing a `load` that belongs to a VaM that is gone. A
+    # launch forgets the previous VaM's load, and so does a close that closed the VaM.
     router, fake = rig
     router.memory_ops = _memory()
     await router.route("me", "c", "vam_process", {"mode": "launch"})
@@ -1697,8 +1689,8 @@ async def test_a_refused_close_keeps_the_load(rig: Any) -> None:
 
 
 async def test_a_close_after_vam_already_exited_forgets_the_load_too(rig: Any) -> None:
-    # Review of the fix (issue 2): a close that finds VaM already gone returns closed: None and
-    # only clears the stale record -- the load belonged to that dead VaM all the same.
+    # A close that finds VaM already gone returns closed: None and only clears the stale record --
+    # the load belonged to that dead VaM all the same.
     router, fake = rig
     router.memory_ops = _memory()
     launched = await router.route("me", "c", "vam_process", {"mode": "launch"})
@@ -1711,7 +1703,7 @@ async def test_a_close_after_vam_already_exited_forgets_the_load_too(rig: Any) -
     assert "load" not in await router.route("me", "c", "vam_process", {"mode": "status"})
 
 
-# --- G-084: logs -- the last run's log files, read with VaM closed or crashed ---------------------
+# --- logs: the last run's log files, read with VaM closed or crashed ------------------------------
 
 
 def _launch_log(router: Any) -> Path:

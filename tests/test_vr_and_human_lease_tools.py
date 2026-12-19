@@ -1,16 +1,15 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Two grants a person now makes by asking their agent (pre-launch spec, section 3).
+"""Two grants a person makes by asking their agent.
 
-The MCP client is the only human gate (owner, 2026-11-15). Two things used to need a terminal or an
-environment variable; each becomes a separate tool a client can ask about or deny by name:
+The MCP client is the only human gate, so each grant is a separate tool that a client can ask about
+or deny by name:
 
 - Moving the user's viewpoint while they are in VR. The ordinary camera tool refuses it and names
-  ``vam_core_camera_vr``, which does the same job with the client's prompt as the consent. The view
-  is restored afterwards unless auto_reset is false (refusal audit 6a), and the frame budget still
-  applies.
+  ``vam_core_camera_vr``, which does the same job: a call the client let through is the consent. The
+  view is restored afterwards unless auto_reset is false.
 - The "human lease": the user takes VaM for themselves and agents queue. ``vam_lease_human`` sets
   it, with a time limit (4 hours unless asked otherwise) so a forgotten one cannot block every
-  session for ever. The command line gets the same limit.
+  session for ever. The command line has the same limit.
 """
 
 from __future__ import annotations
@@ -76,9 +75,8 @@ class TestTheOrdinaryCameraInVr:
         finally:
             await queue.aclose()
 
-    async def test_an_operator_unsafe_arm_no_longer_grants_it(self) -> None:
-        # The old consent was an out-of-band UNSAFE arm (VAM_MCP_ALLOW_UNSAFE). It is not a gate
-        # any more: only the separate tool, which the client gates by name, moves the view in VR.
+    async def test_a_refused_move_sends_vam_nothing(self) -> None:
+        # Only the separate tool, which a client can gate by name, moves the view in VR.
         t, calls = _rig(vr="true")
         disp, queue = _disp(t)
         try:
@@ -101,7 +99,7 @@ class TestTheVrTool:
             await queue.aclose()
 
     async def test_the_vr_tool_may_leave_the_view_moved_when_asked(self) -> None:
-        # Refusal audit phase 6a (#54): the client's prompt shows auto_reset:false.
+        # The call itself says auto_reset:false, so a client that asks can show it.
         t, calls = _rig(vr="true")
         disp, queue = _disp(t)
         try:
@@ -110,7 +108,7 @@ class TestTheVrTool:
         finally:
             await queue.aclose()
 
-    async def test_the_plain_tool_still_cannot_leave_the_view_moved_in_vr(self) -> None:
+    async def test_the_plain_tool_cannot_leave_the_view_moved_in_vr(self) -> None:
         t, calls = _rig(vr="true")
         disp, queue = _disp(t)
         try:
@@ -226,13 +224,13 @@ class TestTheHumanLeaseTool:
             await app.router.route("p", "c", HUMAN_TOOL, {"state": "on", "hours": 100})
 
 
-# --- review of this branch (2026-11-15) ----------------------------------------------------------
+# --- edge cases of both grants -------------------------------------------------------------------
 
 
-class TestReviewFindings:
+class TestEdgeCasesOfBothGrants:
     def test_taking_the_human_lease_stops_the_displaced_agents_driver(self, tmp_path: Path) -> None:
-        # I1: an agent's motion driver must not keep moving a body under the user's hands. The
-        # hub's own release hook is what stops it, so taking the lease from an agent must fire it.
+        # An agent's motion driver must not keep moving a body under the user's hands. The hub's
+        # own release hook is what stops it, so taking the lease from an agent must fire it.
         path = tmp_path / "vam_lease.json"
         gate = LeaseGate(path, now=_at(), alive=_alive)
         released: list[str] = []
@@ -242,7 +240,7 @@ class TestReviewFindings:
         assert released == ["claude:101"]
 
     def test_a_lapsed_human_hold_is_reported_not_silently_free(self, tmp_path: Path) -> None:
-        # I2: at 4 h 05 the user may still be at VaM; status must say the hold lapsed.
+        # The user may still be at VaM when the hold runs out; status must say that it lapsed.
         path = tmp_path / "vam_lease.json"
         set_human(path, True, hours=1, label="posing", now=_at())
         view = status(path, now=_at(1.1), alive=_alive)
@@ -259,14 +257,14 @@ class TestReviewFindings:
         assert "lapsed" in reason
 
     def test_an_unreadable_expiry_counts_as_expired(self) -> None:
-        # I3 / D7: a missing or unreadable expiry counts as expired.
+        # Only a damaged or hand-edited file has one; it must not block every session for ever.
         holder = {"session": "human", "pid": 0, "kind": "human", "expires_utc": "soon-ish"}
         assert not holder_valid(holder, T0, _alive)
 
     def test_the_close_refusal_never_says_lapsed_at_a_future_time(self) -> None:
-        # Task 5 (Task 4 m2): an expiry past the maximum hold counts as expired, but it is a time
-        # in the FUTURE, so "lapsed at <that time>" is false. It reads as an invalid expiry, the
-        # way a missing one reads as no readable expiry; a hold that really ran out says when.
+        # An expiry past the maximum hold counts as expired, but it is a time in the FUTURE, so
+        # "lapsed at <that time>" would be false. It reads as an invalid expiry, the way a missing
+        # one reads as no readable expiry; a hold that really ran out says when.
         from vam_mcp.vam_process import _others_using
 
         def doc(**holder: str) -> dict[str, object]:
@@ -299,7 +297,7 @@ class TestReviewFindings:
         assert not holder_valid(holder, T0, _alive)
 
     def test_the_human_lease_tool_is_not_marked_idempotent(self) -> None:
-        # I4: each "on" bumps the generation and extends the hold.
+        # Each "on" bumps the generation and starts the hold's time again.
         assert _hints(HUMAN_TOOL).idempotent_hint is False
 
     def test_the_label_is_capped_and_stripped(self, tmp_path: Path) -> None:
@@ -329,8 +327,8 @@ class TestReviewFindings:
         assert out["cleared"] is False
         assert read_doc(path)["holder"]["session"] == "claude:101"
 
-    async def test_the_ordinary_camera_may_still_READ_the_view_in_vr(self) -> None:
-        # M4: `get` reads the pose; it must not be refused or steered to the destructive tool.
+    async def test_the_ordinary_camera_may_READ_the_view_in_vr(self) -> None:
+        # `get` reads the pose; it must not be refused or steered to the destructive tool.
         t, calls = _rig(vr="true")
         disp, queue = _disp(t)
         try:
@@ -341,7 +339,7 @@ class TestReviewFindings:
             await queue.aclose()
 
     async def test_the_vr_view_is_restored_even_if_the_call_is_cancelled(self) -> None:
-        # M5: a cancelled request must not leave the user's head moved.
+        # A cancelled request must not leave the user's head moved.
         import asyncio
 
         t, calls = _rig(vr="true")
@@ -370,7 +368,7 @@ class TestReviewFindings:
             await queue.aclose()
 
 
-# --- pre-release cleanup A, Task 4 (D7): a human hold with no expiry ------------------------------
+# --- a human hold with no expiry ------------------------------------------------------------------
 
 
 def _hold(**expiry: Any) -> dict[str, Any]:
@@ -387,7 +385,7 @@ def _hold(**expiry: Any) -> dict[str, Any]:
     }
 
 
-#: Only a damaged or hand-edited file has one of these: never "for ever" (D7).
+#: Only a damaged or hand-edited file has one of these. It counts as expired, never as "for ever".
 _NO_EXPIRY = {
     "missing": {},
     "null": {"expires_utc": None},
@@ -419,7 +417,7 @@ class TestAHumanHoldWithNoExpiry:
         assert got.granted
 
     @pytest.mark.parametrize("expiry", list(_NO_EXPIRY.values()), ids=list(_NO_EXPIRY))
-    def test_vam_is_still_not_closed_under_it(self, expiry: dict[str, Any]) -> None:
+    def test_vam_is_not_closed_under_it(self, expiry: dict[str, Any]) -> None:
         from vam_mcp.lease import empty_doc
         from vam_mcp.vam_process import _others_using
 

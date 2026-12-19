@@ -1,13 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P7-09: launch and close VaM, lease-aware.
+"""Launch and close VaM, lease-aware.
 
-Design: docs/superpowers/specs/2026-10-09-vam-launch-close-design.md.
-
-The lease's `vam` block was never written, so "never close a VaM you did not launch" was enforced by
-memory alone. These are COMMANDS, not hub tools (D-032: the hub never launches or closes VaM).
-Every rule is tested against injected process effects -- zero VaM. TestReviewOfP709 is the code
-review of P7-09: each test pins a way the first version could leave an untracked or wrongly-killed
-VaM, or lose the crash evidence it exists to keep.
+The lease's `vam` block records the VaM process that was launched and who launched it, so "never
+close a VaM you did not launch" is enforced from a record. The CLI and the `vam_process` tool call
+these same functions. The rules are tested against injected process effects, with no VaM.
 """
 
 from __future__ import annotations
@@ -118,7 +114,7 @@ def _hold(root: Path, session: str, pid: int, *, kind: str = "agent", age_s: flo
         "acquired_utc": beat,
         "heartbeat_utc": beat,
     }
-    if kind == "human":  # a live hold: a human one with no expiry has lapsed (D7)
+    if kind == "human":  # a live hold: a human one with no expiry has lapsed
         doc["holder"]["expires_utc"] = lease.iso(NOW + timedelta(hours=4))
     _write(root, doc)
 
@@ -169,21 +165,21 @@ def _close(
 class TestLaunch:
     def test_it_records_WHO_launched_WHICH_pid_and_WHEN_it_started(self, root: Path) -> None:
         fake = FakeOS()
-        _scene(root, "Saves/scene/GothTrad.json")
-        out = _launch(root, fake, scene="Saves/scene/GothTrad.json")
+        _scene(root, "Saves/scene/Example.json")
+        out = _launch(root, fake, scene="Saves/scene/Example.json")
         doc = lease.read_doc(_lease(root))
         assert doc["vam"] == {
             "pid": 5000,
             "launched_by": ME,
             "started": 101,
             "vrmode": "None",
-            # Spec 2026-11-20: the -logFile, so keepLogs finds it after a crash or hub restart.
+            # The -logFile, so keepLogs finds it after a crash or a hub restart.
             "log": str((root / "logs" / "vam_mcp_launch.log").resolve()),
         }
         assert out["pid"] == 5000
         args = fake.launched[0]
         assert "-vrmode" in args and "None" in args
-        assert "--vpb.vds.scene=Saves/scene/GothTrad.json" in args
+        assert "--vpb.vds.scene=Saves/scene/Example.json" in args
 
     def test_NEVER_a_second_instance(self, root: Path) -> None:
         fake = FakeOS(running={4242: "VaM.exe"})
@@ -225,8 +221,8 @@ class TestLaunch:
         assert fake.launched == []
 
     def test_an_EXISTING_scene_outside_Saves_is_still_refused(self, root: Path) -> None:
-        # Sweep vam-launch-close: "Custom/x.json" above is also refused for not existing, so the
-        # Saves-only rule was never what refused it. Here the file exists.
+        # "Custom/x.json" above does not exist either, which alone would refuse it. Here the file
+        # exists, so only the Saves rule can.
         fake = FakeOS()
         _scene(root, "Custom/x.json")
         with pytest.raises(VamProcessError, match="under Saves"):
@@ -242,12 +238,11 @@ class TestLaunch:
         assert "--vpb.vds.scene=saves/scene/x.json" in fake.launched[0]
 
     def test_an_existing_scene_named_with_BACKSLASHES_is_found(self, root: Path) -> None:
-        # The existence check reads the path as the launch argument does (backslashes folded), so
-        # it holds on a filesystem where '\' is not a separator too.
+        # The existence check reads the path as the launch argument does: backslashes folded.
         fake = FakeOS()
-        _scene(root, "Saves/scene/GothTrad.json")
-        _launch(root, fake, scene=r"Saves\scene\GothTrad.json")
-        assert "--vpb.vds.scene=Saves/scene/GothTrad.json" in fake.launched[0]
+        _scene(root, "Saves/scene/Example.json")
+        _launch(root, fake, scene=r"Saves\scene\Example.json")
+        assert "--vpb.vds.scene=Saves/scene/Example.json" in fake.launched[0]
 
     def test_the_tool_says_the_scene_must_exist(self) -> None:
         from vam_mcp.router import hub_tool_definitions
@@ -258,16 +253,17 @@ class TestLaunch:
     def test_a_scene_that_does_not_exist_is_refused_before_anything_starts(
         self, root: Path
     ) -> None:
-        # Task 13 follow-up: VaM opens its default scene for a path that is not there, silently,
-        # so a mistyped path looked like a successful launch of the wrong scene.
+        # VaM silently opens its default scene for a path that is not there, so a mistyped path
+        # would look like a successful launch of the wrong scene.
         fake = FakeOS()
         with pytest.raises(VamProcessError, match="no scene file"):
             _launch(root, fake, scene="Saves/scene/NoSuchScene.json")
         assert fake.launched == []
 
 
-class TestReviewOfP709:
-    """Code review of P7-09: each one is a way the first version failed its own rules."""
+class TestLaunchAndCloseGuards:
+    """The last run's log is kept, the lease and its queue are respected, and only the process that
+    was recorded is killed."""
 
     def test_the_previous_log_is_copied_BEFORE_the_launch(self, root: Path) -> None:
         (root / "logs" / "vam_mcp_launch.log").write_text("crash", encoding="utf-8")
@@ -283,8 +279,8 @@ class TestReviewOfP709:
         assert fake.events == []
 
     def test_a_RELATIVE_log_is_anchored_in_the_VaM_root(self, root: Path) -> None:
-        # VaM's cwd is the root: a CLI-relative copy would preserve a DIFFERENT file than VaM
-        # writes.
+        # VaM's cwd is the root: a path read from the CLI's own cwd would preserve a DIFFERENT file
+        # than the one VaM writes.
         fake = FakeOS()
         out = _launch(root, fake, log=Path("logs/mine.log"))
         assert Path(str(out["log"])) == (root / "logs" / "mine.log").resolve()
@@ -293,7 +289,7 @@ class TestReviewOfP709:
     @pytest.mark.parametrize("log", ["../outside.log", "ABSOLUTE_OUTSIDE", "logs/x.txt"])
     def test_a_log_outside_the_root_or_not_a_log_is_refused(self, root: Path, log: str) -> None:
         # VaM TRUNCATES its -logFile: pointed at any file, it would destroy it. The absolute case is
-        # built from the test's own dir: "C:/..." is RELATIVE on POSIX (CI found that).
+        # built here because it needs the test's own folder.
         fake = FakeOS()
         path = root.parent / "important.log" if log == "ABSOLUTE_OUTSIDE" else Path(log)
         with pytest.raises(VamProcessError, match="log"):
@@ -327,9 +323,8 @@ class TestReviewOfP709:
             _launch(root, fake)
 
     def test_the_HOLDER_launches_even_with_a_queue_behind_it(self, root: Path) -> None:
-        # Found live 2026-11-13: a session HOLDING the lease was refused "1 session(s) are queued",
-        # fell back to a launcher that records no pid, and the lease file kept a stale one. The
-        # queued session is waiting FOR the holder; the holder starting VaM costs it nothing.
+        # The queued session is waiting FOR the holder, so the holder starting VaM costs it nothing.
+        # A refusal would push the holder onto a launcher that records no pid in the lease.
         _hold(root, ME, 111)
         _queue(root, OTHER, 222)
         fake = FakeOS()
@@ -337,8 +332,8 @@ class TestReviewOfP709:
         assert lease.read_doc(_lease(root))["vam"]["launched_by"] == ME
 
     def test_a_HUMAN_lease_never_lets_a_session_skip_the_queue(self, root: Path) -> None:
-        # Review M3: a human hold never expires, and a session whose id happens to be the human's
-        # (VAM_LEASE_SESSION=human) must not launch past a queue on the user's own lease.
+        # A session whose id is the user's own ("human") must not launch past a queue on the user's
+        # hold. The CLI refuses that id before this (TestCli); this is launch_vam's own check.
         _hold(root, "human", 0, kind="human")
         _queue(root, OTHER, 222)
         fake = FakeOS()
@@ -354,9 +349,8 @@ class TestReviewOfP709:
             _launch(root, fake)
         assert fake.launched == []
 
-    def test_the_HOLDER_still_cannot_CLOSE_while_someone_is_queued(self, root: Path) -> None:
-        # Unchanged on purpose: the next session may want the running VaM (project rule: never
-        # close while another session holds the lease or is queued).
+    def test_the_HOLDER_cannot_CLOSE_while_someone_is_queued(self, root: Path) -> None:
+        # Unlike a launch: the next session may want the running VaM.
         _hold(root, ME, 111)
         fake = FakeOS()
         _launch(root, fake)
@@ -450,19 +444,20 @@ class TestClose:
         assert fake.terminated == []
         assert out["closed"] is None
 
-    def test_nothing_recorded_means_nothing_to_close(self, root: Path) -> None:
+    def test_a_running_VaM_that_is_not_recorded_is_refused(self, root: Path) -> None:
         with pytest.raises(VamProcessError, match="no VaM"):
             _close(root, FakeOS(running={4242: "VaM.exe"}))
 
 
-CONV = "f7a6f66d-d052-4627-9dbb-0d14c22b9a4c"
+CONV = "01234567-89ab-4cde-8f01-23456789abcd"
 GONE = "claude:999"  # the launching claude process, since replaced (999 is not alive)
 SWAPPED = "claude:333"  # the same conversation in its new claude process (alive)
 
 
 class TestTheSameConversationAfterAProcessSwap:
-    """G-019: the desktop app replaced a session's claude process, so its `claude:<pid>` changed
-    and it could no longer close the VaM it launched. The conversation id survives the swap."""
+    """The desktop app can replace a session's claude process, and its `claude:<pid>` changes with
+    it. The conversation id survives the swap, so the same conversation can close the VaM it
+    launched once the launching process is gone."""
 
     def test_a_launch_records_the_conversation_and_the_launcher_pid(self, root: Path) -> None:
         _launch(root, FakeOS(), session=GONE, conversation=CONV, launcher_pid=999)
@@ -520,7 +515,7 @@ class TestTheSameConversationAfterAProcessSwap:
             _close(root, fake, session=SWAPPED, conversation="")
         assert fake.terminated == []
 
-    def test_an_old_record_without_the_fields_is_refused_and_says_so(self, root: Path) -> None:
+    def test_a_record_without_the_fields_is_refused_and_says_so(self, root: Path) -> None:
         fake = FakeOS()
         _launch(root, fake, session=GONE)
         with pytest.raises(VamProcessError, match="launched by.*no conversation and launcher"):
@@ -528,14 +523,14 @@ class TestTheSameConversationAfterAProcessSwap:
         assert fake.terminated == []
 
     def test_an_OVERRIDE_identity_records_no_launcher(self, root: Path) -> None:
-        # Review I1: with VAM_LEASE_SESSION the pid is the short-lived command's own, dead as soon
-        # as it returns -- recorded, it would let any process of the conversation take over.
+        # With VAM_LEASE_SESSION the pid is the short-lived command's own, dead as soon as it
+        # returns -- recorded, it would let any process of the conversation take over.
         _launch(root, FakeOS(), session="mine", conversation=CONV, launcher_pid=os.getpid())
         vam = lease.read_doc(_lease(root))["vam"]
         assert "conversation" not in vam and "launcher_pid" not in vam
 
     def test_a_proc_identity_cannot_take_over(self, root: Path) -> None:
-        # Review M3: a process with no claude ancestor but an inherited conversation id.
+        # A process with no claude ancestor but an inherited conversation id.
         fake = FakeOS()
         _launch(root, fake, session=GONE, conversation=CONV, launcher_pid=999)
         with pytest.raises(VamProcessError, match="launched by"):
@@ -543,7 +538,7 @@ class TestTheSameConversationAfterAProcessSwap:
         assert fake.terminated == []
 
     def test_a_record_naming_no_launcher_is_never_taken_over(self, root: Path) -> None:
-        # Review M2: hand-edited, launched_by null -- it used to reply adopted_from "None".
+        # A hand-edited record whose launched_by is null: there is nobody to take over from.
         fake = FakeOS()
         _launch(root, fake, session=GONE, conversation=CONV, launcher_pid=999)
         doc = lease.read_doc(_lease(root))
@@ -568,8 +563,8 @@ class TestTheSameConversationAfterAProcessSwap:
         assert fake.terminated == []
 
     def test_a_REUSED_launcher_pid_is_a_different_process(self, root: Path) -> None:
-        # Review I3: a dead launcher's pid handed to an unrelated claude makes its identity EQUAL
-        # launched_by. The recorded start time tells the two processes apart.
+        # A dead launcher's pid handed to an unrelated claude makes its identity EQUAL launched_by.
+        # The recorded start time tells the two processes apart.
         fake = FakeOS(started={222: 50})
         _launch(root, fake, session=OTHER, launcher_pid=222)
         assert lease.read_doc(_lease(root))["vam"]["launcher_started"] == 50
@@ -602,10 +597,10 @@ class TestTheSameConversationAfterAProcessSwap:
     def test_a_launcher_pid_reused_by_a_process_windows_will_not_open_is_taken_over(
         self, root: Path
     ) -> None:
-        """#312 review, I2 (the launcher case): the launcher (222, start 50) died and a SYSTEM or
-        elevated process got pid 222. Windows will not open it, so it reads as alive and its start
-        time as unreadable, and the same conversation was refused "still running" for good. The
-        time WAS readable when recorded (the user's own claude), so unreadable now means another
+        """The launcher (222, start 50) died and a SYSTEM or elevated process got pid 222. Windows
+        will not open it, so it reads as alive with an unreadable start time. Taken for the
+        launcher, it would keep the same conversation refused ("still running") for good. The time
+        WAS readable when recorded (the user's own claude), so unreadable now means another
         process."""
         fake = FakeOS(started={222: 50})
         _launch(root, fake, session=OTHER, conversation=CONV, launcher_pid=222)
@@ -655,9 +650,9 @@ class TestCli:
         capsys: pytest.CaptureFixture[str],
         command: str,
     ) -> None:
-        # Pre-release cleanup A, from Task 3's review: VAM_LEASE_SESSION=human made the CLI act AS
-        # the user's own hold, which `_others_using` reads as "mine", so an agent's shell could
-        # launch or close VaM under the user. The one identity rule refuses it before anything.
+        # With VAM_LEASE_SESSION=human the CLI would act AS the user's own hold, which
+        # `_others_using` reads as "mine", and an agent's shell could launch or close VaM under the
+        # user. The one identity rule (lease.identity_refusal) refuses it before anything.
         from vam_mcp import vam_process
 
         fake = FakeOS()
@@ -686,8 +681,8 @@ class TestCli:
     def test_the_CLI_launch_asks_the_patchable_liveness_check(
         self, root: Path, monkeypatch: pytest.MonkeyPatch, holder_alive: bool
     ) -> None:
-        # Review of the Task 13 follow-up: only close was pinned; launch's per-call lookup was not.
-        # Another session holds the lease NOW: a live holder blocks the launch, a dead one does not.
+        # `vam launch` looks the liveness check up per call, so a patch reaches it. Another session
+        # holds the lease: a live holder blocks the launch, a dead one does not.
         from vam_mcp import vam_process
 
         fake = FakeOS()
@@ -714,9 +709,9 @@ class TestCli:
     def test_the_CLI_close_asks_the_patchable_liveness_check(
         self, root: Path, monkeypatch: pytest.MonkeyPatch, launcher_alive: bool
     ) -> None:
-        # Task 13 follow-up: `vam close` from the CLI used the REAL pid_alive, bound as a default
-        # argument at definition time, so the test below failed whenever a real process answered
-        # to pid 999 (Windows ignores a pid's low two bits). The check is looked up per call now.
+        # `vam close` looks the liveness check up per call. Bound as a default argument it would be
+        # the REAL pid_alive here, and the test below would fail whenever a real process answers to
+        # pid 999 (Windows ignores a pid's low two bits).
         from vam_mcp import vam_process
 
         fake = FakeOS()
@@ -735,7 +730,7 @@ class TestCli:
     def test_launch_and_close_carry_the_CONVERSATION_from_the_environment(
         self, root: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        # G-019: the CLI is the other launcher; it must record what the tool records.
+        # The CLI is the other way to launch VaM; it must record what the tool records.
         from vam_mcp import vam_process
 
         fake = FakeOS()
@@ -753,7 +748,7 @@ class TestCli:
         assert fake.terminated == [5000]
 
 
-# --- refusal audit phase 6a (#55): a recorded desktop launch -------------------------------------
+# --- a recorded desktop launch -------------------------------------------------------------------
 
 
 def _record(tmp_path: Path, vam: dict[str, object]) -> Path:
@@ -799,7 +794,7 @@ def test_anything_else_is_not_evidence(
 
 
 def test_a_second_vam_beside_ours_is_not_evidence(tmp_path: Path) -> None:
-    # Review of phase 6a, M1: the bridge could be talking to the other one, maybe in VR.
+    # The bridge could be talking to the other one, maybe in VR.
     from vam_mcp.vam_process import recorded_desktop_launch
 
     ops = _ops_for(42, 7)
@@ -815,7 +810,7 @@ def test_a_second_vam_beside_ours_is_not_evidence(tmp_path: Path) -> None:
     assert recorded_desktop_launch(lease_file, two) is False
 
 
-# --- refusal audit phase 6b: force close (#68) and a VR launch (#70) -----------------------------
+# --- force close and a VR launch -----------------------------------------------------------------
 
 
 def _force(root: Path, fake: FakeOS, session: str = ME) -> dict[str, object]:
@@ -879,8 +874,8 @@ class TestForceClose:
         assert fake.terminated == []
 
     def test_a_stale_record_is_not_named_as_the_launcher(self, root: Path) -> None:
-        # Found live (phase 6b): the lease still named an old, exited VaM's launcher, and the
-        # force close reported it as the launcher of the VaM it actually closed.
+        # The lease can name the launcher of a VaM that has exited. That session did not launch the
+        # VaM closed here, so the reply must not say it did.
         fake = FakeOS()
         _launch(root, fake, session=OTHER)
         fake.running.pop(5000)  # that VaM exited; the record stays
@@ -902,17 +897,17 @@ class TestVrLaunch:
         assert args[args.index("-vrmode") + 1] == "OpenVR"
         assert lease.read_doc(_lease(root))["vam"]["vrmode"] == "OpenVR"
 
-    def test_the_default_is_still_desktop(self, root: Path) -> None:
+    def test_the_default_is_desktop(self, root: Path) -> None:
         fake = FakeOS()
         _launch(root, fake)
         args = fake.launched[0]
         assert args[args.index("-vrmode") + 1] == "None"
 
 
-# --- force close with an EXPECTED target (task eval follow-up, review I4) -------------------------
-# The eval harness closes the VaM its own agent launched. A record or a pid is not identity: a VaM
-# that exited and another that reused its pid would be killed. The expectation is checked under the
-# lease lock against the LIVE process's start time.
+# --- force close with an EXPECTED target ----------------------------------------------------------
+# A caller can say which VaM it means. A pid alone is not identity: when a VaM has exited and
+# another reused its pid, the wrong one would be killed. So the expectation is a pid AND a start
+# time, checked under the lease lock against the LIVE process.
 
 
 def _force_expect(root: Path, fake: FakeOS, pid: int, started: int | None) -> dict[str, object]:
@@ -944,9 +939,9 @@ class TestForceCloseExpect:
     def test_a_start_time_that_came_back_through_a_json_double_still_matches(
         self, root: Path
     ) -> None:
-        # Perf validation 2026-11-20: a FILETIME (~1.3e17) is past 2**53, so a client that parses
-        # JSON numbers as doubles (PowerShell, a JS MCP client) reads ...312 as ...320 and sends
-        # that back. It is the same process; refusing it would make expect_started unusable.
+        # A FILETIME (~1.3e17) is past 2**53, so a client that parses JSON numbers as doubles
+        # (PowerShell, a JS MCP client) reads ...312 as ...320 and sends that back. It is the same
+        # process; refusing it would make expect_started unusable.
         real = 134396539785372312
         seen = int(float(real))
         assert seen != real
@@ -993,8 +988,8 @@ class TestForceCloseExpect:
 
 
 def test_force_with_our_own_STALE_record_closes_the_vam_that_is_running(root: Path) -> None:
-    # Review of phase 6b, M1: our record named an exited VaM, so the ordinary path cleared it and
-    # left the user's VaM open (closed: None). Force must close the one that runs.
+    # Our record names an exited VaM. The ordinary path would only clear it and leave the user's VaM
+    # open (closed: None). Force must close the one that runs.
     fake = FakeOS()
     _launch(root, fake)  # ours, pid 5000
     fake.running.pop(5000)
@@ -1004,8 +999,8 @@ def test_force_with_our_own_STALE_record_closes_the_vam_that_is_running(root: Pa
 
 
 class TestCloseWithNothingRecorded:
-    """Perf validation 2026-11-20: after a watchdog stop the record is cleared, and close {keepLogs}
-    said "resend with force" although nothing was running and force could not help."""
+    """After a watchdog stop the record is cleared. With nothing running, force cannot help, so the
+    refusal points at it only when an unrecorded VaM is running."""
 
     def test_nothing_running_says_so_and_never_suggests_force(self, root: Path) -> None:
         with pytest.raises(VamProcessError) as err:

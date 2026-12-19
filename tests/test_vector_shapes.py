@@ -1,12 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P7-13: ONE vector shape across the published tool surface -- `{x, y, z}` objects.
+"""ONE vector shape across the published tool surface -- `{x, y, z}` objects.
 
-The P7 live run found pose_apply taking `[x,y,z]` lists while set_transform/camera/add_atom took
-objects; its code review then found watch_hold.expected and the point `world` (markers, zoom_shot,
-pixel_probe) still on lists. Feeding one tool's output into the next (list_body_parts and
-pose_snapshot report {x,y,z}) needed a conversion. Each field takes exactly one shape: the hub
-validates the object and converts it to whatever the bridge's wire expects, and a list is refused
-with the shape to use -- never silently accepted as a second dialect.
+With one shape, one tool's output feeds the next without a conversion (list_body_parts and
+pose_snapshot report {x,y,z}). The hub validates the object and converts it to whatever the bridge's
+wire expects, and a list is refused with the shape to use -- never silently accepted as a second
+dialect.
 """
 
 from __future__ import annotations
@@ -35,10 +33,10 @@ def _is_numeric(schema: Any) -> bool:
 
 
 def _xyz_lists(schema: Any, path: str = "") -> list[str]:
-    """Every property in a JSON schema that LOOKS like a list vector (the shape P7-13 removes): an
-    array of numbers bounded to at most 4 items, or a tuple-style array (`prefixItems` / list
-    `items`) of numbers. Review of P7-13: matching only the exact `minItems == maxItems == 3` form
-    let an integer, 2-bound or tuple-style vector slip past the guard."""
+    """Every property in a JSON schema that LOOKS like a list vector: an array of numbers bounded to
+    at most 4 items, or a tuple-style array (`prefixItems` / list `items`) of numbers. Matching only
+    the exact `minItems == maxItems == 3` form would let an integer, one-bound or tuple-style vector
+    slip past the guard."""
     found: list[str] = []
     if isinstance(schema, dict):
         t = schema.get("type")
@@ -158,9 +156,7 @@ class TestPointsReachTheWireInItsShape:
             "vam_core_watch_hold",
             {"atom": "P", "controller": "c", "expected": {"x": 0, "y": 1}, "tolerance": 0.01},
         ),
-        # Review of P7-13: the target decides the shape. A controller with a number made the
-        # bridge answer "[x,y,z]" (teaching the refused dialect); a param with a vector was
-        # watched against 0.
+        # The target decides the shape: a controller is watched against a vector, never a number.
         (
             "vam_core_watch_hold",
             {"atom": "P", "controller": "c", "expected": 0.5, "tolerance": 0.01},
@@ -235,9 +231,9 @@ async def test_a_screen_point_stays_valid_for_pixel_probe() -> None:
 
 
 async def test_the_BATCH_path_prepares_arguments_exactly_as_a_single_call_does() -> None:
-    # Review of P7-13: the batch path ran validate_args but not fixed_args and not the vector
-    # conversion -- a latent bypass (an object on the wire is read positionally by SimpleJSON, so
-    # {z,y,x} would silently swap axes). One prep function now serves both paths.
+    # The vector conversion matters here as much as in a single call: SimpleJSON reads an object
+    # positionally, so {z,y,x} on the wire would silently swap axes. One prep function serves both
+    # paths.
     t = MockVamTransport()
     calls = _counting(t, "sample", content={})
     disp, queue = _make(t)
@@ -253,12 +249,12 @@ async def test_the_BATCH_path_prepares_arguments_exactly_as_a_single_call_does()
         await queue.aclose()
     sent = calls[0] if calls else {}
     assert sent.get("expected") == [0.1, 1.2, -0.3]
-    assert sent.get("mode") == "hold"  # fixed_args, which the batch path used to skip
+    assert sent.get("mode") == "hold"  # from the tool's fixed_args
 
 
 class TestOutputsComeBackInTheSameShape:
-    """Review of P7-13: the INPUTS were unified but these outputs still came back as lists, so the
-    composition problem the item names was only half solved."""
+    """A vector in a reply has the shape an argument takes, so it can go straight into the next
+    call."""
 
     async def _reply(
         self, tool: str, args: dict[str, Any], content: Any, root: Path | None = None
@@ -300,8 +296,8 @@ class TestOutputsComeBackInTheSameShape:
         assert res.content["target"] == {"x": 0.1, "y": 1.2, "z": -0.3}
 
     async def test_zoom_shot_fromLive_is_shaped_like_from(self, tmp_path: Path) -> None:
-        # Live 2026-11-19 (review M6 of the canonical zoom): fromLive came back as a list of
-        # strings beside an {x,y,z} from -- one reply, two shapes for the same kind of value.
+        # The bridge sends both as lists of strings; one reply must not hold two shapes for the
+        # same kind of value.
         res = await self._reply(
             "vam_core_zoom_shot",
             {"path": "Saves/x.jpg", "target": {"world": XYZ}},
@@ -315,8 +311,8 @@ class TestOutputsComeBackInTheSameShape:
         assert res.content["fromLive"] == {"x": 0.15, "y": 1.6, "z": 1.5}
 
     async def test_a_REFUSED_zoom_is_shaped_too(self, tmp_path: Path) -> None:
-        # Review of 589dc72, M1: a zoom refused for its aim carries from/target in the content
-        # the agent reads -- in the same shape as a successful one.
+        # A zoom refused for its aim carries from/target in the content the agent reads -- in the
+        # same shape as a successful one.
         t = MockVamTransport()
 
         async def refuse(args: dict[str, Any]) -> VamResponse:
@@ -341,7 +337,6 @@ class TestOutputsComeBackInTheSameShape:
         assert res.content["target"] == {"x": 0.1, "y": 1.2, "z": -0.3}
 
     async def test_watch_hold_lastValue_for_a_controller(self) -> None:
-        # Live batch finding B1: an output the P7-13 review did not list.
         res = await self._reply(
             "vam_core_watch_hold",
             {"atom": "P", "controller": "c", "expected": XYZ, "tolerance": 0.01},
@@ -368,8 +363,8 @@ class TestOutputsComeBackInTheSameShape:
 
 
 def test_every_vector_the_bridge_zoom_sends_is_shaped() -> None:
-    # Review of 589dc72, M2: the key list is kept by hand; read the bridge source so the next new
-    # vector key cannot slip through as fromLive did.
+    # The key list is kept by hand, so read the bridge source: a vector key missing from the list
+    # would reach the agent as a list of strings.
     import re
 
     from vam_mcp.core_tools import ZOOM_VECTOR_KEYS

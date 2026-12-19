@@ -1,4 +1,9 @@
-"""P1-22 VR safety gate: VR-mode ops gated; the view is auto-restored after every camera op."""
+"""The VR safety gate's rules (`vr_gate.py`), as pure decisions.
+
+The camera op in `core_tools` applies them and does the restore itself. It passes only READ and
+NAV_RIG, and no frame-time estimate: nothing in the hub uses SCENE_CAMERA, the frame budget or
+`ViewRestore`, so the tests of those show what the module would do, not what a user gets.
+"""
 
 from __future__ import annotations
 
@@ -14,8 +19,8 @@ from vam_mcp.vr_gate import (
 
 
 def test_nav_rig_move_in_vr_needs_the_vr_tool() -> None:
-    # THE hazard: the nav rig IS the user's head in VR. Consent is the client's prompt on the
-    # separate VR camera tool (pre-launch spec section 3), so the refusal names it.
+    # THE hazard: the nav rig IS the user's head in VR. Consent is a call to the separate VR camera
+    # tool, which the user's client can gate by name, so the refusal names it.
     d = gate_view_op(ViewOpKind.NAV_RIG, vr_active=True)
     assert not d.allowed and d.category is D011Category.PERMISSION_DENIED
     assert "vam_core_camera_vr" in d.reason
@@ -33,7 +38,7 @@ def test_scene_camera_and_reads_are_not_nav_rig_gated_in_vr() -> None:
     for kind in (ViewOpKind.SCENE_CAMERA, ViewOpKind.READ):
         d = gate_view_op(kind, vr_active=True)
         assert d.allowed, kind
-        assert d.require_auto_reset  # still restored afterwards
+        assert d.require_auto_reset  # the caller must put back any view it moved
 
 
 # --- auto-reset-view guarantee --------------------------------------------------------------------
@@ -46,8 +51,8 @@ def test_auto_reset_cannot_be_waived_in_vr_without_the_vr_tool() -> None:
 
 
 def test_the_vr_tool_may_leave_the_view_moved() -> None:
-    # Refusal audit phase 6a (#54): "teleport me next to her and leave me there". The client's
-    # prompt on vam_core_camera_vr is the consent, and it shows auto_reset:false.
+    # A user can ask to be moved and left there. The call to vam_core_camera_vr is the consent, and
+    # it says auto_reset:false, so a client that asks can show it.
     d = gate_view_op(ViewOpKind.NAV_RIG, vr_active=True, vr_consent=True, auto_reset=False)
     assert d.allowed and d.require_auto_reset is False
 
@@ -57,7 +62,7 @@ def test_auto_reset_may_be_waived_on_desktop() -> None:
     assert d.allowed and d.require_auto_reset is False  # a deliberate desktop composition
 
 
-def test_every_allowed_vr_op_requires_the_restore() -> None:
+def test_every_allowed_vr_op_requires_the_restore_by_default() -> None:
     for kind, consent in (
         (ViewOpKind.READ, False),
         (ViewOpKind.SCENE_CAMERA, False),
@@ -70,9 +75,9 @@ def test_every_allowed_vr_op_requires_the_restore() -> None:
 def test_view_restore_round_trip_reports_the_guarantee() -> None:
     r = ViewRestore()
     r.capture({"pos": [0, 1, 2]})
-    assert r.restored is False  # not yet honoured
+    assert r.restored is False  # not handed back yet
     assert r.restore() == {"pos": [0, 1, 2]}
-    assert r.restored is True  # the guarantee is observable, not merely promised
+    assert r.restored is True
 
 
 def test_view_restore_without_a_capture_is_a_noop() -> None:
@@ -80,7 +85,7 @@ def test_view_restore_without_a_capture_is_a_noop() -> None:
     assert r.restore() is None and r.restored is False
 
 
-# --- VR frame budget ------------------------------------------------------------------------------
+# --- VR frame budget (no tool passes an estimate) -------------------------------------------------
 
 
 def test_a_frame_budget_overrun_is_refused_in_vr() -> None:

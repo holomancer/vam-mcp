@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P6-02..P6-07: the verification primitives, hub side.
+"""The verification primitives, hub side.
 
-Each tool is ONE question with its own name (the `sample` / `wait_until_stable` precedent), and the
-hub's job is to pin which question reaches the plugin -- the `mode` a caller asked for must be the
-hub's, never something the caller can rewrite. The plugin-side behaviour is tested against the
-stub world in `tests/csharp/`.
+Each is ONE question with its own CORE_TOOLS entry, though some are published together as one tool
+(vam_core_watch, vam_core_capture). Several share the bridge's `sample` op, so the hub pins which
+question reaches the plugin: the wire `mode` is the hub's, never something the caller can rewrite.
+The plugin-side behaviour is tested against the stub world in `tests/csharp/`.
 """
 
 from __future__ import annotations
@@ -25,8 +25,8 @@ from vam_mcp.tools.merges import member_of
 
 
 def _published(name: str) -> PermissionClass:
-    """The class `name` is published with; a merged tool's member (Task 10) is published as its
-    merged tool (vam_core_watch for the waits and watch_hold)."""
+    """The class `name` is published with; a merged tool's member is published as its merged tool
+    (vam_core_watch for the waits and watch_hold)."""
     found = member_of(name)
     return {d.name: d.permission for d in hub_tool_definitions()}[found[0] if found else name]
 
@@ -70,8 +70,8 @@ class TestWaitUntil:
 
 
 def _schema(name: str) -> dict[str, object]:
-    """`name`'s own schema. A merged tool's member (Task 10) is checked by ITS schema, so a
-    per-mode regression cannot hide in the union; the published union must still carry it."""
+    """`name`'s own schema. A merged tool's member is checked by ITS schema, so a per-mode
+    regression cannot hide in the union; the published union must carry its arguments too."""
     published = {d.name: d.input_schema for d in hub_tool_definitions()}
     found = member_of(name)
     if found is None:
@@ -83,7 +83,8 @@ def _schema(name: str) -> dict[str, object]:
 
 
 class TestHonestVerdicts:
-    """P7-01/02 (live 2026-10-09): verdicts that contradicted their own numbers."""
+    """What an agent needs so that a verdict agrees with its own numbers: a noise floor, the
+    simulated clock, and descriptions that say when a result is not proof."""
 
     async def test_sample_PUBLISHES_and_FORWARDS_a_noise_floor(self) -> None:
         assert "noiseFloor" in _schema("vam_core_sample")["properties"]  # type: ignore[operator]
@@ -112,7 +113,7 @@ class TestHonestVerdicts:
     async def test_every_sampler_PUBLISHES_and_FORWARDS_the_sim_clock(
         self, tool: str, extra: dict[str, object]
     ) -> None:
-        # P7-05: settling is in SIMULATED time; a caller must be able to ask for it.
+        # Physics settles in SIMULATED time; a caller must be able to ask for that clock.
         assert "clock" in _schema(tool)["properties"]  # type: ignore[operator]
         t = MockVamTransport()
         calls = _counting(t, "sample", content={})
@@ -139,7 +140,7 @@ class TestHonestVerdicts:
 
 
 class TestPoseSnapshot:
-    """P7-06: a whole pose in one READ (was ~30 reads)."""
+    """A whole pose in one READ."""
 
     def test_it_is_a_published_READ_over_its_own_wire_op(self) -> None:
         spec = CORE_TOOLS["vam_core_pose_snapshot"]
@@ -179,7 +180,7 @@ class TestWatchHold:
                 "vam_core_watch_hold", {"atom": "P", "controller": "c", "expected": [0, 0, 0]}
             )
 
-    async def test_a_controller_position_REACHES_THE_WIRE_as_given(self) -> None:
+    async def test_a_controller_position_REACHES_THE_WIRE_as_a_list(self) -> None:
         t = MockVamTransport()
         calls = _counting(t, "sample", content={"held": True})
         disp, queue = _make(t)
@@ -191,7 +192,7 @@ class TestWatchHold:
                 {
                     "atom": "P",
                     "controller": "lHandControl",
-                    "expected": {"x": 0, "y": 1, "z": 0},  # P7-13: one shape, {x,y,z}
+                    "expected": {"x": 0, "y": 1, "z": 0},
                     "tolerance": 0.01,
                 },
             )
@@ -199,7 +200,7 @@ class TestWatchHold:
             await queue.aclose()
         assert calls[0].get("mode") == "hold"
         assert calls[0].get("controller") == "lHandControl"
-        assert calls[0].get("expected") == [0, 1, 0]  # the wire keeps the op's list form
+        assert calls[0].get("expected") == [0, 1, 0]  # the op's own form on the wire
 
 
 class TestBurst:
@@ -210,7 +211,7 @@ class TestBurst:
         assert args is not None
 
     def test_the_schema_bounds_the_burst(self) -> None:
-        # Task 10 step 8: published as vam_core_capture (mode view).
+        # Published as vam_core_capture (mode view).
         schema = {d.name: d.input_schema for d in hub_tool_definitions()}["vam_core_capture"]
         assert schema["properties"]["burst"]["maximum"] == 16
         assert schema["properties"]["every"]["minimum"] == 1
@@ -288,8 +289,8 @@ class TestZoomShot:
 
 
 def test_markers_clear_takes_IDS() -> None:
-    # Task 13 follow-up: 'clear' removed every marker; a check that had to remove only its own
-    # could not. The bridge clears just the named ones (and reports any unknown id).
+    # Without 'ids', 'clear' removes every marker. With them the bridge clears just the named ones
+    # (and reports any unknown id), so a check can remove only its own.
     validate_args("vam_core_markers", {"mode": "clear", "ids": ["m1", "m2"]})
     schema = {d.name: d for d in hub_tool_definitions()}["vam_core_markers"].input_schema
     assert schema["properties"]["ids"]["items"]["type"] == "string"
