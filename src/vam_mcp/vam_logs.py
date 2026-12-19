@@ -17,7 +17,7 @@ WHERE THE LOGS ARE:
 - ``unityPlayer``: Unity's player log, written only when VaM runs WITHOUT ``-logFile`` (the user
   launched it). Unity puts it under ``%USERPROFILE%\\AppData\\LocalLow\\<company>\\<product>\\``,
   and the two names come from ``<VaM>\\VaM_Data\\app.info`` (first line the company, second the
-  product). In a stock install app.info holds ``MeshedVR`` / ``VaM``, and the folder holds
+  product). app.info holds ``MeshedVR`` / ``VaM``, and the folder holds
   ``output_log.txt``, which starts ``Initialize engine version: 2018.1.9f2``: Unity up to 2018.2
   names it so. Unity 2018.3+ writes ``Player.log`` and keeps ``Player-prev.log`` instead; both
   are read if a later build writes them.
@@ -226,9 +226,9 @@ def _read_tail(
 
 def _split_lines(text: str) -> list[str]:
     """Lines as Select-String and an editor count them (.NET's ReadLine): a break is ``\\r\\n``,
-    ``\\n`` or a LONE ``\\r``, nothing else. VaM's logs hold lone CRs among their CRLFs
-    (and no other separator), so
-    counting ``\\n`` only put a line 3 to 5 lines EARLY. ``str.splitlines`` would also split at
+    ``\\n`` or a LONE ``\\r``, nothing else. VaM's logs hold lone CRs among their CRLFs (and no
+    other separator), so counting ``\\n`` only would put a line 3 to 5 lines EARLY.
+    ``str.splitlines`` would also split at
     ``\\x0b``, ``\\x0c``, ``\\x1c``-``\\x1e``, NEL and U+2028/9, which no counter the user reads
     treats as a break; those stay inside the line."""
     lines = _BREAK.split(text)
@@ -263,7 +263,7 @@ def _one_file(
     if not at_line_start and lines:
         lines = lines[1:]  # the cut, partial first line
     if start == 0 and lines and lines[0].startswith(_BOM):
-        # A UTF-8 BOM hid line 1 from the line-start markers.
+        # A UTF-8 BOM would hide line 1 from the line-start markers.
         lines[0] = lines[0][len(_BOM) :]
     markers, omitted = _markers(lines)
     first = max(0, len(lines) - limit)

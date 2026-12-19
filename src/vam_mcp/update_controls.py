@@ -162,7 +162,7 @@ class UpdateControls:
                 result = "failed"
         except Exception:  # noqa: BLE001 - a press must get an answer, whatever broke
             # The catch-all under the narrower ones: an apply's plan (the state file, `_left`)
-            # ran outside them, and a press with no answer leaves VaM's Update disabled.
+            # runs outside them, and a press with no answer leaves VaM's Update disabled.
             logger.exception("answering the update press from VaM failed")
             result = "failed"
         if result == "saved" and self._on_saved is not None:

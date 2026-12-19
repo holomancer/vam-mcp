@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""vam-mcp runs on Windows only: Virt-A-Mate is a Windows game, and CI runs on
+"""vam-mcp runs on Windows only: Virt-A-Mate is a Windows game, and CI tests it on
 Windows alone.
 
 `runtime` asks this before it imports anything else of vam-mcp, so every way in -- the

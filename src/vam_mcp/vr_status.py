@@ -8,14 +8,14 @@ headset is usable now, which streamer fed it, and the log lines each verdict cam
 Everything is read, nothing is started or changed. The sources are SteamVR's own log
 (``vrserver.txt``), its settings, Virtual Desktop's settings and the process table. A verdict the
 log cannot support is ``unknown`` with the reason. Serials and the Windows user name never leave:
-every returned string is masked.
+every string read from a file or the log is masked.
 
 Ground truth from real SteamVR logs (fixtures in tests/fixtures/vr):
 
 - ``vrserver.txt`` is NOT rewritten per SteamVR start: one file can hold several startups, each
   opened by ``vrserver <ver> startup with PID=<n>``. Only the LAST block is the current session.
 - The headset is ``Active HMD set to <driver>.<serial>``. SteamVR logs no class line for the other
-  devices, so they are counted by driver, never classified by a serial's suffix (planning R1).
+  devices, so they are counted by driver, never classified by a serial's suffix.
 - ``<n> - entering standby`` / ``leaving standby``: index 0 is always the HMD in OpenVR.
 
 ASCII-only.
@@ -257,7 +257,7 @@ LOG_TOO_LARGE = "session log too large"
 VAM_APP_KEY = "application.generated.unity.vam.exe"
 #: The render keys reported from SteamVR's own block and VaM's per-app block, as SteamVR's name ->
 #: the name reported; never the whole file (it holds an installID and the last headset's serial).
-#: Two are renamed (planning R7): "...Override" reads like an instruction to the hub's
+#: Two are renamed: "...Override" reads like an instruction to the hub's
 #: untrusted-text scan, which flagged every status that carried one.
 RENDER_KEYS: dict[str, str] = {
     "motionSmoothing": "motionSmoothing",

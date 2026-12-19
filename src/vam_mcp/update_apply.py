@@ -54,8 +54,8 @@ WHAT A MESSAGE MAY SAY: hub-written words, local folders, and versions that pass
 `updater.parse_version`. Never the network's text: no URL, no transport error, nothing a server
 sent.
 
-PRIVATE FILES are about copying a file a CALLER names; nothing here does. The bytes come
-from a digest-verified download and land in the bundle's own `app/` folder.
+The private-file check (`private_files`) is for copying a file a CALLER names; nothing here does.
+The bytes come from a digest-verified download and land in the bundle's own `app/` folder.
 """
 
 from __future__ import annotations
@@ -151,8 +151,9 @@ class ApplyError(UpdateError):
 
 
 class ProtocolMismatch(ApplyError):
-    """The plugin half would speak another wire protocol than this hub, which cannot
-    update itself, so the plugin would never link to it. Nothing was changed."""
+    """The plugin half would speak another wire protocol than a hub that stays behind (one that
+    cannot update itself, or a bundle asked for the plugin alone), so the plugin would never link
+    to it. Nothing was changed."""
 
     #: What the in-VaM update controls show for it (the `updateResult` vocabulary).
     result = "hub_first"
@@ -302,8 +303,8 @@ def _remove(folder: Path) -> bool:
     (`boot.py` skips it, and the next :func:`prune` sweeps it).
 
     When it cannot even be renamed aside (a live process holds a file in it), it is LEFT AS
-    IT IS. Deleting in place removed every file but the held ones: a gutted folder that `boot.py`
-    still took for a complete version."""
+    IT IS. Deleting in place would remove every file but the held ones, leaving a gutted folder
+    that `boot.py` takes for a complete version."""
     if not folder.exists():
         return True
     aside = folder.with_name(f"{_REMOVING}{folder.name}-{secrets.token_hex(4)}")
@@ -638,7 +639,7 @@ LOCK_NAME = "update-apply.lock"
 _IN_PROCESS = threading.Lock()
 #: How long an update or rollback waits for the lock before it says busy:
 #: the hub's automatic plugin installer takes it for each pass, which ends well within this, and a
-#: `vam_mcp_update` arriving during one was refused for nothing. Another update runs far longer
+#: `vam_mcp_update` arriving during one would be refused for nothing. Another update runs far longer
 #: (a download), so past this it is refused. The installer itself never waits.
 BUSY_WAIT_S = 10.0
 _BUSY_POLL_S = 0.05
@@ -897,13 +898,14 @@ def apply(
     once idle), and the plugin is staged and swapped in if VaM is closed. ``release``: one the
     caller already fetched (the CLI), so GitHub is asked once.
 
-    ``by_auto``: the auto-update pass is applying it. Otherwise a person or agent asked for this
+    ``by_auto``: True only for auto-update, which calls :func:`apply_held` with it. Otherwise a
+    person or agent asked for this
     version on purpose, so a rollback's record of it is dropped once the apply has run
     (`auto_update.forget_rollback`): auto-update may apply it again.
 
-    ``wait``: how long to wait for the update lock (default :data:`BUSY_WAIT_S`); the auto-update
-    pass does not wait, and :class:`UpdateBusy` means its next pass tries again."""
-    _wanted(version, parts)  # a malformed ask is refused before the lock, as it always was
+    ``wait``: how long to wait for the update lock (default :data:`BUSY_WAIT_S`);
+    :class:`UpdateBusy` when it is still held."""
+    _wanted(version, parts)  # a malformed ask is refused before the lock
     with _one_at_a_time(install.env, wait=BUSY_WAIT_S if wait is None else wait):
         return apply_held(install, version, parts, release=release, by_auto=by_auto)
 
@@ -917,8 +919,9 @@ def apply_held(
     by_auto: bool = False,
 ) -> dict[str, Any]:
     """:func:`apply` for a caller that ALREADY holds the update lock (:func:`_one_at_a_time`), the
-    lock :func:`apply` takes. The auto-update pass takes it before the VaM
-    lease, in the plugin applier's order. Never call it outside it."""
+    lock :func:`apply` takes. The auto-update pass takes the lock itself, without waiting, for every
+    release; for one of another wire protocol it then also takes the VaM lease (lock first, then
+    lease, the plugin applier's order). Never call this without the lock."""
     want = _wanted(version, parts)
     fetch = _fetch_of(install)
     found = release if release is not None else _latest(install, fetch)

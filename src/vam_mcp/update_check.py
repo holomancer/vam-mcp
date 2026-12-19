@@ -13,8 +13,10 @@ reset, but never more than a day. An unknown remote state is never "update avail
 
 WHEN NOT: with `updater.RELEASE_SOURCE` "none" (it names this repo), with
 `update_check` off, for a source checkout (an editable install from a folder with `.git`) and for
-an own version that does not parse. Then not one request is made. A Claude Desktop extension is
-editable too (uv installs it so), but it is no checkout: its check runs like a package's.
+an own version that does not parse. Then the daily check makes no request. (A check a person asks
+for in VaM is made all the same, except with the source "none": :func:`check_now`.) A Claude
+Desktop extension is editable too (uv installs it so), but it is no checkout: its check runs like
+a package's.
 
 TWO HUBS, ONE STATE FOLDER (a second VaM install, or a hub for each port): a lock file beside the
 state means one of them asks, and the other reads the answer.
@@ -261,10 +263,10 @@ def _check_lock(path: Path) -> Iterator[bool]:
 
 def _take_over_stale(lock: Path, seen: os.stat_result) -> None:
     """Move a lock that ``seen`` showed stale out of the way. Renamed aside, never
-    unlinked by name: two hubs can judge it stale together, and the second's unlink removed the
-    lock the first had just created in its place, so both held it. The file renamed is checked to
-    be the one judged stale (same file id and mtime); a lock created since is put back, where its
-    holder removes it."""
+    unlinked by name: two hubs can judge it stale together, and the second's unlink would remove
+    the lock the first had just created in its place, so both would hold it. The file renamed is
+    checked to be the one judged stale (same file id and mtime); a lock created since is put back,
+    where its holder removes it."""
     aside = lock.with_name(f"{lock.name}.stale-{secrets.token_hex(4)}")
     try:
         os.rename(lock, aside)
@@ -625,7 +627,8 @@ def how_to_update(
 
     The release zip updates both halves through :func:`update_routes`. Any other install updates
     the hub the way it was installed, then the plugin through the same routes (the plugin half
-    still installs there; Update now refuses it while the hub is behind, so the hub goes first).
+    still installs there, unless the release speaks another wire protocol: then the update is
+    refused until the hub is updated, so the hub goes first).
     ``plugin``: the plain version of the plugin whose setup screen a person would press Update now
     in (VaM's running one when known, else the installed one), which says whether it exists."""
     if kind == "bundle":
@@ -830,9 +833,9 @@ def _update_block(
 
 @dataclass(frozen=True)
 class WaitingUpdate:
-    """A release newer than what runs here, as `vam-mcp doctor` reports it (G11 of the 1.2.0 live
-    run): health's ``update`` block, and the two versions it was judged against (``hub``: this
-    process's own; ``plugin``: the installed plugin's, None when none is known)."""
+    """A release newer than what runs here, as `vam-mcp doctor` reports it: health's ``update``
+    block, and the two versions it was judged against (``hub``: this process's own; ``plugin``: the
+    installed plugin's, None when none is known)."""
 
     update: Mapping[str, Any]
     hub: str
@@ -890,8 +893,8 @@ def _with_what_waits(
     pending: bool,
     asked: bool,
 ) -> dict[str, Any] | None:
-    """`update` as it stands after a rollback or a switch. The
-    same keys and types; only `auto_update` and `how` can differ from :func:`update_view`'s.
+    """`update` as it stands after a rollback or a switch. The same keys and types; only
+    `auto_update` and `how` can differ from :func:`update_view`'s.
 
     - A hub switched to the release (`update_apply.left_to_do`'s ``switched``) waits only for its
       restart, so `how` says what that restart waits for (`update_apply.hub_restart_step`:
@@ -967,11 +970,11 @@ def update_news(
     vam_starts: plugin_update.VamStarts | None = None,
     bundle: Bundle | None | Literal["find"] = "find",
 ) -> UpdateNews | None:
-    """What VaM's message log should hear, or None when nothing is
-    behind. In order: an installed update VaM did not load ("failed"), one staged and waiting for
-    VaM to close ("staged"), one installed while this VaM still runs the older build ("applied"),
-    a hub that switched to a release and waits only to restart into it ("restarting"), and
-    a newer release found by the daily check ("available"). Files only, never the network.
+    """What VaM's message log should hear, or None when nothing is behind. In order: an installed
+    update VaM did not load ("failed"), one staged and waiting for VaM to close ("staged"), one
+    installed while this VaM still runs the older build ("applied"), a hub that switched to a
+    release and waits only to restart into it ("restarting"), and a newer release found by the
+    daily check ("available"). Files only, never the network.
     ``bundle``: the release bundle this hub runs from ("find": `bundle.find_bundle`).
 
     "available" for a version the person rolled back from (auto-update's own record,

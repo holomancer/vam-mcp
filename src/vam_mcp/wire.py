@@ -9,7 +9,7 @@ responses + unsolicited events, so the wire is a persistent bidirectional channe
 * **correlation ids** matching each response to its request; unsolicited frames (events, heartbeat)
   carry no request id.
 
-This module is the pure codec + frame model - **no sockets** (the socket layer lives elsewhere).
+This module is the pure codec + frame model - **no sockets** (the socket layer is `net.py`).
 It is unit-testable against an in-memory byte buffer.
 
 VaM-side (Mono-2.0/.NET-3.5) contract: read the length as 4 **big-endian** bytes assembled manually
@@ -159,8 +159,8 @@ def _decode_body(body: bytes) -> Frame:
     except (json.JSONDecodeError, KeyError, ValueError, TypeError) as exc:
         raise WireError(f"malformed frame: {exc}") from exc
     except RecursionError as exc:
-        # json recurses once per nesting level: a frame of nested arrays escaped every handler
-        # above as a traceback per dial (security wave A, round 2). A malformed frame like any.
+        # json recurses once per nesting level, so a frame of nested arrays raises RecursionError,
+        # which the handlers above do not catch. It is a malformed frame like any other.
         raise WireError("malformed frame: nested too deeply") from exc
     try:
         ftype = FrameType(kind)

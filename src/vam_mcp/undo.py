@@ -99,7 +99,7 @@ class UndoEntry:
     atom_epoch: str
     #: The morph uid the param reached, when it was a morph.
     morph: str | None
-    #: The range before VaM widened it (U-06), when it did.
+    #: The range before VaM widened it, when it did.
     orig_range: tuple[float, float] | None
     recorded_at: str
 
@@ -186,7 +186,7 @@ def _morph(content: Mapping[str, Any]) -> str | None:
 
 def _host(entry: UndoEntry) -> Any:
     """What an atom epoch belongs to: the atom, or for a scope target (no uid) its scope's host --
-    a session-scope and a scene-scope entry are on different atoms (round 2 m2)."""
+    a session-scope and a scene-scope entry are on different atoms."""
     atom = entry.target.get("atom")
     return atom if atom else ("scope", entry.target.get("scope"))
 
@@ -207,7 +207,7 @@ class UndoLedger:
         depth, and droppedOldest when the cap pushed one out), or not recorded and why."""
         before = content.get("before")
         if tool == SET_TRANSFORM_TOOL:
-            # G-02: a pose that does not read as numbers is no pose to put back -- never 0.
+            # A pose that does not read as numbers is no pose to put back (None), never 0.
             before = _pose(before)
         scene = content.get("undoSceneEpoch")
         atom_epoch = content.get("undoAtomEpoch")
@@ -308,7 +308,7 @@ def revert_request(entry: UndoEntry, *, force: bool) -> tuple[dict[str, Any], di
     The guards are what the bridge checks in the frame it writes (bepinex/UndoOps.cs): the same
     scene and atom epoch always; the value / pose the change left unless `force`; the morph it
     reached; and the range to restore when VaM widened it. A transform goes back to the ABSOLUTE
-    before-pose, even after a delta (U-04)."""
+    before-pose, even after a delta."""
     guards: dict[str, Any] = {
         "undoExpectSceneEpoch": entry.scene_epoch,
         "undoExpectAtomEpoch": entry.atom_epoch,
@@ -335,7 +335,7 @@ def revert_request(entry: UndoEntry, *, force: bool) -> tuple[dict[str, Any], di
 
 
 def _near(a: float, b: float) -> bool:
-    """The bridge's NearlyEqual: 1e-4 relative, absolute below 1 (G-10: never "approximately")."""
+    """The bridge's NearlyEqual: 1e-4 relative, absolute below 1."""
     return abs(a - b) <= FLOAT_REL_TOL * max(1.0, abs(a), abs(b))
 
 

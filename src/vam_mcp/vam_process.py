@@ -8,17 +8,21 @@ launch/stop commands that write and check it: the CLI (`vam-mcp vam launch|close
 
 Rules (each refuses with the reason; nothing is guessed):
 
-- launch: never a second instance; never over another session's valid hold or a queue; never from
-  an identity that could not close it again (`proc:`); the previous log is copied aside BEFORE
-  launching (a launch truncates `-logFile`: evidence first); the log must sit under the VaM root
-  and end in .log (VaM truncates it); the scene must be RELATIVE, under Saves/, a .json; the lease
-  records {pid, launched_by, started} and bumps `generation` (VaM was restarted under everyone).
+- launch: never a second instance; never over another session's valid hold, or over a queue unless
+  this session holds the lease; never from an identity that could not close it again (`proc:`);
+  the previous log is copied aside BEFORE launching (a launch truncates `-logFile`: evidence
+  first); the log must sit under the VaM root and end in .log (VaM truncates it); the scene must be
+  RELATIVE, under Saves/, a .json; the lease records {pid, launched_by, started} and bumps
+  `generation` (VaM was restarted under everyone).
 - close: only the VaM THIS session launched, identified by pid AND process creation time (a reused
   pid -- even by another VaM -- is never killed, the record is just cleared); never while someone
   else holds it or is queued; a kill that did not take effect keeps the record and says so.
   "This session" includes the same Claude conversation in a replacement claude process,
   once the recorded launcher process is gone; and a launcher pid reused by a later process (its
-  recorded start time differs) is NOT the launcher.
+  recorded start time differs) is NOT the launcher. ``force``, asked for explicitly, also closes a
+  VaM this session did not launch, but never under another session's hold or queue, never under
+  the user's hold, and only when exactly one VaM runs. The watchdog (`vam_monitor`) stops a VaM by
+  its own rules.
 
 Process enumeration that FAILS is a refusal, never "no VaM is running" (fail closed). Effects are
 injected (`ProcessOps`), so every rule is unit-tested with zero VaM. ASCII-only.
@@ -72,7 +76,7 @@ KEEP_LOGS_LABEL = re.compile(r"[A-Za-z0-9_-]{1,40}")
 #: keeps agents out of.
 RUNS_DIR = ("Saves", "vam_mcp", "runs")
 #: Unity's native crash folders, under the user's TEMP folder (%LOCALAPPDATA%\Temp): the
-#: only evidence of a native crash besides the log tail).
+#: only evidence of a native crash besides the log tail.
 CRASH_DIR = ("MeshedVR", "VaM", "Crashes")
 #: A crash folder is copied up to this size (a planted junction or a huge dump must not
 #: make the copy unbounded).
@@ -167,7 +171,7 @@ def keep_logs(
     temp_dir: Path | None,
     extra_json: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """COPY a run's logs into ``Saves/vam_mcp/runs/<label>-<UTC>/`` (requests 1 and 6).
+    """COPY a run's logs into ``Saves/vam_mcp/runs/<label>-<UTC>/``.
 
     ``vam-<name>``: the launch's -logFile (from the record, re-validated);
     ``bepinex-LogOutput.log``; the newest VPB log not before the launch (its own ``VPB-*`` name);
@@ -373,8 +377,8 @@ def launch_vam(
     if not exe.is_file():
         raise VamProcessError(f"no {VAM_EXE} in {root}")
     scene_arg = _scene_arg(scene) if scene else None
-    # VaM silently opens its default scene for a path that is not there, so a
-    # mistyped path looked like a good launch of the wrong scene. Checked before anything starts.
+    # VaM silently opens its default scene for a path that is not there, so a mistyped path would
+    # look like a good launch of the wrong scene. Checked before anything starts.
     if scene and not (root / scene.replace("\\", "/")).is_file():
         raise VamProcessError(
             f"no scene file at {scene!r} under {root}: VaM would open its default scene instead"
@@ -571,7 +575,7 @@ def close_vam(
     running (with two, which one the user meant is a guess).
 
     "This session" includes the same Claude `conversation` after its claude process was replaced
-    (see `_adoptable`). The reply then names the identity it took over (`adopted_from`).
+    (see `_adopt_refusal`). The reply then names the identity it took over (`adopted_from`).
 
     ``expect`` = (pid, start time), with ``force`` only: close the running VaM only if it IS that
     process -- its live start time is checked under the lease lock, so a VaM that exited and

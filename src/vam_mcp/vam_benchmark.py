@@ -51,8 +51,7 @@ FIELD_NAMES: dict[str, str] = {
 }
 PREFIX = "Benchmark complete."
 #: `vam_process wait`'s default for a benchmark launch: the slowest of the nine measured
-#: (BenchmarkClothSim, 146.3 s to its line), doubled and rounded up to 30 s. A test pins it to the
-#: recorded timings.
+#: (BenchmarkClothSim, 146.3 s to its line), doubled and rounded up to 30 s.
 BENCHMARK_WAIT_DEFAULT_S = 300.0
 _FIELD = re.compile(r"Avg\. (?P<label>[^:]+?): (?P<value>\S+)")
 _TARGET = re.compile(r"TargetFramerate: (?P<value>\S+)")

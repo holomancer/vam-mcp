@@ -73,7 +73,7 @@ def _utc(t: float) -> str:
 
 
 def _note(unreadable: list[str], reasons: dict[str, str], name: str, why: str) -> None:
-    """Name an absent figure and say WHY (absent, with the reason)."""
+    """Name an absent figure and say WHY."""
     if name not in unreadable:
         unreadable.append(name)
         reasons[name] = why
@@ -185,8 +185,8 @@ async def sample(
 ) -> dict[str, Any]:
     """Readings every 1/hz s for `seconds` (both ends included): the compact curve, the peaks and
     the minimum available RAM. Hub-side; each reading runs off the event loop, and the
-    schedule keeps to a deadline so slow readings never stretch the window. Never
-    on the VaM lane, never the lease."""
+    schedule keeps to a deadline, so a slow reading shortens the next wait instead of pushing every
+    later reading back. Never on the VaM lane, never the lease."""
     if not 0.0 <= seconds <= MAX_WINDOW_S:
         raise ValueError(
             f"seconds must be between 0 and {MAX_WINDOW_S:g}; for a whole load start a monitor "

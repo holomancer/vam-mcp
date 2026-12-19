@@ -4,9 +4,8 @@
 An adapter wraps an open-source BepInEx co-plugin, published under the reserved first-party id
 ``vpb`` and only when the plugin is actually loaded. Its tag edits are rows in VPB's tag database.
 
-WHY NOT THE UPSTREAM CONTRACT. VPB would have to host a ``VamMcpIntegration`` class, and it could
-not publish anyway: a VPB-hosted integration derives provider id ``vpb``, which ``discovery``
-refuses as RESERVED.
+WHY NOT A TOOL PROVIDER HOSTED BY VPB. A provider hosted in VPB would derive the id ``vpb``, which
+``discovery`` refuses as RESERVED.
 
 WHAT GATES THE TOOLS. ``ping``'s ``vpb.tags.available`` -- the bridge binds VPB's internal tag store
 by reflection and reports what failed to bind. ``vpb.present`` is VPB's ON-DEMAND LOADER and says
@@ -223,8 +222,8 @@ MODES: dict[str, dict[str, str]] = {
 #: The irreversible tool, client-gated (router.CLIENT_GATED_TOOLS).
 TAG_DELETE_TOOL = "vam_adapter_vpb_tag_delete"
 _PREFIX = "vam_adapter_vpb_"
-#: VPB's own per-load timings, read HUB-side from its log (an
-#: opt-in read -- core never parses VPB's log). Not a bridge op: the router serves it.
+#: VPB's own per-load timings, read HUB-side from its log (an opt-in read -- core never parses
+#: VPB's log). Not a bridge op: the router serves it.
 LOAD_STATS_TOOL = _PREFIX + "load_stats"
 _LOAD_STATS_SCHEMA: dict[str, Any] = _schema(
     {

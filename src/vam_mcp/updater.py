@@ -166,7 +166,8 @@ class ReleaseAsset:
     digest: str | None
     #: The repository ("owner/name") whose release listed it: its download must start at that
     #: repository's own release download on github.com. `vam-mcp update --repo` names
-    #: another, which the person chose; everything else is :data:`RELEASE_SOURCE`.
+    #: another, which the person chose; everything else is :data:`RELEASE_SOURCE` (or its
+    #: new name after a rename).
     repo: str = RELEASE_SOURCE
 
 
@@ -215,7 +216,7 @@ _LEGACY_PLUGIN_ATTR_PREFIX = b"\x01\x00" + _ser_string(PLUGIN_GUID) + _ser_strin
 def installed_plugin_version(vam_root: Path) -> str | None:
     """The version of the plugin DLL installed under ``vam_root``; None when none is installed.
 
-    The release is compared with the PLUGIN's version, not the hub's (a different number, so the
+    The plugin half is judged by the PLUGIN's version, not the hub's (a different number, so the
     hub's would nag forever after updating, or never fire). Read from the DLL's own attribute blob,
     offline: `update --apply` needs VaM closed, so asking the running plugin is not an option.
     Raises when the file is there but carries no readable version:
@@ -358,7 +359,7 @@ def _rate_limit(response: Response) -> RateLimited | None:
     """A 403/429 that is a rate limit, with when to come back; None when it is not one.
 
     `X-RateLimit-Reset` is an epoch on GitHub's clock, so compared with this PC's it is off
-    by however far the two disagree (an hour fast, and the reset always looked past). `Retry-After`
+    by however far the two disagree (an hour fast, and the reset always looks past). `Retry-After`
     is a wait, and a reset minus the answer's `Date` is one too: both bend to no clock."""
     after = response.header("Retry-After").strip()
     if after.isascii() and after.isdigit():

@@ -277,7 +277,7 @@ TOOL_TEXT: dict[str, ToolText] = {
     "vam_core_ui_file": _id(UI + "; " + FILES),
     "vam_core_ui_scroll": _id(UI),
     "vam_core_ui_set": _id(UI),
-    # UI gaps (b): a plain Text row's `text` is prose (stripped, capped, flagged); labels stay ids.
+    # A plain Text row's `text` is prose (stripped, capped, flagged); labels stay ids.
     "vam_core_ui_tree": _id(UI, "text"),
     "vam_core_vam_log": ToolText(Kind.PROSE, LOG),
     "vam_core_wait_until": _id(SCENE),
@@ -357,7 +357,7 @@ def strip_hidden(text: str) -> str:
 
 #: Line breaks and tabs: not hidden (`CONTROL_RE` keeps them for prose), but each would let text
 #: a peer chose start a forged line of its own in a log. With them the C1 controls, U+0080-U+009F:
-#: U+0085 (NEL) is a line break to `str.splitlines` and to some log viewers (wave A, round 3).
+#: U+0085 (NEL) is a line break to `str.splitlines` and to some log viewers.
 _LINE_BREAKS_RE = re.compile(r"[\t\n\r\x80-\x9f]")
 
 

@@ -3,20 +3,24 @@
 
 Desktop and VR are NOT the same risk surface. In desktop mode the camera is a window; in VR the
 "camera" IS the user's head, so an agent moving the navigation rig yanks a person's viewpoint --
-motion sickness at best, a fall hazard at worst. Three rules, enforced here:
+motion sickness at best, a fall hazard at worst. The rules:
 
 1. **Nav-rig gating** -- while VR is active, any op that moves the navigation rig / player viewpoint
    needs the user's consent, which is the client's prompt on the separate `vam_core_camera_vr` tool.
-   Ops that only move the *scene* camera or read state are unaffected.
-2. **Auto-reset-view guarantee** -- every camera op records the pre-op view and restores it after,
-   so the agent never leaves the user's view moved. In VR only `vam_core_camera_vr` may opt out
-   (its client prompt, showing auto_reset:false, is the consent); on
-   desktop it is the default and MAY be opted out for a deliberate camera composition.
-3. **Frame-budget gate** -- a VR screenshot/eye-render that would blow the frame budget is refused:
-   dropping frames in a headset is itself a comfort hazard.
+   Ops that only move the *scene* camera or read state are unaffected. The camera op in `core_tools`
+   passes only READ and NAV_RIG; nothing passes SCENE_CAMERA today.
+2. **Auto-reset-view guarantee** -- a camera op that moves the view is followed by a restore of the
+   pre-op view, so the agent does not leave the user's view moved. In VR only `vam_core_camera_vr`
+   may opt out (its client prompt, showing auto_reset:false, is the consent); on desktop it is the
+   default and MAY be opted out for a deliberate camera composition. The restore itself is done by
+   the camera op in `core_tools`, which sends the bridge a `camera` reset afterwards, also when the
+   op failed.
+3. **Frame budget** -- refuses an op whose caller passes an `estimated_frame_ms` over the budget:
+   dropping frames in a headset is itself a comfort hazard. No tool passes one today, so nothing is
+   refused for frame time yet.
 
-Pure policy (no VaM, no Unity): the live layer supplies ``vr_active`` from the runtime and calls
-these before dispatching. Testable with zero VaM. ASCII-only.
+Pure policy (no VaM, no Unity): the camera op in `core_tools` supplies ``vr_active`` from the
+runtime and calls :func:`gate_view_op` before dispatching. Testable with zero VaM. ASCII-only.
 """
 
 from __future__ import annotations
@@ -102,6 +106,8 @@ def gate_view_op(
 @dataclass
 class ViewRestore:
     """Records a pre-op view so the agent never leaves the user's viewpoint moved (rule 2).
+
+    Not used by the hub today: the camera op restores through the bridge (see rule 2).
 
     Usage: ``capture`` before the op, ``restore`` after -- ALWAYS, including on failure (the caller
     puts it in a ``finally``). ``restored`` reports whether the guarantee was honoured, so a live
