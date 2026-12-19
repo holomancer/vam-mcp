@@ -249,8 +249,8 @@
     {
       "name": "autoSearch keeps the seed's fit",
       "file": "bepinex/CameraOps.cs",
-      "find": "                    if (subjectFit)\n                    {\n                        // Review M1",
-      "replace": "                    if (false)\n                    {\n                        // Review M1",
+      "find": "                    if (subjectFit)\n                    {\n                        // Refit at every",
+      "replace": "                    if (false)\n                    {\n                        // Refit at every",
       "within": "CameraOpCore"
     },
     {

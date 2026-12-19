@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// G-033 part 2 (spec docs/superpowers/specs/2026-11-27-camera-framing-design.md, "Part 2 rulings"):
-// the vantages a caller does not place by hand -- F9 `pov` (a viewer's eyes) and F10 `scene-camera`
-// (the scene author's WindowCamera) -- and F7 depth of field.
+// The vantages a caller does not place by hand -- `pov` (a viewer's eyes) and `scene-camera`
+// (the scene author's WindowCamera) -- and depth of field.
 //
-//  * DoF writes ONLY the monitor camera's UnityStandardAssets.ImageEffects.DepthOfField. The reference
-//    engine also wrote SuperController.focusDistance; IL shows that field is read by
+//  * DoF writes ONLY the monitor camera's UnityStandardAssets.ImageEffects.DepthOfField. It does not
+//    write SuperController.focusDistance: IL shows that field is read by
 //    SetMonitorRigPositionOffset (the HUD view offset) and by ProcessMouseControl (the mouse-orbit
-//    pivot), so writing it shifts the user's view and changes how their mouse orbits. No VaM code
+//    pivot), so writing it would shift the user's view and change how their mouse orbits. No VaM code
 //    outside the ImageEffects namespace references the DepthOfField component, so whether it runs is
 //    the user's post-FX choice: a missing or disabled one is refused, never switched on.
-//  * pov and scene-camera add no crown (headroom is for a fitted shot; reference lesson).
+//  * pov and scene-camera add no headroom point (headroom is for a fitted shot).
 //
 // Keep ASCII, Mono-2.0/.NET-3.5, C#5.
 using System;
@@ -23,12 +22,11 @@ namespace VamMcp
     public partial class VamMcpBridge
     {
         internal const float PovEyeOffsetAtScale1M = 0.12f;   // out of the skull, toward the aim
-        // Review B1 (IL, DepthOfField.OnRenderImage): the shader curve is 1/(1 - aperture) - 1, so
-        // the aperture is only meaningful in [0, 1) -- at 1 it is infinite, above it negative. The
-        // reference engine's 0..60 clamp (and the lessons checklist's) was a prototype defect.
+        // IL, DepthOfField.OnRenderImage: the shader curve is 1/(1 - aperture) - 1, so the
+        // aperture is only meaningful in [0, 1) -- at 1 it is infinite, above it negative.
         internal const float MaxAperture = 0.99f;
 
-        // ---- F7 depth of field -------------------------------------------------------------------
+        // ---- depth of field -------------------------------------------------------------------
 
         static DepthOfField MonitorDof()
         {
@@ -66,7 +64,7 @@ namespace VamMcp
         }
 
         // The snapshot, taken at the first dof change of a displacement and put back by reset unless
-        // the user changed the focus since (the fov rule, D-054).
+        // the user changed the focus since (the same rule as the fov snapshot).
         bool _dofSnapshotTaken;
         float _dofFocal, _dofAperture, _dofLeftFocal, _dofLeftAperture;
         Transform _dofTransform;
@@ -77,7 +75,7 @@ namespace VamMcp
                 || Mathf.Abs(c.aperture - _dofLeftAperture) > 1e-4f;
         }
 
-        /// <summary>Focus the depth of field `focus` metres-distance from the camera. Writes the
+        /// <summary>Focus the depth of field on the world point `focus`. Writes the
         /// component only: focalTransform cleared (it overrides focalLength), focalLength, aperture.
         /// </summary>
         void ApplyDof(JSONClass rep, Vector3 focus, string focusName, float aperture)
@@ -91,7 +89,8 @@ namespace VamMcp
                 : Vector3.Dot(focus - cam.transform.position, cam.transform.forward);
             if (c == null || !c.enabled || !Finite(d) || d <= 0f)
             {
-                // Checked before the move; a component that went away since is said, not hidden.
+                // Checked before the move. Also here: a focus point level with or behind the
+                // camera, or a component that went away since; said, not hidden.
                 info["applied"].AsBool = false;
                 rep["dof"] = info;
                 return;
@@ -161,7 +160,7 @@ namespace VamMcp
             return BodyParts(a, order).TryGetValue("head", out head);
         }
 
-        // ---- F9 pov / F10 scene-camera ------------------------------------------------------------
+        // ---- pov / scene-camera ------------------------------------------------------------
 
         /// <summary>
         /// Where a pov or scene-camera vantage stands and looks. Null on success, else the refusal.
@@ -243,7 +242,7 @@ namespace VamMcp
                     return Err("not_found", "mode 'scene-camera': the scene has no WindowCamera atom; "
                         + "add one, or use place");
             }
-            // G-040 finding 1: the pose of the camera the WindowCamera RENDERS through (its
+            // The pose of the camera the WindowCamera RENDERS through (its
             // CameraControl's cameraToControl), else its main controller. Found by type among its
             // storables, never by a guessed id; the reply says which one was used.
             CameraControl cc = SceneCameraControl(camAtom);
@@ -259,7 +258,7 @@ namespace VamMcp
                                                    : camAtom.transform;
                 extra["sceneCameraPoseFrom"] = "control";
             }
-            // Its lens, for a caller who wants it too: the fov stays the call's to set (D-054).
+            // Its lens, for a caller who wants it too: the fov stays the call's to set.
             if (cc != null && Finite(cc.cameraFOV)) extra["sceneCameraFov"].AsFloat = cc.cameraFOV;
             camPos = t.position;
             if (!Finite(camPos))
@@ -271,7 +270,7 @@ namespace VamMcp
                 {
                     aim = camPos + t.forward * 2f;
                     aimSource = "sceneCameraForward";
-                    // Looking where it looks: its own rotation, roll included (C-03: finite only).
+                    // Looking where it looks: its own rotation, roll included (finite only).
                     rot = t.rotation;
                     exactRot = Finite(rot.x) && Finite(rot.y) && Finite(rot.z) && Finite(rot.w)
                         && (rot.x * rot.x + rot.y * rot.y + rot.z * rot.z + rot.w * rot.w) > 1e-6f;

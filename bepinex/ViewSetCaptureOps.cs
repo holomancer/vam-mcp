@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// P8-05: view-set CAPTURE. `camera mode:view-set` scores N angles in one call; with `path` it also
+// View-set CAPTURE. `camera mode:view-set` scores N angles in one call; with `path` it also
 // CAPTURES each known angle and composes ONE strip of them -- inside the call, because the hub
 // restores the user's view (auto_reset) the moment the call returns.
 //
@@ -18,7 +18,7 @@ namespace VamMcp
 {
     public partial class VamMcpBridge
     {
-        // P8-05 review I2: a capture is placing the camera, and a reset arrived that must stop it.
+        // While a capture is placing the camera, a reset that arrives must stop it.
         bool _viewSetCapturing;
         bool _viewSetAbort;
 
@@ -30,15 +30,16 @@ namespace VamMcp
             public Vector3 LookAt;
             public string LookAtSource;
             public float Pitch, Fov, Margin, Radius;
-            // G-017: the fov the call SETS (NaN: none). Fov above is the one fitted with.
+            // The fov the call SETS (NaN: none). Fov above is the one fitted with.
             public float RequestedFov = float.NaN;
             public List<Atom> Subjects;
             // A COPY. CameraOp clears _camIgnore when it returns -- before a capture coroutine has
             // placed a single angle -- so the coroutine re-applies this around each placement.
             public List<Atom> Ignore;
             public JSONArray Ignored;
-            // G-033: a subject shot is fitted PER ANGLE (the aim recentres in each camera plane);
-            // null when the key points were given. FacingYaw turns the angle names to her front.
+            // A subject shot is fitted PER ANGLE (the aim recentres in each camera plane);
+            // null when the key points were given. FacingYaw turns the angle names to the
+            // subject's front.
             public SubjectShot Shot;
             public Atom SubjectAtom;
             public bool SubjectFit;
@@ -48,14 +49,14 @@ namespace VamMcp
             public bool FacingFallback;
             public bool ReportFacing;
             public bool TopFracGiven;
-            // G-033 F2 / F3: search each not-all-visible angle; a fixed distance (NaN: fit).
+            // Search each not-all-visible angle; a fixed distance (NaN: fit).
             public bool AutoSearch;
             public float Distance = float.NaN;
-            // F7: focus each angle's depth of field (C-35: every option reaches every angle).
+            // Focus each angle's depth of field (every option reaches every angle).
             public bool Dof;
             public float Aperture = float.NaN;
-            public JSONArray Dropped;   // C-41: unresolved `subjects` uids
-            // G-040: the op's placement rules, re-applied around each placement like Ignore.
+            public JSONArray Dropped;   // Unresolved `subjects` uids
+            // The op's placement rules, re-applied around each placement like Ignore.
             public bool Avoid = true;
             public bool ExactRot;
             public Quaternion Rot;
@@ -103,7 +104,7 @@ namespace VamMcp
             ay += s.FacingYaw;
             Func<float, JSONClass> placeAt = y => PlaceViewSetAngle(s, y, ap);
             JSONClass r = placeAt(ay);
-            // F2: an angle that does not see every key point is searched with the SAME placement
+            // An angle that does not see every key point is searched with the SAME placement
             // (subject fit, key-point fit or fixed distance); the winner is re-placed, so a
             // capture that follows reads the yaw the row reports.
             if (s.AutoSearch && r["ok"].AsBool && !r["allVisible"].AsBool)
@@ -111,7 +112,7 @@ namespace VamMcp
                 r = AutoSearchYaw(ay, r, placeAt);
                 row["autoSearched"].AsBool = true;
                 row["searchSucceeded"].AsBool = r["allVisible"].AsBool;
-                // C-32: a yaw sweep cannot clear an overhead ceiling or floor.
+                // A yaw sweep cannot clear an overhead ceiling or floor.
                 if (!r["allVisible"].AsBool)
                     row["searchHint"] = "no yaw at this pitch sees every key point; an overhead "
                         + "ceiling or floor blocks every yaw -- change the pitch or the distance";
@@ -144,7 +145,7 @@ namespace VamMcp
             row["totalKeyPoints"].AsInt = r["totalKeyPoints"].AsInt;
             row["allVisible"].AsBool = r["allVisible"].AsBool;
             row["pulledInForOcclusion"].AsBool = r["pulledInForOcclusion"].AsBool;
-            // G-040 finding 4: where this angle's camera stood, and why it is not where computed.
+            // Where this angle's camera stood, and why it is not where computed.
             if (r["requested"] is JSONClass) row["requested"] = r["requested"];
             if (r["placed"] is JSONClass) row["placed"] = r["placed"];
             row["adjusted"].AsBool = r["adjusted"].AsBool;
@@ -173,7 +174,7 @@ namespace VamMcp
             return row;
         }
 
-        // Place one angle at `yaw`: the subject fit, the key-point fit, or (F3) a fixed distance.
+        // Place one angle at `yaw`: the subject fit, the key-point fit, or a fixed distance.
         // The report carries the yaw and distance it used (angleYaw / angleDistance), so a searched
         // angle reports its winner's.
         JSONClass PlaceViewSetAngle(ViewSetSpec s, float yaw, float pitch)
@@ -244,7 +245,7 @@ namespace VamMcp
                 reply => ViewSetCaptureCo(reply, s, target, null, 0f));
         }
 
-        /// <summary>G-033 F4: `path` on place / orbit / frame -- the move runs inside the capture
+        /// <summary>`path` on any move but view-set -- the move runs inside the capture
         /// lane as one row and its frame is written at `path` (no strip, no suffix).</summary>
         JSONNode BeginMoveCapture(JSONNode args, string requestId, List<Atom> ignore, float fov,
                                   Func<float, JSONNode> move)
@@ -273,7 +274,7 @@ namespace VamMcp
         {
             t = new CaptureTarget();
             t.Path = args["path"].Value;
-            // Defence in depth: the hub scopes `path` first (P1-09 WriteScope), but the bridge is a
+            // Defence in depth: the hub scopes `path` first, but the bridge is a
             // writable surface on a socket and does not assume its only caller is a correct hub.
             t.Full = ResolveUnderSaves(t.Path);
             if (t.Full == null)
@@ -297,12 +298,12 @@ namespace VamMcp
         {
             JSONNode busy = TryClaimCaptureLane();
             if (busy != null) return busy;
-            // Review I1. The snapshot is taken once per displacement, at the first view move. Here that
+            // The snapshot is taken once per displacement, at the first view move. Here that
             // move would happen inside the routine AFTER it normalised VaM's UI-open rig offset
             // (and maybe hid the UI), recording the view without the offset -- so every later reset
             // would land shifted. Take it now, from the user's view as it is.
             EnsureViewSnapshot();
-            // G-017: the fov, set now that the lane is ours and before anything is placed.
+            // The fov, set now that the lane is ours and before anything is placed.
             if (!float.IsNaN(fov))
             {
                 JSONNode applied = ApplyFov(fov);
@@ -336,7 +337,7 @@ namespace VamMcp
         }
 
         // try/FINALLY only: C# forbids a yield inside a try that has a catch.
-        // `single` (G-033 F4): one move instead of the angles, its frame written at the path itself.
+        // `single`: one move instead of the angles, its frame written at the path itself.
         IEnumerator ViewSetCaptureCo(AsyncReply reply, ViewSetSpec s, CaptureTarget target,
                                      Func<float, JSONNode> single, float fovBefore)
         {
@@ -364,7 +365,7 @@ namespace VamMcp
                 {
                     if (_viewSetAbort)
                     {
-                        // Review minor 9: a reset during the UI-hide yield stops it before it moves.
+                        // A reset during the UI-hide yield stops it before it moves.
                         reply.Send(Err("indeterminate", "stopped by a reset before the move; "
                             + "the user's view is restored"));
                         yield break;
@@ -402,7 +403,7 @@ namespace VamMcp
                         yield break;
                     }
                     mc["captured"].AsBool = true;
-                    // C-45: uiHidden is VaM's own UI only; another plugin's overlay can remain.
+                    // uiHidden is VaM's own UI only; another plugin's overlay can remain.
                     foreach (string k in new[] { "w", "h", "blankFrame", "uiHidden" })
                         mc[k] = shotRep["content"][k];
                     mc["image"] = shotRep["content"]["path"];
@@ -441,7 +442,7 @@ namespace VamMcp
                     lastAt = Time.realtimeSinceStartup;
                     numbers.Add(new JSONData(Time.frameCount));
                     // Which frame this angle was read on: consecutive angles on consecutive frames
-                    // is the live evidence that each image shows its own placement.
+                    // is the evidence that each image shows its own placement.
                     row["frameNumber"].AsInt = Time.frameCount;
                     // Only KNOWN names reach here; a numeric one ("45/10") is made a file name.
                     string suffix = "_" + AngleFileName(s.Names[i]) + ext;
@@ -461,7 +462,7 @@ namespace VamMcp
                 {
                     vs["aborted"].AsBool = true;
                     vs["captured"].AsBool = false;
-                    // The finally restores the rig offset and UI first, then the view.
+                    // The finally restores the rig offset, then the view, then the UI.
                     vs["viewRestored"].AsBool = true;
                     reply.Send(Err("indeterminate", "mode 'view-set': stopped by a reset before "
                         + "every angle was captured; the user's view is restored", vs));

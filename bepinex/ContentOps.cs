@@ -1,18 +1,15 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// vam-mcp P3-03: mount a package's content on demand, live, without a scene reload.
+// Mount a package's content on demand, live, without a scene reload.
 //
 // WHY THIS IS ITS OWN OP. VaM builds a package's file index ONCE, at startup, from AddonPackages.
 // Content that is disabled or relocated (VPB moves non-whitelisted packages to an AllPackages store
 // OUTSIDE AddonPackages) is therefore absent from that index, and every downstream capability --
-// clothing/hair (P3-06), morphs (P3-13), looks (P3-05) -- fails the same way: the item is listed as
+// clothing/hair, morphs, looks -- fails the same way: the item is listed as
 // "missing" and the apply SILENTLY DROPS. Mounting is the shared substrate, so it is built and
 // proven once here rather than re-derived inside each consumer.
 //
-// THE BACKLOG TEXT FOR THIS TASK WAS WRONG, and the correction is the whole design. It said to
-// "route the refresh through VPB's coalesced-refresh singleton". That was the sibling's FIRST
-// theory (2026-07-13) and its own live work disproved it a day later; the shipped sibling code now
-// carries an explicit "Do NOT call FileManager.Refresh()" comment. Re-derived here from IL rather
-// than taken on trust -- MVR.FileManagement.FileManager::Refresh():
+// A MOUNT MUST NOT CALL FileManager.Refresh(), even through VPB's coalesced-refresh singleton.
+// IL, MVR.FileManagement.FileManager::Refresh():
 //
 //     ...GetDirectories(packageFolder, "*.var") / GetFiles(packageFolder, "*.var")   <- AddonPackages ONLY
 //     ...foreach (VarPackage vp in packagesByPath.Values)
@@ -25,17 +22,18 @@
 // pending. There is no "refresh" step in a NO-RELOAD LIVE MOUNT; there is a register step and a
 // catalog re-sync step, and this op does those two.
 //
-// That scoping is deliberate and Refresh() is NOT categorically forbidden in this codebase: the
-// sibling's var-enable / content-refresh ops call it on purpose, because they exist for the
-// enable-now-then-RELOAD-the-scene flow where a rescan of AddonPackages ahead of the reload is the
-// point. The rule is "not while something is mounted outside AddonPackages", not "never".
+// Refresh() is not forbidden everywhere. The refresh-packages op calls it after an install,
+// where a rescan of AddonPackages is the point. A mount with enable:true also causes one,
+// because VaM's own Enabled setter refreshes; the reply names up to 20 of the on-demand
+// mounts that were lost (droppedMounts). A mount never calls Refresh() directly.
 //
 // THE MOUNT, in order:
 //   1. VPB on-demand register, when VPB is loaded. It is the only thing that can pull a package
 //      VaM has never seen into the process (it hooks the scan filter). Returns the resolved .var
 //      path; a null return is NOT failure -- it also means "already known" or "on cooldown".
 //   2. VarPackage.Enabled = true. Registration alone does not make FileManager RESOLVE paths inside
-//      the package.
+//      the package. A package the user disabled is refused here unless the caller passed
+//      enable:true.
 //   3. Verify by the INDEX, not by a flag: FileEntries.Count. VaM populates a package's FileEntries
 //      only inside RegisterPackage(path), and only while it is Enabled at that instant, so a
 //      package that was registered while disabled is registered-but-EMPTY and every lookup inside
@@ -71,27 +69,25 @@ namespace VamMcp
         // How long to keep POLLING for the index to populate. The mount is ASYNC -- VPB registers a
         // fresh package through a Harmony scan-filter hook that is not finished when the call
         // returns -- so a fixed frame count is a race the op loses under load, reporting "not
-        // found" for a package that would have arrived a moment later. The sibling's proven
-        // add-content path polls to a caller-overridable 8s deadline for exactly this reason;
-        // dropping that was the shape of a real bug, not a simplification.
+        // found" for a package that would have arrived a moment later.
         const float MountTimeoutSec = 8f;
 
-        // In-flight package uids -> the frame the claim was taken. See the single-flight comment in
-        // MountPackageOp.
+        // In-flight package groups (see LaneKey) -> the frame the claim was taken. See the
+        // single-flight comment in MountPackageOp.
         //
-        // SELF-HEALING, and the reason is not hypothetical. CaptureOps added exactly this for its
+        // SELF-HEALING, and the reason is not hypothetical. CaptureOps does the same for its
         // capture lane because "Unity does not reliably Dispose an abandoned coroutine's iterator",
         // so a coroutine parked on a yield when its MonoBehaviour is destroyed may never run its
-        // finally. This file's own comment cites CaptureOps as precedent -- and the first cut then
-        // ported only half of it, leaving a bare set whose claim could survive forever and lock a
+        // finally. A bare set would let such a claim survive forever and lock a
         // package out of wear_item AND mount_package for the rest of the session, with retrying
-        // useless because nothing would ever clear it (security review).
+        // useless because nothing would ever clear it.
         readonly Dictionary<string, int> _mountsInFlight = new Dictionary<string, int>();
 
-        // A claim older than this is presumed abandoned. Generous: a real mount plus a heavy mesh
-        // load can legitimately take a minute, and reclaiming a LIVE claim would reintroduce the
-        // race the lane exists to prevent.
-        const int MountClaimMaxFrames = 60 * 180;   // ~3 minutes at 60fps
+        // A claim older than this many FRAMES is presumed abandoned, so the time it allows depends
+        // on the frame rate: about 3 minutes at 60 fps, longer when frames are slower to come. A
+        // mount that is still running past the limit has its claim reclaimed, so a very slow load
+        // can lose the lane.
+        const int MountClaimMaxFrames = 60 * 180;
 
         // True if the package is genuinely busy. A stale claim is reclaimed loudly rather than
         // silently, so a wedge shows up in the log instead of looking like ordinary contention.
@@ -132,10 +128,9 @@ namespace VamMcp
         // that may not be installed -- a hard reference would not load without it.
         //
         // SEAM: virtual so the unit tier can stand in for a VPB that is present, absent, or returns
-        // null, none of which can be simulated in-process (a type cannot be un-loaded). This is the
-        // second seam in the plugin, after RespondTo, and it is declared rather than hidden: the
-        // reflection body below is LIVE-ONLY code that no unit test executes, so the live run must
-        // show usedVpb=true or this path is unproven.
+        // null, none of which can be simulated in-process (a type cannot be un-loaded). The call
+        // itself (VpbRegisterWith) is tested with fake loaders; only finding VPB's real type needs
+        // a live run, which shows usedVpb=true.
         internal virtual string VpbRegisterOnDemand(string packageUid, out string note)
         {
             note = null;
@@ -144,17 +139,16 @@ namespace VamMcp
             return VpbRegisterWith(loader, packageUid, out note);
         }
 
-        // P8-11 (a): VPB's register grew a third flag. Current VPB (gicstin/VPB, VamOnDemandLoader.cs):
+        // VPB's register takes a third flag. Current VPB (gicstin/VPB, VamOnDemandLoader.cs):
         //   TryRegisterPackageOnDemand(string uid, bool persistUidOverride = false,
         //                              bool bypassStartupDefer = false)
-        // Live 2026-10-15 the bridge asked only for (string,bool), found nothing, and so never called
-        // VPB at all ("not found" in every mount reply). The current overload is tried first; the old
+        // Looking up only (string,bool) finds nothing in a current VPB, so VPB is never called
+        // ("not found" in every mount reply). The current overload is tried first; the old
         // one stays for an older VPB.
-        //  * persistUidOverride is FALSE (review I1): true makes VPB AddUidOverride + Save -- the uid is
+        //  * persistUidOverride is FALSE: true makes VPB AddUidOverride + Save -- the uid is
         //    written into the user's scan_whitelist.json for good, a permanent change to their install
         //    on every mount. VPB itself passes true only for script entry paths; false still adds the
-        //    session's temporary override, which is all a mount needs. (The ClaudeBridge sibling's
-        //    `true` was a misreading carried over.)
+        //    session's temporary override, which is all a mount needs.
         //  * bypassStartupDefer is FALSE -- VPB's own default -- so its deferral policy (startup, and a
         //    startup preset bootstrap) still governs.
         // The loader is a PARAMETER so a test can hand it a fake without one named
@@ -189,22 +183,15 @@ namespace VamMcp
             return path;
         }
 
-        // P3-29: VPB's DECLARED-DEPENDENCY activation was WITHDRAWN, and the reason is worth
-        // keeping so it is not rebuilt. It reached VPB correctly -- detection works, the method
-        // lookup resolved against the installed 0.31.1.0 -- and returned true while nothing
-        // observable changed, twice, the second time with the per-Person catalog re-sync
-        // demonstrably run. The control settled it: core mount_package made the SAME item
-        // addressable in the same install. So the wrapper could not confirm its own effect, and
-        // core already does the job. That is NOT a claim VPB is broken -- what its
-        // Ensure...ForParent does remains UNEXPLAINED. Withdrawing it also removed a reflection
-        // allowlist entry, which shrinks a security gate.
-        // Detection (FindVpbLoaderType, reported by ping) STAYS: read-only and live-proven.
+        // VPB's declared-dependency activation is not used: it returns true with no observable
+        // change, and mount_package makes the same item usable. That is not a claim that VPB is
+        // broken. Leaving it out also means no reflection allowlist entry for it.
+        // Detection (FindVpbLoaderType, reported by ping) is kept: it is read-only.
 
         // Find VPB's on-demand loader among the loaded assemblies.
         //
-        // NO PARAMETER, deliberately. This began as FindLoadedType(string) and the type name was a
-        // variable at the lookup -- which source_lint could not distinguish from a caller-supplied
-        // one, and (once the gate was extended to see named lookups at all) correctly rejected.
+        // NO PARAMETER, deliberately. A type name held in a variable at the lookup cannot be
+        // told apart by source_lint from a caller-supplied one, and is rejected.
         // Inlining the single constant makes the guarantee structural rather than a comment asking
         // future callers to behave: there is no argument through which a name could arrive.
         static Type FindVpbLoaderType()
@@ -232,14 +219,14 @@ namespace VamMcp
             catch (Exception) { return 0; }
         }
 
-        // B1 (smoke review 2026-11-16, measured live): does the package's OWN file list hold the
+        // Does the package's OWN file list hold the
         // item's file? true / false, or null when it cannot say. VaM builds FileEntries from the
         // .var itself (IL: VarFileEntry..ctor, VarPackage.Scan), so for a registered package with
         // entries this is the package's real content -- complete even in the VPB pre-registered
         // case the recovery exists for, where only the GLOBAL index lags.
         //
         // It answers false ONLY when it can be sure, because false ends the recovery; anything it
-        // cannot judge is null and keeps the proven path (bridge review 2026-11-16):
+        // cannot judge is null and keeps the proven path:
         //   - an item addressed to ANOTHER package (package and verifyItem are separate arguments);
         //   - an identity that is not a file path (a registered uid like "Creator:Heels");
         //   - an UNPACKED package (IsSimulated: scanned once with Directory.GetFiles) or a .var
@@ -247,9 +234,9 @@ namespace VamMcp
         //     the recovery does would rescan it;
         //   - a list that is missing or throws.
         // It is exactly as strict as the resolver it guards: the WHOLE RELATIVE PATH decides, as
-        // FindDynamicItem never takes a same-named file at another path for the item (perf
-        // validation of d60e35bb). Matching ignores case, and backslashes (VaM keeps the raw zip
-        // entry name). A '.latest'/'.minN' address is resolved as scene load resolves it first.
+        // FindDynamicItem never takes a same-named file at another path for the item. Matching
+        // ignores case, and backslashes (VaM keeps the raw zip entry name). A '.latest'/'.minN'
+        // address is resolved as scene load resolves it first.
         static bool? PackageListsPath(VarPackage vp, string item)
         {
             if (vp == null || string.IsNullOrEmpty(item)) return null;
@@ -280,7 +267,7 @@ namespace VamMcp
                     if (string.IsNullOrEmpty(path)) continue;
                     anyKnown = true;
                     path = path.Replace('\\', '/').TrimStart('/');
-                    // The RELATIVE PATH decides, as the resolver does (perf validation of d60e35bb):
+                    // The RELATIVE PATH decides, as the resolver does:
                     // a same-named file in another folder is not the item, so a package that holds
                     // only that is a package that lacks the item.
                     if (string.Equals(path, inner, StringComparison.OrdinalIgnoreCase))
@@ -293,12 +280,12 @@ namespace VamMcp
 
         // uid -> the .var path VaM itself last reported for it.
         //
-        // WHY THIS EXISTS, measured rather than guessed. The recovery can only re-register a package
-        // if it knows the file to register, and it had exactly two sources: the still-registered
-        // VarPackage, and whatever VPB returned. Both vanish together. Once a package is
+        // WHY THIS EXISTS. The recovery can only re-register a package
+        // if it knows the file to register, and its other two sources are the still-registered
+        // VarPackage and whatever VPB returned. Both vanish together. Once a package is
         // unregistered, `GetPackage` gives null AND VPB returns null (it reports null for a package
-        // it considers already known), so the recovery failed with "no .var path known" and the item
-        // could never be worn again for the rest of the session -- 3 of 3 trials after the first.
+        // it considers already known), so the recovery would fail with "no .var path known" and the
+        // item could never be worn again for the rest of the session.
         //
         // Remembering the path the moment VaM hands it to us costs nothing and survives the
         // unregistration. It invents no filesystem search: the only paths in here are ones VaM
@@ -330,14 +317,13 @@ namespace VamMcp
             return uid != null && _knownVarPaths.TryGetValue(uid, out path) ? path : null;
         }
 
-        // ---- P3-25: DELAYED-FIRE package unregister (TEST FIXTURE, flag-gated) -----------------
+        // ---- DELAYED-FIRE package unregister (TEST FIXTURE, flag-gated) -----------------
         //
         // WHAT IT IS FOR. `wear_item` holds an item for a few seconds and RETRIES if the catalog
-        // drops it mid-hold. The re-mount half is live-proven (P3-16 wore two needsMount items) and
-        // the detection half is offline-proven, but the two COMBINED -- a real drop noticed and
-        // recovered inside one call -- has never run against real VaM, because four live sessions
-        // produced zero spontaneous drops. An untested rescue path is a rescue path that may not
-        // work, and this is the rescue for the failure that made P3-06 flaky for five runs.
+        // drops it mid-hold. The re-mount half is proven live and the detection half offline,
+        // but the two COMBINED -- a real drop noticed and recovered inside one call -- is hard to
+        // observe, because spontaneous drops are rare. An untested rescue path is a rescue path
+        // that may not work, and this fixture stages the failure.
         //
         // WHY DELAYED-FIRE IS THE WHOLE DESIGN. The op queue holds the single VaM lane for the
         // duration of an op (one worker, `asyncio.wait_for(waiter.work())`), so a second hub op
@@ -346,13 +332,13 @@ namespace VamMcp
         // coroutine drops the package `afterSec` later, while `wear_item` is mid-hold. The serial
         // lane is untouched.
         //
-        // GATED OFF BY DEFAULT, AND NEVER AN MCP TOOL. `freeze` set that precedent. It is reachable
+        // GATED OFF BY DEFAULT, AND NEVER AN MCP TOOL. It is reachable
         // only from a driver over the bridge, and only when the operator sets
         // `testing.allowUnregisterPackage = true` in the BepInEx config. It BREAKS VaM's package
         // index on purpose; nothing an agent is handed should be able to do that.
         //
-        // IT ADDS NO NEW POWER: this file already calls FileManager.UnregisterPackage at the
-        // re-register recovery above, and both it and GetPackage are PUBLIC VaM API -- no
+        // IT ADDS NO NEW POWER: this file already calls FileManager.UnregisterPackage in
+        // RebuildPackageEntries, and both it and GetPackage are PUBLIC VaM API -- no
         // reflection, so no source_lint exemption.
         //
         // IT IS NOT A MEMORY FEATURE AND MUST NEVER BE SOLD AS ONE. UnregisterPackage's IL is pure
@@ -467,7 +453,7 @@ namespace VamMcp
 
             // AND PROPAGATE IT INTO THE LAYER THE TEST ACTUALLY WATCHES.
             //
-            // MEASURED 2026-07-31, 8 live trials: unregistering alone staged NOTHING.
+            // MEASURED live: unregistering alone staged NOTHING.
             // `package_status` showed `resolved` going true -> false across the wear, so the drop
             // really fired mid-op -- and `wear_item` reported `droppedAfterApply=false` every single
             // time. The reason is a LAYER MISMATCH: the hold's re-verification watches the PERSON'S
@@ -484,18 +470,18 @@ namespace VamMcp
             Log("unregister_package " + _lastUnregisterResult);
         }
 
-        // ---- P2-07: does VaM RESOLVE this package? ---------------------------------------------
+        // ---- does VaM RESOLVE this package? ---------------------------------------------
         //
-        // WHY A COUNT WAS THE WRONG QUESTION. P2-07's acceptance asks that an install "registers
-        // with a single batched refresh", and the live run graded that by the change in registered
-        // package count -- which measured ZERO. Root cause, measured 2026-07-30: **144 packages
-        // REGISTERED against 2251 .var files present in AddonPackages**, because VPB replaces VaM's
+        // WHY A COUNT IS THE WRONG QUESTION. Grading an install by the change in registered package
+        // count measures ZERO under VPB: far fewer packages are REGISTERED than .var files are
+        // present in AddonPackages, because VPB replaces VaM's
         // eager registration with ON-DEMAND mounting ("[VPB OnDemand] Registering package on demand:
         // req=... path=AddonPackages/....var"). So a plain Refresh() legitimately registers nothing
-        // new, and the "+1" describes a VANILLA VaM rather than a defect in the install lane.
+        // new, and a "+1" expectation describes a VANILLA VaM rather than a defect in the install
+        // lane.
         //
         // "Does VaM resolve this uid?" is true under EITHER registration model, so it is the
-        // question the acceptance was actually reaching for.
+        // question to ask.
         //
         // THIS ADDS NO POWER: `GetPackageSafe` already calls FileManager.GetPackage internally for
         // the mount-recovery path. This exposes that existing READ. It mutates nothing, which is why
@@ -559,26 +545,7 @@ namespace VamMcp
             return Ok(content);
         }
 
-        // Has the USER disabled this package?
-        //
-        // TIER-0 GUARD, and the reason it exists is not obvious from the assignment it guards.
-        // `VarPackage.Enabled = true` looks like an in-memory flag and is not. IL:
-        //
-        //     if (_enabled == value) return;
-        //     _enabled = value;  marker = Path + ".disabled";
-        //     if (FileManager.FileExists(marker)) { if (_enabled) { FileManager.DeleteFile(marker);
-        //                                                          FileManager.Refresh(); } }
-        //     else                                { if (!_enabled) { FileManager.WriteAllText(...);
-        //                                                          FileManager.Refresh(); } }
-        //
-        // So flipping it on a user-disabled package DELETES their marker file -- a permanent change
-        // to their install, i.e. writing a user preference, which we do not do -- and calls
-        // FileManager.Refresh(), the one call this whole op is designed never to trigger -- except
-        // when the caller passes enable:true (refusal audit 6b), which does it on request and
-        // reports every on-demand mount the refresh dropped (droppedMounts).
-        //
-        // Uses VaM's OWN FileExists with the same arguments as the setter, so this predicate and
-        // VaM's branch cannot disagree about whether the marker is there.
+        // Every package VaM has registered; empty when VaM cannot say.
         static List<VarPackage> RegisteredPackages()
         {
             try
@@ -589,6 +556,27 @@ namespace VamMcp
             catch (Exception) { return new List<VarPackage>(); }
         }
 
+        // Has the USER disabled this package?
+        //
+        // A SAFETY GUARD: this op never changes a user's own setting unasked. The reason it exists
+        // is not obvious from the assignment it guards.
+        // `VarPackage.Enabled = true` looks like an in-memory flag and is not. IL:
+        //
+        //     if (_enabled == value) return;
+        //     _enabled = value;  marker = Path + ".disabled";
+        //     if (FileManager.FileExists(marker)) { if (_enabled) { FileManager.DeleteFile(marker);
+        //                                                          FileManager.Refresh(); } }
+        //     else                                { if (!_enabled) { FileManager.WriteAllText(...);
+        //                                                          FileManager.Refresh(); } }
+        //
+        // So flipping it on a user-disabled package DELETES their marker file -- a permanent change
+        // to their install, i.e. writing a user preference, which we do not do unasked -- and calls
+        // FileManager.Refresh(), the one call a mount is designed never to trigger on its own. Only
+        // enable:true does this, on request, and the reply names the on-demand mounts the
+        // refresh dropped (up to 20, droppedMounts).
+        //
+        // Uses VaM's OWN FileExists with the same arguments as the setter, so this predicate and
+        // VaM's branch cannot disagree about whether the marker is there.
         static bool UserDisabledMarkerExists(VarPackage vp)
         {
             if (vp == null) return false;
@@ -608,10 +596,10 @@ namespace VamMcp
         // resolving through would pull those files out from under a live scene. The caller
         // triggers this on an item-level MISS, which CAN happen with entries present (the VPB
         // pre-registered case -- see "RECOVERY IS GATED ON THE MISS" in MountCoreCo). What keeps
-        // it from firing for nothing is B1 in the caller: when the package's own file list shows
-        // it does not hold the item at all, no rebuild could produce it, so this is never called.
-        // (The previous comment here said "this runs only when the entry count is already 0";
-        // live evidence, 2026-11-16, showed it running at 57 entries for a path the package lacked.)
+        // it from firing for nothing is PackageListsPath in the caller: when the package's own
+        // file list shows it does not hold the item at all, no rebuild could produce it, so this
+        // is never called. It can still run with entries present, when that list does hold the
+        // item or cannot say.
         int RebuildPackageEntries(string pkgUid, string knownVarPath, JSONClass report)
         {
             VarPackage vp = GetPackageSafe(pkgUid);
@@ -625,11 +613,9 @@ namespace VamMcp
             // Prefer the registered package's own path; fall back to the path VPB resolved, which
             // still works if the registration was already dropped.
             string path = null;
-            // WHICH SOURCE, not just which path. The P3-23 verification run could not tell whether
-            // the remembered-path fix did any work or was simply never needed, because the report
-            // named the path and not where it came from -- so a run that succeeded looked identical
-            // whether the fix mattered or not. The three sources fail in different situations, and
-            // the answer decides whether that fix is load-bearing.
+            // WHICH SOURCE, not just which path. The three sources fail in different situations,
+            // so the report says where the path came from: otherwise a run that succeeded looks
+            // identical whether the remembered path mattered or not.
             string pathSource = null;
             try { if (vp != null) path = vp.Path; }
             catch (Exception) { }
@@ -640,8 +626,7 @@ namespace VamMcp
                 pathSource = "vpb";
             }
             // THIRD SOURCE: what VaM told us earlier. Without it, an unregistered package whose VPB
-            // lookup also returns null is unrecoverable for the session -- which is precisely what
-            // was measured.
+            // lookup also returns null is unrecoverable for the session.
             if (string.IsNullOrEmpty(path))
             {
                 path = RememberedVarPath(pkgUid);
@@ -687,14 +672,15 @@ namespace VamMcp
                               + (restoreErr != null ? " (" + restoreErr + ")" : ""));
                     report["registrationRestored"].AsBool = fresh != null;
                 }
-                // Same Tier-0 guard as the enable path above: never delete a user's .disabled marker.
+                // Same guard as the enable step in MountCoreCo: never delete a user's .disabled
+                // marker.
                 if (fresh != null && !fresh.Enabled && !UserDisabledMarkerExists(fresh))
                 {
                     fresh.Enabled = true;
                     fresh.forceRefresh = true;
                 }
                 int n = PackageEntryCount(fresh);
-                // P05-4 (k): what the fresh registration held AT THE INSTANT of re-registering. Often
+                // What the fresh registration held AT THE INSTANT of re-registering. Often
                 // 0 in real VaM -- it fills a new registration over several frames (coalesced
                 // refresh) -- so `recovered` is judged after the mount's wait loop, not here.
                 report["entriesAtReregister"].AsInt = n;
@@ -734,14 +720,14 @@ namespace VamMcp
 
         // NAME identity, which is a DIFFERENT problem and needs a different normaliser: VaM builds a
         // storable id by concatenating an item's display name with a suffix, and it is inconsistent
-        // about the separators -- both "Orpheaned:VTSS SuitMaterialSuit" (space kept) and
-        // "BraStrapMaterial" (space dropped) occur. Stripping separators from BOTH sides matches
-        // either form; keeping them matches only the first.
+        // about the separators -- both "Creator:Long SuitMaterialSuit" (space kept) and
+        // "Creator:LongSuitMaterialSuit" (space dropped) occur. Stripping separators from BOTH
+        // sides matches either form; keeping them matches only the first.
         //
-        // This is the sibling's normaliser, and sharing the path one instead was a real bug: for any
-        // item whose id drops the spaces, ItemSubStorables matched NOTHING, so the wear never
-        // settled and a fully-rendered garment reported load_timeout. Single-word items still
-        // worked, which is exactly the sort of partial pass a quick test does not catch.
+        // Sharing the path normaliser here would be a bug: for any item whose id drops the spaces,
+        // ItemSubStorables would match NOTHING, so a wear would never settle and a fully rendered
+        // garment would report load_timeout. Single-word items would still work, which is exactly
+        // the sort of partial pass a quick test does not catch.
         static string NormName(string s)
         {
             if (string.IsNullOrEmpty(s)) return "";
@@ -750,16 +736,16 @@ namespace VamMcp
 
         // A '.latest' (or '.minN') package address as the CONCRETE version a scene load uses.
         //
-        // Live repro 2026-11-24: VaM's catalog only ever holds an item under its concrete package
-        // uid ("Creator.Pack.3:/..."), and a scene that declares "Creator.Pack.latest:/..." was
-        // compared as text, so every '.latest' item was unmatched -- reported missing even when VaM
+        // VaM's catalog only ever holds an item under its concrete package
+        // uid ("Creator.Pack.3:/..."), and a scene that declares "Creator.Pack.latest:/..." compared
+        // as text would leave every '.latest' item unmatched -- reported missing even when VaM
         // had worn it, polled by repair until the budget ran out, refused by wear.
         //
-        // The resolution is VaM's OWN, the one scene load makes (IL, 2026-11-24):
+        // The resolution is VaM's OWN, the one scene load makes (IL):
         // DAZCharacterSelector.RestoreFromJSON runs each declared id through FileManager.NormalizeID
         // -> NormalizeCommon, which turns ".latest" into the group's NewestENABLEDPackage and
         // ".minN" into the closest version. GetPackage would give NewestPackage, which is wrong
-        // when the newest version is user-disabled (review I-1: a rollback leaves .2 worn while
+        // when the newest version is user-disabled (a rollback leaves .2 worn while
         // .3 sits disabled). Only '.latest'/'.minN' addresses are resolved: NormalizeCommon also
         // remaps a concrete uid whose package is disabled, and an explicit concrete request keeps
         // meaning exactly that version. A package VaM does not know comes back unchanged.
@@ -777,7 +763,7 @@ namespace VamMcp
             catch (Exception) { return item; }
         }
 
-        // The single-flight lane's key (review M-7): one lane per package GROUP, so a '.latest'
+        // The single-flight lane's key: one lane per package GROUP, so a '.latest'
         // request and a '.3' request of the same package serialise. A pure text transform, so the
         // claim and its release always compute the same key even if the newest version changes
         // in between. Serialising two versions of one group is merely cautious.
@@ -790,9 +776,9 @@ namespace VamMcp
             return second > first + 1 ? pkg.Substring(0, second) : pkg;
         }
 
-        // THE REAL RESOLVER, ported from the sibling's live-proven add-content path.
+        // THE REAL RESOLVER.
         //
-        // Why an entry count is not good enough, learned the hard way in live run 1: a package can
+        // An entry count is not good enough: a package can
         // report 5-9 FileEntries and still contribute NOTHING to a Person's catalog, because
         // VarPackage.FileEntries is that package's OWN list while item lookup goes through VaM's
         // global file index. The only honest question is the item-level one -- did a DAZDynamicItem
@@ -811,9 +797,9 @@ namespace VamMcp
             string asWritten = item;
             item = ConcretePackageRef(item);
             // The declared RELATIVE path ("custom/.../x.vam"), or null for an identity that is not
-            // a package path. Perf validation of d60e35bb: no item at another path is ever the
-            // declared one -- the name-based fallback below matched v2's MOVED file and recovery
-            // wore it beside the v1 item VaM had already put on.
+            // a package path. No item at another path is ever the declared one: the name-based
+            // fallback below could match a newer version's moved file and wear it beside the item
+            // VaM already put on.
             string want = InnerPathKey(asWritten);
 
             // (a) A '.latest'/'.minN' item worn under ANY version of its package at the SAME path
@@ -821,12 +807,12 @@ namespace VamMcp
             // the path, so '.latest' does not mean only the newest. Worn first, so a check never
             // calls it missing and a wear never puts a second copy on.
             //
-            // Worn is worn for EVERY package-path address, concrete ones too (review of the fix,
-            // finding 10): VaM's NormalizeCommon also swaps a concrete uid whose package is disabled
-            // for the newest enabled one, and a check that calls that missing sends a recovery
-            // after a second copy. When nothing is worn, ANOTHER version's item is only a candidate
-            // for a floating ref or a concrete one whose package is unavailable -- an enabled
-            // concrete version keeps meaning exactly that version. '.minN' never goes below N.
+            // Worn is worn for EVERY package-path address, concrete ones too: VaM's NormalizeCommon
+            // also swaps a concrete uid whose package is disabled for the newest enabled one, and a
+            // check that calls that missing sends a recovery after a second copy. When nothing is
+            // worn, ANOTHER version's item is only a candidate for a floating ref or a concrete one
+            // whose package is unavailable -- an enabled concrete version keeps meaning exactly that
+            // version. '.minN' never goes below N.
             DAZDynamicItem samePath = null;
             int samePathVersion = -1;
             int at = asWritten.IndexOf(":/");
@@ -869,17 +855,16 @@ namespace VamMcp
                     return di;                                   // exact identity
                 if (asWritten != item && (di.uid == asWritten || di.internalUid == asWritten
                     || di.backupId == asWritten || di.dynamicRuntimeLoadPath == asWritten))
-                    return di;                                   // ...as the scene wrote it (M-5)
+                    return di;                                   // ...as the scene wrote it
                 if (fuzzy == null && nf.Length > 0 && SamePackage(di, pkgPrefix)
                     && (want == null || PathAllows(ItemPathKey(di), want)))
                 {
                     // Filename tail only, only as a LAST resort, and ONLY within the SAME PACKAGE.
-                    // Without the package check this reported a live false positive: an unrelated
-                    // item matched on filename alone and a package with ZERO entries was declared
-                    // mounted. A fallback that can match across packages is not a fallback, it is a
-                    // second chance to be wrong. And never at ANOTHER relative path (perf
-                    // validation of d60e35bb): a same-named file elsewhere is a stand-in, not the
-                    // item -- it is reported missing instead of worn.
+                    // Without the package check an unrelated item could match on filename alone
+                    // and a package with ZERO entries be declared mounted. A fallback that can match
+                    // across packages is not a fallback, it is a
+                    // second chance to be wrong. And never at ANOTHER relative path: a same-named file
+                    // elsewhere is a stand-in, not the item -- it is reported missing instead of worn.
                     if (NormKey(di.dynamicRuntimeLoadPath).EndsWith("/" + nf + ".vam")
                         || NormKey(di.uid).EndsWith("/" + nf + ".vam")
                         || NormKey(di.internalUid) == nf)
@@ -896,7 +881,7 @@ namespace VamMcp
             return have == null || have == want;
         }
 
-        // Allocation-free group test (review issue 8): "creator.pack." against the item's package.
+        // Allocation-free group test: "creator.pack." against the item's package.
         static bool InGroup(DAZDynamicItem di, string groupDot)
         {
             try
@@ -940,7 +925,7 @@ namespace VamMcp
             return sep > 0 ? resolved.Substring(0, sep) : "";
         }
 
-        // Review issue 6: when a package lacks the declared path, which other installed versions
+        // When a package lacks the declared path, which other installed versions
         // of the same package still hold it.
         static string OtherVersionsNote(string pkg, string item)
         {
@@ -1019,16 +1004,16 @@ namespace VamMcp
             return version == "latest" || version.StartsWith("min");
         }
 
-        // P8-06: a PACKAGE MORPH by its addressed .vmi path, through VaM's OWN lookup.
+        // A PACKAGE MORPH by its addressed .vmi path, through VaM's OWN lookup.
         //
-        // NOT a walk over bank.morphs (review C1, IL-verified): a package morph is imported
-        // demand-loaded unless its package sets preloadMorphs (3914 of 4408 installed morph packages
-        // do not), and a demand-loaded morph sits in the bank's private _unactivatedMorphs -- absent
-        // from `morphs`, with no control yet. DAZMorphBank.GetMorphByUid searches _morphsByUid, which
-        // holds it, and DemandActivateMorph runs Init, creating the control a set_param needs. VaM's
-        // uid for it is VarFileEntry.Uid: "<package uid>:/<path>" with forward slashes and the
-        // file's own case -- so the addressed path IS the key. The lookup is case-sensitive; only
-        // slashes are normalised here, never guessed at.
+        // NOT a walk over bank.morphs (IL-verified): a package morph is imported
+        // demand-loaded unless its package sets preloadMorphs (most morph packages do not), and a
+        // demand-loaded morph sits in the bank's private _unactivatedMorphs -- absent from `morphs`,
+        // with no control yet. DAZMorphBank.GetMorphByUid searches _morphsByUid, which holds it, and
+        // DemandActivateMorph runs Init, creating the control a set_param needs. VaM's uid for it is
+        // VarFileEntry.Uid: "<package uid>:/<path>" with forward slashes and the file's own case -- so
+        // the addressed path IS the key. The lookup is case-sensitive; only slashes are normalised
+        // here, never guessed at.
         static DAZMorph FindPackageMorph(DAZCharacterSelector dcs, string item)
         {
             if (dcs == null || string.IsNullOrEmpty(item)) return null;
@@ -1095,7 +1080,7 @@ namespace VamMcp
             var sc = SuperController.singleton;
             if (sc == null) return Err("indeterminate", "SuperController not ready");
 
-            // G-037 item 5: `packages` (a list; [] re-syncs the catalogs) is the batch form.
+            // `packages` (a list; [] re-syncs the catalogs) is the batch form.
             JSONNode batchErr;
             List<string> batch = MountBatchList(args, out batchErr);
             if (batchErr != null) return batchErr;
@@ -1120,7 +1105,7 @@ namespace VamMcp
                 timeout = Mathf.Max(0.5f, Mathf.Min(60f, args["timeout"].AsFloat));
 
             // The item to verify by, and the whole point of it: without one, this op can only
-            // report that a package's own entry list is non-empty, which live run 1 proved says
+            // report that a package's own entry list is non-empty, which says
             // NOTHING about whether the content is usable. With one, success means an actual
             // DAZDynamicItem showed up on a Person.
             string verifyItem = args["verifyItem"].Value;
@@ -1134,14 +1119,15 @@ namespace VamMcp
                 return Err("internal",
                     "kind must be 'clothing', 'hair' or 'morph', got '" + kind + "'");
             bool wantHair = kind == "hair";
-            bool wantMorph = kind == "morph";   // P8-06: verified in the Person's morph banks
+            bool wantMorph = kind == "morph";   // verified in the Person's morph banks
 
             // SINGLE-FLIGHT, per package. Two concurrent mounts of the SAME uid would both observe
             // an entry count of 0 and both enter the unregister-then-reregister recovery, so one
             // coroutine can read the package midway through the other's unregister. The bridge must
             // not assume the hub serialises for it -- it is a writable surface on a loopback socket,
-            // the same reasoning CaptureOps applies to its capture lane. Keyed by package rather
-            // than global, because mounting two DIFFERENT packages concurrently is harmless.
+            // the same reasoning CaptureOps applies to its capture lane. Keyed by package group
+            // (LaneKey) rather than global, because mounting two DIFFERENT packages concurrently is
+            // harmless.
             if (MountLaneBusy(pkg))
                 return Err("queue_full",
                     "a mount of '" + pkg + "' is already running; wait for it and retry");
@@ -1174,7 +1160,7 @@ namespace VamMcp
 
         // The ACTIVATION step, shared by wear_item and load_scene's recovery so the two cannot
         // drift. Extracted rather than copied: the bool-param-then-native sequence below is the
-        // part the sibling proved is load-bearing, and a second hand-written copy would eventually
+        // part that is load-bearing, and a second hand-written copy would eventually
         // lose the fallback in one of them.
         //
         // Returns false with `err` set when neither path toggled the item. `via` names WHICH path
@@ -1194,9 +1180,9 @@ namespace VamMcp
             }
             catch (Exception e) { err = e.Message; }
 
-            // NATIVE FALLBACK. The bool param is a UI binding, not a purpose-built API, and the
-            // sibling kept a native fallback even with the item already resolved -- which implies
-            // the exact-uid key is not universally reliable.
+            // NATIVE FALLBACK. The bool param is a UI binding, not a purpose-built API, and a
+            // native fallback is kept even with the item already resolved, since the exact-uid
+            // key is not universally reliable.
             try
             {
                 if (wantHair) dcs.SetActiveHairItem(di.uid, worn, false);
@@ -1212,18 +1198,16 @@ namespace VamMcp
             }
         }
 
-        // C#5: no yield inside a try/catch, so each fallible step is a non-yielding call that
-        // catches internally. The try/FINALLY exists only to guarantee an answer.
         // What the shared mount produced, for the caller to act on. A class rather than out-params
         // because a coroutine cannot have them.
         sealed class MountOutcome
         {
             public bool Resolved;
             public DAZDynamicItem Item;
-            public DAZMorph Morph;   // P8-06: set instead of Item when verifying a morph
-            // Refusal audit phase 6b (#40): the caller passed enable:true (an INPUT).
+            public DAZMorph Morph;   // set instead of Item when verifying a morph
+            // The caller passed enable:true (an INPUT).
             public bool EnableUserDisabled;
-            // Review of perf-followups-2 (M3), an INPUT set only by scene recovery: when neither VPB
+            // An INPUT set only by scene recovery: when neither VPB
             // nor VaM knows the package after the settle, stop at once (NotFound) instead of polling
             // the whole budget for a package that is not on this machine.
             public bool FailFastIfUnknown;
@@ -1237,12 +1221,11 @@ namespace VamMcp
             public JSONArray Persons = new JSONArray();
         }
 
-        // THE mount. Shared by mount_package and wear_item so there is exactly ONE implementation of
-        // a sequence this hard to get right -- two copies would drift, and every correction so far
-        // (recovery gated on the miss, the rebuild inside the retry, the Tier-0 enable guard) would
-        // have had to be made twice. Writes its diagnostics into `content`; the VERDICT is the
+        // THE mount. Shared by mount_package, wear_item, the batch mount and scene recovery, so there
+        // is exactly ONE implementation of a sequence this hard to get right -- two copies would
+        // drift. Writes its diagnostics into `content`; the VERDICT is the
         // caller's, because "mounted" and "worn" are different claims.
-        // `resync` false (G-037 batch mount): no per-round catalog rebuild -- the batch rebuilds
+        // `resync` false (batch mount): no per-round catalog rebuild -- the batch rebuilds
         // once, after its last package; package-level resolution (entries) does not need one.
         IEnumerator MountCoreCo(string pkg, string only, float timeout, string verifyItem,
                                 bool wantHair, JSONClass content, List<string> failures,
@@ -1250,7 +1233,7 @@ namespace VamMcp
         {
             {
                 // 1. VPB on-demand register. Best-effort: absent VPB is a normal configuration, not
-                //    an error -- step 4 mounts natively.
+                //    an error -- the recovery in step 5 mounts natively.
                 string vpbNote;
                 string varPath = null;
                 try { varPath = VpbRegisterOnDemand(pkg, out vpbNote); }
@@ -1261,8 +1244,8 @@ namespace VamMcp
 
                 // 2. Let the register settle BEFORE reading anything. VPB mounts a fresh package
                 //    asynchronously, so a same-frame read reports "not registered" for a package
-                //    that is about to appear -- which used to make the diagnostics lie even when
-                //    the mount later succeeded.
+                //    that is about to appear -- which makes the diagnostics lie even when
+                //    the mount later succeeds.
                 for (int i = 0; i < MountSettleFrames; i++) yield return new WaitForEndOfFrame();
 
                 // 3. Enable natively so FileManager resolves paths inside the package, and record
@@ -1282,7 +1265,7 @@ namespace VamMcp
                     {
                         bool userDisabled = !vp.Enabled && UserDisabledMarkerExists(vp);
                         // A wear retry remounts: keep the FIRST mount's account of what the user
-                        // had, not the post-enable state (review of phase 6b, M7).
+                        // had, not the post-enable state.
                         if (!content["enabledUserDisabled"].AsBool)
                         {
                             content["wasEnabled"].AsBool = vp.Enabled;
@@ -1290,11 +1273,11 @@ namespace VamMcp
                         }
                         if (userDisabled && outcome.EnableUserDisabled)
                         {
-                            // Refusal audit phase 6b (#40): the caller passed enable:true, which
-                            // the user's client showed them. Exactly what VaM's own Enable does:
+                            // The caller asked for it with enable:true (an argument the user's MCP
+                            // client can show before it runs). Exactly what VaM's own Enable does:
                             // the setter removes the marker and refreshes. Said, not hidden.
                             // The setter REFRESHES, which unregisters every package mounted
-                            // from outside AddonPackages (review of phase 6b, I1): say which.
+                            // from outside AddonPackages: say which.
                             var before = new HashSet<string>(StringComparer.Ordinal);
                             foreach (VarPackage p in RegisteredPackages()) before.Add(p.Uid ?? "");
                             vp.Enabled = true;
@@ -1364,14 +1347,14 @@ namespace VamMcp
                 //    THE GROUND TRUTH DEPENDS ON WHAT WE WERE ASKED. With a verifyItem it is
                 //    item-level: did a DAZDynamicItem for that content appear on a Person. Without
                 //    one, all this op can honestly check is that the package contributed entries --
-                //    and live run 1 proved that is NOT the same thing, which is why the verdict says
+                //    and that is NOT the same thing, which is why the verdict says
                 //    so rather than pretending otherwise.
                 //
-                //    RECOVERY IS GATED ON THE MISS, NOT ON entries == 0. That was the ported bug:
-                //    VPB pre-registers on-demand packages, so entries was already non-zero and the
+                //    RECOVERY IS GATED ON THE MISS, NOT ON entries == 0. VPB pre-registers
+                //    on-demand packages, so entries is already non-zero and the
                 //    unregister-then-reregister step -- the only thing that rebuilds those entries
-                //    into the index the catalog is actually built from -- was skipped in exactly the
-                //    case that needed it.
+                //    into the index the catalog is actually built from -- would be skipped in
+                //    exactly the case that needs it.
                 var persons = new JSONArray();
                 int entries = PackageEntryCount(GetPackageSafe(pkg));
                 content["entriesBeforeRecovery"].AsInt = entries;
@@ -1409,7 +1392,7 @@ namespace VamMcp
                         for (int i = 0; i < targets.Count && found == null; i++)
                             found = FindDynamicItem(targets[i].Value, wantHair, verifyItem);
                         resolved = found != null;
-                        // Review of the same-path fix (issue 5): rule (a) can satisfy the verify
+                        // Rule (a) can satisfy the verify
                         // with ANOTHER version's item at the same path; say which.
                         if (found != null)
                         {
@@ -1432,7 +1415,7 @@ namespace VamMcp
                         failures.AddRange(roundFailures);
                         break;
                     }
-                    // B1: an item the package's own file list shows it does NOT hold is not a
+                    // An item the package's own file list shows it does NOT hold is not a
                     // recovery case -- re-registering an in-use package cannot add a file the .var
                     // lacks. Refuse now, instead of rebuilding and then waiting out the timeout.
                     // (After a recovery too: a rebuilt list that still lacks the item is final.)
@@ -1464,8 +1447,9 @@ namespace VamMcp
                     && Time.realtimeSinceStartup - t0 >= timeout;
                 content["rounds"].AsInt = rounds;
                 content["recoveryAttempted"].AsBool = recoveryTried;
-                // Judged at the END (P05-4 k): a rebuild whose entries arrived frames later still
-                // recovered the package. Entries were 0 before recovery, so entries now is its effect.
+                // Judged at the END, because a rebuild's entries can arrive frames later. This says
+                // the package has entries now, not that the rebuild produced them: recovery also
+                // runs when entries were already there.
                 if (recoveryTried) content["recovered"].AsBool = entries > 0;
                 content["entryCount"].AsInt = entries;
 
@@ -1521,7 +1505,7 @@ namespace VamMcp
                         content["loadPath"] = found.dynamicRuntimeLoadPath ?? "";
                     }
                 }
-                // B1: when the package's own file list already said it lacks the item, that precise
+                // When the package's own file list already said it lacks the item, that precise
                 // reason is the failure; the generic "probably not installed" would contradict it.
                 if (!mounted && !content["notInPackage"].AsBool)
                 {
@@ -1552,22 +1536,19 @@ namespace VamMcp
                 content["complete"].AsBool = failures.Count == 0;
 
                 // ONE field that answers "what happened", so a caller never has to synthesise a
-                // verdict out of mounted + complete + the envelope's ok flag (agent-operator
-                // review).
+                // verdict out of mounted + complete + the envelope's ok flag.
                 //
-                // P3-27: a mount that did NOT mount is now a typed ERROR. It used to return
-                // ok=true because the hub discarded content on an error, so failing honestly meant
-                // throwing away entryCount/failures/recoveryError/vpbNote -- the op had to pick
-                // between an honest verdict and a usable one. P3-17 removed that, and a
-                // success-shaped envelope for an intent that failed is the worse default: an agent
-                // that branches on isError (most do) would sail past it.
+                // A mount that did NOT mount is a typed ERROR, with the content
+                // (entryCount/failures/recoveryError/vpbNote) still attached: a success-shaped
+                // envelope for an intent that failed is the worse default, because an agent that
+                // branches on isError (most do) would sail past it.
                 //
                 // `partial` and `mounted` stay ok=true, and that is not inconsistency: in both the
                 // content IS resolvable, so the caller's intent succeeded. Only not_found means it
                 // did not.
                 //
                 //   not_found = the content did not become resolvable; it cannot be used.
-                //   partial   = it resolved, but some catalog rebuild failed; see failures.
+                //   partial   = it resolved, but something on the way failed; see failures.
                 //   mounted   = usable. With verifiedByItem=true that means an actual item appeared;
                 //               without it, only that the package contributed entries, which is a
                 //               WEAKER claim (see `scope`).
@@ -1578,7 +1559,7 @@ namespace VamMcp
                 // so a retry loop can only spin.
                 content["retryable"].AsBool = false;
                 // SCOPE, said plainly rather than left to be assumed -- and MEASURED live, not
-                // theorised: four packages once reported mounted=true with 5-9 entries while the
+                // theorised: packages have reported mounted=true with 5-9 entries while the
                 // Person gained ZERO clothing params for them. An entry count is a fact about the
                 // package's own list, not about whether anything became usable.
                 content["scope"] = verifying
@@ -1604,13 +1585,12 @@ namespace VamMcp
             }
         }
 
-        // --- P3-06: put an item ON a Person ------------------------------------------------------
+        // --- put an item ON a Person ------------------------------------------------------
 
         // The item's per-item sub-storables. Their PRESENCE is the strongest available "the mesh and
         // materials actually instantiated" signal -- they register only once the async load
-        // finishes -- and they are exactly what a recolour then targets. Ported from the sibling,
-        // where this replaced an availability check that read FALSE for a worn item and so never
-        // broke its poll.
+        // finishes -- and they are exactly what a recolour then targets. VaM's own availability
+        // check cannot be used: it reads FALSE for a worn item, so the poll would never end.
         static List<string> ItemSubStorables(Atom atom, DAZDynamicItem di)
         {
             var found = new List<string>();
@@ -1632,13 +1612,13 @@ namespace VamMcp
             return found;
         }
 
-        // G-040 finding 3: is a worn item LOADED? A runtime item (made from a package or loose .vam;
+        // Is a worn item LOADED? A runtime item (made from a package or loose .vam;
         // DAZCharacterSelector.SyncCustomItems sets isDynamicRuntimeLoaded) needs its material/sim
         // sub-storables: its JSONStorableDynamic.ready only says the TEMPLATE is in -- VaM's own
         // DelayLoad*CreatorItem waits for ready and THEN loads the .vam. A built-in item is loaded
         // when VaM says ready: OnLoadComplete sets it after RegisterDynamicObjs on every load path,
-        // and VaM counts its "loaded hair/clothing items" by it (ReportMemory). Live, the built-in
-        // 'SimV2 Hair' registered no material storable and timed out while plainly on.
+        // and VaM counts its "loaded hair/clothing items" by it (ReportMemory). Measured live, the built-in
+        // 'SimV2 Hair' registers no material storable and would time out while plainly on.
         static bool WearLoaded(DAZDynamicItem di, List<string> subs, out string by)
         {
             by = "";
@@ -1647,16 +1627,16 @@ namespace VamMcp
             return false;
         }
 
-        // ---- P3-20: the outfit workflow -- SEE what is worn, and STRIP it -----------------------
+        // ---- the outfit workflow -- SEE what is worn, and STRIP it -----------------------
         //
-        // The creator review's point was that `wear_item` is the right primitive but the JOB is
-        // "give her this outfit", which needs two things the surface did not have: a way to see
-        // what is ALREADY on (describe_atom was never built for it -- a Person has 288 storables
-        // and the worn set is not one of them), and a way to take it all off.
+        // `wear_item` is the right primitive but the JOB is "give the Person this outfit",
+        // which needs two more things: a way to see what is ALREADY on (describe_atom is not
+        // built for it -- a Person has 288 storables and the worn set is not one of them), and a
+        // way to take it all off.
         //
-        // The MATERIAL half of that review is already answered by the generic surface: `set_param`
+        // The MATERIAL half of that job is already answered by the generic surface: `set_param`
         // reaches JSONStorableColor and JSONStorableUrl, so Specular/Subsurface, the gloss/alpha
-        // floats and texture swaps all work TODAY. What was missing was DISCOVERABILITY -- knowing
+        // floats and texture swaps all work. What the surface lacks is DISCOVERABILITY -- knowing
         // which storable ids to aim at. `wear_item` already hands those back for an item it just
         // put on; this hands them back for everything already worn, using the SAME helper, so the
         // two cannot describe the same item differently.
@@ -1701,11 +1681,11 @@ namespace VamMcp
             return Ok(content);
         }
 
-        // G-037 item 2: the character (skin) the Person wears and its UV set. UVname is a field of
-        // DAZCharacter and of no storable, so this is the only route to it; AltFuta's graft needs a
-        // Base Female UV, and VaM's default female is UV Olympia (live 2026-07-19). Gender is VaM's
+        // The character (skin) the Person wears and its UV set. UVname is a field of
+        // DAZCharacter and of no storable, so this is the only route to it; some plugins that graft
+        // onto the body need a Base Female UV, and VaM's default female has UV Olympia. Gender is VaM's
         // own `gender` property, not inferred. A field that cannot be read is ABSENT, never a
-        // default that would look like a reading (G-02).
+        // default that would look like a reading.
         static JSONClass CharacterNode(DAZCharacterSelector dcs)
         {
             var ch = new JSONClass();
@@ -1732,13 +1712,12 @@ namespace VamMcp
             return ch;
         }
 
-        // WHICH SIGNAL SAYS "WORN". Not `di.active`, or not only it. Two dozen lines below,
-        // WornAccordingToCatalog records why: across five live runs the live bool-param view agreed
-        // with the RENDER every time and `di.active` did not, including a run that claimed worn
-        // against 45 changed pixels in a million. So this asks the CATALOG first and falls back to
-        // the item flag only where the catalog has no param for the item (the native activation
-        // path registers none) -- and each row says WHICH view answered, so a caller comparing two
-        // items is never silently reading two different signals.
+        // WHICH SIGNAL SAYS "WORN". Not `di.active`, or not only it. WornAccordingToCatalog
+        // (below) records why: the live bool-param view agreed with the RENDER and `di.active`
+        // did not, including a run that claimed worn against 45 changed pixels in a million. So this
+        // asks the CATALOG first and falls back to the item flag only where the catalog has no param
+        // for the item (the native activation path registers none) -- and each row says WHICH view
+        // answered, so a caller comparing two items is never silently reading two different signals.
         //
         // The param names are enumerated ONCE per call, into a map keyed by the normalised name.
         // `clothingItems` is the whole AVAILABLE catalog -- thousands of entries on a real install
@@ -1834,13 +1813,11 @@ namespace VamMcp
             if (kind != "clothing" && kind != "hair" && kind != "both")
                 return Err("bad_request",
                     "'kind' must be clothing, hair or both (got '" + kind + "')");
-            // `_Truthy`, NOT `.AsBool`, and not because a test caught it: the wire sends VaM's
+            // `_Truthy`, NOT `.AsBool`: the wire sends VaM's
             // quoted-string booleans, and real SimpleJSON's AsBool treats a non-empty unparseable
             // string as TRUE -- so a caller sending "0" or "no" would get the WIDER strip they were
             // opting out of. Every other argument in this plugin already goes through _Truthy for
-            // exactly that reason (see CaptureOps). The stub's AsBool is hand-written and safer than
-            // the real one, so no unit test here can tell the two apart -- this is a fix made from
-            // the documented hazard, and it is stated plainly rather than dressed up as tested.
+            // exactly that reason (see CaptureOps). source_lint rejects `.AsBool` on a wire argument.
             bool includeNonReal = _Truthy(args["includeNonReal"]);
 
             var content = new JSONClass();
@@ -1865,7 +1842,7 @@ namespace VamMcp
                 // RE-READ EVEN HERE. The clothing call can succeed and the hair call throw, which
                 // leaves the Person half-stripped -- and an error carrying only `wornBefore` cannot
                 // be told apart from "nothing happened", which is the worse of the two for a caller
-                // deciding whether to retry. The op preaches verify-by-re-reading three lines
+                // deciding whether to retry. The op preaches verify-by-re-reading
                 // below; the failure path is where that matters most.
                 var partial = new JSONArray();
                 try
@@ -1910,7 +1887,7 @@ namespace VamMcp
         //
         // Instead it re-ENUMERATES the geometry's bool param names and requires a name for this
         // item to EXIST there, then reads that name's value fresh. That is exactly the view
-        // `content-status` takes, and across five live runs it agreed with the RENDER every time
+        // `content-status` takes, and it agreed with the RENDER
         // while `di.active` + sub-storables did not -- including one run reporting
         // worn/complete/reverified=true against 45 changed pixels out of a million.
         static bool WornAccordingToCatalog(DAZCharacterSelector dcs, string paramKey)
@@ -1966,7 +1943,7 @@ namespace VamMcp
         const int WearReverifyFrames = 20;
 
         // How long a worn item must survive before we believe it. MEASURED, not guessed: with a
-        // 20-frame (~0.33s) re-check, two consecutive live acceptance runs reported worn=true with
+        // 20-frame (~0.33s) re-check, live acceptance runs reported worn=true with
         // BOTH views agreeing and no failures, and the item was gone by the time the next call and
         // the screenshot ran a few seconds later. The drop lands outside a third of a second.
         const float WearHoldSec = 4f;
@@ -1974,14 +1951,13 @@ namespace VamMcp
         // One retry. THIS IS A MITIGATION, NOT AN EXPLANATION -- what unregisters the package out
         // from under a freshly-mounted item is still unknown, and calling this a fix would be
         // claiming knowledge we do not have. What the live evidence does say is narrow and
-        // consistent: across two runs of five wear cycles, the FIRST wear in a session failed both
-        // times (0/2) and every later wear succeeded (8/8). The first wear is the one that has to
-        // mount the package. So a re-mount-and-re-apply is worth exactly one attempt; if the item
-        // drops again the op reports the failure rather than grinding.
+        // consistent: the FIRST wear in a session failed and every later wear succeeded. The
+        // first wear is the one that has to mount the package. So a re-mount-and-re-apply is worth
+        // exactly one attempt; if the item drops again the op reports the failure rather than grinding.
         const int WearMaxAttempts = 2;
 
-        // Hard ceiling on one morph search. A Person carries ~10k morphs and P1-27 settled that
-        // an agent must never be handed that list; a caller can page by narrowing the query.
+        // Hard ceiling on one morph search. A Person carries ~10k morphs and an agent must never be
+        // handed that list; a caller pages with `offset`, or narrows the query.
         const int MaxMorphResults = 100;
 
         // Below this a morph is 'not applied'. VaM stores morph values as floats that settle to
@@ -2012,7 +1988,7 @@ namespace VamMcp
                     + "'Creator.Pack.1:/Custom/Clothing/Female/x/y.vam', or a built-in item's name");
 
             string kind = (args["kind"].Value ?? "").ToLowerInvariant();
-            // G-037 item 6: a BUILT-IN item (no package) is named by its catalog uid, or by the
+            // A BUILT-IN item (no package) is named by its catalog uid, or by the
             // geometry toggle describe_atom lists for it ('hair:SimV2 Hair'). The toggle's prefix is
             // the kind; one that contradicts an explicit kind is a caller error, not a guess.
             string toggleKind = BuiltInToggleKind(item);
@@ -2084,11 +2060,10 @@ namespace VamMcp
                 content["requestedWorn"].AsBool = worn;
                 content["package"] = pkg;
 
-                // 1. MOUNT AND RESOLVE, PAIRED. Not a convenience: mounts are NOT cumulative (live
-                //    runs 2 and 3), so a caller who mounted a set of packages first and dressed the
-                //    character afterwards would find all but the last one gone. Mounting HERE, per
-                //    item, is the only shape that survives that -- and it is what the sibling's
-                //    live-proven add-content does.
+                // 1. MOUNT AND RESOLVE, PAIRED. Not a convenience: mounts are NOT cumulative, so a
+                //    caller who mounted a set of packages first and dressed the character
+                //    afterwards would find all but the last one gone. Mounting HERE, per item, is
+                //    the only shape that survives that.
                 var outcome = new MountOutcome { EnableUserDisabled = enable };
                 if (!string.IsNullOrEmpty(pkg))
                 {
@@ -2108,15 +2083,15 @@ namespace VamMcp
                     content["status"] = "item_not_found";
                     content["retryable"].AsBool = false;
                     // GENDER is named explicitly because it is a real and confusing cause, seen
-                    // live: a MALE item on a FEMALE Person never enters her catalog at all, so it
-                    // lands here looking exactly like a bad path. VaM syncs Custom/Clothing/Female/
-                    // and .../Male/ separately, and a caller reading only "path is wrong" would
-                    // check the path forever.
-                    // When the package's own file list already said it lacks the item (B1), that
+                    // live: a MALE item on a FEMALE Person never enters that Person's catalog at
+                    // all, so it lands here looking exactly like a bad path. VaM syncs
+                    // Custom/Clothing/Female/ and .../Male/ separately, and a caller reading only
+                    // "path is wrong" would check the path forever.
+                    // When the package's own file list already said it lacks the item, that
                     // precise reason is the answer; the list of likely causes would contradict it.
                     if (string.IsNullOrEmpty(pkg) && item.IndexOf(":/") < 0)
                     {
-                        // G-037 item 6: a NAME, not a package path. Say what the catalog does hold
+                        // A NAME, not a package path. Say what the catalog does hold
                         // that looks like it, and how to list it, instead of "the path is wrong".
                         content["candidates"] = CatalogCandidates(dcs, wantHair, item);
                         failures.Add("'" + item + "' is not a " + (wantHair ? "hair" : "clothing")
@@ -2138,8 +2113,8 @@ namespace VamMcp
                     yield break;
                 }
                 // 2. Activate through VaM's OWN UI path: the geometry bool param, keyed by the
-                //    item's REGISTERED uid. Not SetActiveClothingItem -- the sibling proved the
-                //    bool param is what works for hair as well as clothing, because the registered
+                //    item's REGISTERED uid. Not SetActiveClothingItem -- the bool param is what
+                //    works for hair as well as clothing, because the registered
                 //    uid is frequently creator metadata rather than the path we were given.
                 //
                 //    Wrapped in an ATTEMPT LOOP: an item that lands and then evaporates gets one
@@ -2149,12 +2124,12 @@ namespace VamMcp
                 string activatedVia = "";
                 bool viaBoolParam = false;
                 bool settled = false;
-                bool lastActive = false;   // B2: the item's last observed on/off in the wait
+                bool lastActive = false;   // the item's last observed on/off in the wait
                 bool droppedAfterApply = false;
                 int attemptsUsed = 0;
                 bool activationFailed = false;
                 List<string> subs = new List<string>();
-                string loadedBy = "";   // G-040: which signal said loaded (subStorables | ready)
+                string loadedBy = "";   // which signal said loaded (subStorables | ready)
 
                 for (int attempt = 0; attempt < (worn ? WearMaxAttempts : 1); attempt++)
                 {
@@ -2198,26 +2173,24 @@ namespace VamMcp
                         // it cannot answer, and the item object is all there is.
                         // WHICH VIEW IS AUTHORITATIVE IS DECIDED BY HOW WE ACTIVATED, not by
                         // whether the catalog happens to answer. Falling back to the item object
-                        // whenever the catalog goes quiet would REINSTATE the live bug: the catalog
-                        // going quiet is exactly the failure. If we activated through the bool
-                        // param, the catalog owns the answer and its silence means NOT worn. Only
-                        // the native path -- where VaM registered no param at all -- has nothing
-                        // else to consult.
+                        // whenever the catalog goes quiet would hide the failure this checks for: the
+                        // catalog going quiet. If we activated through the bool param, the catalog
+                        // owns the answer and its silence means NOT worn. Only the native path --
+                        // where VaM registered no param at all -- has nothing else to consult.
                         bool active = viaBoolParam
                             ? WornAccordingToCatalog(dcs, key)
                             : ItemObjectActive(di);
                         // WEARING waits for the mesh: active AND its material/sim storables
                         // registered.
                         //
-                        // REMOVING waits only for `active` to go false. I originally required the
+                        // REMOVING waits only for `active` to go false. Requiring the
                         // sub-storables to disappear too -- "the same observable read the other way
-                        // round" -- but that was an ASSERTION, not a measurement: VaM may well keep
+                        // round" -- would be an ASSERTION, not a measurement: VaM may well keep
                         // an item's materials registered after deactivation (caching them so a
                         // re-wear is instant), in which case that condition could NEVER be met and
                         // every removal would burn the full timeout and report failure for an item
-                        // correctly taken off. `di.active` is the direct, unambiguous observable of
-                        // deactivation, so removal is judged by it alone until the teardown
-                        // behaviour is measured live.
+                        // correctly taken off. So removal is judged by `active` alone: the catalog's
+                        // answer, or the item object on the native path.
                         lastActive = active;
                         if (worn ? (active && WearLoaded(di, subs, out loadedBy)) : !active)
                         {
@@ -2231,7 +2204,7 @@ namespace VamMcp
 
                     // 4. HOLD IT, and keep watching. Measured live: an item can satisfy every load
                     //    signal -- active in the catalog, material and sim sub-storables registered
-                    //    -- and be GONE seconds later. Twice, with a 0.33s re-check, this op
+                    //    -- and be GONE seconds later. With a 0.33s re-check this op
                     //    reported worn/status=worn/complete with BOTH views agreeing and no
                     //    failures, while the render showed nothing and the next call disagreed. A
                     //    signal that can evaporate right after being read is not a completion
@@ -2300,16 +2273,16 @@ namespace VamMcp
                 content["itemObjectActive"].AsBool = itemObjectSaysActive;
                 content["catalogAndItemAgree"].AsBool = nowActive == itemObjectSaysActive;
                 content["worn"].AsBool = settled && worn;
-                // G-040: VaM's own load-complete flag, and the signal that settled the wear.
+                // VaM's own load-complete flag, and the signal that settled the wear.
                 content["itemReady"].AsBool = di.ready;
                 if (settled && worn) content["loadedBy"] = loadedBy;
-                // B2 (measured live 2026-11-16): an item that is ON but registered no material
-                // storable is either still loading or one that has none at all (decal-like items,
-                // e.g. Molmark DripDrop). The two look identical here -- and the item's skin is no
+                // An item that is ON but registered no material
+                // storable is either still loading or one that has none at all (decal-like items).
+                // The two look identical here -- and the item's skin is no
                 // tiebreak, it exists the frame the item activates -- so the verdict stays a timeout
                 // and the failure names both possibilities instead of only "raise the timeout".
                 // Not after a DROP: an item whose materials appeared and then vanished demonstrably
-                // has some (bridge review 2026-11-16, I3).
+                // has some.
                 bool activeWithoutMaterials = worn && !settled && !droppedAfterApply && lastActive
                     && subs.Count == 0;
                 content["activeWithoutMaterials"].AsBool = activeWithoutMaterials;
@@ -2337,13 +2310,13 @@ namespace VamMcp
                 if (!settled && worn)
                 {
                     // So a retry does not have to re-derive the number by string-parsing our own
-                    // failure text. It waited the whole budget, so the budget was too small.
+                    // failure text. Suggested for any wear that did not settle; a load_timeout
+                    // waited the whole budget.
                     content["suggestedTimeout"].AsFloat = Mathf.Min(120f, timeout * 2f);
                 }
                 // `worn` answers "is it ON THE BODY", and NOTHING else -- deliberately. Folding the
-                // failure count into it (as a reviewer proposed) would report worn=false for an item
-                // plainly visible on the character, which is the worse lie and exactly the
-                // name-does-not-match-behaviour class of bug this project has shipped before. A
+                // failure count into it would report worn=false for an item plainly visible on the
+                // character, which is the worse lie: a name that does not match its behaviour. A
                 // wear can legitimately succeed while a mount diagnostic failed: that is
                 // status="partial", and `complete` is the field that means "everything worked".
                 content["wornMeans"] =
@@ -2360,9 +2333,9 @@ namespace VamMcp
             }
         }
 
-        // G-037 item 6: "hair:X" / "clothing:X" -- a geometry toggle name, as describe_atom lists
+        // "hair:X" / "clothing:X" -- a geometry toggle name, as describe_atom lists
         // it -- gives its kind; anything with a package separator is a path, not a toggle.
-        // Whatever follows (review I5): describe_atom lists a PACKAGE item as 'clothing:<uid>' too,
+        // Whatever follows: describe_atom lists a PACKAGE item as 'clothing:<uid>' too,
         // and its uid is often a path. A package uid can never be 'clothing' or 'hair' (it is
         // Creator.Name.Version), so the prefix is unambiguous -- except 'hair:/...' with nothing
         // before the slash, which is no item at all and is left alone.
@@ -2415,7 +2388,7 @@ namespace VamMcp
                     // item's physics (Sim / Sim2) storables, which have no 'Diffuse Color', so a
                     // caller told to "use one of subStorables" could pick one and get a flat
                     // item_missing back. Handing back the colourable subset separately means the
-                    // recolour handoff cannot be got wrong (agent-operator review).
+                    // recolour handoff cannot be got wrong.
                     if (subs[i].Contains("Material")) colourable.Add(new JSONData(subs[i]));
                 }
             // Handed back explicitly because they are the ONLY way a caller can recolour: these are
@@ -2434,16 +2407,14 @@ namespace VamMcp
             content["complete"].AsBool = failures.Count == 0;
         }
 
-        // ---- P3-13: find a morph by NAME or REGION -------------------------------------------
+        // ---- find a morph by NAME or REGION -------------------------------------------
         //
-        // WHY A LIVE OP RATHER THAN THE OFFLINE INDEX. content_index already catalogues 57,852
-        // packaged .vmi files, and using that here would have been the obvious reuse -- but VaM's
-        // BUILT-IN morphs ship with the game, not in any .var, so an index-only search cannot see
-        // the several thousand morphs most looks actually use. The sibling learned this and says so
-        // in its own find-morph help ("BUILT-IN morphs won't appear ... for live discovery use
-        // live-list-morphs"). The Person's morph banks ARE the namespace, so that is what we read.
+        // WHY A LIVE OP RATHER THAN THE OFFLINE INDEX. content_index catalogues packaged .vmi
+        // files, but VaM's BUILT-IN morphs ship with the game, not in any .var, so an index-only
+        // search cannot see the several thousand morphs most looks actually use. The Person's
+        // morph banks ARE the namespace, so that is what we read.
         //
-        // WHY NOT ENUMERATE. P1-27 deliberately made describe_atom report complete:false for
+        // WHY NOT ENUMERATE. describe_atom reports complete:false for
         // geometry instead of dumping ~10k morphs at an agent. This is the bounded answer to the
         // same problem: a query plus a hard cap, with the PRE-CAP match count reported so "narrow
         // your search" is distinguishable from "that is everything".
@@ -2461,7 +2432,7 @@ namespace VamMcp
 
             string rawQuery = args["keyword"].Value ?? "";
             string query = rawQuery.ToLowerInvariant();
-            // P8-06: the WHOLE name or uid, case-insensitively. A substring search for a known name
+            // The WHOLE name or uid, case-insensitively. A substring search for a known name
             // returns its look-alikes too ("Brow Height Left"), unordered and capped.
             bool exact = _Truthy(args["exact"]);
             if (exact && query.Length == 0)
@@ -2471,7 +2442,7 @@ namespace VamMcp
             int cap = args["limit"].AsInt;
             if (cap <= 0) cap = 25;
             if (cap > MaxMorphResults) cap = MaxMorphResults;
-            // P1-13 (d), G-008: page through every match by skipping the first `offset` of them.
+            // Page through every match by skipping the first `offset` of them.
             // The order is the banks' own (bank1, bank2, bank3, otherGender, each in list order),
             // stable between calls unless VaM rebuilds a bank -- a demand-loaded package morph can
             // join one -- so a full pass is consistent only while nothing loads mid-pass.
@@ -2492,7 +2463,7 @@ namespace VamMcp
                 DAZMorphBank bank = banks[bi];
                 if (bank == null) continue;
                 // The candidates: the bank's loaded morphs, and -- for an exact search -- what VaM's
-                // own lookups RETURN (P8-11 review I3, IL). A demand-loaded package morph is in no
+                // own lookups RETURN (IL). A demand-loaded package morph is in no
                 // list until VaM rebuilds `morphs` later (CleanDemandActivatedMorphs), but both its
                 // uid and its display-name index hold it, and the lookup activates it. So the RETURN
                 // VALUE is the only handle on it -- walking `morphs` after the call cannot see it.
@@ -2543,8 +2514,8 @@ namespace VamMcp
                     e["value"].AsFloat = val;
                     e["poseControl"].AsBool = m.isPoseControl;
                     // THE NAME set_param ACTUALLY WANTS, taken from the registered storable rather
-                    // than guessed from the display name. The acceptance for this task is that a
-                    // returned name round-trips through set_param, and displayName is NOT reliably
+                    // than guessed from the display name. A returned name must
+                    // round-trip through set_param, and displayName is NOT reliably
                     // that name -- reporting the storable's own name makes the round trip a fact
                     // instead of a hope. Empty means the morph has no registered float param yet,
                     // which is the honest answer rather than a name that will not resolve.
