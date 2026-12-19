@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
-// TEST FIXTURE for Task 10 (`ui` op live validation, scripts/ui_live.py). NOT an example -- a small,
-// deliberately deterministic UI surface for the `ui tree`/`activate`/`click`/`set`/`file` wire op to
-// drive against a REAL, compiled, running VaM plugin panel (Tasks 2-9 built the whole `ui` surface
-// against a C# stub; nothing had ever run against the real game before this).
+// TEST FIXTURE for the live checks of the `ui` and `ui_file` ops (scripts/ui_live.py and the ui
+// family of scripts/live_smoke.py). NOT an example -- a small, deterministic UI surface for those
+// ops to drive in a REAL, compiled, running plugin panel, because the C# tests run against a stub.
 //
-// Deliberately contains NOTHING audio-related (no mute/volume/speaker/device control anywhere) --
-// the live driver must never be able to touch one, per this project's standing audio-safety rule.
+// Deliberately contains NOTHING audio-related (no mute/volume/speaker/device control anywhere):
+// audio output state changes only through vam_core_audio_output, so a UI check must never be able
+// to touch one.
 //
 // Widgets, and why each one is here:
 //   PingAction button -- its label is EXACTLY the name of the JSONStorableAction it also fires, so
@@ -15,13 +15,12 @@
 //     control to enumerate.
 //   TestText -- a JSONStorableString-backed text field whose INITIAL text is deliberately set to the
 //     param's own registered name ("TestText"). `ui tree`'s label for a text field is its CURRENT
-//     TEXT (Task 2's own design: "a text field's identity IS its text, not a separate label"), so
-//     this is what lets the very first `ui set` resolve the storable route at all -- and it stops
-//     matching the moment the text changes to anything else, which is exactly the mechanism Task 10
-//     exists to observe live rather than assume.
+//     TEXT, and `ui set` finds the storable by that label, so this is what lets the first `ui set`
+//     resolve the storable route at all. It stops matching the moment the text changes to anything
+//     else, and the live checks observe that.
 //   "Open Scene Browser" button -- calls VaM's OWN `SuperController.LoadSceneDialog()`, opening the
 //     real `fileBrowserUI` FileBrowser (verified via IL: navigation setup only, nothing is loaded by
-//     opening it) so `ui file` has a real dialog to drive. Never calls `select`.
+//     opening it) so `ui_file` has a real dialog to drive. Never calls `select`.
 // Keep ASCII.
 using SimpleJSON;
 
@@ -82,7 +81,7 @@ namespace VamMcpUiFixture
             // Navigation only -- opens VaM's own load-scene dialog exactly like File > Load in the
             // main menu would. Verified via IL (SuperController::LoadDialog/LoadSceneDialog) that
             // this only sets up shortcuts/file-format and shows the browser; nothing is loaded until
-            // a human (or `ui file select`, never called by this fixture) confirms a choice.
+            // a human (or `ui_file` mode `select`, never called by this fixture) confirms a choice.
             if (SuperController.singleton != null) SuperController.singleton.LoadSceneDialog();
         }
     }

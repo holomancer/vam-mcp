@@ -330,7 +330,7 @@
       "commit_token": "<token>",
       "note": "commit within the token TTL",
       "op": "vam_core_load_scene",
-      "scene_hash": "be352ab244072bb5c622bfeff8281946333ef7ce83f18800146cd12e01923b91"
+      "scene_hash": "96e1c5510c0ca2b6d8a44160e1870c85a4fd9febf9b0899781ac7a380224fea1"
      },
      "tool": "vam_core_load_scene"
     },

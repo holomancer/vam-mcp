@@ -1,5 +1,5 @@
 {
-  "_about": "The GROUNDING run (scripts/smoke_probe.py, before the check was written): Sampling-tool replies as the live smoke HARNESS parsed them, 2026-11-16, on SmokeCube's scale while vam_core_motion drove it (sine, amplitude 0.5, hz 1, value = start + profile). Numbers in sample/wait_* replies are JSON numbers; watch_hold's are STRINGS. Physics ran at ~49% of real time. Its parameters (a 1.5 s real-clock window, 'ge 5', an 8 s drive) are the probe's, not the final check's; the shapes are what the fakes use.",
+  "_about": "A probe run (scripts/smoke_probe.py), not a run of the smoke check: sampling-tool replies as the live smoke harness parsed them, on SmokeCube's scale while vam_core_motion drove it (sine, amplitude 0.5, hz 1, value = start + profile). Numbers in sample/wait_* replies are JSON numbers; watch_hold's are STRINGS. Physics ran at ~49% of real time. Its parameters (a 1.5 s real-clock window, 'ge 5', an 8 s drive) are the probe's, not the check's; the shapes are what the fakes use. A key such as vam_core_wait_until names a member of a merged tool (src/vam_mcp/tools/merges.py).",
   "vam_core_sample#still": {
     "source": "SmokeCube/scale/scale",
     "samples": 12,

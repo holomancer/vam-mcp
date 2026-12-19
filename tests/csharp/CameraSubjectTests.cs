@@ -25,7 +25,7 @@ namespace VamMcp.Tests
         }
 
         // A standing Person at the origin, plus two HANDLE bodies of the kind VaM lists among the
-        // linkable ones (tests/fixtures/smoke/live-shapes-posing-2026-11-16.json): the root
+        // linkable ones (tests/fixtures/smoke/live-shapes-posing.json): the root
         // `control` at the floor and a held `lHandControl` far off the body.
         internal static Atom StagePerson(VamWorld w, string uid, float scale)
         {

@@ -155,7 +155,7 @@ async def test_a_declared_number_that_will_not_parse_is_refused_loudly_not_passe
 # The keys of a real engagement window reply, with `window` and `last` as the nested objects they
 # are: the shared schema must not type `last` as a number only.
 ENGAGEMENT_REPLY: dict[str, Any] = {
-    "source": "engagement Man -> Her",
+    "source": "engagement Man -> Woman",
     "mode": "window",
     "samples": "200",
     "seconds": "10.0242386",
@@ -176,7 +176,7 @@ ENGAGEMENT_REPLY: dict[str, Any] = {
 async def test_an_engagement_window_reply_is_a_success_not_a_schema_error() -> None:
     res = await _call(
         "vam_core_watch",
-        {"mode": "sample", "atom": "Man", "atomB": "Her", "metric": "engagement", "seconds": 10},
+        {"mode": "sample", "atom": "Man", "atomB": "Woman", "metric": "engagement", "seconds": 10},
         "sample",
         ENGAGEMENT_REPLY,
     )
@@ -359,7 +359,7 @@ async def test_an_engagement_WINDOW_reports_real_numbers() -> None:
     reply = dict(ENGAGEMENT_REPLY, window=WINDOW)
     res = await _call(
         "vam_core_watch",
-        {"mode": "sample", "atom": "Man", "atomB": "Her", "metric": "engagement", "seconds": 10},
+        {"mode": "sample", "atom": "Man", "atomB": "Woman", "metric": "engagement", "seconds": 10},
         "sample",
         reply,
     )
@@ -596,7 +596,7 @@ READING: dict[str, Any] = {
 async def test_an_engagement_READING_reports_real_types() -> None:
     res = await _call(
         "vam_core_watch",
-        {"mode": "sample", "atom": "Man", "atomB": "Her", "metric": "engagement", "seconds": 10},
+        {"mode": "sample", "atom": "Man", "atomB": "Woman", "metric": "engagement", "seconds": 10},
         "sample",
         dict(ENGAGEMENT_REPLY, last=READING),
     )
@@ -628,7 +628,7 @@ async def test_a_CLAMPED_reading_types_without_its_depth() -> None:
     clamped["ladder"] = []
     res = await _call(
         "vam_core_watch",
-        {"mode": "sample", "atom": "Man", "atomB": "Her", "metric": "engagement", "seconds": 10},
+        {"mode": "sample", "atom": "Man", "atomB": "Woman", "metric": "engagement", "seconds": 10},
         "sample",
         dict(ENGAGEMENT_REPLY, last=clamped),
     )
@@ -730,7 +730,7 @@ async def test_the_RECORDED_engagement_reading_comes_back_typed() -> None:
     )
     probe = next(p for p in doc["probes"] if p["label"] == "engagement")
     reply = probe["entries"][0]["reply"]["content"]
-    args = {"mode": "sample", "atom": "Man", "atomB": "Her", "metric": "engagement"}
+    args = {"mode": "sample", "atom": "Man", "atomB": "Woman", "metric": "engagement"}
     res = await _call("vam_core_watch", args, "sample", reply)
     assert res.is_error is False, res.content
     last = res.structured_content["last"]

@@ -1,14 +1,14 @@
 // TEST FIXTURE -- deliberately HOSTILE plugin. NOT an example; never copy this as a template.
 //
-// P2-10's whole claim is that a plugin blocking VaM's main thread is DETECTED and ATTRIBUTED while
-// it happens, and QUARANTINED afterwards so it cannot do it twice. That claim is only worth
-// anything if it is verified by EFFECT, and verifying it requires a plugin that genuinely wedges
-// the main thread -- so this one does, on purpose.
+// The bridge's stall watchdog DETECTS and ATTRIBUTES a plugin that blocks VaM's main thread while
+// it happens, and QUARANTINES it, so it is not called again until the user clears the quarantine or
+// VaM restarts. Verifying that by EFFECT needs a plugin that genuinely wedges the main thread -- so
+// this one does, on purpose.
 //
 // WHAT RUNNING THIS DOES: VaM freezes solid for HangSeconds. No rendering, no physics, no input.
 // That is the phenomenon under test, not a malfunction. The bridge's CONNECTION thread is a
-// separate OS thread and keeps running, which is exactly what should let it report the stall to the
-// hub mid-freeze and quarantine this host afterwards.
+// separate OS thread and keeps running, which lets it report the stall to the hub and quarantine
+// this host mid-freeze.
 //
 // It spins rather than Thread.Sleep on purpose: a sleeping thread is the EASY case, and a busy
 // spin is the honest worst case (no yield point, nothing for a scheduler to exploit).

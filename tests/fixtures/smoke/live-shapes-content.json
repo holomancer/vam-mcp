@@ -1,5 +1,5 @@
 {
-  "_about": "Content-tool replies, 2026-11-16, VaM's New scene + the smoke Person (live smoke run at the content branch). find_morphs rows are ALL STRINGS ('settable':'true', 'poseControl':'false'); get_param on a morph param gives the value as a string ('0'); a mount whose verifyItem the package does not hold is an [item_missing] ERROR, not verifiedByItem=false. DANGER (review I1): the #fakeItem reply came from a mount naming a path its ENABLED package lacks -- the bridge then unregistered and re-registered that package and resynced every Person (~8.5 s); the smoke harness no longer makes that call. A packaged item's clothing:<ref> toggle is NOT readable before the item is in the Person's catalog (#toggleBeforeCatalog). A Person's character reads as geometry characterSelection ('Female 3'). An item with no material storable (Molmark DripDrop 02) is worn per worn_items but wear_item says worn=false/load_timeout (#noMaterials): a product bug the wear check exposes. remove_all_worn's stillWorn rows are OBJECTS ({uid, ...}); by default it leaves a non-'real' item on (#nonReal: the eyebrows decal clothing) -- pass includeNonReal:true.",
+  "_about": "Content-tool replies recorded live in VaM's New scene with the smoke Person; the packages and creators are made-up names. find_morphs rows are ALL STRINGS ('settable':'true', 'poseControl':'false'); get_param on a morph param gives the value as a string ('0'); a mount whose verifyItem the package does not hold is an [item_missing] ERROR, not verifiedByItem=false. #fakeItem is the reply of a bridge that recovered (unregistered and re-registered the package, and resynced every Person, ~8.5 s) for a path its ENABLED package lacks; the bridge refuses such a path without that recovery, and the smoke harness never makes the call. A packaged item's clothing:<ref> toggle is NOT readable before the item is in the Person's catalog (#toggleBeforeCatalog). A Person's character reads as geometry characterSelection ('Female 3'). An item from a package or a loose .vam that has no material or sim storable (a decal-like one) is worn per worn_items but wear_item says worn=false/load_timeout (#noMaterials). remove_all_worn's stillWorn rows are OBJECTS ({uid, ...}); by default it leaves a non-'real' item on (#nonReal: the eyebrows decal clothing) -- pass includeNonReal:true. A key such as vam_core_save_look names a member of a merged tool (src/vam_mcp/tools/merges.py).",
   "vam_core_find_morphs": {
     "atom": "Person",
     "morphs": [
@@ -27,9 +27,9 @@
   },
   "vam_core_get_param#morph": "0",
   "vam_core_mount_package": {
-    "package": "paledriver.D_Va_Academy.1",
+    "package": "SampleMaker.Summer_Dress.1",
     "usedVpb": "true",
-    "vpbPath": "AddonPackages/paledriver.D_Va_Academy.1.var",
+    "vpbPath": "AddonPackages/SampleMaker.Summer_Dress.1.var",
     "registered": "true",
     "wasEnabled": "true",
     "userDisabled": "false",
@@ -41,10 +41,10 @@
     "entryCount": "57",
     "mounted": "true",
     "verifiedByItem": "true",
-    "item": "paledriver.D_Va_Academy.1:/Custom/Clothing/Female/paledriver/Dva Academy/ Dva Academy Eyebrows.vam",
+    "item": "SampleMaker.Summer_Dress.1:/Custom/Clothing/Female/SampleMaker/Summer Dress/ Summer Dress Eyebrows.vam",
     "itemKind": "clothing",
-    "resolvedUid": "paledriver.D_Va_Academy.1:/Custom/Clothing/Female/paledriver/Dva Academy/ Dva Academy Eyebrows.vam",
-    "loadPath": "paledriver.D_Va_Academy.1:/Custom/Clothing/Female/paledriver/Dva Academy/ Dva Academy Eyebrows.vam",
+    "resolvedUid": "SampleMaker.Summer_Dress.1:/Custom/Clothing/Female/SampleMaker/Summer Dress/ Summer Dress Eyebrows.vam",
+    "loadPath": "SampleMaker.Summer_Dress.1:/Custom/Clothing/Female/SampleMaker/Summer Dress/ Summer Dress Eyebrows.vam",
     "persons": [
       {
         "atom": "Person",
@@ -68,7 +68,7 @@
     "retryable": "false",
     "scope": "item-level: a matching item resolved on a Person's catalog"
   },
-  "vam_core_mount_package#fakeItem": "[item_missing; retriable] mount_package: 'paledriver.D_Va_Academy.1' did not become resolvable | details: {\"complete\": \"false\", \"entriesAtReregister\": \"57\", \"entriesBeforeRecovery\": \"57\", \"entryCount\": \"57\", \"failures\": [\"item 'paledriver.D_Va_Academy.1:/Custom/Clothing/Female/NoSuchSmokeItem.vam' did not appear in any Person's clothing catalog after mounting (entryCount=57) -- the package is probably not installed, or the path is wrong; check the exact path inside the .var\"], \"item\": \"paledriver.D_Va_Academy.1:/Custom/Clothing/Female/NoSuchSmokeItem.vam\", \"itemKind\": \"clothing\", \"mounted\": \"false\", \"nowEnabled\": \"true\", \"package\": \"paledriver.D_Va_Academy.1\", \"personCount\": \"2\", \"persons\": [{\"atom\": \"Person\", \"clothes\": \"true\", \"hair\": \"true\", \"packageMorphs\": \"false\", \"runtimeMorphs\": \"false\"}, {\"atom\": \"SmokePerson\", \"clothes\": \"true\", \"hair\": \"true\", \"packageMorphs\": \"false\", \"runtimeMorphs\": \"false\"}], \"recovered\": \"true\", \"recoveryAttempted\": \"true\", \"recoveryPath\": \"AddonPackages\\\\paledriver.D_Va_Academy.1.var\", \"recoveryPathSource\": \"registration\", \"registered\": \"true\", \"retryable\": \"false\", \"rounds\": \"10\", \"scope\": \"item-level: a matching item resolved on a Person's catalog\", \"status\": \"not_found\", \"usedVpb\": \"false\", \"userDisabled\": \"false\", \"verifiedByItem\": \"true\", \"vpbNote\": \"VPB was called (3-arg overload) and declined: already registered, deferred, or a recent failure\", \"waitedSec\": \"8.584244\", \"wasEnabled\": \"true\"}",
+  "vam_core_mount_package#fakeItem": "[item_missing; retriable] mount_package: 'SampleMaker.Summer_Dress.1' did not become resolvable | details: {\"complete\": \"false\", \"entriesAtReregister\": \"57\", \"entriesBeforeRecovery\": \"57\", \"entryCount\": \"57\", \"failures\": [\"item 'SampleMaker.Summer_Dress.1:/Custom/Clothing/Female/NoSuchSmokeItem.vam' did not appear in any Person's clothing catalog after mounting (entryCount=57) -- the package is probably not installed, or the path is wrong; check the exact path inside the .var\"], \"item\": \"SampleMaker.Summer_Dress.1:/Custom/Clothing/Female/NoSuchSmokeItem.vam\", \"itemKind\": \"clothing\", \"mounted\": \"false\", \"nowEnabled\": \"true\", \"package\": \"SampleMaker.Summer_Dress.1\", \"personCount\": \"2\", \"persons\": [{\"atom\": \"Person\", \"clothes\": \"true\", \"hair\": \"true\", \"packageMorphs\": \"false\", \"runtimeMorphs\": \"false\"}, {\"atom\": \"SmokePerson\", \"clothes\": \"true\", \"hair\": \"true\", \"packageMorphs\": \"false\", \"runtimeMorphs\": \"false\"}], \"recovered\": \"true\", \"recoveryAttempted\": \"true\", \"recoveryPath\": \"AddonPackages\\\\SampleMaker.Summer_Dress.1.var\", \"recoveryPathSource\": \"registration\", \"registered\": \"true\", \"retryable\": \"false\", \"rounds\": \"10\", \"scope\": \"item-level: a matching item resolved on a Person's catalog\", \"status\": \"not_found\", \"usedVpb\": \"false\", \"userDisabled\": \"false\", \"verifiedByItem\": \"true\", \"vpbNote\": \"VPB was called (3-arg overload) and declined: already registered, deferred, or a recent failure\", \"waitedSec\": \"8.584244\", \"wasEnabled\": \"true\"}",
   "vam_core_mount_package#missing": "[item_missing; retriable] mount_package: 'Nobody.NoSuchSmokePackage.1' did not become resolvable | details: {\"complete\": \"false\", \"entriesBeforeRecovery\": \"0\", \"entryCount\": \"0\", \"failures\": [\"item 'Nobody.NoSuchSmokePackage.1:/x.vam' did not appear in any Person's clothing catalog after mounting (entryCount=0) -- the package is probably not installed, or the path is wrong; check the exact path inside the .var\"], \"item\": \"Nobody.NoSuchSmokePackage.1:/x.vam\", \"itemKind\": \"clothing\", \"mounted\": \"false\", \"package\": \"Nobody.NoSuchSmokePackage.1\", \"personCount\": \"2\", \"persons\": [{\"atom\": \"Person\", \"clothes\": \"true\", \"hair\": \"true\", \"packageMorphs\": \"false\", \"runtimeMorphs\": \"false\"}, {\"atom\": \"SmokePerson\", \"clothes\": \"true\", \"hair\": \"true\", \"packageMorphs\": \"false\", \"runtimeMorphs\": \"false\"}], \"recovered\": \"false\", \"recoveryAttempted\": \"true\", \"recoveryError\": \"no .var path known for 'Nobody.NoSuchSmokePackage.1' (not registered, and VPB resolved none)\", \"registered\": \"false\", \"retryable\": \"false\", \"rounds\": \"10\", \"scope\": \"item-level: a matching item resolved on a Person's catalog\", \"status\": \"not_found\", \"usedVpb\": \"false\", \"verifiedByItem\": \"true\", \"vpbNote\": \"VPB was called (3-arg overload) and declined: already registered, deferred, or a recent failure\", \"waitedSec\": \"8.51329\"}",
   "vam_find_content#noMatch": {
     "total": 0,
@@ -111,7 +111,7 @@
     "appliedMeans": "VaM accepted the preset path; it does NOT confirm the preset rendered. A preset loads over several frames -- verify with a screenshot, and LIGHT THE SCENE first: an unlit Person renders as a black silhouette that looks like a failed load but is not."
   },
   "vam_core_get_param#characterSelection": "Female 3",
-  "vam_core_get_param#toggleBeforeCatalog": "[not_found; not retriable] no float/bool/string/chooser/url/color/vector3 param 'clothing:Molmark.DripDropUpperfaceFull.2:/Custom/Clothing/Female/Molmark/DripDropsUpperface/02.vam'",
+  "vam_core_get_param#toggleBeforeCatalog": "[not_found; not retriable] no float/bool/string/chooser/url/color/vector3 param 'clothing:OtherMaker.FaceDropsFull.2:/Custom/Clothing/Female/OtherMaker/FaceDrops/02.vam'",
   "vam_core_wear_item#noMaterials": {
     "worn": "false",
     "status": "load_timeout",
@@ -131,14 +131,14 @@
     "removed": "2",
     "stillWorn": [
       {
-        "uid": "paledriver.D_Va_Academy.1:/Custom/Clothing/Female/paledriver/Dva Academy/ Dva Academy Eyebrows.vam",
-        "displayName": " Dva Academy Eyebrows",
+        "uid": "SampleMaker.Summer_Dress.1:/Custom/Clothing/Female/SampleMaker/Summer Dress/ Summer Dress Eyebrows.vam",
+        "displayName": " Summer Dress Eyebrows",
         "kind": "clothing",
-        "package": "paledriver.D_Va_Academy.1",
+        "package": "SampleMaker.Summer_Dress.1",
         "wornSignal": "catalog",
         "objectActive": "true",
         "materialStorables": [
-          "paledriver: Dva Academy EyebrowsMaterialCombined"
+          "SampleMaker: Summer Dress EyebrowsMaterialCombined"
         ]
       }
     ],

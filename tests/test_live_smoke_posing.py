@@ -2,7 +2,7 @@
 """The posing family of live smoke checks.
 
 The fake answers in shapes recorded from a live run
-(tests/fixtures/smoke/live-shapes-posing-2026-11-16.json): a stock Person added beside the one in
+(tests/fixtures/smoke/live-shapes-posing.json): a stock Person added beside the one in
 VaM's New scene, its lHand driven by pose_apply, a Cube parented to that hand, and a sine motion on
 the Cube. The checks judge by a reader other than the tool they exercise: anatomy positions from
 list_body_parts, handle positions from get_transform, atom positions from list_atoms. Only joint
@@ -35,9 +35,7 @@ sys.modules["live_smoke_posing"] = smoke
 _spec.loader.exec_module(smoke)
 
 SHAPES = json.loads(
-    (ROOT / "tests" / "fixtures" / "smoke" / "live-shapes-posing-2026-11-16.json").read_text(
-        encoding="utf-8"
-    )
+    (ROOT / "tests" / "fixtures" / "smoke" / "live-shapes-posing.json").read_text(encoding="utf-8")
 )
 Vec = tuple[float, float, float]
 

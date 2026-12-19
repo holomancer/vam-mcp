@@ -825,7 +825,7 @@ async def check_batch_read(call: Call, ctx: dict[str, Any]) -> dict:
 SCHEMA_PROBES = ("vam_core_get_state", "vam_core_set_param")
 #: A name no tool has: list_tools and invoke must both refuse it as NOT FOUND.
 UNKNOWN_TOOL = "vam_core_no_such_tool_smoke"
-#: The refusals seen live for an unknown name (fixture live-shapes-meta-2026-11-16.json). Any other
+#: The refusals seen live for an unknown name (fixture live-shapes-meta.json). Any other
 #: error (lease_held, not_connected, a schema error) is not the refusal being tested (review M-6).
 LIST_TOOLS_NOT_FOUND = "no published tool named"
 INVOKE_NOT_FOUND = "[not_found;"
@@ -1270,7 +1270,7 @@ async def check_process(call: Call, ctx: dict[str, Any]) -> dict:
 
 # --- posing family: a stock Person, judged by anatomy (list_body_parts) and other readers ---------
 #
-# Grounded live 2026-11-16 (tests/fixtures/smoke/live-shapes-posing-2026-11-16.json). POSING NEEDS
+# Grounded live 2026-11-16 (tests/fixtures/smoke/live-shapes-posing.json). POSING NEEDS
 # RUNNING PHYSICS: with no scene loaded VaM keeps autoSimulation off, and an added Person's bodies
 # stay where they spawned (every body 2.24 m from its target, frozen). Running physics is
 # necessary, not sufficient: right after an add the bodies have not followed the root yet (live: the
@@ -1948,7 +1948,7 @@ POSING_CHECKS = [*POSING_SETUP, check_remove_person]
 
 # --- capture family: the camera, markers, pixels, zoom shots and surface deltas -------------------
 #
-# Grounded live 2026-11-16 (tests/fixtures/smoke/live-shapes-capture-2026-11-16.json). The three
+# Grounded live 2026-11-16 (tests/fixtures/smoke/live-shapes-capture.json). The three
 # view tools are judged through the RENDERED FRAME: a camera placed to look at an empty spot sees
 # black there, a magenta marker put on the spot reads magenta while a control point beside it does
 # not, and the spot is black again once cleared. The camera is placed with auto_reset FALSE (its
@@ -2309,7 +2309,7 @@ CAPTURE_CHECKS = [check_camera_markers_pixels, check_zoom_shot, check_mesh_delta
 
 # --- sampling family: each sampler judged against a value whose behaviour is KNOWN ----------------
 #
-# Grounded live 2026-11-16 (tests/fixtures/smoke/live-shapes-sampling-2026-11-16.json).
+# Grounded live 2026-11-16 (tests/fixtures/smoke/live-shapes-sampling.json).
 # vam_core_motion drives the smoke Cube's `scale` as a sine (value = start + profile), so the truth
 # is known: it swings by 2 x SWING_AMPLITUDE and never reaches start + 5. Physics ran at ~49% of
 # real time, so the swing is sampled on the SIM clock and the drive is long. Everything after the
@@ -2944,7 +2944,7 @@ async def check_remove_atom(call: Call, ctx: dict[str, Any]) -> dict:
 
 # --- content family: the index, packages, wearing, morphs and looks ------------------------------
 #
-# Grounded live 2026-11-16 (tests/fixtures/smoke/live-shapes-content-2026-11-16.json); reworked
+# Grounded live 2026-11-16 (tests/fixtures/smoke/live-shapes-content.json); reworked
 # after review (vam-mcp-content-review-2026-11-16.md). Runs on the smoke Person, in WHATEVER scene
 # the user has open (beside their own Persons), before the smoke Person is removed. wear_item
 # refuses a stock item name (it needs a full addressed path), so the item is a PACKAGED clothing
@@ -3506,7 +3506,7 @@ CONTENT_CHECKS = [
 
 # --- plugins family: add, list, keybindings, reload, remove --------------------------------------
 #
-# Grounded live 2026-11-16 (tests/fixtures/smoke/live-shapes-plugins-2026-11-16.json). The harness
+# Grounded live 2026-11-16 (tests/fixtures/smoke/live-shapes-plugins.json). The harness
 # installs its OWN plugin -- tests/fixtures/vam/VamMcpSmokePlugin.cs, copied to PLUGIN_DIR with its
 # build number filled in -- and hosts it on the smoke Cube, so nothing of the user's is loaded or
 # changed. A plugin is judged by its own param read through get_param: the param's NAME carries the
@@ -3910,7 +3910,7 @@ PLUGIN_CHECKS = [
 
 # --- ui family: plugin panels, widgets, scrolling, the file dialog, scene buttons ----------------
 #
-# Grounded live 2026-11-16 (tests/fixtures/smoke/live-shapes-ui-2026-11-16.json). The harness
+# Grounded live 2026-11-16 (tests/fixtures/smoke/live-shapes-ui.json). The harness
 # installs the repo's UI fixture plugin (tests/fixtures/vam/VamMcpUiFixture.cs) into UI_DIR and
 # hosts it on the smoke Cube at ATOM scope: a session-scope plugin's panel stays hidden on a profile
 # with BrowserAssist (scripts/ui_live.py). Every tool is judged by an independent reader -- the
@@ -4377,7 +4377,7 @@ UI_CHECKS = [check_ui_panel, check_ui_click_set, check_ui_scroll, check_ui_file,
 
 # --- misc family: audio_info, command, add_light_rig (vam_log runs in the plugins family) ---------
 #
-# Grounded live 2026-11-16 (tests/fixtures/smoke/live-shapes-misc-2026-11-16.json). Each is judged
+# Grounded live 2026-11-16 (tests/fixtures/smoke/live-shapes-misc.json). Each is judged
 # by a reader other than its own reply:
 #   audio_info -- the smoke Person's head-audio PITCH set through set_param must read back through
 #     audio_info, then is put back. Pitch, not volume, and nothing is ever played.
@@ -4969,7 +4969,7 @@ MISC_CUBE_CHECKS = [check_command_select, check_command_parent, check_add_light_
 
 # --- scene family: save, overwrite, checkpoint/restore, freeze, mode, load, diagnose/repair -------
 #
-# Grounded live 2026-11-16 (tests/fixtures/smoke/live-shapes-scene-2026-11-16.json); reworked after
+# Grounded live 2026-11-16 (tests/fixtures/smoke/live-shapes-scene.json); reworked after
 # the independent review (vam-mcp-scene-review-2026-11-16.md). These REPLACE the open scene, so:
 #   1. check_user_scene_saved runs FIRST in the whole run, before anything changes the scene. It
 #      records the open scene's name, mode and freeze, saves a copy under a NEW timestamped name in

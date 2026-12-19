@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""`vam_hub_resources` finds and judges VaM Hub content, replayed from REAL answers.
+"""`vam_hub_resources` finds and judges VaM Hub content, replayed from recorded answers.
 
 How the Hub's pages and API behave, and what the reader does about it:
 
@@ -12,8 +12,8 @@ How the Hub's pages and API behave, and what the reader does about it:
 * the Hub matches the whole search text, so one word works best;
 * a paid resource often lists no Hub file: its package name is the `dependencies` key.
 
-Answers are recordings of the live Hub (tests/hub_recordings.py); error and hostile cases are
-hand-made or an altered recording.
+Answers are recordings of the live Hub with made-up names in them (tests/hub_recordings.py); error
+and hostile cases are hand-made or an altered recording.
 """
 
 from __future__ import annotations
@@ -242,7 +242,7 @@ def test_reviews_are_each_reviewers_rating_version_date_and_words() -> None:
     assert (out["page"], out["pages"], len(out["items"])) == (1, 9, 20)
     assert out["items"][0] == {
         "rating": "Positive",
-        "author": "Sailon",
+        "author": "UmberWriter",
         "version": "v6.5.1",
         "date": "2026-05-12",
         "text": "Thank you !",
@@ -309,7 +309,7 @@ def test_detail_of_a_free_resource() -> None:
 
 def test_a_paid_resource_names_its_package_through_its_dependencies() -> None:
     out = read({"mode": "detail", "resource": "67757"}, Replay(["detail_paid"]))
-    assert out["packages"] == ["vaan20.WSADMovement"]
+    assert out["packages"] == ["EmberMaker20.WalkDemo"]
     assert (out["files"], out["hubFile"], out["category"]) == ([], False, "paid")
     assert out["dependencyCount"] == 10
     deps = {d["package"]: d for d in out["dependencies"]}
@@ -319,7 +319,7 @@ def test_a_paid_resource_names_its_package_through_its_dependencies() -> None:
         "license": "CC BY-SA",
     }
     # A dependency the Hub does not know has no resource to install it from.
-    assert deps["NoStage3.Hair_Long_Upswept_Top_Bun.latest"]["resource"] is None
+    assert deps["NoMaker3.Hair_Long_High_Top_Bun.latest"]["resource"] is None
 
 
 def test_a_long_dependency_list_is_cut_and_counted(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -499,11 +499,10 @@ def test_a_cjk_overview_fits_as_sent(max_chars: int | None) -> None:
 
 
 def test_cjk_reviews_share_max_chars_as_sent() -> None:
-    page = (
-        rec.text("reviews_94")
-        .replace("Thank you !", _wide(5_000))
-        .replace(">Sailon<", ">" + _wide(500) + "<")
-    )
+    page = rec.text("reviews_94")
+    for words, wide in (("Thank you !", _wide(5_000)), (">UmberWriter<", f">{_wide(500)}<")):
+        assert words in page
+        page = page.replace(words, wide)
     out = read({"mode": "reviews", "resource": "94"}, _with("reviews_94", page))
     assert sum(serialised_chars(i["text"]) - 2 for i in out["items"]) <= 12_000
     assert out["truncated"]["entries"] > 0

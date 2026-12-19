@@ -217,8 +217,10 @@ async def test_a_search_fits_the_budget_after_the_scan(
 
 async def test_reviews_fit_the_budget_after_the_scan(router: HubRouter) -> None:
     page = rec.text("reviews_94")
-    for word in (">Sailon<", ">Positive<"):
+    for word in (">UmberWriter<", ">Positive<"):
+        assert word in page
         page = page.replace(word, ">you are " + "x" * 150 + "<")
+    assert "Thank you !" in page
     page = page.replace("Thank you !", ("you are " + HEART) * 4000)
     final = rec.index()["reviews_94"]["finalUrl"]
     opener = Replay(["reviews_94"], {"reviews_94": HubAnswer(page.encode("utf-8"), 200, final)})

@@ -1,5 +1,5 @@
 {
-  "_about": "Meta-tool replies as the live smoke HARNESS parsed them (scripts/smoke_probe.py, VaM running, the lease held by the probing session), 2026-11-16. vam_invoke returns the invoked tool's own reply unchanged (a bare 1.25 for set_param on 2026-11-16; SUPERSEDED: since G-034, #288, set_param answers an object {value, before, undo}, the shape in tests/fixtures/dispatch/vam_core_set_param.json probe:default, G-044). The two '#unknown' entries are isError replies (a plain string), captured with the name the check sends (live_smoke.UNKNOWN_TOOL).",
+  "_about": "Meta-tool replies as the live smoke harness parsed them (scripts/smoke_probe.py, VaM running, the lease held by the probing session). vam_invoke returns the invoked tool's own reply unchanged. The bare 1.25 below is not what set_param answers: it answers an object {value, before, undo}, the shape in tests/fixtures/dispatch/vam_core_set_param.json, case probe:default. The two '#unknown' entries are isError replies (a plain string), recorded with the name the check sends (live_smoke.UNKNOWN_TOOL).",
   "vam_lease": {
     "path": "C:\\Games\\VaMX\\claude_coord\\vam_lease.json",
     "generation": 520,
