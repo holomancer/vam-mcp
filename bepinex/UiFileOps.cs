@@ -3,9 +3,10 @@
 // FileBrowser's own methods, and rows are never scraped.
 //
 // WHY A SEPARATE FILE, AND A SEPARATE MECHANISM FROM WIDGET TRAVERSAL (UiOps.cs): every other `ui`
-// mode addresses a `UIDynamic*` widget found by `Resources.FindObjectsOfTypeAll` and read/pressed
-// through its own live control. `uFileBrowser.FileBrowser` cannot be driven that way at all: it
-// exposes `GotoDirectory(...)`, `CurrentPath`, `SelectedPath`, `SelectButtonClicked()` and
+// mode addresses a widget (a plugin's `UIDynamic*` component or one of VaM's own plain controls)
+// found by `Resources.FindObjectsOfTypeAll` and read/pressed through its own live control.
+// `uFileBrowser.FileBrowser` cannot be driven that way at all: it exposes
+// `GotoDirectory(...)`, `CurrentPath`, `SelectedPath`, `SelectButtonClicked()` and
 // `OnFileClick(...)`, but NO listing API, and its rows live in a VIRTUALISED `filesScrollRect` --
 // only the currently-visible ones exist as GameObjects at all. Scraping them the way `ui tree`
 // scrapes an ordinary panel would return a FRACTION of the files and report it as the whole list
@@ -48,7 +49,8 @@ namespace VamMcp
                 // leaves only guesses about why nothing was detected.
                 //
                 // The chain: SuperController -> fileBrowserUI -> its `window` child -> active,
-                // reported link by link; VaM's other browsers are reported as null, closed or open.
+                // reported link by link. VaM's other browsers are reported as null, closed or
+                // open, but only once fileBrowserUI exists.
                 // Reporting each link turns "it did not work" into "link N is the broken one".
                 return Err("precondition_failed",
                     "no file browser is open -- vam_core_ui_file drives VaM's own file dialog and "
@@ -101,8 +103,8 @@ namespace VamMcp
             d["overlayActiveInHierarchy"].AsBool = fb.overlay != null
                 && fb.overlay.activeInHierarchy;
             d["currentPath"] = fb.CurrentPath ?? "";
-            // The chain above is fileBrowserUI's; the other four are reported too, as null,
-            // closed or open (not reached when fileBrowserUI itself is null: it returns above).
+            // The chain above is fileBrowserUI's; the browsers are reported too, as null, closed
+            // or open (only reached once fileBrowserUI exists: it returns above when it is null).
             var others = new JSONClass();
             foreach (string field in FileBrowserFields)
             {
@@ -211,9 +213,9 @@ namespace VamMcp
             // That is not the only way this read-back can disagree. When a plugin has registered a
             // `gotoDirectoryHandler`, GotoDirectory's IL delegates to it and returns WITHOUT
             // WRITING `currentPath`. So the read-back below sees the PRE-CALL path and reports a
-            // mismatch even on a navigation that succeeded inside the hook. The refusal
-            // therefore names both possibilities rather than asserting the one cause it cannot
-            // actually distinguish.
+            // mismatch even on a navigation that succeeded inside the hook. The refusal therefore
+            // names both possibilities rather than asserting the one cause it cannot actually
+            // distinguish.
             string actual = fb.CurrentPath ?? "";
             bool navigated = actual == path;
 
@@ -221,7 +223,8 @@ namespace VamMcp
             {
                 // AN ERROR, not a soft note: unlike a slider clamp (still lands somewhere inside the
                 // valid range, so the requested INTENT partially succeeded), "go to X" that did not
-                // go to X did not partially succeed at all: the browser is not in that directory.
+                // go to X did not partially succeed at all: the call did not land where asked, as
+                // far as this read-back can tell.
                 // This is the same "the call was accepted, VaM declined the effect" shape
                 // NoEffectErr already treats as readback_mismatch for a chooser/colour param that
                 // silently ignores an out-of-list value, so it gets the same category: a caller (or
@@ -330,10 +333,10 @@ namespace VamMcp
                     + "file goto' its directory, then 'ui file pick' it by name); nothing was "
                     + "clicked.");
 
-            // SCOPE. This is the SOLE gate, not defence in depth. `select` (and a `pick` that
-            // confirms, below) takes no `path`, so the hub's path scope never runs for it, and it
-            // can WRITE: a dialog already sitting outside Saves (a plugin opened it there, or
-            // someone navigated there) could otherwise be confirmed straight through.
+            // SCOPE. This is the SOLE gate, not defence in depth. `select` and a `pick` that
+            // confirms (below) take no `path`, so the hub's path scope never runs for them, and
+            // they can WRITE: a dialog already sitting outside Saves (a plugin opened it there,
+            // or someone navigated there) could otherwise be confirmed straight through.
             // `save_scene` and `overwrite_scene` are scoped twice: by the hub, then by
             // `ResolveUnderSaves` in the bridge.
             //

@@ -210,9 +210,8 @@ namespace VamMcp
                 }
             }
 
-            // `sc` is null-checked at the top of this method; `activeUI` is a real value-type
-            // enum and is never itself null (a guard here produced a CS0472 "always true"
-            // warning).
+            // `sc` is null-checked at the top of this method; `activeUI` is a real value-type enum
+            // and is never itself null (a guard here produced a CS0472 "always true" warning).
             string previous = sc.activeUI.ToString();
             // What to put back when `ui close scope:menu` closes the menu this opened.
             if (previous != "MainMenu") _menuOpenedFrom = previous;
@@ -266,7 +265,8 @@ namespace VamMcp
             if (target != null)
             {
                 // Verify by effect, the rule atom scope already follows: every call above returns
-                // void, so the only evidence the panel is showing is the panel itself.
+                // void, so the evidence the panel is showing is the selector's read-back
+                // (`tabShowing`, above) and the panel itself (`panelActive`).
                 bool shown = target.CustomUI.gameObject.activeInHierarchy;
                 content["storable"] = storeId;
                 content["panelActive"].AsBool = shown;
@@ -819,7 +819,7 @@ namespace VamMcp
         /// way to call this tool. With an owner field given, a widget with no plugin owner is
         /// excluded, like any OTHER owner's widget that does not match, with one exception: a plain
         /// row under the atom asked for (its `hostAtom`) matches an `atom` filter given without
-        /// `storable` (see <see cref="InOwnerFilter"/>).
+        /// `storable` (and with `scope` empty or 'atom'; see <see cref="InOwnerFilter"/>).
         ///
         /// AN OWNER THAT MATCHES NOTHING IS NOT A REFUSAL. `scope`'s three legal values are the only
         /// thing validated as a caller MISTAKE here (`bad_request`, mirroring `ui activate`'s
@@ -2142,8 +2142,9 @@ namespace VamMcp
             // Guard: audio OUTPUT state (mute, volume, device) changes only through
             // vam_core_audio_output, because the user's MCP client gates that one tool. A click or
             // set whose LABEL names output state is refused here, and `confirm` never satisfies it
-            // (unlike the destructive gate). It is a label check: a control worded differently
-            // ("Silence", an icon) is not caught.
+            // (unlike the destructive gate). It is a label check (an unlabelled dropdown is judged
+            // by its choices or row, below): a control worded differently ("Silence", an icon)
+            // is not caught.
             // It runs only when the caller sends `blockAudioOutput: true` (the wire name). The hub
             // sends it with every guarded vam_core_ui_click and vam_core_ui_set; a caller that
             // talks to the bridge directly (scripts/ui_live.py) and does not send it gets no audio
@@ -2483,10 +2484,11 @@ namespace VamMcp
 
         /// <summary>
         /// Whether `label` reads like it destroys something. THIS IS A LABEL HEURISTIC, NOT A
-        /// GUARANTEE: a badly-named
-        /// destructive control (whatever the author called it) evades it exactly like any string
-        /// match would. It still catches the overwhelmingly common case, where a destructive
-        /// control's own label says so -- see <see cref="UiClick"/>'s guard 5.
+        /// GUARANTEE: a badly-named destructive control (whatever the author called it) evades it
+        /// exactly like any string match would. It still catches the overwhelmingly common case,
+        /// where a destructive control's own label says so -- see <see cref="UiClick"/>'s guard 5.
+        /// It reads the text it is given: a label, or for `ui set` on an unlabelled dropdown the
+        /// option chosen or its row (see UiSet).
         /// </summary>
         static bool UiLooksDestructive(string label, bool opensPicker = false)
         {
@@ -2778,9 +2780,9 @@ namespace VamMcp
             // Same guard chain as click (ValidateUiActionTarget): a widget that cannot be clicked
             // for one of those reasons cannot be set for it either.
             Component widget;
-            // An UNLABELLED DROPDOWN may be set when the caller gives its current
-            // value from the tree in `current` (`value` is the NEW choice here), or its `row` (alone
-            // only when its value is empty), re-checked in place of the missing label exactly as
+            // An UNLABELLED DROPDOWN may be set when the caller gives its current value from the
+            // tree in `current` (`value` is the NEW choice here), or its `row` (alone only when
+            // its value is empty), re-checked in place of the missing label exactly as
             // `ui click open` does. Anything else unlabelled is
             // still refused inside ValidateUiActionTarget.
             var argObj = args as JSONClass;
@@ -2794,9 +2796,14 @@ namespace VamMcp
 
             JSONNode valueArg = args["value"];
 
-            // With no label, the label-keyed guards read the CHOICE instead (its raw value and the
-            // text the list shows for it): choosing "Delete all" or "Mute all" from an unlabelled
-            // dropdown is gated exactly as a dropdown LABELLED that way would be.
+            // What each kind of dropdown is checked on.
+            //   Destructive words (`confirm`): a LABELLED dropdown by its label only -- the option
+            //   chosen is not read. An UNLABELLED one by the option chosen (raw value and the text
+            //   the list shows for it) and by its `row`.
+            //   Audio words (only when `blockAudioOutput` is sent): the hub reads a labelled
+            //   dropdown's label and chosen value, an unlabelled one's value, `current` and `row`.
+            //   The bridge reads a labelled one's label only; an unlabelled one's chosen option,
+            //   current value and every choice, and its row.
             string guardText = expectedLabel;
             if (string.IsNullOrEmpty(expectedLabel))
             {
@@ -2844,7 +2851,8 @@ namespace VamMcp
 
             // Guard 5, shared with click: a slider labelled "Reset pose" is exactly as
             // destructive as a button by the same name. Checked ONCE here, before the per-type
-            // dispatch below, rather than duplicated into every branch.
+            // dispatch below, rather than duplicated into every branch. `guardText` is the label,
+            // or for an unlabelled dropdown the option chosen (its row was checked above).
             if (UiLooksDestructive(guardText) && !_TruthyOr(args["confirm"], false))
                 return Err("confirm_required",
                     "'" + guardText + "' looks destructive -- resend with confirm: true "
