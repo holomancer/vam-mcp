@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P4-01/D-100: VaM-root detection and client-config merging.
+"""VaM-root detection and client-config merging.
 
 Two properties carry this module, and both are failure modes with expensive symptoms:
 detection that GUESSES provisions a token into an install nobody runs (the hub then sits at
@@ -72,7 +72,7 @@ class TestDetection:
     def test_a_VaM_root_needs_BOTH_markers(self, tmp_path: Path) -> None:
         # VaM.exe alone is a shortcut target or a partial copy; provisioning a token into one is
         # the "connected:false forever" failure. Every other test injects `exists`, so the real
-        # probe was never run -- P3-4 sweep: `all` -> `any` survived the whole suite.
+        # probe is run here: a mutated `all` -> `any` would pass every other test.
         exe_only = tmp_path / "exe_only"
         exe_only.mkdir()
         (exe_only / "VaM.exe").write_text("stub")
@@ -159,8 +159,8 @@ class TestReadWrite:
 
 
 class TestConfigureCommand:
-    """Through the REAL CLI entry point. Last iteration a validator looked tested while being
-    unwired, because every test called the helper directly -- these go through `run_cli`."""
+    """Through the REAL CLI entry point. A validator can look tested while being unwired when
+    every test calls the helper directly -- these go through `run_cli`."""
 
     @staticmethod
     def _fake_vam_root(tmp_path: Path) -> Path:
@@ -183,10 +183,10 @@ class TestConfigureCommand:
     def test_the_SAME_token_reaches_BOTH_sides_so_nothing_is_copied_by_hand(
         self, tmp_path: Path
     ) -> None:
-        # THE POINT OF THE COMMAND. The plugin reads its token from the BepInEx cfg
-        # (`Config.Bind("bridge", "token", ...)`); the hub reads VAM_MCP_TOKEN. Both must carry the
-        # SAME value or the link silently refuses to authenticate. Asserting only one side would
-        # have missed that `auth.provision` writes bridge_info.json, which NOTHING reads.
+        # THE POINT OF THE COMMAND. `configure` writes the token to the plugin's BepInEx cfg
+        # (which the plugin uses when there is no bridge_info.json) and to the client entry's
+        # VAM_MCP_TOKEN, which the hub reads. Both must carry the SAME value or the link refuses
+        # to authenticate.
         from vam_mcp.cli import run_cli
         from vam_mcp.configure import bridge_cfg_path
 
@@ -218,7 +218,7 @@ class TestConfigureCommand:
     def test_REPLACING_an_entry_names_it_but_never_prints_its_token(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        # G-055: the old entry was printed whole, VAM_MCP_TOKEN included, into the terminal.
+        # The replaced entry must not be printed whole, VAM_MCP_TOKEN included, into the terminal.
         from vam_mcp.cli import run_cli
 
         root = self._fake_vam_root(tmp_path)
@@ -299,8 +299,8 @@ class TestBridgeCfgMerge:
     def test_a_key_ABSENT_from_a_bridge_section_that_is_NOT_LAST_lands_INSIDE_it(self) -> None:
         # BepInEx orders sections as it likes. When [bridge] is followed by another section, the
         # missing token must be added as [bridge] ENDS, not appended to whatever section is last
-        # -- there the plugin would never read it. P3-4 sweep: dropping that branch survived,
-        # because the only absent-key test had [bridge] as the last section.
+        # -- there the plugin would never read it. Dropping that branch would pass a test whose
+        # only absent-key case has [bridge] as the last section.
         merged = merge_bridge_cfg("[bridge]\nenabled = true\n\n[other]\nx = 1\n", "abc", port=8760)
         bridge, other = merged.split("[other]")
         assert "token = abc" in bridge and "port = 8760" in bridge
@@ -308,16 +308,16 @@ class TestBridgeCfgMerge:
 
     def test_a_file_with_NO_bridge_section_gains_one_and_keeps_the_rest(self) -> None:
         # BepInEx wrote the file for some other setting before the plugin ever ran. The token must
-        # still land, under [bridge], and the existing section must survive. P3-4 sweep: dropping
-        # the append survived -- no test had a file without the section.
+        # still land, under [bridge], and the existing section must survive. Dropping the append
+        # would pass every test whose file already has the section.
         merged = merge_bridge_cfg("[other]\nx = 1\n", "abc", port=8760)
         other, bridge = merged.split("[bridge]")
         assert "x = 1" in other
         assert "token = abc" in bridge and "port = 8760" in bridge
 
     def test_a_bridge_header_only_in_a_COMMENT_still_gains_a_real_section(self) -> None:
-        # P3-4 sweep report: the "is there a [bridge]?" test was a substring search, so a comment
-        # mentioning it meant no section was added and the token never landed (the link failed).
+        # The "is there a [bridge]?" test must not be a substring search: a comment mentioning it
+        # would mean no section was added and the token never landed (the link failed).
         existing = "## Settings file was created by plugin [bridge]\n[other]\nx = 1\n"
         merged = merge_bridge_cfg(existing, "abc", port=8760)
         lines = [line.strip() for line in merged.splitlines()]
@@ -335,7 +335,7 @@ class TestBridgeCfgMerge:
 
 
 class TestUninstall:
-    """P4-02's clean one-click uninstall. `configure` must not CLOBBER what it did not write;
+    """The clean one-click uninstall. `configure` must not CLOBBER what it did not write;
     this must not DELETE what it did not write. Same duty, opposite direction."""
 
     @staticmethod
@@ -446,12 +446,12 @@ class TestRemovePrimitives:
         assert not cleared
 
 
-# --- P4-01: installing the prebuilt plugin DLL (D-025) --------------------------------------------
+# --- installing the prebuilt plugin DLL -----------------------------------------------------------
 #
 # The DLL is the ONE component no distribution framework can deliver: a `.mcpb` installs a server
 # for a HOST, a Claude Code plugin installs components for CLAUDE CODE, and neither knows VaM
 # exists or can write into a game directory. So this step is the project's own, and the failure
-# modes it has to refuse are ones this project has actually hit.
+# modes it has to refuse are real ones.
 
 
 def _fake_dll(size: int = 64 * 1024) -> bytes:
@@ -480,12 +480,9 @@ class TestThePluginSourceIsCheckedBeforeAnythingIsWritten:
         with pytest.raises(ConfigureError, match="not a Windows assembly"):
             check_plugin_source(src)
 
-    def test_A_TINY_DLL_IS_REFUSED_because_this_project_has_produced_one(
-        self, tmp_path: Path
-    ) -> None:
-        # `build_plugin.py` takes its output path POSITIONALLY, so a mistyped flag is read as the
-        # destination and it writes a ~3 KB assembly with exit code 0. That DLL loads in VaM and
-        # does nothing -- the worst kind of failure: silent. Refusing it here is the cheap catch.
+    def test_a_DLL_too_small_to_be_a_real_build_is_refused(self, tmp_path: Path) -> None:
+        # A ~3 KB assembly loads in VaM and does nothing -- the worst kind of failure: silent.
+        # Refusing it here is the cheap catch.
         src = tmp_path / "VamMcpBridge.dll"
         src.write_bytes(_fake_dll(3 * 1024))
         with pytest.raises(ConfigureError, match="only 3072 bytes"):
@@ -600,7 +597,8 @@ class TestTheInstallItself:
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         # Verified by effect: an antivirus quarantine or a filter driver can let the replace
-        # "succeed" and leave other bytes behind. P3-4 sweep: deleting the read-back survived.
+        # "succeed" and leave other bytes behind. Without this test, deleting the read-back
+        # would pass.
         import os
 
         root = _vam_install(tmp_path)
@@ -674,7 +672,7 @@ class TestTheDllInstallIsWIREDIntoTheConfigureCommand:
 
         root = self._root(tmp_path)
         bad = tmp_path / "VamMcpBridge.dll"
-        bad.write_bytes(_fake_dll(3 * 1024))  # the tiny-build failure this project has produced
+        bad.write_bytes(_fake_dll(3 * 1024))  # too small to be a real build
         cfg = tmp_path / "client.json"
 
         code = run_cli(
@@ -697,7 +695,7 @@ class TestTheDllInstallIsWIREDIntoTheConfigureCommand:
     def test_WITHOUT_the_flag_the_command_STILL_WORKS_and_says_the_dll_is_pending(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        # A FIX MUST NOT BREAK THE DEFAULT: someone who already copied the DLL by hand must still
+        # The flag is optional: someone who already copied the DLL by hand must still
         # be able to re-run configure to re-provision a token. And the remaining step is stated,
         # because a missing DLL shows up only as connected:false forever.
         from vam_mcp.cli import run_cli
@@ -740,11 +738,10 @@ class TestTheDllInstallIsWIREDIntoTheConfigureCommand:
 def test_a_LOCKED_target_is_reported_as_VaM_BEING_OPEN_not_a_traceback(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The most likely real failure, and it escaped as a raw traceback until review caught it.
+    """The most likely real failure, and it must not escape as a raw traceback.
 
     Windows locks an assembly BepInEx has loaded, so running `configure --plugin-dll` while VaM is
-    open fails with a permission error that says nothing about VaM. The test came after the fix --
-    recorded that way round because the fix was reasoned, not test-driven.
+    open fails with a permission error that says nothing about VaM.
     """
     import os
 
@@ -765,12 +762,10 @@ def test_a_LOCKED_target_is_reported_as_VaM_BEING_OPEN_not_a_traceback(
 
 
 class TestSelfProvisioning:
-    """P4-15: the hub hands the token to the plugin so nobody opens a terminal.
+    """The hub hands the token to the plugin so nobody opens a terminal.
 
-    The user walked the documented install and stopped at the honest place -- "you cannot expect
-    general users to use CLI". Installing BepInEx and copying a DLL is fine; running a command is
-    not. And nothing needed one: the hub already mints a token, and `configure` existed only because
-    the PLUGIN never received it.
+    Installing BepInEx and copying a DLL is fine for a general user; running a command is not. So
+    the hub mints the token and provisions the PLUGIN itself.
     """
 
     def _fs(self, files: dict[Path, str]) -> tuple[Any, Any, dict[Path, str]]:
@@ -796,7 +791,7 @@ class TestSelfProvisioning:
         assert "8760" in written[cfg]
 
     def test_it_REFUSES_when_there_is_more_than_one_VaM_install(self) -> None:
-        # NOT hypothetical: this user has two. Picking the first would provision into one install
+        # A person can have two installs. Picking the first would provision into one install
         # while they run the other, and nothing downstream would say so.
         read, write, written = self._fs({})
         result = self_provision(
@@ -858,8 +853,8 @@ class TestSelfProvisioning:
 
     @pytest.mark.parametrize("port", [0, -1])
     def test_a_NON_POSITIVE_port_is_REFUSED_and_nothing_is_written(self, port: int) -> None:
-        # The guard written after the suite put `port = 0` into a real VaM install (conftest
-        # tells the story). Nothing asserted it, so P3-4 sweep: `<= 0` -> `< 0` survived.
+        # `self_provision` must refuse a port at or below zero, or a test run could put `port = 0`
+        # into a real VaM install. A mutated `<= 0` -> `< 0` would pass without this case.
         read, write, written = self._fs({})
         result = self_provision(
             "TOK",
@@ -889,8 +884,8 @@ class TestSelfProvisioning:
 def test_an_unreadable_drive_is_not_a_vam_root(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    # 2026-12-04: a drive that went bad mid-session made Path.exists raise (WinError 1005 / 87)
-    # for E:\VaM\VaM.exe, and detection crashed instead of skipping that candidate.
+    # A drive that goes bad mid-session makes Path.exists raise (WinError 1005 / 87)
+    # for E:\VaM\VaM.exe; detection must skip that candidate rather than crash.
     def broken(self: Path, *args: object, **kwargs: object) -> bool:
         raise OSError(1005, "The volume does not contain a recognized file system")
 

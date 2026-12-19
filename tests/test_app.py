@@ -1,10 +1,9 @@
-"""P4-05: the composition root, and the P4-03 clause that only it can make testable.
+"""The composition root, and the persistence that only it can make testable.
 
-The headline test is `test_an_opt_in_SURVIVES_a_restart`. P4-03 built persistence but could not
-verify its own acceptance ("an opt-in survives a hub restart") because nothing in src/ constructed a
-TrustStore -- there was no owner to load it. Building the hub twice around one file IS a restart at
-the application level, and the assertion goes through the REAL visibility gate rather than reading
-the store back.
+The headline test is `test_an_opt_in_SURVIVES_a_restart`. An opt-in survives a hub restart only
+if something in src/ constructs a TrustStore and loads it. Building the hub twice around one
+file IS a restart at the application level, and the assertion goes through the REAL visibility
+gate rather than reading the store back.
 """
 
 from __future__ import annotations
@@ -60,7 +59,7 @@ def plugin_visible(app: Any) -> bool:
 
 class TestTheHubIsActuallyAssembled:
     def test_the_dispatcher_HAS_a_trust_store(self) -> None:
-        # The gap P4-04 named: CoreDispatcher.trust defaults to None, and `invoke` REFUSES outright
+        # CoreDispatcher.trust defaults to None, and `invoke` REFUSES outright
         # without it -- so an unassembled hub cannot dispatch a plugin tool at all.
         app = hub()
         assert app.dispatcher.trust is not None
@@ -74,8 +73,8 @@ class TestTheHubIsActuallyAssembled:
         assert app.dispatcher.registry is app.registry
 
     def test_the_policy_holds_the_fixed_write_deny_list(self) -> None:
-        # The policy is built by the hub, never from a caller argument; what it holds now is the
-        # fixed root-of-trust deny list (no operator package list since the pre-launch spec).
+        # The policy is built by the hub, never from a caller argument; what it holds is the
+        # fixed root-of-trust deny list.
         from vam_mcp.policy import WriteTarget
 
         app = build_hub(MockVamTransport(), start_queue=False)
@@ -84,8 +83,8 @@ class TestTheHubIsActuallyAssembled:
         )
 
     def test_the_clock_is_SERVER_owned_by_default(self) -> None:
-        # An arm-gate expiry a caller could influence is not a gate; assert a clock exists and is
-        # not something handed in from outside the process.
+        # A commit token's expiry that a caller could influence is not a limit; assert a clock
+        # exists and is not something handed in from outside the process.
         app = build_hub(MockVamTransport(), start_queue=False)
         assert callable(app.dispatcher.now)
         assert isinstance(app.dispatcher.now(), float)
@@ -93,10 +92,10 @@ class TestTheHubIsActuallyAssembled:
 
 class TestTrustSurvivesARestart:
     def test_an_opt_in_SURVIVES_a_restart(self, tmp_path: Path) -> None:
-        # THE P4-03 ACCEPTANCE CLAUSE, testable for the first time. Building the hub twice around
-        # one file is a restart at the application level. Asserted through the real visibility
-        # gate -- a third-party tool is INVISIBLE until its plugin is opted in -- rather than by
-        # reading the store back, which would only prove serialisation.
+        # An opt-in must survive a restart. Building the hub twice around one file is a restart
+        # at the application level. Asserted through the real visibility gate -- a third-party
+        # tool is INVISIBLE until its plugin is opted in -- rather than by reading the store
+        # back, which would only prove serialisation.
         first = hub(tmp_path / "trust.json")
         register_plugin(first.registry)
         assert plugin_visible(first) is False  # off by default
@@ -183,7 +182,7 @@ class TestAStartupFailureIsLOUD:
 
 
 def test_the_PRODUCTION_hub_has_the_third_party_relay_open() -> None:
-    # Phase 5 E-1 (audit 06 C1 break 2): nothing in src/ ever opened it, so every plugin manifest
-    # was refused however it arrived.
+    # Nothing in src/ may leave the relay closed, or every plugin manifest is refused however it
+    # arrives.
     app = build_hub(MockVamTransport(), start_queue=False)
     assert app.registry.relay_open

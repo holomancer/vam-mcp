@@ -237,10 +237,10 @@ class CoreToolSpec:
     fixed_args: Mapping[str, str] = field(default_factory=dict)
     #: Which ARGUMENT supplies the write target's param when ``target_param_literal`` is None.
     #: ``set_param`` names it literally; ``invoke_action`` carries the name in ``action``, and it
-    #: matters that the target keeps that granularity -- an operator must be able to deny ONE action
-    #: rather than every action on the storable that hosts it. May be absent (the discovery call
-    #: passes no action), in which case the target has a storable and no param, exactly as
-    #: ``_invoke_target`` already allows for an opaque plugin call.
+    #: matters that the target keeps that granularity -- it must name the ONE action, not only the
+    #: storable that hosts it. May be absent (the discovery call passes no action), in which case
+    #: the target has a storable and no param, exactly as ``_invoke_target`` already allows for an
+    #: opaque plugin call.
     target_param_arg: str = "param"
     #: For a tool whose target is ONE OF several shapes (the motion driver moves a
     #: controller OR a float param), a function of the arguments that returns exactly the target the

@@ -231,7 +231,7 @@ async def run(vam: VamTransport) -> None:
             # one); an unidentified one, keyed to a slot another plugin may take, loses it.
             kept = hub.trust.is_opted_in(subject, digest)
             chk(
-                "tools_withdrawn_and_grant_follows_d042",
+                "tools_withdrawn_and_grant_kept_only_when_identified",
                 reg.get_tool(tool_name) is None and kept is identified,
                 {
                     "tool_gone": reg.get_tool(tool_name) is None,

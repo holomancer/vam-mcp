@@ -1,6 +1,6 @@
-"""P1-16 sec16 discoverability budget: each ENFORCED ceiling fires on overflow (the CI gate),
-and the always-listed COUNT deliberately does NOT (user ruling 2026-07-29 -- it was never measured
-and was blocking ~11-13 tools of real capability; P5-04 measures its true cost instead)."""
+"""Discoverability budget: each ENFORCED ceiling fires on overflow (the CI gate), and the
+always-listed COUNT deliberately does NOT (it is measured and reported, never fatal: a count cap
+would block capabilities and save little)."""
 
 from __future__ import annotations
 
@@ -37,15 +37,14 @@ def _tool(
 
 
 def test_the_shipped_hub_surface_is_within_budget() -> None:
-    # The ENFORCED budgets (total, per-provider, per-tool chars) must still hold. The COUNT is no
-    # longer among them, so this no longer asserts a ceiling on len(hub_tool_definitions()).
+    # The ENFORCED budgets (total, per-provider, per-tool chars) must still hold. The COUNT is not
+    # among them, so this does not assert a ceiling on len(hub_tool_definitions()).
     assert check_hub_budget() == []
 
 
-# INVERTED, not deleted. This test used to assert that exceeding the count FAILS; the user ruled
-# the cap away on 2026-07-29, so the same measurement must now come out the other way. Keeping it
-# inverted means a silent RE-INTRODUCTION of the cap breaks a test instead of quietly re-blocking
-# the tool build-out. The pre-ruling watermark (24) stays in the assertion as the reference point.
+# The count is not a ceiling: exceeding the watermark must NOT be a violation. Pinned so that
+# adding a count cap breaks a test instead of quietly blocking new tools.
+# The watermark (24) stays in the assertion as the reference point.
 def test_exceeding_the_always_listed_WATERMARK_is_NOT_a_violation() -> None:
     tools = [_tool(f"vam_core_t{i}") for i in range(ALWAYS_LISTED_WATERMARK + 12)]
     kinds = {v.kind for v in check_tool_budget(tools)}
@@ -62,8 +61,8 @@ def test_total_listed_overflow_is_flagged() -> None:
 
 
 def test_per_provider_overflow_is_flagged() -> None:
-    # A PLUGIN provider (as its name says): the fixture used to default to CORE, which D-034's
-    # kind-keyed core ceiling would then (correctly) let through.
+    # A PLUGIN provider (as its name says): the fixture defaults to CORE, which the kind-keyed
+    # core ceiling would (correctly) let through.
     tools = [
         _tool(f"vam_plugin_hog_t{i}", provider="hog", kind=ProviderKind.PLUGIN)
         for i in range(MAX_PROVIDER_TOOLS + 1)
@@ -73,13 +72,13 @@ def test_per_provider_overflow_is_flagged() -> None:
 
 
 def test_the_FIRST_PARTY_core_provider_has_its_own_explicit_ceiling() -> None:
-    # D-034: the 64 is the MANIFEST ABI cap for untrusted plugin providers; core is first-party and
+    # The 64 is the MANIFEST ABI cap for untrusted plugin providers; core is first-party and
     # never goes through a manifest. It gets its own ceiling -- still one, so growth past it is
-    # a conscious decision, and P5-04's measurement decides any trimming.
+    # a conscious decision.
     from vam_mcp.budget import MAX_CORE_PROVIDER_TOOLS
 
     # NOT `MAX_PROVIDER_TOOLS < ...`: the ceiling ratchets at the published core count (below), so
-    # a legitimate trim to 64 or fewer must not contradict this test (step 12 review M-1).
+    # a legitimate trim to 64 or fewer must not contradict this test.
     assert MAX_CORE_PROVIDER_TOOLS <= MAX_TOTAL_LISTED
     within = [_tool(f"vam_core_t{i}", provider="core") for i in range(MAX_CORE_PROVIDER_TOOLS)]
     assert {v.kind for v in check_tool_budget(within)} == set()
@@ -87,16 +86,16 @@ def test_the_FIRST_PARTY_core_provider_has_its_own_explicit_ceiling() -> None:
     assert any(v.kind == "provider_tools" for v in check_tool_budget(over))
 
 
-def test_the_core_ceiling_is_TODAYS_core_count_so_the_merge_gain_cannot_erode() -> None:
-    # Task 10 step 12: the tool merges cut the core surface from 82 to 72. The ceiling is a
-    # RATCHET at the published count: a new core tool fails here until the ceiling is raised on
-    # purpose (with a reason in budget.py), and a removed one until the ceiling comes down with it.
+def test_the_core_ceiling_equals_the_published_core_count() -> None:
+    # The ceiling is a RATCHET at the published count: a new core tool fails here until the
+    # ceiling is raised on purpose (with a reason in budget.py), and a removed one until the
+    # ceiling comes down with it.
     from vam_mcp.budget import MAX_CORE_PROVIDER_TOOLS
     from vam_mcp.core_tools import CORE_PROVIDER_ID
     from vam_mcp.router import hub_tool_definitions
 
     core = [t for t in hub_tool_definitions() if t.kind is ProviderKind.CORE]
-    # check_tool_budget caps per PROVIDER id; count the same thing it caps (review M-2).
+    # check_tool_budget caps per PROVIDER id; count the same thing it caps.
     assert {t.provider_id for t in core} == {CORE_PROVIDER_ID}
     assert MAX_CORE_PROVIDER_TOOLS == len(core), (
         f"{len(core)} core tools are published but the ceiling is {MAX_CORE_PROVIDER_TOOLS}: "
@@ -105,7 +104,7 @@ def test_the_core_ceiling_is_TODAYS_core_count_so_the_merge_gain_cannot_erode() 
 
 
 def test_the_core_ceiling_is_keyed_on_KIND_not_on_a_provider_name() -> None:
-    # Review of P7-07: a plugin could register a provider literally named "core". The ceiling is
+    # A plugin could register a provider literally named "core". The ceiling is
     # keyed on the REGISTRY kind, which a plugin cannot claim.
     impostor = [
         ToolDefinition(
@@ -144,12 +143,12 @@ def test_budget_violation_is_a_frozen_record() -> None:
     assert (v.kind, v.detail) == ("kind", "detail")
 
 
-# --- P5-04: the per-PROPERTY description cap -------------------------------------------------
+# --- the per-PROPERTY description cap --------------------------------------------------------
 #
-# Added because the measurement found the caps were governing the SMALLER half of the prose: in the
-# real 40-tool payload, tool descriptions are 8,961 chars and property descriptions are 10,022.
-# The cap is set ABOVE today's maximum (442), so it trims nothing and only stops drift -- which
-# makes proving it can FIRE the whole point, since a ceiling nothing reaches is one nobody checked.
+# Property descriptions are the larger half of the prose in the tool list, so the other caps would
+# govern only the smaller half. The cap is set above the longest published description, so it
+# trims nothing and only stops drift -- which makes proving it can FIRE the whole point, since a
+# ceiling nothing reaches is one nobody checked.
 
 
 def _tool_with_property_description(text: str) -> ToolDefinition:
@@ -180,10 +179,11 @@ def test_a_property_description_AT_the_cap_passes() -> None:
     assert check_tool_budget([_tool_with_property_description(at)]) == []
 
 
-def test_todays_LONGEST_real_property_description_is_comfortably_under_the_cap() -> None:
-    # The cap must not be a diet in disguise. Measured 2026-07-30: the longest real one is 442 chars
-    # (mount_package.verifyItem), and it earns its length -- it carries the addressed-path example
-    # that prevents a failed call. If this ever fails, someone lowered the cap onto live prose.
+def test_the_LONGEST_real_property_description_is_under_the_cap() -> None:
+    # The cap must not be a diet in disguise. The longest real property description
+    # (mount_package.verifyItem) earns its length -- it carries the addressed-path example that
+    # prevents a failed call. If this fails, the cap was lowered onto live prose or a description
+    # grew past it.
     from vam_mcp.router import hub_tool_definitions
 
     longest = max(

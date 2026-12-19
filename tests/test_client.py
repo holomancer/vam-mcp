@@ -149,7 +149,7 @@ async def test_heartbeat_is_ignored() -> None:
 
 
 async def test_a_heartbeat_with_RUNTIME_STATUS_is_kept_with_its_age() -> None:
-    # P7-05: the bridge reports fps / physicsSpeed / focused in its heartbeat so vam_health can say
+    # The bridge reports fps / physicsSpeed / focused in its heartbeat so vam_health can say
     # how fast the simulation is running. The hub keeps the LATEST one, timestamped.
     ch = _MemChannel()
     now = [100.0]
@@ -209,7 +209,7 @@ async def _status_after(payload: dict[str, Any]) -> dict[str, Any] | None:
 
 
 async def test_a_STALLED_bridge_measurement_is_recorded_as_stalled_not_dropped() -> None:
-    # Review of P7-05: the bridge withholds its numbers when VaM's main thread stopped ticking.
+    # The bridge withholds its numbers when VaM's main thread stopped ticking.
     # Ignoring that heartbeat would leave the LAST good numbers standing as if current.
     status = await _status_after({"measuredAgoSec": "7.5"})
     assert status is not None
@@ -307,7 +307,7 @@ async def _drain(client: VamClient) -> list[Any]:
 
 
 async def test_malformed_frame_declares_the_link_dead() -> None:
-    # A length-framed stream cannot resync after a bad frame (D-017) -> drop the connection.
+    # A length-framed stream cannot resync after a bad frame -> drop the connection.
     ch = _MemChannel()
     client = VamClient(ch)
     client.start()
@@ -356,7 +356,7 @@ async def test_concurrent_calls_correlate_by_id() -> None:
 
 
 async def test_the_unity_heap_figures_ride_the_runtime_status() -> None:
-    # Spec 2026-11-20 (perf request 1, bonus): bytes, as integers, from SimpleJSON's strings.
+    # Bytes, as integers, from SimpleJSON's strings.
     status = await _status_after(
         {
             "fps": "60",
@@ -372,14 +372,14 @@ async def test_the_unity_heap_figures_ride_the_runtime_status() -> None:
     assert isinstance(status["allocatedBytes"], int)
 
 
-# Review M16: str.isdigit() accepts superscripts (int() then raises) and non-ASCII digits.
+# str.isdigit() accepts superscripts (int() then raises) and non-ASCII digits.
 @pytest.mark.parametrize("bad", ["0", "-5", "NaN", "lots", "1.5", "²", "٣"])
 async def test_a_bad_heap_figure_is_absent_never_zero(bad: str) -> None:
     status = await _status_after({"fps": "60", "physicsSpeed": "1", "monoUsedBytes": bad})
     assert status is not None and "monoUsedBytes" not in status
 
 
-# --- perf request G: Unity's own XR state, from the bridge heartbeat --------------------------
+# --- Unity's own XR state, from the bridge heartbeat ------------------------------------------
 
 _XR = {
     "enabled": "true",
@@ -457,7 +457,7 @@ async def test_a_stalled_main_thread_carries_no_xr_state() -> None:
 
 @pytest.mark.parametrize("key", ["monoUsedBytes", "xr"])
 async def test_an_oversized_integer_is_dropped_never_drops_the_link(key: str) -> None:
-    # Review M-4: int() of a 5000-digit string raises past Python's digit limit, which ended the
+    # int() of a 5000-digit string raises past Python's digit limit, which would end the
     # read loop. A figure that long is not a figure.
     huge = "9" * 5000
     payload: dict[str, Any] = {"fps": "60", "physicsSpeed": "1"}
@@ -469,7 +469,7 @@ async def test_an_oversized_integer_is_dropped_never_drops_the_link(key: str) ->
         assert status["xr"] == {"enabled": True}
 
 
-#: The one event kind the bridge sends (VamMcpBridge.cs), as the wire carries it.
+#: A plugin_stall event (one of the kinds the bridge sends), as the wire carries it.
 STALL = {
     "event": "plugin_stall",
     "host": "4:atom|4:Girl|plugin#2_X",
@@ -481,11 +481,11 @@ STALL = {
 
 
 @pytest.mark.parametrize("kind", ["provider_registered", "provider_unregistered", "disconnected"])
-async def test_a_removed_event_kind_is_logged_and_delivers_nothing(
+async def test_an_event_kind_the_bridge_never_sends_is_logged_and_delivers_nothing(
     kind: str, caplog: pytest.LogCaptureFixture
 ) -> None:
-    # Pre-release cleanup A (D3): the bridge only ever sends plugin_stall. A frame of a kind the
-    # hub no longer parses is dropped with a log line, and the stream carries on to the next event.
+    # The bridge never sends these kinds. A frame of a kind the hub does not parse is dropped
+    # with a log line, and the stream carries on to the next event.
     ch = _MemChannel()
     client = VamClient(ch)
     client.start()
@@ -494,7 +494,7 @@ async def test_a_removed_event_kind_is_logged_and_delivers_nothing(
         ch.inject(encode_frame(Frame(type=FrameType.EVENT, payload=payload)))
         ch.inject(encode_frame(Frame(type=FrameType.EVENT, payload=STALL)))
         event = await asyncio.wait_for(anext(client.events()), 1.0)
-    assert isinstance(event, ProviderStalled)  # the removed kind delivered nothing before it
+    assert isinstance(event, ProviderStalled)  # the unknown kind delivered nothing
     assert "dropping a malformed event frame" in caplog.text
     assert f"unknown event kind {kind!r}" in caplog.text
     await client.aclose()

@@ -1,14 +1,14 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Pre-release cleanup A, Task 3 (spec D4, D5, D6): the handshake, the attach, a departed session.
+"""The handshake, the attach, a departed session.
 
-* D6: the VaM link accepts a PROOF over a fresh, single-use challenge and nothing else. A plaintext
+* The VaM link accepts a PROOF over a fresh, single-use challenge and nothing else. A plaintext
   token is refused, and never reaches a refusal's payload or the log.
-* D4: a session attaches only with an identity: a session id that is a non-empty string other than
+* A session attaches only with an identity: a session id that is a non-empty string other than
   the reserved `human`, and a pid that is an int from 1 to 2**32 - 1 (a Windows process id is a
-  DWORD; final fix wave M1). A refusal reaches the user with its
-  reason and starts no daemon; `ping_hub` (doctor, `hub status`) still says alive. A non-ASCII
-  attach token is a refusal, not a crash that leaves the connection open (inventory S1).
-* D5: a call still running after its session's last connection closed finishes with its own
+  DWORD). A refusal reaches the user with its reason and starts no daemon; `ping_hub` (doctor,
+  `hub status`) still says alive. A non-ASCII attach token is a refusal, not a crash that leaves
+  the connection open.
+* A call still running after its session's last connection closed finishes with its own
   result, takes nothing and writes nothing to the lease. A motion or frames run it started is
   owned by the session that asked, so the release hook stops it.
 """
@@ -76,7 +76,7 @@ def _proof(token: str, *, ts: str = str(NOW), nonce: str | None = None) -> dict[
 
 
 # --------------------------------------------------------------------------------------------------
-# D6: the VaM link handshake
+# the VaM link handshake
 # --------------------------------------------------------------------------------------------------
 
 
@@ -199,7 +199,7 @@ class TestATokenNeverRidesARefusal:
 
 
 # --------------------------------------------------------------------------------------------------
-# D4: attaching requires an identity
+# attaching requires an identity
 # --------------------------------------------------------------------------------------------------
 
 #: Every hello field a proxy sends, but the identity: each case adds its own.
@@ -215,8 +215,8 @@ BAD_IDENTITIES: list[tuple[str, dict[str, Any], str]] = [
     ("a negative pid", {"session": "claude:1", "session_pid": -7}, "pid"),
     ("a string pid", {"session": "claude:1", "session_pid": "4242"}, "pid"),
     ("a float pid", {"session": "claude:1", "session_pid": 4242.0}, "pid"),
-    # Final fix wave, M1: no Windows process id is wider than 32 bits (a DWORD), and a holder pid
-    # that wide made pid_alive raise in every other session's lease check.
+    # No Windows process id is wider than 32 bits (a DWORD), and a holder pid
+    # that wide would make pid_alive raise in every other session's lease check.
     ("a pid past 32 bits", {"session": "claude:1", "session_pid": 2**32}, "pid"),
     ("a huge pid", {"session": "claude:1", "session_pid": 10**30}, "pid"),
 ]
@@ -240,16 +240,16 @@ class TestTheHelloIsReadStrictly:
         assert got == Requester("claude:1", 4242, via="vam-mcp")
 
     def test_the_widest_windows_pid_is_still_an_identity(self) -> None:
-        # M1's bound is the DWORD's, not one short of it.
+        # The bound is the DWORD's, not one short of it.
         got = shared_hub.requester_from_hello({"session": "claude:1", "session_pid": 0xFFFFFFFF})
         assert got == Requester("claude:1", 0xFFFFFFFF, via="vam-mcp")
 
 
 class TestAPidNoWindowsProcessCanHave:
-    """Final fix wave, M1: the lease checks a holder's (and a queue entry's) pid with pid_alive in
-    EVERY session's lease call. ctypes raised ArgumentError for a pid past 32 bits, so one such
-    holder -- an attach before identity_refusal bounded it, or a hand-edited lease file -- made
-    every other session's require() and status() fail as INTERNAL, and the TTL never helped."""
+    """The lease checks a holder's (and a queue entry's) pid with pid_alive in EVERY session's
+    lease call. ctypes raises ArgumentError for a pid past 32 bits, so one such holder (a
+    hand-edited lease file, say) would make every other session's require() and status() fail as
+    INTERNAL, and the TTL would never help."""
 
     @pytest.mark.parametrize("pid", [2**32, 2**63, 10**30])
     def test_pid_alive_says_no_process_instead_of_raising(self, pid: int) -> None:
@@ -374,7 +374,7 @@ class TestTheProxyShowsARefusal:
 
     def test_a_stale_state_files_token_is_still_None_so_a_hub_is_started(self, daemon: Any) -> None:
         # Not a refusal of THIS session: the state file names a hub that is not the one listening
-        # (a crashed hub's leftover). Starting one is right, as before.
+        # (a crashed hub's leftover). Starting one is right.
         state, _ = daemon
         forged = HubState(**{**state.__dict__, "token": "not-the-token"})
         assert shared_hub.try_attach(forged, identity=("claude:1", os.getpid())) is None
@@ -431,7 +431,7 @@ class TestTheProxyShowsARefusal:
         assert len(degraded) == 1 and "reserved" in degraded[0]
 
     def test_with_NO_hub_running_a_refused_identity_starts_NO_hub(self, tmp_path: Path) -> None:
-        # Fix round 1, finding 1: VAM_LEASE_SESSION is used verbatim. A daemon spawned for an
+        # VAM_LEASE_SESSION is used verbatim. A daemon spawned for an
         # identity every hub refuses would refuse the hello, then idle out its linger.
         env = _env(tmp_path, test_shared_hub._free_port())
         env["VAM_LEASE_SESSION"] = "human"
@@ -460,7 +460,7 @@ class TestTheProxyShowsARefusal:
 
 
 class TestTheStdioHubRefusesTheSameIdentities:
-    # Fix round 1, finding 2: `vam-mcp hub stdio` binds its one principal to session_identity(env)
+    # `vam-mcp hub stdio` binds its one principal to session_identity(env)
     # -- verbatim from VAM_LEASE_SESSION -- and as `human` it would act as the user's own hold.
     def test_run_hub_refuses_before_anything_starts(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -504,7 +504,7 @@ NESTED = b"[" * (shared_hub.MAX_ATTACH_LINE - 1) + b"\n"
 @pytest.fixture
 def json_recursion(monkeypatch: pytest.MonkeyPatch) -> None:
     """Make json.loads raise on NESTED as 3.11 and 3.12 do, on every interpreter: a newer one
-    (3.14, the sweep venv) parses it, and these tests would then guard nothing there. `json` is
+    (3.14) parses it, and these tests would then guard nothing there. `json` is
     one module, so the test's own parsing goes through this too; only NESTED-like text raises."""
     real = json.loads
 
@@ -518,8 +518,8 @@ def json_recursion(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.mark.usefixtures("json_recursion")
 class TestNestedBracketsAreARefusalNotACrash:
-    # Fix round 1, finding 6 (the class of S1): RecursionError escaped on_client before the token
-    # check, with no answer and the connection open.
+    # RecursionError must not escape on_client before the token check, with no answer and the
+    # connection open.
     def test_the_hub_answers_and_closes(self, daemon: Any) -> None:
         state, principals = daemon
         reply, rest = _raw(state, NESTED)
@@ -582,7 +582,7 @@ class _Stream:
 
 
 # --------------------------------------------------------------------------------------------------
-# D5: a departed session is not an unbound one
+# a departed session is not an unbound one
 # --------------------------------------------------------------------------------------------------
 
 T0 = datetime(2026, 12, 1, 21, 0, 0, tzinfo=UTC)
@@ -738,7 +738,7 @@ class TestASessionThatLeavesMidCall:
         before = rig.lease_bytes()
         lease_calls.clear()  # the departure's own release
         acquired = await rig.call("pA", "vam_lease", {"mode": "acquire", "label": "ghost"})
-        # Final fix wave, M2: it is told it left BEFORE the call, not that a lease was taken for
+        # It is told it left BEFORE the call, not that a lease was taken for
         # it and given back -- nothing was taken.
         assert acquired["granted"] is False and acquired["advice"] == LEFT_BEFORE_CALL
         began = time.monotonic()
@@ -758,11 +758,10 @@ class TestASessionThatLeavesMidCall:
         lease_calls.clear()
         with pytest.raises(HubToolError) as caught:
             await rig.call("pA", "vam_core_set_param", SET_ARGS)
-        # Final fix wave, M2: what happened -- it left before the call -- not a lease "being taken
+        # What happened: it left before the call -- not a lease "being taken
         # ... and given back", when nothing was taken.
-        assert str(caught.value) == f"vam_core_set_param: {LEFT_BEFORE_CALL}"  # D-073
-        # G-060's parked item: not lease_held, which says "retry" -- a departed session's retry
-        # can never succeed.
+        assert str(caught.value) == f"vam_core_set_param: {LEFT_BEFORE_CALL}"
+        # Not lease_held, which says "retry" -- a departed session's retry can never succeed.
         assert caught.value.category == "precondition_failed"
         assert not is_retriable(caught.value.category)
         assert rig.sent == []
@@ -780,7 +779,7 @@ class TestASessionThatLeavesMidCall:
         monkeypatch.setattr(lease_gate_module, "acquire", leave_then_acquire)
         with pytest.raises(HubToolError) as caught:
             await rig.call("pA", "vam_core_set_param", SET_ARGS)
-        assert str(caught.value) == f"vam_core_set_param: {LEFT_DURING_ACQUIRE}"  # D-073
+        assert str(caught.value) == f"vam_core_set_param: {LEFT_DURING_ACQUIRE}"
         assert caught.value.category == "precondition_failed"
         assert not is_retriable(caught.value.category)
         assert rig.sent == []
@@ -862,7 +861,7 @@ class TestASessionThatLeavesMidCall:
     async def test_a_run_whose_session_left_and_REATTACHED_during_its_start_is_stopped(
         self, rig: Rig
     ) -> None:
-        # Fix round 1, finding 3: the departure released the lease and fired the hook with no owner
+        # The departure released the lease and fired the hook with no owner
         # yet; the session came back through a new proxy before the start returned. Its lease is
         # still gone (another session may hold VaM now), so the run must stop.
         release_reply = rig.holding("motion")
@@ -903,7 +902,7 @@ class TestASessionThatLeavesMidCall:
         assert rig.router._motion_owner == A.session
 
     async def test_a_run_whose_hub_is_CLOSING_is_not_stopped(self, rig: Rig) -> None:
-        # G-022: the session reattaches to the next hub and keeps its lease; nothing was released.
+        # The session reattaches to the next hub and keeps its lease; nothing was released.
         release_reply = rig.holding("motion")
         task = asyncio.ensure_future(rig.call("pA", "vam_core_motion", MOTION))
         await asyncio.wait_for(rig.arrived["motion"].wait(), READ_DEADLINE_S)
@@ -916,7 +915,7 @@ class TestASessionThatLeavesMidCall:
 
 
 def test_dispatch_cannot_be_called_without_its_caller() -> None:
-    # Fix round 1, finding 4: a default would re-read the owner late, after the call's awaits.
+    # A default would re-read the owner late, after the call's awaits.
     caller = inspect.signature(HubRouter._dispatch).parameters["caller"]
     assert caller.kind is inspect.Parameter.KEYWORD_ONLY
     assert caller.default is inspect.Parameter.empty
@@ -932,7 +931,7 @@ class TestANeverBoundPrincipal:
         gate = LeaseGate(tmp_path / "lease.json", now=lambda: T0, alive=lambda _p: True)
         with pytest.raises(lease_gate_module.NoLeaseIdentity) as caught:
             gate.require("nobody")
-        assert not isinstance(caught.value, LeaseHeld)  # nobody holds anything (fix 5)
+        assert not isinstance(caught.value, LeaseHeld)  # nobody holds anything
         assert str(caught.value) == lease_gate_module.NO_IDENTITY
         assert lease_calls == []
         assert not (tmp_path / "lease.json").exists()
@@ -973,7 +972,7 @@ class TestANeverBoundPrincipal:
     async def test_its_undo_is_told_it_never_had_a_session_not_that_one_left(
         self, rig: Rig
     ) -> None:
-        # Final fix wave, M2: it never had a session, so no session's connection closed.
+        # It never had a session, so no session's connection closed.
         with pytest.raises(HubToolError, match="no session identity") as caught:
             await rig.call("pZ", "vam_core_undo", {"mode": "list"})
         text = str(caught.value)

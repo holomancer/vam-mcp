@@ -1,9 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-033: vam_core_camera frames an atom BY NAME -- the published half.
+"""vam_core_camera frames an atom BY NAME -- the published half.
 
-Spec docs/superpowers/specs/2026-11-27-camera-framing-design.md. The bridge resolves the subject's
-body parts and fits them (tests/csharp/CameraSubjectTests.cs); this file pins what the hub offers
-and that it passes the subject arguments through untouched.
+The bridge resolves the subject's body parts and fits them (tests/csharp/CameraSubjectTests.cs);
+this file pins what the hub offers and that it passes the subject arguments through untouched.
 """
 
 from __future__ import annotations
@@ -95,7 +94,7 @@ async def test_the_subject_arguments_reach_the_bridge_unchanged() -> None:
 
 
 async def test_a_subject_counts_as_declared_so_no_pass_subjects_hint_hides_the_useful_one() -> None:
-    # Review I2: with subject the bridge already skips her colliders; a blocker is a third party.
+    # With subject the bridge already skips the Person's colliders; a blocker is a third party.
     calls: list[dict[str, Any]] = []
 
     async def gpu(_args: dict[str, Any]) -> VamResponse:

@@ -56,7 +56,7 @@ def test_the_named_version_runs(tmp_path: Path) -> None:
 )
 def test_a_bad_pointer_falls_back_to_the_newest_complete_version(
     tmp_path: Path, bad: str | None
-) -> None:  # Review Focus 2
+) -> None:
     rig = make_bundle(tmp_path)
     fake_app(rig, "1.0.0")
     fake_app(rig, "1.2.0")
@@ -161,8 +161,8 @@ def test_the_pythons_own_folder_stays_on_the_path_when_it_is_the_working_folder(
     tmp_path: Path,
 ) -> None:
     """`cd <VaM>/vam-mcp/python`, then `python.exe ../boot.py`: the `._pth` lists `.`, that
-    folder, where the extension modules live. Dropping it as "the working folder" broke asyncio
-    and socket (review of the bundle PR, I1)."""
+    folder, where the extension modules live. Dropping it as "the working folder" would break
+    asyncio and socket."""
     rig = make_bundle(tmp_path / "vam", version="1.0.0")
     imports = "import asyncio, select, socket\nprint('ran', 'ok', 'imports', [])\n"
     fake_app(rig, "1.0.0", main=imports)

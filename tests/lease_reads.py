@@ -1,12 +1,11 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""A test seam for a lease read that meets a write (G-042).
+"""A test seam for a lease read that meets a write.
 
 `lease.write_doc` ends in `os.replace`, and on Windows a read that meets the replace fails with
-`PermissionError`. Measured for G-042 on the dev machine: a tight read loop beside a writer that
-rewrote the doc 87 times met 49 such failures in 5 s, and the lenient `lease.read_doc` turned 56
-reads into an empty doc. A test that POLLS the lease while a monitor tick or a hub thread writes it
-must treat an unreadable read as "not yet", or it fails on timing alone: once under load,
-`test_progress_is_persisted_for_a_restarted_hub` raised `KeyError: 'monitor'` that way.
+`PermissionError`. A tight read loop beside a writer that rewrites the doc meets such failures
+often, and the lenient `lease.read_doc` turns them into an empty doc. A test that POLLS the lease
+while a monitor tick or a hub thread writes it must treat an unreadable read as "not yet", or it
+fails on timing alone (a `KeyError: 'monitor'` under load).
 
 The race itself cannot be scheduled from Python, so `unreadable_here` stands in for it: the next
 reads of one file, from the CALLING thread only, fail exactly as the real one does. Monitor ticks

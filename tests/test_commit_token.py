@@ -1,4 +1,4 @@
-"""P1-10 dry-run/commit token: single-use + TTL + principal- + op- + scene-hash-bound."""
+"""Dry-run/commit token: single-use + TTL + principal- + op- + scene-hash-bound."""
 
 from __future__ import annotations
 
@@ -117,8 +117,7 @@ def test_scene_state_hash_is_stable_and_change_sensitive() -> None:
 
 
 def test_expiry_boundary_denies_at_now() -> None:
-    # Deny-at-boundary, consistent with ArmingState.is_armed (`expires_at > now`): exactly at expiry
-    # the token is spent.
+    # Deny at the boundary: exactly at expiry the token is spent.
     store = CommitTokenStore(ttl=60.0)
     token = _issue(store)
     with pytest.raises(CommitTokenError) as exc:
@@ -181,16 +180,16 @@ def test_expired_token_prunes_to_unknown_on_a_later_touch() -> None:
 
 
 def test_a_wrong_op_refusal_says_the_ARGUMENTS_differ_not_just_wrong_op() -> None:
-    # P8-08 (P8-01 live run): the token binds the op AND its exact arguments, so a commit that
-    # added an argument the preview lacked was refused as a bare "wrong_op" -- read as "wrong tool".
+    # The token binds the op AND its exact arguments, so a commit that
+    # added an argument the preview lacked would read as a bare "wrong_op" -- "wrong tool".
     msg = str(CommitTokenError(CommitDenial.WRONG_OP))
     assert "wrong_op" in msg  # the code stays, for anything matching on it
     assert "arguments differ from the preview" in msg
 
 
 def test_a_user_reading_the_prompt_for_ten_minutes_can_still_commit() -> None:
-    # Refusal audit phase 6a (#57): the client's commit prompt is the human's decision; a slow
-    # read must not expire it. STALE_SCENE still catches a scene that changed meanwhile.
+    # The client's commit prompt is the human's decision; a slow read must not expire it.
+    # STALE_SCENE still refuses if atoms were added, removed or renamed meanwhile.
     store = CommitTokenStore()
     store.redeem(_issue(store), PRINCIPAL, SCENE, OP, T0 + 600)
     late = _issue(store)

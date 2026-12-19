@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-040: the hub half of the camera and look-save findings.
+"""The hub half of the camera and look-save behaviour.
 
-Spec docs/superpowers/specs/2026-11-28-g040-camera-wear-design.md. The bridge decides where the
-camera stands (tests/csharp/CameraExactTests.cs, CameraCeilingTests.cs); the hub publishes `avoid`,
-names it in its "another angle" hint, and carries `includePhysical` to the look save and overwrite.
+The bridge decides where the camera stands (tests/csharp/CameraExactTests.cs,
+CameraCeilingTests.cs); the hub publishes `avoid`, names it in its "another angle" hint, and
+carries `includePhysical` to the look save and overwrite.
 """
 
 from __future__ import annotations
@@ -48,7 +48,7 @@ def test_avoid_false_no_clear_shot_hint_names_avoid() -> None:
     assert "Room" in hint
 
 
-def test_avoid_true_no_clear_shot_hint_is_unchanged() -> None:
+def test_avoid_true_no_clear_shot_hint_says_no_position_on_the_line() -> None:
     result = VamResponse(
         ok=True,
         content={"noClearShot": "true", "avoid": "true", "blockedByAtom": "Room"},
@@ -87,7 +87,7 @@ async def test_include_physical_reaches_the_bridge_on_a_framed_save() -> None:
 async def test_include_physical_reaches_the_bridge_on_overwrite() -> None:
     disp, queue, _t, order = _make()
     try:
-        args = {"name": "Mia", "atom": "Girl", "includePhysical": True}
+        args = {"name": "Sample", "atom": "Girl", "includePhysical": True}
         prev = await _preview(disp, args)
         assert prev.ok, prev.error
         res = await disp.commit_irreversible("p", "c", OP, dict(args), prev.content["commit_token"])

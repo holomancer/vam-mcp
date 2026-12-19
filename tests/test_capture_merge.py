@@ -1,10 +1,11 @@
-"""vam_core_capture (pre-launch spec 6b, Task 10 step 8): capture an image of VaM.
+"""vam_core_capture: capture an image of VaM.
 
 One merged tool over screenshot (mode view: the rendered view, as the user sees it) and zoom_shot
 (mode zoom: a zoomed shot aimed at a point or body part, from the user's viewpoint, without moving
 the user's camera). Both capture an image, write it under the writable scope and return it inline,
-and share their hints. Every mode must send the bridge exactly the frame its old tool sent, keep
-its path scoping, return its image, and classify for the lease and the batch as its old tool did.
+and share their hints. Every mode must send the bridge exactly the frame its member tool sends,
+keep its path scoping, return its image, and classify for the lease and the batch as its member
+does.
 """
 
 from __future__ import annotations
@@ -27,7 +28,7 @@ C = "vam_core_"
 CAPTURE = C + "capture"
 TARGET = {"atom": "Person", "bodyPart": "head"}
 
-#: mode -> (old tool, its wire op, a valid call's arguments, minus mode)
+#: mode -> (member tool, its wire op, a valid call's arguments, minus mode)
 CALLS: dict[str, tuple[str, str, dict[str, Any]]] = {
     "view": (
         C + "screenshot",
@@ -44,7 +45,7 @@ CALLS: dict[str, tuple[str, str, dict[str, Any]]] = {
 
 #: A throwaway VaM root for every hub here: build_hub would otherwise take the write scope from
 #: the DETECTED install -- None on CI (every path refused as "no write scope") and the user's real
-#: Saves/ locally (the default-path test pruned its screenshots folder). Review of step 8, C-1.
+#: Saves/ locally (a default-path test would prune its screenshots folder).
 _ROOT = Path(tempfile.mkdtemp(prefix="vam_capture_merge_"))
 (_ROOT / "Saves").mkdir(exist_ok=True)
 
@@ -82,7 +83,7 @@ def test_the_merge_is_declared() -> None:
 
 
 @pytest.mark.parametrize("mode", list(CALLS))
-async def test_each_mode_sends_the_bridge_exactly_the_frame_its_old_tool_sent(mode: str) -> None:
+async def test_each_mode_sends_the_bridge_exactly_the_frame_its_member_tool_sent(mode: str) -> None:
     old, op, args = CALLS[mode]
     hub, t = _hub()
     await hub.router.route_scanned("p", "c", CAPTURE, {"mode": mode, **args})
@@ -92,7 +93,7 @@ async def test_each_mode_sends_the_bridge_exactly_the_frame_its_old_tool_sent(mo
 
 
 async def test_mode_view_without_a_path_still_gets_the_hubs_default_path() -> None:
-    # Task eval 2026-11-13: a screenshot's path is optional; the hub picks one under
+    # A screenshot's path is optional; the hub picks one under
     # Saves/screenshots/vam-mcp/ -- keyed on the member, which the merged call must reach.
     hub, t = _hub()
     await hub.router.route_scanned("p", "c", CAPTURE, {"mode": "view"})
@@ -101,7 +102,7 @@ async def test_mode_view_without_a_path_still_gets_the_hubs_default_path() -> No
 
 
 async def test_mode_zoom_without_a_path_gets_the_same_default_path() -> None:
-    # Live, 2026-12-13: zoom required a path; now both modes default alike.
+    # Both modes default the path alike.
     hub, t = _hub()
     await hub.router.route_scanned("p", "c", CAPTURE, {"mode": "zoom", "target": TARGET})
     sent = _frames(t, "offscreen_capture")[-1][1]
@@ -136,7 +137,7 @@ async def test_a_zoom_value_the_bridge_would_silently_reset_is_refused(
     arg: str, value: Any
 ) -> None:
     # The bridge resets an out-of-range fov/size/quality to its default and clamps settle to
-    # 1..30 without a word. The zoom schema now carries those ranges, so it is refused instead.
+    # 1..30 without a word. The zoom schema carries those ranges, so such a value is refused.
     _old, _op, args = CALLS["zoom"]
     hub, t = _hub()
     with pytest.raises(HubToolError) as err:
@@ -147,7 +148,7 @@ async def test_a_zoom_value_the_bridge_would_silently_reset_is_refused(
 
 @pytest.mark.parametrize("fov", [95, 120])
 async def test_a_wide_zoom_fov_reaches_the_bridge(fov: int) -> None:
-    # G-017: 95 was the width the gap asked for; the range is now the camera's, 1..120.
+    # The zoom fov range is the camera's, 1..120, so wide values such as 95 reach the bridge.
     _old, _op, args = CALLS["zoom"]
     hub, t = _hub()
     await hub.router.route_scanned("p", "c", CAPTURE, {"mode": "zoom", **args, "fov": fov})
@@ -176,7 +177,7 @@ async def test_a_members_own_name_is_refused(old: str) -> None:
     assert t.sent_frames == []
 
 
-async def test_each_mode_classifies_for_the_lease_as_its_old_tool_did() -> None:
+async def test_each_mode_classifies_for_the_lease_as_its_member_tool_did() -> None:
     hub, _t = _hub()
     needs = hub.router._needs_lease
     for mode, (old, _op, args) in CALLS.items():
@@ -208,7 +209,7 @@ def test_each_mode_returns_its_image_inline(tmp_path: Path, mode: str) -> None:
     assert blocks and any(getattr(b, "type", "") == "image" for b in blocks)
 
 
-def test_the_description_keeps_what_each_old_tool_promised() -> None:
+def test_the_description_keeps_what_each_member_tool_promised() -> None:
     text = {d.name: d for d in hub_tool_definitions()}[CAPTURE].description
     first = text.split(". ", 1)[0].lower()
     assert "image" in first or "screenshot" in first
@@ -220,7 +221,7 @@ def test_the_description_keeps_what_each_old_tool_promised() -> None:
 
 
 def test_mode_zoom_returns_its_image_through_vam_invoke_too(tmp_path: Path) -> None:
-    # Review of step 8 (M-6): a stale client calls the merged tool through vam_invoke.
+    # A stale client calls the merged tool through vam_invoke.
     from types import SimpleNamespace
 
     from vam_mcp.paths import WriteScope
@@ -235,14 +236,14 @@ def test_mode_zoom_returns_its_image_through_vam_invoke_too(tmp_path: Path) -> N
 
 
 def test_zooms_target_offers_only_what_zoom_takes() -> None:
-    # Review of step 8 (M-3): the shared point schema offered u/v, which zoom refuses.
+    # The shared point schema must not offer u/v, which zoom refuses.
     schema = {d.name: d for d in hub_tool_definitions()}[CAPTURE].input_schema
     target = schema["properties"]["target"]
     assert set(target["properties"]) == {"world", "atom", "bodyPart"}
 
 
 def test_zooms_path_says_only_images_are_written() -> None:
-    # Review of step 8 (M-2): a non-image extension is refused; the text must say so.
+    # A non-image extension is refused; the text must say so.
     from vam_mcp.tools import records
 
     text = records()[C + "zoom_shot"].definition.input_schema["properties"]["path"]["description"]
@@ -250,6 +251,6 @@ def test_zooms_path_says_only_images_are_written() -> None:
 
 
 def test_the_description_keeps_the_size_cap_and_the_ui_caveat() -> None:
-    # Review of step 8 (M-1): "up to 2 MB" and "uiHidden means VaM's UI, not no UI" were dropped.
+    # "up to 2 MB" and "uiHidden means VaM's UI, not no UI" must stay in the description.
     text = {d.name: d for d in hub_tool_definitions()}[CAPTURE].description
     assert "2 MB" in text and "uiHidden" in text

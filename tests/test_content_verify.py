@@ -1,4 +1,5 @@
-"""P1-24 self-healing load: a scene load that reports success is NOT evidence content rendered."""
+"""Checking a loaded scene's content: a load that reports success is NOT evidence its clothing
+and hair rendered."""
 
 from __future__ import annotations
 
@@ -77,7 +78,7 @@ async def test_all_active_is_a_clean_report() -> None:
 
 
 async def test_a_silently_dropped_item_is_detected() -> None:
-    # THE P1-24 CASE: the param exists (package installed) but the item is INACTIVE -> it dropped.
+    # The param exists (package installed) but the item is INACTIVE -> it dropped.
     items = parse_intended(SCENE)
     rows = [{"found": "true", "active": "true"} for _ in items]
     rows[2] = {"found": "true", "active": "false"}  # the hair silently dropped (logs nothing)
@@ -122,7 +123,7 @@ def test_load_scene_file_round_trip_and_fail_soft(tmp_path: Path) -> None:
     assert len(parse_intended(load_scene_file(good))) == 4
     bad = tmp_path / "bad.json"
     bad.write_text("{ not json", encoding="utf-8")
-    assert load_scene_file(bad) == {}  # fail soft, never raise into the load path
+    assert load_scene_file(bad) == {}  # fail soft: an unreadable file is an empty scene
     assert load_scene_file(tmp_path / "missing.json") == {}
 
 

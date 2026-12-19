@@ -1,16 +1,15 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-039: `scripts/client_and_withdrawal_live.py` passes its own checks against a fake VaM.
+"""`scripts/client_and_withdrawal_live.py` passes its own checks against a fake VaM.
 
-The driver opted the example plugin in with `trust.opt_in(provider_id, "hash1")` over a dispatcher
-whose content hash was `lambda _p: "hash1"`. Phase 5 E-2 (D-042) keyed a grant by the provider's
-SUBJECT and bound it to the real version+surface hash, so the opt-in matched nothing the gate reads,
-and 3 of its checks failed live on 2026-11-27 -- the first time anyone ran it after E-2. Nothing ran
-the driver offline, so the drift was invisible until then.
+The driver opts the example plugin in through the approval tools, which key a grant by the
+provider's SUBJECT and bind it to the hash of its declared tools. An opt-in made by hand with
+`trust.opt_in(provider_id, "hash1")` would match nothing the gate reads, and a driver nothing
+runs offline would drift unseen until the next live run.
 
 This runs the driver's own `run()` against `MockVamTransport`, shaped like the bridge: ping,
 manifests (the example plugin until it is removed), the plugin's call, list_atoms and
 remove_plugin. All 12 checks must pass. A future change to how a grant is keyed, or to the approval
-tools, now fails here instead of on the next live run.
+tools, fails here instead of on the next live run.
 """
 
 from __future__ import annotations
@@ -52,7 +51,7 @@ EXAMPLE_MANIFEST = json.dumps(
 )
 
 #: How the plugin can be loaded on atom Girl. A package or a local script names its subject
-#: (identified: D-042 keeps the grant across a withdrawal); no url leaves it keyed to its slot
+#: (identified: the grant is kept across a withdrawal); no url leaves it keyed to its slot
 #: (unidentified: the withdrawal purges it).
 PACKAGE_URL = "Holomancer.VamMcpExample.3:/Custom/Scripts/Holomancer/VamMcpExampleTool.cs"
 LOCAL_URL = "Custom/Scripts/VamMcpExample/VamMcpExampleTool.cs"
@@ -144,7 +143,8 @@ async def test_the_driver_passes_all_twelve_checks_against_a_fake_vam(
     # removal.
     assert len(state["plugin_calls"]) == 1
     assert state["removed"] == [{"scope": "atom", "atom": "Girl", "uid": "plugin#2"}]
-    (grant,) = [c for c in checks if c["check"] == "tools_withdrawn_and_grant_follows_d042"]
+    name = "tools_withdrawn_and_grant_kept_only_when_identified"
+    (grant,) = [c for c in checks if c["check"] == name]
     assert grant["detail"]["identified"] is keeps_grant
     assert grant["detail"]["grant_kept"] is keeps_grant
 
@@ -152,7 +152,7 @@ async def test_the_driver_passes_all_twelve_checks_against_a_fake_vam(
 async def test_the_driver_opts_in_through_the_approval_tools_not_the_trust_store(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # The drift was a hand copy of the gate's key. The driver must ask for approval the way a
+    # A hand copy of the gate's key would drift. The driver must ask for approval the way a
     # person's agent does (vam_trust_list, then vam_trust_plugin), so the ONE grant it makes is the
     # approval service's.
     from vam_mcp.plugin_trust import PluginTrust
@@ -188,7 +188,7 @@ async def test_the_driver_never_reads_or_writes_the_operators_trust_file(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     # Its hub is built with an EMPTY environment, so an operator's VAM_MCP_TRUST_FILE cannot be
-    # touched by an acceptance run (D-042: only production entry points set a trust file).
+    # touched by a run of this driver (only production entry points set a trust file).
     from vam_mcp.trust_persistence import ENV_TRUST_FILE
 
     trust_file = tmp_path / "operator-trust.json"
@@ -203,7 +203,7 @@ async def test_the_driver_never_reads_or_writes_the_operators_trust_file(
 
 
 def test_the_watchdog_driver_checks_the_echo_not_a_correlated_flag() -> None:
-    # D-073: the bridge no longer sends `correlated`; a live check reading it fails every run.
+    # The bridge does not send `correlated`, so a live check reading it would fail every run.
     from pathlib import Path
 
     script = Path(__file__).resolve().parents[1] / "scripts" / "plugin_watchdog_live.py"

@@ -1,16 +1,12 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Test-suite guards. These exist because of damage, not theory.
+"""Test-suite guards. A test that reaches out can break a real machine, so these stop it.
 
-THE INCIDENT (2026-07-31, P4-15). Self-provisioning was added so the hub writes the link token into
-the VaM plugin's config on startup, removing the last step that needed a terminal. It defaults ON,
-because a general user never opens one. The test suite then ran the startup path with its own
-ephemeral port -- and the code did exactly what it was built to do: it found the developer's REAL
-VaM install and wrote `port = 0` into `C:/Games/VaMX/BepInEx/config/vam.mcp.bridge.cfg`.
+Self-provisioning makes the hub write the link token into the VaM plugin's config on startup, so
+nobody needs a terminal for that step. It defaults ON, because a general user never opens one. A
+test that runs the startup path with its own ephemeral port would therefore find a real VaM
+install and write `port = 0` into `BepInEx/config/vam.mcp.bridge.cfg`.
 
-That is a unit test reaching out and breaking a real machine. It was caught only because the harness
-happened to report the file as modified, which is luck, not a control.
-
-So there are now TWO independent guards, because either alone is a single point of failure:
+So there are TWO independent guards, because either alone is a single point of failure:
   * HERE -- every test runs with self-provisioning OFF, so no test can touch a game folder even if
     it exercises the real startup path;
   * in `configure.self_provision` -- a non-positive port is refused outright, since a port of 0 is
@@ -53,14 +49,14 @@ _LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1", "0.0.0.0", "", None})
 
 @pytest.fixture(autouse=True)
 def network_tripwire(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[str]]:
-    """AUTOUSE (D-075): `updater.RELEASE_SOURCE` names the real repo now, so a test hub that took
-    itself for a release install would ask GitHub. Only the source-checkout rule stands between
-    them, and this makes any slip a failure rather than a request.
+    """AUTOUSE: `updater.RELEASE_SOURCE` names the real repo, so a test hub that took itself for a
+    release install would ask GitHub. Only the source-checkout rule stands between them, and this
+    makes any slip a failure rather than a request.
 
     Resolving a name that is not this machine's is refused (a `socket.gaierror`, so the code under
     test takes its ordinary failure path), the name is RECORDED, and the test fails at teardown
-    when the record is not empty. A raise alone was not enough (review I2): the daily check turns
-    every exception into `FAILED_CHECK`, and the test passed. The list is yielded, so a test that
+    when the record is not empty. A raise alone is not enough: the daily check turns every
+    exception into `FAILED_CHECK`, and the test would pass. The list is yielded, so a test that
     reaches out on purpose can assert it and clear it. A test's own subprocesses are not covered
     (their hubs run from this checkout, which makes no automatic request)."""
     import socket
@@ -84,7 +80,7 @@ def network_tripwire(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[str]]:
 @pytest.fixture(autouse=True)
 def _no_test_leaves_a_hub_daemon_running() -> Iterator[None]:
     """AUTOUSE: every hub a test registered with `hub_cleanup.track` is stopped -- see that module
-    for the incident (immortal daemons left behind by a mutation sweep)."""
+    for why (immortal daemons left behind by a mutation sweep)."""
     yield
     hub_cleanup.stop_all()
 
@@ -93,12 +89,12 @@ def _no_test_leaves_a_hub_daemon_running() -> Iterator[None]:
 def _no_test_can_reach_the_real_trust_files(
     monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest.TempPathFactory
 ) -> None:
-    """AUTOUSE PREVENTION (Phase 5 E-2; review I6). The production hub defaults its trust file into
-    the user's state dir, so a test running a hub could read -- or WRITE -- the user's real grants.
+    """AUTOUSE PREVENTION: the production hub defaults its trust file into the user's state dir, so
+    a test running a hub could read -- or WRITE -- the user's real grants.
 
-    A tripwire that restored the bytes afterwards was tried first and was itself unsafe: the user's
-    live hub daemon writes those files during a test run, so the "restore" put STALE bytes back and
-    could undo a real revocation. So no test ever resolves to them at all: the process env points at
+    A tripwire that restored the bytes afterwards is unsafe: the user's live hub daemon writes
+    those files during a test run, so the "restore" would put STALE bytes back and could undo a
+    real revocation. So no test ever resolves to them at all: the process env points at
     a per-test dir, and `state_dir` is wrapped so an env DICT that does not name a state dir (the
     usual shape of a test's `env={...}`) lands there too.
     """
@@ -123,7 +119,7 @@ def _no_test_can_reach_the_real_trust_files(
 def _no_test_looks_at_the_real_private_files(
     monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest.TempPathFactory
 ) -> None:
-    """AUTOUSE PREVENTION (D-071): every install looks up where vam-mcp's private files are, and
+    """AUTOUSE PREVENTION: every install looks up where vam-mcp's private files are, and
     two of those places come from LOCALAPPDATA and APPDATA. Isolated at the guard's own seam: those
     two variables mean something to the programs tests start, so they are not changed here."""
     from vam_mcp import private_files
@@ -137,14 +133,13 @@ def _no_test_looks_at_the_real_private_files(
 def _no_test_writes_a_real_installs_link_files(monkeypatch: pytest.MonkeyPatch) -> None:
     """AUTOUSE PREVENTION: a test's write to a real install's link files raises.
 
-    THE SECOND INCIDENT (2026-10-09). The self-provision guard above was defeated by a test helper
-    that copied the environment WITHOUT every VAM_MCP_* variable -- the guard included -- so test
-    hubs self-provisioned into the developer's real VaM and wrote a TEST PORT (65148) into
-    `vam.mcp.bridge.cfg`. One guard that a helper can strip is a single point of failure.
+    A guard a helper can strip is a single point of failure: a test helper that copied the
+    environment WITHOUT every VAM_MCP_* variable (the self-provision guard included) would let test
+    hubs self-provision into a real VaM and write a TEST PORT into `vam.mcp.bridge.cfg`.
 
-    THE THIRD (2026-11-18). The guard that followed SNAPSHOTTED the files and wrote them back after
-    each test. The user's live hub rewrites `claude_mcp/bridge_info.json` whenever it starts, and
-    the restore put the old token back over it, locking VaM out of that hub. So no bytes are ever
+    And a guard that snapshots the files and writes them back after each test is unsafe too: the
+    user's live hub rewrites `claude_mcp/bridge_info.json` whenever it starts, and the restore
+    would put the old token back over it, locking VaM out of that hub. So no bytes are ever
     put back: the two writers refuse a real install's files in this process
     (tests/real_install_guard.py).
     """
@@ -156,8 +151,8 @@ def _no_test_changes_a_real_installs_plugin(monkeypatch: pytest.MonkeyPatch) -> 
     """AUTOUSE PREVENTION (update channel): the hub installs a staged plugin update by itself, at
     start and every minute, into the install it resolves. A test hub that resolved this PC's real
     VaM must never stage, swap or remove a file there, nor take or release the lease beside it,
-    so the update's writer and its lease seams refuse it. The hub's hook swallows that refusal
-    (review M3), so every hit is recorded and fails the test here, after it ran."""
+    so the update's writer and its lease seams refuse it. The hub's hook swallows that refusal,
+    so every hit is recorded and fails the test here, after it ran."""
     hits = guard_plugin_files(monkeypatch, real_install_roots())
     yield
     assert not hits, f"a test reached a REAL VaM install through the plugin update: {hits}"

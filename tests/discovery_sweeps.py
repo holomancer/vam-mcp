@@ -1,9 +1,8 @@
 """Register plugin rows on a test hub the way the hub's discovery loop does.
 
-Since 2026-12-11 every loaded copy of a plugin is ONE provider (spec section 10). A test that ran
-`diff_manifests` on one row at a time would register each copy as if it were the only one, which
-the live loop never does; this helper runs each registration as a full sweep over every host
-registered on that hub so far.
+Every loaded copy of a plugin is ONE provider. A test that ran `diff_manifests` on one row at a
+time would register each copy as if it were the only one, which the live loop never does; this
+helper runs each registration as a full sweep over every host registered on that hub so far.
 """
 
 from __future__ import annotations

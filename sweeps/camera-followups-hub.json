@@ -11,9 +11,9 @@
     "tests/test_save_look_frame_head.py",
     "tests/test_save_look_lighting.py",
     "tests/test_overwrite_look_frame.py",
-    "tests/test_camera_followups.py",
+    "tests/test_camera_arguments_and_capture_abort.py",
     "tests/test_camera_vr_gate.py",
-    "tests/test_camera_review_fixes.py"
+    "tests/test_camera_dof_and_lighting_lift.py"
   ],
   "mutations": [
     {

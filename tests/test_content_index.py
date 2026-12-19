@@ -1,4 +1,4 @@
-"""P3-16 content discovery: classification, scanning, paging, and the cache.
+"""Content discovery: classification, scanning, paging, and the cache.
 
 The classifier is tested against REAL archive layouts (built as actual zips), not against invented
 strings, because the whole value of this module is that its answers can be pasted into wear_item and
@@ -40,8 +40,8 @@ from vam_mcp.content_index import (
     scan_var,
 )
 
-CLOTHING_VAM = "Custom/Clothing/Female/AmineKunai/Vanel Dress/Vanel Dress.vam"
-HAIR_VAM = "Custom/Hair/Female/vs1/Olivia/Olivia.vam"
+CLOTHING_VAM = "Custom/Clothing/Female/Creator/Summer Dress/Summer Dress.vam"
+HAIR_VAM = "Custom/Hair/Female/Maker/SampleHair/SampleHair.vam"
 
 
 def make_var(path: Path, entries: dict[str, str], meta: dict[str, Any] | None = None) -> str:
@@ -72,8 +72,8 @@ class TestClassify:
         # The sharpest edge in the whole classifier. .vap files live under Custom/Clothing and
         # Custom/Hair too (measured: 92 of them in a 120-package sample), and handing one back as a
         # wearable would return an answer that CANNOT work.
-        assert classify("Custom/Clothing/Female/JaxZoa/Outfit/Outfit.vap") is None
-        assert classify("Custom/Hair/Female/vs1/Long.vap") is None
+        assert classify("Custom/Clothing/Female/OtherCreator/Outfit/Outfit.vap") is None
+        assert classify("Custom/Hair/Female/Maker/Long.vap") is None
 
     def test_a_morph_is_the_vmi_not_its_binary_pair_or_daz_source(self) -> None:
         base = "Custom/Atom/Person/Morphs/female/MyCreator/Cheekbones"
@@ -84,13 +84,13 @@ class TestClassify:
     def test_looks_and_poses_are_separated_by_subtree(self) -> None:
         # Both are .vap under Custom/Atom/Person; only the subtree tells them apart, and they are
         # not interchangeable -- applying a pose where a look was wanted is a visible wrong result.
-        assert classify("Custom/Atom/Person/Appearance/Mia.vap") == (KIND_LOOK, "")
+        assert classify("Custom/Atom/Person/Appearance/Sample.vap") == (KIND_LOOK, "")
         assert classify("Custom/Atom/Person/Pose/Sitting.vap") == (KIND_POSE, "")
 
     def test_scenes_plugins_and_assets(self) -> None:
-        assert classify("Saves/scene/Nial/Party.json") == (KIND_SCENE, "")
-        assert classify("Custom/Scripts/MacGruber/Life/Life.cslist") == (KIND_PLUGIN, "")
-        assert classify("Custom/Assets/TGC/room.assetbundle") == (KIND_ASSET, "")
+        assert classify("Saves/scene/SomeCreator/Party.json") == (KIND_SCENE, "")
+        assert classify("Custom/Scripts/Creator/Life/Life.cslist") == (KIND_PLUGIN, "")
+        assert classify("Custom/Assets/SomeCreator/room.assetbundle") == (KIND_ASSET, "")
 
     def test_male_content_is_gendered_male(self) -> None:
         assert classify("Custom/Clothing/Male/Creator/Suit/Suit.vam") == (KIND_CLOTHING, "male")
@@ -121,9 +121,9 @@ class TestScan:
 
     def test_the_ref_is_directly_usable_by_wear_item(self, tmp_path: Path) -> None:
         # The contract that makes this tool worth having: no assembly required by the caller.
-        var = make_var(tmp_path / "AmineKunai.Vanel.1.var", {CLOTHING_VAM: "x"}, meta={})
+        var = make_var(tmp_path / "Creator.Summer.1.var", {CLOTHING_VAM: "x"}, meta={})
         info = scan_var(var, addressable=True)
-        assert [i.ref for i in info.items] == [f"AmineKunai.Vanel.1:/{CLOTHING_VAM}"]
+        assert [i.ref for i in info.items] == [f"Creator.Summer.1:/{CLOTHING_VAM}"]
 
     def test_a_package_with_no_meta_json_still_yields_its_CONTENT(self, tmp_path: Path) -> None:
         var = make_var(tmp_path / "No.Meta.1.var", {CLOTHING_VAM: "x"}, meta=None)
@@ -248,7 +248,7 @@ class TestIndex:
         index, _ = build_index([addon], addressable_roots=[addon])
         female_clothing, total = index.find(kind=KIND_CLOTHING, gender="female")
         assert total == 1
-        assert female_clothing[0].name == "Vanel Dress"
+        assert female_clothing[0].name == "Summer Dress"
         assert all(i.kind == KIND_CLOTHING for (i,) in [(i,) for i in female_clothing])
 
     def test_a_gender_filter_excludes_UNGENDERED_content(self, tmp_path: Path) -> None:
@@ -264,8 +264,8 @@ class TestIndex:
         addon, _ = self._two_stores(tmp_path)
         make_var(Path(addon) / "A.B.1.var", {CLOTHING_VAM: "x", HAIR_VAM: "x"}, meta={})
         index, _ = build_index([addon], addressable_roots=[addon])
-        assert index.find(match="vanel")[1] == 1
-        assert index.find(match="AmineKunai")[1] == 1  # matched via the path
+        assert index.find(match="summer")[1] == 1
+        assert index.find(match="Creator")[1] == 1  # matched via the path
         assert index.find(match="nothing-like-this")[1] == 0
 
     def test_paging_is_stable_and_reports_the_PRE_PAGE_total(self, tmp_path: Path) -> None:
@@ -367,7 +367,7 @@ class TestCache:
 
     def test_a_NON_ASCII_path_survives_the_cache_round_trip(self, tmp_path: Path) -> None:
         # 3.4% of real entry names are non-ASCII. Writing the cache with the platform's default
-        # encoding raises UnicodeEncodeError on cp1252 (it did, in the scan harness), which would
+        # encoding raises UnicodeEncodeError on cp1252, which would
         # turn "search my library" into a crash for anyone with CJK-named content.
         addon = tmp_path / "AddonPackages"
         addon.mkdir()
@@ -398,7 +398,7 @@ class TestDisabledMarker:
     it, a package the user disabled in the VaM UI would be reported as ready to use, and a caller
     following that answer would get the silent-drop failure this whole field exists to prevent.
 
-    NOT VERIFIED LIVE: the development install has ZERO such markers (it uses VPB, which relocates
+    NOT VERIFIED LIVE: a development install that uses VPB has no such markers (VPB relocates
     packages instead of marking them), so there was nothing to reproduce it against. The behaviour
     is grounded in the IL fact and covered here, and that is a weaker claim than "observed".
     """
@@ -457,10 +457,9 @@ class TestMetaSizeCap:
 
 
 class TestUntrustedPackageMetadata:
-    """P2-25. `meta.json` is authored by whoever built the .var and REACHES AN AGENT VERBATIM.
+    """`meta.json` is authored by whoever built the .var and REACHES AN AGENT VERBATIM.
 
-    Traced before any of this was written, because the honest alternative was "it never leaves the
-    index": `vam_describe_package` publishes `description`, `creator` and `license`, and
+    `vam_describe_package` publishes `description`, `creator` and `license`, and
     `vam_find_content` publishes each item's `name` and `creator`. That is the same threat model as
     a plugin manifest, so it goes through the SAME neutralisation -- `untrusted_text.neutralize`,
     shared rather than copied.
@@ -488,11 +487,11 @@ class TestUntrustedPackageMetadata:
         make_var(var, {CLOTHING_VAM: "x"}, meta={"description": "A" * 50_000})
         info = scan_var(str(var), addressable=True)
         # A LITERAL CEILING, not `<= MAX_META_DESCRIPTION`. Asserting against the constant is
-        # circular: a mutation that RAISES the cap to 10 MB satisfies it and SURVIVED exactly that
-        # way on the first attempt. The point is that a hostile description cannot reach an agent
-        # at any size worth worrying about, so the number is pinned here independently -- and well
-        # above the 4,011-char largest real description measured across the user's library, so it
-        # bounds an attacker without ever truncating legitimate content.
+        # circular: a mutation that RAISES the cap to 10 MB would satisfy it. The point is that a
+        # hostile description cannot reach an agent at any size worth worrying about, so the number
+        # is pinned here independently -- and well above the 4,011-char largest real description
+        # measured across a real library, so it bounds an attacker without ever truncating
+        # legitimate content.
         assert len(info.description) <= 16_384
         assert len(info.description) < 50_000  # it really was truncated
         assert len(info.description) <= MAX_META_DESCRIPTION  # and the constant agrees
@@ -513,7 +512,7 @@ class TestUntrustedPackageMetadata:
         make_var(
             var,
             {CLOTHING_VAM: "x"},
-            meta={"creatorName": "AmineKunai", "description": "A summer dress with sim physics."},
+            meta={"creatorName": "Creator", "description": "A summer dress with sim physics."},
         )
         info = scan_var(str(var), addressable=True)
         assert info.text_flagged is False
@@ -529,32 +528,32 @@ class TestUntrustedPackageMetadata:
 
 
 class TestLooseScenesAreFound:
-    """Task eval 2026-11-13 (T16): "load the scene GothTrad" -- a LOOSE Saves/scene/GothTrad.json --
-    took an agent 25 turns, because vam_find_content searched packages only and answered "nothing".
-    Loose scenes are found now, with `ref` being exactly what load_scene takes."""
+    """Loading the scene SampleScene, a LOOSE Saves/scene/SampleScene.json, must find it: a search
+    over packages only would answer "nothing". Loose scenes are found, with `ref` being exactly
+    what load_scene takes."""
 
     def _root(self, tmp_path: Path) -> Path:
         scene_dir = tmp_path / "Saves" / "scene"
         (scene_dir / "sub").mkdir(parents=True)
-        (scene_dir / "GothTrad.json").write_text("{}", encoding="utf-8")
-        (scene_dir / "sub" / "Office Doggy.json").write_text("{}", encoding="utf-8")
+        (scene_dir / "SampleScene.json").write_text("{}", encoding="utf-8")
+        (scene_dir / "sub" / "Sample Office.json").write_text("{}", encoding="utf-8")
         # A thumbnail beside it, not a scene.
-        (scene_dir / "GothTrad.jpg").write_text("thumb", encoding="utf-8")
+        (scene_dir / "SampleScene.jpg").write_text("thumb", encoding="utf-8")
         (tmp_path / "AddonPackages").mkdir()
         return tmp_path
 
     def test_a_loose_scene_is_found_with_a_ref_load_scene_takes(self, tmp_path: Path) -> None:
         library = ContentLibrary(vam_root=str(self._root(tmp_path)))
-        items, total = library.ensure().find(kind="scene", match="gothtrad")
+        items, total = library.ensure().find(kind="scene", match="samplescene")
         assert total == 1
-        assert items[0].ref == "Saves/scene/GothTrad.json"
-        assert items[0].name == "GothTrad"
+        assert items[0].ref == "Saves/scene/SampleScene.json"
+        assert items[0].name == "SampleScene"
         assert items[0].package == ""
 
     def test_a_scene_in_a_SUBFOLDER_gets_a_forward_slash_ref(self, tmp_path: Path) -> None:
         library = ContentLibrary(vam_root=str(self._root(tmp_path)))
         items, _ = library.ensure().find(kind="scene", match="office")
-        assert [i.ref for i in items] == ["Saves/scene/sub/Office Doggy.json"]
+        assert [i.ref for i in items] == ["Saves/scene/sub/Sample Office.json"]
 
     def test_only_json_files_are_scenes(self, tmp_path: Path) -> None:
         library = ContentLibrary(vam_root=str(self._root(tmp_path)))
@@ -579,7 +578,7 @@ class TestLooseScenesAreFound:
 
 
 class TestTheLooseScanStaysInItsLane:
-    """Review M6 of the fixes batch."""
+    """A junction or symlink under Saves/scene must not lead the scan out of it."""
 
     def test_a_JUNCTION_out_of_Saves_scene_is_not_followed(self, tmp_path: Path) -> None:
         # A Windows junction looks like a plain folder to os.walk; one pointing outside
@@ -599,8 +598,8 @@ class TestTheLooseScanStaysInItsLane:
     def test_a_link_listed_first_keeps_the_real_scene_and_its_spelling(
         self, tmp_path: Path, link: str
     ) -> None:
-        # Review of #307: a directory symlink listed first hid the real folder's scenes; a junction
-        # listed first gave them its own spelling.
+        # A directory symlink listed first must not hide the real folder's scenes, and a junction
+        # listed first must not give them its own spelling.
         root = tmp_path / "VaM"
         scene_dir = root / "Saves" / "scene"
         (scene_dir / "z_real").mkdir(parents=True)
@@ -613,7 +612,8 @@ class TestTheLooseScanStaysInItsLane:
         assert refs == ["Saves/scene/z_real/Real.json"]
 
     def test_a_junction_back_to_its_own_parent_lists_each_scene_once(self, tmp_path: Path) -> None:
-        # G-051: os.walk followed the loop until the path got too long: one scene, 64 times.
+        # A link loop must be noticed, not followed until the path gets too long: one scene, not
+        # 64 times.
         root = tmp_path / "VaM"
         scene_dir = root / "Saves" / "scene"
         (scene_dir / "Mine").mkdir(parents=True)
@@ -646,7 +646,7 @@ class TestTheLooseScanStaysInItsLane:
 
 
 class TestLooseCustomContent:
-    """Pre-launch spec section 5: an older install lands loose under Custom/, and the search must
+    """An older install lands loose under Custom/, and the search must
     find it, so an install is verified by searching for what it wrote."""
 
     @staticmethod
@@ -699,7 +699,7 @@ class TestLooseCustomContent:
         assert len(index.packages) == 0
 
     def test_a_junction_back_to_its_own_parent_lists_each_item_once(self, tmp_path: Path) -> None:
-        # G-051, the Custom walk.
+        # The Custom walk must also stop at a link loop.
         root = self._root(tmp_path)
         hair = root / "Custom" / "Hair"
         _winapi.CreateJunction(str(hair), str(hair / "Female" / "loop"))
@@ -707,7 +707,7 @@ class TestLooseCustomContent:
         assert total == 1, [i.ref for i in items]
 
     def test_a_package_folder_looped_by_a_junction_is_walked_once(self, tmp_path: Path) -> None:
-        # G-051, the AddonPackages walk. A junction OUT of it stays followed: users keep packages
+        # The AddonPackages walk too. A junction OUT of it stays followed: users keep packages
         # on another drive that way.
         packages = tmp_path / "AddonPackages"
         (packages / "Sub").mkdir(parents=True)
@@ -721,8 +721,8 @@ class TestLooseCustomContent:
         assert names == ["A.B.1.var", "C.D.1.var"]
 
     def test_a_directory_SYMLINK_listed_first_hides_no_real_folder(self, tmp_path: Path) -> None:
-        # Review of #307: os.walk never enters a directory symlink, yet its target was marked
-        # seen, so `a_link` (listed first) pruned the real `z_real` and its package vanished.
+        # os.walk never enters a directory symlink, so its target must not be marked seen: else
+        # `a_link` (listed first) would prune the real `z_real` and its package would vanish.
         packages = tmp_path / "AddonPackages"
         (packages / "z_real").mkdir(parents=True)
         (packages / "z_real" / "A.B.1.var").write_bytes(b"")

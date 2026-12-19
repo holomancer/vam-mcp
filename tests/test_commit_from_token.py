@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Task 13 item 3 (pre-launch spec section 10): a commit may leave out the preview's auxiliary
-arguments; they are taken from the token. The TARGET (the scene, the atom, the checkpoint, the path)
-stays required on the commit, so the client's prompt shows the person what will be replaced or
-deleted -- and it must be the previewed one.
+"""A commit may leave out the preview's auxiliary arguments; they are taken from the token. Two
+things must still be stated, so the client's prompt shows the person what they approve: the
+TARGET (the scene, the atom, the checkpoint, the path), which must be the previewed one, and an
+option that changes what is approved (`autoCheckpoint: false`, `merge: true`).
 
-Before this, an agent had to repeat every preview argument exactly, a trap the first task eval hit:
-a commit that left out `autoCheckpoint: false` was refused as `wrong_op`.
+An agent that had to repeat every preview argument exactly would trip over it: a commit that left
+out `recover: false` would be refused as `wrong_op`.
 """
 
 from __future__ import annotations
@@ -23,8 +23,8 @@ from vam_mcp.testing.mock_transport import MockVamTransport
 from vam_mcp.transport import VamResponse
 
 NOW = 1000.0
-SCENE = "Saves/scene/MeshedVR/default.json"
-OTHER = "Saves/scene/MeshedVR/other.json"
+SCENE = "Saves/scene/Creator/default.json"
+OTHER = "Saves/scene/Creator/other.json"
 
 
 async def _hash() -> str:
@@ -66,7 +66,7 @@ def _sent(transport: MockVamTransport, op: str) -> list[dict[str, Any]]:
 
 
 def _changes(transport: MockVamTransport) -> list[tuple[str, Any]]:
-    """Every frame but the read-only `file_exists` the preview asks (final review 2026-11-18)."""
+    """Every frame but the read-only `file_exists` the preview asks."""
     return [(t, a) for t, a in transport.sent_frames if t != "file_exists"]
 
 
@@ -109,7 +109,7 @@ async def test_a_commit_naming_only_the_target_runs_with_the_previewed_options()
 async def test_an_option_that_changes_what_is_approved_must_be_SHOWN_on_the_commit(
     op: str, preview: dict[str, Any], commit: dict[str, Any], says: str
 ) -> None:
-    # Review of item 3 (I-1, I-2): the client's prompt is the human gate. A commit that hid the
+    # The client's prompt is the human gate. A commit that hid the
     # preview's "no undo checkpoint" or "merge, not replace" would be approved as something else.
     disp, queue, transport = _make()
     transport.set_response("restore", {"restored": True})
@@ -131,7 +131,7 @@ async def test_an_option_that_changes_what_is_approved_must_be_SHOWN_on_the_comm
     [
         ({"path": SCENE, "autoCheckpoint": True}, ["autoCheckpoint"]),
         ({"path": SCENE, "merge": False}, ["merge"]),
-        ({"path": SCENE, "new": False}, ["new"]),  # review M-1: the sibling not chosen
+        ({"path": SCENE, "new": False}, ["new"]),  # the sibling option is not chosen
     ],
 )
 async def test_an_option_at_its_safe_default_is_lent(
@@ -189,8 +189,8 @@ async def test_a_token_from_ANOTHER_ops_preview_lends_nothing_and_is_refused() -
     assert _changes(transport) == []
 
 
-def test_the_wrong_op_hint_no_longer_asks_for_every_argument() -> None:
-    # Review M-2: the hint described the contract this item retires.
+def test_the_wrong_op_hint_does_not_ask_for_every_argument() -> None:
+    # The hint must not describe a contract where every argument is repeated.
     from vam_mcp.commit_token import CommitDenial, CommitTokenError
 
     text = str(CommitTokenError(CommitDenial.WRONG_OP))
@@ -199,7 +199,7 @@ def test_the_wrong_op_hint_no_longer_asks_for_every_argument() -> None:
 
 
 def test_the_stored_arguments_are_a_copy_of_what_the_preview_passed() -> None:
-    # Review M-4: the preview reply hands the same dict back to the caller.
+    # The preview reply hands the same dict back to the caller.
     args = {"path": SCENE, "strict": True}
     store = CommitTokenStore(ttl=60)
     token = store.issue("p", "h", "op", NOW, arguments=args)
@@ -336,8 +336,7 @@ async def test_the_router_takes_a_commit_with_only_the_target_and_the_token() ->
     finally:
         await queue.aclose()
     assert done["argumentsFromPreview"] == ["recover"]
-    # The hub adds the load's id to the wire (spec 2026-11-20 scene-load-progress); the rest is
-    # exactly what was previewed.
+    # The hub adds the load's id to the wire; the rest is exactly what was previewed.
     sent = _sent(transport, "load_scene")
     assert len(sent) == 1 and str(sent[0].pop("loadId")).startswith("load-")
     assert sent == [{"path": SCENE, "recover": False}]
@@ -386,7 +385,7 @@ def test_a_lent_copy_cannot_change_what_the_token_holds() -> None:
 
 
 def test_the_server_instructions_tell_an_agent_what_a_commit_must_name() -> None:
-    # Review M-3: the instructions are what every client reads before any tool.
+    # The instructions are what every client reads before any tool.
     from vam_mcp.commit_token import CommitTokenStore as _Store
     from vam_mcp.models import ProviderKind
     from vam_mcp.registry import ProviderRegistry

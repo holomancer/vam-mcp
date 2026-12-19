@@ -1,6 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""`vam-mcp call <tool> '<json>'` and `vam-mcp call --stream` (G-032; design
-docs/superpowers/specs/2026-11-27-call-cli-design.md).
+"""`vam-mcp call <tool> '<json>'` and `vam-mcp call --stream`.
 
 A script calls a hub tool through the same gates an agent meets: the command is an MCP client of
 the proxy every client app runs. The hub connection is injected here (`call_cli.hub_session`), so
@@ -219,7 +218,7 @@ def test_a_failed_call_never_echoes_its_arguments(
     "raised",
     [
         OSError("connection refused"),
-        # Review of Task 11 (I-5): what the MCP client raises when the hub process exits at once
+        # What the MCP client raises when the hub process exits at once
         # -- an exception group wrapping the closed connection, from opening the session.
         ExceptionGroup("unhandled", [ExceptionGroup("inner", [RuntimeError("Connection closed")])]),
     ],
@@ -272,7 +271,7 @@ def test_a_connection_lost_during_the_call_exits_3(
 def test_a_client_side_failure_AFTER_the_request_is_not_called_no_hub(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], raised: Exception
 ) -> None:
-    # Review of G-032 (I2): exit 3 means "the request never reached a hub"; a script that
+    # Exit 3 means "the request never reached a hub"; a script that
     # retries on 3 would repeat a write the hub may already have applied.
     FakeHub(raised).install(monkeypatch)
     assert run_cli(["call", "vam_core_set_param", "{}"], env={}) == 1
@@ -307,7 +306,7 @@ def test_ctrl_c_exits_130_without_a_traceback(
 def test_the_real_hub_session_starts_the_proxy_with_the_whole_environment(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Review of G-032 (M1): every other test replaces hub_session, so this pins its own wiring.
+    # Every other test replaces hub_session, so this pins its own wiring.
     import sys
 
     import mcp
@@ -340,7 +339,7 @@ def test_the_real_hub_session_starts_the_proxy_with_the_whole_environment(
     monkeypatch.setattr(mcp, "ClientSession", Session)
     env = {"VAM_LEASE_SESSION": "claude:7", "PATH": "p"}
     assert run_cli(["call", "vam_health"], env=env) == 0
-    # The whole environment, and the one-shot marker its proxy's attach hello carries (D-096).
+    # The whole environment, and the one-shot marker its proxy's attach hello carries.
     assert seen[0].env == {**env, "VAM_LEASE_ONE_SHOT": "1"}
     assert seen[0].command == sys.executable and seen[0].args == ["-m", "vam_mcp"]
 
@@ -529,7 +528,7 @@ def _byte_stdin(monkeypatch: pytest.MonkeyPatch, raw: bytes) -> None:
 def test_stream_lines_are_read_as_UTF_8_whatever_the_console_code_page(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Review of G-032 (I1): a cp1252 decode turned "Café" into mojibake and sent it.
+    # A cp1252 decode would turn "Café" into mojibake and send it.
     hub = FakeHub(_ok({})).install(monkeypatch)
     request = {"tool": "vam_core_get_param", "arguments": {"atom": "Café"}}
     line = json.dumps(request, ensure_ascii=False)
@@ -560,7 +559,7 @@ def test_ctrl_c_in_a_stream_exits_130(
     assert "interrupted" in capsys.readouterr().err
 
 
-#: Re-review of G-032: Ctrl+C while the stdin reader is BLOCKED on a pipe its parent keeps open.
+#: Ctrl+C while the stdin reader is BLOCKED on a pipe its parent keeps open.
 #: A daemon thread blocked in a BufferedReader's readline holds that reader's lock, and the
 #: interpreter's shutdown then dies with "Fatal Python error: _enter_buffered_busy" (an access
 #: violation on Windows) instead of exiting 130. The script interrupts its own main thread once
@@ -571,7 +570,7 @@ from vam_mcp.call_cli import run_call
 
 def interrupt_once_blocked():
     # Wait until the reader thread's own frame sits on its readline (so the pass is not vacuous
-    # on a slow machine: the re-review's point), say so, then interrupt the main thread.
+    # on a slow machine), say so, then interrupt the main thread.
     deadline = time.monotonic() + 20
     while time.monotonic() < deadline:
         for t in threading.enumerate():
@@ -626,7 +625,7 @@ def test_ctrl_c_while_the_reader_is_blocked_on_an_open_pipe_exits_130_cleanly() 
 def test_stdin_that_cannot_be_read_is_exit_2_not_a_lost_hub(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # Re-review minor: pythonw has no stdin at all; that is not "could not reach the hub".
+    # pythonw has no stdin at all; that is not "could not reach the hub".
     hub = FakeHub().install(monkeypatch)
     monkeypatch.setattr("sys.stdin", None)
     assert run_cli(["call", "--stream"], env={}) == 2

@@ -1,9 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-033 part 2: the camera follow-ups the hub publishes (F1-F10) and the capture abort (C-05).
+"""The camera arguments the hub publishes, and the capture abort.
 
 The bridge does the geometry (tests/csharp/Camera*Tests.cs); this file pins the published schema
-and the hub's own behaviour. Spec docs/superpowers/specs/2026-11-27-camera-framing-design.md,
-"Part 2 rulings".
+and the hub's own behaviour.
 """
 
 from __future__ import annotations
@@ -22,7 +21,7 @@ from vam_mcp.transport import VamResponse
 
 
 @pytest.mark.parametrize("tool", ["vam_core_camera", "vam_core_camera_vr"])
-def test_the_camera_publishes_the_follow_up_arguments(tool: str) -> None:
+def test_the_camera_publishes_its_optional_arguments(tool: str) -> None:
     p = _props(tool)
     assert p["mode"]["enum"] == [
         "get",
@@ -60,7 +59,7 @@ def test_the_camera_publishes_the_follow_up_arguments(tool: str) -> None:
         ("mode", "portrait"),
     ],
 )
-async def test_a_bad_follow_up_value_is_refused_before_vam(key: str, value: Any) -> None:
+async def test_a_bad_camera_value_is_refused_before_vam(key: str, value: Any) -> None:
     hub, t = _hub()
     with pytest.raises(HubToolError) as err:
         await hub.router.route_scanned(
@@ -70,7 +69,7 @@ async def test_a_bad_follow_up_value_is_refused_before_vam(key: str, value: Any)
     assert t.sent_frames == []
 
 
-async def test_the_follow_up_arguments_reach_the_bridge_unchanged() -> None:
+async def test_the_pov_and_dof_arguments_reach_the_bridge_unchanged() -> None:
     t, calls = _rig(vr="false")
     disp, queue = _disp(t)
     args = {
@@ -91,7 +90,7 @@ async def test_the_follow_up_arguments_reach_the_bridge_unchanged() -> None:
 
 
 async def test_a_cancelled_capture_is_stopped_even_with_auto_reset_false(tmp_path: Path) -> None:
-    # C-05: the bridge stops a capture only on a reset; a cancelled or abandoned capture call must
+    # The bridge stops a capture only on a reset; a cancelled or abandoned capture call must
     # still send one, or the routine keeps placing the camera after the caller gave up.
     (tmp_path / "Saves").mkdir()
     t, calls = _rig(vr="false")
@@ -159,7 +158,7 @@ async def test_a_finished_capture_with_auto_reset_false_is_not_reset(tmp_path: P
 
 
 async def test_a_capture_that_failed_after_starting_is_stopped(tmp_path: Path) -> None:
-    # C-05: a timeout may come after the routine started placing; reset it, auto_reset or not.
+    # A timeout may come after the routine started placing; reset it, auto_reset or not.
     (tmp_path / "Saves").mkdir()
     t, calls = _rig(vr="false")
 

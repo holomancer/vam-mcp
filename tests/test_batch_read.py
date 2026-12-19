@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P4-20 `vam_core_batch_read`: N DIFFERENT reads in ONE wire frame.
+"""`vam_core_batch_read`: N DIFFERENT reads in ONE wire frame.
 
-WHY, measured rather than assumed: a live session reported ~1 Hz going through per-call round trips
-versus 8+ Hz batched, which was the difference between resolving a ~1 second manoeuvre and not.
+WHY, measured rather than assumed: per-call round trips ran at ~1 Hz against 8+ Hz batched,
+which is the difference between resolving a ~1 second manoeuvre and not.
 Observing a moving system needs several DIFFERENT reads TOGETHER -- two atoms' body parts and a
 morph filter describe one instant only if they are taken at one instant.
 
@@ -95,7 +95,7 @@ async def test_several_DIFFERENT_reads_travel_as_ONE_frame() -> None:
 
 async def test_a_MUTATING_tool_is_REFUSED_and_nothing_is_sent() -> None:
     # The safety boundary. Refusing removes the N-writes-under-one-authorization question rather
-    # than answering it, and costs the motivating use case nothing -- it wanted to OBSERVE.
+    # than answering it, and costs nothing to a caller who only wants to observe.
     t = MockVamTransport()
     frames = _frames(t)
     disp, queue = _make(t)
@@ -142,7 +142,7 @@ def test_the_read_only_rule_is_derived_from_the_TABLE_not_a_hand_kept_list() -> 
     }
     assert accepted, "the batch would accept nothing at all"
     assert all(CORE_TOOLS[n].writes is False for n in accepted)
-    # And the two reads that motivated batching are in it.
+    # And vam_core_list_body_parts and vam_core_audio_info are in it.
     assert "vam_core_list_body_parts" in accepted
     assert "vam_core_audio_info" in accepted
 
@@ -158,7 +158,7 @@ async def test_a_PATH_bearing_read_is_refused_rather_than_skipping_its_scope_che
             await disp.dispatch_batch_read(
                 "p",
                 "c",
-                # Task 10 step 8: screenshot is vam_core_capture mode view.
+                # screenshot is vam_core_capture mode view.
                 [
                     {
                         "tool": "vam_core_capture",
@@ -182,8 +182,8 @@ async def test_a_DENIED_op_is_dropped_from_the_frame_while_its_NEIGHBOURS_still_
     frames = _frames(t)
     disp, queue = _make(t, policy=policy)
 
-    # A REAL denial in the middle (final review, 2026-11-18: the old body denied nothing once the
-    # arm was removed): reading a plugin's MCP result storable is refused to the generic tools.
+    # A REAL denial in the middle: reading a plugin's MCP result storable is refused to the
+    # generic tools.
     try:
         results = await disp.dispatch_batch_read(
             "p",
@@ -318,8 +318,8 @@ def test_EVERY_tool_the_hub_will_batch_is_ALSO_batchable_at_the_BRIDGE() -> None
 
     They live in different languages and cannot share a constant, so this reads the bridge's list
     out of the C# source (the op registry's batch flags, via scripts/wire_ops.py) and compares.
-    That is exactly the drift this project keeps being bitten by -- a guard on one side of a
-    boundary that the other side does not honour.
+    That is the drift to guard against: a guard on one side of a boundary that the other side
+    does not honour.
     """
     from scripts.wire_ops import batchable_ops
     from vam_mcp.core_tools import (
@@ -348,27 +348,25 @@ def test_EVERY_tool_the_hub_will_batch_is_ALSO_batchable_at_the_BRIDGE() -> None
         )
 
 
-# --- P4-26: the two paginated READS join the batch, WITHOUT losing their hub-side guards ---------
+# --- the two paginated READS are batchable, WITHOUT losing their hub-side guards -----------------
 
 
-def test_list_atoms_and_describe_atom_are_batchable_now() -> None:
-    # They were excluded for a mechanical reason, not a principled one: neither had a CoreToolSpec,
-    # because both had a bespoke dispatch path, so the batch's table lookup missed them.
-    # `list_atoms` is literally batchable in the BRIDGE's own registry -- the far side would have
-    # run it all along.
+def test_list_atoms_and_describe_atom_are_batchable() -> None:
+    # Both have a CoreToolSpec, so the batch's table lookup finds them, and `list_atoms` is
+    # batchable in the BRIDGE's own registry too.
     names = batchable_core_reads()
     assert "vam_core_list_atoms" in names
     assert "vam_core_describe_atom" in names
 
 
 async def test_a_BATCHED_describe_atom_is_page_capped_EXACTLY_like_the_single_call() -> None:
-    """THE GUARD THAT MUST NOT BE LOST IN THE MOVE.
+    """The batch path keeps the hub-side page bound.
 
     `_bound_describe_page` is the hub-side promise that a misbehaving VaM side cannot over-return:
-    even if the bridge ignores the requested page size, the agent's reply is bounded. It ran on the
-    single-call path only. Admitting these tools to the batch by giving them a spec -- and nothing
-    else -- would send the same arguments and return VaM's raw page, silently dropping the
-    token-budget guarantee for exactly the caller who batches because they are sampling in a loop.
+    even if the bridge ignores the requested page size, the agent's reply is bounded. Admitting
+    these tools to the batch by giving them a spec -- and nothing else -- would send the same
+    arguments and return VaM's raw page, silently dropping the token-budget guarantee for exactly
+    the caller who batches because they are sampling in a loop.
     """
     t = MockVamTransport()
 
@@ -420,8 +418,7 @@ async def test_a_BATCHED_describe_atom_is_page_capped_EXACTLY_like_the_single_ca
 async def test_a_BATCHED_list_atoms_still_gets_its_positions_NUMERIC() -> None:
     # The other half of the same class of loss. VaM sends every scalar as a QUOTED STRING, and the
     # single-call path converts; a batched read that skipped it would hand the agent
-    # {"x": "0.5"} -- which fails schema validation in the very next tool the agent composes with,
-    # and which was found live rather than reasoned about.
+    # {"x": "0.5"} -- which fails schema validation in the very next tool the agent composes with.
     t = MockVamTransport()
 
     async def positions(args: dict[str, Any]) -> VamResponse:
@@ -516,7 +513,7 @@ async def test_the_batched_wire_ARGUMENTS_are_the_same_ones_the_single_call_send
 
 
 async def test_a_BATCHED_unfiltered_describe_atom_says_what_it_listed() -> None:
-    # Review of phase 6a, M6: the batch path shares PAGED_READS, so it gets the same note.
+    # The batch path shares PAGED_READS, so it gets the same note.
     t = MockVamTransport()
     t.set_response("describe_atom", {"items": ["control"], "total": 1})
     disp, queue = _make(t)
@@ -530,7 +527,7 @@ async def test_a_BATCHED_unfiltered_describe_atom_says_what_it_listed() -> None:
 
 
 async def test_a_BATCHED_clamped_list_atoms_limit_is_said() -> None:
-    # Refusal audit phase 6b (S7): the batch path says it as the single call does.
+    # The batch path says it as the single call does.
     t = MockVamTransport()
     t.set_response("list_atoms", {"items": [], "total": 0})
     disp, queue = _make(t)

@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-033 part 2, code-review round 1: the hub findings' regression tests (watched failing first)."""
+"""The hub's camera depth-of-field rules (refused in VR like fov, restored on reset), the head
+refusal's wording, and the lighting lift of a framed look save (put back when cancelled, failed
+or changed by the user)."""
 
 from __future__ import annotations
 
@@ -18,7 +20,7 @@ from vam_mcp.transport import VamResponse
 @pytest.mark.parametrize("vr", ["true", None])
 @pytest.mark.parametrize("arg", [{"dof": True}, {"dof": True, "aperture": 0.5}])
 async def test_dof_is_refused_in_vr_like_fov(vr: str | None, arg: dict[str, Any]) -> None:
-    # I4: the headset renders through another camera; the monitor camera's effect is not seen.
+    # The headset renders through another camera; the monitor camera's effect is not seen.
     t, calls = _rig(vr=vr)
     disp, queue = _disp(t)
     try:
@@ -37,7 +39,7 @@ async def test_dof_is_refused_in_vr_like_fov(vr: str | None, arg: dict[str, Any]
 
 
 async def test_dof_false_in_vr_asks_for_no_effect_and_is_not_refused() -> None:
-    # Re-review minor 1: an explicit dof:false is not a request for depth of field.
+    # An explicit dof:false is not a request for depth of field.
     t, calls = _rig(vr="true")
     disp, queue = _disp(t)
     try:
@@ -54,7 +56,7 @@ async def test_dof_false_in_vr_asks_for_no_effect_and_is_not_refused() -> None:
 
 
 async def test_a_dof_move_says_whether_the_users_focus_came_back() -> None:
-    # Minor 1: the reset reports dofRestored; the move's reply carries it, as fovRestored.
+    # The reset reports dofRestored; the move's reply carries it, as fovRestored.
     t, calls = _rig(vr="false")
 
     async def cam(args: dict[str, Any]) -> VamResponse:
@@ -75,7 +77,7 @@ async def test_a_dof_move_says_whether_the_users_focus_came_back() -> None:
 
 
 async def test_the_head_refusal_names_what_hides_the_head() -> None:
-    # Minor 2: the first blocked row may be a leg's table, not what hides her head.
+    # The first blocked row may be a leg's table, not what hides the head.
     rows = [
         {"part": "lFoot", "visible": "false", "blockedByAtom": "Table"},
         {"part": "head", "visible": "false", "blockedByAtom": "Locker"},
@@ -88,7 +90,6 @@ async def test_the_head_refusal_names_what_hides_the_head() -> None:
 
 
 async def test_a_lift_whose_sets_all_failed_is_not_reported_applied() -> None:
-    # Minor 3.
     hub, t, order = _hub()
     _lighting(t, order, {"masterIntensity": 0.8, "diffuseIntensity": 0.5})
 
@@ -102,7 +103,7 @@ async def test_a_lift_whose_sets_all_failed_is_not_reported_applied() -> None:
 
 
 async def test_a_lift_cancelled_while_its_set_is_in_flight_is_still_put_back() -> None:
-    # I3: VaM applied the set; the cancel landed before the reply. The old value is put back.
+    # VaM applied the set; the cancel landed before the reply. The old value is put back.
     hub, t, order = _hub()
     state = _lighting(t, order, {"masterIntensity": 0.8, "diffuseIntensity": 0.5})
     entered = asyncio.Event()
@@ -131,7 +132,7 @@ async def test_a_lift_cancelled_while_its_set_is_in_flight_is_still_put_back() -
 
 
 async def test_a_set_that_applied_but_failed_to_reply_is_still_put_back() -> None:
-    # Re-review I3: VaM applied the floor, the reply failed (a timeout). The value is ours.
+    # VaM applied the floor, the reply failed (a timeout). The value is ours.
     hub, t, order = _hub()
     state = _lighting(t, order, {"masterIntensity": 0.8, "diffuseIntensity": 0.5})
 
@@ -150,7 +151,7 @@ async def test_a_set_that_applied_but_failed_to_reply_is_still_put_back() -> Non
 
 
 async def test_a_level_the_user_changed_during_settle_is_left_alone() -> None:
-    # Minor 4: as fov and dof, a value the user set since is theirs.
+    # As with fov and dof, a value the user set since is theirs.
     hub, t, order = _hub()
     state = _lighting(t, order, {"masterIntensity": 0.8, "diffuseIntensity": 0.5})
     real_sleep = asyncio.sleep

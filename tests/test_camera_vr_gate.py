@@ -1,4 +1,4 @@
-"""P3-02 / P1-22: the camera op moves the user's viewpoint, so the VR gate must actually gate it."""
+"""The camera op moves the user's viewpoint, so the VR gate must actually gate it."""
 
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ def _rig(*, vr: bool | str | None) -> tuple[MockVamTransport, list[dict[str, Any
 def _disp(t: MockVamTransport) -> tuple[CoreDispatcher, SerialOpQueue]:
     # The VR gate is the control that matters for a view move, which is the point of this file.
     # Consent to move the view in VR is the client's prompt on vam_core_camera_vr, which calls
-    # camera(..., vr_viewpoint=True) (pre-launch spec section 3).
+    # camera(..., vr_viewpoint=True).
     policy = PolicyEngine()
     queue = SerialOpQueue()
     queue.start()
@@ -115,7 +115,7 @@ async def test_auto_reset_cannot_be_waived_in_vr_on_the_plain_tool() -> None:
 
 
 async def test_the_vr_tool_leaves_the_view_where_it_was_put_on_request() -> None:
-    # Refusal audit phase 6a (#54): with camera_vr the client's prompt is the consent.
+    # With camera_vr the client's prompt is the consent.
     t, calls = _rig(vr="true")
     disp, queue = _disp(t)
     try:
@@ -132,7 +132,7 @@ async def test_the_vr_tool_leaves_the_view_where_it_was_put_on_request() -> None
 
 
 async def test_a_recorded_desktop_launch_answers_when_the_vr_probe_cannot() -> None:
-    # Refusal audit phase 6a (#55): vam_process launches VaM with -vrmode None, and the lease
+    # vam_process launches VaM with -vrmode None, and the lease
     # records that pid. When gpu_info gives no answer, that record is the evidence of desktop.
     t, calls = _rig(vr=None)
     disp, queue = _disp(t)
@@ -166,8 +166,8 @@ async def test_no_recorded_desktop_launch_still_fails_closed() -> None:
 
 
 async def test_an_unreadable_launch_record_fails_closed_and_SAYS_why() -> None:
-    # G-045 review n6: the record is the only desktop evidence when the game cannot answer; a lease
-    # file that could not be read is still no evidence (VR), and the refusal now says it may pass
+    # The record is the only desktop evidence when the game cannot answer; a lease
+    # file that could not be read is still no evidence (VR), and the refusal says it may pass
     # on a retry. (The gate reads the same file first, so this needs the file to turn unreadable
     # between the gate and this check: rare, but then the refusal should not be a mystery.)
     from vam_mcp.lease import LeaseUnreadable
@@ -231,12 +231,12 @@ async def test_reset_mode_does_not_recurse_into_another_reset() -> None:
         await queue.aclose()
 
 
-# --- P3-32: the self-blocking subject ------------------------------------------------------------
+# --- the self-blocking subject -------------------------------------------------------------------
 #
-# Measured live 2026-07-28: `camera mode=frame` reported `blockedBy:"control"`, pulled the camera
-# from z=5.28 to z=0.27, and scored 0 of 2 key points visible. `control` is a Person's own root
-# control -- the subject was blocking itself, because `subjects` had never been passed. The bridge
-# now names the OWNING ATOM; the hub adds the one fact only it holds, which is what the caller sent.
+# `camera mode=frame` can report `blockedBy:"control"`, pull the camera in close and score 0 of 2
+# key points visible. `control` is a Person's own root control -- the subject was blocking itself,
+# because `subjects` had never been passed. The bridge names the OWNING ATOM; the hub adds the one
+# fact only it holds, which is what the caller sent.
 
 
 def _blocked_rig(atom: str) -> MockVamTransport:
@@ -285,7 +285,7 @@ async def test_a_blocker_that_IS_a_declared_subject_is_left_unexplained() -> Non
         )
         assert res.ok
         assert isinstance(res.content, dict)
-        # Since P7-14 a lost shot carries a next-step hint; what must NOT appear is the
+        # A lost shot carries a next-step hint; what must NOT appear is the
         # missing-subjects explanation, which would be the false alarm.
         assert "pass subjects" not in str(res.content.get("hint", ""))
     finally:
@@ -338,7 +338,7 @@ async def test_a_scene_authored_uid_is_TRUNCATED_before_it_lands_in_hub_prose() 
         await queue.aclose()
 
 
-# --- P7-11: one-sided environment walls + the aim default -----------------------------------------
+# --- one-sided environment walls + the aim default ------------------------------------------------
 
 
 def test_the_published_camera_schema_offers_ignore_and_says_what_it_costs() -> None:
@@ -366,12 +366,13 @@ async def test_ignore_reaches_the_wire_unchanged() -> None:
         await queue.aclose()
 
 
-# --- P7-14 review: the spring-arm casts FROM the focus, which sits inside the subject -------------
+# --- the spring-arm casts FROM the focus, which sits inside the subject ---------------------------
 
 
 async def test_the_hint_also_fires_when_ONLY_a_key_point_names_the_unlisted_subject() -> None:
-    # Outward from inside her body the cast may meet nothing at all (no top-level blocker), while
-    # the per-key-point rays still say she hid herself. The hint must not depend on the cast.
+    # Outward from inside the subject's body the cast may meet nothing at all (no top-level
+    # blocker), while the per-key-point rays still say the subject hid itself. The hint must not
+    # depend on the cast.
     async def gpu(_args: dict[str, Any]) -> VamResponse:
         return VamResponse(ok=True, content={"vrActive": "false", "isMonitorOnly": "true"})
 
@@ -401,7 +402,7 @@ async def test_the_hint_also_fires_when_ONLY_a_key_point_names_the_unlisted_subj
         await queue.aclose()
 
 
-# --- P7-14 review: a shot that cannot see the subject says what to try next --------------------
+# --- a shot that cannot see the subject says what to try next ----------------------------------
 
 
 def _content_rig(content: dict[str, Any]) -> MockVamTransport:
@@ -444,7 +445,7 @@ async def test_NO_CLEAR_SHOT_gets_a_next_step() -> None:
 
 
 async def test_a_pull_in_that_still_sees_NOTHING_gets_a_next_step() -> None:
-    # Live P7-14: pulled in between a cube and the subject, 0/4 in frame, noClearShot false.
+    # Pulled in between a cube and the subject, 0/4 in frame, noClearShot false.
     hint = await _hint_for(
         {
             "pulledInForOcclusion": "true",
@@ -470,7 +471,7 @@ async def test_a_pull_in_that_SEES_the_subject_gets_no_hint() -> None:
     assert hint == ""
 
 
-# --- P8-05: view-set capture ---------------------------------------------------------------------
+# --- view-set capture ----------------------------------------------------------------------------
 
 _VIEW_SET = {"mode": "view-set", "keyPoints": [{"x": 0, "y": 1.6, "z": 0}]}
 
@@ -502,7 +503,7 @@ async def test_a_view_set_capture_path_is_scoped_from_the_CAMERA_route(tmp_path:
 
 
 async def test_a_view_set_capture_cannot_write_over_a_SCENE(tmp_path: Path) -> None:
-    # PM-2 review C1, from the camera route: the strip is written over whatever is there.
+    # From the camera route: the strip is written over whatever is there.
     (tmp_path / "Saves" / "scene").mkdir(parents=True)
     t, calls = _rig(vr="false")
     disp, queue = _scoped(t, tmp_path)
@@ -529,7 +530,7 @@ async def test_a_capture_path_with_no_write_scope_is_refused(tmp_path: Path) -> 
 
 @pytest.mark.parametrize("mode", ["get", "reset"])
 async def test_a_path_on_get_or_reset_is_refused(tmp_path: Path, mode: str) -> None:
-    # G-033 F4: a move captures its own view; get and reset move nothing to capture.
+    # A move captures its own view; get and reset move nothing to capture.
     (tmp_path / "Saves").mkdir()
     t, calls = _rig(vr="false")
     disp, queue = _scoped(t, tmp_path)
@@ -544,7 +545,7 @@ async def test_a_path_on_get_or_reset_is_refused(tmp_path: Path, mode: str) -> N
 
 @pytest.mark.parametrize("mode", ["place", "orbit", "frame"])
 async def test_a_path_on_a_move_is_scoped_and_reaches_the_bridge(tmp_path: Path, mode: str) -> None:
-    # G-033 F4: place / orbit / frame capture the placed view inside the call.
+    # Place / orbit / frame capture the placed view inside the call.
     (tmp_path / "Saves").mkdir()
     t, calls = _rig(vr="false")
     disp, queue = _scoped(t, tmp_path)
@@ -584,8 +585,8 @@ async def test_a_move_capture_is_refused_in_VR(tmp_path: Path) -> None:
 
 
 async def test_a_refused_capture_path_names_the_tool_that_was_called(tmp_path: Path) -> None:
-    # Found by dispatch equivalence (Task 9): vam_core_camera_vr's path refusals said
-    # 'vam_core_camera', a tool the agent did not call.
+    # vam_core_camera_vr's path refusals must name 'vam_core_camera_vr', not 'vam_core_camera',
+    # a tool the agent did not call.
     (tmp_path / "Saves").mkdir()
     for vr_viewpoint, name in ((False, "vam_core_camera"), (True, "vam_core_camera_vr")):
         t, calls = _rig(vr="false")
@@ -607,8 +608,8 @@ async def test_a_refused_capture_path_names_the_tool_that_was_called(tmp_path: P
 async def test_both_camera_tools_refuse_a_capture_path_that_is_not_an_image(
     tmp_path: Path,
 ) -> None:
-    # Review I1: camera_vr's entry in the image-only table is what stops it writing JPEG bytes over
-    # a saved scene, and only a recorded fixture guarded it.
+    # camera_vr's entry in the image-only table is what stops it writing JPEG bytes over
+    # a saved scene.
     (tmp_path / "Saves" / "scene").mkdir(parents=True)
     for vr_viewpoint, name in ((False, "vam_core_camera"), (True, "vam_core_camera_vr")):
         t, calls = _rig(vr="false")
@@ -628,13 +629,13 @@ async def test_both_camera_tools_refuse_a_capture_path_that_is_not_an_image(
 
 
 async def test_every_camera_refusal_names_the_tool_that_was_called(tmp_path: Path) -> None:
-    # Review M2: the view-set-only refusal, the VR capture refusal and the VR gate all said
-    # 'camera:'; for camera_vr that named neither tool.
+    # The refusal of a 'path' on get and the VR capture refusal must start with the name of the
+    # tool that was called, not 'camera:' for camera_vr.
     (tmp_path / "Saves").mkdir()
     cases: list[tuple[dict[str, Any], str]] = [
         ({"mode": "get", "path": "Saves/x.jpg"}, "false"),
         ({"mode": "view-set", "path": "Saves/x.jpg"}, "true"),
-        # (auto_reset:false on camera_vr in VR is no longer refused: refusal audit 6a, #54.)
+        # (auto_reset:false on camera_vr in VR is not refused.)
     ]
     for arguments, vr in cases:
         t, _calls = _rig(vr=vr)
@@ -649,8 +650,9 @@ async def test_every_camera_refusal_names_the_tool_that_was_called(tmp_path: Pat
 
 
 async def test_the_capture_hints_do_not_advise_what_vr_refuses(tmp_path: Path) -> None:
-    # Review M3: "place one and screenshot it" cannot work in VR (the view is put back after every
-    # call), and "auto_reset=false" is refused there.
+    # A view-set capture is refused in VR, and the refusal must not give the desktop advice
+    # ("place one and screenshot it"). It names the route that works there: vam_core_capture
+    # (mode view).
     (tmp_path / "Saves").mkdir()
     t, _calls = _rig(vr="true")
     disp, queue = _scoped(t, tmp_path)
@@ -677,7 +679,7 @@ def test_the_published_camera_schema_offers_a_capture_path() -> None:
 
 
 async def test_a_view_set_CAPTURE_is_refused_in_VR_even_with_consent(tmp_path: Path) -> None:
-    # Review I3: a capture holds each angle for a frame -- a viewpoint strobe in a headset -- plus a
+    # A capture holds each angle for a frame -- a viewpoint strobe in a headset -- plus a
     # full-screen read per angle on the main thread, and in VR the backbuffer is the monitor
     # mirror, so the strip would not even show the composed view. Consent to MOVE the view in VR
     # is not consent to this. Undetectable VR state counts as VR (fail closed).
@@ -700,7 +702,7 @@ async def test_a_view_set_CAPTURE_is_refused_in_VR_even_with_consent(tmp_path: P
 
 
 async def test_a_restored_view_is_said_so_in_the_reply() -> None:
-    # Task 13 review M1: after the hub's restore, 'achieved' and 'hudOffsetMeters' describe a view
+    # After the hub's restore, 'achieved' and 'hudOffsetMeters' describe a view
     # that is gone; the reply says the view was put back.
     t, calls = _rig(vr="false")
     disp, queue = _disp(t)
@@ -718,14 +720,13 @@ async def test_a_restored_view_is_said_so_in_the_reply() -> None:
 
 
 def test_the_camera_tool_explains_its_two_positions() -> None:
-    # Task 13 review M2: the reply's offset fields were unexplained anywhere an agent reads.
+    # The reply's offset fields must be explained where an agent reads.
     schema = {d.name: d for d in core_tool_definitions()}["vam_core_camera"].input_schema
     text = schema["properties"]["mode"]["description"]
     assert "hudOffsetMeters" in text and "achievedCanonical" in text and "viewRestored" in text
 
 
 async def test_the_plain_tools_vr_refusal_names_the_plain_tool() -> None:
-    # Review of phase 6a, M6: the case moved here from the camera_vr naming test.
     t, calls = _rig(vr="true")
     disp, queue = _disp(t)
     try:
@@ -741,7 +742,7 @@ async def test_the_plain_tools_vr_refusal_names_the_plain_tool() -> None:
 
 
 def test_the_vr_tool_says_it_can_leave_the_view_moved() -> None:
-    # Review of phase 6a, I2: a user deciding to always-allow camera_vr must read the truth.
+    # A user deciding to always-allow camera_vr must read the truth.
     from vam_mcp.annotations import TOOL_HINTS
 
     desc = next(d.description for d in core_tool_definitions() if d.name == "vam_core_camera_vr")

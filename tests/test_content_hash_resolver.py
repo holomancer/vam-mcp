@@ -1,10 +1,9 @@
-"""P4-10: without a content-hash resolver the whole plugin opt-in is INERT.
+"""Without a content-hash resolver the whole plugin opt-in is INERT.
 
-Found while preparing P4-07, by grepping for a production caller before building on it -- the fifth
-time in this repo that a component turned out to have none. `run_hub` built the hub without a
-`provider_content_hash`, so `is_tool_visible` fell back to an empty hash and `is_opted_in` refuses
-an empty hash. A human could opt a plugin in as many times as they liked and it would never become
-visible, and `invoke` refuses outright when the resolver is None.
+A hub built without a `provider_content_hash` makes `is_tool_visible` fall back to an empty
+hash, and `is_opted_in` refuses an empty hash. A human could then opt a plugin in as many times as
+they liked and it would never become visible, and `invoke` refuses outright when the resolver is
+None.
 
 Asserted through the REAL visibility gate, because that is what a client sees.
 """
@@ -45,14 +44,14 @@ def visible(app: Any) -> bool:
 
 class TestTheOptInCanActuallyTakeEffect:
     def test_the_hub_HAS_a_resolver_by_default(self) -> None:
-        # It was None in production. `invoke` refuses outright without one, so this is not a
+        # The production hub must have one. `invoke` refuses outright without one, so this is not a
         # nicety -- it is the difference between a usable plugin surface and a dead one.
         app = build_hub(MockVamTransport(), env={}, start_queue=False)
         assert app.dispatcher.provider_content_hash is not None
 
     def test_an_opted_in_plugin_BECOMES_VISIBLE(self) -> None:
-        # The end-to-end claim, through the gate a client actually sees. This is what could not
-        # happen at all before: the resolver returned nothing, so the grant never matched.
+        # The end-to-end claim, through the gate a client actually sees. With no resolver the
+        # grant would never match.
         app = hub_with_plugin()
         assert visible(app) is False
 
@@ -62,7 +61,8 @@ class TestTheOptInCanActuallyTakeEffect:
         assert visible(app) is True
 
     def test_a_plugin_that_CHANGES_ITS_TOOLS_loses_the_grant(self) -> None:
-        # The property the opt-in depends on: an update re-prompts rather than inheriting trust.
+        # The property the opt-in depends on: a change to its tools re-prompts rather than
+        # inheriting trust.
         app = hub_with_plugin()
         assert app.dispatcher.provider_content_hash is not None
         app.trust.opt_in(PLUGIN, app.dispatcher.provider_content_hash(PLUGIN))

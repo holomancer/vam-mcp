@@ -1,13 +1,11 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P1-12 (audit 04 I3; D-039): scene-replacing commits checkpoint the scene FIRST.
+"""Scene-replacing commits checkpoint the scene FIRST.
 
 load_scene and restore throw away whatever was in the open scene. With a checkpoint taken just
 before -- through the ordinary vam_core_checkpoint dispatch -- that loss becomes undoable (restore
 the auto checkpoint). A checkpoint that FAILS refuses the commit (an undo point you cannot take is
-a destruction you cannot undo), BEFORE the token is redeemed, so the caller can retry. checkpoint:
-false (`autoCheckpoint`) opts out, and the commit token binds that choice like any other argument.
-
-Not changed here (owner decision pending, D-039): restore stays a two-call op.
+a destruction you cannot undo), BEFORE the token is redeemed, so the caller can retry.
+`autoCheckpoint: false` opts out, and the commit token binds that choice like any other argument.
 """
 
 from __future__ import annotations
@@ -123,8 +121,8 @@ async def test_the_checkpoint_flag_does_not_reach_the_bridge() -> None:
 
 
 async def test_a_restores_auto_checkpoint_PROTECTS_the_checkpoint_being_restored() -> None:
-    # Checkpoint-order review I1: with 20 kept, the auto-checkpoint before restoring the OLDEST
-    # one pruned the very file about to be restored. It now names it as protected.
+    # With 20 kept, the auto-checkpoint before restoring the OLDEST
+    # one would prune the very file about to be restored, so it names it as protected.
     seen: list[dict[str, object]] = []
     disp, queue, _ = _rig()
 
@@ -168,8 +166,8 @@ async def test_a_load_scene_auto_checkpoint_protects_nothing() -> None:
 
 
 async def test_a_bad_token_takes_no_checkpoint() -> None:
-    # Arm-removal review: with nothing else in front of it, a replayed, unknown or another
-    # session's token took the auto-checkpoint (which can prune an old one) before being refused.
+    # With nothing else in front of it, a replayed, unknown or another session's token would
+    # take the auto-checkpoint (which can prune an old one) before being refused.
     disp, queue, order = _rig()
     try:
         args = {"path": "Saves/scene/A.json"}

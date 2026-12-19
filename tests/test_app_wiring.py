@@ -1,18 +1,16 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Can the PRODUCTION-BUILT hub actually serve every tool it publishes?
 
-THIS FILE EXISTS BECAUSE THE SAME BUG SHIPPED THREE TIMES, and each time every test passed.
+THIS FILE EXISTS BECAUSE A DEPENDENCY LEFT UNWIRED IN PRODUCTION PASSES EVERY TEST THAT BUILDS ITS
+DISPATCHER BY HAND. It catches, for example:
 
-    * `provider_content_hash` was None in production until P4-10, so no plugin could ever become
-      visible however many times a human opted it in.
-    * `arm_out_of_band` had only test drivers until P2-26, so three permission classes were not
-      "gated behind a ceremony", they were simply off.
-    * `commit_tokens` + `scene_hash` were never passed by `build_hub`, so EVERY irreversible op --
-      load_scene, remove_atom, restore, install_package, overwrite_scene -- raised
+    * `provider_content_hash` unset in production: no plugin could ever become visible however many
+      times a person opted it in.
+    * `commit_tokens` + `scene_hash` not passed by `build_hub`: EVERY irreversible op --
+      load_scene, remove_atom, restore, overwrite_scene, overwrite_look -- raises
       "irreversible ops require a commit-token store + scene-hash resolver" before doing anything.
-      No token was ever issued, so the `_commit` half was unreachable too: five published tools,
-      dead on arrival for any client following the documented setup. Found by a real client session,
-      not by this suite.
+      No token is ever issued, so the `_commit` half is unreachable too: five published tools,
+      dead on arrival for any client following the documented setup.
 
 THE COMMON SHAPE: a dependency that is OPTIONAL on the dataclass, supplied by every test because
 each test constructs the dispatcher by hand, and forgotten in the ONE place that matters. Tests that
@@ -70,8 +68,8 @@ def _atoms(items: list[dict[str, str]]) -> MockVamTransport:
 
 
 def test_the_production_hub_supplies_EVERY_dependency_its_irreversible_ops_need() -> None:
-    # The check that was missing. Both are Optional on the dataclass, and `preview_irreversible`
-    # raises outright when either is None -- so "it type-checks" proved nothing.
+    # Both are Optional on the dataclass, and `preview_irreversible` raises outright when either
+    # is None -- so "it type-checks" says nothing.
     app = build_hub(_atoms([]), start_queue=False)
     assert app.dispatcher.commit_tokens is not None, (
         "no commit-token store: every irreversible op raises before doing anything"
@@ -79,18 +77,18 @@ def test_the_production_hub_supplies_EVERY_dependency_its_irreversible_ops_need(
     assert app.dispatcher.scene_hash is not None, (
         "no scene-hash resolver: every irreversible op raises before doing anything"
     )
-    # And the one that shipped broken before this file existed, so its fix cannot silently regress.
+    # The content-hash resolver, without which no plugin can become visible.
     assert app.dispatcher.provider_content_hash is not None
 
 
 def test_every_published_irreversible_op_can_reach_its_PREVIEW_on_a_production_hub(
     tmp_path: Any,
 ) -> None:
-    """The end-to-end version, and the one that actually answers the user's question.
+    """The end-to-end version.
 
     Asserting the fields are non-None is necessary but not sufficient -- a resolver that raises, or
-    a store that refuses to issue, would pass that and fail in a real session exactly as before. So
-    every irreversible op the hub PUBLISHES is previewed for real, and must come back with a token.
+    a store that refuses to issue, would pass that and fail in a real session. So every
+    irreversible op the hub PUBLISHES is previewed for real, and must come back with a token.
     """
     app = build_hub(
         _atoms([{"id": "Person", "type": "Person"}]),
@@ -114,15 +112,15 @@ def test_every_published_irreversible_op_can_reach_its_PREVIEW_on_a_production_h
     asyncio.run(preview_all())
 
 
-def test_the_reported_repro_load_scene_now_issues_a_token(tmp_path: Any) -> None:
-    # The exact call from the report: a package-addressed scene ref with a timeout. It used to fail
-    # with "irreversible ops require a commit-token store + scene-hash resolver".
+def test_load_scene_of_a_package_scene_issues_a_token(tmp_path: Any) -> None:
+    # A package-addressed scene ref with a timeout must issue a token, not fail with
+    # "irreversible ops require a commit-token store + scene-hash resolver".
     app = build_hub(
         _atoms([{"id": "Person", "type": "Person"}]),
         write_scope=_scope(tmp_path),
         start_queue=False,
     )
-    scene = "KittyMocap.KM344_Fuck_a_Little_Fairy.1:/Saves/scene/4/KM344 Fuck a Little Fairy.json"
+    scene = "Creator.Pack.1:/Saves/scene/4/Sample Scene Name.json"
 
     async def go() -> None:
         res = await app.dispatcher.preview_irreversible(
@@ -185,11 +183,11 @@ def test_an_UNREADABLE_scene_yields_a_hash_that_can_never_match_ITSELF() -> None
     t = MockVamTransport()
 
     async def broken(args: dict[str, Any]) -> VamResponse:
-        # CARRYING CONTENT ON A FAILURE IS A REAL SHAPE, not a contrived one: P3-17 made the hub
-        # keep an error's diagnostic content precisely so a failing op could still say something
-        # useful. The first version of this fixture returned content=None, which let the
-        # `isinstance` arm catch it and a mutation deleting the `reply.ok` check SURVIVE -- the
-        # fixture was kinder than reality, so the check it was meant to pin went untested.
+        # CARRYING CONTENT ON A FAILURE IS A REAL SHAPE, not a contrived one: the hub keeps an
+        # error's diagnostic content so a failing op can still say something useful. A fixture
+        # that returned content=None would let the `isinstance` arm catch it, and a mutation
+        # deleting the `reply.ok` check would SURVIVE -- the fixture would be kinder than reality,
+        # so the check it is meant to pin would go untested.
         return VamResponse(
             ok=False,
             content={"items": [{"id": "Stale", "type": "Person"}], "partial": True},
@@ -233,7 +231,7 @@ def test_a_TRANSPORT_that_raises_does_not_take_the_hub_down() -> None:
 @pytest.mark.parametrize("name", sorted(IRREVERSIBLE_OPS))
 def test_each_irreversible_op_is_actually_published(name: str) -> None:
     # A tool that exists in the table but not in the published surface would be untestable from a
-    # client and equally broken; the report was about tools that ARE published.
+    # client and equally broken; only tools that ARE published matter here.
     from vam_mcp.router import hub_tool_definitions
 
     published = {d.name for d in hub_tool_definitions()}

@@ -1,8 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""`attach_coordination` gives a production hub its lease, from the configured lease file.
-
-(It also attached the human arm until the arm was removed, pre-launch spec section 2.)
-"""
+"""`attach_coordination` gives a production hub its lease, from the configured lease file."""
 
 from __future__ import annotations
 

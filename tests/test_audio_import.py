@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Task 13 item 2: `vam_core_audio_import` brings a sound file into VaM so a scene can use it.
+"""`vam_core_audio_import` brings a sound file into VaM so a scene can use it.
 
 The hub copies the user's file into the write scope (Saves/vam_mcp/audio/), never over a different
 file, then asks the bridge to put it in the scene's clip library (`audio_import {path}`). Every
@@ -71,7 +71,7 @@ def test_a_wav_is_copied_into_the_write_scope_and_the_original_stays(tmp_path: P
 )
 def test_every_sound_kind_VaM_plays_is_accepted(tmp_path: Path, name: str, data: bytes) -> None:
     placed = place_audio_file(_source(tmp_path, name, data), scope=WriteScope(_vam(tmp_path)))
-    # The extension is lower-cased in the copy (review M-9).
+    # The extension is lower-cased in the copy.
     assert placed.path.endswith("/" + Path(name).stem + Path(name).suffix.lower())
 
 
@@ -349,7 +349,7 @@ async def test_a_call_through_the_server_reaches_the_bridge(tmp_path: Path) -> N
     assert res.structured_content["ready"] is True  # typed by the published output schema
 
 
-# --- sweep audio-import-hub: the survivors' tests ---------------------------------------------
+# --- near-miss headers, junctions and the bridge op's authorization ---------------------------
 
 
 @pytest.mark.parametrize(
@@ -401,11 +401,11 @@ async def test_the_bridge_op_is_authorized_as_a_WRITE(
     assert res.ok and seen == [PermissionClass.MUTATE]
 
 
-# --- review of item 2 -----------------------------------------------------------------------------
+# --- temp files, races, names and links -----------------------------------------------------------
 
 
 def test_a_stale_part_file_is_neither_used_nor_deleted(tmp_path: Path) -> None:
-    # I-2: the temp name is the call's own; a leftover .part from anyone else is not ours.
+    # The temp name is the call's own; a leftover .part from anyone else is not ours.
     vam = _vam(tmp_path)
     _audio_dir(vam).mkdir(parents=True)
     stale = _audio_dir(vam) / "moan_01.wav.part"
@@ -419,7 +419,7 @@ def test_a_stale_part_file_is_neither_used_nor_deleted(tmp_path: Path) -> None:
 def test_losing_a_race_for_the_name_is_a_clash_and_deletes_only_our_temp(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # I-2: another import placed a different file of this name between our check and our move.
+    # Another import placed a different file of this name between our check and our move.
     vam = _vam(tmp_path)
     _audio_dir(vam).mkdir(parents=True)
     theirs = _audio_dir(vam) / ".moan_01.wav.theirs.part"
@@ -439,7 +439,7 @@ def test_losing_a_race_for_the_name_is_a_clash_and_deletes_only_our_temp(
 
 
 def test_a_utf16_text_file_named_mp3_is_refused(tmp_path: Path) -> None:
-    # M-2: FF FE (a UTF-16 byte-order mark) passed the old one-byte frame-sync test.
+    # FF FE (a UTF-16 byte-order mark) must not pass the frame-sync test.
     with pytest.raises(AudioImportError, match="not a"):
         place_audio_file(
             _source(tmp_path, "notes.mp3", "hello".encode("utf-16")),
@@ -449,7 +449,7 @@ def test_a_utf16_text_file_named_mp3_is_refused(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("name", ["moan #1.wav", "moan%20.wav"])
 def test_a_name_a_url_would_cut_short_is_refused(tmp_path: Path, name: str) -> None:
-    # M-10: VaM loads the clip through a file:// URL; '#' and '%' change what it names ('?' cannot
+    # VaM loads the clip through a file:// URL; '#' and '%' change what it names ('?' cannot
     # be in a Windows file name at all).
     vam = _vam(tmp_path)
     with pytest.raises(AudioImportError, match="URL"):
@@ -457,7 +457,7 @@ def test_a_name_a_url_would_cut_short_is_refused(tmp_path: Path, name: str) -> N
 
 
 def test_an_uppercase_extension_is_lowered_in_the_copy(tmp_path: Path) -> None:
-    # M-9: VaM's loader tests the extension case-sensitively.
+    # VaM's loader tests the extension case-sensitively.
     vam = _vam(tmp_path)
     placed = place_audio_file(_source(tmp_path, "Moan.WAV", WAV), scope=WriteScope(vam))
     assert placed.path == "Saves/vam_mcp/audio/Moan.wav"
@@ -465,7 +465,7 @@ def test_an_uppercase_extension_is_lowered_in_the_copy(tmp_path: Path) -> None:
 
 
 def test_an_audio_folder_that_is_a_link_INSIDE_Saves_is_refused_too(tmp_path: Path) -> None:
-    # M-1: an in-scope link passes the write scope, and the copy would land somewhere other than
+    # An in-scope link passes the write scope, and the copy would land somewhere other than
     # the path reported. Links are refused outright.
     vam = _vam(tmp_path)
     elsewhere = vam / "Saves" / "elsewhere"
@@ -480,7 +480,7 @@ def test_an_audio_folder_that_is_a_link_INSIDE_Saves_is_refused_too(tmp_path: Pa
 def test_a_link_made_AFTER_the_first_check_is_refused_by_the_second(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # G-053 (c): the folders did not exist at the first check, so only the check after the mkdir
+    # The folders did not exist at the first check, so only the check after the mkdir
     # sees a junction someone made meanwhile; without it the copy lands through the junction.
     vam = _vam(tmp_path)
     elsewhere = vam / "Saves" / "elsewhere"
@@ -523,7 +523,7 @@ async def test_a_disk_failure_is_an_internal_error_not_the_callers(
 
 @pytest.mark.asyncio
 async def test_nothing_is_written_while_the_human_STOP_is_on(tmp_path: Path) -> None:
-    # I-3: the copy happens inside the queued work, so a stop refuses it before any write.
+    # The copy happens inside the queued work, so a stop refuses it before any write.
     vam = _vam(tmp_path)
     disp, transport, queue = _dispatcher(vam)
     queue.hard_stop()
@@ -538,7 +538,7 @@ async def test_nothing_is_written_while_the_human_STOP_is_on(tmp_path: Path) -> 
 
 @pytest.mark.asyncio
 async def test_a_name_taken_in_the_library_removes_the_fresh_copy(tmp_path: Path) -> None:
-    # M-7: the bridge refused (another file holds that clip name in the scene); the copy we just
+    # The bridge refused (another file holds that clip name in the scene); the copy we just
     # made would otherwise sit there for good, blocking the name.
     vam = _vam(tmp_path)
     disp, transport, queue = _dispatcher(vam)
@@ -579,7 +579,7 @@ async def test_another_bridge_failure_keeps_the_copy_and_says_where_it_is(tmp_pa
     assert (_audio_dir(vam) / "moan_01.wav").exists()
 
 
-# --- sweep of the review fixes: the survivors' tests ------------------------------------------
+# --- same-size clashes, temp names, shares and short folder names -----------------------------
 
 
 def test_a_different_file_of_the_SAME_SIZE_is_still_a_clash(tmp_path: Path) -> None:
@@ -615,7 +615,7 @@ def test_a_temp_name_already_taken_is_left_alone(
 
 
 def test_audio_import_keeps_refusing_a_share(tmp_path: Path) -> None:
-    # Refusal audit phase 5 (#27 KEPT, review C1): audio_import is not client-gated, so a share
+    # audio_import is not client-gated, so a share
     # stays refused; the refusal points at copying the file.
     vam = _vam(tmp_path)
     with pytest.raises(AudioImportError, match="copy it to this computer") as caught:
@@ -637,8 +637,9 @@ def test_a_mapped_share_refusal_from_audio_import_does_not_offer_network(
 
 
 def test_a_sound_under_a_short_named_folder_is_imported(tmp_path: Path) -> None:
-    # CI 2026-12-01: %TEMP% on the runner is C:\Users\RUNNER~1\..., and any user whose Windows
-    # name is over 8 characters has one like it. Nothing was sent to VaM for a file there.
+    # %TEMP% on a CI runner is C:\Users\RUNNER~1\..., and any user whose Windows
+    # name is over 8 characters has one like it, so a sound in such a folder must be imported
+    # like any other.
     vam = _vam(tmp_path)
     src = tmp_path / "RUNNER~1" / "moan_01.wav"
     src.parent.mkdir()
@@ -646,7 +647,7 @@ def test_a_sound_under_a_short_named_folder_is_imported(tmp_path: Path) -> None:
     assert place_audio_file(src, scope=WriteScope(vam)).path == "Saves/vam_mcp/audio/moan_01.wav"
 
 
-# --- review of #301, Minor 1: is_link raises where is_symlink() answered False -------------------
+# --- names Windows rejects, and a destination that cannot be checked -----------------------------
 
 _BAD_NAMES = [
     "a*b.wav",
@@ -662,8 +663,9 @@ _BAD_NAMES = [
 @pytest.mark.asyncio
 @pytest.mark.parametrize("name", _BAD_NAMES, ids=lambda n: ascii(n[:8]))
 async def test_a_name_Windows_rejects_is_a_bad_request(tmp_path: Path, name: str) -> None:
-    # It was INTERNAL "could not read <the user's file>": the DESTINATION check had raised, and
-    # only once the audio folder exists (before that, the missing folder answers first).
+    # A name Windows rejects is a bad request, not INTERNAL "could not read <the user's file>":
+    # the DESTINATION check raises for it, and only once the audio folder exists (before that,
+    # the missing folder answers first).
     vam = _vam(tmp_path)
     _audio_dir(vam).mkdir(parents=True)
     disp, transport, queue = _dispatcher(vam)

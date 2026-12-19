@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-047: an op inside `vam_core_batch_read` meets ITS tool's own input schema.
+"""An op inside `vam_core_batch_read` meets ITS tool's own input schema.
 
-FOUND LIVE (Scene Builder, 2026-11-28). `vam_core_find_morphs` caps `limit` at 100, and a direct
-call with `limit: 200` is refused. The same call inside a batch_read op went through: the router's
-P0-11 schema check ran on the batch's OWN schema, whose `arguments` is any object, and never on the
-op's tool. So a tool meant one thing alone and another inside a frame -- types, enums, bounds and
-unknown keys all unchecked.
+`vam_core_find_morphs` caps `limit` at 100, and a direct call with `limit: 200` is refused. The
+same call inside a batch_read op must be refused too: the router's schema check runs on the
+op's tool, not only on the batch's OWN schema, whose `arguments` is any object. Otherwise a tool
+means one thing alone and another inside a frame -- types, enums, bounds and unknown keys all
+unchecked.
 
 The rule pinned here: a bad op is refused the way the tool itself refuses it, the refusal names
 the op's index, and nothing is sent.
@@ -57,7 +57,7 @@ async def _refusal(ops: list[dict[str, Any]]) -> tuple[str, list[dict[str, Any]]
 
 
 async def test_a_batched_limit_ABOVE_the_tools_maximum_is_refused_naming_the_op() -> None:
-    # The live repro: limit 200 against find_morphs' maximum of 100, as op 1 of 2.
+    # Limit 200 against find_morphs' maximum of 100, as op 1 of 2.
     text, frames = await _refusal(
         [GOOD, {"tool": MORPHS, "arguments": {"atom": "Person", "limit": 200}}]
     )

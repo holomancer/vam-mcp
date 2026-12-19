@@ -3,11 +3,9 @@
 
 Two of them exist -- the licence header check (`test_licensing.py`) and the PowerShell ASCII check
 (`test_source_encoding.py`) -- and they need the same answer to the same question: which files here
-did a HUMAN write? `authored_sources` lived inside the licence test until the second consumer
-arrived; sharing it now follows the project's own rule (share a check, never copy it), and the
-reason is not hypothetical. The licence scan had three different exclusion lists across three
-methods -- one for `__pycache__`, one for nothing at all -- and the one with nothing is how it came
-to police MSBuild output and stayed red in CI for a month.
+did a HUMAN write? One shared `authored_sources` follows the project's own rule (share a check,
+never copy it): separate scans drift apart in their exclusion lists, and a scan that excludes
+nothing ends up policing MSBuild output.
 """
 
 from __future__ import annotations

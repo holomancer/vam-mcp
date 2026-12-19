@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Drives the hub's real VaM listener with frozen handshake frames and records what a peer sees.
 
-The update-only link (1.2 spec C, D-094) moved the protocol check after the proof, the freshness
-check and the single-use nonce. Its promise is that a peer that fails any of those sees EXACTLY
-what 1.1 showed it: the same refusal reason, the same log line, no ack, the connection closed.
+The update-only link moves the protocol check after the proof, the freshness check and the
+single-use nonce. Its promise is that a peer that fails any of those sees EXACTLY what 1.1 showed
+it: the same refusal reason, the same log line, no ack, the connection closed.
 `tests/fixtures/update_only/refusals-1.1.json` holds what 1.1 did for each case, captured with
 this driver from code whose `auth.py`, `net.py` and `link_diagnosis.py` were byte-identical to
 the 1.1.0 release (615cdcb0); `tests/test_update_link.py` replays the same frozen frames against
@@ -48,7 +48,7 @@ HUB_NONCE = "frozen-hub-nonce"
 READ_DEADLINE_S = 3.0
 #: How long closing a listener may take. Since Python 3.12 `wait_closed` waits for every open
 #: connection, so a hub that never hangs up on one would stall the test -- and the mutation sweep
-#: running it, for hours (security wave A, round 2). It must fail it instead.
+#: running it, for hours. It must fail it instead.
 CLOSE_DEADLINE_S = 5.0
 
 
