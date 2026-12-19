@@ -1,17 +1,13 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Plugin conflict and supersession ADVICE for `vam_core_plugin` mode add (G-037 item 3).
+"""Plugin conflict and supersession ADVICE for `vam_core_plugin` mode add.
 
-ADVICE, NEVER A REFUSAL. The prototype (vamctl `live-add-plugin`) blocked a role clash unless
-forced; the owner ruled for vam-mcp that conflicts and supersession are reported in the reply and
-the add proceeds (D-053: the user asked for this plugin; a reply that says what it will fight with
-is the gate they control). Pure functions: the dispatcher reads the plugin lists and calls these.
+ADVICE, NEVER A REFUSAL. Conflicts and supersession are reported in the reply and the add
+proceeds: the user asked for this plugin, and a reply that says what it will fight with is the
+gate they control. Pure functions: the dispatcher reads the plugin lists and calls these.
 
-IDENTITY IS THE CAPABILITY, NOT THE CREATOR (P-07): the plugin's entry-file name, normalised, so a
+IDENTITY IS THE CAPABILITY, NOT THE CREATOR: the plugin's entry-file name, normalised, so a
 fork that keeps the class name (FloatParamRandomizerEE, RunRudolf's AlternativeFuta) is the same
-capability. The tables are the prototype's (`vam-scene-builder/scripts/vamctl.py` PLUGIN_ROLES ..
-PLUGIN_SCOPES; `vam-skills/vam-scene-builder/reference/plugins.md` sections 0-4) with one correction
-from a later, deeper read: Deeper is SCENE/SESSION scope (`reference/plugins/deeper.md` section 2,
-"Scope -- SCENE or SESSION (NOT atom)"), not atom. A wrong row costs one missed or spurious advice
+capability. Deeper is SCENE/SESSION scope, not atom. A wrong row costs one missed or spurious advice
 line, never a refusal, which is why a table is acceptable here at all.
 """
 
@@ -127,7 +123,7 @@ PLUGIN_SCOPES: Mapping[str, frozenset[str]] = {
             "collidereditor",
         )
     },
-    # reference/plugins/deeper.md section 2: "mainly designed to be a SESSION plugin"; scene works.
+    # Deeper is mainly designed to be a SESSION plugin; scene works.
     "deeperplugin": frozenset({"scene", "session"}),
     "deeper": frozenset({"scene", "session"}),
     **{
@@ -162,7 +158,7 @@ def _known(cap: str) -> bool:
 def capability(url: str) -> str:
     """The plugin's capability key: its entry file, without .cs/.cslist/.dll or a '.rls' release
     suffix, lower case. An EE/Extra fork suffix is dropped only when what remains is a KNOWN
-    capability and at least MIN_FORK_BASE long (review M1: 'CameraExtra' is not a fork of
+    capability and at least MIN_FORK_BASE long ('CameraExtra' is not a fork of
     'Camera'). Trailing digits stay (HeelAdjust2)."""
     tail = url.rsplit("/", 1)[-1]
     tail = _RLS.sub("", _ENTRY_EXT.sub("", tail))
@@ -181,7 +177,7 @@ def _atom_only(cap: str) -> bool:
 
 def _same_plugin(cap: str, candidate_url: str, url: str) -> bool:
     """The same capability. A name the tables do not know is only an entry-file name -- many
-    unrelated plugins ship 'ADD_ME.cslist' or 'Plugin.cs' (review M1) -- so it must also come from
+    unrelated plugins ship 'ADD_ME.cslist' or 'Plugin.cs' -- so it must also come from
     the same package (any version)."""
     if cap != capability(url):
         return False
@@ -228,7 +224,7 @@ def findings(
             continue
         same_host = host == candidate_host
         # A scene or session plugin acts on EVERY Person, so its roles meet the candidate's
-        # wherever the candidate runs (review I6: Deeper is scene/session, BodyLanguage atom).
+        # wherever the candidate runs (Deeper is scene/session, BodyLanguage atom).
         shares_scene = same_host or host in _GLOBAL_HOSTS or candidate_host in _GLOBAL_HOSTS
         for row in rows:
             url = str(row.get("url", ""))
@@ -237,8 +233,8 @@ def findings(
             other = capability(url)
             theirs = roles(other)
             # The scene's host is an ATOM (CoreControl), and an atom-only plugin there animates its
-            # own targets, not the Person's (re-review N1: a scene Timeline beside a Person's is
-            # normal). The prototype's guard: atom-scoped capabilities meet only on one host.
+            # own targets, not the Person's (a scene Timeline beside a Person's is
+            # normal). So atom-scoped capabilities meet only on one host.
             if host == "scene" and not same_host and _atom_only(cap) and _atom_only(other):
                 continue
             if _same_plugin(cap, candidate_url, url):

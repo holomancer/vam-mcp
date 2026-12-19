@@ -158,7 +158,7 @@
     {
       "name": "the start time ignores the tracker's clock",
       "file": "src/vam_mcp/scene_load.py",
-      "find": "        self._started_utc = datetime.fromtimestamp(self.now(), UTC)  # one clock (review M5)",
+      "find": "        self._started_utc = datetime.fromtimestamp(self.now(), UTC)  # one clock",
       "replace": "        self._started_utc = datetime.now(UTC)",
       "within": "begin"
     },
@@ -186,7 +186,7 @@
     {
       "name": "a recovery that did not run reads as done",
       "file": "src/vam_mcp/scene_load.py",
-      "find": "            if not_run and not_run != \"nothing was missing\":  # review M5: not an odd figure\n",
+      "find": "            if not_run and not_run != \"nothing was missing\":\n",
       "replace": "            if False:\n",
       "within": "finish"
     },
@@ -201,7 +201,7 @@
       "name": "a healthy load carries a recovery reason",
       "file": "src/vam_mcp/scene_load.py",
       "within": "finish",
-      "find": "            if not_run and not_run != \"nothing was missing\":  # review M5: not an odd figure\n",
+      "find": "            if not_run and not_run != \"nothing was missing\":\n",
       "replace": "            if not_run:\n"
     }
   ]

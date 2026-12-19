@@ -2,10 +2,10 @@
 """Operator configuration, outside the agent's reach: read from the environment (and the config
 file), never from a tool argument, so nothing an agent can say reaches it.
 
-What is left here is small on purpose. The MCP client is the only human gate (pre-launch spec
-sections 1-2, owner ruling 2026-11-15), so the arm, the class switches and the package deny list
-are gone. What remains: whether the hub may write the link token into VaM's plugin config
-(`VAM_MCP_SELF_PROVISION`), and one warning for any `VAM_MCP_*` variable that no setting reads.
+What is left here is small on purpose. The MCP client is the only human gate, so this module
+holds no grants, class switches or package deny list. What remains: whether the hub may write the
+link token into VaM's plugin config (`VAM_MCP_SELF_PROVISION`), and one warning for any
+`VAM_MCP_*` variable that no setting reads.
 """
 
 from __future__ import annotations
@@ -21,29 +21,28 @@ from vam_mcp.policy import PolicyEngine
 
 logger = logging.getLogger(__name__)
 
-#: P4-15. Self-provisioning writes the link token into the VaM install's plugin config on startup,
+#: Self-provisioning writes the link token into the VaM install's plugin config on startup,
 #: so nobody has to run `vam-mcp configure`. DEFAULT ON, because the whole point is that a general
 #: user never opens a terminal -- but a server that writes into a game folder is a surprise to
 #: someone who did not ask for it, so it is switchable OFF.
 ENV_SELF_PROVISION = "VAM_MCP_SELF_PROVISION"
 
-#: Update-channel spec 7.1. Whether the hub checks for a new release once a day (DEFAULT ON). It
+#: Whether the hub checks for a new release once a day (DEFAULT ON). It
 #: governs only the AUTOMATIC check: a typed `vam-mcp update` always checks.
 ENV_UPDATE_CHECK = "VAM_MCP_UPDATE_CHECK"
-#: Whether a release the daily check finds is applied without asking. DEFAULT ON since D-095
-#: (owner, 2026-12-16), which reverses D-089's off: it makes this project's release process the root
-#: of trust for code that runs in VaM (spec 7.5), and the owner chose that over updates that wait.
-#: D-089: the hub's auto-update pass (`auto_update.run_pass`) acts on it, for the release bundle
-#: only (1.2 spec A1). A release applied or staged is not tried again, a failed one is retried
+#: Whether a release the daily check finds is applied without asking. DEFAULT ON, which makes this
+#: project's release process the root of trust for code that runs in VaM, chosen over updates
+#: that wait. The hub's auto-update pass (`auto_update.run_pass`) acts on it, for the release bundle
+#: only. A release applied or staged is not tried again, a failed one is retried
 #: after a day, a rolled-back version is never applied again by auto, and a release of another
-#: wire protocol is never applied while VaM runs. Off whenever `update_check` is. Read live
-#: (D-090): an edit to `config.toml` needs no hub restart.
+#: wire protocol is never applied while VaM runs. Off whenever `update_check` is. Read live:
+#: an edit to `config.toml` needs no hub restart.
 ENV_AUTO_UPDATE = "VAM_MCP_AUTO_UPDATE"
 
 
 def unknown_settings(env: Mapping[str, str] | None = None) -> list[str]:
     """The `VAM_MCP_*` variables set here that no setting reads, sorted: a typo, or a line left
-    from an earlier version (pre-release cleanup A, D8). A blank value or a host placeholder
+    from an earlier version. A blank value or a host placeholder
     counts as unset, as it does for every setting."""
     from vam_mcp.config_file import is_unset, known_variables
 
@@ -70,10 +69,10 @@ class OperatorConfigError(RuntimeError):
 
 def build_policy(env: Mapping[str, str] | None = None, **kwargs: Any) -> PolicyEngine:
     """The PolicyEngine: the fixed write-deny list, no grants (the MCP client is the only human
-    gate, pre-launch spec section 2) and no operator package list (section 4).
+    gate) and no operator package list.
 
     The hub builds this once at startup, so it is where a `VAM_MCP_*` variable that nothing reads
-    is named (D8): someone who set it believing it does something must be told it does not. One
+    is named: someone who set it believing it does something must be told it does not. One
     warning per variable, naming it and never its value (a value may be a token)."""
     for name in unknown_settings(env):
         logger.warning(
@@ -104,7 +103,7 @@ def _read_bool(source: Mapping[str, str], name: str, *, default: bool) -> bool:
 
 
 def load_self_provision(env: Mapping[str, str] | None = None) -> bool:
-    """May the hub write the link token into the VaM plugin config on startup (P4-15)?
+    """May the hub write the link token into the VaM plugin config on startup?
 
     DEFAULT ON, unlike every other switch in this module -- and the asymmetry is deliberate. The
     others gate a CAPABILITY the agent gains, so absence must mean refusal. This one gates a SETUP
@@ -125,7 +124,7 @@ class UpdateSettings:
     file's path when that file could not be read. ``file_error`` says why it could not ("" when it
     could, or was not needed): the fixed :class:`~vam_mcp.config_file.ConfigFileError` text, which
     names the file and the setting, never a value. ``auto_stored`` is `auto_update` as the file or
-    the environment sets it, before the check being off forces ``auto`` off (D-093): what VaM's
+    the environment sets it, before the check being off forces ``auto`` off: what VaM's
     switch shows, so turning the check back on never starts installing unannounced."""
 
     check: bool
@@ -136,7 +135,7 @@ class UpdateSettings:
 
 
 def load_update_settings(env: Mapping[str, str] | None = None) -> UpdateSettings:
-    """`update_check` (default ON) and `auto_update` (default ON, D-095), update-channel spec 7.1.
+    """`update_check` (default ON) and `auto_update` (default ON).
 
     Auto-update without the check is off: nothing can be applied that was never looked for. A
     blank value or a host placeholder (`${user_config.update_check}`) counts as unset, like every
@@ -164,7 +163,7 @@ def _variable(key: str) -> str:
 
 
 def env_overrides(env: Mapping[str, str], key: str) -> bool:
-    """Does a real environment variable set `key`, so the config file cannot change it (spec A6)?
+    """Does a real environment variable set `key`, so the config file cannot change it?
 
     `key` is the variable (`VAM_MCP_AUTO_UPDATE`) or the file's key (`auto_update`). A value
     present that `VAM_MCP_FILE_KEYS` does not list came from the environment, and wins. With no
@@ -185,7 +184,7 @@ _file_problem: list[str] = [""]
 
 
 def live_update_settings(env: Mapping[str, str], *, config_path: Path | None) -> UpdateSettings:
-    """`update_check` and `auto_update` as they are NOW (spec A6, D-090), for a hub that has been
+    """`update_check` and `auto_update` as they are NOW, for a hub that has been
     running.
 
     For each switch: a value the environment sets wins (:func:`env_overrides`); otherwise the

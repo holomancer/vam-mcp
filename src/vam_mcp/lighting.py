@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P3-10 lighting: the rig recipe, as pure geometry.
+"""Lighting: the rig recipe, as pure geometry.
 
 WHY THIS EXISTS AS A TOOL AT ALL. A VaM Person is lit almost only by REAL-TIME lights. A CUA
 environment's baked lightmaps light the ROOM but not the dynamic Person, so with low or zero scene
@@ -127,7 +127,7 @@ def light_plan(
         }
         if ltype == "Spot":
             params["spotAngle"] = spot_angle
-        # P3-12 made this reachable. Sent as hex because that is what set_param's colour branch
+        # Sent as hex because that is what set_param's colour branch
         # takes; VaM stores HSV and converts back, so the round trip is lossy only in the 8-bit
         # quantisation, which is invisible at these low saturations.
         params["color"] = hex_tint(hsv)

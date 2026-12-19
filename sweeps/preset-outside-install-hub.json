@@ -29,8 +29,8 @@
     {
       "name": "the browser rule is back",
       "file": "src/vam_mcp/policy.py",
-      "find": "        # (2. the browser rule went with refusal audit phase 2",
-      "replace": "        if \"browser\" in storable and \"url\" in name:\n            return \"browser\"\n        # (2. the browser rule went with refusal audit phase 2",
+      "find": "        # (2. No browser rule",
+      "replace": "        if \"browser\" in storable and \"url\" in name:\n            return \"browser\"\n        # (2. No browser rule",
       "within": "denies"
     }
   ]

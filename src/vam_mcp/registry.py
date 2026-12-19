@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """The provider registry - the hub logic between the MCP server and the VaM transport.
 
-Core control is the FIRST provider (D-004); adapters and third-party plugins register via the
-same ``register()`` path. The registry owns the flat, provider-namespaced tool space (D-009),
-floors third-party permissions (D-005 / section 5), reserves first-party adapter ids against
-the third-party slug space (section 19.1), and fires an on-change callback the MCP server turns
+Core control is the FIRST provider; adapters and third-party plugins register via the
+same ``register()`` path. The registry owns the flat, provider-namespaced tool space,
+floors third-party permissions, reserves first-party adapter ids against
+the third-party slug space, and fires an on-change callback the MCP server turns
 into ``notifications/tools/list_changed``.
 
 Scope: this registry models the VaM-side provider catalog only. The always-present hub
@@ -38,9 +38,8 @@ from vam_mcp.transport import (
     VamEvent,
 )
 
-# First-party adapter ids reserved so a third-party `.var` slug can't squat them (section 19.1).
-# INVARIANT: every first-party adapter id MUST be listed here, and the hub MUST register all
-# first-party providers before opening the third-party relay - otherwise a plugin that loads
+# First-party adapter ids reserved so a third-party `.var` slug can't squat them.
+# INVARIANT: every first-party adapter id MUST be listed here - otherwise a plugin that loads
 # first could occupy an adapter's id slot (a trust-signal squat). Grow this set per adapter.
 DEFAULT_RESERVED_ADAPTER_IDS = frozenset({"vpb"})
 
@@ -62,7 +61,7 @@ class ProviderRegistry:
         self._reserved: set[str] = set(reserved_adapter_ids)
         self._providers: dict[str, dict[str, ToolDefinition]] = {}
         self._kinds: dict[str, ProviderKind] = {}
-        #: Phase 5 E-2, per PLUGIN provider: (trust subject, package version, in-VaM host key).
+        #: Per PLUGIN provider: (trust subject, package version, in-VaM host key).
         self._origins: dict[str, tuple[str, str, str]] = {}
         #: The tool names each plugin provider's manifest had flagged as possible injection
         #: text. Per PROVIDER, so two versions of one script on two hosts keep their own flags.
@@ -72,8 +71,8 @@ class ProviderRegistry:
         #: What discovery stated about each plugin's identity (see PluginManifestRegistered).
         self._identified: dict[str, bool] = {}
         self._host_keys: dict[str, tuple[str, ...]] = {}
-        # The third-party relay stays CLOSED until the hub has registered its first-party providers
-        # (D-015 / 19.1) - so a plugin that loads first can never occupy an adapter id slot.
+        # The third-party relay stays CLOSED until the hub opens it (`open_relay`). The reserved
+        # ids, not the relay, keep a plugin that loads first from occupying an adapter id slot.
         self._relay_open = False
 
     @property
@@ -83,10 +82,9 @@ class ProviderRegistry:
     def open_relay(self) -> None:
         """Open the third-party relay: plugin manifests (via :meth:`apply_event`) are accepted.
 
-        Phase 5 E-1 (audit 06 C1). It used to refuse until a CORE/ADAPTER provider was registered,
-        so first-party ids were claimed first (19.1). In production that made it unopenable -- core
-        is never in the registry, and VPB only when its tag store binds -- so every manifest was
-        refused. What actually stops a squat is the RESERVED-ID set: fixed at construction, grown by
+        It does not wait for a CORE/ADAPTER provider to be registered: core is never in the
+        registry, and VPB only when its tag store binds, so waiting would leave it unopenable.
+        What actually stops a squat is the RESERVED-ID set: fixed at construction, grown by
         each adapter registration, never shrunk by :meth:`clear`, and checked at :meth:`register`.
         A plugin's id is also hub-derived (slug + digest), never chosen by its manifest.
         """
@@ -226,9 +224,9 @@ class ProviderRegistry:
     def clear(self) -> None:
         """Drop all providers (e.g. VaM disconnected). Fires on-change only if non-empty.
 
-        The relay stays as it was and the reserved ids are kept (Phase 5 E-1): re-closing here
-        meant every reconnect had to re-open it, racing the event pump that applies the disconnect,
-        and the reservations -- not the relay -- are what protect first-party ids.
+        The relay stays as it was and the reserved ids are kept: re-closing here
+        would mean every reconnect had to re-open it, racing the event pump that applies the
+        disconnect, and the reservations -- not the relay -- are what protect first-party ids.
         """
         if not self._providers:
             return
@@ -242,7 +240,7 @@ class ProviderRegistry:
         """Fold a VaM->hub transport event into registry state (used by the event pump).
 
         Only third-party (PLUGIN) providers are (de)registered over the wire; a wire event may
-        never touch a first-party provider (SECURITY, section 19.1).
+        never touch a first-party provider (SECURITY).
         """
         if isinstance(event, PluginManifestRegistered):
             if not self._relay_open:
@@ -253,7 +251,7 @@ class ProviderRegistry:
             # replace=True: a re-advertised manifest updates in place instead of raising.
             self.register(event.provider_id, ProviderKind.PLUGIN, event.declarations, replace=True)
             self._origins[event.provider_id] = (event.subject, event.version, event.host_key)
-            # Every copy's host (spec section 10): a stall on ANY copy finds the plugin.
+            # Every copy's host: a stall on ANY copy finds the plugin.
             self._host_keys[event.provider_id] = event.host_keys or (event.host_key,)
             self._quarantined[event.provider_id] = tuple(event.quarantined)
             self._names[event.provider_id] = event.name
@@ -265,14 +263,14 @@ class ProviderRegistry:
             # A STALL is treated exactly like a withdrawal: the provider froze VaM's main thread, so
             # the in-VaM side has quarantined it and calling it again is not something an agent
             # should be able to attempt. Withdrawing its tools makes the hub's catalog agree with
-            # the quarantine instead of advertising something guaranteed to be refused (P2-10).
+            # the quarantine instead of advertising something guaranteed to be refused.
             if self._kinds.get(event.provider_id) is ProviderKind.PLUGIN:
                 self.unregister(event.provider_id)
             # else: unknown or first-party id - ignore (the wire may not remove first-party).
         elif isinstance(event, VamDisconnected):
             self.clear()
         elif isinstance(event, UpdateRequested):
-            # A press in VaM (1.2 spec B3) changes no provider; `runtime.pump_connection` hands
+            # A press in VaM changes no provider; `runtime.pump_connection` hands
             # it to the update controls before it could get here.
             return
         else:

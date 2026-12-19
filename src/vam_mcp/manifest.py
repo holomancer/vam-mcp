@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Third-party manifest ABI schema + parser (P2-01, SPEC sec 5). UNTRUSTED input, fails closed.
+"""Third-party manifest ABI schema + parser. UNTRUSTED input, fails closed.
 
 A plugin declares its tools in a manifest storable (the 4-storable ABI). That manifest is authored
 by untrusted plugin code and flows into the agent's privileged tool catalog, so it is a prompt-
@@ -8,7 +8,7 @@ injection / tool-poisoning channel. This parser turns a raw manifest into valida
 * **fails closed** - an unknown/absent/``unsafe`` ``permissionClass`` becomes ``destructive``, NEVER
   ``read`` (a plugin can't self-classify down to dodge gating, nor claim the core-only ``unsafe``);
 * **forces PLUGIN kind** - a manifest cannot express trust: ``ToolDeclaration`` carries no ``kind``
-  and any ``kind`` field is ignored, so the registry always assigns PLUGIN (D-015);
+  and any ``kind`` field is ignored, so the registry always assigns PLUGIN;
 * **defends against injection** - it walks the WHOLE input/output JSON Schema (nested
   ``description`` / ``title`` / ``$comment``), strips control chars, caps every string, and FLAGS
   imperative / meta / cross-tool / safety text into ``quarantined`` (defense-in-depth provenance -
@@ -16,7 +16,7 @@ injection / tool-poisoning channel. This parser turns a raw manifest into valida
 * **bounds resources** - whole-manifest size cap, per-provider tool cap, per-string caps, and a
   schema-node cap (anti-DoS on a deeply nested schema).
 
-The exact caps are constants so the CI budget gate (P1-16) can assert them. Pure logic, no VaM.
+The exact caps are constants so the tests can assert them. Pure logic, no VaM.
 """
 
 from __future__ import annotations
@@ -32,26 +32,24 @@ from vam_mcp.models import PermissionClass, ToolDeclaration
 from vam_mcp.untrusted_text import CONTROL_RE, INJECTION_TOKENS, neutralize
 
 #: Explicit marker key a manifest MUST carry - a tool set is only enumerated from a real manifest,
-#: never inferred from arbitrary plugin config params (SPEC sec 5).
+#: never inferred from arbitrary plugin config params.
 MANIFEST_MARKER = "vam_mcp_manifest"
 
-#: Phase 5 E-3 (audit 06 I5): the manifest ABI versions this hub speaks. The ABI already changed
-#: once under authors (callId, pending), so a plugin now says which one it speaks, and a version the
-#: hub does not know is skipped WITH A REASON rather than half-understood. Absent = 1: every plugin
-#: written before the field existed speaks version 1.
+#: The manifest ABI versions this hub speaks. A plugin says which one it speaks, and a version the
+#: hub does not know is skipped WITH A REASON rather than half-understood. Absent = 1.
 SUPPORTED_ABI_VERSIONS = range(1, 2)
 
 MAX_MANIFEST_BYTES = 64 * 1024  # 64 KiB whole-manifest cap
 MAX_TOOLS_PER_PROVIDER = 64
-MAX_NAME_LEN = 64  # D-009 tool-name budget
+MAX_NAME_LEN = 64  # tool-name budget
 MAX_TEXT_LEN = 1024  # a title / description
 MAX_SCHEMA_STR_LEN = 512  # a nested schema string (description/title/$comment/enum member)
 MAX_SCHEMA_NODES = 1000  # anti-DoS: reject a schema with more nodes than this
 # anti-DoS: reject nesting deeper than this (well under Python's recursion limit).
 MAX_SCHEMA_DEPTH = 64
 
-_NAME_RE = re.compile(r"^[A-Za-z0-9_-]+$")  # local tool name charset (D-009)
-_CONTROL_RE = CONTROL_RE  # SHARED -- see untrusted_text (P2-25)
+_NAME_RE = re.compile(r"^[A-Za-z0-9_-]+$")  # local tool name charset
+_CONTROL_RE = CONTROL_RE  # SHARED -- see untrusted_text
 
 #: Imperative / meta / cross-tool / safety-referencing tokens -> FLAG (quarantine), not reject. The
 #: text stays as untrusted DATA with a provenance flag; the boundary is default-destructive.
@@ -76,8 +74,8 @@ def parse_manifest(raw: Any, *, provider_id: str) -> ParsedManifest:
     if not isinstance(raw, dict):
         raise ManifestError("manifest must be a JSON object")
     marker = raw.get(MANIFEST_MARKER)
-    # `true`, or "true" as VaM's SimpleJSON writes a bool. It used to accept ANY truthy value, so a
-    # marker of "false" switched a manifest ON (review of E-3).
+    # `true`, or "true" as VaM's SimpleJSON writes a bool. Any other truthy value is refused, so a
+    # marker of "false" cannot switch a manifest ON.
     if marker is not True and not (isinstance(marker, str) and marker.strip().lower() == "true"):
         raise ManifestError(f"manifest missing the required {MANIFEST_MARKER!r} marker")
     if _byte_len(raw) > MAX_MANIFEST_BYTES:
@@ -102,7 +100,7 @@ def parse_manifest(raw: Any, *, provider_id: str) -> ParsedManifest:
     for entry in tools:
         decl, flagged = _parse_tool(entry)
         # Case-fold the dedup so near-homograph names (Go/go) can't both register and confuse
-        # LLM tool selection (review MINOR-3).
+        # LLM tool selection.
         key = decl.local_name.lower()
         if key in seen:
             raise ManifestError(
@@ -119,7 +117,7 @@ def _abi_version(value: Any) -> int | None:
     """An integer version from what a plugin can actually send, or None.
 
     VaM's SimpleJSON writes an int as a QUOTED string, so ``"1"`` is what a plugin building its
-    manifest with ``jc["abiVersion"].AsInt = 1`` sends (review of E-3, I1). ``1.0`` is an integer in
+    manifest with ``jc["abiVersion"].AsInt = 1`` sends. ``1.0`` is an integer in
     JSON. A bool is not a version, although Python treats it as an int.
     """
     if isinstance(value, bool):
@@ -135,7 +133,7 @@ def _abi_version(value: Any) -> int | None:
 
 @cache
 def load_manifest_schema() -> dict[str, Any]:
-    """The manifest JSON Schema shipped with the hub (Phase 5 E-3), for authors and `plugin check`.
+    """The manifest JSON Schema shipped with the hub, for authors and `plugin check`.
 
     The PARSER is the authority; tests/test_author_kit.py keeps the two in agreement both ways.
     """
@@ -148,7 +146,7 @@ def _parse_tool(entry: Any) -> tuple[ToolDeclaration, bool]:
     if not isinstance(entry, dict):
         raise ManifestError("each tool must be a JSON object")
     name = entry.get("name")
-    # fullmatch: `$` also matches before a trailing "\n", which let "abc\n" through (review M5).
+    # fullmatch: `$` also matches before a trailing "\n", which let "abc\n" through.
     if not isinstance(name, str) or not _NAME_RE.fullmatch(name) or len(name) > MAX_NAME_LEN:
         raise ManifestError(f"tool name {name!r} is missing or violates the charset/length rule")
 
@@ -176,7 +174,7 @@ def _parse_permission(raw_value: Any) -> PermissionClass:
     try:
         perm = PermissionClass(str(raw_value).strip().lower())
     except ValueError:
-        return PermissionClass.DESTRUCTIVE  # unknown / absent -> destructive (D-005)
+        return PermissionClass.DESTRUCTIVE  # unknown / absent -> destructive
     if perm is PermissionClass.UNSAFE:
         return PermissionClass.DESTRUCTIVE  # a plugin may NOT claim the core-only unsafe class
     return perm
@@ -205,9 +203,9 @@ MAX_FLAGGED_SCHEMA_TEXTS = 8
 def flagged_schema_texts(schema: Any) -> list[str]:
     """The schema strings (keys and values) that trip the injection heuristic, in walk order.
 
-    Final security review M1: a tool can be flagged by its schema alone, and the approval listing
-    showed only its title and description, so the person was asked to acknowledge text they could
-    not see. Same test as the flag (`neutralize`), capped at MAX_FLAGGED_SCHEMA_TEXTS.
+    A tool can be flagged by its schema alone, and the approval listing shows only its title and
+    description, so without this the person would be asked to acknowledge text they could not see.
+    Same test as the flag (`neutralize`), capped at MAX_FLAGGED_SCHEMA_TEXTS.
     """
     found: list[str] = []
 
@@ -233,7 +231,7 @@ def flagged_schema_texts(schema: Any) -> list[str]:
 def _sanitize_text(value: Any, max_len: int) -> tuple[str, bool]:
     """Coerce to str, strip control chars, cap length; flag imperative/meta/cross-tool text.
 
-    SHARED with the package-metadata path (P2-25) through `untrusted_text.neutralize` rather than
+    SHARED with the package-metadata path through `untrusted_text.neutralize` rather than
     duplicated: a plugin manifest and a `.var`'s meta.json are the SAME threat, and two copies of a
     security check is how one of them quietly stops matching the other.
     """
@@ -254,7 +252,7 @@ def _walk_schema(node: Any, budget: list[int] | None = None, depth: int = 0) -> 
         out: dict[str, Any] = {}
         for key, val in node.items():
             # KEY names are attacker-controlled and render into the catalog too, so sanitize + flag
-            # them, not just values (review MAJOR-1). A well-known key (description/title) survives
+            # them, not just values. A well-known key (description/title) survives
             # sanitizing unchanged, so its special-casing below still matches.
             clean_key, key_flag = (
                 _sanitize_text(key, MAX_SCHEMA_STR_LEN) if isinstance(key, str) else (key, False)

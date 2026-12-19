@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""VaM supervisor/watchdog: launch -> ready -> crash-detect -> capture log -> relaunch (P1-20).
+"""VaM supervisor/watchdog: launch -> ready -> crash-detect -> capture log -> relaunch.
 
 VaM dies (native crashes are routine on heavy scenes) and an unattended run must recover without
 losing the evidence. The lifecycle this owns:

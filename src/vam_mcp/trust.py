@@ -1,22 +1,20 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Third-party trust boundary: off-by-default + per-plugin opt-in + timeout (P2-03, D-007, sec 8).
+"""Third-party trust boundary: off-by-default + per-plugin opt-in + timeout.
 
 A third-party plugin provider is UNTRUSTED. Its tools are:
 
 * **off by default** - not invocable until the user opts that specific plugin in (per-plugin, not a
   global "trust all plugins" switch);
 * **trust-graduated against a CONTENT HASH, never the bare ``Creator.Package``** - an opt-in is
-  persisted but bound to a hash of the script's DECLARED TOOLS (D-082, amending D-042: not its
+  persisted but bound to a hash of the script's DECLARED TOOLS (not its
   version), so an update that adds, removes or changes a tool lapses the opt-in and RE-PROMPTS,
-  while a release with the same tools keeps it (Security NEW-2; signing that would make a bare name
-  verifiable is deferred to D-007/P5);
+  while a release with the same tools keeps it (signing, which would make a bare name verifiable,
+  is not implemented);
 * **time-bounded ON THE HUB SIDE ONLY** - the op-queue evicts a hung op as
   ``serial_queue_timeout``, which bounds how long the HUB waits. **It does NOT interrupt the
   plugin.** A plugin call executes synchronously on VaM's single Unity main thread, so a handler
-  that blocks or spins freezes the whole VaM process and no hub-side timeout can stop it (security
-  review BLOCKING-2). An earlier version of this docstring claimed the timeout protected against
-  that; it does not.
-* **watchdogged, NOT interruptible** (P2-10). The in-VaM bridge's CONNECTION thread keeps running
+  that blocks or spins freezes the whole VaM process and no hub-side timeout can stop it.
+* **watchdogged, NOT interruptible**. The in-VaM bridge's CONNECTION thread keeps running
   while the main thread is wedged, so it detects a call past ``stallMs``, reports which provider
   froze the game (a ``ProviderStalled`` event, delivered DURING the freeze), and QUARANTINES that
   host so it can never be called again this session; the hub withdraws its tools to match. Be exact
@@ -25,10 +23,10 @@ A third-party plugin provider is UNTRUSTED. Its tools are:
   opt-in remains the only thing standing between a user and the FIRST hang** - which is precisely
   why it is off by default and keyed to the content hash.
 
-**The MVRScript sandbox is NOT a containment boundary (P1-28, corrected 2026-07-25).** VaM's script
+**The MVRScript sandbox is NOT a containment boundary.** VaM's script
 compiler rejects ``System.Reflection`` *specifically*, but ``System.Diagnostics.Process`` and
 ``System.Net``/``UnityWebRequest`` **compile and run fine** in an ordinary ``.cs``/``.cslist``
-(observed live in a shipped third-party plugin). So an opted-in plugin can spawn a process or reach
+(seen working in a shipped third-party plugin). So an opted-in plugin can spawn a process or reach
 the network, and NOTHING in the runtime stops it. The per-plugin **opt-in + the destructive floor +
 the serial queue's bounded timeout are the only real boundaries** -- never reason as though
 "it's only an MVRScript" implies safety. :func:`scan_plugin_risk` surfaces those capabilities so the
@@ -54,7 +52,7 @@ class TrustError(RuntimeError):
     """A trust-store operation that must fail CLOSED (e.g. an unacknowledged injection flag)."""
 
 
-#: Capabilities a third-party MVRScript CAN reach despite the sandbox (P1-28). Disclosure for the
+#: Capabilities a third-party MVRScript CAN reach despite the sandbox. Disclosure for the
 #: human opt-in decision -- the sandbox blocks only Reflection, so these are genuinely reachable.
 _RISK_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
@@ -89,15 +87,15 @@ def declarations_content_hash(declarations: Iterable[Any]) -> str:
     the opt-in depends on -- "any plugin UPDATE (new or changed tools -> a different hash) lapses
     the opt-in and RE-PROMPTS" -- but it binds the grant to the ADVERTISED SURFACE, not to the
     package's identity. A plugin whose tool list is unchanged while its code changed keeps its
-    grant, and signing (D-007/P5) is what would close that; it is deferred, not solved here.
+    grant, and signing would close that; it is not implemented.
 
     A provider with NO declarations hashes to "" -- never a grant, because `is_opted_in` refuses an
     empty hash. That is deliberate: an unknown provider must not collide with an empty-set hash.
 
-    D-082 (owner, 2026-12-04): this hash, ALONE, is what a grant binds. The package version is no
-    longer mixed in, so a release with the same declared tools keeps the person's approval. The
-    code already runs inside VaM whatever the grant says; what the grant gates is an AI calling
-    these tools, and the steering risk is exactly the text and schemas hashed here.
+    This hash, ALONE, is what a grant binds. The package version is not mixed in, so a release
+    with the same declared tools keeps the person's approval. The code already runs inside VaM
+    whatever the grant says; what the grant gates is an AI calling these tools, and the steering
+    risk is exactly the text and schemas hashed here.
     """
     fields = [_declaration_fields(declaration) for declaration in declarations]
     if not fields:
@@ -111,8 +109,8 @@ def _declaration_fields(declaration: Any) -> list[str]:
     """One tool's part of the declared surface: every field the grant binds."""
     # BOTH shapes: a `ToolDeclaration` (`local_name`, `declared_permission`) and the registry's
     # `ToolDefinition` (`name`, `permission`), which is what production hashes. Reading only the
-    # first left a renamed tool or a RAISED permission class hashing identically, so the human's
-    # grant silently covered a surface they never saw (found grounding Phase 5 E-2).
+    # first would leave a renamed tool or a RAISED permission class hashing identically, so the
+    # human's grant would silently cover a surface they never saw.
     name = getattr(declaration, "local_name", None) or getattr(declaration, "name", "")
     permission = getattr(declaration, "declared_permission", None) or getattr(
         declaration, "permission", ""
@@ -125,7 +123,7 @@ def _declaration_fields(declaration: Any) -> list[str]:
         json.dumps(getattr(declaration, "input_schema", None), sort_keys=True, default=str),
         json.dumps(getattr(declaration, "output_schema", None), sort_keys=True, default=str),
     ] + (
-        # Review of refusal audit 6c, M1: requires_polling picks the 30 s queue tier for an
+        # requires_polling picks the 30 s queue tier for an
         # approved plugin, so adding it is a surface the user must see. Only when TRUE, so a
         # grant for a plugin that never asked for it is unchanged.
         ["requiresPolling"] if getattr(declaration, "requires_polling", False) else []
@@ -136,7 +134,7 @@ def tool_digests(declarations: Iterable[Any]) -> dict[str, str]:
     """Each declared tool's own digest, by name: what `vam_trust_list` diffs to say WHAT changed.
 
     The same fields as :func:`declarations_content_hash`, so a tool listed as "changed" is exactly
-    one whose change lapsed the grant. Display only (D-082): a digest never grants anything.
+    one whose change lapsed the grant. Display only: a digest never grants anything.
     """
     out: dict[str, str] = {}
     for declaration in declarations:
@@ -147,10 +145,11 @@ def tool_digests(declarations: Iterable[Any]) -> dict[str, str]:
 
 
 def legacy_grant_hash(version: str, surface: str) -> str:
-    """The grant hash D-042 used, ``sha256(version, surface)``: kept ONLY to re-key old grants.
+    """The grant hash older versions used, ``sha256(version, surface)``: kept ONLY to re-key old
+    grants.
 
     No version (a local script) or no surface (no tools) was stored as the surface itself, so that
-    stays. An owner-requested exception to D-069 (D-082); delete it once no trust file holds one.
+    stays. Delete this once no trust file holds one.
     """
     if not surface or not version:
         return surface
@@ -177,27 +176,26 @@ class TrustStore:
     def __init__(self) -> None:
         self._opted: dict[str, str] = {}
         self._flagged: dict[str, tuple[str, ...]] = {}
-        #: D-082: each grant's approved tools, ``name -> digest`` (:func:`tool_digests`), so the
+        #: Each grant's approved tools, ``name -> digest`` (:func:`tool_digests`), so the
         #: list can say what changed when the declared surface moves on. Display only: not a grant.
         self._tools: dict[str, dict[str, str]] = {}
-        #: D-082 bookkeeping not yet in the file: ``subject -> (the grant it was derived from, the
-        #: grant now, the tool record)``. NOT a decision (review I1): a merge applies it only while
+        #: Bookkeeping not yet in the file: ``subject -> (the grant it was derived from, the
+        #: grant now, the tool record)``. NOT a decision: a merge applies it only while
         #: the file still holds the grant it was derived from, so a CLI revoke or re-grant stands.
         self._reconciled: dict[str, tuple[str, str, dict[str, str]]] = {}
-        #: Phase 5 E-2: what THIS process changed since its last sync with the trust file -- grants
+        #: What THIS process changed since its last sync with the trust file -- grants
         #: made and grants revoked -- so a merge applies exactly these over the file's state and
         #: keeps every change another process (the human's CLI) made meanwhile.
         self._granted_since_sync: dict[str, str] = {}
         self._revoked_since_sync: set[str] = set()
-        #: P0-4: called after a grant or a revoke -- each can change which tools a
-        #: client is shown, so the hub tells connected clients their list changed.
+        #: Called after a grant or a revoke -- each can change which tools a client is
+        #: shown, so the hub tells connected clients their list changed.
         self.on_change: Callable[[], None] | None = None
 
     def note_quarantined(self, provider_id: str, tool_names: Iterable[str]) -> None:
-        """Record which of a provider's tools tripped the injection heuristic (P2-12).
+        """Record which of a provider's tools tripped the injection heuristic.
 
-        ``parse_manifest`` has always computed this and discovery used to DISCARD it, so the flag
-        reached no human and gated nothing. Recording it here is what lets ``opt_in`` REQUIRE an
+        Recording it here is what lets ``opt_in`` REQUIRE an
         explicit acknowledgement -- a warning nobody has to answer is not a control.
         """
         names = tuple(tool_names)
@@ -218,18 +216,17 @@ class TrustStore:
         tools: Mapping[str, str] | None = None,
         acknowledge_quarantined: bool = False,
     ) -> None:
-        """The user opts a plugin script in at one declared surface (D-082: any version of it).
+        """The user opts a plugin script in at one declared surface (any version of it).
 
         ``tools`` records what was approved (:func:`tool_digests`), for "what changed" later. A
         grant at a NEW hash without it drops the old record, which describes something else now.
 
         A HUMAN decision: reachable only through paths a person controls -- the CLI, or the
         `vam_trust_plugin` tool, which is marked destructive and open-world so every MCP client
-        asks before it runs, and which `vam_invoke` refuses (owner ruling 2026-11-15: the client
-        is the only human gate; this replaced "never an MCP tool").
+        asks before it runs, and which `vam_invoke` refuses (the client is the only human gate).
 
         If any of the provider's tools carry an injection flag, the caller MUST pass
-        ``acknowledge_quarantined=True`` (P2-12). Failing CLOSED here is the point: a prompt that
+        ``acknowledge_quarantined=True``. Failing CLOSED here is the point: a prompt that
         renders a warning and proceeds regardless is indistinguishable from no warning, so the
         acknowledgement has to be a separate, deliberate act by the human.
         """
@@ -248,7 +245,7 @@ class TrustStore:
         self._reconciled.pop(provider_id, None)  # the person's decision supersedes bookkeeping
         self._granted_since_sync[provider_id] = content_hash
         self._revoked_since_sync.discard(provider_id)
-        if changed:  # the same version again shows the client nothing new (review M2)
+        if changed:  # the same version again shows the client nothing new
             self._fire_change()
 
     def approved_tools(self, provider_id: str) -> dict[str, str] | None:
@@ -269,7 +266,7 @@ class TrustStore:
         return True
 
     def rekey(self, provider_id: str, old: str, new: str, tools: Mapping[str, str]) -> bool:
-        """Re-express the grant at ``old`` as ``new`` (D-082's migration); True when it did.
+        """Re-express the grant at ``old`` as ``new`` (a migration); True when it did.
 
         Acts only when the stored grant is exactly ``old``. No injection-flag acknowledgement is
         asked: the person made this decision already, and this records it under the new rule.
@@ -299,12 +296,11 @@ class TrustStore:
         self._granted_since_sync.pop(provider_id, None)
         if had_grant:
             self._revoked_since_sync.add(provider_id)
-        # The injection flags STAY (P3-4 sweep): dropping them here let `trust opt-out` wash a
-        # flag out, so the next opt-in needed no --acknowledge-flagged -- the class D-042 fixed for
-        # registrations. Every registration re-records the flags, so a stale one costs at most one
-        # needless acknowledgement.
-        # Review M2: every stall or withdrawal of a never-granted plugin lands here; telling every
-        # client to re-list for those was noise.
+        # The injection flags STAY: dropping them here would let `trust opt-out` wash a flag
+        # out, so the next opt-in would need no --acknowledge-flagged. Every registration re-records
+        # the flags, so a stale one costs at most one needless acknowledgement.
+        # Only a real revocation fires: every stall or withdrawal of a never-granted plugin lands
+        # here, and telling every client to re-list for those would be noise.
         if had_grant:
             self._fire_change()
 
@@ -330,8 +326,7 @@ class TrustStore:
         """The store's whole state, as plain data. PURE -- no I/O, which is the point.
 
         This module's docstring promises "pure logic + in-memory store (the daemon persists it)",
-        and `policy.py` was kept honest about the same claim by moving its loader out to
-        `operator_config.py`. So persistence lives in `trust_persistence.py` and reaches the state
+        so persistence lives in `trust_persistence.py` and reaches the state
         through here, rather than reading private attributes or quietly turning this module into an
         I/O module.
         """
@@ -377,7 +372,7 @@ class TrustStore:
             if tools:
                 flagged[provider] = tools
 
-        # D-082: optional (a file written before it has none). Malformed fails loud like the rest;
+        # Optional (an older file has none). Malformed fails loud like the rest;
         # a record for a subject with no grant describes nothing and is dropped.
         records_raw = state.get("approvedTools", {})
         if not isinstance(records_raw, Mapping):
@@ -397,7 +392,7 @@ class TrustStore:
 
     def is_opted_in(self, provider_id: str, content_hash: str) -> bool:
         """True only if opted in AND the current hash matches the opted-in version."""
-        if not content_hash:  # an empty/absent hash is never a valid grant (review MINOR-1)
+        if not content_hash:  # an empty/absent hash is never a valid grant
             return False
         return self._opted.get(provider_id) == content_hash
 
@@ -428,7 +423,7 @@ def authorize_provider(
     """Gate a provider: first-party trusted; a plugin needs a matching opt-in.
 
     ``kind`` MUST be the REGISTRY-assigned kind (``registry.provider_kind(provider_id)``), never a
-    manifest-relayed or otherwise-derived one (review MAJOR-2): CORE/ADAPTER are trusted here
+    manifest-relayed or otherwise-derived one: CORE/ADAPTER are trusted here
     UNCONDITIONALLY, so passing a plugin as CORE would fully bypass this gate. The registry forces
     PLUGIN for every wire provider, so the registry kind is the safe source.
 

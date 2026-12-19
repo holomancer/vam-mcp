@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P0-4: deliver ``tools/list_changed`` to every connected client, in BOTH protocol eras.
+"""Deliver ``tools/list_changed`` to every connected client, in BOTH protocol eras.
 
-The two eras deliver it on different wires (audit 07 sec 4):
+The two eras deliver it on different wires:
 
 * **legacy** (the initialize handshake, what Claude Code speaks today): a plain notification on the
   connection. The hub records a ``ServerSession`` the first time a connection makes a request and
@@ -16,7 +16,7 @@ The two eras deliver it on different wires (audit 07 sec 4):
 One :class:`ToolListNotifier` per hub; one :class:`ToolListAttachment` per served connection
 (the shared daemon builds one ``Server`` per attached proxy). :meth:`ToolListNotifier.changed` is
 the SYNCHRONOUS hook the real change sources call -- the registry's ``on_change`` and the trust
-store's -- and coalesces a burst into ONE broadcast (SPEC section 16's rate limit).
+store's -- and coalesces a burst into ONE broadcast.
 """
 
 from __future__ import annotations
@@ -53,7 +53,7 @@ class ToolListAttachment:
         """Record a legacy connection's session from any request it makes.
 
         A modern request is NOT recorded: the listen stream is that era's delivery path, and the SDK
-        silently drops a connection-level list-change there (measured 2026-11-12: no exception, the
+        silently drops a connection-level list-change there (no exception, the
         modern client receives nothing). So this guard only saves a wasted send per change -- a
         mutation removing it cannot be observed, and none of the tests can kill it.
         """

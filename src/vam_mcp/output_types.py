@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P1-1 (c): give the bridge's quoted primitives their real JSON types -- where, and only where, a
+"""Give the bridge's quoted primitives their real JSON types -- where, and only where, a
 tool's outputSchema declares them.
 
-VaM's SimpleJSON serialises every primitive as a QUOTED STRING ("frozen": "true", "min": "0.7";
-audit 02 sec 3.8). Guessing types from the strings would be wrong exactly where it matters: a uid or
+VaM's SimpleJSON serialises every primitive as a QUOTED STRING ("frozen": "true", "min": "0.7").
+Guessing types from the strings would be wrong exactly where it matters: a uid or
 a string param that reads "10" or "true" would silently change type. The declared schema says which
 fields ARE numbers or booleans, so this coerces those and leaves everything else exactly as sent.
 
@@ -63,8 +63,7 @@ def _parse(text: str, kind: Any) -> Any:
 
 
 def _number(text: str) -> float | None:
-    # Some culture tables format negatives with U+2212 MINUS SIGN, which float() rejects (review of
-    # P1-1 c).
+    # Some culture tables format negatives with U+2212 MINUS SIGN, which float() rejects.
     s = text.strip().replace("\u2212", "-")
     # VaM formats AsFloat with the CURRENT culture: on a decimal-comma machine "0,85" arrives. A
     # single comma is read as the decimal point; "1,234.5" then fails float() and "1,2,3" is refused

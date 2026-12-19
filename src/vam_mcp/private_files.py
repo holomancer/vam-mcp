@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""vam-mcp's own private files, and the one check that keeps an install from copying them (D-071).
+"""vam-mcp's own private files, and the one check that keeps an install from copying them.
 
-An install and an audio import copy a file the caller names into the VaM folder. They guarded where
-the copy LANDS and not where it came from, so `<VaM>/claude_mcp` as the source put the link token
-in `Custom` (G-052). Every lane that opens a caller's file now asks here, twice:
+An install and an audio import copy a file the caller names into the VaM folder. Guarding only where
+the copy LANDS is not enough: with `<VaM>/claude_mcp` as the source, the link token would be copied
+into `Custom`. So every lane that opens a caller's file asks here, twice:
 
 * :meth:`PrivateFiles.check` on the path, before anything is written;
 * :meth:`PrivateFiles.open` on the file it actually opened, so a folder swapped for a junction
@@ -49,7 +49,7 @@ Identity = tuple[int, int]
 MIN_TOKEN_CHARS = 16
 #: How much of a file is read at a time while it is searched for a token.
 SCAN_CHUNK = 1024 * 1024
-#: The most an archive or package may unpack to (spec section 5; the archive lane's cap too).
+#: The most an archive or package may unpack to (the archive lane's cap too).
 MAX_UNPACKED_BYTES = 4 * 1024**3
 #: What reading a zip member can raise besides OSError: a bad CRC or header, an encrypted member,
 #: a compression Python has no decoder for (Deflate64), a broken stream.
@@ -388,8 +388,8 @@ class PrivateFiles:
 
     @contextlib.contextmanager
     def _fail_closed(self, what: str, *, source_side: bool) -> Iterator[None]:
-        """A check that cannot be made is a refusal, saying which side could not be read (G-058:
-        the source, or one of vam-mcp's own places), and "Try again" only for an error that
+        """A check that cannot be made is a refusal, saying which side could not be read (the
+        source, or one of vam-mcp's own places), and "Try again" only for an error that
         clears by itself: a file another program has open."""
         try:
             yield
