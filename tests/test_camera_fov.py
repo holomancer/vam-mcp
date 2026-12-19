@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-017: `fov` on vam_core_camera sets the DESKTOP view's vertical field of view; zoom shares it.
+"""`fov` on vam_core_camera sets the DESKTOP view's vertical field of view; zoom shares it.
 
-Spec docs/superpowers/specs/2026-11-27-camera-fov-design.md. One meaning (vertical degrees) and one
-range (1..120) on the camera and the zoom capture, refused in VR where the headset owns the fov.
+One meaning (vertical degrees) and one range (1..120) on the camera and the zoom capture, refused
+in VR where the headset owns the fov.
 """
 
 from __future__ import annotations
@@ -133,7 +133,7 @@ async def test_on_the_desktop_the_fov_reaches_the_bridge_and_is_reset_after() ->
 async def test_fov_on_get_or_reset_in_vr_is_the_bridges_bad_request_not_a_vr_refusal(
     mode: str,
 ) -> None:
-    # Review M6: `get` is never refused in VR; a fov it cannot take is the bridge's bad_request,
+    # `get` is never refused in VR; a fov it cannot take is the bridge's bad_request,
     # the same answer as on the desktop.
     t, calls = _rig(vr="true")
     disp, queue = _disp(t)
@@ -166,8 +166,8 @@ def _restoring_rig(fov_restored: str) -> tuple[MockVamTransport, list[dict[str, 
 async def test_the_reply_says_whether_auto_reset_put_the_fov_back(
     said: str, expected: bool
 ) -> None:
-    # Review M8: the reset's verdict on the fov was thrown away; viewRestored alone hid a lens
-    # that did not come back.
+    # The reset's verdict on the fov must not be thrown away: viewRestored alone would hide a
+    # lens that did not come back.
     t, _calls = _restoring_rig(said)
     disp, queue = _disp(t)
     try:
@@ -189,7 +189,7 @@ async def test_a_move_without_fov_says_nothing_about_restoring_one() -> None:
 
 
 def test_the_descriptions_carry_the_hints_a_caller_needs() -> None:
-    # Review M7/M9: capture view needs auto_reset=false to keep a wider fov; zoom names fromLive;
+    # Capture view needs auto_reset=false to keep a wider fov; zoom names fromLive;
     # the camera's fov says the world UI refuses it.
     capture = _defs()["vam_core_capture"].description
     assert "auto_reset=false" in capture and "fromLive" in capture

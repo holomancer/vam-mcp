@@ -1,4 +1,4 @@
-"""P1-21 LIVE acceptance harness: golden diffs green, black frame auto-fails, drift fails, 20/20."""
+"""Live acceptance harness: golden diffs green, black frame auto-fails, drift fails, 20/20."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ DIM = [5.0] * 100  # technically non-zero but effectively unlit
 
 
 def test_a_black_frame_auto_fails() -> None:
-    # THE P1-21 ACCEPTANCE: a black frame must auto-fail, not pass as "we got an image".
+    # A black frame must auto-fail, not pass as "we got an image".
     r = black_frame_guard(BLACK)
     assert not r.passed and "black" in r.reason
 
@@ -191,7 +191,7 @@ def test_check_result_defaults_to_blocking() -> None:
     assert CheckResult(True).blocking is True
 
 
-# --- P1-25: settle-then-reverify (read-back is NOT proof) -----------------------------------------
+# --- settle-then-reverify (read-back is NOT proof) ------------------------------------------------
 
 
 def test_a_write_that_holds_after_settle_is_applied() -> None:
@@ -202,8 +202,8 @@ def test_a_write_that_holds_after_settle_is_applied() -> None:
 
 
 def test_a_write_that_reads_back_then_reverts_is_reported_as_reverted() -> None:
-    # THE P1-25 CASE: the immediate read-back matched exactly, then physics (or a paused
-    # AnimationPattern still holding the controller) pulled it back.
+    # The immediate read-back matched exactly, then physics (or a paused AnimationPattern still
+    # holding the controller) pulled it back.
     from vam_mcp.acceptance import verify_write
 
     v = verify_write(0.42, 0.42, 0.10)
@@ -225,7 +225,7 @@ def test_verify_write_handles_non_numeric_values() -> None:
     assert verify_write("on", "on", "off").reverted
 
 
-# --- P1-30: harness realism ------------------------------------------------------------------
+# --- harness realism -------------------------------------------------------------------------
 
 
 class TestSubjectInFrame:
@@ -273,8 +273,8 @@ class TestPhotobombers:
         # `hidden` is VaM's atom-LIST filter, not a renderer toggle. The plugin's own AtomOps.cs
         # says so in as many words: "`hidden` = does it appear in VaM's atom list. `on` = does it
         # exist in the scene, and therefore whether it draws. An agent wanting something to
-        # disappear must use `on`." Clearing this guard on `hidden` was a FALSE NEGATIVE in a guard
-        # whose only job is to prevent false confidence -- the panel is still in the shot.
+        # disappear must use `on`." Clearing this guard on `hidden` would be a FALSE NEGATIVE in a
+        # guard whose only job is to prevent false confidence -- the panel is still in the shot.
         from vam_mcp.acceptance import photobomber_guard
 
         result = photobomber_guard(
@@ -310,9 +310,9 @@ class TestPhotobombers:
         assert "Girl" not in result.reason  # the SUBJECT is never a photobomber
 
     def test_an_EXPLICIT_hidden_false_is_still_VISIBLE(self) -> None:
-        # A mutation that treated the mere PRESENCE of `hidden` as hidden survived until this
-        # existed: every other case either omitted the field or set it true, so reading the VALUE
-        # was never actually required. "false" is the truthy-string trap in its natural habitat.
+        # A mutation that treated the mere PRESENCE of `hidden` as hidden would pass every other
+        # case: they either omit the field or set it true, so only this one requires reading the
+        # VALUE. "false" is the truthy-string trap in its natural habitat.
         from vam_mcp.acceptance import photobomber_guard
 
         assert not photobomber_guard(
@@ -326,24 +326,24 @@ class TestPhotobombers:
 
 
 class TestSlowTierMembership:
-    """P1-30c: our tiers are checked against the sibling's empirically-measured slow set."""
+    """Our tiers are checked against the measured slow set (`SIBLING_MEASURED_SLOW_OPS`)."""
 
     def test_every_shared_op_we_publish_is_tiered_SLOW(self) -> None:
         from vam_mcp.core_tools import CORE_TOOLS
         from vam_mcp.errors import SIBLING_MEASURED_SLOW_OPS, OpClass
 
-        # The sibling names ops hyphenated; ours are underscored, so compare on a normal form.
+        # That set names ops hyphenated; ours are underscored, so compare on a normal form.
         theirs = {name.replace("-", "_") for name in SIBLING_MEASURED_SLOW_OPS}
         for spec in CORE_TOOLS.values():
             if spec.wire_tool in theirs:
                 assert spec.op_class is OpClass.SLOW, (
-                    f"{spec.wire_tool} is in the sibling's measured slow set but we tier it "
+                    f"{spec.wire_tool} is in the measured slow set but we tier it "
                     f"{spec.op_class.name}; under-tiering EVICTS an op mid-flight"
                 )
 
     def test_the_camera_op_is_slow_tiered(self) -> None:
         # `camera` has no CORE_TOOLS row (it is a dedicated method), so the loop above cannot see
-        # it -- and it was MUTATE until P1-30c. Pinned explicitly for that reason.
+        # it. Pinned explicitly so it cannot slip to a faster tier.
         import inspect
 
         from vam_mcp.core_tools import CoreDispatcher

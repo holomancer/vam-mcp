@@ -1,7 +1,7 @@
-"""Pre-launch spec 11 (owner actions): CONTRIBUTING.md with a sign-off rule, and a draft linking
-exception for the owner. Both are prose, so these tests pin the parts that can go stale against the
-repository: the commands it tells a contributor to run, the files it says are MIT, and that the
-exception draft is marked superseded (D-068 replaced the AGPL it was written for).
+"""CONTRIBUTING.md carries a sign-off rule. It is prose, so these tests pin the parts that can go
+stale against the repository: the commands it tells a contributor to run, the files it says are
+MIT, and that the linking-exception draft is marked superseded (the licence it was written for was
+replaced).
 """
 
 from __future__ import annotations
@@ -49,7 +49,7 @@ def _ci_commands() -> list[str]:
 
 
 def test_it_names_EVERY_command_CI_runs() -> None:
-    # Review of Task 14c: a hand-picked list missed the plugin-side tests CI runs, so a contributor
+    # A hand-picked list would miss the plugin-side tests CI runs, so a contributor
     # changing the MIT helper library would never have run its tests.
     commands = _ci_commands()
     assert "dotnet test tests/csharp-plugin/McpToolsSample.Tests.csproj" in commands
@@ -71,13 +71,13 @@ def test_every_project_file_it_names_exists() -> None:
 
 
 def test_it_points_at_no_file_the_public_repo_lacks() -> None:
-    # AGENTS-INTERNAL.md is the maintainers' own and stays out of the public repo; an outside
-    # contributor told to read it would find nothing.
+    # The maintainers' own notes stay out of the public repo; an outside contributor told to
+    # read them would find nothing.
     assert "AGENTS-INTERNAL" not in _text(CONTRIBUTING)
 
 
 def test_it_sends_an_agent_to_the_public_agents_guide() -> None:
-    # Owner, 2026-12-12: AGENTS.md went public so outside contributors' agents get the same rules.
+    # AGENTS.md is public so outside contributors' agents get the same rules.
     assert "AGENTS.md" in _text(CONTRIBUTING)
 
 
@@ -97,7 +97,7 @@ def test_the_MIT_places_it_names_really_are_MIT() -> None:
 
 def test_the_mixed_fixtures_are_not_called_MIT_wholesale() -> None:
     # Only some of the in-VaM test fixtures carry an MIT header; while that is so, CONTRIBUTING
-    # must say "a few" (the first draft said all of them were MIT).
+    # must say "a few", not claim all of them are MIT.
     fixtures = list((ROOT / "tests" / "fixtures" / "vam").glob("*.cs"))
     mit = [
         f
@@ -112,7 +112,7 @@ def test_the_mixed_fixtures_are_not_called_MIT_wholesale() -> None:
 
 
 def test_the_linking_exception_draft_is_SUPERSEDED_and_never_entered_the_licence() -> None:
-    # D-068: the exception was an AGPL section 7 permission. The vam-mcp Licence has no copyleft
+    # The exception was an AGPL section 7 permission. The vam-mcp Licence has no copyleft
     # for it to relax, so the draft stays only as history and must say so at the top.
     draft = _text(internal(EXCEPTION))
     assert "Status: superseded" in draft

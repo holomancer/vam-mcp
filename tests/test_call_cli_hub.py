@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""`vam-mcp call` against the REAL gated server (G-032, spec ruling 1: the same path as MCP).
+"""`vam-mcp call` against the REAL gated server (the same path as MCP).
 
 The only doubles are the VaM transport (scripted) and the lease clock/liveness. Each opened hub
 connection is a real `build_gated_server` over a real `HubRouter` with a `LeaseGate` on a real
@@ -47,7 +47,7 @@ def alive(pid: int) -> bool:
 
 class Hub:
     """What the shared hub keeps across connections: the lease file and the commit tokens. Every
-    `open` is a new connection with a new principal, as each proxy attach is (D-010)."""
+    `open` is a new connection with a new principal, as every proxy attach has one."""
 
     def __init__(self, tmp_path: Path) -> None:
         self.lease_path = tmp_path / "claude_coord" / "vam_lease.json"
@@ -173,7 +173,7 @@ def test_a_preview_and_its_commit_run_in_one_stream(
 def test_why_a_one_shot_commit_is_refused_a_token_is_bound_to_its_connection(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # Spec ruling 3's premise, pinned: a preview on one connection, its commit on another (two
+    # A preview on one connection, its commit on another (two
     # streams = two connections, as two one-shot calls would be) is refused by the HUB.
     hub = Hub(tmp_path).install(monkeypatch)
     _stream(monkeypatch, {"tool": "vam_core_load_scene", "arguments": {"path": "A.json"}})

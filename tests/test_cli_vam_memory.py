@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The CLI's side of spec 2026-11-20 (builder-check ruling): `vam-mcp vam memory` and
-`vam-mcp vam close --keep-logs`, through the same functions the tool uses. A CLI launch offers NO
-monitor: no hub task would run it."""
+"""The CLI's side of `vam-mcp vam memory` and `vam-mcp vam close --keep-logs`, through the same
+functions the tool uses. A CLI launch offers NO monitor: no hub task would run it."""
 
 from __future__ import annotations
 
@@ -103,7 +102,7 @@ def test_cli_launch_offers_no_monitor(root: Path, patched: FakeOS) -> None:
 def test_cli_vam_memory_needs_no_vam_install(
     patched: FakeOS, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # Review M15: the readings are of the running VaM and the system; an undetectable install
+    # The readings are of the running VaM and the system; an undetectable install
     # (none, or two) must not stop them.
     assert run_cli(["vam", "memory"], env={"VAM_MCP_VAM_ROOT": ""}) == 0
     assert _out(capsys)["units"] == "bytes"
@@ -112,7 +111,7 @@ def test_cli_vam_memory_needs_no_vam_install(
 def test_cli_hz_without_seconds_is_refused(
     root: Path, patched: FakeOS, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # Review M15: a rate means nothing without a window; silently ignoring it would mislead.
+    # A rate means nothing without a window; silently ignoring it would mislead.
     assert run_cli(["vam", "memory", "--hz", "2"], env={}) == 1
     assert "--seconds" in capsys.readouterr().out
 
@@ -120,7 +119,7 @@ def test_cli_hz_without_seconds_is_refused(
 def test_cli_launch_monitor_is_refused_with_the_reason(
     root: Path, patched: FakeOS, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # Review M15: the monitor must outlive the command, so only the hub can run it. Refused BEFORE
+    # The monitor must outlive the command, so only the hub can run it. Refused BEFORE
     # anything launches.
     code = run_cli(["vam", "launch", "--monitor", "--vam-root", str(root)], env={})
     assert code == 1 and "hub" in capsys.readouterr().out
@@ -128,7 +127,7 @@ def test_cli_launch_monitor_is_refused_with_the_reason(
 
 
 def test_cli_launch_benchmark(root: Path, patched: FakeOS) -> None:
-    # Spec 2026-11-20 vam-benchmarks: CLI parity for the launch.
+    # CLI parity for the launch.
     _write(root, lease.empty_doc())
     assert (
         run_cli(["vam", "launch", "--benchmark", "BenchmarkCrypt", "--vam-root", str(root)], env={})

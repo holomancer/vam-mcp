@@ -1,15 +1,14 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P3-3 / D-047: the Claude Desktop extension (.mcpb), built from this checkout.
+"""The Claude Desktop extension (.mcpb), built from this checkout.
 
 A `uv`-type bundle (MCPB manifest 0.4, modelcontextprotocol/mcpb MANIFEST.md + examples/
 hello-world-uv): the package's pyproject + tracked source, no bundled dependencies -- the host runs
 `uv run --frozen --directory ${__dirname} vam-mcp`, so the user needs no Python of their own.
 Installing is the user's act (drag onto Settings > Desktop app > Extensions); this only builds it.
 
-The review of the first cut (2026-11-15) drives most of these: the bundle must install the SAME
-dependency versions the project's hash-pinned lock audits (I2), on the Python CI tests (I3), from
-committed files only (M2), byte-for-byte reproducibly (M1), and validate against the official
-schema without the network (vendored in tests/fixtures/mcpb, MIT, Anthropic).
+The bundle must install the SAME dependency versions the project's hash-pinned lock audits, on the
+Python CI tests, from committed files only, byte-for-byte reproducibly, and validate against the
+official schema without the network (vendored in tests/fixtures/mcpb, MIT, Anthropic).
 """
 
 from __future__ import annotations
@@ -50,7 +49,7 @@ def test_the_bundle_carries_the_package_and_nothing_it_should_not(tmp_path: Path
 
 
 def test_only_committed_package_files_ship() -> None:
-    # M2: an untracked scratch file in src/vam_mcp must never reach users.
+    # An untracked scratch file in src/vam_mcp must never reach users.
     tracked = subprocess.run(
         ["git", "ls-files", "src/vam_mcp"], cwd=ROOT, capture_output=True, text=True, check=True
     ).stdout.split()
@@ -86,7 +85,7 @@ def test_the_manifest_runs_the_frozen_lock_with_the_VaM_folder_setting() -> None
     assert m["name"] == "vam-mcp" and m["version"] == project_version()
     server = m["server"]
     assert server["type"] == "uv" and server["mcp_config"]["command"] == "uv"
-    # I2: --frozen installs exactly the shipped uv.lock instead of re-resolving at first start.
+    # --frozen installs exactly the shipped uv.lock instead of re-resolving at first start.
     assert server["mcp_config"]["args"] == [
         "run",
         "--frozen",
@@ -97,14 +96,14 @@ def test_the_manifest_runs_the_frozen_lock_with_the_VaM_folder_setting() -> None
     assert server["mcp_config"]["env"]["VAM_MCP_VAM_ROOT"] == "${user_config.vam_root}"
     cfg = m["user_config"]["vam_root"]
     assert cfg["type"] == "directory" and cfg["required"] is False
-    # C1: with a default, an unset setting substitutes to "" instead of the literal placeholder.
+    # With a default, an unset setting substitutes to "" instead of the literal placeholder.
     assert cfg["default"] == ""
     assert m["compatibility"]["platforms"] == ["win32"]
     assert m["tools_generated"] is True
 
 
 def test_the_manifest_offers_the_update_check_switch() -> None:
-    # Update-channel spec 7.1: turning the daily check off must not need a terminal.
+    # Turning the daily check off must not need a terminal.
     m = manifest()
     assert m["server"]["mcp_config"]["env"]["VAM_MCP_UPDATE_CHECK"] == (
         "${user_config.update_check}"
@@ -120,7 +119,7 @@ def test_the_entry_point_exists_in_the_bundle(tmp_path: Path) -> None:
 
 
 def test_the_bundle_pins_the_python_CI_tests(tmp_path: Path) -> None:
-    # I3: uv would otherwise pick whatever Python is newest on the machine.
+    # uv would otherwise pick whatever Python is newest on the machine.
     z = _bundle(tmp_path)
     assert z.read(".python-version").decode("utf-8").strip() == build_mcpb.PYTHON_PIN
     ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
@@ -128,7 +127,7 @@ def test_the_bundle_pins_the_python_CI_tests(tmp_path: Path) -> None:
 
 
 def test_the_shipped_pyproject_constrains_every_lock_pin(tmp_path: Path) -> None:
-    # I2: the uv.lock built from it then resolves the versions requirements.lock hash-pins and
+    # The uv.lock built from it then resolves the versions requirements.lock hash-pins and
     # pip-audit checks, not whatever is newest on the day a user first starts the extension.
     z = _bundle(tmp_path)
     shipped = tomllib.loads(z.read("pyproject.toml").decode("utf-8"))
@@ -151,7 +150,7 @@ def test_lock_pins_reads_name_and_version_and_drops_markers_and_hashes() -> None
 
 
 def test_two_builds_are_byte_identical(tmp_path: Path) -> None:
-    # M1: a fixed timestamp and mode per entry, so a published bundle can be rebuilt and compared.
+    # A fixed timestamp and mode per entry, so a published bundle can be rebuilt and compared.
     first = build(tmp_path / "a.mcpb", lock=_fake_lock)
     second = build(tmp_path / "b.mcpb", lock=_fake_lock)
     assert first.read_bytes() == second.read_bytes()
@@ -162,8 +161,8 @@ def test_two_builds_are_byte_identical(tmp_path: Path) -> None:
 
 
 def test_the_manifest_licence_is_the_projects() -> None:
-    # D-068: Claude Desktop shows this field. It must name the licence pyproject declares and the
-    # bundle's own LICENSE carries, not the AGPL the project left.
+    # Claude Desktop shows this field. It must name the licence pyproject declares and the
+    # bundle's own LICENSE carries.
     declared = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     assert manifest()["license"] == declared["project"]["license"] == "LicenseRef-vam-mcp-1.0"
 

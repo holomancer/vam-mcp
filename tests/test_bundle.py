@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """`vam_mcp.bundle`: where the release bundle is, its version pointer, and how vam-mcp starts
-itself again (update-channel spec 5 and 5.1)."""
+itself again."""
 
 from __future__ import annotations
 
@@ -98,8 +98,8 @@ def test_set_current_refuses_what_is_not_a_plain_version(bundle: Bundle, bad: st
 
 
 def test_no_other_place_spawns_vam_mcp_by_module() -> None:
-    """Spec 5.1: the daemon was spawned with `-m vam_mcp`, past boot.py, so a bundle's hub could
-    not start. Every place vam-mcp starts itself goes through `self_command`."""
+    """A daemon spawned with `-m vam_mcp` skips boot.py, so a bundle's hub could not start. Every
+    place vam-mcp starts itself goes through `self_command`."""
     by_module, by_interpreter = [], []
     for path in sorted(SRC.rglob("*.py")):
         text = path.read_text(encoding="utf-8")
@@ -146,7 +146,7 @@ def test_configure_in_a_bundle_writes_the_entry_no_update_changes(
 
 def test_set_current_waits_out_a_reader_that_holds_the_pointer(bundle: Bundle) -> None:
     """boot.py reads current.json on every start (antivirus too); while a file is open, Windows
-    refuses to replace it. A brief hold is waited out (review of the bundle PR, M4)."""
+    refuses to replace it. A brief hold is waited out."""
     import threading
 
     held = bundle.current.open("rb")
@@ -173,7 +173,7 @@ def test_set_current_gives_up_on_a_reader_that_never_lets_go(
     assert [p.name for p in bundle.root.iterdir() if p.name.startswith("current.json.")] == []
 
 
-# --- Review round 2 of the 1.2.0 update wording: a command shown to a person runs where pasted --
+# --- a command shown to a person runs where pasted ----------------------------------------------
 # README and the setup screen send people to PowerShell, where a line that STARTS with a quoted
 # path is a parse error ("Unexpected token") unless it starts with `&`, the call operator. cmd
 # has no `&` call operator (it is the command separator there), so a path that needs no quotes
@@ -240,7 +240,7 @@ def _run_pasted(shell: str, line: str, folder: Path) -> str:
     [
         ("bare", ["powershell", "cmd"]),
         ("has space", ["powershell"]),
-        # Review round 3, M2: inside double quotes PowerShell would expand `$Home` (the user's
+        # Inside double quotes PowerShell would expand `$Home` (the user's
         # home folder) and run another file; single quotes keep it, and a `'` is doubled.
         ("Joe$Home O'Neil", ["powershell"]),
     ],
@@ -261,7 +261,7 @@ def test_the_shown_line_runs_when_pasted(tmp_path: Path, folder: str, shells: li
 def test_a_quote_in_a_path_is_doubled_inside_single_quotes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Review round 3, M2: PowerShell expands `$` and the backtick inside double quotes; inside
+    # PowerShell expands `$` and the backtick inside double quotes; inside
     # single quotes nothing expands, and a `'` is written twice.
     from vam_mcp.bundle import module_command_line
 

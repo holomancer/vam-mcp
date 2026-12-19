@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""What auto-update remembers (1.2 spec A3, A4): its last result, when it may try again, and the
-versions a rollback left, in `auto-update.json` in the hub's state folder.
+"""What auto-update remembers: its last result, when it may try again, and the versions a
+rollback left, in `auto-update.json` in the hub's state folder.
 
 The file sits in a folder the user can write, so it is read as untrusted: every field is gated
-again, and anything wrong reads as the empty state (Global Constraints: a tampered
-`auto-update.json` reads as "nothing").
+again, and anything wrong reads as the empty state (a tampered `auto-update.json` reads as
+"nothing").
 """
 
 from __future__ import annotations
@@ -135,7 +135,7 @@ def _with(**changes: Any) -> str:
 
 @pytest.mark.parametrize("text", ["", "{", "[]", "null", '"auto"'])
 def test_a_document_that_is_not_an_object_reads_damaged(tmp_path: Path, text: str) -> None:
-    # Nothing can be read from it, so it is not "no record": the pass holds (PR A residual 2).
+    # Nothing can be read from it, so it is not "no record": the pass holds.
     path = tmp_path / "auto-update.json"
     path.write_text(text, encoding="utf-8")
     assert read_state(path) == AutoState(damaged="auto-update.json")
@@ -151,7 +151,7 @@ def test_a_file_that_is_not_utf8_reads_damaged(tmp_path: Path) -> None:
 
 
 def _good_state(**changes: Any) -> AutoState:
-    """What `_good()` reads as, with ``changes`` (per section: PR A final review, Important 1)."""
+    """What `_good()` reads as, with ``changes`` (per section)."""
     base = AutoState(
         last=Last(version="1.3.0", at=NOW, result="failed", error="it broke"),
         next_try_at=NOW + 86400.0,
@@ -278,7 +278,7 @@ def test_a_version_reads_back_in_its_plain_form(tmp_path: Path) -> None:
 
 
 def test_an_error_that_would_not_read_back_is_cleaned_when_written(tmp_path: Path) -> None:
-    # Review Focus 2: a failure's next_try_at must survive, so whatever the pass writes must read
+    # A failure's next_try_at must survive, so whatever the pass writes must read
     # back. A hostile or long error is cleaned and capped on the way in, never written raw.
     path = tmp_path / "auto-update.json"
     error = "bad\x1b[2J‮" + "y" * 5000
@@ -385,7 +385,7 @@ def test_rollback_is_remembered_and_a_person_apply_forgets_it(
     update_apply.rollback(_install(tmp_path, vam_root, Server()))
     assert _listed(tmp_path) == (NEW,)
 
-    # The auto-update pass applying it does not take it off the list (Task 4 never would, A4).
+    # The auto-update pass applying it does not take it off the list.
     update_apply.apply(_install(tmp_path, vam_root, Server()), NEW, by_auto=True)
     assert _listed(tmp_path) == (NEW,)
     update_apply.rollback(_install(tmp_path, vam_root, Server()))
@@ -450,7 +450,7 @@ _NOT_RECORDED = (
 )
 
 
-# -- review fixes ---------------------------------------------------------------------------------
+# -- unreadable and damaged files -----------------------------------------------------------------
 
 
 def test_a_deeply_nested_file_reads_empty(tmp_path: Path) -> None:
@@ -511,7 +511,7 @@ def test_a_rollback_whose_record_cannot_be_read_keeps_it_and_says_so(
     out = update_apply.rollback(_install(tmp_path, vam_root, Server()))
     assert out["rolledBack"] == ["hub 1.0.0", "plugin 1.0.0"]
     assert path.read_bytes() == before  # last, next_try_at and the list all kept
-    # The version left is kept in the pending note instead (PR A residual 1): nothing to warn of.
+    # The version left is kept in the pending note instead: nothing to warn of.
     assert _NOT_RECORDED.format(v=NEW) not in out["left"]
     pending = json.loads(_pending_path(tmp_path).read_text(encoding="utf-8"))
     assert pending == {"rolled_back_from": [NEW]}
@@ -525,7 +525,7 @@ def test_rolling_back_a_rollback_forgets_the_version_it_lands_on(
     assert _listed(tmp_path) == (NEW,)
     out = update_apply.rollback(_install(tmp_path, vam_root, Server()))  # 1.0.0 -> 2.0.0
     assert out["hub"] == {"state": "rolled_back", "from": "1.0.0", "to": NEW}
-    assert _listed(tmp_path) == ("1.0.0",)  # the person chose 2.0.0 again on purpose (A4)
+    assert _listed(tmp_path) == ("1.0.0",)  # the person chose 2.0.0 again on purpose
 
 
 def test_a_plugin_whose_version_cannot_be_read_is_recorded_from_the_appliers_record(
@@ -623,7 +623,7 @@ def test_update_state_meets_another_processs_update_lock(tmp_path: Path) -> None
         holder.wait(30)
 
 
-# == The auto-update pass (1.2 spec A1-A5, A8, F5, F6; plan Task 4) ==============================
+# == The auto-update pass ========================================================================
 #
 # `decide` is pure and gets one test per reason; the pass (`run_pass`) runs against a temporary
 # bundle and VaM folder, a fake release server, an injected process table and a lease file of its
@@ -961,7 +961,7 @@ def test_applies_once_not_daily(tmp_path: Path, vam_root: Path) -> None:
 def test_failure_waits_a_day_even_across_a_restart(
     tmp_path: Path, vam_root: Path, how: str
 ) -> None:
-    """Review Focus 2: the daily check answers twice in a day after a failed auto-apply; there is
+    """The daily check answers twice in a day after a failed auto-apply; there is
     no second attempt before `next_try_at`, and a hub restart (a new pass memory) does not reset
     it, because the wait is in the file."""
     _config(tmp_path)
@@ -976,7 +976,7 @@ def test_failure_waits_a_day_even_across_a_restart(
             raise update_apply.ApplyError(f"VaM MCP {version} did not start")
 
         changes["try_out"] = no_start
-    # Minor 3 of the review: a package that failed its digest applied nothing, and says so.
+    # A package that failed its digest applied nothing, and says so.
     first = _failed("unverified_package") if how == "digest" else _applies()
     assert _pass(tmp_path, vam_root, server, **changes) == first
     state = _auto(tmp_path)
@@ -1017,7 +1017,7 @@ def test_busy_lock_is_not_a_failure(tmp_path: Path, vam_root: Path, wire: str) -
     with update_apply._one_at_a_time(_env(tmp_path)):
         assert _pass(tmp_path, vam_root, server, vam=vam) is None
         assert _lease_holder(tmp_path) is None  # other wire: the lock first, so no lease taken
-    # A8: the pass does not wait for the lock (an update waits update_apply.BUSY_WAIT_S, 10 s).
+    # The pass does not wait for the lock (an update waits update_apply.BUSY_WAIT_S, 10 s).
     assert time.monotonic() - started < 5.0
     assert read_current(_bundle(vam_root)) == "1.0.0" and _plugin(vam_root) != NEW_DLL
     assert not (tmp_path / "state" / "auto-update.json").exists()  # nothing recorded
@@ -1125,7 +1125,7 @@ def test_different_wire_waits_for_vam_to_close_then_applies_both_under_the_lease
 def test_the_result_is_recorded_before_the_lease_is_given_back(
     tmp_path: Path, vam_root: Path, monkeypatch: pytest.MonkeyPatch, answers: list[list[int]]
 ) -> None:
-    """F5: release the lease LAST. A record written after it could be lost to the restart the
+    """Release the lease LAST. A record written after it could be lost to the restart the
     released lease lets happen, and the next hub would try the release again."""
     _config(tmp_path)
     server = _server(_protocol_text(OTHER_WIRE))
@@ -1157,11 +1157,11 @@ def test_the_result_is_recorded_before_the_lease_is_given_back(
     monkeypatch.setattr(auto_update, "update_state_held", watching)
     assert not lock_is_busy()  # before-state: the probe sees a free lock as free
     got = _pass(tmp_path, vam_root, server, vam=FakeVaM(answers))
-    # The re-review's nit: a hold under the lease returns the hold, as recorded.
+    # A hold under the lease returns the hold, as recorded.
     assert got == (_applies(lease=True) if answers == [[]] else _held("vam_running"))
     assert len(holders) == 1
     assert holders[0] is not None and holders[0]["session"] == ME.session
-    assert locked == [True]  # recorded under the update lock too (minor 2: lock, then lease)
+    assert locked == [True]  # recorded under the update lock too (lock, then lease)
     assert _lease_holder(tmp_path) is None
     assert not lock_is_busy()
 
@@ -1186,7 +1186,7 @@ def test_different_wire_keeps_a_lease_the_hub_already_held(tmp_path: Path, vam_r
 def test_vam_started_between_check_and_switch_switches_nothing(
     tmp_path: Path, vam_root: Path, answers: list[list[int]]
 ) -> None:
-    """Review Focus 3: VaM launched by hand after the lease check and before the hub switch of a
+    """VaM launched by hand after the lease check and before the hub switch of a
     different-protocol pass. It is seen (under the lease, or again at the last moment before
     `current.json` would flip) and nothing switches."""
     _config(tmp_path)
@@ -1292,8 +1292,8 @@ def test_settings_turned_off_mid_hold_stops_it(tmp_path: Path, vam_root: Path) -
 
 
 def test_auto_update_is_on_by_default(tmp_path: Path, vam_root: Path) -> None:
-    # D-095 (owner, 2026-12-16): with no config.toml and no variable, a bundle install applies
-    # the release its daily check found.
+    # With no config.toml and no variable, a bundle install applies the release its daily check
+    # found.
     server = _server(_protocol_text())
     _checked(tmp_path, server)
     assert not (tmp_path / "state" / "config.toml").exists()
@@ -1338,7 +1338,7 @@ def test_the_daily_check_off_keeps_the_default_from_applying(
 def test_unknown_protocol_is_held_and_a_person_can_still_apply(
     tmp_path: Path, vam_root: Path, protocol: str | None
 ) -> None:
-    """Review Focus 1."""
+    """An unknown protocol holds the release, and a person can still apply it."""
     _config(tmp_path)
     server = _server(protocol)
     _checked(tmp_path, server)
@@ -1355,7 +1355,7 @@ def test_unknown_protocol_is_held_and_a_person_can_still_apply(
     got = _pass(tmp_path, vam_root, server, now=NOW + 60.0, memory=memory)
     assert got == _held("unknown_protocol")
     assert len(server.downloads()) == downloads
-    # A person's apply of the same release still works on a bundle (Task 1).
+    # A person's apply of the same release still works on a bundle.
     out = update_apply.apply(_install(tmp_path, vam_root, server), NEW)
     assert out["applied"] == [f"hub {NEW}", f"plugin {NEW}"]
 
@@ -1389,7 +1389,7 @@ def test_a_hold_is_recorded_once_per_reason(tmp_path: Path, vam_root: Path) -> N
 
 
 def test_a_failed_check_acts_on_nothing(tmp_path: Path, vam_root: Path) -> None:
-    """Ruling 2: a cached release is acted on only while the latest check answered."""
+    """A cached release is acted on only while the latest check answered."""
     _config(tmp_path)
     server = _server(_protocol_text())
     _checked(tmp_path, server)
@@ -1501,7 +1501,7 @@ async def test_the_runner_waits_a_minute_then_passes_on_each_wake(
     assert waits[0] == 60.0  # the first pass waits the check's first minute
     assert len(passes) == 4  # at start, then one per wake
     assert passes == sorted(passes)
-    # One memory for the hub's lifetime (review Important 2): the same object every pass.
+    # One memory for the hub's lifetime the same object every pass.
     assert all(m is memories[0] for m in memories)
     assert isinstance(memories[0], auto_update.Memory)
 
@@ -1526,16 +1526,16 @@ async def test_the_hub_starts_the_auto_update_pass(monkeypatch: pytest.MonkeyPat
     assert started[0]["sessions_now"]() == 0  # the live count of attached AI sessions
 
 
-# -- review of Task 4: fixes ----------------------------------------------------------------------
+# -- the switch, unrecorded writes, the update lock and the lease ---------------------------------
 
 
 @pytest.mark.parametrize("wire", [WIRE_PROTOCOL, OTHER_WIRE], ids=["same-wire", "other-wire"])
 def test_an_ai_app_attaching_before_the_switch_stops_an_attach_change(
     tmp_path: Path, vam_root: Path, wire: str
 ) -> None:
-    """Important 1: F6 was decided on the AI-session count read before the download, unpack and
-    try-out. An AI app attaching in that window would be cut off by the restart into a daemon with
-    another attach protocol. The count is read again just before `current.json` flips."""
+    """The AI-session rule is decided on a count read before the download, unpack and try-out,
+    and an AI app attaching in that window would be cut off by the restart into a daemon with
+    another attach protocol. So the count is read again just before `current.json` flips."""
     _config(tmp_path)
     server = _server(_protocol_text(wire, 2))
     _checked(tmp_path, server)
@@ -1568,7 +1568,7 @@ def test_an_ai_app_attaching_before_the_switch_stops_an_attach_change(
 def test_an_equal_attach_protocol_never_asks_for_the_session_count(
     tmp_path: Path, vam_root: Path
 ) -> None:
-    # A same-attach switch restarts the hub under attached sessions on purpose (D-046: proxies
+    # A same-attach switch restarts the hub under attached sessions on purpose (proxies
     # hold their calls and reattach), so the count is not read and nothing is held for it.
     _config(tmp_path)
     server = _server(_protocol_text())
@@ -1599,7 +1599,7 @@ def _no_writes(monkeypatch: pytest.MonkeyPatch) -> list[int]:
 def test_a_failure_that_cannot_be_recorded_is_still_tried_once(
     tmp_path: Path, vam_root: Path, monkeypatch: pytest.MonkeyPatch, passes: int
 ) -> None:
-    """Important 2: "never a loop" must not rest on the file alone. With every write refused, the
+    """The "never a loop" guarantee must not rest on the file alone. With every write refused, the
     hub's own memory keeps the failure's day: one try-out, one download of each file."""
     _config(tmp_path)
     server = _server(_protocol_text())
@@ -1663,9 +1663,8 @@ def test_the_file_wins_when_it_is_as_new_as_the_memory(tmp_path: Path, vam_root:
 
 
 def test_the_record_waits_for_a_briefly_held_lock(tmp_path: Path, vam_root: Path) -> None:
-    """Minor 1 of the Task 4 review: a record made outside the update lock (a hold's; the apply's
-    is made inside it since the PR A final review) waits for it, so another updater holding it
-    for a moment does not lose it."""
+    """A record made outside the update lock (a hold's; the apply's is made inside it) waits for
+    it, so another updater holding it for a moment does not lose it."""
     _config(tmp_path)
     server = _server(None)  # no protocol.json: held unknown_protocol
     _checked(tmp_path, server)
@@ -1693,10 +1692,10 @@ def test_the_record_waits_for_a_briefly_held_lock(tmp_path: Path, vam_root: Path
 def test_the_applier_cannot_slip_in_while_the_pass_holds_the_lease(
     tmp_path: Path, vam_root: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Minor 2: the pass and the plugin applier share one lease identity (`hub_requester`), so an
-    applier pass running after the auto pass took the lease saw it "granted, not taken" and could
-    swap a staged DLL under the auto pass's lease. The different-wire pass now takes the update
-    lock FIRST, as the applier does, so the applier skips."""
+    """The pass and the plugin applier share one lease identity (`hub_requester`), so an applier
+    pass running after the auto pass took the lease would see it "granted, not taken" and could
+    swap a staged DLL under the auto pass's lease. The different-wire pass therefore takes the
+    update lock FIRST, as the applier does, so the applier skips."""
     _config(tmp_path)
     server = _server(_protocol_text(OTHER_WIRE))
     _checked(tmp_path, server)
@@ -1745,7 +1744,7 @@ def test_the_applier_cannot_slip_in_while_the_pass_holds_the_lease(
 def test_a_package_that_fails_its_digest_is_reported_failed_not_applied(
     tmp_path: Path, vam_root: Path
 ) -> None:
-    """Minor 3: nothing was applied, so the pass does not say "apply"."""
+    """Nothing was applied, so the pass does not say "apply"."""
     _config(tmp_path)
     server = _server(_protocol_text())
     _checked(tmp_path, server)
@@ -1758,7 +1757,7 @@ def test_a_package_that_fails_its_digest_is_reported_failed_not_applied(
 def test_no_lease_file_is_logged_once(
     tmp_path: Path, vam_root: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """Minor 4: a different-wire release with no lease file known waits, and says so once, not
+    """A different-wire release with no lease file known waits, and says so once, not
     every minute."""
     _config(tmp_path)
     server = _server(_protocol_text(OTHER_WIRE))
@@ -1775,7 +1774,7 @@ def test_no_lease_file_is_logged_once(
     assert read_current(_bundle(vam_root)) == "1.0.0"
 
 
-# -- re-review of Task 4 ---------------------------------------------------------------------------
+# -- future-dated records and a memory that outranks the file --------------------------------------
 
 
 def _failing_start(starts: list[str]) -> Any:
@@ -1798,8 +1797,8 @@ def _future_record(tmp_path: Path, at: float = NOW + 10 * DAY) -> None:
 def test_a_future_dated_file_and_failing_writes_still_try_once(
     tmp_path: Path, vam_root: Path, monkeypatch: pytest.MonkeyPatch, passes: int
 ) -> None:
-    """The re-review's minor: the file won whenever its `at` was at least the memory's, so a
-    future-dated record with every write failing retried a failing release every minute."""
+    """The file must not win just because its `at` is at least the memory's: a future-dated
+    record with every write failing would retry a failing release every minute."""
     _config(tmp_path)
     server = _server(_protocol_text())
     _checked(tmp_path, server)
@@ -1904,9 +1903,9 @@ def _asking(asked: list[str], what: str) -> Any:
 def test_another_attach_protocol_restarts_only_once_no_ai_app_is_attached(
     tmp_path: Path, vam_root: Path, attach: int
 ) -> None:
-    """The coordinator's follow-on: an AI app attaching AFTER current.json flips and before the
-    restart would be cut off into a daemon it cannot speak to. With another attach protocol the
-    restart is asked to also wait until no AI session is attached; with an equal one, it is not."""
+    """An AI app attaching AFTER current.json flips and before the restart would be cut off into
+    a daemon it cannot speak to. With another attach protocol the restart is asked to also wait
+    until no AI session is attached; with an equal one, it is not."""
     _config(tmp_path)
     server = _server(_protocol_text(WIRE_PROTOCOL, attach))
     _checked(tmp_path, server)
@@ -1961,7 +1960,7 @@ def test_the_hubs_install_asks_for_each_restart(
     assert asked == [(4321, False), (4321, True)]
 
 
-# -- PR A final review -----------------------------------------------------------------------------
+# -- rolled-back versions survive unreadable and over-long files -----------------------------------
 
 
 def _auto_path(tmp_path: Path) -> Path:
@@ -2012,9 +2011,9 @@ class _Unreadable:
 def test_a_listed_version_stays_unapplied_whatever_else_the_file_holds(
     tmp_path: Path, vam_root: Path, monkeypatch: pytest.MonkeyPatch, case: str
 ) -> None:
-    """PR A final review, Important 1: one bad field, a longer list than ours or a file that
-    could not be opened wiped `rolled_back_from`, and auto re-applied the version the user rolled
-    back from (spec A4). Then the next record write made it permanent."""
+    """One bad field, a longer list than ours or a file that could not be opened must not wipe
+    `rolled_back_from`: auto would re-apply the version the user rolled back from, and the next
+    record write would make that permanent."""
     _config(tmp_path)
     server = _server(_protocol_text())
     _checked(tmp_path, server)
@@ -2053,7 +2052,7 @@ def test_a_future_result_word_counts_as_already_for_its_version() -> None:
 def test_a_rollback_this_hub_saw_is_remembered_when_the_file_is_lost(
     tmp_path: Path, vam_root: Path
 ) -> None:
-    """Important 1 (c): the hub keeps the union of the rolled-back versions it read."""
+    """The hub keeps the union of the rolled-back versions it read."""
     _config(tmp_path)
     server = _server(_protocol_text())
     _checked(tmp_path, server)
@@ -2073,8 +2072,8 @@ def test_a_rollback_landing_between_the_decision_and_the_lock_is_honoured(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Important 1b: the pass decided on what it read before the update lock. A person's rollback
-    finishing in that gap was not seen, and the pass re-applied the version. The screen now runs
+    """The pass decides on what it read before the update lock, and a person's rollback finishing
+    in that gap must still be seen, or the pass would re-apply the version. So the screen runs
     again inside the lock, on a strict read and a fresh world."""
     _config(tmp_path)
     server = _server(_protocol_text())
@@ -2098,7 +2097,7 @@ def test_a_rollback_landing_between_the_decision_and_the_lock_is_honoured(
     with caplog.at_level(logging.INFO, logger="vam_mcp.auto_update"):
         got = _pass(tmp_path, vam_root, server, world=_world(hub="1.0.0"))
     assert rolled == [1]
-    # G9 (D-099): the skip found inside the lock is said too.
+    # The skip found inside the lock is said too.
     assert SKIP_SAID["rolled_back"] in [r.getMessage() for r in caplog.records]
     assert _auto(tmp_path).rolled_back_from == (NEW,)
     assert got == _skip("rolled_back")
@@ -2117,7 +2116,7 @@ def _retarget(tmp_path: Path, repo: str) -> None:
 def test_a_release_from_another_source_is_never_applied_by_auto(
     tmp_path: Path, vam_root: Path
 ) -> None:
-    """Minor 1 (ruling): auto acts only on a release from the source this hub would ask now."""
+    """Auto acts only on a release from the source this hub would ask now."""
     _config(tmp_path)
     server = _server(_protocol_text())
     _checked(tmp_path, server)
@@ -2148,7 +2147,7 @@ def test_a_release_from_this_hubs_source_shows_no_source_warning(tmp_path: Path)
 
 
 def test_no_lease_file_is_recorded_held_once_per_version(tmp_path: Path, vam_root: Path) -> None:
-    """Minor 2: a different-wire release with no lease file known waited silently for ever."""
+    """A different-wire release with no lease file known must not wait silently for ever."""
     _config(tmp_path)
     server = _server(_protocol_text(OTHER_WIRE))
     _checked(tmp_path, server)
@@ -2167,7 +2166,7 @@ def test_no_lease_file_is_recorded_held_once_per_version(tmp_path: Path, vam_roo
 async def test_a_failure_repeated_every_pass_is_logged_once(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """Minor 4: the same failure (version, exception type) logs one warning, then debug."""
+    """The same failure (version, exception type) logs one warning, then debug."""
     errors = [RuntimeError, RuntimeError, RuntimeError, ValueError, ValueError]
 
     def fake_pass(_env: Any, **kw: Any) -> None:
@@ -2230,7 +2229,7 @@ def test_list_entries_this_hub_cannot_read_survive_its_write(tmp_path: Path) -> 
     assert read_state(path).rolled_back_from == ("1.2.0", "1.5.0")
 
 
-# -- PR A residuals: a rollback note survives a busy file; the bounds hold ------------------------
+# -- a rollback note survives a busy file; the bounds hold ----------------------------------------
 
 
 def _pending_path(tmp_path: Path) -> Path:
@@ -2256,8 +2255,8 @@ def _refuse_state_writes(monkeypatch: pytest.MonkeyPatch, times: int) -> list[st
 def test_a_rollback_whose_record_never_lands_is_kept_pending_across_a_restart(
     tmp_path: Path, vam_root: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """PR A residual 1: the rollback's note was tried once and dropped. After the rollback's hub
-    restart the memory was empty too, and auto re-applied the version the person left."""
+    """The rollback's note must not be tried once and dropped: after the rollback's hub restart
+    the memory is empty too, and auto would re-apply the version the person left."""
     _config(tmp_path)
     server = _server(_protocol_text())
     _checked(tmp_path, server)
@@ -2337,9 +2336,10 @@ def test_a_pending_note_that_cannot_be_read_now_stops_the_pass(
 def test_a_record_auto_cannot_read_holds_it_until_a_person_acts(
     tmp_path: Path, vam_root: Path, content: bytes
 ) -> None:
-    """PR A residual 2: a file that is not valid UTF-8 raised past both readers (the pass stuck,
-    every rollback note failed); one that is not JSON read as "no record", so a version listed
-    only in it was re-applied. Now auto holds, and says so, until a person's change rewrites it."""
+    """A file that is not valid UTF-8 must not raise past both readers (the pass stuck, every
+    rollback note failed), and one that is not JSON must not read as "no record" (a version listed
+    only in it would be re-applied). Auto holds, and says so, until a person's change rewrites
+    it."""
     _config(tmp_path)
     server = _server(_protocol_text())
     _checked(tmp_path, server)
@@ -2424,7 +2424,7 @@ def test_pending_notes_add_up_and_a_busy_note_is_never_written_over(
 
 
 def test_the_passs_record_never_writes_over_a_damaged_file(tmp_path: Path) -> None:
-    # Only a person's change replaces a record auto cannot read (PR A residual 2).
+    # Only a person's change replaces a record auto cannot read.
     path = _auto_path(tmp_path)
     path.parent.mkdir(parents=True)
     path.write_bytes(b"\xff\xfe not a record")
@@ -2447,7 +2447,7 @@ def test_a_damaged_pending_note_holds_auto_too(tmp_path: Path, vam_root: Path) -
     assert read_current(_bundle(vam_root)) == "1.0.0"
     settings = UpdateSettings(check=True, auto=True, off_by="")
     block = update_check.auto_update_block(_env(tmp_path), settings, now=NOW, restart_pending=None)
-    # The file that is damaged is the one named (the residuals re-review).
+    # The file that is damaged is the one named.
     pending_text = _unreadable_text("auto-update.pending-rollback.json")
     assert block is not None and block["state_unreadable"] == pending_text
     from vam_mcp.doctor import _auto_update_detail
@@ -2472,8 +2472,8 @@ def _unreadable_text(name: str) -> str:
     ids=["full", "held", "empty"],
 )
 def test_a_damaged_state_writes_the_same_as_a_clean_one(tmp_path: Path, state: AutoState) -> None:
-    # The residuals re-review nit: the `last` clean-up rebuilt from the state, bringing
-    # `damaged` back, so a damaged state with a `last` was refused and one without was not.
+    # The `last` clean-up must not rebuild from the state and bring `damaged` back: a damaged
+    # state with a `last` would be refused and one without would not.
     clean, damaged = tmp_path / "clean.json", tmp_path / "damaged.json"
     write_state(clean, state)
     write_state(damaged, dataclasses.replace(state, damaged="auto-update.json"))
@@ -2491,7 +2491,7 @@ def test_a_state_that_would_not_read_back_is_refused_damaged_or_not(
     assert not path.exists()
 
 
-# -- G9 of the 1.2.0 live run (D-099): a skip that waits on a person is logged once ----------------
+# -- a skip that waits on a person is logged once --------------------------------------------------
 
 
 def _skip_state(tmp_path: Path, reason: str) -> None:
@@ -2566,8 +2566,8 @@ def test_each_reason_is_said_once_for_a_version(
 def test_the_already_line_is_true_for_every_record_that_reaches_it(
     tmp_path: Path, vam_root: Path, caplog: pytest.LogCaptureFixture, result: str
 ) -> None:
-    # Review round 1, ruling 6: `screen` says "already" for applied, staged, and a result word
-    # this hub does not know (a newer hub's, or a damaged one). The line claims none of them.
+    # `screen` says "already" for applied, staged, and a result word this hub does not know (a
+    # newer hub's, or a damaged one). The line claims none of them.
     _config(tmp_path)
     server = _server(_protocol_text())
     _checked(tmp_path, server)
@@ -2587,9 +2587,9 @@ def test_the_already_line_is_true_for_every_record_that_reaches_it(
 def test_the_already_line_is_true_while_a_staged_plugin_waits_for_vam(
     tmp_path: Path, vam_root: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    # G14 of the 1.2.0 live run: at 20:12:16 the 1.2.1 hub logged that 1.2.1 "is not installed
-    # again" while its plugin was still staged and waiting for VaM to close, which reads as if
-    # the install were done or refused. The once-per-(version, reason) rule (D-099) stays.
+    # A staged plugin still waiting for VaM to close must not make the line say the version "is
+    # not installed again": that reads as if the install were done or refused. The
+    # once-per-(version, reason) rule stays.
     _config(tmp_path)
     server = _server(_protocol_text())
     _checked(tmp_path, server)
@@ -2606,7 +2606,7 @@ def test_the_already_line_is_true_while_a_staged_plugin_waits_for_vam(
     line = said[0][1]
     assert "not installed again" not in line
     assert line.endswith("(a staged plugin still goes in once VaM is closed)")
-    # Review round 1, M6: short, and true for applied, staged and unknown results alike.
+    # Short, and true for applied, staged and unknown results alike.
     assert len(line) < 150
 
 

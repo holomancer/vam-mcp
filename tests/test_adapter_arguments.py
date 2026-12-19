@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Review of P2-1, finding 2: a FIRST-PARTY adapter tool's arguments are checked against its schema.
+"""A FIRST-PARTY adapter tool's arguments are checked against its schema.
 
 SDK 1.x checked every `tools/call` against the published inputSchema; 2.x checks nothing, and the
-hub's own P0-11 check covered only the fixed hub surface. So the VPB adapter tools (first-party, two
-of them writing) took `limit: "lots"` or an unknown key straight to the wire. Third-party PLUGIN
-tools are checked against their schema REBUILT without regex keywords (an attacker-supplied schema
-can be a ReDoS, D-041; the D-088 amendment).
+hub's own check covers only the fixed hub surface. So the VPB adapter tools (first-party, two
+of them writing) would take `limit: "lots"` or an unknown key straight to the wire. Third-party
+PLUGIN tools are checked against their schema REBUILT without regex keywords (an attacker-supplied
+schema can be a ReDoS).
 """
 
 from __future__ import annotations
@@ -58,7 +58,7 @@ def test_good_adapter_arguments_pass() -> None:
 
 @pytest.mark.parametrize("args", [{"limit": "lots"}, {"bogus": 1}, {}])
 def test_a_plugin_tool_refuses_arguments_its_declared_schema_forbids(args: dict[str, Any]) -> None:
-    # Final review minor: a missing required argument reached the plugin, which refused it itself.
+    # A missing required argument must not reach the plugin, which would refuse it itself.
     schema = {**SCHEMA, "required": ["limit"]}
     with pytest.raises(HubToolError) as err:
         check_registry_arguments(_tool(ProviderKind.PLUGIN, schema), args)
@@ -66,7 +66,7 @@ def test_a_plugin_tool_refuses_arguments_its_declared_schema_forbids(args: dict[
 
 
 def test_a_plugin_schemas_regex_is_never_run_by_the_hub() -> None:
-    # D-041: a plugin's `pattern` is attacker text (ReDoS). It is dropped, which only loosens the
+    # A plugin's `pattern` is attacker text (ReDoS). It is dropped, which only loosens the
     # check; the plugin still validates its own input.
     evil = {"type": "object", "properties": {"s": {"type": "string", "pattern": "^(a+)+$"}}}
     check_registry_arguments(_tool(ProviderKind.PLUGIN, evil), {"s": "a" * 40 + "!"})
@@ -103,14 +103,14 @@ def test_a_plugin_schema_the_hub_cannot_rebuild_is_left_to_the_plugin() -> None:
 def test_dropping_a_keyword_never_makes_the_hub_stricter_than_the_plugin(
     schema: dict[str, Any], args: dict[str, Any]
 ) -> None:
-    # Review of the minors fix: D-041 / D-088 promise a dropped keyword only LOOSENS the check.
+    # Dropping a keyword only LOOSENS the check, never tightens it.
     check_registry_arguments(_tool(ProviderKind.PLUGIN, schema), args)
 
 
 @pytest.mark.parametrize("kind", [ProviderKind.ADAPTER, ProviderKind.PLUGIN])
 def test_a_new_schema_is_never_checked_with_a_freed_schemas_validator(kind: ProviderKind) -> None:
-    # Review of the minors fix: the validator cache compared id() alone. A freed schema's id is
-    # reused almost at once, so a plugin reloaded with a new schema was checked against its old one.
+    # The validator cache must not compare id() alone: a freed schema's id is reused almost at
+    # once, so a plugin reloaded with a new schema would be checked against its old one.
     def ints() -> dict[str, Any]:
         return {"type": "object", "properties": {"v": {"type": "integer"}}}
 

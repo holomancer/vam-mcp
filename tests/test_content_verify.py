@@ -1,4 +1,4 @@
-"""P1-24 self-healing load: a scene load that reports success is NOT evidence content rendered."""
+"""Self-healing load: a scene load that reports success is NOT evidence content rendered."""
 
 from __future__ import annotations
 
@@ -77,7 +77,7 @@ async def test_all_active_is_a_clean_report() -> None:
 
 
 async def test_a_silently_dropped_item_is_detected() -> None:
-    # THE P1-24 CASE: the param exists (package installed) but the item is INACTIVE -> it dropped.
+    # THE CASE: the param exists (package installed) but the item is INACTIVE -> it dropped.
     items = parse_intended(SCENE)
     rows = [{"found": "true", "active": "true"} for _ in items]
     rows[2] = {"found": "true", "active": "false"}  # the hair silently dropped (logs nothing)

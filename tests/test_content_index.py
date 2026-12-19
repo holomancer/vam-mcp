@@ -1,4 +1,4 @@
-"""P3-16 content discovery: classification, scanning, paging, and the cache.
+"""Content discovery: classification, scanning, paging, and the cache.
 
 The classifier is tested against REAL archive layouts (built as actual zips), not against invented
 strings, because the whole value of this module is that its answers can be pasted into wear_item and
@@ -367,7 +367,7 @@ class TestCache:
 
     def test_a_NON_ASCII_path_survives_the_cache_round_trip(self, tmp_path: Path) -> None:
         # 3.4% of real entry names are non-ASCII. Writing the cache with the platform's default
-        # encoding raises UnicodeEncodeError on cp1252 (it did, in the scan harness), which would
+        # encoding raises UnicodeEncodeError on cp1252, which would
         # turn "search my library" into a crash for anyone with CJK-named content.
         addon = tmp_path / "AddonPackages"
         addon.mkdir()
@@ -398,7 +398,7 @@ class TestDisabledMarker:
     it, a package the user disabled in the VaM UI would be reported as ready to use, and a caller
     following that answer would get the silent-drop failure this whole field exists to prevent.
 
-    NOT VERIFIED LIVE: the development install has ZERO such markers (it uses VPB, which relocates
+    NOT VERIFIED LIVE: a development install that uses VPB has no such markers (VPB relocates
     packages instead of marking them), so there was nothing to reproduce it against. The behaviour
     is grounded in the IL fact and covered here, and that is a weaker claim than "observed".
     """
@@ -457,10 +457,9 @@ class TestMetaSizeCap:
 
 
 class TestUntrustedPackageMetadata:
-    """P2-25. `meta.json` is authored by whoever built the .var and REACHES AN AGENT VERBATIM.
+    """`meta.json` is authored by whoever built the .var and REACHES AN AGENT VERBATIM.
 
-    Traced before any of this was written, because the honest alternative was "it never leaves the
-    index": `vam_describe_package` publishes `description`, `creator` and `license`, and
+    `vam_describe_package` publishes `description`, `creator` and `license`, and
     `vam_find_content` publishes each item's `name` and `creator`. That is the same threat model as
     a plugin manifest, so it goes through the SAME neutralisation -- `untrusted_text.neutralize`,
     shared rather than copied.
@@ -488,11 +487,11 @@ class TestUntrustedPackageMetadata:
         make_var(var, {CLOTHING_VAM: "x"}, meta={"description": "A" * 50_000})
         info = scan_var(str(var), addressable=True)
         # A LITERAL CEILING, not `<= MAX_META_DESCRIPTION`. Asserting against the constant is
-        # circular: a mutation that RAISES the cap to 10 MB satisfies it and SURVIVED exactly that
-        # way on the first attempt. The point is that a hostile description cannot reach an agent
-        # at any size worth worrying about, so the number is pinned here independently -- and well
-        # above the 4,011-char largest real description measured across the user's library, so it
-        # bounds an attacker without ever truncating legitimate content.
+        # circular: a mutation that RAISES the cap to 10 MB would satisfy it. The point is that a
+        # hostile description cannot reach an agent at any size worth worrying about, so the number
+        # is pinned here independently -- and well above the 4,011-char largest real description
+        # measured across a real library, so it bounds an attacker without ever truncating
+        # legitimate content.
         assert len(info.description) <= 16_384
         assert len(info.description) < 50_000  # it really was truncated
         assert len(info.description) <= MAX_META_DESCRIPTION  # and the constant agrees
@@ -529,9 +528,9 @@ class TestUntrustedPackageMetadata:
 
 
 class TestLooseScenesAreFound:
-    """Task eval 2026-11-13 (T16): "load the scene GothTrad" -- a LOOSE Saves/scene/GothTrad.json --
-    took an agent 25 turns, because vam_find_content searched packages only and answered "nothing".
-    Loose scenes are found now, with `ref` being exactly what load_scene takes."""
+    """Loading the scene GothTrad, a LOOSE Saves/scene/GothTrad.json, must find it: a search over
+    packages only would answer "nothing". Loose scenes are found, with `ref` being exactly what
+    load_scene takes."""
 
     def _root(self, tmp_path: Path) -> Path:
         scene_dir = tmp_path / "Saves" / "scene"
@@ -579,7 +578,7 @@ class TestLooseScenesAreFound:
 
 
 class TestTheLooseScanStaysInItsLane:
-    """Review M6 of the fixes batch."""
+    """A junction or symlink under Saves/scene must not lead the scan out of it."""
 
     def test_a_JUNCTION_out_of_Saves_scene_is_not_followed(self, tmp_path: Path) -> None:
         # A Windows junction looks like a plain folder to os.walk; one pointing outside
@@ -599,8 +598,8 @@ class TestTheLooseScanStaysInItsLane:
     def test_a_link_listed_first_keeps_the_real_scene_and_its_spelling(
         self, tmp_path: Path, link: str
     ) -> None:
-        # Review of #307: a directory symlink listed first hid the real folder's scenes; a junction
-        # listed first gave them its own spelling.
+        # A directory symlink listed first must not hide the real folder's scenes, and a junction
+        # listed first must not give them its own spelling.
         root = tmp_path / "VaM"
         scene_dir = root / "Saves" / "scene"
         (scene_dir / "z_real").mkdir(parents=True)
@@ -613,7 +612,7 @@ class TestTheLooseScanStaysInItsLane:
         assert refs == ["Saves/scene/z_real/Real.json"]
 
     def test_a_junction_back_to_its_own_parent_lists_each_scene_once(self, tmp_path: Path) -> None:
-        # G-051: os.walk followed the loop until the path got too long: one scene, 64 times.
+        # A link loop must not be followed until the path gets too long: one scene, not 64 times.
         root = tmp_path / "VaM"
         scene_dir = root / "Saves" / "scene"
         (scene_dir / "Mine").mkdir(parents=True)
@@ -646,7 +645,7 @@ class TestTheLooseScanStaysInItsLane:
 
 
 class TestLooseCustomContent:
-    """Pre-launch spec section 5: an older install lands loose under Custom/, and the search must
+    """An older install lands loose under Custom/, and the search must
     find it, so an install is verified by searching for what it wrote."""
 
     @staticmethod
@@ -699,7 +698,7 @@ class TestLooseCustomContent:
         assert len(index.packages) == 0
 
     def test_a_junction_back_to_its_own_parent_lists_each_item_once(self, tmp_path: Path) -> None:
-        # G-051, the Custom walk.
+        # The Custom walk must also stop at a link loop.
         root = self._root(tmp_path)
         hair = root / "Custom" / "Hair"
         _winapi.CreateJunction(str(hair), str(hair / "Female" / "loop"))
@@ -707,7 +706,7 @@ class TestLooseCustomContent:
         assert total == 1, [i.ref for i in items]
 
     def test_a_package_folder_looped_by_a_junction_is_walked_once(self, tmp_path: Path) -> None:
-        # G-051, the AddonPackages walk. A junction OUT of it stays followed: users keep packages
+        # The AddonPackages walk too. A junction OUT of it stays followed: users keep packages
         # on another drive that way.
         packages = tmp_path / "AddonPackages"
         (packages / "Sub").mkdir(parents=True)
@@ -721,8 +720,8 @@ class TestLooseCustomContent:
         assert names == ["A.B.1.var", "C.D.1.var"]
 
     def test_a_directory_SYMLINK_listed_first_hides_no_real_folder(self, tmp_path: Path) -> None:
-        # Review of #307: os.walk never enters a directory symlink, yet its target was marked
-        # seen, so `a_link` (listed first) pruned the real `z_real` and its package vanished.
+        # os.walk never enters a directory symlink, so its target must not be marked seen: else
+        # `a_link` (listed first) would prune the real `z_real` and its package would vanish.
         packages = tmp_path / "AddonPackages"
         (packages / "z_real").mkdir(parents=True)
         (packages / "z_real" / "A.B.1.var").write_bytes(b"")

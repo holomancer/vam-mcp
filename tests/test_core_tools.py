@@ -1,9 +1,8 @@
-"""P1-17 slice 1: the vam_core_* dispatch surface (get/set) through the full safety gate stack.
+"""The vam_core_* dispatch surface (get/set) through the full safety gate stack.
 
-Validates the COMPOSITION against the mock transport: arg validation, the audio chokepoint (ledger
-#6), the single deny-first policy gate (ledger #1: Tier-0/1 target-deny + arm), reads bypassing the
-write guards, and every op flowing through the serial queue. The live read-back acceptance is
-deferred to the live queue.
+Validates the COMPOSITION against the mock transport: arg validation, the audio chokepoint, the
+single deny-first policy gate (Tier-0/1 target-deny), reads bypassing the write guards, and every
+op flowing through the serial queue.
 """
 
 from __future__ import annotations
@@ -46,8 +45,8 @@ NOW = 1000.0
 
 
 #: A plugin's reply as the bridge returns it: the plugin-call ABI envelope, as a JSON string
-#: (Task 11 unwraps it, and refuses one without a status).
-#: A plugin's answer; `_counting` sends it as the bridge does, echoing the call's id (D-073).
+#: (the dispatcher unwraps it, and refuses one without a status).
+#: A plugin's answer; `_counting` sends it as the bridge does, echoing the call's id.
 PLUGIN_OK = {"status": "ok", "content": "ok"}
 
 
@@ -115,7 +114,7 @@ def _make_invoke(
         registry=registry,
         trust=trust,
         provider_content_hash=lambda _pid: content_hash,
-        # A plugin tool dispatches as the `plugin-call` ABI op against its host storable (P2-04).
+        # A plugin tool dispatches as the `plugin-call` ABI op against its host storable.
         plugin_routes={
             "acme": {"Person": {"atom": "Person", "storable": "plugin#0_acme", "scope": "atom"}}
         },
@@ -241,12 +240,11 @@ async def test_read_bypasses_the_write_guards() -> None:
     assert res.ok and len(calls) == 1
 
 
-# --- audio chokepoint (ledger #6) -----------------------------------------------------------------
+# --- audio chokepoint -----------------------------------------------------------------------------
 
 
 async def test_audio_PLAYBACK_needs_no_arm() -> None:
-    # D-029 allowed firing a clip; D-048 removed the audio class reclassification that made a
-    # library-default policy demand an arm for it. Playback is an ordinary control.
+    # Playback is an ordinary control: even a library-default policy demands nothing for it.
     t = MockVamTransport()
     calls = _counting(t, "set_param")
     disp, queue = _make(t, policy=PolicyEngine())
@@ -257,7 +255,7 @@ async def test_audio_PLAYBACK_needs_no_arm() -> None:
 
 
 async def test_set_param_on_MASTER_VOLUME_is_routed_to_the_audio_tool_even_when_armed() -> None:
-    # D-048: no arm or class lets set_param change output state; the audio tool is the one route.
+    # No class lets set_param change output state; the audio tool is the one route.
     t = MockVamTransport()
     calls = _counting(t, "set_param")
     policy = PolicyEngine()
@@ -292,7 +290,7 @@ async def test_a_hard_stopped_queue_refuses_the_op() -> None:
     assert calls == []  # proves the op flowed through the queue (refused pre-dispatch)
 
 
-# --- hardening from the composition review --------------------------------------------------------
+# --- hardening: composition guards ----------------------------------------------------------------
 
 
 def test_spec_invariant_forbids_a_mutating_non_write_or_audio_without_target() -> None:
@@ -326,7 +324,7 @@ def test_validate_args_rejects_unexpected_keys() -> None:
 
 
 async def test_set_param_routes_unmute_and_device_reenable_to_the_audio_tool() -> None:
-    # D-048: no arm lets set_param change output state; the refusal names the one tool that can.
+    # No policy lets set_param change output state; the refusal names the one tool that can.
     policy = PolicyEngine()
     for storable, param, value in (
         ("AudioMaster", "unmute", True),
@@ -350,7 +348,7 @@ async def test_set_param_routes_unmute_and_device_reenable_to_the_audio_tool() -
 
 
 async def test_a_non_audio_mutate_is_not_routed_to_the_audio_tool() -> None:
-    # An out-of-band AUDIO arm must not reclassify or gate a non-audio write.
+    # An audio-looking policy must not reclassify or gate a non-audio write.
     t = MockVamTransport()
     calls = _counting(t, "set_param", content="ok")
     policy = PolicyEngine()
@@ -389,7 +387,7 @@ async def test_transport_timeout_and_disconnect_map_to_typed_denials() -> None:
     assert not gone.ok and gone.category == D011Category.VAM_NOT_CONNECTED.value
 
 
-# --- screenshot: READ-class, but its PATH is scoped by P1-09 --------------------------------------
+# --- screenshot: READ-class, but its PATH is scoped -----------------------------------------------
 
 
 async def test_screenshot_requires_a_configured_write_scope() -> None:
@@ -441,8 +439,8 @@ async def test_screenshot_path_is_scoped_and_escapes_are_refused(tmp_path: objec
     "bad", ["Saves/scene/MyScene.json", "Saves/Person/look.vap", "Saves/x", "Saves/shot.png.json"]
 )
 async def test_a_capture_can_only_write_an_IMAGE(tmp_path: object, tool: str, bad: str) -> None:
-    # PM-2 review C1: the bridge writes the capture with a bare WriteAllBytes, so a "screenshot"
-    # to Saves/scene/MyScene.json replaced a saved scene with JPEG bytes -- the loss
+    # The bridge writes the capture with a bare WriteAllBytes, so a "screenshot"
+    # to Saves/scene/MyScene.json would replace a saved scene with JPEG bytes -- the loss
     # overwrite_scene gates behind two calls. A capture path must name an image.
     from pathlib import Path
 
@@ -481,10 +479,10 @@ async def test_a_capture_can_only_write_an_IMAGE(tmp_path: object, tool: str, ba
 async def test_screenshot_WITHOUT_a_path_saves_under_Saves_screenshots_vam_mcp(
     tmp_path: object,
 ) -> None:
-    # Task eval 2026-11-13 (T03, T15): agents passed a path in their OWN working folder and were
-    # refused by the write scope. An agent that only wants to SEE the shot should not have to guess
-    # where it may write: with no path, the hub picks one under Saves/screenshots/vam-mcp/ --
-    # inside the scope, so it still goes through the same scope check -- and the reply says which.
+    # An agent may pass a path in its OWN working folder, which the write scope refuses. An agent
+    # that only wants to SEE the shot should not have to guess where it may write: with no path,
+    # the hub picks one under Saves/screenshots/vam-mcp/ -- inside the scope, so it still goes
+    # through the same scope check -- and the reply says which.
     from pathlib import Path
 
     from vam_mcp.paths import WriteScope
@@ -513,14 +511,14 @@ async def test_screenshot_WITHOUT_a_path_saves_under_Saves_screenshots_vam_mcp(
         paths
     )
     assert all(pth.endswith(".jpg") for pth in paths)
-    # Owner, 2026-11-14: "screenshots", not "shots" -- folder AND file names say what they are.
+    # "screenshots", not "shots" -- folder AND file names say what they are.
     assert all("/screenshot-" in pth.replace("\\", "/") for pth in paths), paths
     assert paths[0] != paths[1]  # two shots never overwrite each other
 
 
 async def test_default_screenshots_are_CAPPED_and_only_the_hubs_own(tmp_path: object) -> None:
-    # Review M5: nothing pruned Saves/screenshots/vam-mcp/; a default burst writes a strip plus N
-    # frames per call (a forgotten 112 GB burst once filled a disk). The hub keeps its newest
+    # Nothing else prunes Saves/screenshots/vam-mcp/; a default burst writes a strip plus N
+    # frames per call (a forgotten burst can fill a disk). The hub keeps its newest
     # SHOT_KEEP `screenshot-*` files there and never touches anything else.
     import os
     from pathlib import Path
@@ -555,7 +553,7 @@ async def test_default_screenshots_are_CAPPED_and_only_the_hubs_own(tmp_path: ob
     assert "screenshot-old-0000.jpg" not in left  # the OLDEST went first
     assert f"screenshot-old-{ct.SHOT_KEEP + 14:04d}.jpg" in left
     assert mine.exists()
-    # Refusal audit phase 6b (S2): the reply says what was deleted and how to keep a shot.
+    # The reply says what was deleted and how to keep a shot.
     assert isinstance(res.content, dict)
     pruned = res.content["prunedScreenshots"]
     assert pruned["count"] == 16 and "path" in pruned["note"]
@@ -584,14 +582,14 @@ async def test_a_screenshot_that_prunes_nothing_says_nothing(tmp_path: object) -
 
 
 def test_the_screenshot_schema_makes_path_OPTIONAL_and_says_where_it_goes() -> None:
-    # Task 10 step 8: published as vam_core_capture; mode view's path stays optional.
+    # Published as vam_core_capture; mode view's path stays optional.
     schema = next(d.input_schema for d in hub_tool_definitions() if d.name == "vam_core_capture")
     assert "path" not in schema.get("required", [])
     assert "Saves/screenshots/vam-mcp" in schema["properties"]["path"]["description"]
     assert "path" not in CORE_TOOLS["vam_core_screenshot"].required
 
 
-# --- apply_preset: a READ path, confined to the INSTALL not the writable scope (P3-05) ------------
+# --- apply_preset: a READ path, confined to the INSTALL not the writable scope --------------------
 
 
 async def test_apply_preset_requires_a_configured_scope() -> None:
@@ -789,14 +787,14 @@ async def test_capture_flags_reach_the_wire_unaltered(tmp_path: object) -> None:
     assert calls[0]["includeUi"] is False
     assert calls[0]["settle"] == 4
     # ...and the report comes BACK intact. The request direction alone would pass even if the gate
-    # stack reshaped the response and dropped the very fields a caller must check (QA review
-    # MINOR-5); this pins the round trip so a future response-rewrite has to break a test.
+    # stack reshaped the response and dropped the very fields a caller must check; this pins the
+    # round trip so a future response-rewrite has to break a test.
     assert isinstance(res.content, dict)
     assert res.content["uiHidden"] is True
     assert res.content["blankFrame"] is False
 
 
-# --- P3-11 controller transform: the read/write split and the retargeted write gate --------------
+# --- controller transform: the read/write split and the retargeted write gate --------------------
 
 
 def test_transform_read_and_write_are_separate_tools_with_different_classes() -> None:
@@ -936,8 +934,8 @@ def test_restore_publishes_the_two_call_pair() -> None:
 
 
 def test_every_tool_DECLARES_the_permission_it_is_PUBLISHED_with() -> None:
-    # Found by a P7-06 mutation sweep: a spec's `declared` class could drift from the published
-    # definition's with every test still green, and the two decide different things (the spec's
+    # A spec's `declared` class must not drift from the published
+    # definition's: the two decide different things (the spec's
     # gating vs what the client is told). Pinned for EVERY tool, so the next one cannot drift.
     published = {d.name: d.permission for d in hub_tool_definitions()}
 
@@ -955,19 +953,17 @@ def test_every_tool_DECLARES_the_permission_it_is_PUBLISHED_with() -> None:
 
 def test_exactly_the_tools_whose_TARGET_NAME_is_caller_chosen_are_audio_gated() -> None:
     # These are the ops whose NAME cannot tell you whether they make a sound, so they run the
-    # mandatory gate_audio chokepoint. Asserting the EXCLUSIVITY too, because a third tool joining
+    # mandatory audio chokepoint. Asserting the EXCLUSIVITY too, because a third tool joining
     # must be a deliberate decision, not a copy-paste.
     #
-    # `vam_core_invoke_binding` (P4-29) is the deliberate addition: a Keybindings command is
-    # addressed by a free-text name, so it can name an audio target exactly as an action can --
-    # which is precisely what test_every_OTHER_writer_pins_its_param... refuses to let through
-    # ungated.
+    # `vam_core_invoke_binding`: a Keybindings command is addressed by a free-text name, so it can
+    # name an audio target exactly as an action can -- which is precisely what
+    # test_every_OTHER_writer_pins_its_param... refuses to let through ungated.
     #
-    # `vam_core_motion` (P1-14 b) is the second: its float-param drive names a free (storable,
-    # param) target, a volume among them, so a ramp must meet the same AUDIO arm as set_param.
-    # `vam_core_audio_output` (PM-3a, D-048) is the third: the one tool that may write audio
-    # OUTPUT state, so it must see the target to refuse anything else.
-    # Refusal audit phase 4b: vam_core_audio_output is a merged tool; its MEMBERS are gated.
+    # `vam_core_motion`: its float-param drive names a free (storable, param) target, a volume
+    # among them, so a ramp must meet the same audio gate as set_param.
+    # `vam_core_audio_output` is a merged tool; its MEMBERS are gated, and it is the one tool that
+    # may write audio OUTPUT state, so it must see the target to refuse anything else.
     gated = {name for name, spec in CORE_TOOLS.items() if spec.audio_gated}
     assert gated == {
         "vam_core_audio_param",
@@ -997,7 +993,7 @@ def test_invoke_actions_DISCOVERY_call_has_a_storable_target_and_no_param() -> N
     assert target == WriteTarget(storable="geometry", param=None)
 
 
-# --- scope as an alternative to atom (P4-27 follow-up: invoke_action/get_param/set_param) --------
+# --- scope as an alternative to atom (invoke_action/get_param/set_param) -------------------------
 #
 # A SESSION plugin's host atom has an EMPTY uid (`bepinex/VamMcpBridge.cs`'s `ResolveAtom`), so
 # `atom` can never name it -- `scope='session'`/`'scene'` is the only address that reaches it.
@@ -1013,7 +1009,7 @@ _SCOPE_TOOLS_AND_ARGS: tuple[tuple[str, dict[str, object]], ...] = (
 
 @pytest.mark.parametrize("name,rest", _SCOPE_TOOLS_AND_ARGS)
 def test_scope_session_or_scene_needs_no_atom_at_all(name: str, rest: dict[str, object]) -> None:
-    # The case that was IMPOSSIBLE before this fix: no way to express "no atom, just the session/
+    # The case that must be expressible: "no atom, just the session/
     # scene host" for these three tools.
     for scope in ("session", "scene"):
         spec = validate_args(name, {"scope": scope, **rest})
@@ -1031,7 +1027,7 @@ def test_atom_is_still_required_when_scope_is_atom_or_omitted(
         validate_args(name, dict(rest))  # scope omitted (defaults to 'atom'), no atom given
     with pytest.raises(CoreToolError, match="atom.*required|required.*atom"):
         validate_args(name, {"scope": "atom", **rest})  # explicit scope='atom', still no atom
-    # Blank/whitespace-only is refused too, same as the old required-string check used to do.
+    # Blank/whitespace-only is refused too, as the required-string check does.
     with pytest.raises(CoreToolError):
         validate_args(name, {"atom": "   ", **rest})
     # The ordinary shape still works.
@@ -1178,7 +1174,7 @@ def test_both_transform_tools_are_published_with_the_right_permission() -> None:
     assert defs["vam_core_set_transform"].permission is PermissionClass.MUTATE
 
 
-# --- P3-14 atom lifecycle ------------------------------------------------------------------------
+# --- atom lifecycle ------------------------------------------------------------------------------
 
 
 def test_add_atom_is_slow_and_denies_on_the_atom_TYPE() -> None:
@@ -1227,7 +1223,7 @@ def test_both_atom_tools_are_published_as_mutations() -> None:
     assert defs["vam_core_set_atom_state"].permission is PermissionClass.MUTATE
 
 
-# --- P3-03 on-demand content mount ---------------------------------------------------------------
+# --- on-demand content mount ---------------------------------------------------------------------
 
 
 def test_mount_package_is_a_slow_mutation_targeted_on_the_package() -> None:
@@ -1280,7 +1276,7 @@ def test_mount_package_is_published_as_a_mutation() -> None:
     assert defs["vam_core_mount_package"].permission is PermissionClass.MUTATE
 
 
-# --- P3-06 wear item -----------------------------------------------------------------------------
+# --- wear item -----------------------------------------------------------------------------------
 
 
 def test_wear_item_is_a_slow_mutation_targeted_on_the_person() -> None:
@@ -1336,7 +1332,7 @@ async def test_wear_item_forwards_a_false_worn_without_losing_it() -> None:
 
 
 def test_wear_item_is_published_as_a_mutation() -> None:
-    # Task 10 step 7: published as vam_core_wear (mode item); the member stays a MUTATE record.
+    # Published as vam_core_wear (mode item); the member stays a MUTATE record.
     from vam_mcp.router import hub_tool_definitions
     from vam_mcp.tools import records
 
@@ -1349,7 +1345,7 @@ def test_wear_item_is_published_as_a_mutation() -> None:
 
 
 async def test_positions_come_back_as_numbers_so_tools_compose() -> None:
-    # THE defect this exists for, found live: VaM's SimpleJSON sends every scalar as a quoted
+    # THE defect this exists for: VaM's SimpleJSON sends every scalar as a quoted
     # string, so headPosition arrived as {"x": "0", "y": "1.62", ...}. Feeding that straight into a
     # tool whose schema says `number` -- the obvious agent move -- failed validation. It stayed
     # invisible because every driver here happened to call float() by hand first.
@@ -1394,7 +1390,7 @@ async def test_a_non_numeric_axis_is_left_alone_not_invented() -> None:
     assert pos["z"] is None
 
 
-# --- P3-10 light rig: a COMPOSITE that must keep every sub-op's gates ----------------------------
+# --- light rig: a COMPOSITE that must keep every sub-op's gates ----------------------------------
 
 
 def _rig_disp(t: MockVamTransport) -> tuple[CoreDispatcher, SerialOpQueue]:
@@ -1416,10 +1412,9 @@ async def test_the_rig_composes_add_param_and_aim_for_every_light() -> None:
     assert res.ok, res.error
     assert len(adds) == 3  # three_point default
     assert len(aims) == 3  # every light is AIMED, not just placed
-    # 8 per light: type/intensity/range/shadowStrength/shadowResolution/renderType/spotAngle
-    # (all three are Spots) + color, which P3-12 made reachable. Spelled out rather than left as
-    # a bare number, so a future change that drops one is a visible edit here rather than a
-    # quietly adjusted total.
+    # 8 per light: type/intensity/range/shadowStrength/shadowResolution/renderType/spotAngle (all
+    # three are Spots) + color. Spelled out rather than left as a bare number, so a future change
+    # that drops one is a visible edit here rather than a quietly adjusted total.
     assert len(params) == 3 * 8
     assert {p["param"] for p in params} == {
         "type",
@@ -1477,9 +1472,9 @@ async def test_nothing_created_is_a_failure_not_a_partial() -> None:
     assert isinstance(res.content, dict) and res.content["created"] == []
 
 
-async def test_the_colour_tint_is_applied_now_that_P3_12_landed() -> None:
-    # P3-12 (JSONStorableColor) is not built, so the warm/cool tint cannot be applied. The response
-    # says so rather than letting a caller assume the rig is fully realised.
+async def test_the_colour_tint_is_applied() -> None:
+    # The warm/cool tint is applied through JSONStorableColor, and the response says so.
+    # A rig that skipped it would still look plausible.
     t = MockVamTransport()
     _rig_disp(t)
     disp, queue = _make(t)
@@ -1488,7 +1483,7 @@ async def test_the_colour_tint_is_applied_now_that_P3_12_landed() -> None:
     t.set_response("transform", {"held": True})
     res = await _run(disp.add_light_rig("p", "c", {"aim": {"x": 0.0, "y": 1.5, "z": 0.0}}), queue)
     assert isinstance(res.content, dict)
-    # Was False while JSONStorableColor was unbuilt; P3-12 landed it, so the rig really tints now.
+    # The rig really tints.
     assert res.content["colorApplied"] is True
 
 
@@ -1503,7 +1498,7 @@ async def test_a_bad_aim_or_preset_is_a_caller_error() -> None:
         await queue.aclose()
 
 
-# --- describe_atom introspection (P1-17: mandatory narrowing + pagination + budget guard) ---------
+# --- describe_atom introspection (mandatory narrowing + pagination + budget guard) ----------------
 
 
 async def test_describe_atom_requires_an_atom() -> None:
@@ -1516,7 +1511,7 @@ async def test_describe_atom_requires_an_atom() -> None:
 
 
 async def test_describe_atom_without_a_filter_lists_the_storables_and_says_how_to_narrow() -> None:
-    # Refusal audit phase 6a (#64): "show me everything on this atom" gets the atom's storables
+    # "Show me everything on this atom" gets the atom's storables
     # (the bridge's level-1 listing, paged) and how to go deeper -- never the ~10k-morph dump.
     t = MockVamTransport()
     t.set_response("describe_atom", {"items": ["control", "geometry"], "total": 2})
@@ -1534,11 +1529,11 @@ async def test_describe_atom_without_a_filter_lists_the_storables_and_says_how_t
 
 
 async def test_describe_atom_can_target_a_SESSION_plugin_which_has_no_atom_uid() -> None:
-    # P4-29 residual. Every other storable-facing tool (get_param/set_param/invoke_action/bindings)
+    # Every other storable-facing tool (get_param/set_param/invoke_action/bindings)
     # can address a session plugin by scope, because its host atom's uid is the EMPTY STRING and no
-    # uid can name it. describe_atom could not -- so an agent could INVOKE BrowserAssist's commands
-    # and had no way to introspect the 168 params behind them. The bridge's DescribeAtom already
-    # honoured `scope`; only the hub's dispatch hard-required `atom`.
+    # uid can name it. describe_atom must too, or an agent could INVOKE a session plugin's commands
+    # and have no way to introspect the params behind them. The bridge's DescribeAtom honours
+    # `scope`; the hub's dispatch must not hard-require `atom`.
     t = MockVamTransport()
     seen: list[dict[str, object]] = []
 
@@ -1562,11 +1557,10 @@ async def test_describe_atom_can_target_a_SESSION_plugin_which_has_no_atom_uid()
 
 
 async def test_describe_atom_carries_PARAM_MATCHES_and_the_HONESTY_note_to_the_agent() -> None:
-    # P7-10: a keyword at the atom level also returns {storable, param} pairs; the bridge's
-    # storable/param match counts must reach the agent. And a pre-existing loss found on the way:
-    # the hub's page envelope was REBUILT from items/total alone, so the bridge's P1-27 honesty
-    # fields (complete:false + note -- "morphs resolve on demand, absence is not proof") never
-    # arrived.
+    # A keyword at the atom level also returns {storable, param} pairs; the bridge's storable/param
+    # match counts must reach the agent. And the hub's page envelope must not be REBUILT from
+    # items/total alone, or the bridge's honesty fields (complete:false + note -- "morphs resolve on
+    # demand, absence is not proof") never arrive.
     t = MockVamTransport()
 
     async def handler(args: dict[str, object]) -> VamResponse:
@@ -1610,13 +1604,13 @@ async def test_describe_atom_caps_a_PLUGIN_CHOSEN_param_name_in_a_pair() -> None
     assert res.ok, res.error
     pair = res.content["items"][0]
     assert len(pair["param"]) < 1000
-    # Review of P7-10: a cut name is not a usable handle; say so instead of passing it off as one.
+    # A cut name is not a usable handle; say so instead of passing it off as one.
     assert pair["truncated"] is True
 
 
 async def test_list_atoms_ids_are_NEVER_cut_by_the_describe_cap() -> None:
-    # Review of P7-10: list_atoms pages share the describe page shaper, so the new dict capping
-    # silently truncated a long atom id -- an unresolvable handle shown as a real one.
+    # list_atoms pages share the describe page shaper, so the dict capping
+    # must not silently truncate a long atom id -- an unresolvable handle shown as a real one.
     t = MockVamTransport()
     long_id = "A" * 400
     t.set_response("list_atoms", {"items": [{"id": long_id, "type": "Person"}], "total": 1})
@@ -1680,9 +1674,9 @@ async def test_describe_atom_refuses_atom_AND_scope_together_like_its_siblings()
 
 
 def test_the_bindings_tools_are_scope_capable_at_the_HUB_not_only_at_the_bridge() -> None:
-    # The live run reached the BRIDGE's ambiguity refusal, which means the hub was forwarding a
+    # The bridge's ambiguity refusal is reached only if the hub forwards a
     # contradictory call rather than catching it. Every scope-capable tool refuses this before the
-    # wire; these two were left out of that set when they were added.
+    # wire; these two must be in that set.
     with pytest.raises(CoreToolError, match="ambiguous"):
         validate_args(
             "vam_core_invoke_binding",
@@ -1696,16 +1690,15 @@ def test_the_bindings_tools_are_scope_capable_at_the_HUB_not_only_at_the_bridge(
 
 
 async def test_vam_invoke_on_a_CORE_tool_goes_through_the_SAME_gated_dispatch() -> None:
-    """`vam_invoke` forwards ANY name to `invoke()`, core names included -- and `invoke()` had its
-    own second path with two defects a review seat found:
+    """`vam_invoke` forwards ANY name to `invoke()`, core names included, so `invoke()` must not
+    have its own second path with two defects:
 
-    * it sent `target_def.name` as the wire tool ("a first-party tool's name IS its wire op"), which
-      is true of NO core tool -- every one is `vam_core_x` against a wire op `x`. So a core tool
-      called this way reached the bridge as an op that does not exist.
-    * the name-keyed audio guard lives in `dispatch` and was never consulted here, so
-      `vam_core_invoke_binding{name: "Toggle Mute"}` walked past it. It failed anyway -- because of
-      the routing bug above, not because anything refused it. A guard that holds by accident is not
-      a guard.
+    * sending `target_def.name` as the wire tool ("a first-party tool's name IS its wire op"),
+      which is true of NO core tool -- every one is `vam_core_x` against a wire op `x`. A core
+      tool called this way would reach the bridge as an op that does not exist.
+    * skipping the name-keyed audio guard that lives in `dispatch`, so
+      `vam_core_invoke_binding{name: "Toggle Mute"}` would walk past it. A guard that holds by
+      accident (here, because of the routing bug above) is not a guard.
 
     Both close the same way: a core name delegates to `dispatch`, which is the path the router uses
     for every other caller. One gated path, not two.
@@ -1763,12 +1756,12 @@ async def test_vam_invoke_on_a_CORE_tool_reaches_the_RIGHT_wire_op() -> None:
 
 
 def test_the_PLUGIN_tools_also_refuse_atom_alongside_a_host_scope() -> None:
-    # The last inconsistency in this family. list_plugins/add_plugin/remove_plugin took `atom` and
-    # SILENTLY IGNORED it for scope='scene'/'session' -- the exact behaviour
+    # list_plugins/add_plugin/remove_plugin must not take `atom` and
+    # SILENTLY IGNORE it for scope='scene'/'session' -- the behaviour
     # `_validate_scope_and_atom`'s docstring calls out as "right only by accident, with the caller
     # never told which one won". A caller who passes `atom: "Person"` with scope='session' believes
-    # they are targeting the Person; nothing tells them otherwise, and for add_plugin/remove_plugin
-    # that means loading or REMOVING a plugin somewhere they did not intend.
+    # they are targeting the Person; nothing would tell them otherwise, and for add_plugin and
+    # remove_plugin that means loading or REMOVING a plugin somewhere they did not intend.
     for tool, extra in (
         ("vam_core_list_plugins", {}),
         ("vam_core_add_plugin", {"url": "Creator.Pack.1:/Custom/Scripts/x/x.cslist"}),
@@ -1891,7 +1884,7 @@ async def test_describe_atom_caps_an_over_long_item() -> None:
     assert len(res.content["items"][0]) <= DESCRIBE_MAX_ITEM_CHARS + 3  # truncated + "..."
 
 
-# --- generic invoke (P1-17 slice 2: trust opt-in + flooring + the shared gate stack) --------------
+# --- generic invoke (trust opt-in + flooring + the shared gate stack) -----------------------------
 
 
 async def test_invoke_without_registry_or_trust_raises() -> None:
@@ -1950,8 +1943,8 @@ async def test_invoke_opted_in_plugin_runs_once_opted_in() -> None:
     disp, queue = _make_invoke(t, reg, trust, policy=policy)
     args = {"storable": "S", "action": "do"}
     try:
-        # A plugin READ is floored to DESTRUCTIVE (the client asks before it); with no arm any
-        # more, an opted-in plugin's tool simply runs (pre-launch spec section 2).
+        # A plugin READ is floored to DESTRUCTIVE (the client asks before it); once opted in, an
+        # opted-in plugin's tool simply runs.
         assert reg.get_tool("vam_plugin_acme_do").permission is PermissionClass.DESTRUCTIVE  # type: ignore[union-attr]
         allowed = await disp.invoke("p", "c", "vam_plugin_acme_do", args)
         assert allowed.ok and len(calls) == 1
@@ -1975,7 +1968,7 @@ async def test_invoke_stale_plugin_opt_in_hash_is_refused() -> None:
 
 
 async def test_invoke_of_a_PLAYBACK_action_runs_but_an_UNMUTE_is_routed() -> None:
-    # D-048: a core invoke is routed like any keyed write. Firing a clip is an ordinary control;
+    # A core invoke is routed like any keyed write. Firing a clip is an ordinary control;
     # an un-mute action is output state, refused with a pointer to the audio tool.
     reg = ProviderRegistry()
     reg.register("core", ProviderKind.CORE, [_decl("trigger", PermissionClass.MUTATE)])
@@ -1997,9 +1990,8 @@ async def test_invoke_of_a_PLAYBACK_action_runs_but_an_UNMUTE_is_routed() -> Non
 
 
 async def test_an_opaque_plugin_call_is_not_audio_routed() -> None:
-    # Audit 2026-11-12 (04-safety-model I4): the fail-closed-to-AUDIO rule for an opaque plugin call
-    # belonged to D-029's audio block and went with it (D-048). A plugin call needs the destructive
-    # floor's arm and nothing more.
+    # An opaque plugin call is not audio-routed: it gets the destructive floor (the client asks
+    # before it) and nothing more.
     from vam_mcp.operator_config import build_policy
 
     reg = ProviderRegistry()
@@ -2041,7 +2033,7 @@ async def test_invoke_cannot_dodge_target_deny_with_a_decoy_field() -> None:
     assert calls == []
 
 
-# --- irreversible ops: the commit-token two-call (P1-10 composed into the dispatch) ---------------
+# --- irreversible ops: the commit-token two-call (composed into the dispatch) ---------------------
 
 
 def _make_irreversible(
@@ -2051,7 +2043,7 @@ def _make_irreversible(
     hashes = {"v": "H1"}
     queue = SerialOpQueue()
     queue.start()
-    # P1-12: scene-replacing commits checkpoint first; give every rig a working one.
+    # Scene-replacing commits checkpoint first; give every rig a working one.
     transport.set_response("checkpoint", {"checkpoint": "Saves/claude_mcp/auto.json"})
 
     async def scene_hash() -> str:
@@ -2203,7 +2195,7 @@ async def test_irreversible_unknown_op_and_missing_deps_raise() -> None:
         await q2.aclose()
 
 
-# --- P2-09 batched op frames -----------------------------------------------------------------
+# --- batched op frames -----------------------------------------------------------------------
 #
 # The hub's queue awaits each op to completion, so exactly one request is ever in flight. A batch
 # coalesces TRANSPORT ONLY: every op is still authorized individually and still applied one at a
@@ -2243,7 +2235,7 @@ async def test_the_rig_now_costs_NINE_frames_carrying_the_SAME_thirty_ops() -> N
 
 async def test_a_batch_cannot_smuggle_an_AUDIO_OUTPUT_write_past_the_chokepoint() -> None:
     # THE security property. Authorization is per-op and happens BEFORE anything is sent, so an
-    # output-state write inside a batch is refused (D-048: only the audio tool may) and never
+    # output-state write inside a batch is refused (only the audio tool may) and never
     # reaches the wire -- while its neighbours in the same frame still go.
     t = MockVamTransport()
     calls = _counting(t, "set_param")
@@ -2385,8 +2377,8 @@ def test_the_hub_and_bridge_batch_CAPS_agree() -> None:
 
 
 async def test_a_batch_DEADLINE_scales_with_the_work_in_the_frame() -> None:
-    # P1-30c. A batch of 8 set_params was getting the same deadline a SINGLE set_param gets, so the
-    # fuller the frame the likelier it was to be evicted -- batching would have made timeouts MORE
+    # A batch of 8 set_params must not get the same deadline a SINGLE set_param gets, or the
+    # fuller the frame the likelier it is evicted -- batching would make timeouts MORE
     # likely as it saved round trips. Compared against the ONE-op deadline the same path computes,
     # so the assertion cannot drift with the tier constants.
     from vam_mcp.errors import OpClass, caller_budget, transport_deadline
@@ -2423,7 +2415,7 @@ async def test_a_batch_deadline_stays_under_the_hard_ceiling() -> None:
             assert d is not None and d <= MAX_OP_SECONDS
 
 
-# --- P2-08 controller state: the docking substrate ---------------------------------------------
+# --- controller state: the docking substrate ---------------------------------------------------
 #
 # `FreeControllerV3.Init()` registers `positionState`/`rotationState` as JSONStorableStringChoosers
 # built from its own enums (IL-confirmed), so they are settable through the GENERIC surface and
@@ -2432,7 +2424,7 @@ async def test_a_batch_deadline_stays_under_the_hard_ceiling() -> None:
 
 class TestControllerState:
     def test_a_controller_state_write_goes_through_the_ORDINARY_set_param_path(self) -> None:
-        # The whole point of the finding: no new op, no new tool. `Comply` is the state that
+        # The point: no new op, no new tool. `Comply` is the state that
         # matters for docking, so it is the one exercised end-to-end.
         async def run() -> None:
             t = MockVamTransport()
@@ -2508,10 +2500,10 @@ class TestControllerState:
 
 
 async def test_an_illegal_controller_state_is_rejected_AT_THE_REAL_GATE() -> None:
-    # A mutation that unwired validate_controller_state from validate_args SURVIVED, because every
-    # other test called the validator directly and the one dispatch test used a legal value. So the
-    # integration was never covered: an illegal state would have reached VaM unvalidated. This goes
-    # through `dispatch` and also proves NOTHING reached the wire.
+    # A mutation that unwired validate_controller_state from validate_args must not survive:
+    # tests that call the validator directly, plus one dispatch test with a legal value, would
+    # pass it. So the integration is covered: an illegal state must not reach VaM unvalidated.
+    # This goes through `dispatch` and also proves NOTHING reached the wire.
     t = MockVamTransport()
     calls = _counting(t, "set_param")
     disp, queue = _make(t)
@@ -2535,7 +2527,7 @@ async def test_an_illegal_controller_state_is_rejected_AT_THE_REAL_GATE() -> Non
 
 
 class TestP320OutfitWorkflowSurface:
-    """P3-20. The two outfit tools, and the gating decision that shaped them."""
+    """The two outfit tools, and the gating decision that shaped them."""
 
     def test_worn_items_names_the_RECOLOUR_route_an_agent_cannot_infer(self) -> None:
         # The capability gap was discoverability, not plumbing: set_param already reaches
@@ -2547,7 +2539,7 @@ class TestP320OutfitWorkflowSurface:
         assert "describe_atom" in spec.description
 
     def test_remove_all_worn_NAMES_the_loss_it_causes_and_the_way_to_survive_it(self) -> None:
-        # Task 10 step 7: the loss is named in the merged vam_core_wear's description.
+        # The loss is named in the merged vam_core_wear's description.
         spec = next(t for t in hub_tool_definitions() if t.name == "vam_core_wear")
         assert "material tuning" in spec.description
         assert "checkpoint" in spec.description
@@ -2555,12 +2547,10 @@ class TestP320OutfitWorkflowSurface:
         assert "LOCKED" in spec.description
 
     def test_remove_all_worn_is_UNGATED_so_its_optional_args_stay_reachable(self) -> None:
-        # The decision this pins, RE-MADE 2026-07-30 (P3-39) on one reason instead of two. The
-        # schema argument is SPENT -- a gated op can carry optional arguments now -- so what holds
-        # this open is only that `wear_item(worn=false)` is ungated and destroys the same thing one
-        # item at a time: gating the batch while leaving the loop open is a gate in name only. The
-        # test still earns its place, failing loudly if someone gates the tool without noticing the
-        # args rather than letting them vanish quietly.
+        # The tool stays ungated, on one reason: `wear_item(worn=false)` is ungated and destroys
+        # the same thing one item at a time, so gating the batch while leaving the loop open is a
+        # gate in name only. The test still earns its place, failing loudly if someone gates the
+        # tool without noticing the args rather than letting them vanish quietly.
         assert "vam_core_remove_all_worn" not in IRREVERSIBLE_OPS
         from vam_mcp.tools import records
 
@@ -2568,7 +2558,7 @@ class TestP320OutfitWorkflowSurface:
         schema = records()["vam_core_remove_all_worn"].definition.input_schema
         assert set(schema["properties"]) == {"atom", "kind", "includeNonReal"}
         assert schema["required"] == ["atom"]
-        # Task 10 step 7: reached as vam_core_wear mode remove_all, its optional args published.
+        # Reached as vam_core_wear mode remove_all, its optional args published.
         assert {"kind", "includeNonReal"} <= set(
             published["vam_core_wear"].input_schema["properties"]
         )
@@ -2581,7 +2571,7 @@ class TestP320OutfitWorkflowSurface:
         assert CORE_TOOLS["vam_core_worn_items"].declared is PermissionClass.READ
 
 
-# --- P8-04: vam_core_reload_plugin ----------------------------------------------------------------
+# --- vam_core_reload_plugin -----------------------------------------------------------------------
 
 
 def test_reloading_a_plugin_is_a_SLOW_MUTATE_aimed_at_the_INDIVIDUAL_plugin() -> None:
@@ -2606,14 +2596,14 @@ def test_reload_plugin_follows_the_plugin_trios_scope_rule() -> None:
 
 
 def test_the_PUBLISHED_reload_plugin_schema_offers_what_the_bridge_reads() -> None:
-    # Task 10 step 6: reload is mode 'reload' of the published vam_core_plugin.
+    # Reload is mode 'reload' of the published vam_core_plugin.
     from vam_mcp.router import hub_tool_definitions
 
     schema = next(d.input_schema for d in hub_tool_definitions() if d.name == "vam_core_plugin")
     assert {"scope", "atom", "uid", "timeout"} <= set(schema["properties"])
     assert schema["properties"]["uid"]["description"].startswith("(mode reload)")
     assert schema["required"] == ["mode", "scope"]
-    # Review of step 6 (M-5): the member's own schema stays EXACT, so it cannot gain an argument
+    # The member's own schema stays EXACT, so it cannot gain an argument
     # the bridge does not read without this failing.
     from vam_mcp.tools import records
 
@@ -2643,7 +2633,7 @@ async def test_reload_plugin_reaches_the_reload_plugin_wire_op() -> None:
 
 @pytest.mark.parametrize("bad", [float("nan"), float("inf"), "30", True, None])
 def test_a_timeout_that_is_not_a_finite_number_is_refused_before_the_wire(bad: object) -> None:
-    # Review P8-04 #2. The bridge's clamp passes NaN straight through, and vam_invoke skips the
+    # The bridge's clamp passes NaN straight through, and vam_invoke skips the
     # MCP schema, so this check is the one that holds for every caller and every timeout tool.
     for name in ("vam_core_reload_plugin", "vam_core_add_plugin"):
         args: dict[str, object] = {"scope": "session", "timeout": bad}
@@ -2655,8 +2645,8 @@ def test_a_timeout_that_is_not_a_finite_number_is_refused_before_the_wire(bad: o
 
 @pytest.mark.parametrize("bad", [float("nan"), float("inf"), "30", True, None])
 def test_a_two_call_ops_timeout_that_is_not_a_finite_number_is_refused_too(bad: object) -> None:
-    # Task 9 dispatch equivalence found it: the two-call ops validate their arguments on their own
-    # path, which never had the finite-timeout check -- load_scene sent timeout=NaN to VaM.
+    # The two-call ops validate their arguments on their own
+    # path, which must also have the finite-timeout check, or load_scene would send timeout=NaN.
     from vam_mcp.core_tools import IRREVERSIBLE_OPS, _validate_irreversible
 
     with_timeout = [n for n, s in IRREVERSIBLE_OPS.items() if "timeout" in s.optional]
@@ -2671,7 +2661,7 @@ def test_a_two_call_ops_timeout_that_is_not_a_finite_number_is_refused_too(bad: 
             _validate_irreversible(name, {**args, "timeout": bad})
 
 
-# --- P8-03: vam_core_link_controller ------------------------------------------------------------
+# --- vam_core_link_controller -------------------------------------------------------------------
 
 
 def test_linking_a_controller_is_a_MUTATE_write_aimed_at_the_controller() -> None:
@@ -2730,11 +2720,11 @@ async def test_link_controller_reaches_the_link_controller_wire_op_unchanged() -
     assert {k: seen[0][k] for k in call} == call
 
 
-# --- P8-06: exact-name find_morphs + package-morph mount verification ----------------------------
+# --- exact-name find_morphs + package-morph mount verification -----------------------------------
 
 
 def _schema_of(name: str) -> dict[str, Any]:
-    # A merged-away member (Task 10) keeps its own record; its schema still checks the call.
+    # A merged-away member keeps its own record; its schema still checks the call.
     from vam_mcp.tools import records
 
     found = [d.input_schema for d in core_tool_definitions() if d.name == name]
@@ -2748,21 +2738,21 @@ def test_find_morphs_offers_EXACT_and_forwards_it() -> None:
 
 
 def test_find_morphs_takes_an_OFFSET_to_page_every_match() -> None:
-    # P1-13 (d), G-008: a full pass over ~5,400 morphs needs paging; the cap alone cannot do it.
+    # A full pass over ~5,400 morphs needs paging; the cap alone cannot do it.
     props = _schema_of("vam_core_find_morphs")["properties"]
     assert props["offset"] == {
         "type": "integer",
         "minimum": 0,
         "description": props["offset"]["description"],
     }
-    # Accepted by the hub's allowlist (it was an unknown argument before). The SIGN is enforced by
+    # Accepted by the hub's allowlist. The SIGN is enforced by
     # the schema for a schema-honouring client and by the bridge for any other (C#:
     # ANegativeOFFSETIsRefused) -- validate_args checks names and required-ness, not minimums.
     validate_args("vam_core_find_morphs", {"atom": "P", "offset": 100})
 
 
 async def test_a_VECTOR3_value_reaches_the_bridge_as_an_xyz_OBJECT() -> None:
-    # P1-13 (b). The bridge's Vector3 branch requires a JSON object; if the hub flattened the value
+    # The bridge's Vector3 branch requires a JSON object; if the hub flattened the value
     # to a string on the way (it is untyped in the schema), every Vector3 set would be refused.
     t = MockVamTransport()
     t.set_response("set_param", {"x": 0.5, "y": 0.0, "z": -1.0})
@@ -2783,7 +2773,7 @@ async def test_a_VECTOR3_value_reaches_the_bridge_as_an_xyz_OBJECT() -> None:
 
 
 def test_vector3_is_DISCOVERABLE_and_DOCUMENTED() -> None:
-    # A settable kind nobody can find is not a capability (the P3-12 lesson for url/colour).
+    # A settable kind nobody can find is not a capability (the same holds for url/colour).
     category = _schema_of("vam_core_describe_atom")["properties"]["category"]["description"]
     assert "vector3" in category
     value = _schema_of("vam_core_set_param")["properties"]["value"]["description"]
@@ -2792,7 +2782,7 @@ def test_vector3_is_DISCOVERABLE_and_DOCUMENTED() -> None:
 
 @pytest.mark.parametrize("tool", ["vam_core_apply_preset", "vam_core_save_look"])
 def test_preset_tools_take_SESSION_scope_instead_of_an_atom(tool: str) -> None:
-    # P1-13 (c). The session host's uid is EMPTY, so `atom` could never name it; scope can.
+    # The session host's uid is EMPTY, so `atom` could never name it; scope can.
     schema = _schema_of(tool)
     assert schema["properties"]["scope"]["enum"] == ["session"]
     assert "atom" not in schema["required"]
@@ -2824,11 +2814,11 @@ def test_mount_package_can_verify_a_MORPH() -> None:
     assert ".vmi" in props["verifyItem"]["description"]
 
 
-# --- P8-10: vam_core_press_button ---------------------------------------------------------------
+# --- vam_core_press_button ----------------------------------------------------------------------
 
 
 def test_pressing_a_button_is_a_MUTATE_write_aimed_at_the_atom() -> None:
-    # D-035 (user ruling, 2026-10-15): MUTATE, like invoke_action. VaM is a sandbox; what a
+    # MUTATE, like invoke_action. VaM is a sandbox; what a
     # trigger can reach is bounded by the user's own system audio and VaM's URL whitelist.
     spec = CORE_TOOLS["vam_core_press_button"]
     assert spec.wire_tool == "press_button"
@@ -2860,7 +2850,7 @@ async def test_press_button_reaches_the_press_button_wire_op_unchanged() -> None
     disp, queue = _make(t)
     disp.registry = None
     try:
-        # D-035: no arm needed -- the same footing as invoke_action.
+        # No client gate is needed here -- the same footing as invoke_action.
         res = await disp.invoke("p", "c", "vam_core_press_button", {"atom": "Btn"})
         assert res.ok, res.error
         assert seen == [{"atom": "Btn"}]
@@ -2868,7 +2858,7 @@ async def test_press_button_reaches_the_press_button_wire_op_unchanged() -> None
         await queue.aclose()
 
 
-# --- D-048: audio output state has ONE route, vam_core_audio_output (2026-11-15) ----------------
+# --- audio output state has ONE route, vam_core_audio_output ------------------------------------
 
 
 def _production_policy(**env: str) -> PolicyEngine:
@@ -2887,7 +2877,7 @@ def _production_policy(**env: str) -> PolicyEngine:
         ("SoundDevice", "enableAudioDevice", True),
     ],
 )
-async def test_d048_output_state_reaches_VaM_through_the_audio_tool_ONLY(
+async def test_output_state_reaches_VaM_through_the_audio_tool_ONLY(
     storable: str, param: str, value: object
 ) -> None:
     t = MockVamTransport()
@@ -2905,8 +2895,8 @@ async def test_d048_output_state_reaches_VaM_through_the_audio_tool_ONLY(
         await queue.aclose()
 
 
-async def test_d048_a_stale_BLOCK_switch_in_the_environment_changes_nothing() -> None:
-    # VAM_MCP_BLOCK_AUDIO_OUTPUT (D-038) is gone: a leftover line must not quietly mean something.
+async def test_a_stale_BLOCK_switch_in_the_environment_changes_nothing() -> None:
+    # VAM_MCP_BLOCK_AUDIO_OUTPUT is no setting: a leftover line must not quietly mean something.
     t = MockVamTransport()
     calls = _counting(t, "set_param")
     disp, queue = _make(t, policy=_production_policy(VAM_MCP_BLOCK_AUDIO_OUTPUT="true"))
@@ -2928,11 +2918,11 @@ async def test_d048_a_stale_BLOCK_switch_in_the_environment_changes_nothing() ->
         ),
     ],
 )
-async def test_d048_the_bridge_is_ALWAYS_told_so_its_own_guard_applies(
+async def test_the_bridge_is_ALWAYS_told_so_its_own_guard_applies(
     tool: str, args: dict[str, object], wire: str
 ) -> None:
     # The bridge's copy of the label guard reads what the hub cannot (an unlabelled dropdown's
-    # choices). Since D-048 the guard is a pointer, not an operator block, so it always applies.
+    # choices). The guard is a pointer, not an operator block, so it always applies.
     t = MockVamTransport()
     calls = _counting(t, wire)
     disp, queue = _make(t, policy=_production_policy())
@@ -2942,7 +2932,7 @@ async def test_d048_the_bridge_is_ALWAYS_told_so_its_own_guard_applies(
 
 
 @pytest.mark.parametrize("label", ["Mute", "Master Volume"])
-async def test_d048_a_ui_click_on_an_audio_OUTPUT_control_points_at_the_audio_tool(
+async def test_a_ui_click_on_an_audio_OUTPUT_control_points_at_the_audio_tool(
     label: str,
 ) -> None:
     t = MockVamTransport()
@@ -2957,7 +2947,7 @@ async def test_d048_a_ui_click_on_an_audio_OUTPUT_control_points_at_the_audio_to
 
 
 async def test_invoke_action_is_NOT_told_to_block_clips() -> None:
-    # D-038's AudioClip-kind refusal on invoke_action was a PLAYBACK block, which went with it.
+    # invoke_action is not told to block clips: playback is an ordinary control.
     t = MockVamTransport()
     calls = _counting(t, "invoke_action", content={"invoked": True})
     disp, queue = _make(t, policy=_production_policy())
@@ -2968,12 +2958,12 @@ async def test_invoke_action_is_NOT_told_to_block_clips() -> None:
 
 
 def test_save_and_overwrite_say_they_run_vams_save_hooks() -> None:
-    # G-027: an agent choosing between save_scene and checkpoint (or reading a saved file) needs
+    # An agent choosing between save_scene and checkpoint (or reading a saved file) needs
     # to know a save runs plugins' save hooks, as VaM's own Save does, and a checkpoint does not.
     from vam_mcp.router import hub_tool_definitions
 
     by_name = {d.name: d.description for d in hub_tool_definitions()}
-    # Task 10 step 9: save_scene is vam_core_save mode scene.
+    # save_scene is vam_core_save mode scene.
     for name in ("vam_core_save", "vam_core_overwrite_scene"):
         assert "save hooks" in by_name[name], name
     # ...and a checkpoint says it runs NONE (it snapshots the live state, for restore).
@@ -2981,7 +2971,7 @@ def test_save_and_overwrite_say_they_run_vams_save_hooks() -> None:
 
 
 def test_get_transform_and_get_state_say_they_read_possession() -> None:
-    # G-028: "did a pose load end the possession or only cut the link?" -- an agent has to know
+    # "Did a pose load end the possession or only cut the link?" -- an agent has to know
     # these two reads answer it.
     from vam_mcp.router import hub_tool_definitions
 
@@ -2998,7 +2988,7 @@ def test_get_transform_and_get_state_say_they_read_possession() -> None:
 
 
 def test_the_possession_slot_keys_match_between_the_bridge_and_the_hub_schema() -> None:
-    # G-028 review 5(d): the drift test only scans content["..."] keys, and the slot keys live in
+    # The drift test only scans content["..."] keys, and the slot keys live in
     # Slot("...") calls -- so renaming one on either side would pass. Compare them directly.
     import re
     from pathlib import Path
@@ -3014,8 +3004,8 @@ def test_the_possession_slot_keys_match_between_the_bridge_and_the_hub_schema() 
 
 
 def test_the_screenshot_path_description_says_only_images_are_written() -> None:
-    # Live 2026-11-15: the hub refuses a non-image capture path (PM-2 review C1), but the schema
-    # still said "anything else JPG" -- an agent reading it would pick a path that is refused.
+    # The hub refuses a non-image capture path, so the schema
+    # must not say "anything else JPG" -- an agent reading it would pick a path that is refused.
     from vam_mcp.tools import records
 
     text = records()["vam_core_screenshot"].definition.input_schema["properties"]["path"][
@@ -3026,7 +3016,7 @@ def test_the_screenshot_path_description_says_only_images_are_written() -> None:
 
 
 async def test_a_capture_reply_also_says_where_the_file_is_on_disk(tmp_path: object) -> None:
-    # Refusal audit phase 3 (#20, KEEP the scope): a capture stays under Saves/, and the reply
+    # A capture stays under Saves/, and the reply
     # gives the ABSOLUTE path so the person can open the file without knowing the install folder.
     from pathlib import Path
 
@@ -3056,7 +3046,7 @@ async def test_a_capture_reply_also_says_where_the_file_is_on_disk(tmp_path: obj
 async def test_a_default_screenshot_reports_its_absolute_path_in_the_hubs_folder(
     tmp_path: object,
 ) -> None:
-    # The hub's default shots live in Saves/screenshots/vam-mcp (owner, 2026-12-13).
+    # The hub's default shots live in Saves/screenshots/vam-mcp.
     from pathlib import Path
 
     from vam_mcp.paths import WriteScope
@@ -3085,7 +3075,7 @@ async def test_a_default_screenshot_reports_its_absolute_path_in_the_hubs_folder
     assert absolute.parent == (root / "Saves" / "screenshots" / "vam-mcp").resolve()
 
 
-# --- refusal audit phase 6b: S6 (cut items said) and S7 (a clamped limit said) --------------------
+# --- cut items and a clamped limit are said -------------------------------------------------------
 
 
 async def test_a_cut_string_item_is_said_like_a_cut_pair() -> None:
@@ -3129,7 +3119,7 @@ async def test_a_limit_within_bounds_says_nothing() -> None:
     assert isinstance(res.content, dict) and "limitClamped" not in res.content
 
 
-# --- refusal audit phase 6b (#40): enable reaches the bridge on mount and wear --------------------
+# --- enable reaches the bridge on mount and wear --------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -3166,7 +3156,7 @@ def test_the_enable_argument_says_it_is_permanent() -> None:
 
 
 async def test_a_failed_screenshot_still_says_what_it_pruned(tmp_path: object) -> None:
-    # Review of phase 6b, M10: the prune runs before the capture.
+    # The prune runs before the capture.
     import os
     from pathlib import Path
 

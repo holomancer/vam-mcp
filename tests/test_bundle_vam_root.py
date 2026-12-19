@@ -1,8 +1,8 @@
-"""The release zip serves the VaM folder it was extracted into (fresh-install test, finding 1).
+"""The release zip serves the VaM folder it was extracted into.
 
-With VAM_MCP_VAM_ROOT unset, a hub started by `<VaM>/vam-mcp/boot.py` used to run detection,
-which only looks at fixed places (`C:/Games/VaMX`, ...). A zip extracted into `C:/Games/VAMX2`
-then provisioned the OTHER install, and a lone install in a non-standard folder got none.
+With VAM_MCP_VAM_ROOT unset, a hub started by `<VaM>/vam-mcp/boot.py` must not run detection,
+which only looks at fixed places (`C:/Games/VaMX`, ...): a zip extracted into `C:/Games/VAMX2`
+would provision the OTHER install, and a lone install in a non-standard folder would get none.
 """
 
 from __future__ import annotations

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Test helper: VaM's saved prefs.json, with the two Hub switches set (D-086)."""
+"""Test helper: VaM's saved prefs.json, with the two Hub switches set."""
 
 from __future__ import annotations
 

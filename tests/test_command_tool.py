@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P1-7 + P1-4 (audit 03 rank 4/1; D-039): `vam_core_command`, one tool over an allow-list.
+"""`vam_core_command`, one tool over an allow-list.
 
 Selection, exiting isolate-edit, renaming and re-parenting an atom, each a VaM method wrapped and
-verified by effect in the bridge. Here: a reversible MUTATE (takes the lease, needs no arm), the
-schema allows exactly the listed commands, and a call reaches the wire op unchanged.
+verified by effect in the bridge. Here: a reversible MUTATE (takes the lease, needs no client
+gate), the schema allows exactly the listed commands, and a call reaches the wire op unchanged.
 """
 
 from __future__ import annotations
@@ -39,20 +39,20 @@ def test_the_schema_allows_exactly_the_wrapped_commands() -> None:
         "exit_isolate_edit",
         "rename_atom",
         "set_parent",
-        "reset_physics",  # P1-7 (b)
-        "show_hidden_atoms",  # P1-7 (b)
-        "select_target",  # G-018: answer VaM's active sphere pick
+        "reset_physics",
+        "show_hidden_atoms",
+        "select_target",  # answers VaM's active sphere pick
     }
 
 
 def test_select_target_is_described_with_its_limits() -> None:
-    # G-018: an agent must learn from the description alone that it answers an ACTIVE pick, and
+    # An agent must learn from the description alone that it answers an ACTIVE pick, and
     # that the VR-grab modes are not answerable -- otherwise it tries and reads the refusal.
     definition = _definition()
     assert "select_target" in definition.description  # type: ignore[attr-defined]
     command = definition.input_schema["properties"]["command"]  # type: ignore[attr-defined]
     assert "VR" in command["description"]
-    # Review of G-018: VaM's HeadPossess aligns the rig, so the user's view jumps -- disclosed.
+    # VaM's HeadPossess aligns the rig, so the user's view jumps -- disclosed.
     assert "MOVES THE VIEW" in command["description"]
 
 
@@ -62,7 +62,7 @@ def test_get_state_publishes_the_select_mode() -> None:
     assert state.output_schema["properties"]["selectMode"]["type"] == "string"
 
 
-def test_the_P1_7b_commands_carry_their_arguments() -> None:
+def test_the_frames_and_on_commands_carry_their_arguments() -> None:
     # Bounds are the bridge's (1-600 frames); the hub must accept the names so they reach it.
     props = _definition().input_schema["properties"]  # type: ignore[attr-defined]
     assert props["frames"]["type"] == "integer"

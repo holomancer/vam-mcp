@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Replay the recorded real Hub answers (`tests/fixtures/hub_read/`, G-031) with no network.
+"""Replay the recorded real Hub answers (`tests/fixtures/hub_read/`) with no network.
 
 `scripts/record_hub_fixtures.py` recorded them read-only through the production read opener. A
 `Replay` answers a request only with the recording made for that exact address (its query

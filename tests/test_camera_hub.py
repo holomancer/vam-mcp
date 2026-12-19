@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-040: the hub half of the camera and look-save findings.
+"""The hub half of the camera and look-save behaviour.
 
-Spec docs/superpowers/specs/2026-11-28-g040-camera-wear-design.md. The bridge decides where the
-camera stands (tests/csharp/CameraExactTests.cs, CameraCeilingTests.cs); the hub publishes `avoid`,
-names it in its "another angle" hint, and carries `includePhysical` to the look save and overwrite.
+The bridge decides where the camera stands (tests/csharp/CameraExactTests.cs,
+CameraCeilingTests.cs); the hub publishes `avoid`, names it in its "another angle" hint, and
+carries `includePhysical` to the look save and overwrite.
 """
 
 from __future__ import annotations

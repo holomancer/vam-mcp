@@ -1,6 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Refusal audit phase 2b (#14): a web page in a WebBrowser or WebPanel atom had no route at all,
-so "open the Hub in that browser panel" was refused outright. One tool opens one page, and the
+"""A web page in a WebBrowser or WebPanel atom needs a route: one tool opens one page, and the
 user's client gates it by NAME (open-world, refused by vam_invoke), so the address is in the
 user's prompt and a deny on it cannot be walked around."""
 
@@ -58,7 +57,7 @@ def test_it_is_published_within_the_core_budget() -> None:
 
 
 def test_its_replies_are_labelled_as_coming_from_web_pages() -> None:
-    # Review of 2b, M7: 'before'/'after' are where the page landed, which a site's redirect picks.
+    # 'before'/'after' are where the page landed, which a site's redirect picks.
     from vam_mcp.untrusted_text import TOOL_TEXT, WEB
 
     assert WEB in TOOL_TEXT[TOOL].source

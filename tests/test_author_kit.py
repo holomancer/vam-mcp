@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Phase 5 E-3 (audit 06 I3-I5, M1, M2): the author kit SPEC section 5 promised.
+"""The author kit: what an author shipping tools needs from the hub.
 
-An author shipping tools needs to know -- without a running VaM -- whether the hub will accept their
-manifest, and their plugin must not leak the ABI into users' saved scenes. Before this there was no
-`abiVersion` (the ABI already changed once under authors), no schema, no conformance check, no name
-budget (a long name could exceed a client's 128-character limit and silently vanish), and the
-template saved its manifest, last arguments and last result into every scene.
+An author needs to know -- without a running VaM -- whether the hub will accept their manifest,
+and their plugin must not leak the ABI into users' saved scenes. So there is an `abiVersion`, a
+schema, a conformance check, a name budget (a long name could exceed a client's 128-character
+limit and silently vanish), and a template that does not save its manifest, last arguments and
+last result into every scene.
 """
 
 from __future__ import annotations
@@ -57,7 +57,7 @@ class TestAbiVersion:
         [
             {},  # absent = 1: every plugin written before this field existed speaks version 1
             {"abiVersion": 1},
-            # Review of E-3 (I1): VaM's SimpleJSON writes ints as QUOTED strings, so a plugin that
+            # VaM's SimpleJSON writes ints as QUOTED strings, so a plugin that
             # builds its manifest with `jc["abiVersion"].AsInt = 1` sends "1".
             {"abiVersion": "1"},
             {"abiVersion": 1.0},  # an integer in JSON (and to the schema)
@@ -83,10 +83,10 @@ VALID = [
     _manifest(),
     _manifest(abiVersion=1),
     _manifest(tools=[]),
-    # An unknown class is not a refusal: the parser FAILS CLOSED to destructive (D-005), and
+    # An unknown class is not a refusal: the parser FAILS CLOSED to destructive, and
     # `plugin check` warns about it instead.
     _manifest(tools=[{"name": "ok", "permissionClass": "godmode"}]),
-    # Review of E-3 (I2): what SimpleJSON actually produces -- quoted bools and ints.
+    # What SimpleJSON actually produces -- quoted bools and ints.
     _manifest(vam_mcp_manifest="true"),
     _manifest(abiVersion="1"),
     _manifest(abiVersion=1.0),
@@ -99,9 +99,9 @@ INVALID = [
     _manifest(tools=[{"name": "has space"}]),
     _manifest(tools=[{"name": "x" * 65}]),
     _manifest(abiVersion=2),
-    _manifest(vam_mcp_manifest="false"),  # the parser used to take ANY truthy marker, "false" too
+    _manifest(vam_mcp_manifest="false"),  # the parser must not take ANY truthy marker, "false" too
     _manifest(vam_mcp_manifest=1),
-    _manifest(tools=[{"name": "abc\n"}]),  # `$` matches before a trailing newline (review M5)
+    _manifest(tools=[{"name": "abc\n"}]),  # `$` matches before a trailing newline
     _manifest(tools=[{"name": f"t{i}"} for i in range(65)]),
 ]
 
@@ -191,7 +191,7 @@ def test_discovery_skips_a_provider_whose_names_would_overflow_and_says_why() ->
 
 
 def test_the_reserved_ids_have_ONE_source() -> None:
-    # Review M2: two hand-kept lists drift; discovery's must cover every reserved adapter id.
+    # Two hand-kept lists drift; discovery's must cover every reserved adapter id.
     assert RESERVED_PROVIDER_IDS >= DEFAULT_RESERVED_ADAPTER_IDS
     assert "core" in RESERVED_PROVIDER_IDS
 
@@ -255,7 +255,7 @@ def test_plugin_check_warns_about_text_the_hub_will_flag(
 def test_plugin_check_warns_when_the_output_schema_will_not_be_published_as_written(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], schema: dict[str, Any], said: str
 ) -> None:
-    # Review of Task 11 (M-12): the hub publishes an allow-listed rebuild of an output schema, or
+    # The hub publishes an allow-listed rebuild of an output schema, or
     # nothing; an author should hear that at check time, not discover it in a client.
     doc = _manifest()
     doc["tools"][0]["outputSchema"] = schema
@@ -275,8 +275,8 @@ _CS_ESCAPES = {"\\": "\\", '"': '"', "n": "\n", "t": "\t", "r": "\r", "0": "\0"}
 def _csharp_string_constant(source: str, name: str) -> str:
     """The value of `const string <name> = "..." + "...";`, decoding C# escapes.
 
-    A scanner, not a regex (review of E-3, M4): a `;` inside a string, or a `\\` escape, broke the
-    regex the first time anyone edited the template's text.
+    A scanner, not a regex: a `;` inside a string, or a `\\` escape, would break a regex when
+    the template's text is edited.
     """
     at = source.index(f"const string {name} =") + len(f"const string {name} =")
     out: list[str] = []
@@ -323,7 +323,7 @@ def test_the_template_manifest_passes_the_check_and_declares_its_abi() -> None:
 
 
 def test_the_template_keeps_the_ABI_out_of_saved_scenes() -> None:
-    # Review I4: without this every saved scene carried the manifest, the last call's arguments and
+    # Otherwise every saved scene carries the manifest, the last call's arguments and
     # its last result -- and a saved manifest may overwrite a newer plugin's on scene load.
     source = EXAMPLE.read_text(encoding="utf-8")
     for field in ("_manifest", "_args", "_result"):
@@ -332,7 +332,7 @@ def test_the_template_keeps_the_ABI_out_of_saved_scenes() -> None:
 
 
 def test_a_published_name_with_a_trailing_newline_is_refused() -> None:
-    # Review of E-3 (M5): `$` matches before a trailing "\n", so `.match` let "x\n" through to the
+    # `$` matches before a trailing "\n", so `.match` would let "x\n" through to the
     # catalogue a client reads.
     with pytest.raises(ValueError):
         ToolDefinition(

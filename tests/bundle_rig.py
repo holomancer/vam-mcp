@@ -7,8 +7,8 @@ embeddable Python ships one: CPython then imports no `site`, enables no user sit
 neither the script's folder nor the working folder on `sys.path`, and reads only the folders the
 file lists. Like the real one, it lists the standard library and `.`, the Python's own folder,
 which holds the extension modules. So `boot.py` runs here as it runs in a real bundle, without
-downloading python.org's zip (measured 2026-12-02: `sys.flags.no_site`, `isolated` and
-`safe_path` are all set, and `sys.path` is exactly the listed entries).
+downloading python.org's zip (`sys.flags.no_site`, `isolated` and `safe_path` are all set, and
+`sys.path` is exactly the listed entries).
 
 The interpreter's files are hard-linked where the drive allows it (a copy otherwise), so a bundle
 costs no more than a few directory entries.

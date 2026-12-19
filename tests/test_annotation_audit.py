@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""PM-2 (2026-11-15): every published tool's hints describe its WORST case, with a reason.
+"""Every published tool's hints describe its WORST case, with a reason.
 
-Design: docs/superpowers/specs/2026-11-15-annotation-audit-design.md. Since D-047 the MCP client is
-the gate, and it can only gate what the hints say: Claude Desktop groups its per-tool permissions by
-them. The audit found `vam_invoke` -- which calls ANY tool, commits included -- advertised
-read-only, so a client that auto-allows read-only tools would have run a commit through it unasked.
+The MCP client is the gate, and it can only gate what the hints say: Claude Desktop groups its
+per-tool permissions by them. `vam_invoke` calls ANY tool, commits included, so it must not be
+advertised read-only: a client that auto-allows read-only tools would run a commit through it
+unasked.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ from vam_mcp.vpb_adapter import tool_declarations
 
 
 def _first_party() -> dict[str, ToolDefinition]:
-    # EXACTLY what the server publishes (review minor): the router's own listing, with the one
+    # EXACTLY what the server publishes: the router's own listing, with the one
     # first-party adapter registered as the app registers it.
     registry = ProviderRegistry()
     registry.register(VPB, ProviderKind.ADAPTER, tool_declarations())
@@ -94,10 +94,10 @@ def test_vam_invoke_carries_the_worst_case_of_what_it_can_call() -> None:
         "vam_core_invoke_binding",
         "vam_core_storable_json",
         "vam_core_apply_preset",
-        "vam_core_wear",  # item / remove_all (Task 10): removing loses material tuning
+        "vam_core_wear",  # item / remove_all: removing loses material tuning
         "vam_core_remove_plugin",
-        "vam_core_plugin",  # add / reload (Task 10); review I1: it runs the plugin's code
-        "vam_core_checkpoint",  # review I3: it deletes restore points beyond the newest 20
+        "vam_core_plugin",  # add / reload: it runs the plugin's code
+        "vam_core_checkpoint",  # it deletes restore points beyond the newest 20
         "vam_core_repair_scene",  # re-applies a scene's content over the live atoms
     ],
 )
@@ -113,12 +113,12 @@ def test_the_lease_is_not_read_only_but_not_destructive() -> None:
 @pytest.mark.parametrize(
     "name",
     [
-        "vam_core_set_mode",  # freeze / unfreeze / play_mode / edit_mode (Task 10)
+        "vam_core_set_mode",  # freeze / unfreeze / play_mode / edit_mode
         "vam_core_set_atom_state",
         "vam_core_set_param",
         "vam_core_mount_package",
-        "vam_core_ui_panel",  # open / close (Task 10)
-        "vam_adapter_vpb_tag_edit",  # add / remove (Task 10 step 10)
+        "vam_core_ui_panel",  # open / close
+        "vam_adapter_vpb_tag_edit",  # add / remove
     ],
 )
 def test_a_write_that_any_repeat_leaves_unchanged_is_idempotent(name: str) -> None:
@@ -145,7 +145,7 @@ def test_a_write_whose_repeat_moves_again_is_not_idempotent(name: str) -> None:
     [
         "vam_invoke",
         "vam_core_install_package",
-        "vam_core_plugin",  # add / reload (Task 10)
+        "vam_core_plugin",  # add / reload
         "vam_core_press_button",  # a trigger can navigate the in-game browser
         "vam_core_ui_click",  # any button, a Download included
         "vam_core_invoke_action",
@@ -153,16 +153,16 @@ def test_a_write_whose_repeat_moves_again_is_not_idempotent(name: str) -> None:
     ],
 )
 def test_a_tool_that_can_run_code_or_reach_the_network_is_open_world(name: str) -> None:
-    # Review I2: the hub itself classes in-game browser navigation as network egress.
+    # The hub itself classes in-game browser navigation as network egress.
     assert _hints(name)[3] is True, name
 
 
 @pytest.mark.parametrize("name", sorted(_PATH_SCOPED))
 def test_no_tool_that_WRITES_a_path_claims_read_only(name: str) -> None:
-    # Review C1: a "read-only" screenshot could replace a saved scene. A property, not a list, so
+    # A "read-only" screenshot could replace a saved scene. A property, not a list, so
     # a path-writing tool added later cannot slip in hinted read-only. A PREVIEW only validates
     # the path (overwrite_scene); its commit is the write, and is destructive.
-    # A merged member (Task 10: screenshot, zoom_shot) is published as its merged tool.
+    # A merged member (screenshot, zoom_shot) is published as its merged tool.
     from vam_mcp.tools.merges import member_of
 
     merged = member_of(name)
@@ -206,7 +206,7 @@ def test_the_catalogue_shows_what_a_client_sees() -> None:
         line for line in text.splitlines() if line.startswith("| `vam_core_load_scene` |")
     )
     assert "`R...`" in preview
-    # Every published tool has a row -- the VPB adapter's included (review minor).
+    # Every published tool has a row -- the VPB adapter's included.
     for name in NAMES:
         assert f"| `{name}` |" in text, name
 
@@ -241,7 +241,7 @@ def test_marking_a_read_tool_destructive_also_makes_it_not_read_only(
 def test_an_entry_can_never_make_a_tool_look_SAFER_than_its_class(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Enforced in code, not only by the table test (review minor): a commit stays destructive, a
+    # Enforced in code, not only by the table test: a commit stays destructive, a
     # mutate stays not-read-only, an open-world tool stays open-world, whatever an entry says.
     monkeypatch.setitem(
         TOOL_HINTS,

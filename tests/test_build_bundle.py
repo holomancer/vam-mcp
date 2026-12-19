@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""`scripts/build_bundle.py`: the release zip and the auto-update package (update spec 5, plan
-Task 6), built from a FAKE embeddable zip and fake wheels made here. Nothing is downloaded: every
-socket connect in this module raises."""
+"""`scripts/build_bundle.py`: the release zip and the auto-update package, built from a FAKE
+embeddable zip and fake wheels made here. Nothing is downloaded: every socket connect in this
+module raises."""
 
 from __future__ import annotations
 
@@ -45,9 +45,9 @@ def _no_network(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def _zip(files: dict[str, bytes]) -> bytes:
     """A zip of ``files``, the same bytes on every call: a fixed timestamp, as python.org's own
-    zip is one file. With `writestr(name, ...)` each entry took the clock's time, so two calls
-    either side of a two-second boundary made two different embeddable zips, and the
-    byte-identical-builds tests failed for the fixture, not the build."""
+    zip is one file. With `writestr(name, ...)` each entry would take the clock's time, so two
+    calls either side of a two-second boundary would make two different embeddable zips, and the
+    byte-identical-builds tests would fail for the fixture, not the build."""
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for name, data in files.items():
@@ -149,7 +149,7 @@ def fake_mcpb(folder: Path, version: str = VERSION) -> Path:
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"vam-mcp-{version}.mcpb"
     # A fixed timestamp, as build_mcpb writes: a name-only writestr stamps the current second, and
-    # two builds that straddle a second then differ (the reproducibility test failed that way).
+    # two builds that straddle a second then differ.
     entry = zipfile.ZipInfo("manifest.json", (1980, 1, 1, 0, 0, 0))
     with zipfile.ZipFile(path, "w") as z:
         z.writestr(entry, json.dumps({"name": "vam-mcp", "version": version}))
@@ -205,8 +205,8 @@ def test_the_full_zip_has_the_vam_folder_layout(
 
 
 def test_the_full_zip_is_the_hub_download(built: tuple[Path, Path, Wheels], tmp_path: Path) -> None:
-    # Fresh-install test finding 3 (owner, 2026-12-04): the Hub zip is the primary distribution,
-    # so it carries the Claude Desktop extension, a plain-text readme and the licence too.
+    # The Hub zip is the primary distribution, so it carries the Claude Desktop extension, a
+    # plain-text readme and the licence too.
     full, _, _ = built
     with zipfile.ZipFile(full) as z:
         mcpb = z.read(f"vam-mcp/vam-mcp-{VERSION}.mcpb")
@@ -282,8 +282,8 @@ def test_the_app_zip_is_the_contents_of_the_version_folder(
 
 
 def test_both_zips_carry_protocol_json(built: tuple[Path, Path, Wheels]) -> None:
-    """Spec A5: every release names the wire and attach protocol of the code it ships, in the
-    app entries, so the update package and the Hub zip both carry it."""
+    """Every release names the wire and attach protocol of the code it ships, in the app
+    entries, so the update package and the Hub zip both carry it."""
     from vam_mcp import auth, shared_hub, update_apply
 
     full, app, _ = built
@@ -575,7 +575,7 @@ def test_the_real_installer_command_works_offline(tmp_path: Path, plugin: Path) 
     """The uv command line itself, on fake wheels from a local folder (no index, offline): twice,
     from two wheel folders, and the zips are byte-identical and name no path of the builder's
     (uv writes direct_url.json with the wheel's file:// path, uv_cache.json with a timestamp,
-    and a `.lock`: review of the bundle PR, I2)."""
+    and a `.lock`)."""
     uv = shutil.which("uv") or str(Path(sys.executable).parent / "uv.exe")
     if not Path(uv).exists():
         pytest.skip("uv is not installed")

@@ -1,4 +1,4 @@
-"""P1-07 link auth + zero-copy token provisioning (D-005 Round-1 BLOCKING).
+"""Link auth + zero-copy token provisioning.
 
 Covers: >=128-bit token generation; fail-closed handshake crypto (proof-over-challenge,
 constant time; a plaintext token is never a credential); anti-replay (single-use nonce + timestamp
@@ -95,7 +95,7 @@ def test_handshake_proof_path_authenticates() -> None:
 
 
 def test_handshake_refuses_a_direct_token() -> None:
-    # Token on the wire, no replay resistance: never a credential (pre-release cleanup A, D6).
+    # Token on the wire, no replay resistance: never a credential.
     tok = generate_token()
     payload = {"protocol": PROTOCOL, "role": "vam", "token": tok}
     assert not verify_handshake(payload, expected_token=tok, expected_protocol=PROTOCOL).ok
@@ -188,8 +188,8 @@ def test_verifier_prunes_expired_nonces_so_the_cache_does_not_grow() -> None:
 
 
 def test_a_future_dated_frame_is_refused_on_replay_after_the_prune() -> None:
-    # Wave A (M5): a frame dated ahead of the hub's clock stays fresh until its OWN ts + max_age.
-    # Its nonce expired at now + max_age, so once pruned the same frame was accepted again.
+    # A frame dated ahead of the hub's clock stays fresh until its OWN ts + max_age, so its nonce
+    # must be kept that long: pruned at now + max_age, the same frame would be accepted again.
     tok = generate_token()
     clock = {"t": NOW}
     v = HandshakeVerifier(tok, PROTOCOL, max_age_s=30.0, clock=lambda: clock["t"])
@@ -205,8 +205,8 @@ def test_a_future_dated_frame_is_refused_on_replay_after_the_prune() -> None:
 
 
 def test_a_frame_replayed_at_exactly_its_last_fresh_instant_is_refused() -> None:
-    # Wave A round 2: freshness accepts an age of exactly max_age, so the nonce must still be
-    # spent then. The prune dropped it at exp <= now, one step early.
+    # Freshness accepts an age of exactly max_age, so the nonce must still be spent then: the
+    # prune must not drop it at exp <= now, one step early.
     tok = generate_token()
     clock = {"t": NOW}
     v = HandshakeVerifier(tok, PROTOCOL, max_age_s=30.0, clock=lambda: clock["t"])
@@ -237,7 +237,7 @@ def test_verifier_refuses_a_direct_token() -> None:
     assert not HandshakeVerifier(tok, PROTOCOL, clock=lambda: NOW).verify(payload).ok
 
 
-# --- the update-only link (1.2 spec C, D-094) ---------------------------------------------------
+# --- the update-only link -----------------------------------------------------------------------
 # Order: token provisioned, role, proof shape, proof, freshness, single-use nonce, THEN protocol. A
 # peer that fails any check before the protocol is told what 1.1 told it, and 1.1 checked the
 # protocol first: so a peer on another protocol that fails anything is told "protocol mismatch".
@@ -258,7 +258,7 @@ class _Offering(HandshakeVerifier):
 
 
 def test_a_verifier_that_offers_no_update_only_link_is_1_1_and_spends_no_nonce() -> None:
-    # Round 1: a listener without the update-only handler refuses BEFORE the nonce is spent, so
+    # A listener without the update-only handler refuses BEFORE the nonce is spent, so
     # the same proven frame is refused exactly as 1.1 refused it.
     tok = generate_token()
     v = HandshakeVerifier(tok, PROTOCOL, clock=lambda: NOW)
@@ -298,7 +298,7 @@ def test_the_stateless_check_alone_never_opens_an_update_only_link() -> None:
 def test_the_stateless_check_tells_another_protocol_protocol_mismatch_whatever_else_failed(
     change: dict[str, object],
 ) -> None:
-    # What 1.1 said to the same frame: it checked the protocol first. (Sweep survivor, D-094.)
+    # What 1.1 said to the same frame: it checked the protocol first.
     tok = generate_token()
     frame = {**_proof_handshake(tok, protocol=OTHER), **change}
     frame = {k: v for k, v in frame.items() if v is not None}
@@ -504,10 +504,9 @@ _MACHINE = {"nt authority\\system", "builtin\\administrators", "owner rights"}
 
 
 def test_the_token_store_and_its_file_are_the_owners_alone(tmp_path: Path) -> None:
-    # G-049 kept the Windows half of the owner-only rule (the POSIX chmod went with Linux and Mac):
-    # inheritance cut, so the Users group a folder outside the profile grants is gone, and the
-    # current user granted full control. Nothing inherited is left, and nobody but the user and
-    # the machine itself.
+    # The Windows half of the owner-only rule: inheritance cut, so the Users group a folder outside
+    # the profile grants is gone, and the current user granted full control. Nothing inherited is
+    # left, and nobody but the user and the machine itself.
     store = tmp_path / "claude_mcp"
     info = BridgeInfo(host="127.0.0.1", port=8760, token=generate_token(), protocol=PROTOCOL)
     path = write_bridge_info(store, info)
@@ -565,10 +564,10 @@ def _store(vam_root: Path) -> Path:
     return hub_store_dir(vam_root)
 
 
-# --- the PLUGIN's actual handshake (P1-32) --------------------------------------------------------
-# Measured live 2026-07-28: the plugin sent `{protocol, token, role}` and `run_hub` refused every
-# dial-in with "no valid credential (proof required)". These pin BOTH halves of the fix -- the shape
-# the plugin now emits must be accepted, and the shape it used to emit must still be refused.
+# --- the PLUGIN's actual handshake ----------------------------------------------------------------
+# A hello of `{protocol, token, role}` is refused with "no valid credential (proof required)".
+# These pin BOTH halves: the shape the plugin emits must be accepted, and the bare token shape
+# must still be refused.
 
 #: The same vector `tests/csharp/HandshakeProofTests.cs` asserts, so a divergence between the two
 #: implementations breaks a test rather than silently breaking the link on a user's machine.
@@ -604,12 +603,12 @@ def test_the_payload_the_plugin_USED_to_send_is_still_refused() -> None:
     v = HandshakeVerifier(tok, PROTOCOL, clock=lambda: NOW)
     res = v.verify({"protocol": PROTOCOL, "role": "vam", "token": tok})
     assert not res.ok
-    # The exact reason observed in the live hub log, so the record stays legible.
+    # The exact reason the hub logs for it, so the record stays legible.
     assert res.reason == "no valid credential (proof required)"
 
 
-# --- the hub's ACK, as the PLUGIN verifies it (P1-33) ---------------------------------------------
-# The plugin now refuses to dispatch anything until the hub proves token knowledge over the nonce
+# --- the hub's ACK, as the PLUGIN verifies it -----------------------------------------------------
+# The plugin refuses to dispatch anything until the hub proves token knowledge over the nonce
 # the PLUGIN minted. These pin the ack's shape and value from this side, so a change here breaks a
 # test instead of silently dropping every link on a user's machine.
 

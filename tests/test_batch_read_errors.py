@@ -1,17 +1,16 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """`batch_read` must not answer "unknown tool" about a tool that exists.
 
-REPORTED FROM USE (2026-08-07, G-003). A caller batching reads was told `unknown tool`, spent three
-calls trying naming variants, and the name was never the problem -- the tool was real and simply not
-batchable. In the same position `vam_core_get_transform` gives an excellent error naming the actual
-reason, which is what made the contrast obvious.
+A caller batching reads who is told `unknown tool` spends calls trying naming variants, when the
+name was never the problem: the tool is real and simply not batchable. In the same position
+`vam_core_get_transform` gives an error naming the actual reason.
 
-SAME PRINCIPLE AS THE `link_cause` FIX: a MISLEADING error is worse than a vague one. "Unknown tool"
+THE SAME PRINCIPLE AS `link_cause`: a MISLEADING error is worse than a vague one. "Unknown tool"
 does not merely fail to help, it asserts something false and sends the reader to check their
 spelling. The two ways to arrive here are both names that exist somewhere:
 
   * the WIRE name (`list_body_parts`) rather than the MCP name (`vam_core_list_body_parts`) -- and
-    every driver script in this repo uses wire names, so this is the likely first attempt;
+    the repo's scripts and fixtures use wire names, so this is a likely first attempt;
   * a real tool that is not a CORE read at all (`vam_health`, a provider's tool), which cannot ride
     the VaM frame this batch occupies.
 
@@ -46,7 +45,7 @@ def test_a_REAL_but_non_core_tool_is_not_called_unknown() -> None:
 
 
 def test_every_rejection_NAMES_the_tools_that_CAN_be_batched() -> None:
-    # What actually cost three calls: being told what was wrong and never what would work. The
+    # What costs the caller extra calls: being told what was wrong and never what would work. The
     # batchable set is small and bounded, so there is no excuse for withholding it.
     for name in ("list_body_parts", "vam_health", "totally_made_up"):
         message = batch_read_rejection(name)
@@ -57,7 +56,7 @@ def test_every_rejection_NAMES_the_tools_that_CAN_be_batched() -> None:
 def test_the_offered_list_EXCLUDES_what_the_gate_would_refuse() -> None:
     """The list is only worth printing if it is true.
 
-    A mutation that widened the derivation (dropping the READ-class filter) survived, because every
+    A mutation that widened the derivation (dropping the READ-class filter) would pass if every
     assertion only checked that two known-good names were PRESENT. Presence is the easy half: what
     makes the list trustworthy is that a SLOW read -- writes=False, but answers over frames -- never
     appears in it, because a caller who tries one gets refused by the very gate that offered it.
@@ -78,7 +77,7 @@ def test_the_offered_list_EXCLUDES_what_the_gate_would_refuse() -> None:
 
 
 def test_a_GENUINELY_unknown_name_is_still_called_unknown() -> None:
-    # The fix must not overcorrect into never saying "unknown". A name that matches nothing IS
+    # The rule must not overcorrect into never saying "unknown". A name that matches nothing IS
     # unknown, and softening that would be the same sin in the other direction.
     message = batch_read_rejection("totally_made_up")
 
@@ -86,14 +85,12 @@ def test_a_GENUINELY_unknown_name_is_still_called_unknown() -> None:
 
 
 def test_a_PUBLISHED_tool_with_a_bespoke_dispatch_path_is_not_called_unknown() -> None:
-    """The likeliest thing the reporter actually hit, and it is worse than a wording problem.
+    """A published core tool with no CoreToolSpec is never called unknown.
 
-    FIVE published core tools had no CoreToolSpec, so the table lookup missed them and a real tool
-    was denied by name. P4-25 fixed the MESSAGE; P4-26 then fixed the two that were genuinely
-    batchable -- `vam_core_list_atoms` and `vam_core_describe_atom` now have specs and are offered,
-    which is why this test no longer names them. Three remain bespoke (`camera`, `add_light_rig`,
-    `batch_read` itself), and the property they need is unchanged: a published tool is never called
-    unknown.
+    The table lookup misses the merged and bespoke tools (`camera`, `add_light_rig`, `batch_read`
+    itself, ...), and a real tool must not be denied by name because of it. `vam_core_list_atoms`
+    and `vam_core_describe_atom` have specs and are offered, which is why this test does not name
+    them.
     """
     message = batch_read_rejection("vam_core_camera")
 
@@ -101,10 +98,9 @@ def test_a_PUBLISHED_tool_with_a_bespoke_dispatch_path_is_not_called_unknown() -
     assert "real tool" in message
 
 
-def test_the_two_tools_P4_26_ADMITTED_are_no_longer_rejected_at_all() -> None:
-    # The other side of the same change: the message improved for these two, and then the reason
-    # for the message went away. Pinning it here so "it says something nice about them" can never
-    # be mistaken for "they work".
+def test_the_two_paged_reads_are_no_longer_rejected_at_all() -> None:
+    # These two are batchable, so no rejection applies to them. Pinned so that "it says something
+    # nice about them" can never be mistaken for "they work".
     assert batch_read_rejection("vam_core_list_atoms") == ""
     assert batch_read_rejection("vam_core_describe_atom") == ""
 
@@ -120,30 +116,28 @@ def test_the_bespoke_set_is_DERIVED_so_a_sixth_one_cannot_regress() -> None:
 
 
 def test_an_absent_name_in_OUR_OWN_namespace_is_unknown_not_someone_elses_tool() -> None:
-    # Caught by an existing test when the first version of this fix got it backwards. `vam_core_*`
-    # is this table's whole namespace, so a name missing from it cannot belong to another provider
-    # -- calling it "not a core read" would swap one false claim for another.
+    # `vam_core_*` is this table's whole namespace, so a name missing from it cannot belong to
+    # another provider -- calling it "not a core read" would swap one false claim for another.
     message = batch_read_rejection("vam_core_nope")
 
     assert "unknown" in message.lower()
 
 
 def test_the_get_transform_refusal_still_names_its_REASON_and_now_points_somewhere() -> None:
-    # This one was already good and must stay good -- the reporter singled it out. It now also
-    # names the tool that is the right instrument for contact work anyway, which is where the
-    # constraint was pushing them regardless.
+    # This one is good and must stay good. It also names the tool that is the right instrument
+    # for contact work anyway, which is where the constraint was pushing the caller regardless.
     message = batch_read_rejection("vam_core_get_transform")
 
     assert "set_transform" in message
     # ASSERTED ON THE POINTER'S OWN WORDS, not on the tool name: every rejection ends with the
     # batchable list, which contains 'vam_core_list_body_parts' regardless. Checking the name alone
-    # was a test that could not fail -- a mutation deleting the entire pointer left it green.
+    # could not fail: a mutation deleting the entire pointer would leave it green.
     assert "right instrument" in message
     assert "joint centre" in message
 
 
 async def test_the_DISPATCHER_raises_these_messages_not_just_the_helper() -> None:
-    """THE WIRING. A helper nothing calls would leave the reported error exactly as it was -- and
+    """THE WIRING. A helper nothing calls would leave the error exactly as it was -- and
     an untested composition point is the bug this repo keeps rediscovering."""
     from vam_mcp.core_tools import CoreDispatcher
     from vam_mcp.op_queue import SerialOpQueue

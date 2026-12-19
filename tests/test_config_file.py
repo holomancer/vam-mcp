@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P3-6 / D-049: one config file, instead of environment variables only.
+"""One config file, instead of environment variables only.
 
 `config.toml` in the hub's state directory (or `VAM_MCP_CONFIG`) supplies the same settings as
 the `VAM_MCP_*` variables, keyed without the prefix (`vam_root` = `VAM_MCP_VAM_ROOT`). A real
@@ -63,7 +63,7 @@ def test_apply_writes_the_merge_into_the_environment(tmp_path: Path) -> None:
 
 
 def test_apply_records_the_keys_the_file_supplied(tmp_path: Path) -> None:
-    # Spec F1: inside the daemon a merged file value looks like an environment value, so the entry
+    # Inside the daemon a merged file value looks like an environment value, so the entry
     # point names the keys the FILE supplied in a marker the spawned daemon inherits.
     _write(tmp_path, 'vam_root = "C:/VaM"\nport = 8761\nauto_update = true\n')
     env = {"VAM_MCP_STATE_DIR": str(tmp_path), "VAM_MCP_PORT": "9000"}
@@ -143,11 +143,11 @@ def test_doctor_names_the_file_it_used(tmp_path: Path) -> None:
     assert got.status == "ok" and "config.toml" in got.detail and "1 setting" in got.detail
 
 
-# --- review of the first cut (0C / 6I / 7M) ------------------------------------------------------
+# --- edge cases: encodings, secrets, completeness, neighbouring commands -------------------------
 
 
 def test_a_file_that_is_not_UTF8_is_a_config_error(tmp_path: Path) -> None:
-    # Review I1: a cp1252 file escaped as UnicodeDecodeError, crashing even `doctor`.
+    # A cp1252 file must not escape as UnicodeDecodeError, crashing even `doctor`.
     path = tmp_path / "config.toml"
     path.write_bytes("vam_root = 'C:/Sp\u00e9cial'\n".encode("cp1252"))
     with pytest.raises(cf.ConfigFileError, match="UTF-8"):
@@ -155,7 +155,7 @@ def test_a_file_that_is_not_UTF8_is_a_config_error(tmp_path: Path) -> None:
 
 
 def test_a_UTF8_BOM_is_accepted(tmp_path: Path) -> None:
-    # Review I2: Windows PowerShell 5.1's Out-File / Set-Content -Encoding utf8 write a BOM.
+    # Windows PowerShell 5.1's Out-File / Set-Content -Encoding utf8 write a BOM.
     path = tmp_path / "config.toml"
     path.write_bytes(b"\xef\xbb\xbfport = 8761\n")
     assert cf.load_config(path) == {"VAM_MCP_PORT": "8761"}
@@ -170,7 +170,7 @@ def test_a_blank_or_placeholder_VAM_MCP_CONFIG_means_the_default(
 
 
 def test_a_type_error_never_echoes_the_value(tmp_path: Path) -> None:
-    # Review I5: `token = 123456789` printed the token on stderr and in doctor's FAIL line.
+    # `token = 123456789` must not print the token on stderr or in doctor's FAIL line.
     path = _write(tmp_path, "token = 123456789\n")
     with pytest.raises(cf.ConfigFileError) as exc:
         cf.load_config(path)
@@ -178,18 +178,18 @@ def test_a_type_error_never_echoes_the_value(tmp_path: Path) -> None:
 
 
 def test_every_VAM_MCP_setting_in_the_code_has_a_key() -> None:
-    # Review I6: the old test repeated the same hand-written list as the code. This one scans the
-    # source for VAM_MCP_ constants, so a new setting fails here until it is in the file too.
+    # Scan the source for VAM_MCP_ constants rather than repeat the code's hand-written list,
+    # so a new setting fails here until it is in the file too.
     import re
 
     src = Path(cf.__file__).parent
     found = set()
     for path in src.glob("*.py"):
         found |= set(re.findall(r'^[A-Z_]+ = "(VAM_MCP_[A-Z_]+)"$', path.read_text("utf-8"), re.M))
-    # Every variable the code names is known: no other is warned about as unknown (D8).
+    # Every variable the code names is known: no other is warned about as unknown.
     assert cf.known_variables() == found
     # Not settings for the file: the file's own path, where it lives, and the marker the entry
-    # point writes naming the keys the file supplied (F1).
+    # point writes naming the keys the file supplied.
     found -= {"VAM_MCP_CONFIG", "VAM_MCP_STATE_DIR", "VAM_MCP_FILE_KEYS"}
     assert {f"VAM_MCP_{k.upper()}" for k in cf.KEYS} == found
 
@@ -218,7 +218,7 @@ def test_the_ways_OUT_still_work_with_a_bad_file(
     capsys: pytest.CaptureFixture[str],
     argv: list[str],
 ) -> None:
-    # Review minor: a bad file blocked `hub stop` and `uninstall` too -- the commands a person
+    # A bad file must not block `hub stop` and `uninstall` too -- the commands a person
     # reaches for when the setup is broken.
     from vam_mcp import runtime
 
@@ -236,7 +236,7 @@ def test_the_ways_OUT_still_work_with_a_bad_file(
 
 
 def test_the_config_path_variable_is_not_part_of_the_settings_fingerprint() -> None:
-    # Review minor: naming the default file explicitly made the proxy warn "DIFFERENT settings".
+    # Naming the default file explicitly must not make the proxy warn "DIFFERENT settings".
     from vam_mcp.shared_hub import config_fingerprint
 
     base = {"VAM_MCP_PORT": "8760"}
@@ -323,7 +323,7 @@ def test_every_documented_setting_can_be_set_in_the_file() -> None:
 
 
 def test_both_update_settings_are_config_file_keys(tmp_path: Path) -> None:
-    # Update-channel spec 7.1: both switches live in config.toml too, as booleans.
+    # Both update switches live in config.toml too, as booleans.
     path = _write(tmp_path, "update_check = true\nauto_update = false\n")
     assert cf.load_config(path) == {"VAM_MCP_UPDATE_CHECK": "true", "VAM_MCP_AUTO_UPDATE": "false"}
     with pytest.raises(cf.ConfigFileError, match="auto_update"):
@@ -341,21 +341,21 @@ def test_update_check_off_in_the_config_file_counts(tmp_path: Path) -> None:
 
 
 def test_an_EXPLICIT_config_path_that_does_not_exist_is_an_error(tmp_path: Path) -> None:
-    # Review I3: a typo in VAM_MCP_CONFIG silently dropped the settings in the file.
+    # A typo in VAM_MCP_CONFIG must not silently drop the settings in the file.
     env = {"VAM_MCP_CONFIG": str(tmp_path / "typo.toml")}
     with pytest.raises(cf.ConfigFileError, match="typo.toml"):
         cf.apply_config_file(env)
 
 
 def test_a_key_from_an_earlier_version_is_an_unknown_setting(tmp_path: Path) -> None:
-    # Pre-release cleanup A (D8): no setting is "retired" any more. A key nothing reads is a typo or
+    # No setting is "retired". A key nothing reads is a typo or
     # a leftover, and the file is refused naming it, like any other unknown key.
     path = _write(tmp_path, 'deny_packages = ["Some.Creator.Pack"]\nhub_linger = 30\n')
     with pytest.raises(cf.ConfigFileError, match="unknown setting 'deny_packages'"):
         cf.load_config(path)
 
 
-# ---- set_bool: the writer behind the in-VaM update switches (spec B5) ----
+# ---- set_bool: the writer behind the in-VaM update switches --------------
 
 
 def _bytes(tmp_path: Path, data: bytes) -> Path:
@@ -527,7 +527,7 @@ def test_a_written_switch_takes_effect_on_the_next_live_read(tmp_path: Path) -> 
     path = tmp_path / "config.toml"
     env = {"VAM_MCP_STATE_DIR": str(tmp_path)}
     cf.set_bool(path, "update_check", True)
-    assert live_update_settings(env, config_path=path).auto is True  # D-095: on by default
+    assert live_update_settings(env, config_path=path).auto is True  # on by default
     cf.set_bool(path, "auto_update", False)
     assert live_update_settings(env, config_path=path).auto is False
     cf.set_bool(path, "auto_update", True)

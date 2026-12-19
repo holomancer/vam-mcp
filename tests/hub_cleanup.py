@@ -1,12 +1,11 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Every hub daemon a test starts is STOPPED when the test ends, whatever the code under test does.
 
-THE INCIDENT (2026-10-09). The shared-hub mutation sweep includes "the daemon never exits after the
-linger". Under that mutant, tests that start a real hub through `python -m vam_mcp` left immortal
-daemons behind: the harness restores the SOURCE, but processes already running keep the mutated
-code. A sibling session found one listening on ephemeral ports an hour later. Relying on the
-linger to clean up is relying on the code under test to be correct -- which is exactly what a
-mutation sweep assumes it is not.
+A mutation sweep includes "the daemon never exits after the linger". Under that mutant, tests that
+start a real hub through `python -m vam_mcp` leave immortal daemons behind: the harness restores
+the SOURCE, but processes already running keep the mutated code. Relying on the linger to clean up
+is relying on the code under test to be correct -- which is exactly what a mutation sweep assumes
+it is not.
 
 So cleanup does not trust the daemon: ask it to stop, then terminate anything still CLAIMING the
 port. Claims are keyed by the CONFIGURED port, so even a mutant that advertises under the wrong key

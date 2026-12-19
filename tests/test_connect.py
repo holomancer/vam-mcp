@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P3-3 / D-047: `vam-mcp connect <client>` prints the exact snippet or install line each MCP
+"""`vam-mcp connect <client>` prints the exact snippet or install line each MCP
 client needs, for a stdio install. It writes NOTHING -- configuring a client stays the user's act.
 """
 
@@ -109,11 +109,11 @@ def test_a_path_with_SPACES_is_double_quoted_for_cmd_powershell_and_bash() -> No
     assert "'" not in text
 
 
-# --- review of c95c120 ---------------------------------------------------------------------------
+# --- quoting, merging and per-client formats -----------------------------------------------------
 
 
 def test_a_trailing_backslash_vam_root_is_normalised(tmp_path: object) -> None:
-    # Review I1: `"C:\VaM\"` makes the closing quote literal in cmd and PowerShell, swallowing
+    # `"C:\VaM\"` makes the closing quote literal in cmd and PowerShell, swallowing
     # `--` and the command into the env value.
     import pathlib
 
@@ -131,7 +131,7 @@ def test_backslashes_before_a_closing_quote_are_doubled() -> None:
 
 
 def test_an_APOSTROPHE_is_quoted() -> None:
-    # Review I2: PowerShell and bash cannot parse a bare `'`.
+    # PowerShell and bash cannot parse a bare `'`.
     entry = {"command": "C:\\Users\\O'Brien\\python.exe", "args": ["-m", "vam_mcp"]}
     assert '"C:\\Users\\O\'Brien\\python.exe"' in snippet("claude-code", entry)
 
@@ -145,14 +145,14 @@ def test_a_path_NO_one_line_can_quote_in_every_shell_gets_the_JSON_instead(bad: 
 
 
 def test_the_double_dash_separates_the_env_flags_from_the_command() -> None:
-    # Review M5: without it, the variadic `-e` swallows the command.
+    # Without it, the variadic `-e` swallows the command.
     text = snippet("claude-code", ENTRY_ENV)
     flags, command = text.split(" -- ", 1)
     assert "-e VAM_MCP_VAM_ROOT=" in flags and command.strip().endswith("-m vam_mcp")
 
 
 def test_connect_and_configure_use_ONE_server_name() -> None:
-    # Review I3: `vam` from connect beside `vam-mcp` from configure = two servers, duplicated tools.
+    # `vam` from connect beside `vam-mcp` from configure = two servers, duplicated tools.
     from vam_mcp.configure import SERVER_KEY
     from vam_mcp.connect import SERVER_NAME
 
@@ -160,9 +160,8 @@ def test_connect_and_configure_use_ONE_server_name() -> None:
 
 
 def test_configure_and_uninstall_leave_a_users_own_vam_mcp_entry_alone() -> None:
-    # Pre-release cleanup A (D3): only an earlier private version wrote a `vam-mcp` key, so one in a
-    # client's config now is the user's own entry. Configure adds `vam` beside it; uninstall
-    # removes `vam` only.
+    # A `vam-mcp` key in a client's config is the user's own entry. Configure adds `vam` beside
+    # it; uninstall removes `vam` only.
     from vam_mcp.configure import merge_client_config, remove_server_entry
 
     mine = {"command": "my-own-server"}
@@ -182,7 +181,7 @@ def test_configure_and_uninstall_leave_a_users_own_vam_mcp_entry_alone() -> None
 def test_uvx_pins_THIS_version_and_warns_it_is_not_published(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    # Review I4: an unregistered PyPI name can be taken by anyone; pin the version and say so.
+    # An unregistered PyPI name can be taken by anyone; pin the version and say so.
     from vam_mcp import __version__
 
     entry = launch_entry("uvx", vam_root=None)
@@ -192,7 +191,7 @@ def test_uvx_pins_THIS_version_and_warns_it_is_not_published(
 
 
 def test_vscode_leads_with_the_COPILOT_user_file() -> None:
-    # Review I5 (code.visualstudio.com/docs/agents/reference/mcp-configuration, 2026-11-11):
+    # code.visualstudio.com/docs/agents/reference/mcp-configuration: the user file is
     # ~/.copilot/mcp-config.json `mcpServers`; the `servers` format is the deprecated Local harness.
     text = snippet("vscode", ENTRY)
     first = text.index("~/.copilot/mcp-config.json")
@@ -212,7 +211,7 @@ def test_a_vam_root_that_is_not_a_VaM_install_is_WARNED(
 
 
 def test_a_non_ASCII_path_does_not_crash_a_cp1252_stdout(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Review M2: `> out.txt` on Windows is cp1252; a Cyrillic path raised UnicodeEncodeError.
+    # `> out.txt` on Windows is cp1252; a Cyrillic path raised UnicodeEncodeError.
     import io
     import sys
 
@@ -238,7 +237,7 @@ def test_the_cloud_clients_are_refused_with_the_reason_on_STDERR(
 
 
 def test_codex_TOML_survives_a_character_outside_the_BMP() -> None:
-    # Review M6: json.dumps' \\ud83d\\ude00 surrogate pair is not valid TOML.
+    # json.dumps' \\ud83d\\ude00 surrogate pair is not valid TOML.
     entry = {**ENTRY, "env": {"VAM_MCP_VAM_ROOT": "C:\\VaM \U0001f600"}}
     text = snippet("codex", entry)
     doc = tomllib.loads(text[text.index("[mcp_servers.vam]") :])

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P3-43 `audio_info`: the guardrail blocks OUTPUT, never INSPECTION.
+"""`audio_info`: the guardrail blocks OUTPUT, never INSPECTION.
 
 The read itself is the plugin's job and is tested there (`tests/csharp/AudioInfoTests.cs`, where the
 stubs record every mutation and the op is proved to make none). What is asserted here is that the
@@ -64,7 +64,7 @@ async def _run(coro: Awaitable[VamResponse], queue: SerialOpQueue) -> VamRespons
 
 def test_audio_info_is_declared_READ_and_carries_NO_write_target() -> None:
     # The declaration IS the gate wiring: no WriteTarget means it cannot enter the Tier-0/1 deny or
-    # the audio chokepoint at all, because those key on a target this op does not have.
+    # the audio routing at all, because those key on a target this op does not have.
     spec = CORE_TOOLS["vam_core_audio_info"]
     assert spec.op_class is OpClass.READ
     assert spec.declared is PermissionClass.READ
@@ -73,10 +73,11 @@ def test_audio_info_is_declared_READ_and_carries_NO_write_target() -> None:
 
 
 def test_audio_gated_is_FALSE_and_that_is_correct_rather_than_an_omission() -> None:
-    # `gate_audio` judges a WRITE to an audio target -- its whole question is which DIRECTION a
-    # value moves. A read has no value and no direction, and `CoreToolSpec.__post_init__` refuses
-    # `audio_gated` without `writes=True`, so the "safer-looking" combination is not even
-    # constructible. Asserted here so nobody reads the False as a missing guard.
+    # `audio_gated` marks a write whose free target may be audio output state, which
+    # `_authorize_op` routes to `vam_core_audio_output`. A read has no value to route, and
+    # `CoreToolSpec.__post_init__` refuses `audio_gated` without `writes=True`, so the
+    # "safer-looking" combination is not even constructible. Asserted here so nobody reads the
+    # False as a missing guard.
     spec = CORE_TOOLS["vam_core_audio_info"]
     assert spec.audio_gated is False
 
@@ -142,7 +143,7 @@ def test_the_description_says_it_never_produces_sound() -> None:
 
 
 def test_audio_info_takes_a_CLIP_CATEGORY_for_the_built_in_library() -> None:
-    # P1-13 (a), measured live: 332 built-in clips; the default summarises, a category lists.
+    # VaM ships 332 built-in clips (measured live); the default summarises, a category lists.
     schema = next(
         d.input_schema for d in core_tool_definitions() if d.name == "vam_core_audio_info"
     )

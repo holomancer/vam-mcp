@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """VaM closing ABRUPTLY is an ordinary disconnect, not a crash.
 
-Found live 2026-11-13: when VaM was killed (or crashed), Windows reported the socket as reset
-(`ConnectionResetError: [WinError 64]`). The read loop let that escape, so it died with "read loop
-crashed", and `aclose()` -- joining that task -- re-raised it out of the connection handler as
+When VaM is killed (or crashes), Windows reports the socket as reset (`ConnectionResetError:
+[WinError 64]`). The read loop must not let that escape: it would die with "read loop crashed",
+and `aclose()` -- joining that task -- would re-raise it out of the connection handler as
 asyncio's "Unhandled exception in client_connected_cb". A VaM that goes away is the most ordinary
 event this link has; it must end the session the same way a clean EOF does.
+does.
 """
 
 from __future__ import annotations
@@ -62,13 +63,13 @@ async def test_a_RESET_link_closes_cleanly_and_fails_pending_calls(error: OSErro
     with pytest.raises(VamUnavailable):
         await asyncio.wait_for(pending, 2.0)
     assert not client.connected
-    # And shutting the client down afterwards is quiet: this is the call that re-raised live.
+    # And shutting the client down afterwards is quiet: this is the call that could re-raise.
     await asyncio.wait_for(client.aclose(), 2.0)
 
 
 async def test_ANY_read_loop_crash_stays_out_of_aclose() -> None:
-    # Review Minor 10: the read loop's crash is already logged where it happens; re-raising it
-    # out of aclose() is what surfaced as asyncio's "Unhandled exception in client_connected_cb".
+    # The read loop's crash is already logged where it happens; re-raising it
+    # out of aclose() would surface as asyncio's "Unhandled exception in client_connected_cb".
     channel = _ResettingChannel(RuntimeError("a bug, not a socket error"))
     client = VamClient(channel)
     client.start()

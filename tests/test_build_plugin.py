@@ -1,16 +1,14 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P3-1 (audit 05 C2): the plugin build works off the owner's machine, and FAILS when it cannot.
+"""The plugin build works off any machine, and FAILS when it cannot.
 
-Before: `scripts/build_plugin.py` hard-coded `C:\\Games\\VaMX`, silently dropped every missing VaM
-reference (so csc failed with hundreds of unrelated "type not found" errors elsewhere), and
-returned 0 with no DLL when csc was absent. Now the VaM folder comes from `--vam-root`, then
-`VAM_MCP_VAM_ROOT`, then detection; a missing compiler, folder or reference is a non-zero exit
-that names it; and `--deterministic` builds a byte-reproducible DLL (Roslyn) with a build record
-that `--verify` can rebuild and compare.
+The VaM folder comes from `--vam-root`, then `VAM_MCP_VAM_ROOT`, then detection. A missing
+compiler, folder or reference is a non-zero exit that names it, not a 0 with no DLL or hundreds of
+unrelated "type not found" errors from csc. The release build is a byte-reproducible DLL (Roslyn)
+with a build record that `--verify` can rebuild and compare.
 
-The review of the first cut found the reproducibility depended on things nobody controlled: the
-order sources were passed in, which .NET SDK happened to be newest, and a PowerShell-unexpanded
-glob crashed the record. Those are pinned below.
+Reproducibility depends on things nobody controls unless they are pinned: the order sources are
+passed in, which .NET SDK happens to be newest, and a PowerShell-unexpanded glob. Those are
+pinned below.
 """
 
 from __future__ import annotations
@@ -88,8 +86,8 @@ def test_references_come_from_the_given_vam_root(tmp_path: Path) -> None:
 
 
 def test_an_optional_reference_is_used_when_present_and_not_required(tmp_path: Path) -> None:
-    # VaM 1.22 has no Assembly-CSharp-firstpass.dll; the old script dropped it silently, the new
-    # one must neither require it nor ignore it when a build has one.
+    # VaM 1.22 has no Assembly-CSharp-firstpass.dll: the build must neither require it nor ignore
+    # it when a VaM build has one.
     root = _make_vam(tmp_path / "VaM")
     found, missing = bp.references(root)
     assert missing == [] and not any("firstpass" in f for f in found)
@@ -126,7 +124,7 @@ def test_a_vam_root_flag_that_is_not_VaM_is_refused(
     assert bp.main(["--vam-root", str(tmp_path), str(tmp_path / "out.dll"), "a.cs"]) != 0
     err = capsys.readouterr().err
     assert "does not look like a VaM install" in err
-    assert "Pass --vam-root" not in err  # it WAS passed (review minor)
+    assert "Pass --vam-root" not in err  # it WAS passed
 
 
 def test_VAM_MCP_VAM_ROOT_is_used_without_the_flag(
@@ -169,7 +167,7 @@ def test_a_missing_SDK_is_named_for_a_deterministic_build(
     )
     err = capsys.readouterr().err
     assert rc != 0 and ".NET SDK" in err
-    # The default build now needs the SDK, so the message names the way out.
+    # The default build needs the SDK, so the message names the way out.
     assert "--framework-csc" in err
 
 
@@ -220,10 +218,10 @@ def test_the_default_build_is_DETERMINISTIC_and_the_framework_csc_is_opt_in(
     monkeypatch.setattr(bp, "build", fake_build)
     src = _sources(tmp_path, "a.cs")
     out = str(tmp_path / "o.dll")
-    # Pre-launch spec 9: the release build is reproducible BY DEFAULT.
+    # The release build is reproducible BY DEFAULT.
     bp.main(["--vam-root", str(root), out, *src])
     bp.main(["--vam-root", str(root), "--sdk", "8.0.1", out, *src])
-    # The old spelling still works (scripts and notes use it).
+    # `--deterministic` is still accepted (it changes nothing).
     bp.main(["--vam-root", str(root), "--deterministic", out, *src])
     bp.main(["--vam-root", str(root), "--framework-csc", out, *src])
     assert seen[0]["csc"] == ["dotnet", "ROSLYN-None"] and seen[0]["deterministic"] is True
@@ -335,8 +333,8 @@ def test_check_takes_no_output_or_sources(tmp_path: Path) -> None:
 
 
 def test_a_mistyped_flag_is_an_error_not_an_output_path(tmp_path: Path) -> None:
-    # The old script read any first argument as the output, so `--outt x.dll` wrote a DLL named
-    # `--outt` from no sources.
+    # An unknown option must be refused: reading any first argument as the output would write a
+    # DLL named `--outt` from no sources.
     with pytest.raises(SystemExit) as exc:
         bp.main(["--outt", str(tmp_path / "x.dll"), "a.cs"])
     assert exc.value.code == 2
@@ -344,7 +342,8 @@ def test_a_mistyped_flag_is_an_error_not_an_output_path(tmp_path: Path) -> None:
 
 
 def test_an_output_that_is_not_a_dll_is_refused(tmp_path: Path) -> None:
-    # Forgetting the output made the first .cs the /out: target, and a good compile overwrote it.
+    # Forgetting the output must not make the first .cs the /out: target, where a good compile
+    # would overwrite it.
     root = _make_vam(tmp_path / "VaM")
     src = _sources(tmp_path, "a.cs", "b.cs")
     run = _fake_compiler()
@@ -355,7 +354,7 @@ def test_an_output_that_is_not_a_dll_is_refused(tmp_path: Path) -> None:
 def test_a_shell_glob_that_was_not_expanded_is_expanded(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    # PowerShell and cmd pass `bepinex/*.cs` through literally; the record then crashed on it.
+    # PowerShell and cmd pass `bepinex/*.cs` through literally; the record must not crash on it.
     root = _make_vam(tmp_path / "VaM")
     _sources(tmp_path, "b.cs", "a.cs")
     seen: list[Any] = []
@@ -392,7 +391,7 @@ def test_a_deterministic_build_passes_the_reproducibility_flags(tmp_path: Path) 
 
 
 def test_a_deterministic_build_sorts_its_sources(tmp_path: Path) -> None:
-    # Review I1: source order changes the bytes. Two shells that glob differently must agree.
+    # Source order changes the bytes. Two shells that glob differently must agree.
     root = _make_vam(tmp_path / "VaM")
     src = _sources(tmp_path, "b.cs", "a.cs", "C.cs")
     run = _fake_compiler()
@@ -425,7 +424,7 @@ def test_a_deterministic_build_records_every_input_in_order(tmp_path: Path) -> N
     assert [s["path"] for s in record["sources"]] == ["a.cs", "b.cs"]
     assert record["sources"][0]["sha256"] == hashlib.sha256(Path(src[1]).read_bytes()).hexdigest()
     assert record["references"]["Assembly-CSharp.dll"] == hashlib.sha256(b"x").hexdigest()
-    # Review I2: the SDK and the compiler binaries themselves, so a rebuild can match them.
+    # The SDK and the compiler binaries themselves, so a rebuild can match them.
     assert record["compiler"]["sdk"] == "10.0.302"
     assert record["compiler"]["binaries"]["csc.dll"] == hashlib.sha256(b"csc").hexdigest()
     assert record["compiler"]["binaries"]["Microsoft.CodeAnalysis.CSharp.dll"]
@@ -501,7 +500,7 @@ def test_verify_rebuilds_and_compares(
 def test_check_also_compiles_the_plugin_side_sample_and_its_fixture_with_the_library(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    # Pre-launch Task 12: the helper library authors copy, the sample, and the blocking fixture are
+    # The helper library authors copy, the sample, and the blocking fixture are
     # MVRScripts VaM compiles itself, so they must compile as C# 5 against VaM's own DLLs. The
     # fixture is compiled WITH the library it uses (it is never packaged with the sample).
     root = _make_vam(tmp_path / "VaM")
@@ -541,7 +540,7 @@ def test_check_also_compiles_the_bepinex_app_tools_sample_with_the_library(
     assert sorted(by_out["vam_mcp_app_tools_sample.dll"]) == ["AppToolsSample.cs", "VamMcpTools.cs"]
 
 
-# --- Task 14a review ----------------------------------------------------------------------------
+# --- --check and --verify details ---------------------------------------------------------------
 
 
 def test_check_writes_NO_build_records(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -619,7 +618,7 @@ def test_verify_notes_a_DIRTY_record_and_DIFFERENT_compiler_binaries(
     assert "csc.dll differs" in text
 
 
-# --- D-081: the build against the stand-in (bepinex/refs/src), with no VaM -------------------
+# --- the build against the stand-in (bepinex/refs/src), with no VaM --------------------------
 
 _KEY = "00000000000000000400000000000000"  # the 16-byte ECMA key, as the BCL stand-ins carry
 
@@ -768,8 +767,7 @@ def test_verify_names_a_changed_stand_in_source(
 ) -> None:
     src, record, csc, sources = _stand_in_release(tmp_path)
     monkeypatch.setattr(bp, "roslyn_csc", lambda sdk=None, **k: csc)
-    # Keep the header: the edit must still COMPILE, so only the recorded hash can catch it (the
-    # sweep found this test passing on a header the edit had wiped out).
+    # Keep the header: the edit must still COMPILE, so only the recorded hash can catch it.
     core = src / "UnityEngine.CoreModule.cs"
     core.write_text(core.read_text(encoding="utf-8") + "// edited by hand\n", encoding="utf-8")
     locate = {"a.cs": sources[0]}.get
@@ -782,7 +780,7 @@ def test_verify_names_a_changed_stand_in_source(
 def test_main_verifies_a_stand_in_record_without_looking_for_a_vam(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    # Review Focus 3, at the command line: a machine with no VaM (a runner) can --verify.
+    # At the command line: a machine with no VaM (a runner) can --verify.
     _, record, _, _ = _stand_in_release(tmp_path)
 
     def no_vam(arg: str | None) -> tuple[Path | None, str]:
@@ -839,7 +837,7 @@ def test_verify_a_vam_record_still_needs_a_vam(
 
 def test_a_missing_output_folder_is_created(tmp_path: Path) -> None:
     # A fresh hosted checkout has no dist/ (it is git-ignored): Roslyn cannot create it, so the
-    # release build of dist/VamMcpBridge.dll failed with CS2012 before the build made the folder.
+    # build must make the folder first, or the release build fails with CS2012.
     src = _three_stand_ins(tmp_path / "src")
     out = tmp_path / "dist" / "VamMcpBridge.dll"
     rc = bp.build(
@@ -865,7 +863,7 @@ def test_the_stand_in_lock_records_the_sdk_and_every_stand_in_source(tmp_path: P
 
 
 def test_stand_in_drift_names_each_edited_missing_and_extra_file(tmp_path: Path) -> None:
-    # Review I1: a constant or enum value is inlined, so an edited stand-in can make the same
+    # A constant or enum value is inlined, so an edited stand-in can make the same
     # references and still compile a different DLL; only the recorded hashes catch it on a runner.
     src = _three_stand_ins(tmp_path / "src")
     lock = _lock(tmp_path, src)
@@ -888,7 +886,7 @@ def test_no_stand_in_lock_is_drift(tmp_path: Path) -> None:
 def test_the_stand_in_build_uses_the_sdk_the_stand_in_was_proven_with(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # Review I2: the stand-in is proven byte-identical with ONE Roslyn; the newest SDK on a runner
+    # The stand-in is proven byte-identical with ONE Roslyn; the newest SDK on a runner
     # image is not necessarily that one.
     src = _three_stand_ins(tmp_path / "src")
     monkeypatch.setattr(bp, "STAND_IN", src)
@@ -907,8 +905,8 @@ def test_the_stand_in_build_uses_the_sdk_the_stand_in_was_proven_with(
 
 
 def test_a_failed_stand_in_build_leaves_no_stale_record(tmp_path: Path) -> None:
-    # Review minor: the stand-ins failed before _compile ran, so an earlier run's record survived
-    # beside the old DLL and still described it.
+    # The stand-ins fail before _compile runs, so an earlier run's record must not survive
+    # beside the old DLL and still describe it.
     src = tmp_path / "src"
     _stand_in(src, "Assembly-CSharp", "mscorlib")  # needs a stand-in that is not there
     out = tmp_path / "dist" / "VamMcpBridge.dll"
@@ -926,7 +924,7 @@ def test_a_failed_stand_in_build_leaves_no_stale_record(tmp_path: Path) -> None:
 def test_verify_names_a_dll_beside_the_record_that_is_not_the_recorded_one(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # Review minor: MATCH must be about the file the user holds, not only about the record.
+    # MATCH must be about the file the user holds, not only about the record.
     src, record, csc, sources = _stand_in_release(tmp_path)
     monkeypatch.setattr(bp, "roslyn_csc", lambda sdk=None, **k: csc)
     beside = tmp_path / "rel" / "VamMcpBridge.dll"
@@ -940,7 +938,7 @@ def test_verify_names_a_dll_beside_the_record_that_is_not_the_recorded_one(
 def test_a_vam_build_that_differs_is_kept_and_the_check_that_explains_it_named(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # Review minor: "DIFFERENT against <VaM>" alone says nothing about why (another BepInEx?).
+    # "DIFFERENT against <VaM>" alone says nothing about why (another BepInEx?).
     src, record, csc, sources = _stand_in_release(tmp_path)
     root = _make_vam(tmp_path / "VaM")
     monkeypatch.setattr(bp, "roslyn_csc", lambda sdk=None, **k: csc)

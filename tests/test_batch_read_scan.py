@@ -1,11 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""A batched read is scanned as the tool it read with (final security review, finding I2).
+"""A batched read is scanned as the tool it read with.
 
-`vam_core_batch_read` scanned every member result with its OWN row (identifiers, scene text). So a
-`vam_core_vam_log` line read through a batch kept its bidi characters and was never capped, while
-the direct call strips and caps it; diagnose_scene's prose keys and the plugin-sourced rows
-(list_plugins, audio_info) were weakened the same way. Each member's content now meets
-`TOOL_TEXT[member]` -- exactly what the direct call meets.
+`vam_core_batch_read` scans each member's content with `TOOL_TEXT[member]` -- exactly what the
+direct call meets. So a `vam_core_vam_log` line read through a batch loses its bidi characters
+and is capped, as it is on the direct call; diagnose_scene's prose keys and the plugin-sourced
+rows (list_plugins, audio_info) are treated the same way.
 
 The check is EQUIVALENCE, per batchable read: the same planted reply, read directly and through a
 batch, comes back identical, with identical provenance rows (paths prefixed by where the batch put
@@ -135,7 +134,7 @@ async def test_a_batched_read_is_scanned_exactly_like_the_direct_call(tool: str)
 
 
 async def test_a_batched_log_line_loses_its_bidi_characters_and_is_capped() -> None:
-    # The concrete case the review named.
+    # The concrete case: a log line, with a bidi override and a cap.
     batched = await _batched("vam_core_vam_log", _probe_args("vam_core_vam_log"))
     line = batched["results"][0]["content"]["lines"][0]
     assert "\u202e" not in line and "\u200b" not in line and "\x07" not in line
@@ -143,8 +142,8 @@ async def test_a_batched_log_line_loses_its_bidi_characters_and_is_capped() -> N
 
 
 def test_a_members_error_is_cleaned_like_a_direct_calls_refusal() -> None:
-    # Second review, MINOR 5: a member's `error` met the batch's identifier rule, so its hidden
-    # characters stayed (only flagged); a direct call's refusal is stripped by scan_error.
+    # A member's `error` must not meet the batch's identifier rule (its hidden characters would
+    # stay, only flagged); a direct call's refusal is stripped by scan_error.
     from vam_mcp.untrusted_text import scan_batch_read, scan_error
 
     rlo = chr(0x202E)

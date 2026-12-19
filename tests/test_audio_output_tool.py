@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""PM-3a (D-048): audio OUTPUT state -- mute, unmute, volume, an audio device -- has ONE tool.
+"""Audio OUTPUT state -- mute, unmute, volume, an audio device -- has ONE tool.
 
-D-047: the MCP client is the gate, and a client gates whole tools (Claude Code by name only). So a
+The MCP client is the gate, and a client gates whole tools (Claude Code by name only). So a
 decision a user should make on its own -- "may an agent change my sound?" -- needs its own tool,
 and no other tool may make the same change, or a client's setting on it could be walked around
-through set_param. The server no longer refuses an unmute or a louder volume itself: the user's
+through set_param. The server does not refuse an unmute or a louder volume itself: the user's
 setting on `vam_core_audio_output` is the rule.
 """
 
@@ -25,7 +25,7 @@ from vam_mcp.testing import MockVamTransport
 from vam_mcp.transport import VamResponse
 
 TOOL = "vam_core_audio_output"
-#: Refusal audit phase 4b: TOOL is a merged tool; the dispatcher sees its members.
+#: TOOL is a merged tool; the dispatcher sees its members.
 PARAM = "vam_core_audio_param"
 ACTION = "vam_core_audio_action"
 
@@ -109,9 +109,9 @@ async def test_a_pose_cannot_carry_output_state() -> None:
     assert not res.ok and TOOL in (res.error or "") and calls == []
 
 
-# Refusal audit phase 4 (#45, INFORM): a restore or pose that carries output state AND other keys
-# applies the rest and says which audio keys it left to vam_core_audio_output. Only-audio stays a
-# refusal (above): there is nothing else to do.
+# A restore or pose that carries output state AND other keys applies the rest and says which
+# audio keys it left to vam_core_audio_output. Only-audio stays a refusal (above): there is
+# nothing else to do.
 
 
 async def test_a_restore_with_one_audio_key_applies_the_rest_and_reports_it() -> None:
@@ -158,7 +158,7 @@ async def test_a_FAILED_restore_does_not_report_a_skip() -> None:
 async def test_a_pose_of_ONLY_audio_params_is_refused_whatever_else_it_says(
     extra: dict[str, Any],
 ) -> None:
-    # Review of phase 4, minor 7: grounding or freezing alone is not "the rest of the pose".
+    # Grounding or freezing alone is not "the rest of the pose".
     t = MockVamTransport()
     calls = _counting(t, "pose_apply", content={"ok": True})
     disp, queue = _make(t, policy=build_policy({}))
@@ -220,7 +220,7 @@ def test_it_is_published_and_hinted_so_a_careful_client_asks() -> None:
     ],
 )
 async def test_it_validates_atom_and_scope_exactly_as_set_param_does(args: dict[str, Any]) -> None:
-    # Review I3: the bridge's ambiguity refusal must stay a backstop, not the check.
+    # The bridge's ambiguity refusal must stay a backstop, not the check.
     from vam_mcp.core_tools import CoreToolError
 
     disp, queue, calls = _rig()
@@ -263,7 +263,7 @@ async def _restore(json_payload: dict[str, Any], **extra: Any) -> Any:
 
 
 async def test_a_RESET_of_an_audio_storable_is_refused() -> None:
-    # Review I4: resetMissing resets every key NOT given -- a volume and a mute included.
+    # resetMissing resets every key NOT given -- a volume and a mute included.
     res, calls = await _restore({"id": "HeadAudioSource", "pitch": "1"}, resetMissing=True)
     assert not res.ok and TOOL in (res.error or "") and calls == []
 
@@ -275,10 +275,10 @@ async def test_a_plain_restore_of_an_audio_storables_PITCH_still_works() -> None
 
 
 async def test_a_TRIGGER_whose_action_targets_output_state_is_refused() -> None:
-    # Review I5(b): an agent could write a trigger that sets a volume, then fire it. Refusal audit
-    # phase 4 tried allowing it (#47); the review showed the agent CAN fire it itself (a button
-    # press, an atom moved into a CollisionTrigger, a playing Timeline), so it stays refused until
-    # vam_core_audio_output can author triggers (phase 4b).
+    # An agent could write a trigger that sets a volume, then fire it itself (a button press, an
+    # atom moved into a CollisionTrigger, a playing Timeline), so a trigger written through
+    # storable_json that targets output state is refused; `vam_core_audio_output` has a trigger
+    # mode for authoring one.
     trigger = {
         "id": "Trigger",
         "trigger": {
@@ -301,7 +301,7 @@ async def test_a_TRIGGER_whose_action_targets_output_state_is_refused() -> None:
 
 
 async def test_a_BATCH_of_the_audio_tool_is_not_refused_as_a_non_audio_route() -> None:
-    # Review M6: the batched path must pass the same flag as the single call.
+    # The batched path must pass the same flag as the single call.
     t = MockVamTransport()
     sent = _counting(t, "set_param", content={"ok": True})
     disp, queue = _make(t, policy=build_policy({}))
@@ -318,7 +318,7 @@ async def test_a_BATCH_of_the_audio_tool_is_not_refused_as_a_non_audio_route() -
 
 
 async def test_the_refusal_names_the_audio_tool_and_its_mode() -> None:
-    # Review I6, then refusal audit phase 4b: the pointer names the mode that does it.
+    # The pointer names the mode that does it.
     disp, queue, _calls = _rig()
     args = {"atom": "Goth", "storable": "HeadAudioSource", "param": "volume", "value": 1.0}
     res = await _run(disp.dispatch("p", "c", "vam_core_set_param", args), queue)
@@ -327,7 +327,7 @@ async def test_the_refusal_names_the_audio_tool_and_its_mode() -> None:
 
 @pytest.mark.parametrize("target", [TOOL, "vam_core_install_package"])
 async def test_vam_invoke_REFUSES_the_tools_a_client_gates_by_name(target: str) -> None:
-    # PM-3 review I-1: a client rule on vam_core_audio_output (Claude Code gates by NAME only)
+    # A client rule on vam_core_audio_output (Claude Code gates by NAME only)
     # must not be walked around by calling it through vam_invoke.
     from vam_mcp.models import ProviderKind
     from vam_mcp.registry import ProviderRegistry
@@ -365,9 +365,9 @@ def _plugin_store(t: MockVamTransport, current: dict[str, Any]) -> list[dict[str
 async def test_a_RESET_of_a_storable_holding_output_state_is_refused(
     storable: str, reset: object
 ) -> None:
-    # PM-3 review I-2: a plugin's volume is output state whatever its storable is called.
-    # M-8: every spelling the bridge reads true. Refusal audit phase 4 (#48): only a storable
-    # that HOLDS an output-state param (or is a sound storable) -- read first, not guessed.
+    # A plugin's volume is output state whatever its storable is called, and every spelling the
+    # bridge reads as true resets. Only a storable that HOLDS an output-state param (or is a sound
+    # storable) counts -- read first, not guessed.
     t = MockVamTransport()
     calls = _plugin_store(t, {"id": storable, "breathVolume": "0.5", "other": "1"})
     disp, queue = _make(t, policy=build_policy({}))
@@ -383,7 +383,7 @@ async def test_a_RESET_of_a_storable_holding_output_state_is_refused(
 
 
 async def test_a_RESET_of_ANY_storable_holding_a_mute_is_refused() -> None:
-    # Review of phase 4, I3: not only plugin# and sound storables -- a reset restores defaults,
+    # Not only plugin# and sound storables -- a reset restores defaults,
     # and a mute's default is usually "not muted".
     t = MockVamTransport()
     calls = _plugin_store(t, {"id": "Trigger", "isMuted": "true", "label": "x"})
@@ -400,7 +400,7 @@ async def test_a_RESET_of_ANY_storable_holding_a_mute_is_refused() -> None:
 
 
 async def test_a_RESET_after_audio_keys_were_taken_out_is_refused() -> None:
-    # Review of phase 4, I3: splitting out `mute` and then resetting what was not given would
+    # Splitting out `mute` and then resetting what was not given would
     # reset that mute -- the opposite of "left as it was".
     t = MockVamTransport()
     calls = _plugin_store(t, {"id": "Panel", "label": "x"})
@@ -464,7 +464,7 @@ async def test_a_reset_check_that_RAISES_refuses() -> None:
 
 
 async def test_a_RESET_of_a_plugin_with_no_sound_settings_goes_ahead() -> None:
-    # Refusal audit phase 4 (#48): "reset Embody's settings to defaults" -- no volume, no mute.
+    # "Reset a plugin's settings to defaults" -- no volume, no mute.
     t = MockVamTransport()
     calls = _plugin_store(t, {"id": "plugin#0_Embody", "speed": "1", "enabled": "true"})
     disp, queue = _make(t, policy=build_policy({}))
@@ -505,7 +505,7 @@ async def test_a_RESET_of_a_plugin_whose_settings_cannot_be_read_is_refused() ->
 
 
 async def test_ui_set_choosing_an_output_state_VALUE_in_a_labelled_popup_is_refused() -> None:
-    # PM-3 review I-3: a trigger editor's "Receiver Target" popup set to `volume`, then the trigger
+    # A trigger editor's "Receiver Target" popup set to `volume`, then the trigger
     # fired, changes output state without the audio tool. The CHOICE is read too.
     t = MockVamTransport()
     calls = _counting(t, "ui", content={"ok": True})
@@ -530,7 +530,7 @@ async def test_ui_set_choosing_an_output_state_VALUE_in_a_labelled_popup_is_refu
     assert len(calls) == 1
 
 
-# --- Refusal audit phase 4 (#49): UI labels are matched by WORD, not substring -----------------
+# --- UI labels are matched by WORD, not substring ----------------------------------------------
 # One label list (tests/fixtures/ui_audio_labels.json) that the bridge's suite reads too, so the
 # two guards cannot classify a label differently.
 
@@ -546,10 +546,9 @@ def test_ui_audio_labels_match_the_shared_corpus(label: str, matched: str | None
     assert _ui_audio_state_match(label) == matched
 
 
-# --- Refusal audit phase 4b: the audio tool has a mode for every way VaM changes output state ---
-# #46/#50: an output-state ACTION ("Unmute"), BINDING ("Toggle Mute"), RAMP or UI control had no
-# route at all; each is a mode of the one gated tool. A call says which (pre-release cleanup A,
-# D3): none is a default.
+# --- the audio tool has a mode for every way VaM changes output state ---------------------------
+# An output-state ACTION ("Unmute"), BINDING ("Toggle Mute"), RAMP or UI control each has a
+# route: a mode of the one gated tool. A call says which; none is a default.
 
 
 def test_a_call_names_its_mode() -> None:
@@ -619,7 +618,7 @@ async def test_invoke_action_points_an_output_state_action_at_the_action_mode() 
     assert "vam_core_audio_output (mode 'action')" in (res.error or "")
 
 
-# --- Phase 4b step 3: binding, ui and click modes (#50, #49 UI-only sound controls) -------------
+# --- binding, ui and click modes (UI-only sound controls) ---------------------------------------
 
 BINDING = "vam_core_audio_binding"
 UI_SET = "vam_core_audio_ui"
@@ -690,7 +689,7 @@ async def test_ui_click_points_a_sound_button_at_the_click_mode() -> None:
     assert "vam_core_audio_output (mode 'click')" in (res.error or "")
 
 
-# --- Phase 4b step 4: ramp mode (#46: "fade the music out over 3 seconds") ----------------------
+# --- ramp mode ("fade the music out over 3 seconds") --------------------------------------------
 
 RAMP = "vam_core_audio_ramp"
 _FADE = {
@@ -719,7 +718,7 @@ async def test_motion_points_a_volume_ramp_at_the_ramp_mode() -> None:
     assert "vam_core_audio_output (mode 'ramp')" in (res.error or "")
 
 
-# --- Phase 4b step 5: trigger mode (#47's route) ------------------------------------------------
+# --- trigger mode -------------------------------------------------------------------------------
 
 TRIGGER = "vam_core_audio_trigger"
 _SOUND_TRIGGER = {
@@ -756,7 +755,7 @@ async def test_storable_json_points_a_sound_trigger_at_the_trigger_mode() -> Non
     assert "vam_core_audio_output (mode 'trigger')" in (res.error or "")
 
 
-# --- Review of phase 4b ---------------------------------------------------------------------
+# --- decoy fields, dropdown choices, restore defaults and the pointer's mode ----------------
 
 
 @pytest.mark.parametrize(
@@ -770,14 +769,14 @@ async def test_storable_json_points_a_sound_trigger_at_the_trigger_mode() -> Non
 async def test_a_decoy_argument_does_not_make_a_control_sound(
     member: str, args: dict[str, Any]
 ) -> None:
-    # Review I1: only the control's own LABEL says what it is; a decoy field must not launder
+    # Only the control's own LABEL says what it is; a decoy field must not launder
     # an ordinary set or click through the audio tool.
     res, calls = await _route(member, args, "ui")
     assert not res.ok and calls == []
 
 
 async def test_an_unlabelled_dropdown_is_judged_by_the_bridge() -> None:
-    # Review I3: the hub cannot see a dropdown's choices; the bridge can, so the hub passes it
+    # The hub cannot see a dropdown's choices; the bridge can, so the hub passes it
     # on with requireAudioOutput and the bridge decides.
     args = {"ref": "ui_1", "label": "", "current": "Normal", "value": "Low"}
     res, calls = await _route(UI_SET, args, "ui")
@@ -801,14 +800,14 @@ async def test_the_ui_and_click_modes_always_ask_the_bridge_to_check() -> None:
     ],
 )
 async def test_the_trigger_mode_takes_only_a_trigger(payload: dict[str, Any]) -> None:
-    # Review I2: the trigger mode must not be a general restore.
+    # The trigger mode must not be a general restore.
     args = {"atom": "Btn", "storable": "PluginManager", "json": payload}
     res, calls = await _route(TRIGGER, args, "storable_json")
     assert not res.ok and calls == []
 
 
 async def test_a_ramp_does_not_put_the_volume_back_unless_asked() -> None:
-    # Review minor 4: motion's restore defaults to true, which raises a faded volume back.
+    # motion's restore defaults to true, which raises a faded volume back.
     res, calls = await _route(RAMP, dict(_FADE), "motion")
     assert res.ok, res.error
     assert calls[0]["restore"] is False
@@ -837,8 +836,8 @@ def test_the_ramp_modes_restore_text_says_its_own_default() -> None:
 
 
 async def test_the_trigger_mode_refuses_a_real_sound_trigger_with_a_smuggled_key() -> None:
-    # Review of phase 4b, I2 (sweep survivor): a genuine sound trigger must not carry a
-    # PluginManager's `plugins` (or any non-trigger key) through the audio tool.
+    # A genuine sound trigger must not carry a PluginManager's `plugins` (or any non-trigger
+    # key) through the audio tool.
     payload = {**_SOUND_TRIGGER, "plugins": {"plugin#0": "X.Y.1:/a.cs"}}
     args = {"atom": "Btn", "storable": "PluginManager", "json": payload}
     res, calls = await _route(TRIGGER, args, "storable_json")
@@ -846,9 +845,9 @@ async def test_the_trigger_mode_refuses_a_real_sound_trigger_with_a_smuggled_key
 
 
 async def test_the_resetMissing_refusal_names_the_mode_and_following_it_works() -> None:
-    # Pre-release cleanup A, Task 5 (Task 2 m1): with audio_output's default mode gone, a pointer
-    # that names the tool but no mode sends the agent into a second refusal. It says the mode, and
-    # that mode, given to the tool, does the change the refusal sent the agent to make.
+    # With audio_output's default mode gone, a pointer that names the tool but no mode sends the
+    # agent into a second refusal. It says the mode, and that mode, given to the tool, does the
+    # change the refusal sent the agent to make.
     t = MockVamTransport()
     store = _plugin_store(t, {"id": "HeadAudioSource", "volume": "0.5", "pitch": "1"})
     writes = _counting(t, "set_param", content={"value": 0.3, "ok": True})

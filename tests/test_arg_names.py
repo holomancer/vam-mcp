@@ -1,8 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""One argument name per meaning across the published tools (owner, 2026-11-19: "this needs to be
-fixed" before launch). The operation selector is `mode`, a file or folder is `path`, a name
-substring is `keyword` (spec: docs/superpowers/specs/2026-11-19-arg-rename-design.md). Any other
-name is refused as an argument the tool does not have, at every point that validates one."""
+"""One argument name per meaning across the published tools. The operation selector is `mode`, a
+file or folder is `path`, a name substring is `keyword`. Any other name is refused as an argument
+the tool does not have, at every point that validates one."""
 
 from __future__ import annotations
 
@@ -16,7 +15,7 @@ from vam_mcp.registry import ProviderRegistry
 from vam_mcp.router import HubToolError
 from vam_mcp.testing import MockVamTransport
 
-#: Where a retired word survives, it means something else (spec, "Not in scope").
+#: A word that is no longer a general argument name survives only where it means something else.
 _NOUN_ACTION = {"vam_core_invoke_action", "vam_core_audio_output"}  # a VaM action's NAME
 _ENUM_MATCH = {"vam_adapter_vpb_tags"}  # all / any
 
@@ -120,8 +119,8 @@ def test_the_two_call_validation_refuses_a_name_the_tool_does_not_have() -> None
 
 
 def test_the_hub_and_the_bridge_speak_the_same_protocol() -> None:
-    # D-073: the wire's names settled before the first release, which speaks protocol 1. Every
-    # bridge from before it speaks 2 and must be refused, not obeyed.
+    # The wire's names are settled in protocol 1, the first released one. A bridge that speaks
+    # any other protocol must be refused, not obeyed.
     import re
     from pathlib import Path
 
@@ -134,7 +133,7 @@ def test_the_hub_and_the_bridge_speak_the_same_protocol() -> None:
 
 @pytest.mark.parametrize("bridge", ["2", "0", "1.0", ""])
 def test_a_bridge_on_another_protocol_is_never_attached_at_the_handshake(bridge: str) -> None:
-    # D-073: a DLL from before the renames speaks "2". Its proof is good; its protocol is not. (The
+    # A DLL on another protocol (say "2") has a good proof; its protocol is not ours. (The
     # other way round, the bridge refusing a hub on "2", is VersionSkewTests in tests/csharp.)
     from vam_mcp.auth import HandshakeVerifier, prove_token
     from vam_mcp.runtime import PROTOCOL_VERSION
@@ -147,9 +146,8 @@ def test_a_bridge_on_another_protocol_is_never_attached_at_the_handshake(bridge:
     verdict = HandshakeVerifier(token, PROTOCOL_VERSION, clock=lambda: 1000.0).verify(
         {**good, "protocol": bridge}, allow_update_only=True
     )
-    # D-094 (1.2): a PROVEN bridge on another protocol is never attached; it may only get the
-    # update-only link, and only when it names its protocol as a plain word. Anything else is
-    # refused as before.
+    # A PROVEN bridge on another protocol is never attached; it may only get the update-only link,
+    # and only when it names its protocol as a plain word. Anything else is refused.
     if bridge:
         assert verdict.ok and verdict.update_only, verdict
     else:
@@ -158,8 +156,8 @@ def test_a_bridge_on_another_protocol_is_never_attached_at_the_handshake(bridge:
 
 
 def test_serve_vam_defaults_to_the_current_protocol() -> None:
-    # Review of the argument rename (minor): net.serve_vam still defaulted to "1", so a caller that
-    # relied on the default would speak a protocol no current bridge accepts.
+    # `net.serve_vam` must default to the current protocol, or a caller that relied on the
+    # default would speak a protocol no current bridge accepts.
     import inspect
 
     from vam_mcp.net import serve_vam
@@ -169,8 +167,8 @@ def test_serve_vam_defaults_to_the_current_protocol() -> None:
 
 
 def test_configure_offers_no_protocol_flag_it_never_reads() -> None:
-    # It defaulted to "1" and `_run_configure` never read it: a flag that looked like it set the
-    # wire protocol and did nothing.
+    # A `--protocol` flag that `_run_configure` never read would look like it sets the wire
+    # protocol and do nothing, so the flag must not exist.
     from vam_mcp import cli
 
     with pytest.raises(SystemExit):

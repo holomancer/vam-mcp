@@ -6,8 +6,8 @@ The two writers of those files are guarded in this process: `auth.write_owner_on
 including the name `cli` imported. A guarded path raises instead of being written.
 
 Nothing is snapshotted or put back. The user's live hub rewrites `bridge_info.json` whenever it
-starts, and a restore cannot tell that write from a test's: the old restoring guard reverted a live
-hub's fresh token and locked VaM out of it (live finding 2026-11-18). See tests/conftest.py.
+starts, and a restore cannot tell that write from a test's: a restoring guard reverts a live hub's
+fresh token and locks VaM out of it. See tests/conftest.py.
 """
 
 from __future__ import annotations
@@ -66,9 +66,9 @@ def guard_plugin_files(monkeypatch: pytest.MonkeyPatch, roots: Iterable[Path]) -
     """Make the plugin update's one writer, one remover and its lease seams raise for any path in
     a real install (its staged, kept and installed DLLs, and the lease beside it), for one test.
 
-    Returns the list of HITS. Raising is not enough on its own (review M3): the hub's applier
-    hook catches every exception, so a refusal inside it is swallowed. conftest fails the test
-    with whatever this list holds once it ends."""
+    Returns the list of HITS. Raising is not enough on its own: the hub's applier hook catches
+    every exception, so a refusal inside it is swallowed. conftest fails the test with whatever
+    this list holds once it ends."""
     from vam_mcp import plugin_update
 
     hits: list[str] = []
