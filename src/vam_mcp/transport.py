@@ -70,7 +70,7 @@ class PluginManifestRegistered:
     #: requirement can fire: a flag that reaches no human gates nothing.
     quarantined: tuple[str, ...] = ()
     #: What a grant names: ONE SCRIPT (`Creator.Package:path#Class`, or `local:path#Class`), a
-    #: BepInEx plugin's storable, or "" meaning the provider id itself. From the bridge's
+    #: BepInEx plugin's GUID and storable, or "" meaning the provider id itself. From the bridge's
     #: `pluginURLJSON`, never from manifest text.
     subject: str = ""
     #: The plugin's version, "" when there is none. A grant does not bind it: it is shown, and used
@@ -106,8 +106,9 @@ class ProviderStalled:
     to a specific plugin instead of reporting a bare timeout.
 
     It is a report, not a rescue: nothing can interrupt code already executing on Unity's main
-    thread. The in-VaM side quarantines the host so it cannot do it twice, and the hub mirrors that
-    by withdrawing the provider's tools.
+    thread. The in-VaM side quarantines the host so it is not called again until VaM restarts or the
+    user clears it (`vam_trust_plugin` mode `clear_quarantine`), and the hub mirrors that by
+    withdrawing the provider's tools.
     """
 
     provider_id: str

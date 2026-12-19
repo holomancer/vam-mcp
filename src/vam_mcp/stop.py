@@ -9,7 +9,7 @@ VaM safety has two distinct stop levels:
   security-critical invariant is that an **agent ``resume`` can NEVER clear it** - only a human
   clears it (out-of-band). A stop that the agent could lift is not a stop.
 
-The hub exposes neither control yet: no tool or command calls them.
+The hub exposes neither control: no tool or command calls them.
 
 This module is the pure state machine; :class:`~vam_mcp.op_queue.SerialOpQueue` wires it to actual
 queue preemption (cancel in-flight + fail queued + reject new submits while stopped).

@@ -6,11 +6,10 @@ not a fail-safe inconvenience: a user re-prompted daily for a decision they alre
 click through, which erodes the one control standing between them and the first malicious plugin
 call.
 
-WHY A SEPARATE MODULE. `trust.py`'s
-docstring promises "Pure logic + in-memory store", exactly as `policy.py` promises "no I/O". Reading
-and writing a file is I/O, so a loader living there would break a property that module advertises
-and that its tests rely on. The state crosses the boundary through `TrustStore.snapshot` /
-`TrustStore.restore`, which stay pure.
+WHY A SEPARATE MODULE. `trust.py`'s docstring promises "Pure logic + in-memory store", exactly as
+`policy.py` promises "no I/O". Reading and writing a file is I/O, so a loader living there would
+break a property that module advertises and that its tests rely on. The state crosses the boundary
+through `TrustStore.snapshot` / `TrustStore.restore`, which stay pure.
 
 FAILURE DIRECTION, deliberately NOT the same in both directions:
 
@@ -200,8 +199,8 @@ def write_pending(path: str | os.PathLike[str], entries: list[dict[str, Any]]) -
 def trust_path_from_env(env: dict[str, str] | None = None) -> Path | None:
     """The operator's configured trust-file path, or None when they have not set one.
 
-    None means "do not persist", which keeps trust in memory only rather than
-    forcing a file on an operator who has not asked for one.
+    None means "do not persist", which keeps trust in memory only rather than forcing a file on
+    an operator who has not asked for one.
     """
     source = os.environ if env is None else env
     value = (source.get(ENV_TRUST_FILE) or "").strip()

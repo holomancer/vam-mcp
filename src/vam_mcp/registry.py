@@ -85,9 +85,9 @@ class ProviderRegistry:
         It does not wait for a CORE/ADAPTER provider to be registered: core is never in the
         registry, and VPB only when its tag store binds, so waiting would leave it unopenable.
         What actually stops a squat is the RESERVED-ID set: fixed at construction, grown by
-        each adapter registration, never shrunk by :meth:`clear`, and checked at :meth:`register`. A
-        plugin's id is also hub-derived (a readable slug of its identity, plus a digest when that is
-        long, reserved or ambiguous), never chosen by its manifest.
+        each adapter registration, never shrunk by :meth:`clear`, and checked at :meth:`register`.
+        A plugin's id is also hub-derived (a readable slug of its identity, plus a digest when that
+        is long, reserved or ambiguous), never chosen by its manifest.
         """
         self._relay_open = True
 

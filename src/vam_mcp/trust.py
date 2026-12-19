@@ -18,10 +18,10 @@ A third-party plugin provider is UNTRUSTED. Its tools are:
   froze the game (a ``ProviderStalled`` event, delivered DURING the freeze), and QUARANTINES that
   host, so it is not called again until VaM restarts or the user clears it (`vam_trust_plugin`
   mode `clear_quarantine`); the hub withdraws its tools to match. Be exact about the guarantee:
-  this is **attribution + one-shot containment, not rescue**. The frozen frame
-  is not recoverable, because managed code cannot preempt Unity's main thread. So the **human
-  opt-in remains the only thing standing between a user and the FIRST hang** - which is precisely
-  why it is off by default and keyed to the content hash.
+  this is **attribution + one-shot containment, not rescue**. The frozen frame is not
+  recoverable, because managed code cannot preempt Unity's main thread. So the **human opt-in
+  remains the only thing standing between a user and the FIRST hang** - which is precisely why it
+  is off by default and keyed to the content hash.
 
 **The MVRScript sandbox is NOT a containment boundary.** VaM's script
 compiler rejects ``System.Reflection`` *specifically*, but ``System.Diagnostics.Process`` and
@@ -30,7 +30,7 @@ compiler rejects ``System.Reflection`` *specifically*, but ``System.Diagnostics.
 the network, and NOTHING in the runtime stops it. The per-plugin **opt-in + the destructive floor
 are the only real boundaries** (the serial queue's timeout bounds only how long the hub waits) --
 never reason as though "it's only an MVRScript" implies safety. :func:`scan_plugin_risk` lists
-those capabilities from source text; nothing in the approval flow calls it, so the approval screen
+those capabilities from source text; nothing in the approval flow calls it, so approving a plugin
 does not show them.
 
 Pure logic + in-memory store (the daemon persists it); first-party (CORE/ADAPTER) is always trusted.

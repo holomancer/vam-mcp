@@ -3,17 +3,16 @@
 
 WHY THIS EXISTS AS A TOOL AT ALL. A VaM Person is lit almost only by REAL-TIME lights. A CUA
 environment's baked lightmaps light the ROOM but not the dynamic Person, so with low or zero scene
-GI the Person renders a BLACK SILHOUETTE while every API call reports success. With GI at 0
-and no lights the Person is a silhouette; the same scene plus this rig alone is fully lit. It is
-not knowledge an agent can be expected to have.
+GI the Person renders a BLACK SILHOUETTE while every API call reports success. The same scene plus
+this rig alone is fully lit. It is not knowledge an agent can be expected to have.
 
 The two facts an agent would otherwise get wrong:
 
 * ``renderType = ForcePixel`` is LOAD-BEARING. Without it a key light silently downgrades to
   vertex lighting (or off) whenever Unity's pixel-light budget is exceeded -- so the rig "works"
   on one machine and produces a dark Person on another, with nothing in any response to say why.
-* Lights are placed STATICALLY IN THE WORLD, not parented to the Person. Almost every published
-  scene does this with ``InvisibleLight`` atoms; parenting to the Person is rare.
+* Lights are placed STATICALLY IN THE WORLD, not parented to the Person. Published scenes usually
+  place ``InvisibleLight`` atoms in the world; parenting to the Person is unusual.
 
 This module is deliberately pure -- offsets, angles and parameter lists, no I/O -- so the geometry
 is unit-testable without VaM. The dispatcher turns a plan into add_atom + set_param + set_transform

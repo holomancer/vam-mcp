@@ -42,9 +42,9 @@ ENV_AUTO_UPDATE = "VAM_MCP_AUTO_UPDATE"
 
 
 def unknown_settings(env: Mapping[str, str] | None = None) -> list[str]:
-    """The `VAM_MCP_*` variables set here that no setting reads, sorted: a typo, or a line left
-    from an earlier version. A blank value or a host placeholder
-    counts as unset, as it does for every setting."""
+    """The `VAM_MCP_*` variables set here that no setting reads, sorted: a typo, or a setting a
+    previous release read and this one does not. A blank value or a host placeholder counts as
+    unset, as it does for every setting."""
     from vam_mcp.config_file import is_unset, known_variables
 
     source: Mapping[str, str] = os.environ if env is None else env
