@@ -1,14 +1,12 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// G-021 "also seen" (2026-11-13): `ui_activate {scope: atom, storable}` returned ok but Embody's
-// panel was NOT on screen, while Embody's own OpenUI command showed it. The two sequences differ:
-//   * ours set `mainController.selected = true` -- which the built-in-panel survey (AtomPanelTests,
-//     live 2026-11-12) had already shown leaves the atom's panel unbuilt -- and never chose a tab;
-//   * Embody's (AcidBubbles.Embody.61, Embody.cs SelectAndOpenUI/WaitForUI, and the same three
-//     steps in Wizard/WizardModule.cs ReopenIfClosed) calls VaM's SelectController, waits for the
-//     atom's UITabSelector to exist, sets its "Plugins" tab, THEN activates the plugin's UITransform.
-// So a plugin's panel is opened the way the built-in panel already is (SelectController, wait for
-// the panel), on the Plugins tab, and verified by effect. The stub models the plugin's panel as a
-// descendant of the Plugins tab, hidden until that tab is chosen.
+// Open a plugin's own panel on an atom: the `ui` op, mode activate, scope atom, with a storable.
+//
+// Setting `mainController.selected = true` leaves the atom's panel unbuilt, so activating the
+// plugin's panel after it shows nothing on screen. The op opens the atom's panel the way
+// AtomPanelTests describes (SelectController, then wait for the tab selector), sets its "Plugins"
+// tab, THEN activates the plugin's panel and verifies by effect that it shows. Embody's own OpenUI
+// command takes the same steps. These tests model the plugin's panel as a descendant of the Plugins
+// tab, hidden until that tab is chosen.
 using System.Collections.Generic;
 using SimpleJSON;
 using UnityEngine;
@@ -120,9 +118,9 @@ namespace VamMcp.Tests
         [Fact]
         public void APluginPanelOnItsAtomsFirstShowSurvivesTheSelectorsStart()
         {
-            // The live failure (2026-11-13): first show of a new Person's panel, reply ok with
-            // activeTab "Plugins", screen on "Control & Physics 1" -- Start() reset the tab a
-            // frame later and hid the plugin's panel with it.
+            // On the first show of a new Person's panel, the selector's Start() resets the tab a
+            // frame later. A tab set before that would be lost, and the plugin's panel hidden with
+            // it, although the reply said "Plugins".
             using (var w = new VamWorld())
             {
                 UITabSelector top;

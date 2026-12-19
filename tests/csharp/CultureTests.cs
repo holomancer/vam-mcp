@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// Audit 2026-11-12, P0-10 (05 I8): VaM's SimpleJSON formats and parses floats with the CURRENT
-// culture (IL: set_AsFloat = Single::ToString(), get_AsFloat = Single::TryParse(Value)). On a
-// decimal-comma machine a hub-sent 0.05 could read as 5 -- a 5 cm move becoming 5 m. Whether VaM
-// actually runs under the OS culture is the open question; `ping` now SAYS which culture the plugin
-// is running under, so it can be answered on any machine without changing system settings.
+// VaM's SimpleJSON formats and parses floats with the CURRENT culture (IL: set_AsFloat =
+// Single::ToString(), get_AsFloat = Single::TryParse(Value)). Under a decimal-comma culture a
+// hub-sent 0.05 could read as 5 -- a 5 cm move becoming 5 m. `ping` SAYS which culture the plugin
+// is running under, so that can be seen on any machine without changing system settings.
 using System.Globalization;
 using System.Threading;
 using SimpleJSON;

@@ -1,15 +1,14 @@
-// P3-05 apply_preset: drive VaM's OWN preset action, never a reflective invoke.
+// apply_preset: drive VaM's OWN preset action, never a reflective invoke.
 //
-// THE FIRST IMPLEMENTATION USED THE WRONG API AND THESE TESTS DID NOT NOTICE. It called
-// `Atom.LoadAppearancePreset`, whose IL restores only when the file's ["atoms"][0]["type"] matches
-// the atom type -- and a modern .vap has no "atoms" array, so it returned silently having done
-// nothing. Six tests passed because they asserted the STUB RECORDED THE CALL: at that tier a no-op
-// and a success are the same observation. Only the live run could tell them apart, and it did.
+// A STUB CAN'T SHOW THAT A PRESET LOADED. It records a call, so a no-op and a success look the same
+// here. VaM has such a no-op: `Atom.LoadAppearancePreset` restores only when the file's
+// ["atoms"][0]["type"] matches the atom type, and a modern .vap has no "atoms" array, so the call
+// returns silently having done nothing.
 //
-// So the tests below deliberately assert something a stub CAN honestly know: that the op resolves
-// the right STORABLE, picks the right named ACTION, refuses the wrong ones, and passes the path
-// through untouched. Whether VaM then renders the preset is a LIVE question, answered by a live run,
-// not here.
+// So the tests below assert what a stub CAN honestly know: that the op resolves the right STORABLE,
+// picks the right named ACTION, refuses the wrong ones, passes the path through untouched, and
+// reads from the file whether the preset moves the atom. Whether VaM then renders the preset is a
+// question for a live run.
 using System.Collections.Generic;
 using SimpleJSON;
 using Xunit;
@@ -18,7 +17,7 @@ namespace VamMcp.Tests
 {
     public class ApplyPresetTests
     {
-        const string Look = "Creator.Looks.1:/Custom/Atom/Person/Appearance/Mia.vap";
+        const string Look = "Creator.Looks.1:/Custom/Atom/Person/Appearance/Sample.vap";
 
         /// <summary>Records what VaM's action was actually invoked with.</summary>
         sealed class Recorder
@@ -64,9 +63,9 @@ namespace VamMcp.Tests
         {
             using (var w = new VamWorld())
             {
-                var rec = StagePresetAtom(w, "Mia", "AppearancePresets");
+                var rec = StagePresetAtom(w, "Person", "AppearancePresets");
 
-                JSONNode r = Run(w, Args.Of("atom", "Mia", "path", Look));
+                JSONNode r = Run(w, Args.Of("atom", "Person", "path", Look));
 
                 Assert.True(r["ok"].AsBool, r.ToString(""));
                 // The OBSERVABLE is VaM's action having been called with that exact path.
@@ -83,9 +82,9 @@ namespace VamMcp.Tests
             // physics and controller state as well as the look.
             using (var w = new VamWorld())
             {
-                var rec = StagePresetAtom(w, "Mia", "AppearancePresets", "Preset");
+                var rec = StagePresetAtom(w, "Person", "AppearancePresets", "Preset");
 
-                JSONNode r = Run(w, Args.Of("atom", "Mia", "path", Look));
+                JSONNode r = Run(w, Args.Of("atom", "Person", "path", Look));
 
                 Assert.Equal("appearance", r["content"]["kind"].Value);
                 Assert.Single(rec["AppearancePresets/LoadPresetWithPath"].Paths);
@@ -96,13 +95,14 @@ namespace VamMcp.Tests
         [Fact]
         public void AnExplicitStorableWinsOverTheKindMap()
         {
-            // The kind map is a CONVENTION and parts of it are unverified, so a caller must never be
-            // blocked by a guess this code made.
+            // The kind map is fixed, and an atom can have preset storables that are not in it (a
+            // plugin can add one), so a caller must be able to name the storable itself.
             using (var w = new VamWorld())
             {
-                var rec = StagePresetAtom(w, "Mia", "AppearancePresets", "PosePresets");
+                var rec = StagePresetAtom(w, "Person", "AppearancePresets", "PosePresets");
 
-                JSONNode r = Run(w, Args.Of("atom", "Mia", "path", Look, "storable", "PosePresets"));
+                JSONNode r = Run(w, Args.Of("atom", "Person", "path", Look,
+                                            "storable", "PosePresets"));
 
                 Assert.True(r["ok"].AsBool, r.ToString(""));
                 Assert.Single(rec["PosePresets/LoadPresetWithPath"].Paths);
@@ -115,9 +115,9 @@ namespace VamMcp.Tests
         {
             using (var w = new VamWorld())
             {
-                var rec = StagePresetAtom(w, "Mia", "AppearancePresets");
+                var rec = StagePresetAtom(w, "Person", "AppearancePresets");
 
-                JSONNode r = Run(w, Args.Of("atom", "Mia", "path", Look, "merge", "true"));
+                JSONNode r = Run(w, Args.Of("atom", "Person", "path", Look, "merge", "true"));
 
                 Assert.Equal("MergeLoadPresetWithPath", r["content"]["action"].Value);
                 Assert.Single(rec["AppearancePresets/MergeLoadPresetWithPath"].Paths);
@@ -131,15 +131,14 @@ namespace VamMcp.Tests
         [InlineData("false")]
         public void ADISABLINGMergeValueDoesNOTMerge(string raw)
         {
-            // P3-40. This read `args["merge"].AsBool`, and AsBool returns TRUE for "no"/"0" (only
-            // "false" parses), so a caller asking to REPLACE the Person could have got a MERGE --
-            // the most consequential of the five arguments that bug touched. "false" is included as
-            // the case that always worked, so a fix that broke it would be caught here too.
+            // SimpleJSON's AsBool returns TRUE for "no" and "0", so reading `merge` with it would
+            // give a caller who asked to REPLACE the Person a MERGE. "false" is here too: AsBool
+            // does read that one right, and the op must as well.
             using (var w = new VamWorld())
             {
-                var rec = StagePresetAtom(w, "Mia", "AppearancePresets");
+                var rec = StagePresetAtom(w, "Person", "AppearancePresets");
 
-                JSONNode r = Run(w, Args.Of("atom", "Mia", "path", Look, "merge", raw));
+                JSONNode r = Run(w, Args.Of("atom", "Person", "path", Look, "merge", raw));
 
                 Assert.Equal("LoadPresetWithPath", r["content"]["action"].Value);
                 Assert.Single(rec["AppearancePresets/LoadPresetWithPath"].Paths);
@@ -152,13 +151,13 @@ namespace VamMcp.Tests
         [InlineData("yes")]
         public void AnENABLINGMergeValueOtherThanTrueDoesMerge(string raw)
         {
-            // The other direction: `_Truthy` accepts what a caller would reasonably send, where the
-            // old code accepted "true" alone for `strict` and AsBool accepted almost anything here.
+            // The other direction: what a caller would reasonably send for "yes" is accepted, not
+            // the word "true" alone.
             using (var w = new VamWorld())
             {
-                var rec = StagePresetAtom(w, "Mia", "AppearancePresets");
+                var rec = StagePresetAtom(w, "Person", "AppearancePresets");
 
-                JSONNode r = Run(w, Args.Of("atom", "Mia", "path", Look, "merge", raw));
+                JSONNode r = Run(w, Args.Of("atom", "Person", "path", Look, "merge", raw));
 
                 Assert.Equal("MergeLoadPresetWithPath", r["content"]["action"].Value);
                 Assert.Single(rec["AppearancePresets/MergeLoadPresetWithPath"].Paths);
@@ -168,18 +167,19 @@ namespace VamMcp.Tests
         [Fact]
         public void OmittingThePathDISCOVERSWhichStorablesCanLoadAPreset()
         {
-            // Guessing this vocabulary is what went wrong the first time, so the op answers it.
+            // Which preset storables an atom has varies, so the op lists them and nobody has to
+            // guess.
             using (var w = new VamWorld())
             {
-                var atom = new Atom { uid = "Mia", type = "Person" };
+                var atom = new Atom { uid = "Person", type = "Person" };
                 var withAction = new JSONStorable();
                 withAction.Stub_PresetFilePathActions["LoadPresetWithPath"] =
                     new JSONStorableActionPresetFilePath { name = "LoadPresetWithPath" };
                 atom.Stub_Storables["AppearancePresets"] = withAction;
                 atom.Stub_Storables["geometry"] = new JSONStorable();   // no preset action
-                w.Controller.Stub_Atoms["Mia"] = atom;
+                w.Controller.Stub_Atoms["Person"] = atom;
 
-                JSONNode r = Run(w, Args.Of("atom", "Mia"));
+                JSONNode r = Run(w, Args.Of("atom", "Person"));
 
                 Assert.True(r["ok"].AsBool, r.ToString(""));
                 JSONNode listed = r["content"]["presetStorables"];
@@ -193,9 +193,9 @@ namespace VamMcp.Tests
         {
             using (var w = new VamWorld())
             {
-                var rec = StagePresetAtom(w, "Mia", "AppearancePresets");
+                var rec = StagePresetAtom(w, "Person", "AppearancePresets");
 
-                JSONNode r = Run(w, Args.Of("atom", "Mia", "path", Look, "kind", "banana"));
+                JSONNode r = Run(w, Args.Of("atom", "Person", "path", Look, "kind", "banana"));
 
                 Assert.False(r["ok"].AsBool);
                 Assert.Equal("AppearancePresets", r["content"]["presetStorables"][0].Value);
@@ -206,13 +206,13 @@ namespace VamMcp.Tests
         [Fact]
         public void AKindWhoseStorableTheAtomLACKSIsRefusedWithTheAvailableList()
         {
-            // The unverified half of the kind map lands here rather than silently doing nothing --
-            // a silent miss is exactly the failure mode that cost the previous implementation.
+            // A kind can map to a storable this atom lacks. That is refused rather than silently
+            // doing nothing.
             using (var w = new VamWorld())
             {
-                StagePresetAtom(w, "Mia", "AppearancePresets");
+                StagePresetAtom(w, "Person", "AppearancePresets");
 
-                JSONNode r = Run(w, Args.Of("atom", "Mia", "path", Look, "kind", "skin"));
+                JSONNode r = Run(w, Args.Of("atom", "Person", "path", Look, "kind", "skin"));
 
                 Assert.False(r["ok"].AsBool);
                 Assert.Contains("SkinPresets", r["error"].Value);
@@ -225,14 +225,14 @@ namespace VamMcp.Tests
         {
             using (var w = new VamWorld())
             {
-                var atom = new Atom { uid = "Mia", type = "Person" };
+                var atom = new Atom { uid = "Person", type = "Person" };
                 var storable = new JSONStorable();
                 storable.Stub_PresetFilePathActions["SomethingElse"] =
                     new JSONStorableActionPresetFilePath { name = "SomethingElse" };
                 atom.Stub_Storables["AppearancePresets"] = storable;
-                w.Controller.Stub_Atoms["Mia"] = atom;
+                w.Controller.Stub_Atoms["Person"] = atom;
 
-                JSONNode r = Run(w, Args.Of("atom", "Mia", "path", Look));
+                JSONNode r = Run(w, Args.Of("atom", "Person", "path", Look));
 
                 Assert.False(r["ok"].AsBool);
                 Assert.Equal("SomethingElse", r["content"]["presetFilePathActions"][0].Value);
@@ -243,17 +243,17 @@ namespace VamMcp.Tests
         public void AnActionWithNoCallbackIsAnErrorRatherThanASilentSuccess()
         {
             // VaM wires the callback during Init; an unwired action would otherwise report ok while
-            // doing nothing at all -- the precise defect this task exists to fix.
+            // doing nothing at all.
             using (var w = new VamWorld())
             {
-                var atom = new Atom { uid = "Mia", type = "Person" };
+                var atom = new Atom { uid = "Person", type = "Person" };
                 var storable = new JSONStorable();
                 storable.Stub_PresetFilePathActions["LoadPresetWithPath"] =
                     new JSONStorableActionPresetFilePath { name = "LoadPresetWithPath" };
                 atom.Stub_Storables["AppearancePresets"] = storable;
-                w.Controller.Stub_Atoms["Mia"] = atom;
+                w.Controller.Stub_Atoms["Person"] = atom;
 
-                JSONNode r = Run(w, Args.Of("atom", "Mia", "path", Look));
+                JSONNode r = Run(w, Args.Of("atom", "Person", "path", Look));
 
                 Assert.False(r["ok"].AsBool);
                 Assert.Contains("no callback bound", r["error"].Value);
@@ -266,9 +266,9 @@ namespace VamMcp.Tests
             // The callback returns void, so a successful call is NOT evidence the preset rendered.
             using (var w = new VamWorld())
             {
-                StagePresetAtom(w, "Mia", "AppearancePresets");
+                StagePresetAtom(w, "Person", "AppearancePresets");
 
-                JSONNode c = Run(w, Args.Of("atom", "Mia", "path", Look))["content"];
+                JSONNode c = Run(w, Args.Of("atom", "Person", "path", Look))["content"];
 
                 Assert.True(c["applied"].AsBool);
                 Assert.Contains("does NOT confirm", c["appliedMeans"].Value);
@@ -282,7 +282,7 @@ namespace VamMcp.Tests
         {
             using (var w = new VamWorld())
             {
-                var rec = StagePresetAtom(w, "Mia", "AppearancePresets");
+                var rec = StagePresetAtom(w, "Person", "AppearancePresets");
                 Assert.False(Run(w, Args.Of("atom", "Nobody", "path", Look))["ok"].AsBool);
                 Assert.Empty(rec["AppearancePresets/LoadPresetWithPath"].Paths);
             }
@@ -297,18 +297,16 @@ namespace VamMcp.Tests
             }
         }
 
-        // ---- P4-18: does this preset MOVE the atom? -------------------------------------------
+        // ---- Does this preset MOVE the atom? --------------------------------------------------
         //
-        // A CONTRADICTION SETTLED BY MEASUREMENT. One project's notes said VaM PosePresets exclude
-        // the root and pose IN PLACE; a live session watched a Person JUMP to the pose's authored
-        // world location. Both were honest, because it is a property of the individual .vap:
+        // Some pose presets pose a Person IN PLACE and others make it JUMP to the world location
+        // the pose was authored at. It is a property of the individual .vap:
         // `PresetManager.StoreStorablesInList` skips storables whose `exclude` flag is set, so what
         // a preset contains is decided WHEN IT IS SAVED.
         //
-        // MEASURED on this install: 205 of 3,139 packaged pose presets (6.5%) carry a `control`
-        // storable with a transform -- and all 5 loose poses saved on the rig do. So "poses do not
-        // move the atom" holds 93.5% of the time and surprises you the rest, which is precisely the
-        // shape of fact a tool should report rather than leave to folklore.
+        // Measured over 3,139 packaged pose presets: 205 (6.5%) carry a `control` storable with a
+        // transform. So "poses do not move the atom" holds for the other 93.5% and surprises you
+        // for the rest, which is why the reply says which kind a preset is.
 
         static void StagePresetFile(VamWorld w, string path, string json)
         {
@@ -355,8 +353,7 @@ namespace VamMcp.Tests
         public void ACONTROLStorableWithNOTransformDoesNOTCountAsAMover()
         {
             // The root storable alone is not enough -- it is the TRANSFORM on it that moves the
-            // atom. Counting the id would label almost every preset a mover and the warning would
-            // become noise nobody reads.
+            // atom. Counting the id alone would warn about presets that move nothing.
             using (var w = new VamWorld())
             {
                 StagePresetAtom(w, "Person", "PosePresets");

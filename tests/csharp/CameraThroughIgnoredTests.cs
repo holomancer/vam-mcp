@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// G-033 part 2, live note L4: view-set `back` with `ignore: ["Room"]` sat behind the room's locker
-// block and reported every key point visible -- the documented ignore trade-off. A point that counts
-// as visible ONLY because an ignored atom's collider was skipped now says so.
+// The cost of `ignore`, said per point. A camera behind a solid prop baked into an ignored room
+// sees every key point as far as the casts go, while the render may show the prop. So a point that
+// counts as visible ONLY because an ignored atom's collider was skipped says so.
 using SimpleJSON;
 using UnityEngine;
 using Xunit;
@@ -73,7 +73,7 @@ namespace VamMcp.Tests
                 cam.Stub_ViewportPoint = new Vector3(0.5f, 0.5f, 3f);
                 Atom girl = Add(w, "Girl", "Person");
                 Atom room = Add(w, "Room", "CustomUnityAsset");
-                // The subject is met first; the wall is past her.
+                // The subject is met first; the wall is past it.
                 Physics.Stub_RaycastAll = new[] { Hit("wall", room, 3.0f), Hit("head", girl, 2.0f) };
                 JSONNode c = w.Bridge.T_CameraOp(PlaceIgnoring("Room"))["content"];
                 Assert.True(c["keyPoints"][0]["visible"].AsBool);

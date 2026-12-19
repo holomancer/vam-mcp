@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// G-033 F7: depth of field. The reference engine wrote SuperController.focusDistance AND the monitor
-// camera's ImageEffects DepthOfField. IL: focusDistance is read by SetMonitorRigPositionOffset (the
-// HUD view offset) and by ProcessMouseControl (the mouse-orbit pivot), so writing it moves the user's
-// view and changes how their mouse orbits. Only the DepthOfField component is written here, and no VaM
-// code outside the ImageEffects namespace references that component: it is the user's post-FX, so a
-// missing or disabled one is refused, never switched on.
+// Depth of field. Only the monitor camera's ImageEffects DepthOfField component is written, never
+// SuperController.focusDistance: IL shows that field is read by SetMonitorRigPositionOffset (the
+// HUD view offset) and by ProcessMouseControl (the mouse-orbit pivot), so writing it would move the
+// user's view and change how their mouse orbits. No VaM code outside the ImageEffects namespace
+// references the component: it is the user's post-FX, so a missing or disabled one is refused,
+// never switched on.
 using SimpleJSON;
 using UnityEngine;
 using UnityStandardAssets.ImageEffects;
@@ -62,7 +62,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void Dof_focuses_the_component_on_her_head_and_never_touches_focusDistance()
+        public void Dof_focuses_the_component_on_the_head_and_never_touches_focusDistance()
         {
             using (var w = new VamWorld())
             {

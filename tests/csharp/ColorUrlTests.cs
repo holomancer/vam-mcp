@@ -1,4 +1,4 @@
-// Unit tier for P3-12: colour parsing/conversion and url path scoping.
+// Unit tier for colour parsing/conversion and url path scoping.
 //
 // Colour maths that only ever runs live is colour maths nobody has checked -- which is why the
 // RGB<->HSV conversion is hand-rolled rather than delegated to UnityEngine.Color, and why it is
@@ -25,13 +25,10 @@ namespace VamMcp.Tests
         [InlineData("#FFFFFF", 0.0, 0.0, 1.0)]      // white: no hue, no saturation
         [InlineData("#000000", 0.0, 0.0, 0.0)]      // black
         [InlineData("#808080", 0.0, 0.0, 0.5019608)]  // mid grey: value only
-        // EVERY SECTOR with r != g != b. Added after a mutation test PASSED: flipping the
-        // green-sector formula from (b-r) to (r-b) changed nothing, because no case had max==green
-        // with r != b -- pure green has r == b == 0, so both formulas agree. A conversion test set
-        // made only of primaries and greys cannot detect a wrong sector.
-        // Expected values computed with Python's colorsys -- an INDEPENDENT implementation, not
-        // read back from the code under test, and not my own arithmetic (my first hand-computed
-        // attempt was wrong at the 4th decimal in all three).
+        // EACH component as the largest, with the other two different. Primaries and greys alone
+        // cannot detect a wrong formula: pure green has r == b == 0, so (b-r) and (r-b) agree
+        // there. Expected values computed with Python's colorsys -- an INDEPENDENT implementation,
+        // not read back from the code under test.
         [InlineData("#40FF80", 0.389180, 0.749020, 1.0)]  // max = GREEN, r != b
         [InlineData("#FF8040", 0.055846, 0.749020, 1.0)]  // max = RED,   g != b
         [InlineData("#8040FF", 0.722513, 0.749020, 1.0)]  // max = BLUE,  r != g
@@ -108,9 +105,8 @@ namespace VamMcp.Tests
     public class UrlScopeTests
     {
         [Theory]
-        // A url points VaM at a FILE, so an unscoped one lets a caller aim the game anywhere on disk
-        // and learn from the outcome whether a path exists. Scoped to the INSTALL ROOT -- wider than
-        // the Saves/ write scope on purpose, since real textures live under these trees.
+        // The install-root check, for a url param's relative path and a file-path action. It is
+        // wider than the Saves/ write scope on purpose, since real textures live under these trees.
         [InlineData("Custom/Atom/Person/Textures/skin.png")]
         [InlineData("AddonPackages/Some.Pack.1.var")]
         [InlineData("Saves/scene/x.json")]
@@ -131,10 +127,12 @@ namespace VamMcp.Tests
         }
 
         // ------------------------------------------------ a url param is never a WEB address
-        // Live 2026-11-15 (VaM 1.22, Mono): "zz:/x.png" passed the install-root check -- Mono's
-        // Path.GetFullPath keeps a mid-path colon, so "<root>\zz:\x.png" looks inside the install
-        // -- and VaM stored the raw value. "https://..." has the same shape, so a WebBrowser or
-        // ImagePanel url could be pointed at the network from set_param, which no tool may do. The .NET 10 test runtime keeps the colon too, so this reproduces here.
+        // The install-root check alone would let one through. Mono's Path.GetFullPath keeps a
+        // mid-path colon (seen live), so "<root>\zz:\x.png" looks inside the install, and VaM would
+        // store the raw value. "https://..." has the same shape, so set_param could send a
+        // WebBrowser or ImagePanel to the network. The tool for a web page is vam_core_browser,
+        // which the user's client can gate by name. The test runtime keeps the colon too, so this
+        // reproduces here.
 
         [Theory]
         [InlineData("https://example.invalid/x.png")]
@@ -152,7 +150,7 @@ namespace VamMcp.Tests
         [InlineData("Custom/CONIN$.png")]
         [InlineData("Custom/conout$")]
         [InlineData("Custom/CLOCK$.png")]
-        public void AUrlParamRefusesAnythingButAFileInVaM(string want)
+        public void AUrlParamRefusesWebAddressesOtherSchemesEscapesAndDevices(string want)
         {
             using (var w = new VamWorld())
                 Assert.NotNull(w.Bridge.T_UrlScopeError(want));
@@ -170,9 +168,9 @@ namespace VamMcp.Tests
                 Assert.Null(w.Bridge.T_UrlScopeError(want));
         }
 
-        // Refusal audit phase 2: VaM loads an image url from a local file OUTSIDE its folder (live
-        // probe 2026-11-18). That is a read the user asked for; a network share stays refused (a
-        // share makes Windows offer the user's credentials).
+        // VaM loads an image url from a local file OUTSIDE its folder (probed live). That is a read
+        // the user asked for. A network share is refused: it makes Windows offer the user's
+        // credentials to that server.
         [Theory]
         [InlineData("C:/Users/someone/Pictures/skin.png")]
         [InlineData(@"D:\Textures\skin.png")]
@@ -193,9 +191,10 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void AFileActionStillTakesOnlyAFileInVaM()
+        public void AFileActionRefusesALocalFileOutsideTheInstall()
         {
-            // A file-path action may WRITE (a plugin's "save to file"), so it stays in the install.
+            // A file-path action may WRITE (a plugin's "save to file"), so it is kept in the
+            // install.
             using (var w = new VamWorld())
                 Assert.NotNull(w.Bridge.T_FileActionScopeError("C:/Users/someone/Pictures/x.vap"));
         }
@@ -214,7 +213,7 @@ namespace VamMcp.Tests
         public void TheInstallScopeIsWiderThanTheWriteScope()
         {
             // Both exist on purpose and answer different questions: what may be WRITTEN (Saves/ only)
-            // versus what may be REFERENCED (anything shipped with the install).
+            // versus what a relative path may REFERENCE (anything in the install).
             using (var w = new VamWorld())
             {
                 Assert.NotNull(w.Bridge.T_ResolveUnderVamRoot("AddonPackages/x.var"));

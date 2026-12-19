@@ -1,8 +1,7 @@
-// Live 2026-11-18 (Task 13b batch): VaM started, BepInEx's ConfigFile.Bind tried to SAVE
-// vam.mcp.bridge.cfg, and a transient lock on the file (nothing of ours held it) threw
-// "IOException: Sharing violation" out of Awake -- the whole bridge was dead for that VaM session,
-// with nothing in-game to say so. A failed Bind has already registered its entry, so asking again
-// returns it without another save: a short retry rides out the lock.
+// BepInEx's ConfigFile.Bind SAVES vam.mcp.bridge.cfg, and a transient lock on the file (a scan, an
+// indexer) throws "IOException: Sharing violation". Out of Awake that would leave the whole bridge
+// dead for the VaM session, with nothing in-game to say so. A failed Bind has already registered
+// its entry, so asking again returns it without another save: a short retry rides out the lock.
 using System;
 using System.IO;
 using Xunit;

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// G-033 part 2, live finding L3 + the reference's "crown framing only on frame/portrait" lesson.
-// Live 2026-11-27 (coordinator, Mia): a face shot with the fixed 0.24 m headroom put the hair top about
-// 23% down the frame -- 0.24 m is more than the whole head. The headroom is a CROWN estimate; the
-// margin already adds room proportional to the shot, so the headroom shrinks with the shot size.
+// The headroom above the head body part, a CROWN estimate. The fit's margin already adds room in
+// proportion to the shot, so the headroom shrinks with the shot size: with the full-body 0.24 m, a
+// face shot puts the top of the hair about 23% down the frame (measured live). Orbit and place fit
+// nothing, so they get no headroom point.
 using SimpleJSON;
 using Xunit;
 

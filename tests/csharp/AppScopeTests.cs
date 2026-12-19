@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// App-scope plugin tools (spec docs/superpowers/specs/2026-12-11-app-plugin-tools-design.md): a
-// BepInEx plugin publishes the four-storable ABI on a JSONStorable of its own, outside every atom.
-// The bridge lists it with scope "app" and the plugin's GUID in `atom`, and calls it there.
+// App-scope plugin tools: a BepInEx plugin publishes the four-storable ABI on a JSONStorable of its
+// own, outside every atom. The bridge lists it with scope "app" and the plugin's GUID in `atom`,
+// and calls it there.
 using System;
 using BepInEx;
 using BepInEx.Bootstrap;
@@ -100,7 +100,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- Task 3: ownership, duplicates and lifecycle --------------------------------------------
+        // --- Ownership, duplicates and lifecycle -------------------------------------------------
         // The unit tier compiles stubs, bridge and tests into ONE assembly, so "which DLL defines
         // this class" is staged through the AssemblyOfType seam: each object below is mapped to a
         // distinct real assembly; anything unmapped keeps the default (the test assembly).
@@ -226,7 +226,7 @@ namespace VamMcp.Tests
                 var stB = StageAbi(go, "vamMcp", "{\"status\":\"ok\",\"callId\":\"c1\",\"content\":{}}");
                 map[stA] = AsmA;
                 map[stB] = AsmB;
-                // Each plugin's invoke callback is its own DLL's code (the Task 4 callback check).
+                // Each plugin's invoke callback is its own DLL's code (the callback check, below).
                 JSONStorableAction.ActionCallback cbA = () => { }, cbB = () => { stB.overrideId = "vamMcp"; };
                 stA.GetAction("vamMcpInvoke").actionCallback = cbA;
                 stB.GetAction("vamMcpInvoke").actionCallback = cbB;
@@ -329,7 +329,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- Task 4: the callback check (spec 6.3) ------------------------------------------------
+        // --- The callback check: a call runs only code from the plugin's own DLL -----------------
 
         const string OkResult = "{\"status\":\"ok\",\"callId\":\"c1\",\"content\":{}}";
 
@@ -364,8 +364,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ACallbackWithNoDeclaringTypeIsRefusedWithItsReason()
         {
-            // Final review minor: a DynamicMethod has no DeclaringType, so reading its assembly
-            // threw and the refusal lost its reason. It must be the ordinary callback refusal.
+            // A DynamicMethod has no DeclaringType, so there is no assembly to read. It must get
+            // the ordinary callback refusal, with its reason, rather than an exception.
             using (var w = new VamWorld())
             {
                 var go = new GameObject();

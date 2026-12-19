@@ -1,14 +1,10 @@
-// P4-21 camera mode=get: READ the current camera pose.
+// camera mode=get: READ the current camera pose, so that a view a human has set by hand can be read
+// and used again.
 //
-// THE GAP. Every camera mode WROTE; none read. A human can pick a far better diagnostic angle than
-// any generated grid, and without a read there was no way to CAPTURE the one they had set -- the
-// reporting session got at it through a reflective MonitorCenterCamera.transform.position, which is
-// fragile and non-obvious.
-//
-// AND A WORLD POSE IS NOT THE USEFUL ANSWER. It does not reproduce across scenes, and it does not
-// survive the subject being RESCALED -- a failure this project has already measured (a scale-4.94
-// Person breaks any framing keyed to ~1.7m). So `subject` reports azimuth/elevation plus distance
-// in multiples of the subject's MEASURED height, which is the term that transfers.
+// A world pose alone does not reproduce across scenes, and it does not survive the subject being
+// RESCALED (a scale-4.94 Person breaks any framing keyed to ~1.7m). So `subject` adds
+// azimuth/elevation plus distance in multiples of the subject's MEASURED height, which is the term
+// that transfers.
 using SimpleJSON;
 using UnityEngine;
 using Xunit;
@@ -77,9 +73,8 @@ namespace VamMcp.Tests
         [Fact]
         public void TheSAMEShotOnARESCALEDSubjectGivesTheSameDistanceInHEIGHTS()
         {
-            // The property the whole feature exists for, asserted as a comparison rather than
-            // asserted about one scene: a 2m subject at 4m and a 4m subject at 8m are the SAME shot,
-            // and only the height-relative number says so.
+            // The property the height-relative number exists for, asserted as a comparison: a 2m
+            // subject at 4m and a 4m subject at 8m are the SAME shot, and the metres do not say so.
             using (var small = new VamWorld())
             {
                 StageSubject(small, "P", 0f, 2f, 0f, 0f);
@@ -140,7 +135,7 @@ namespace VamMcp.Tests
         [Fact]
         public void TheSubjectHeightIsMEASUREDNotAssumed()
         {
-            // Assuming ~1.7m is the exact bug this is meant to avoid. An 8m Person must report 8m.
+            // An assumed ~1.7m would be wrong for a rescaled Person. An 8m one must report 8m.
             using (var w = new VamWorld())
             {
                 StageSubject(w, "Giant", 0f, 8f, 0f, 0f);
@@ -157,7 +152,7 @@ namespace VamMcp.Tests
         [Fact]
         public void AnUNMEASURABLESubjectFAILSRatherThanInventingAHeight()
         {
-            // A prop has no linkable bodies. Reporting a made-up height would produce a
+            // This atom has no linkable bodies. Reporting a made-up height would produce a
             // subject-relative pose that silently does not reproduce.
             using (var w = new VamWorld())
             {

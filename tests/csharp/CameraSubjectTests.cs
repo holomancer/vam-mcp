@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// G-033: frame an atom BY NAME. Spec docs/superpowers/specs/2026-11-27-camera-framing-design.md.
-//
-// Live 2026-11-27: a frame on the `head` and foot body parts put the CROWN on the top edge with the
-// hair cut off, at scale 1 and at 4.5x -- the `head` body part sits at the jaw and nothing added
-// headroom. `subject` takes the key points from the atom's own ANATOMY (never its handle bodies),
-// adds a headroom point above the head scaled with the subject, and fits in the camera plane.
+// Frame an atom BY NAME. `subject` takes the key points from the atom's own ANATOMY (never its
+// handle bodies), adds a headroom point above the head scaled with the subject, and fits in the
+// camera plane. The headroom is needed because the `head` body part sits at the jaw: a frame on the
+// body parts alone would put the CROWN on the top edge with the hair cut off.
 using System.Collections.Generic;
 using SimpleJSON;
 using UnityEngine;
@@ -26,9 +24,9 @@ namespace VamMcp.Tests
             return new Rigidbody { name = name, position = new Vector3(x, y, z) };
         }
 
-        // A standing Person at the origin, plus the two HANDLE bodies VaM really lists among the
-        // linkable ones (live fixture live-shapes-posing-2026-11-16.json): the root `control` at the
-        // floor and a held `lHandControl` far off the body.
+        // A standing Person at the origin, plus two HANDLE bodies of the kind VaM lists among the
+        // linkable ones (tests/fixtures/smoke/live-shapes-posing-2026-11-16.json): the root
+        // `control` at the floor and a held `lHandControl` far off the body.
         internal static Atom StagePerson(VamWorld w, string uid, float scale)
         {
             var atom = new Atom { uid = uid, type = "Person" };
@@ -326,7 +324,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // ---- place / orbit, and one-part focus (Task 2) -------------------------------------------
+        // ---- orbit, and one-part focus ----------------------------------------------------------
 
         [Fact]
         public void Orbit_with_a_subject_aims_at_its_parts_centre()
@@ -341,7 +339,7 @@ namespace VamMcp.Tests
                 a["distance"].AsFloat = 3f;
                 JSONNode c = Ok(w, a);
                 Assert.Equal("keyPointsCentre", c["lookAtSource"].Value);
-                // World box of the parts (no crown on an orbit: part 2): y 0.05 to 1.6.
+                // World box of the parts (an orbit adds no headroom point): y 0.05 to 1.6.
                 Assert.Equal(0.825f, c["lookAt"]["y"].AsFloat, 3);
                 Assert.Equal("Girl", c["subject"].Value);
             }
@@ -370,7 +368,7 @@ namespace VamMcp.Tests
                 a["controller"] = "lHandControl";
                 JSONNode c = Ok(w, a);
                 Assert.Equal("lHandControl", c["focus"].Value);
-                // Part 2 (L2): a driven body the list does not name says so.
+                // A driven body that is not among the listed parts says so.
                 Assert.Equal("drivenBody", c["focusFrom"].Value);
                 Assert.Equal(new List<string> { "lHandControl" }, Parts(c));
                 Assert.Equal(1.1f, c["lookAt"]["y"].AsFloat, 4);
@@ -478,10 +476,10 @@ namespace VamMcp.Tests
             }
         }
 
-        // ---- facing (Task 3) ------------------------------------------------------------------------
+        // ---- facing -----------------------------------------------------------------------------
 
         [Fact]
-        public void Facing_subject_turns_yaw_zero_to_her_front()
+        public void Facing_subject_turns_yaw_zero_to_the_subjects_front()
         {
             using (var w = new VamWorld())
             {
@@ -571,7 +569,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // ---- topFrac (Task 4) -----------------------------------------------------------------------
+        // ---- topFrac ----------------------------------------------------------------------------
 
         static JSONClass Thumb(string subject, float topFrac)
         {
@@ -655,7 +653,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // ---- view-set (Task 5) ----------------------------------------------------------------------
+        // ---- view-set ---------------------------------------------------------------------------
 
         internal static JSONClass ViewSet(string subject, params string[] angles)
         {
@@ -722,13 +720,13 @@ namespace VamMcp.Tests
             }
         }
 
-        // ---- review-focus inputs ----------------------------------------------------------------
+        // ---- inactive bodies, given keyPoints, and get's height ---------------------------------
 
         [Fact]
         public void An_inactive_body_is_not_framed()
         {
-            // Live finding F4: a female's Gen2/Gen3 bodies sit on inactive GameObjects and read
-            // (0,0,0) -- one such point in a full shot would frame the world origin.
+            // A female Person's Gen2/Gen3 bodies sit on inactive GameObjects and read (0,0,0)
+            // (seen live). One such point in a full shot would frame the world origin.
             using (var w = new VamWorld())
             {
                 w.StageCameraRig();
@@ -764,8 +762,8 @@ namespace VamMcp.Tests
         [Fact]
         public void Get_measures_the_subjects_height_on_its_anatomy_not_its_handles()
         {
-            // One meaning of subject: get's height used to include the root `control` at the floor
-            // and a held handle at 2.5 m.
+            // One meaning of subject, on get as on a move: the root `control` at the floor and a
+            // held handle at 2.5 m would stretch the height.
             using (var w = new VamWorld())
             {
                 Camera cam = w.StageCameraRig();
@@ -780,7 +778,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // ---- review round (minors) ------------------------------------------------------------
+        // ---- captures, autoSearch, refusals and the facing fallback -----------------------------
 
         [Fact]
         public void A_view_set_capture_fits_the_subject_per_angle_too()
@@ -790,7 +788,7 @@ namespace VamMcp.Tests
                 w.StageCameraRig();
                 StagePerson(w, "Girl", 1f);
                 JSONClass a = ViewSet("Girl", "front", "back");
-                a["path"] = w.SavesPath("g033/set.jpg");
+                a["path"] = w.SavesPath("subject/set.jpg");
                 JSONNode immediate = w.Bridge.T_CameraOp(a);
                 Assert.True(VamMcpBridge.T_IsAsyncPending(immediate), immediate.ToString(""));
                 Coro.RunToCompletion(w.Bridge.Stub_StartedCoroutines[0]);
@@ -863,7 +861,7 @@ namespace VamMcp.Tests
                 int calls = 0;
                 cam.Stub_ViewportPointFor = p =>
                 {
-                    // In frame only once the camera has moved off the front (the search's 2nd try).
+                    // In frame only once the camera has moved off the front.
                     calls++;
                     return cam.transform.position.x > 0.5f ? new Vector3(0.5f, 0.5f, 3f)
                                                            : new Vector3(0.5f, 0.5f, -1f);
@@ -932,8 +930,8 @@ namespace VamMcp.Tests
         [Fact]
         public void A_search_whose_final_placement_fails_says_where_the_camera_was_left()
         {
-            // Re-review minor 3: returning the seed while the camera sits at the last candidate
-            // would describe a pose the camera is not in.
+            // Returning the seed alone while the camera sits at the last candidate would describe a
+            // pose the camera is not in.
             using (var w = new VamWorld())
             {
                 w.StageCameraRig();
@@ -992,7 +990,7 @@ namespace VamMcp.Tests
         [Fact]
         public void A_chooser_without_subject_or_keyPoints_is_refused_as_needing_a_subject()
         {
-            // Sweep survivor: with keyPoints the "drop keyPoints" refusal hid this one.
+            // No keyPoints here: with them, the "drop keyPoints" refusal comes first.
             using (var w = new VamWorld())
             {
                 w.StageCameraRig();

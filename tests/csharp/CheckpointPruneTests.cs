@@ -1,7 +1,6 @@
-// Refusal audit phase 6b (S1): checkpoint pruning kept the newest 20 of ANY label, so a checkpoint
-// the user NAMED ("before-big-change") vanished after ~20 more operations, and the reply never
-// said what was deleted. Now unnamed ("ckpt") and automatic ("auto-...") checkpoints go first, a
-// named one only past a separate, larger ceiling, and every deletion is listed in the reply.
+// Which checkpoints pruning deletes. Unnamed ("ckpt") and automatic ("auto-...") ones share one
+// ceiling; one the user NAMED ("before-big-change") counts against a separate, larger one, so a run
+// of automatic checkpoints cannot push it out. Every deletion is listed in the reply.
 using System;
 using System.Collections.Generic;
 using System.IO;

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// G-033 part 2, live finding L2. `controller: lHandControl` aimed at `followWhenOffRB` (-0.585, 1.431,
-// 0.157), 9.4 cm off the `lHand` that vam_core_list_body_parts reports (-0.634, 1.440, 0.077), while the
-// reply said `focusFrom: body`. IL: set_followWhenOffRB keeps the Joint whose connectedBody is the
-// controller's kinematicRB, so it IS a body the controller drives -- just not the listed hand. A
-// controller is now framed at the body part list_body_parts names for it, and focusFrom says which.
+// Which point a `controller` focus frames. A controller is framed at the body part that
+// vam_core_list_body_parts names for it, so the frame and the list agree; focusFrom says what was
+// framed. `followWhenOffRB` is a body the controller drives (IL: set_followWhenOffRB keeps the
+// Joint whose connectedBody is the controller's kinematicRB), but it need not be the listed part:
+// the two positions in the first test, 9.4 cm apart, were measured on one hand.
 using System.Collections.Generic;
 using SimpleJSON;
 using UnityEngine;
@@ -35,7 +35,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void The_live_hand_frames_the_listed_lHand_not_the_driven_body_off_it()
+        public void A_hand_controller_frames_the_listed_lHand_not_the_driven_body_off_it()
         {
             using (var w = new VamWorld())
             {

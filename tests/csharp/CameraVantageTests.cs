@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// G-033 F9 + F10: `pov` (the camera at a viewer's eyes) and `scene-camera` (the scene author's
-// WindowCamera), the reference engine's fixed vantages. `subject` keeps its one meaning -- the atom
-// looked at -- so pov names the eyes with a new argument, `viewer`.
+// The fixed vantages: `pov` (the camera at a viewer's eyes) and `scene-camera` (the scene author's
+// WindowCamera). `subject` keeps its one meaning, the atom looked at, so pov names the eyes with an
+// argument of its own, `viewer`.
 using SimpleJSON;
 using UnityEngine;
 using Xunit;
@@ -41,7 +41,7 @@ namespace VamMcp.Tests
             return r;
         }
 
-        // Guy stands 2 m along +Z from Girl (head at z 2, y 1.6), 1.1x.
+        // Guy stands 2 m along +Z from Girl (head at z 2, y 1.6), at the given scale.
         static Atom StageGuy(VamWorld w, float scale)
         {
             Atom guy = CameraSubjectTests.StagePerson(w, "Guy", scale);
@@ -59,7 +59,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void Pov_stands_just_in_front_of_the_viewers_eyes_looking_at_her_head()
+        public void Pov_stands_just_in_front_of_the_viewers_eyes_looking_at_the_subjects_head()
         {
             using (var w = new VamWorld())
             {
@@ -72,11 +72,11 @@ namespace VamMcp.Tests
                 Assert.Equal("subjectHead", c["lookAtSource"].Value);
                 Assert.Equal(1.6f, c["lookAt"]["y"].AsFloat, 3);
                 Assert.Equal(0f, c["lookAt"]["z"].AsFloat, 3);
-                // 0.12 m x 1.1 from his head (z 2) toward hers (z 0).
+                // 0.12 m x 1.1 from Guy's head (z 2) toward Girl's (z 0).
                 Assert.Equal(2f - 0.132f, c["placed"]["z"].AsFloat, 3);
                 Assert.Equal("Guy", c["viewer"].Value);
                 Assert.Equal(1.1f, c["viewerScale"].AsFloat, 4);
-                // Her parts are scored, and no crown is added on a pov.
+                // No headroom point is added on a pov.
                 bool headroom = false;
                 for (int i = 0; i < c["keyPoints"].Count; i++)
                     if (c["keyPoints"][i]["part"].Value == "headroom") headroom = true;
@@ -86,7 +86,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void The_viewer_never_blocks_his_own_view()
+        public void The_viewer_never_blocks_its_own_view()
         {
             using (var w = new VamWorld())
             {
@@ -106,7 +106,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void A_given_lookAt_wins_and_without_a_subject_his_eye_target_is_the_aim()
+        public void A_given_lookAt_wins_and_without_a_subject_the_viewers_eye_target_is_the_aim()
         {
             using (var w = new VamWorld())
             {
@@ -212,7 +212,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void Scene_camera_with_a_subject_looks_at_her_head()
+        public void Scene_camera_with_a_subject_looks_at_its_head()
         {
             using (var w = new VamWorld())
             {
@@ -253,7 +253,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void Pov_with_dof_focuses_her_head()
+        public void Pov_with_dof_focuses_the_subjects_head()
         {
             using (var w = new VamWorld())
             {

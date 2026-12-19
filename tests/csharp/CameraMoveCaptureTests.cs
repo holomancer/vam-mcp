@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// G-033 part 2, F4: `path` on place / orbit / frame captures the placed view INSIDE the call, through
-// the view-set capture lane with one row. Before, only a view-set could capture: a framed shot needed
-// auto_reset=false + a screenshot, two calls with the user's view left moved in between.
+// `path` on a single move (place, orbit, frame, pov or scene-camera) captures the placed view
+// INSIDE the call, through the view-set capture lane with one row. A separate screenshot would need
+// auto_reset=false: two calls, with the user's view left moved in between.
 using System.IO;
 using SimpleJSON;
 using UnityEngine;
@@ -155,7 +155,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void A_move_the_lane_cannot_place_answers_with_its_refusal_and_frees_the_lane()
+        public void A_non_finite_position_is_refused_and_leaves_the_lane_free()
         {
             using (var w = new VamWorld())
             {

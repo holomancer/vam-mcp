@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// Final review 2026-11-18 (bridge, important): a peer that accepts the TCP connection and then says
-// NOTHING kept the link open forever. The read loop answered every read timeout with a heartbeat --
-// handing an unproven peer the plugin's runtime status -- and the setup screen sat on "Checking..."
-// because no outcome ever arrived. A hub that is ours answers the handshake at once; one that has
-// not done so within the deadline is treated as one that failed to prove itself.
+// How long a peer that has not proved itself may hold the link. It gets no heartbeat, which would
+// hand an unproven peer the plugin's runtime status, and the bridge drops it once the handshake
+// deadline has passed: a silent peer would otherwise keep the link open, and the setup screen on
+// "Checking...", forever. A hub that is ours answers the handshake at once.
 using Xunit;
 
 namespace VamMcp.Tests
@@ -37,8 +36,8 @@ namespace VamMcp.Tests
         [Fact]
         public void TheDeadlineGrowsWithALongHeartbeat()
         {
-            // A slow heartbeat means long read timeouts: the deadline must cover two of them, or a
-            // peer could be dropped on the very first tick.
+            // A slow heartbeat means long read timeouts: the deadline covers two of them, or a very
+            // slow one could get a peer dropped on the first tick.
             Assert.Equal(16000, VamMcpBridge.AckDeadlineMs(8000));
             Assert.Equal(VamMcpBridge.ReadTimeoutAction.Wait,
                 VamMcpBridge.OnReadTimeout(false, 12000, 8000));

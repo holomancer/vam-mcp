@@ -1,8 +1,9 @@
-// Unit tier for P3-03, the on-demand content mount. Executes the shipped bepinex/ContentOps.cs.
+// Unit tier for the on-demand content mount. Executes the shipped bepinex/ContentOps.cs.
 //
 // What actually needs proving is not "did the op call some VaM methods". It is:
 //   * a package registered while DISABLED is registered-but-EMPTY, and the op recovers it;
-//   * `mounted` reports the INDEX, so it cannot go true on a package with no file entries;
+//   * `mounted` is judged by the item asked for, or with none by the package's file entries, so it
+//     cannot go true on a package that is merely registered;
 //   * calling FileManager.Refresh() on this path would DESTROY the mount -- asserted by effect, by
 //     running the refresh the design forbids and watching the mount disappear;
 //   * a per-Person catalog rebuild that throws is REPORTED, not swallowed into a false success.
@@ -65,14 +66,15 @@ namespace VamMcp.Tests
             return a;
         }
 
-        // --- Tier-0: a user's disabled package is THEIR decision --------------------------------
+        // --- a user's disabled package is THEIR decision ----------------------------------------
 
         [Fact]
         public void AUserDisabledPackageIsLEFTALONEAndItsMarkerFileSURVIVES()
         {
-            // VarPackage.Enabled is not a flag. Assigning it DELETES the user's ".disabled" marker
-            // from disk and calls FileManager.Refresh(). So this is asserted BY EFFECT -- the file
-            // must still be there afterwards -- rather than by trusting that the code took a branch.
+            // VarPackage.Enabled is not a flag. Assigning true DELETES the user's ".disabled"
+            // marker from disk and calls FileManager.Refresh(). So this is asserted BY EFFECT --
+            // the file must still be there afterwards -- rather than by trusting that the code took
+            // a branch.
             using (var w = new VamWorld())
             {
                 VarPackage vp = FileManager.Stub_Install(Pkg, OnDemandPath, false, 0);
@@ -96,9 +98,9 @@ namespace VamMcp.Tests
         [Fact]
         public void WithEnableTheUserDisabledPackageIsEnabledAsVaMWouldAndTheReplySaysSo()
         {
-            // Refusal audit phase 6b (#40): "put the suit on her" from a package the user disabled
-            // and forgot. With enable:true -- shown in the client's prompt -- the op does what
-            // VaM's own Enable does (removes the marker, refreshes) and SAYS it is permanent.
+            // For content in a package the user disabled and forgot. With enable:true, an argument
+            // the user's MCP client can show before the call runs, the op does what VaM's own
+            // Enable does (removes the marker, refreshes) and SAYS it lasts for later sessions too.
             using (var w = new VamWorld())
             {
                 VarPackage vp = FileManager.Stub_Install(Pkg, OnDemandPath, false, 0);
@@ -122,9 +124,9 @@ namespace VamMcp.Tests
         [Fact]
         public void EnablingSaysWhichOtherOnDemandMountsTheRefreshDropped()
         {
-            // Review of phase 6b, I1: VaM's own Enable refreshes, and a refresh unregisters every
-            // package mounted from OUTSIDE AddonPackages (VPB's on-demand store). The reply must
-            // name them and the route back, not leave a scene silently losing content.
+            // VaM's own Enable refreshes, and a refresh unregisters every package mounted from
+            // OUTSIDE AddonPackages (VPB's on-demand store). The reply must name them and the route
+            // back, not leave a scene silently losing content.
             using (var w = new VamWorld())
             {
                 VarPackage vp = FileManager.Stub_Install(Pkg, AddonPath, false, 0);
@@ -146,8 +148,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ARetryRemountKeepsTheFirstMountsAccountOfWhatTheUserHad()
         {
-            // Review of phase 6b, M7: a wear retry remounts into the SAME reply. After the first
-            // pass enabled the package, the second must not rewrite userDisabled/wasEnabled.
+            // A wear retry remounts into the SAME reply. After the first pass enabled the package,
+            // the second must not rewrite userDisabled/wasEnabled.
             using (var w = new VamWorld())
             {
                 FileManager.Stub_Install(Pkg, AddonPath, false, 0);
@@ -201,8 +203,9 @@ namespace VamMcp.Tests
         [Fact]
         public void RecoveryWILLNOTUnregisterAPackageItCannotPutBack()
         {
-            // Measured live: after an unregister whose re-register failed, the package stayed
-            // unmountable for the rest of the session. Refusing to start is the only safe option.
+            // Recovery unregisters the package and registers it again from its .var. If that file
+            // cannot be read, it must refuse before the unregister, so the package stays
+            // registered.
             using (var w = new VamWorld())
             {
                 VarPackage vp = FileManager.Stub_Install(Pkg, OnDemandPath, true, 0);
@@ -218,14 +221,14 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- item-level verification (the live-run-1 finding) -----------------------------------
+        // --- item-level verification ------------------------------------------------------------
 
         [Fact]
         public void TheFilenameFallbackWILLNOTMatchAcrossPackages()
         {
-            // A live FALSE POSITIVE: Shavone.Jane_Doe.6 reported status=mounted with entryCount=0,
-            // because an unrelated item matched on filename alone. A fallback that can stray into
-            // another package is not a fallback, it is a second chance to be wrong.
+            // Matched on filename alone, an unrelated item could make a package with no entries at
+            // all read as mounted. A fallback that can stray into another package is not a
+            // fallback, it is a second chance to be wrong.
             using (var w = new VamWorld())
             {
                 FileManager.Stub_Install(Pkg, OnDemandPath, true, 4);
@@ -246,10 +249,11 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void TheFilenameFallbackSTILLMatchesWithinTheRightPackage()
+        public void AnItemWhoseUidIsCreatorMetadataIsFoundByItsLoadPath()
         {
-            // The fallback must still earn its keep: a same-package item whose registered uid is
-            // creator metadata rather than the path is exactly what it exists to catch.
+            // The item's registered uid is creator metadata rather than the path, but its load path
+            // is the one asked for. That is an exact match, so the filename fallback has no part
+            // in it.
             using (var w = new VamWorld())
             {
                 FileManager.Stub_Install(Pkg, OnDemandPath, true, 4);
@@ -269,9 +273,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ENTRIESWITHOUTACATALOGITEMISNOTAMOUNT()
         {
-            // THE defect live run 1 exposed, now a test. Four packages reported mounted=true with
-            // entryCount 5-9 while the Person's clothing catalog gained NOTHING for them --
-            // VarPackage.FileEntries is that package's own list, not the index item lookup goes
+            // A package can hold file entries while the Person's clothing catalog gains NOTHING for
+            // it: VarPackage.FileEntries is that package's own list, not the index item lookup goes
             // through. With a verifyItem the op must call this what it is: not_found.
             using (var w = new VamWorld())
             {
@@ -282,8 +285,8 @@ namespace VamMcp.Tests
 
                 JSONNode c = Run(w, args)["content"];
 
-                // Entries are present throughout -- before recovery and after it. The OLD signal
-                // (entries > 0) would have called this a successful mount at every point.
+                // Entries are present throughout -- before recovery and after it -- so judging by
+                // entries > 0 would call this a successful mount at both points.
                 Assert.Equal(9, c["entriesBeforeRecovery"].AsInt);
                 Assert.True(c["entryCount"].AsInt > 0);
                 Assert.False(c["mounted"].AsBool);
@@ -296,9 +299,9 @@ namespace VamMcp.Tests
         [Fact]
         public void RecoveryFiresOnACATALOGMissEvenWhenTheEntryCountIsHealthy()
         {
-            // The ported bug. Gating recovery on entries==0 meant that when VPB had already
-            // pre-registered the package -- entries non-zero, catalog still empty -- the
-            // unregister-then-reregister step was skipped in precisely the case that needed it.
+            // VPB can have pre-registered the package: entries non-zero, catalog still empty. Gated
+            // on entries==0, the unregister-then-reregister step would be skipped in precisely the
+            // case that needs it.
             using (var w = new VamWorld())
             {
                 FileManager.Stub_Install(Pkg, OnDemandPath, true, 9);
@@ -313,14 +316,14 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- B1 (smoke review 2026-11-16): never re-register a package for an item it lacks ------
+        // --- never re-register a package for an item it lacks -----------------------------------
 
         [Fact]
         public void AnItemThePACKAGESOWNFILELISTLacksIsRefusedWithoutReRegisteringIt()
         {
-            // Measured live: a verifyItem path the ENABLED package does not hold made the op
-            // unregister and re-register the user's in-use package and resync every Person for ~8.5s
-            // -- for an item no rebuild could ever produce. The package's own file list says so.
+            // Recovery here would unregister and re-register a package the user's scene may be
+            // using, and resync every Person until the timeout, for an item no rebuild could ever
+            // produce. The package's own file list says so.
             using (var w = new VamWorld())
             {
                 VarPackage vp = FileManager.Stub_Install(Pkg, AddonPath, true, 0);
@@ -348,7 +351,7 @@ namespace VamMcp.Tests
         public void AnItemThePackageDOESListIsStillRecovered()
         {
             // The VPB pre-registered case the recovery exists for: entries present, the item's file
-            // among them, the catalog still empty. B1 must not skip it.
+            // among them, the catalog still empty. The file-list check must not skip it.
             using (var w = new VamWorld())
             {
                 VarPackage vp = FileManager.Stub_Install(Pkg, OnDemandPath, true, 0);
@@ -367,8 +370,7 @@ namespace VamMcp.Tests
         [Fact]
         public void TheFileListMatchIgnoresCase()
         {
-            // Erring toward "the package has it" keeps the proven recovery; only a clear absence
-            // skips it.
+            // Erring toward "the package has it" keeps the recovery; only a clear absence skips it.
             using (var w = new VamWorld())
             {
                 VarPackage vp = FileManager.Stub_Install(Pkg, OnDemandPath, true, 0);
@@ -383,7 +385,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- B1 review fixes (vam-mcp-bridge-mount-wear-review-2026-11-16.md) -------------------
+        // --- what the package's file list can and cannot decide ---------------------------------
 
         static VarPackage InstallListing(string path, string entryPath)
         {
@@ -407,10 +409,9 @@ namespace VamMcp.Tests
         [Fact]
         public void ARightFilenameInAnotherFolderIsRefusedNotWornAsAStandIn()
         {
-            // REVERSED by the perf validation of d60e35bb (it used to be "not refused", review
-            // I1/P1): a same-named file at another relative path is a stand-in, not the item --
-            // recovery wore v2's MOVED Face_F3 beside the v1 item VaM had already put on. The
-            // resolver no longer matches another path, so the gate refuses it too.
+            // A same-named file at another relative path is a stand-in, not the item: wearing it
+            // could put a newer version's MOVED file on beside the item VaM already put on. The
+            // resolver matches no other path, so the file-list check refuses it too.
             using (var w = new VamWorld())
             {
                 InstallListing(OnDemandPath, "Custom/Clothing/Female/Creator/Heels/heels.vam");
@@ -428,8 +429,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AnIdentityUidThatIsNotAPathIsNotRefused()
         {
-            // Review I1/P2: a registered uid ("Creator:Heels") is not a file path; the package's
-            // file list cannot say anything about it.
+            // A registered uid ("Creator:Heels") is not a file path; the package's file list cannot
+            // say anything about it.
             using (var w = new VamWorld())
             {
                 InstallListing(OnDemandPath, "Custom/Clothing/Female/Creator/Heels/heels.vam");
@@ -447,7 +448,7 @@ namespace VamMcp.Tests
         [Fact]
         public void ABackslashZipEntryStillMatches()
         {
-            // Review minor 1/P3: VaM keeps the raw ZipEntry.Name.
+            // VaM keeps the raw ZipEntry.Name.
             using (var w = new VamWorld())
             {
                 InstallListing(OnDemandPath, "Custom\\Clothing\\Female\\Creator\\Heels\\heels.vam");
@@ -463,8 +464,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AnUnpackedPackagesListIsNotTrusted()
         {
-            // Review I2: an unpacked (simulated) package is scanned once; a file added to the folder
-            // since is only found by the rebuild.
+            // An unpacked (simulated) package is scanned once; a file added to the folder since is
+            // only found by the rebuild.
             using (var w = new VamWorld())
             {
                 VarPackage vp = InstallListing(OnDemandPath, "Custom/Clothing/Female/Creator/Heels/other.vam");
@@ -483,7 +484,7 @@ namespace VamMcp.Tests
         [Fact]
         public void AVarReplacedSinceItWasScannedIsNotTrusted()
         {
-            // Review I2: the .var on disk is newer than the scan that built the list.
+            // The .var on disk is newer than the scan that built the list.
             string tmp = System.IO.Path.GetTempFileName();
             try
             {
@@ -530,7 +531,7 @@ namespace VamMcp.Tests
         [Fact]
         public void AVerifyItemFromAnotherPackageIsNotJudgedByThisOnesList()
         {
-            // Review minor 2: package and verifyItem are separate arguments.
+            // package and verifyItem are separate arguments.
             using (var w = new VamWorld())
             {
                 InstallListing(OnDemandPath, "Custom/Clothing/Female/Creator/Heels/other.vam");
@@ -547,7 +548,7 @@ namespace VamMcp.Tests
         [Fact]
         public void AListThatThrowsOrIsMissingReadsAsUnknown()
         {
-            // Review minor 7: an unreadable list is not "the package lacks it".
+            // An unreadable list is not "the package lacks it".
             using (var w = new VamWorld())
             {
                 VarPackage vp = InstallListing(OnDemandPath, "Custom/Clothing/Female/Creator/Heels/other.vam");
@@ -595,8 +596,8 @@ namespace VamMcp.Tests
         [Fact]
         public void EveryMountReplySaysWhetherThePackageLackedTheItem()
         {
-            // Review minor 6: VaM's own lazy JSON commits a read of a missing key, so the field
-            // appeared in live replies anyway -- set it explicitly so stub and live agree.
+            // VaM's own lazy JSON commits a read of a missing key, so a later read would add the
+            // field to live replies anyway. It is set explicitly so that stub and live agree.
             using (var w = new VamWorld())
             {
                 FileManager.Stub_Install(Pkg, OnDemandPath, true, 4);
@@ -632,11 +633,10 @@ namespace VamMcp.Tests
         [Fact]
         public void TheCatalogIsRebuiltAGAINAfterRecoveryNotJustOnce()
         {
-            // Added because a MUTATION survived: doing the rebuild ONCE, outside the retry, broke
-            // nothing -- the previous test was satisfied by the very first rebuild, so it never
-            // proved the rebuild lives inside the loop. This models the real sequence, where the
-            // content becomes visible only after the package is re-registered AND the catalog is
-            // rebuilt again. A single rebuild can never see it.
+            // The rebuild has to live INSIDE the retry loop, which the previous test does not show:
+            // the very first rebuild satisfies it. This models the real sequence, where the content
+            // becomes visible only after the package is re-registered AND the catalog is rebuilt
+            // again. A single rebuild can never see it.
             using (var w = new VamWorld())
             {
                 FileManager.Stub_Install(Pkg, OnDemandPath, true, 9);   // healthy count, empty catalog
@@ -675,7 +675,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- P8-06: a package MORPH, verified in the Person's morph banks ---------------------------
+        // --- a package MORPH, verified in the Person's morph banks ------------------------------
 
         const string MorphPath = Pkg + ":/Custom/Atom/Person/Morphs/female/Creator/Nose.vmi";
 
@@ -718,7 +718,7 @@ namespace VamMcp.Tests
                 DAZCharacterSelector geo = w.AddPersonWithGeometry("Person");
                 // Same path, wrong catalog: a resolver that looked in clothing would say yes.
                 geo.clothingItems = new[] { Item(MorphPath) };
-                // Same path inside ANOTHER package: the fallback must stay within the package.
+                // Same path inside ANOTHER package: not the morph that was asked for.
                 geo.Stub_AddMorph(1, "Other.Pack.1:/Custom/Atom/Person/Morphs/female/Creator/Nose.vmi",
                                   "Nose Tip", "Morph/Face").packageUid = "Other.Pack.1";
                 var args = VerifyArgs(Pkg, MorphPath, "morph");
@@ -734,9 +734,9 @@ namespace VamMcp.Tests
         [Fact]
         public void ADemandLoadedMorphIsActivatedThroughVaMsOwnLookup()
         {
-            // Review C1: VaM keeps a just-imported package morph OUT of `morphs` until something
-            // asks for it by uid; walking the list never finds it, and its control does not exist
-            // yet. The paramName proves it was activated, not merely seen.
+            // VaM keeps a demand-loaded package morph OUT of `morphs` until something asks for it
+            // by uid; walking the list would not find it, and its control does not exist yet. The
+            // lookup by uid is what activates it.
             using (var w = new VamWorld())
             {
                 FileManager.Stub_Install(Pkg, OnDemandPath, true, 4);
@@ -831,8 +831,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AnAlreadyIndexedPackageMountsAndResyncsEVERYPerson()
         {
-            // Two persons, because the name says EVERY: with one, this proved only that the loop
-            // runs at all, and the scoped-mount test proves the opposite property (isolation).
+            // Two persons, because the name says EVERY: with one, this would prove only that the
+            // loop runs at all, and the scoped-mount test proves the opposite property (isolation).
             using (var w = new VamWorld())
             {
                 FileManager.Stub_Install(Pkg, AddonPath, true, 7);
@@ -846,8 +846,7 @@ namespace VamMcp.Tests
                 Assert.True(c["mounted"].AsBool);
                 Assert.Equal(7, c["entryCount"].AsInt);
                 // The pre-recovery count is a DIAGNOSTIC an operator reads to tell a fresh problem
-                // from a re-check. Asserted non-zero here because every case that pinned it
-                // expected 0, so hardcoding it to 0 would have gone unnoticed.
+                // from a re-check.
                 Assert.Equal(7, c["entriesBeforeRecovery"].AsInt);
                 Assert.True(c["complete"].AsBool);
                 Assert.Equal("mounted", c["status"].Value);
@@ -864,10 +863,9 @@ namespace VamMcp.Tests
         [Fact]
         public void TheOpActuallyWAITSRatherThanCompletingInASingleFrame()
         {
-            // The settle/resync waits are invisible to an assertion on the final content, so
-            // deleting them changed nothing any test could see -- on an op whose entire reason to
-            // exist is that VaM's mount is not finished when the call returns. The exact frame
-            // counts cannot be validated offline, but "it did not collapse to zero" can be.
+            // The settle/resync waits are invisible to an assertion on the final content, and they
+            // matter: VaM's mount is not finished when the call returns. The exact frame counts
+            // cannot be validated offline, but "it did not collapse to zero" can be.
             using (var w = new VamWorld())
             {
                 FileManager.Stub_Install(Pkg, AddonPath, true, 4);
@@ -887,7 +885,7 @@ namespace VamMcp.Tests
             // package's enabled state comes from user prefs -- so a re-registration can legitimately
             // return a DISABLED, and therefore still-empty, package. Without the re-enable step the
             // recovery would "succeed" into exactly the registered-but-empty state it exists to
-            // repair. The stub used to hardcode enabled=true, which made this branch unreachable.
+            // repair.
             using (var w = new VamWorld())
             {
                 FileManager.Stub_Install(Pkg, OnDemandPath, false, 0);
@@ -936,8 +934,8 @@ namespace VamMcp.Tests
                 JSONNode c = Run(w, Args_(Pkg))["content"];
 
                 Assert.Equal(0, c["entriesBeforeRecovery"].AsInt);
-                // P05-4 (k): VaM fills a fresh registration over frames, so at the instant of re-
-                // registering it is empty; "recovered" is judged after the wait, not then.
+                // VaM can fill a fresh registration over several frames, so at the instant of
+                // re-registering it may be empty; "recovered" is judged after the wait, not then.
                 Assert.Equal(0, c["entriesAtReregister"].AsInt);
                 Assert.True(c["recovered"].AsBool, c.ToString(""));
                 Assert.True(c["mounted"].AsBool);
@@ -952,10 +950,10 @@ namespace VamMcp.Tests
         [Fact]
         public void AHealthyPackageIsNeverUnregisteredAndRebuilt()
         {
-            // This is the safety property behind the recovery: a package that is already resolving
-            // files must not be torn down and re-added underneath a live scene. It holds because
-            // recovery is gated on an entry count of 0 -- so the check is that the SAME VarPackage
-            // instance survives, not that some guard inside the recovery declined.
+            // A package that already has its files must not be torn down and re-added underneath a
+            // live scene for nothing. With no verifyItem, entries count as a hit, so recovery is
+            // never reached -- and the check is that the SAME VarPackage instance survives, not
+            // that some guard inside the recovery declined.
             using (var w = new VamWorld())
             {
                 VarPackage vp = FileManager.Stub_Install(Pkg, OnDemandPath, true, 3);
@@ -996,12 +994,10 @@ namespace VamMcp.Tests
         [Fact]
         public void AMountThatLandsLATEIsStillReportedAsMounted()
         {
-            // THE regression the poll exists for. VPB registers through a hook that has not
-            // finished when the call returns, so the entries can be several frames behind. With a
-            // fixed settle-then-look, a package that was going to mount perfectly well reports
-            // not_found because of one unlucky sample -- and no amount of retrying by the caller
-            // fixes a race it cannot see. Nothing the op DOES makes the entries appear here; only
-            // waiting does.
+            // What the poll exists for. VPB registers through a hook that has not finished when the
+            // call returns, so the entries can be several frames behind. With a fixed
+            // settle-then-look, a package that was going to mount perfectly well would report
+            // not_found because of one unlucky sample. Here the entries arrive only with time.
             using (var w = new VamWorld())
             {
                 FileManager.Stub_Install(Pkg, OnDemandPath, false, 0);
@@ -1066,12 +1062,10 @@ namespace VamMcp.Tests
         [Fact]
         public void APackageThatWasUNREGISTEREDIsStillRecoverableFromTheRememberedPath()
         {
-            // MEASURED LIVE, and it made an item unwearable for the rest of the session. The
-            // recovery had exactly two sources for the .var path -- the still-registered VarPackage
-            // and whatever VPB returned -- and BOTH vanish together: once a package is
-            // unregistered, GetPackage gives null AND VPB returns null (it reports null for a
-            // package it considers already known). The recovery then failed with "no .var path
-            // known", 3 of 3 trials after the first.
+            // The recovery needs the .var path, and two of its three sources can be missing at
+            // once: an unregistered package has no registration to read it from, and VPB may give
+            // no path (it may not be installed, or may return none at that moment). With only those
+            // two, the package could not be put back.
             //
             // Remembering the path VaM itself reported earlier survives the unregistration. This
             // invents no filesystem search: the only path here is one VaM handed over.
@@ -1081,7 +1075,7 @@ namespace VamMcp.Tests
                 FileManager.Stub_Install(Pkg, OnDemandPath, true, 5);
                 Assert.True(Run(w, Args_(Pkg))["content"]["mounted"].AsBool);
 
-                // Now it goes away, exactly as measured: unregistered, and VPB offers nothing.
+                // Now it goes away: unregistered, and VPB offers nothing.
                 FileManager.UnregisterPackage(FileManager.GetPackage(Pkg));
                 Assert.Null(FileManager.GetPackage(Pkg));
                 w.Bridge.Stub_Vpb = null;
@@ -1090,10 +1084,8 @@ namespace VamMcp.Tests
 
                 Assert.True(c["mounted"].AsBool, "unrecoverable after unregistration: " + c);
                 Assert.Equal(OnDemandPath, c["recoveryPath"].Value);
-                // WHICH SOURCE, not just which path. The P3-23 verification run could not tell
-                // whether this fix did any work or was simply never needed, because a success
-                // looked the same either way. Naming the source is what makes the next live run
-                // able to answer that.
+                // WHICH SOURCE, not just which path: otherwise a success looks the same whether the
+                // remembered path did any work or was never needed.
                 Assert.Equal("remembered", c["recoveryPathSource"].Value);
             }
         }
@@ -1124,10 +1116,9 @@ namespace VamMcp.Tests
         {
             // Unity does not reliably Dispose an abandoned coroutine's iterator, so a coroutine
             // parked on a yield when its host is destroyed may never run its finally. Without a
-            // reclaim, that package is locked out of BOTH wear_item and mount_package for the rest
-            // of the session and retrying can never help. CaptureOps already learned this for its
-            // capture lane; the first cut of this file cited that precedent and then ported only
-            // half of it (security review).
+            // reclaim, that package would be locked out of BOTH wear_item and mount_package for the
+            // rest of the session, and retrying could never help. CaptureOps does the same for its
+            // capture lane.
             using (var w = new VamWorld())
             {
                 FileManager.Stub_Install(Pkg, OnDemandPath, false, 0);
@@ -1174,10 +1165,9 @@ namespace VamMcp.Tests
                 JSONNode reply = Run(w, Args_("Nobody.Missing.1"));
                 JSONNode c = reply["content"];
 
-                // P3-27: a mount that did not mount is now a typed FAILURE, not a
-                // success-shaped envelope an agent branching on isError would sail past. The
-                // point of the rest of this test is that flipping the verdict did NOT cost the
-                // diagnostic -- every field below still travels with the error.
+                // A mount that did not mount is a typed FAILURE, not a success-shaped envelope an
+                // agent branching on isError would sail past. The diagnostic is not lost for it:
+                // every field below travels with the error.
                 Assert.False(reply["ok"].AsBool);
                 Assert.Equal("item_missing", reply["category"].Value);
                 Assert.False(c["mounted"].AsBool);
@@ -1193,11 +1183,9 @@ namespace VamMcp.Tests
         [Fact]
         public void APackageThatIsRegisteredButStillEmptyDoesNotCountAsMounted()
         {
-            // Added because a MUTATION survived: replacing `mounted = entries > 0` with
-            // `mounted = the package is registered` broke nothing, since in every other case the
-            // two agree. They come apart exactly here -- registered, enabled, re-registered, and
-            // STILL carrying no file entries (an empty or unreadable .var). That is the failure
-            // this whole op exists to detect, so it must not report success.
+            // "Has entries" and "is registered" come apart here: registered, enabled,
+            // re-registered, and STILL carrying no file entries (an empty or unreadable .var). That
+            // is the failure this whole op exists to detect, so it must not report success.
             using (var w = new VamWorld())
             {
                 FileManager.Stub_Install(Pkg, OnDemandPath, false, 0);
@@ -1206,9 +1194,8 @@ namespace VamMcp.Tests
                 JSONNode reply = Run(w, Args_(Pkg));
                 JSONNode c = reply["content"];
 
-                // P3-27: reported as a typed failure now -- but the whole VALUE of this case is
-                // that the flags all look healthy while nothing resolves, so those flags must
-                // still arrive. They do: the diagnostic travels with the error.
+                // A typed failure -- but the whole VALUE of this case is that the flags all look
+                // healthy while nothing resolves, so those flags must arrive with the error.
                 Assert.False(reply["ok"].AsBool);
                 Assert.Equal("item_missing", reply["category"].Value);
                 Assert.True(c["registered"].AsBool);        // ...and every flag says it is fine...
@@ -1225,9 +1212,9 @@ namespace VamMcp.Tests
         public void TheVerdictFieldDistinguishesMountedFromPartialFromNotFound()
         {
             // One field a caller can act on without synthesising a verdict from mounted + complete
-            // + the envelope's ok flag (agent-operator review). 'partial' is the case that caught a
-            // real ordering bug: the verdict has to be computed AFTER the per-Person resync, or a
-            // failed catalog rebuild still reports a clean 'mounted'.
+            // + the envelope's ok flag. 'partial' depends on the order: the verdict has to be
+            // computed AFTER the per-Person resync, or a failed catalog rebuild would report a
+            // clean 'mounted'.
             using (var w = new VamWorld())
             {
                 FileManager.Stub_Install(Pkg, AddonPath, true, 5);
@@ -1288,12 +1275,12 @@ namespace VamMcp.Tests
         public void VpbsResolvedPathMountsAPackageTheIndexHasNeverSeen()
         {
             // VPB's register is the only thing that can pull in a package VaM has no registration
-            // for at all. The op must then use the path VPB resolved -- there is no other source.
+            // for at all. The op must then use the path VPB resolved.
             using (var w = new VamWorld())
             {
                 w.Bridge.Stub_Vpb = delegate (string uid) { return OnDemandPath; };
-                // VPB resolving a path means the .var is really there; the recovery now refuses to
-                // unregister anything it could not put back, so the file has to exist.
+                // VPB resolving a path means the .var is really there; the recovery registers
+                // nothing from a file it cannot read, so the file has to exist.
                 FileManager.Stub_Files.Add(OnDemandPath);
 
                 JSONNode c = Run(w, Args_(Pkg))["content"];

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// G-041 part 2: the allocation probe behind the "allocates nothing" tests. It must read 0 for code
-// that allocates nothing even while other threads of the process allocate (the flake: the plain
-// per-thread counter moved by up to ~8 KB over a window that ran no code at all), and it must
-// still see one small allocation.
+// The allocation probe behind the "allocates nothing" tests. It must read 0 for code that allocates
+// nothing even while other threads of the process allocate (the plain per-thread counter can move
+// by up to ~8 KB over a window that runs no code at all), and it must still see one small
+// allocation.
 using System.Collections.Generic;
 using System.Threading;
 using Xunit;
@@ -46,8 +46,9 @@ namespace VamMcp.Tests
                 for (int i = 0; i < 400; i++)
                 {
                     // Allocate OUTSIDE the window, as a test's setup does: this thread then holds a
-                    // part-used allocation context when the window opens -- the state the flake
-                    // needs (its unused rest was counted when the runtime retired it).
+                    // part-used allocation context when the window opens -- the state in which the
+                    // plain counter goes wrong (its unused rest is counted when the runtime retires
+                    // it).
                     _sink = new byte[64];
                     long bytes = AllocProbe.Measure(Spin);
                     if (bytes != 0) nonZero.Add(bytes);

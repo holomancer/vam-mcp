@@ -2,10 +2,10 @@
 // Application.dataPath, Screen dimensions, the pixel source -- exactly as it is inside a real Unity
 // process, where there is one game and one main thread. xunit parallelises test CLASSES by default,
 // so without this the collections stomp each other's world: one test's torn-down singleton lands
-// mid-way through another's capture. (Observed: 18 failures that all passed when run in isolation.)
+// mid-way through another's capture.
 //
-// Serialising is the honest fix rather than a workaround. The subject under test is a single-threaded
-// game plugin; running its tests concurrently would be simulating a situation that cannot occur.
+// Serialising is the honest fix rather than a workaround: the plugin runs its ops one at a time on
+// that main thread, so tests running them concurrently would simulate something that cannot occur.
 using Xunit;
 
 [assembly: CollectionBehavior(DisableTestParallelization = true)]

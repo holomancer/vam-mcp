@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// P1-6 (d) (audit 03 rank 3): open an atom's BUILT-IN panels (Control & Physics, Clothing, Hair,
-// Plugins, ...) -- `ui_activate scope:atom` without a plugin storable.
+// Open an atom's BUILT-IN panels (Control & Physics, Clothing, Hair, Plugins, ...): the `ui` op,
+// mode activate, scope atom, without a plugin storable.
 //
-// SHAPED BY A LIVE SURVEY (2026-11-12, an exploration build dumping every UITabSelector under the
-// atom's FreeControllerV3.UITransforms):
+// What a live VaM has under an atom's FreeControllerV3.UITransforms:
 //   * a Person has ONE UITransforms root ("UIPlaceHolderModel"); its panel only becomes active
-//     through VaM's own SelectController (ShowGUI). Setting `selected = true` -- what the plugin
-//     path does -- left everything inactive;
+//     through VaM's own SelectController (ShowGUI). Setting `selected = true` leaves everything
+//     inactive. The stub is kinder: its panel is active from the start unless a test says not;
 //   * the TOP selector is "UIModel/Canvas/Panel/Content", whose tabs carry the names a user sees:
 //     "Control & Physics 1", "Clothing", "Hair", "Plugins", "Head Audio", ... (40 for a Person);
 //   * NESTED selectors sit deeper (each material panel's TabGroup: TabParams/TabShader/TabTextures;
@@ -31,8 +30,7 @@ namespace VamMcp.Tests
         internal static UITabSelector StagePerson(VamWorld w, bool panelActive = true,
             params string[] tabs)
         {
-            // VaM shows an atom's edit panels in EDIT mode only (live 2026-11-12); the stub's default is
-            // Play, which used to open them anyway -- a stub kinder than VaM.
+            // VaM shows an atom's edit panels in EDIT mode only; the stub's default is Play.
             w.Controller.gameMode = SuperController.GameMode.Edit;
             var atom = new Atom { uid = "Person", type = "Person" };
             var fc = new FreeControllerV3 { name = "control", containingAtom = atom };
@@ -72,10 +70,9 @@ namespace VamMcp.Tests
         [Fact]
         public void PlayModeIsRefusedAtOnceAndNamesTheFix()
         {
-            // FOUND LIVE 2026-11-12: in Play mode VaM hides an atom's edit panels, so the op waited its
-            // full 120 frames / 3 s and reported the panel "did not appear" without saying why; the same
-            // atom opened at once in Edit mode. Refuse up front, change nothing, and name the remedy --
-            // switching the user's mode as a side effect is not this op's call.
+            // In Play mode VaM hides an atom's edit panels, so waiting for one would end in a "did
+            // not appear" that doesn't say why. Refuse up front, change nothing, and name the
+            // remedy -- switching the user's mode as a side effect is not this op's call.
             using (var w = new VamWorld())
             {
                 StagePerson(w, true, "Clothing");
@@ -156,12 +153,11 @@ namespace VamMcp.Tests
             }
         }
 
-        /// <summary>Run the op; if it went async (panel not showing yet), drive its coroutine.</summary>
-        /// <summary>LIVE 2026-11-13, IL-confirmed: VaM's UITabSelector.Start() calls
-        /// SetActiveTab(startingTabName). Unity runs Start on the frame AFTER the object is first
-        /// active, so on a panel's FIRST show a tab set in the same frame is overwritten one frame
-        /// later (the reply said "Plugins", the screen showed "Control &amp; Physics 1"). Models that:
-        /// once, on the first frame advance while the selector is active.</summary>
+        /// <summary>VaM's UITabSelector.Start() calls SetActiveTab(startingTabName). Unity runs
+        /// Start on the frame AFTER the object is first active, so on a panel's FIRST show a tab
+        /// set in the same frame is overwritten one frame later (the reply would say "Plugins"
+        /// while the screen shows "Control &amp; Physics 1"). Models that: once, on the first frame
+        /// advance while the selector is active.</summary>
         internal static void ArmStartResetsTab(UITabSelector sel, string startingTab)
         {
             bool pending = true;
@@ -267,6 +263,8 @@ namespace VamMcp.Tests
             }
         }
 
+        /// <summary>Run the op; if it went async (the panel is not showing yet, or a tab has to be
+        /// set), drive its coroutine.</summary>
         internal static JSONNode ActAndWait(VamWorld w, JSONClass args)
         {
             int before = w.Bridge.Stub_StartedCoroutines.Count;
@@ -279,9 +277,9 @@ namespace VamMcp.Tests
         [Fact]
         public void APanelBuiltAFewFramesLaterIsWaitedForNotRefused()
         {
-            // LIVE, 2026-11-12: the FIRST time a new Person's UI is shown, VaM builds the panel over
-            // frames (its root is a "UIPlaceHolderModel"), so the selector was not active yet and
-            // the first call was refused; an identical second call succeeded. The op now waits.
+            // The FIRST time a new Person's UI is shown, VaM builds the panel over frames (its root
+            // is a "UIPlaceHolderModel"), so the selector is not active yet. The op waits: a
+            // refusal here would fail a call that works when it is simply made again.
             using (var w = new VamWorld())
             {
                 UITabSelector top = StagePerson(w, false, "Clothing", "Hair");

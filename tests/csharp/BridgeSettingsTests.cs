@@ -1,10 +1,9 @@
-// The owner's settings audit (2026-12-04). The F1 settings window (BepInEx Configuration Manager)
-// listed every line of vam.mcp.bridge.cfg: the link token in plain text, a host that would send that
-// token wherever it pointed, developer tuning knobs (one of which, set to 0, silently stopped every
-// request), and a test fixture that breaks VaM's package index on purpose. A user needs exactly one
-// of them: whether the setup screen opens by itself. These tests pin that, and the always-available
-// way into the setup screen that now sits on that one row. (A second row, the status badge's
-// visibility, came later the same day: StatusBadgeSettingTests.)
+// Which lines of vam.mcp.bridge.cfg the F1 settings window (BepInEx Configuration Manager) shows. A
+// user needs two of them: whether the setup screen opens by itself (these tests, with the button on
+// that row that opens the screen at any time) and when the status badge shows
+// (StatusBadgeSettingTests). The rest are bound but hidden: the link token is a secret, the port
+// has to match the hub, bridge.enabled is read only when VaM starts, a wrong tuning value can hang
+// or quarantine things, and testing.allowUnregisterPackage breaks VaM's package index on purpose.
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using BepInEx.Configuration;
@@ -42,8 +41,8 @@ namespace VamMcp.Tests
             using (var w = new VamWorld())
             {
                 var bound = Bound(w);
-                // Not vacuous: the settings the audit hid are all still bound (configure.py writes
-                // token and port, and support reads the file).
+                // Not vacuous: the hidden settings are all bound (configure.py writes token and
+                // port, and support reads the file).
                 foreach (string key in new[] { "bridge.enabled", "bridge.port", "bridge.token",
                     "bridge.heartbeatMs", "bridge.maxOpsPerFrame", "bridge.stallMs",
                     "testing.allowUnregisterPackage", SetupKey, BadgeKey })
@@ -72,14 +71,17 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void NO_SETTING_DESCRIPTION_CARRIES_A_PLAN_ID()
+        public void EVERY_SETTING_DESCRIPTION_IS_PRESENT_AND_FREE_OF_INTERNAL_NUMBERS()
         {
             using (var w = new VamWorld())
             {
                 foreach (var kv in Bound(w))
                 {
                     Assert.False(string.IsNullOrEmpty(kv.Value.Description), kv.Key + " has no description");
-                    Assert.False(Regex.IsMatch(kv.Value.Description, @"\bP\d+-\d+\b"),
+                    // A short label of capitals, a hyphen and a number tells a user nothing, and so
+                    // does one with three digits and no hyphen. A key name such as F1 is fine.
+                    Assert.False(Regex.IsMatch(kv.Value.Description,
+                            @"\b[A-Z]{1,3}(\d*-\d+|\d{3,})[a-z]?\b"),
                         kv.Key + ": " + kv.Value.Description);
                 }
             }
@@ -88,7 +90,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AN_OP_CAP_OF_ZERO_STILL_HANDLES_REQUESTS()
         {
-            // maxOpsPerFrame = 0 used to drain nothing: the link stayed up and every call hung.
+            // Taken literally, maxOpsPerFrame = 0 would drain nothing: the link would stay up and
+            // every call would hang.
             using (var w = new VamWorld())
             {
                 var p = new JSONClass();
@@ -172,8 +175,8 @@ namespace VamMcp.Tests
             }
         }
 
-        // An AI app attaching must still clear the screen at once (spec 9b: its first screenshot is
-        // clean). A request is the one thing that draws while linked, so it must not outlive the
+        // An AI app attaching must clear the screen at once, so that its first screenshot is clean.
+        // A request is the one thing that draws while linked and fine, so it must not outlive the
         // panel it opened.
         static VamMcpBridge.HubTrust LinkedWithSessions(VamWorld w, string sessions)
         {
@@ -227,8 +230,8 @@ namespace VamMcp.Tests
         [Fact]
         public void A_REQUEST_MADE_WHILE_HELP_WAS_NEEDED_ENDS_WHEN_AN_AI_APP_ATTACHES()
         {
-            // Final review: asked for in NoAiApp, then the AI app attaches. The held state is still
-            // NoAiApp for HoldMs, and the request kept that help panel up into its screenshots.
+            // Asked for in NoAiApp, then the AI app attaches. The held state is still NoAiApp for
+            // HoldMs, so a request that lived on would keep that help panel up in its screenshots.
             using (var w = new VamWorld())
             {
                 var trust = LinkedWithSessions(w, "0");
@@ -271,8 +274,7 @@ namespace VamMcp.Tests
         public void THE_SETUP_ROW_CONTRACT_MATCHES_CONFIGURATION_MANAGER()
         {
             // Configuration Manager finds the tag by its type NAME and copies public instance
-            // fields by name and type (checked against the installed DLL, 2026-12-04). A rename
-            // here would silently show every hidden setting again.
+            // fields by name and type. A rename here would silently show every hidden setting.
             var t = typeof(ConfigurationManagerAttributes);
             Assert.Equal("ConfigurationManagerAttributes", t.Name);
             var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public;

@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// G-040 findings 1 and 4 (spec docs/superpowers/specs/2026-11-28-g040-camera-wear-design.md):
-// `avoid` places the camera EXACTLY, and every move that changes the position says why. Live
-// (LockerRoom, lookAt (0,1.4,0)), a place from (1,1.6,1) was pushed out to (1.084,1.617,1.084)
-// with pulledInForOcclusion:false and no blocker -- the embedded escape, unreported; and a
-// scene-camera was pulled 1 m off its WindowCamera and captured a blank frame.
+// `avoid: false` places the camera EXACTLY where it was asked to stand, and every move off the
+// requested position says why. pov and scene-camera are exact by default: a fixed vantage moved off
+// its pose is no longer that vantage, and pulled forward it can capture a blank frame.
 using SimpleJSON;
 using UnityEngine;
 using Xunit;
@@ -45,7 +43,7 @@ namespace VamMcp.Tests
             return col;
         }
 
-        // The live scenario: place from (1,1.6,1) at (0,1.4,0).
+        // A place from (x, y, z), aimed at (0,1.4,0).
         static JSONClass Place(float x, float y, float z)
         {
             var a = new JSONClass();
@@ -62,7 +60,7 @@ namespace VamMcp.Tests
             return (va - vb).magnitude;
         }
 
-        // The anti-goal, as an invariant: a position change always carries a reason.
+        // An invariant of every move's reply: a position change always carries a reason.
         static void AssertHonest(JSONNode c)
         {
             bool moved = Dist(c["placed"], c["requested"]) > 1e-4f;
@@ -174,7 +172,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void Every_move_mode_reports_its_adjustments()
+        public void Orbit_and_frame_report_their_adjustments()
         {
             using (var w = new VamWorld())
             {
@@ -298,8 +296,8 @@ namespace VamMcp.Tests
                 a["subject"] = "Girl";
                 Camera view = w.Controller.MonitorCenterCamera;
                 Ok(w, a);
-                // Aimed through LookRotation at her head (the stub records the last look forward),
-                // and the WindowCamera's own (rolled) rotation is NOT laid over that aim.
+                // Aimed through LookRotation at the subject's head (the stub records the last look
+                // forward), and the WindowCamera's own (rolled) rotation is NOT laid over that aim.
                 Assert.True(Quaternion.Stub_LastLookForward.z < -0.9f);
                 Assert.NotEqual(0.0871557f, view.transform.rotation.z);
             }
@@ -327,7 +325,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // Review I3b: `embedded` is judged where the camera ENDED, not where it was asked to stand.
+        // `embedded` is judged where the camera ENDED, not where it was asked to stand.
         [Fact]
         public void An_escape_that_clears_the_wall_says_embedded_false()
         {
@@ -343,7 +341,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // Review round 2, M2: an escape under the epsilon is no move -- not made, not listed.
+        // An escape under the epsilon is no move: not made, not listed.
         [Fact]
         public void A_sub_epsilon_escape_is_not_listed()
         {
@@ -380,7 +378,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // Review I3c: a scene camera's rotation must not carry into the next move.
+        // A scene camera's rotation must not carry into the next move.
         [Fact]
         public void A_scene_cameras_rotation_does_not_leak_into_the_next_place()
         {
@@ -402,7 +400,8 @@ namespace VamMcp.Tests
             }
         }
 
-        // C-15 holds for an exact move too: a blocker on the arm, but the point IS seen.
+        // A blocker on the arm, but the point IS seen: the per-point report decides, for an exact
+        // move too.
         [Fact]
         public void Avoid_false_withdraws_noClearShot_when_a_key_point_is_seen()
         {
@@ -463,14 +462,14 @@ namespace VamMcp.Tests
                 Physics.Stub_OverlapColliders = new[] { Owned("locker", Room(w)) };
                 JSONClass place = Place(1f, 1.6f, 1f);
                 place["avoid"] = "false";
-                place["path"] = w.SavesPath("g040/place.jpg");
+                place["path"] = w.SavesPath("exact/place.jpg");
                 JSONNode p = RunCapture(w, place);
                 Assert.False(p["adjusted"].AsBool, p.ToString(""));
                 Assert.Equal(1f, p["placed"]["x"].AsFloat, 4);
 
                 JSONClass vs = CameraSubjectTests.ViewSet("Girl", "front");
                 vs["avoid"] = "false";
-                vs["path"] = w.SavesPath("g040/vs.jpg");
+                vs["path"] = w.SavesPath("exact/vs.jpg");
                 JSONNode v = RunCapture(w, vs);
                 Assert.False(v["angles"][0]["adjusted"].AsBool, v.ToString(""));
                 Assert.False(v["avoid"].AsBool);
@@ -491,7 +490,7 @@ namespace VamMcp.Tests
                 atom.Stub_Storables["CameraControl"] = new CameraControl { cameraToControl = render };
                 var a = new JSONClass();
                 a["mode"] = "scene-camera";
-                a["path"] = w.SavesPath("g040/scene.jpg");
+                a["path"] = w.SavesPath("exact/scene.jpg");
                 RunCapture(w, a);
                 Assert.Equal(0.0871557f, view.transform.rotation.z, 5);
             }

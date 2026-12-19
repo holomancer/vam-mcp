@@ -1,15 +1,15 @@
-// P3-36 checkpoint / restore: snapshot the live scene and roll it back.
+// checkpoint / restore: snapshot the live scene and roll it back.
 //
-// TWO MECHANISMS EXIST AND ONLY ONE IS A SCENE CHECKPOINT. P3-15 surfaced VaM's per-storable store
-// slots (SaveToStore1 / RestoreAllFromStore1). They are cheap and already reachable through
-// invoke_action, but they are PER-STORABLE with three slots and capture nothing about atoms ADDED
-// OR REMOVED -- so they cannot express "the agent deleted a Person", which is exactly what a
-// checkpoint has to survive. This op does the scene-level one by wrapping VaM's own serializer.
+// TWO MECHANISMS EXIST AND ONLY ONE IS A SCENE CHECKPOINT. VaM's per-storable store slots
+// (SaveToStore1 / RestoreAllFromStore1) are cheap and reachable through invoke_action, but they are
+// PER-STORABLE with three slots and capture nothing about atoms ADDED OR REMOVED -- so they cannot
+// express "the agent deleted a Person", which is exactly what a checkpoint has to survive. This op
+// does the scene-level one by wrapping VaM's own serializer.
 //
-// The serialization details are ported from the sibling, which paid for each of them: GetSaveJSON
-// (null, true, true), the ToString(prefix, StringBuilder) OVERLOAD (the no-arg one NREs on real
-// nodes), System.IO rather than SuperController.SaveJSON (which silently no-ops when the
-// secure-write registry is not ready), and never DoSaveScreenshot (a modal).
+// The serialization details matter: GetSaveJSON(null, true, true), the ToString(prefix,
+// StringBuilder) OVERLOAD (the no-arg one NREs on some nodes), System.IO rather than
+// SuperController.SaveJSON (which silently no-ops when the secure-write registry is not ready), and
+// never DoSaveScreenshot (a modal).
 using System.IO;
 using SimpleJSON;
 using Xunit;
@@ -175,7 +175,8 @@ namespace VamMcp.Tests
         [Fact]
         public void RestoringAMissingCheckpointREFUSESRatherThanSilentlyDoingNothing()
         {
-            // Named directly in the acceptance clause: a restore with no checkpoint must REFUSE.
+            // A restore that silently did nothing would leave the caller believing the scene was
+            // rolled back.
             using (var w = new VamWorld())
             {
                 JSONNode r = w.Bridge.T_RestoreOp(
@@ -191,14 +192,11 @@ namespace VamMcp.Tests
         [Fact]
         public void RestoreREFUSESAPathOutsideItsOwnCheckpointDirectory()
         {
-            // Otherwise restore becomes a second scene-load that skips load_scene's gating -- the
-            // same reasoning that makes invoke_action refuse file-path actions.
+            // Otherwise restore becomes a second, looser scene load. (For a similar reason
+            // invoke_action refuses VaM's own LoadScene and MergeLoadScene.)
             //
-            // THE FILES HERE MUST REALLY EXIST, and the first version of this test did not create
-            // them. A MUTATION SURVIVED because of it: deleting the directory check entirely still
-            // passed, since File.Exists refused the non-existent paths a moment later. The test
-            // asserted the right outcome for the wrong reason. With a real scene file on disk, the
-            // ONLY thing that can refuse is the check under test.
+            // THE FILES HERE REALLY EXIST, so that the check under test is the only thing that can
+            // refuse them: File.Exists would refuse a missing one a moment later.
             using (var w = new VamWorld())
             {
                 string realScene = Path.Combine(w.Root, "Saves", "scene", "decoy.json");
@@ -229,8 +227,8 @@ namespace VamMcp.Tests
         {
             // Reuses load_scene's coroutine deliberately -- a restore IS a scene load, and that path
             // already carries the settle gate and content-drop recovery. The coroutine's own
-            // behaviour is covered by the load_scene tests and the live run; what is asserted here
-            // is that a valid restore REACHES it while every refusal above does not.
+            // behaviour is covered by the load_scene tests; what is asserted here is that a valid
+            // restore REACHES it while the refusals above do not.
             using (var w = new VamWorld())
             {
                 w.Controller.Stub_SaveJSON = SceneWith("Person");
@@ -246,7 +244,7 @@ namespace VamMcp.Tests
         [Fact]
         public void ARestoreIsRecordedAsTheLastLoadWithOpRestore()
         {
-            // 2026-11-20 scene-load progress: a restore IS a scene load, so the hub can follow it.
+            // A restore IS a scene load, so the hub can follow its progress the same way.
             using (var w = new VamWorld())
             {
                 w.Controller.Stub_SaveJSON = SceneWith("Person");
@@ -264,8 +262,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ARestoreWhileVaMIsLoadingIsRefused()
         {
-            // Review 2026-11-18: VaM ignores a load while one runs, so the restore would wait out
-            // the other load and report it as the rollback.
+            // VaM ignores a load while one runs, so the restore would wait out the other load and
+            // report it as the rollback.
             using (var w = new VamWorld())
             {
                 w.Controller.Stub_SaveJSON = SceneWith("Person");
@@ -283,7 +281,7 @@ namespace VamMcp.Tests
         [Fact]
         public void TheListingIsNewestFirstBYTIMENotByLabel()
         {
-            // Eval T09 (2026-11-15): names begin with the LABEL, so a name sort is not a time sort.
+            // Names begin with the LABEL, so a name sort is not a time sort.
             using (var w = new VamWorld())
             {
                 w.Controller.Stub_SaveJSON = SceneWith("Person");
@@ -300,9 +298,9 @@ namespace VamMcp.Tests
         [Fact]
         public void PruningNEVERDeletesTheCheckpointItJustWrote()
         {
-            // Eval T09 (2026-11-15): with 20 checkpoints kept, a new one whose label sorted early
-            // ("before-move", "auto-before-restore") was the alphabetically first file and was
-            // deleted the moment it was written, so a restore of it found nothing.
+            // Pruned by name, a new checkpoint whose label sorts early ("auto-before-restore")
+            // would be the first file and go the moment it was written, so a restore of it would
+            // find nothing.
             using (var w = new VamWorld())
             {
                 w.Controller.Stub_SaveJSON = SceneWith("Person");
@@ -333,7 +331,7 @@ namespace VamMcp.Tests
         [Fact]
         public void APROTECTEDCheckpointIsNeverPruned()
         {
-            // Review I1: a restore checkpoints first; restoring the OLDEST of 20 must not lose it.
+            // The hub checkpoints before a restore; restoring the OLDEST of 20 must not lose it.
             using (var w = new VamWorld())
             {
                 w.Controller.Stub_SaveJSON = SceneWith("Person");
@@ -354,7 +352,7 @@ namespace VamMcp.Tests
         [Fact]
         public void TheCheckpointJustWrittenSurvivesEvenIfItsClockIsBEHIND()
         {
-            // Review I2: a clock stepped back (or DST fall-back) makes the new stamp the oldest.
+            // A clock stepped back (or DST fall-back) makes the new stamp the oldest.
             using (var w = new VamWorld())
             {
                 w.Controller.Stub_SaveJSON = SceneWith("Person");
@@ -392,7 +390,7 @@ namespace VamMcp.Tests
         [Fact]
         public void TheStampIsWrittenInTheInvariantCalendar()
         {
-            // Review minor: under th-TH the year is Buddhist (2569); the parse is invariant.
+            // Under th-TH the year is Buddhist (2569 for 2026); the parse is invariant.
             var saved = System.Threading.Thread.CurrentThread.CurrentCulture;
             try
             {

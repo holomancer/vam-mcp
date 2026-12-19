@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// P1-29: warn BEFORE loading a scene whose CustomUnityAsset comes from a non-enabled package.
+// Warn BEFORE loading a scene whose CustomUnityAsset comes from a non-enabled package.
 //
-// The sibling watched a CUA pointing at a large on-demand package make VPB mount the entire package
-// during scene init, and VaM died NATIVELY -- no managed stacktrace, just a log that stops. That is
-// why this runs before the load: for a process that died there is no "after" to report from.
+// A CUA pointing at a large on-demand package makes VPB mount the entire package during scene init,
+// and VaM can die NATIVELY -- no managed stacktrace, just a log that stops. That is why this runs
+// before the load: for a process that died there is no "after" to report from.
 //
-// NOT RE-RUN HERE: the crash itself. The sibling already has that evidence, and deliberately
-// crashing VaM to re-observe it would cost a session to prove something already established. These
-// tests cover the GUARD -- that it fires on the risky shape, stays quiet otherwise, and can refuse.
+// These tests cover the GUARD, not the crash: that it fires on the risky shape, stays quiet
+// otherwise, and can refuse.
 using MVR.FileManagement;
 using SimpleJSON;
 using Xunit;
@@ -17,8 +16,8 @@ namespace VamMcp.Tests
     public class CuaPreflightTests
     {
         const string ScenePath = "Saves/scene/Env.json";
-        const string Pkg = "Nial.AllScenes.1";
-        const string VarPath = "C:/Games/VaMX/AllPackages/Nial.AllScenes.1.var";
+        const string Pkg = "Creator.Pack.1";
+        const string VarPath = "C:/Games/VaMX/AllPackages/Creator.Pack.1.var";
 
         static string SceneWithCua(string assetUrl, string type = "CustomUnityAsset")
         {
@@ -52,7 +51,7 @@ namespace VamMcp.Tests
         [Fact]
         public void CuaPreflightAdviceNamesTheBatchMount()
         {
-            // G-037 item 5: the preflight's packages go to ONE mount_package call, in order.
+            // The preflight's packages go to ONE mount_package call.
             using (var w = new VamWorld())
             {
                 FileManager.Stub_Install(Pkg, VarPath, false, 0);
@@ -179,10 +178,10 @@ namespace VamMcp.Tests
             }
         }
 
-        // ---- UI gaps (d), 2026-11-20: `SELF:/` is the scene's OWN package ----
-        // MacGruber's Benchmark scene references its CUA as "SELF:/..."; the preflight read that as a
-        // package named "SELF" -> not_installed, a false alarm on every benchmark load. SELF is now
-        // the scene's own package uid, checked like any other.
+        // ---- `SELF:/` is the scene's OWN package ----
+        // A packaged scene can reference its own CUA as "SELF:/...", as MacGruber's Benchmark scene
+        // does. Read as a package named "SELF" that would be not_installed, a false alarm on every
+        // load. SELF stands for the scene's own package uid, checked like any other.
         const string BenchPkg = "MacGruber.Benchmark.5";
         const string BenchScene = BenchPkg + ":/Saves/scene/MacGruber/Benchmark/Benchmark.json";
         const string BenchVar = "C:/Games/VaMX/AddonPackages/MacGruber.Benchmark.5.var";

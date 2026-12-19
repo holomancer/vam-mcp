@@ -1,19 +1,13 @@
-// P4-29: the `bindings` op -- plugin commands published through the Keybindings actions-provider
-// protocol, which `invoke_action` structurally cannot see.
+// The `bindings` op: plugin commands published through the Keybindings actions-provider protocol,
+// which `invoke_action` structurally cannot see.
 //
-// WHY THIS EXISTS, from a live run rather than a guess. Reading BrowserAssist's source found 42
-// named JSONStorableActions ("Open UI", "Next Results Page", ...). Asking the RUNNING game what its
-// storable exposes returned 16 -- fifteen of them JSONStorable's inherited SaveToStore/Restore
-// defaults, and exactly ONE of BA's own. The 42 are never registered on the storable at all: they
-// are minted inside `OnBindingsListRequested(List<object>)` and handed to whoever asks, which is
-// how acidbubbles' Keybindings collects commands across the ecosystem (Timeline, Embody, BA and
-// UIAssist all publish this way). A storable-only view of a plugin therefore misses nearly
-// everything it can do, and no amount of clicking fixes that.
+// A plugin that follows the protocol builds its named JSONStorableActions ("Open UI", "Next Results
+// Page", ...) inside `OnBindingsListRequested(List<object>)` and hands them to whoever asks. It
+// need not register them on its storable, so a view built only on registered actions misses them.
 //
-// THE MECHANISM IS VaM'S OWN, not ours: providers announce with
-// `BroadcastMessage("OnActionsProviderAvailable", this)` and answer `OnBindingsListRequested`. We
-// ask the same question the same way -- Unity `SendMessage` with a HARD-CODED method name (a caller
-// can never choose it; source_lint enforces that the argument is a literal).
+// The op asks the question a consumer of the protocol asks, the same way: Unity `SendMessage` with
+// a HARD-CODED method name (a caller can never choose it; source_lint enforces that the argument is
+// a literal).
 using System.Collections.Generic;
 using SimpleJSON;
 using Xunit;
@@ -118,7 +112,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void TheSweepAsksWithDontRequireReceiverSoNonProvidersDoNotTHROW()
+        public void TheSweepAsksWithDontRequireReceiverSoNonProvidersLogNoError()
         {
             // With RequireReceiver, Unity logs an error for every object lacking the method --
             // which on a real atom is nearly all of them. The op's reply is the same either way
@@ -297,9 +291,11 @@ namespace VamMcp.Tests
         [Fact]
         public void AnAUDIOOutputStateCommandIsRefusedAndNOTFired()
         {
-            // D-029: nothing may become audible, un-muted or louder. A binding is an opaque
-            // delegate, so unlike a param there is no value to read back and no way to prove a
-            // change is a REDUCTION -- which is exactly the case the rule refuses outright.
+            // Audio output state (mute, volume, a device) changes only through
+            // vam_core_audio_output, so that the user's client can gate that one tool. The hub
+            // therefore sends blockAudioOutput with every vam_core_invoke_binding call, and the
+            // bridge refuses a command whose name reads as one of those. A binding is an opaque
+            // delegate with no value to read back, so no such command can be shown to be harmless.
             using (var w = new VamWorld())
             {
                 Atom atom = StageAtom(w, "Person");
@@ -317,10 +313,11 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void D038ByDefaultAnAudioCommandFIRES()
+        public void WithoutBlockAudioOutputAnAudioCommandFIRES()
         {
-            // Without blockAudioOutput (a caller bypassing the hub) the bridge applies no audio guard;
-            // the hub always sends it since D-048.
+            // The guard is the hub's to ask for. It leaves the flag out only for
+            // vam_core_audio_output, the one tool for output state, which the user's client can
+            // gate.
             using (var w = new VamWorld())
             {
                 Atom atom = StageAtom(w, "Person");
@@ -375,9 +372,9 @@ namespace VamMcp.Tests
         [Fact]
         public void ALoadEllipsisCommandStillNeedsConfirmBecauseACommandOpensNoPicker()
         {
-            // G-021 review: the "Load ...<ellipsis>" exemption is for a BUTTON that opens VaM's
-            // file browser. A Keybindings command runs at once -- nothing to pick, nothing gated
-            // downstream -- so it keeps the gate.
+            // The "Load ...<ellipsis>" exemption is for a BUTTON, which by convention opens a file
+            // picker. A Keybindings command runs at once, with nothing gated downstream, so it
+            // keeps the gate.
             using (var w = new VamWorld())
             {
                 Atom atom = StageAtom(w, "Person");
@@ -395,8 +392,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ConfirmNoDoesNotCountAsConfirmation()
         {
-            // SimpleJSON's AsBool reads "0" and "no" as TRUE (P3-40). A caller who typed
-            // confirm: "no" must not have their delete confirmed for them.
+            // SimpleJSON's AsBool reads "0" and "no" as TRUE. A caller who typed confirm: "no" must
+            // not have their delete confirmed for them.
             using (var w = new VamWorld())
             {
                 Atom atom = StageAtom(w, "Person");
@@ -431,16 +428,15 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- what the FIRST LIVE RUN found (all three were defects, not test gaps) ----------------
+        // --- which storables are asked, and the category of each refusal -------------------------
 
         [Fact]
         public void ANamedStorableIsRESOLVEDDirectlyBecauseTheSessionHostEnumeratesNOTHING()
         {
-            // MEASURED LIVE: on the session host, GetStorableIDs() returns EMPTY while
-            // GetStorableByID(id) returns the real script. The first sweep looped over the
-            // enumeration, so listing BrowserAssist's commands reported `probed: 0` -- and the very
-            // next call invoked one of those commands successfully. A listing that contradicts the
-            // invoke is worse than no listing: it reads as "this plugin publishes nothing".
+            // On the session host, GetStorableIDs() returns EMPTY while GetStorableByID(id) returns
+            // the real script. A listing that looped over the enumeration would report `probed: 0`
+            // for a plugin whose commands can be invoked: it would read as "this plugin publishes
+            // nothing".
             using (var w = new VamWorld())
             {
                 Atom atom = StageAtom(w, "Person");
@@ -471,10 +467,9 @@ namespace VamMcp.Tests
         [Fact]
         public void ASweepALSOAsksThePluginManagersScriptsNotJustTheEnumeration()
         {
-            // The sweep (no `storable`) has the same problem and cannot be fixed by direct lookup,
-            // because there is no id to look up. The plugin manager is where session plugins really
-            // live -- it is the route `list_plugins` already walks -- so the candidate set is the
-            // UNION of the two, deduplicated.
+            // The sweep (no `storable`) cannot use a direct lookup, because there is no id to look
+            // up. Session plugins hang off the plugin manager (the route `list_plugins` walks), so
+            // the candidate set is the UNION of the two, deduplicated.
             using (var w = new VamWorld())
             {
                 Atom atom = StageAtom(w, "Person");
@@ -515,10 +510,8 @@ namespace VamMcp.Tests
         {
             // The ordinary ATOM-scope case: a plugin's script is enumerated by GetStorableIDs AND
             // hangs off the PluginManager, so the union sees it twice. Without dedup the provider
-            // appears twice in one reply and its commands look duplicated -- and it is messaged
-            // twice per call, which for a provider that rebuilds its list is real work. (Added
-            // because a mutation deleting the dedup survived every other test here: no fixture put
-            // the same storable in both sources.)
+            // would appear twice in one reply, its commands would look duplicated, and it would be
+            // messaged twice per call, which for a provider that rebuilds its list is real work.
             using (var w = new VamWorld())
             {
                 Atom atom = StageAtom(w, "Person");
@@ -550,11 +543,10 @@ namespace VamMcp.Tests
         [Fact]
         public void AmbiguousTargetingIsABADREQUESTNotANOTFOUND()
         {
-            // LIVE: passing atom AND scope produced the right MESSAGE under the wrong CATEGORY --
-            // `not_found`, because every ResolveAtom failure was being wrapped as one. The category
-            // is the machine-readable half: a caller retrying a `not_found` looks for a different
-            // atom, while the actual fix is to drop an argument. (The hub refuses this before the
-            // wire, which is why it went unnoticed until a driver called the bridge directly.)
+            // The category comes from the resolver. It is the machine-readable half of a refusal: a
+            // caller retrying a `not_found` looks for a different atom, while the fix here is to
+            // drop an argument. (The hub refuses atom with scope before the wire, so this reaches
+            // the bridge only from a caller that bypasses the hub.)
             using (var w = new VamWorld())
             {
                 StageAtom(w, "Person");
@@ -569,10 +561,10 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void AGenuinelyMissingAtomIsSTILLANOTFOUND()
+        public void AGenuinelyMissingAtomIsANOTFOUND()
         {
-            // The other half of the same fix: making ambiguity a bad_request must not turn every
-            // failure into one, or the category stops carrying information in the other direction.
+            // The other half: ambiguity is a bad_request, but not every resolver failure is, or the
+            // category would carry no information in the other direction.
             using (var w = new VamWorld())
             {
                 JSONNode r = w.Bridge.T_BindingsOp(Args.Of("atom", "Nobody", "storable", "x", "name", "y"));
@@ -585,11 +577,10 @@ namespace VamMcp.Tests
         [Fact]
         public void TheAudioGuardFiresOnTheNAMEBeforeTheCommandIsEvenLookedUp()
         {
-            // LIVE: asking to invoke "Toggle Mute" on a plugin that publishes no such command
-            // returned `not_found` -- the existence check ran first, so the audio refusal was
-            // reachable only for commands that happen to exist. Harmless in that instance (a
-            // missing command does nothing), but it makes the guard's behaviour depend on plugin
-            // state, and a refusal that is sometimes a different refusal is not a guarantee.
+            // Behind the existence check, the audio refusal would be reached only for commands that
+            // happen to exist. A missing command does nothing, so that would be harmless, but the
+            // guard's answer would depend on plugin state, and a refusal that is sometimes a
+            // different refusal is not a guarantee.
             using (var w = new VamWorld())
             {
                 Atom atom = StageAtom(w, "Person");
@@ -604,16 +595,14 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- what the REVIEW SEAT found (all real) -------------------------------------------------
+        // --- the invoke agrees with the listing, and refuses what it should ----------------------
 
         [Fact]
         public void AStorableReachableONLYThroughThePluginManagerIsALSOInvokable()
         {
-            // The listing unions two sources; the invoke resolved through only ONE of them. So a
-            // script reachable only via the PluginManager -- exactly the case the sweep test above
-            // stages -- was LISTED and then not invokable: the reply advertised a target its own
-            // sibling call could not find. A listing that names something you cannot then use is
-            // worse than not listing it.
+            // The invoke resolves through the same two sources the listing unions. Through only one
+            // of them, a script reachable only via the PluginManager (the case the sweep test above
+            // stages) would be LISTED and then not invokable, which is worse than not listing it.
             using (var w = new VamWorld())
             {
                 Atom atom = StageAtom(w, "Person");
@@ -652,13 +641,11 @@ namespace VamMcp.Tests
         [Fact]
         public void ANonInteractableCommandIsREFUSEDJustAsANonInteractableWidgetIs()
         {
-            // JSONStorableAction really carries `interactable` (Cecil: P Boolean interactable), it
-            // defaults TRUE, and its setter propagates to the bound Selectable -- so a plugin
-            // setting it false is DECLARING this command invalid in the current state. `ui click`
-            // already refuses on exactly that ground ("running its handler anyway is not control,
-            // it is a way to reach states the author excluded"); this surface fires the same kind
-            // of handler and was ignoring it. The stub omitted the field entirely, so no test could
-            // have expressed the case -- stub kinder than reality in the dimension of the gap.
+            // JSONStorableAction carries `interactable` (Cecil: P Boolean interactable). It
+            // defaults TRUE and its setter propagates to the bound Selectable, so a plugin setting
+            // it false is DECLARING this command invalid in the current state. `ui click` refuses
+            // on the same ground: running the handler anyway is a way to reach states the author
+            // excluded.
             using (var w = new VamWorld())
             {
                 Atom atom = StageAtom(w, "Person");
@@ -710,11 +697,9 @@ namespace VamMcp.Tests
         [Fact]
         public void TheAudioGuardFiresEvenWhenTheSTORABLEDoesNotExist()
         {
-            // The residue of the same ordering defect: the audio guard ran after the STORABLE
-            // existence check, so an audio-named command against a mistyped storable came back
-            // `not_found`. Nothing could have been invoked either way, but a refusal that is
-            // sometimes a different refusal makes the guard's behaviour depend on state that has
-            // nothing to do with audio.
+            // The same order, one step earlier: the audio guard also runs before the STORABLE
+            // lookup, so an audio-named command against a mistyped storable is refused as audio and
+            // not as `not_found`.
             using (var w = new VamWorld())
             {
                 StageAtom(w, "Person");
@@ -731,10 +716,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AnUnreadySuperControllerIsNEITHERBadRequestNorNotFound()
         {
-            // `vam_not_ready` exists as its own category because the right response is to WAIT --
-            // not to go hunting for a different atom (not_found) or a different argument
-            // (bad_request). The new resolver overload labelled this one not_found, contradicting
-            // the contract in its own docstring.
+            // `vam_not_ready` is its own category because the right response is to WAIT, not to
+            // look for a different atom (not_found) or a different argument (bad_request).
             using (var w = new VamWorld())
             {
                 SuperController.singleton = null;   // VaM still starting up
@@ -770,14 +753,13 @@ namespace VamMcp.Tests
         public void SessionScopeIsAddressableBecauseTheHostAtomsUidIsEmpty()
         {
             // The reason this op takes `scope` at all: a session plugin's host atom has an EMPTY
-            // uid, so there is no uid to pass and GetAtomByUid can never find it. BrowserAssist,
-            // UIAssist and every other session plugin live there.
+            // uid, so there is no uid to pass and GetAtomByUid can never find it.
             using (var w = new VamWorld())
             {
                 VamMcpBridge.T_InvalidateSessionHostCache();
                 // The same staging InvokeActionTests uses: the host is found through a live
                 // MVRPluginManager, NOT through GetAtoms() -- the session host is not in the scene
-                // atom set at all (proven live 2026-07-25).
+                // atom set at all.
                 var host = new Atom { uid = "", type = "SessionPluginManager" };
                 var pm = new MVRPluginManager { containingAtom = host };
                 UnityEngine.Resources.Stub_Objects.Add(pm);

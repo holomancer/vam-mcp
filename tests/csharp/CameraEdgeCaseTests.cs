@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// G-033 part 2: edges the feature tests left open, found while writing the mutation sweep
-// (sweeps/camera-followups-bridge.json) -- each pins behaviour a mutant could otherwise break unseen.
+// Edge cases of a camera move: a captured move keeps its ignore list, a controller focus whose
+// driven body is inactive, and the depth of field snapshot when the user acts between two moves.
 using System.Collections.Generic;
 using SimpleJSON;
 using UnityEngine;
@@ -9,7 +9,7 @@ using Xunit;
 
 namespace VamMcp.Tests
 {
-    public class CameraFollowupEdgeTests
+    public class CameraEdgeCaseTests
     {
         static JSONNode Ok(VamWorld w, JSONClass args)
         {
@@ -137,7 +137,7 @@ namespace VamMcp.Tests
         [Fact]
         public void A_user_flight_between_dof_moves_ends_the_old_dof_snapshot()
         {
-            // As the fov (D-054): a user who flew the camera owns the view from there on.
+            // As for the fov: a user who flew the camera owns the view from there on.
             using (var w = new VamWorld())
             {
                 Camera cam = Rig(w);

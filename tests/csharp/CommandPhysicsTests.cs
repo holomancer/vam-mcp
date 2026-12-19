@@ -1,20 +1,17 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// P1-7 (b) (audit 03 rank 6): the rest of 03's SuperController allow-list that has a safe shape.
+// Two commands of the `command` op's allow-list: reset_physics and show_hidden_atoms.
 //
 //   reset_physics {frames}: VaM's ResetSimulation(frames, name, hidden). IL: PauseSimulation is the
 //     SAME call (every overload delegates to ResetSimulation), so one command covers "pause" and
 //     "reset" -- physics is held for N frames, then resumes on its own. VaM gives no readable
-//     accessor for its `resetSimulation` flag (the real-assembly compile tier rejects a read), but
-//     the flag is a term of VaM's own `freezeAnimation` getter -- so the effect is observable as
-//     freezeAnimation going false -> true. If animation was ALREADY frozen that transition cannot be
-//     seen, and the reply says so instead of claiming success.
+//     accessor for its `resetSimulation` flag, but the flag is a term of VaM's own
+//     `freezeAnimation` getter -- so the effect is observable as freezeAnimation going
+//     false -> true. If animation was ALREADY frozen that transition cannot be seen, and the reply
+//     says `verified: false` and why.
 //   show_hidden_atoms {on}: VaM's ToggleShowHiddenAtoms, only when the state differs, read back.
 //
-// "New scene" is NOT here. The first version pointed agents at SuperController.newSceneName as a file
-// for load_scene -- and the live run refuted it: NewScene (IL) loads an EMBEDDED scene
-// (newJSONEmbedScene) when one is set, and only otherwise savesDir + newSceneName, else
-// newSceneAltName; on the rig that file does not exist. It needs VaM's own NewScene() behind the
-// two-call gate (load_scene {new}), which is its own item. ClearScene is decided-no (COVERAGE.md).
+// "New scene" is NOT a command: it replaces the open scene, so it is load_scene {new}, behind the
+// two-call gate.
 using SimpleJSON;
 using Xunit;
 
