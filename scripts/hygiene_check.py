@@ -71,12 +71,14 @@ _RESERVED = ("example.com", "example.org", "example.net", "test", "invalid", "lo
 _PATTERN_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
         "internal-id",
-        re.compile(r"\bD-\d{3}\b|\bG-?\d{3}\b|\bP\d-\d{1,2}[a-z]?\b|\bRA-\d\b|\bPM-?\d+[a-z]?\b"),
+        re.compile(
+            r"\bD-\d{3}[a-z]?\b|\bG-?\d{3}[a-z]?\b|\bP\d-\d{1,2}[a-z]?\b|\bRA-\d\b|\bPM-?\d+[a-z]?\b"
+        ),
     ),
     (
         "internal-record",
         re.compile(
-            r"BACKLOG|SPEC\.md|DECISIONS|MCP-GAPS|COVERAGE\.md|field-notes|AGENTS-INTERNAL"
+            r"BACKLOG|(?<!lease/)SPEC\.md|DECISIONS|MCP-GAPS|COVERAGE\.md|field-notes|AGENTS-INTERNAL"
             r"|superpowers|REVIEW-LOG|AUTODRIVE|docs/evidence|docs/audit|docs/eval"
         ),
     ),
@@ -85,7 +87,10 @@ _PATTERN_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
         re.compile(
             r"user ruling|owner ruling|(?<![\w.])\(owner[,)]|owner \(20\d\d|\bReview [A-Z]\b"
             r"|\b[Rr]eview [A-Z]-?\d+\b|\bre-review\b|\bpersonas?\b|\bwave \d"
-            r"|(1\.\d|pre-launch) spec\b|\bspec (section )?[A-Z]?\d"
+            r"|(1\.\d|pre-launch) spec\b|\b[Ss]pec (section )?[A-Z]?\d"
+            r"|\bPhase \d+ [A-Z]-\d|\bPhase \d+[a-z]\b|\binventory (S\d|#\d)"
+            r"|\baudit \d\d\b|\bRound \d\b"
+            r"|(?<![\w.])\([A-EG-Z]\d{1,2}\)"
         ),
     ),
 )
@@ -222,7 +227,9 @@ def scan(
                 not _exists(t, tracked, folders) for t in _link_targets(line, name)
             ):
                 found.append("dead-link")
-            found += [rule for rule, pattern in _PATTERN_RULES if pattern.search(line)]
+            # The lease protocol's own folder may name its spec file.
+            checked = line.replace("SPEC.md", "") if name.startswith("docs/lease/") else line
+            found += [rule for rule, pattern in _PATTERN_RULES if pattern.search(checked)]
             hits += [
                 Hit(name, number, rule, _excerpt(line))
                 for rule in found

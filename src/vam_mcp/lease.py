@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """The VaM LEASE -- several sessions, one running VaM, no trampling.
 
-The format and rules are the lease protocol in `docs/lease/`, which vam-mcp owns; any other tool
+The format and rules are specified in `docs/lease/SPEC.md`, which vam-mcp owns; any other tool
 that drives the same VaM reads and writes the same file and tests against
 `tests/fixtures/lease/`. This module is the reference implementation of that spec, kept free of
 the hub so it can be tested on its own and so the spec has one executable reading.
