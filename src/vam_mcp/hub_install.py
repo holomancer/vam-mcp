@@ -15,20 +15,20 @@ THE MECHANICS, AND WHY EACH IS THE WAY IT IS:
 * **Size is verified against the API's own `file_size`**, which is the only provenance the Hub
   publishes (no hash field of any kind). This is a TRUNCATION check, not tamper-detection, and
   `install_guard` says so in its own docstring.
-* **The download follows the Hub's redirect to whatever CDN it names**. The
-  Hub 303s EVERY package to `rsc.cdn77.org`; refusing that would block the entire lane. Each hop
-  must still be HTTPS, and the payload must be a real package of the declared size (an exact older
-  version, whose size the API does not declare, is checked by its archive instead: see
-  :func:`_exact_version_decision`). When the API
-  itself declares an address on that exact CDN host (some older files), it is the first hop.
+* **The download follows the Hub's redirect to whatever CDN it names**. The Hub 303s EVERY
+  package to `rsc.cdn77.org`; refusing that would block the entire lane. Each hop must still be
+  HTTPS, and the payload must be a real package of the declared size (an exact older version,
+  whose own size the API does not give, is checked by its archive instead: see
+  :func:`_exact_version_decision`). When the API itself declares an address on that exact CDN
+  host (some older files), it is the first hop.
 
 ONE THING ADOPTED FROM **VPM**, the ecosystem's own package manager (github.com/gicstin/VPM,
 `Services/PackageDownloader.cs`), which follows the same redirect with `AllowAutoRedirect = true`
 and no host check at all: it validates the download STRUCTURALLY -- a readable zip containing
 `meta.json` -- which complements the size check. Each check alone has a gap; together a substituted
 payload must be both a real `.var` and the exact declared length (except an exact version, see
-above). We do both, plus VPM's
-content-type check that catches an HTML error page served with HTTP 200.
+above). We do both, plus VPM's content-type check that catches an HTML error page served with
+HTTP 200.
 
 TWO FURTHER THINGS THIS MODULE DOES:
 

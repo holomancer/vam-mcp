@@ -49,9 +49,9 @@ MAX_DEPENDENCY_INSTALLS = 150
 MAX_DEPENDENCY_FAILURES = 5
 #: The most bytes of dependencies one call installs: a file whose declared size is over what is
 #: left is skipped. A download that is then refused is not counted; MAX_DEPENDENCY_FAILURES
-#: bounds those. The measured worst case of 80 popular free resources was 3.7 GB
-#: of declared dependency size, so 4 GiB never cuts a real one short, while one
-#: approval for one package cannot become hundreds of 2 GiB downloads.
+#: bounds those. The measured worst case of 80 popular free resources was 3.7 GB of declared
+#: dependency size, so 4 GiB never cuts a real one short, while one approval for one package
+#: cannot become hundreds of 2 GiB downloads.
 MAX_DEPENDENCY_BYTES = 4 * 1024**3
 
 PAID_REASON = "paid content: buy it on the Hub, then install it yourself"

@@ -236,8 +236,8 @@ def derive_provider_id(atom: str, storable: str, scope: str = "atom") -> str:
 
     The sanitized form alone is **many-to-one** (``"A!"`` and ``"A?"`` both reduce to ``"a"``; an
     all-punctuation or non-Latin uid reduces to nothing), and a collision would let one plugin
-    silently HIJACK another's tool names. So the id carries a short digest of the RAW input, which
-    so different hosts do not share an id in practice.
+    silently HIJACK another's tool names. So the id carries a short digest of the RAW input, so
+    different hosts do not share an id in practice.
     The readable prefix is kept only as a human hint.
 
     EVERY field is length-prefixed, ``scope`` included. Composing the scope by string concatenation
@@ -250,7 +250,8 @@ def derive_provider_id(atom: str, storable: str, scope: str = "atom") -> str:
     raw = f"{len(scope)}:{scope}:{len(atom)}:{atom}:{storable}"
     digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()[:8]
     # An app host's atom is a BepInEx GUID: the readable part is that GUID, not "3-app-<len>".
-    # The digest above is still of the full length-prefixed triple, so the id stays injective.
+    # The digest above is still of the full length-prefixed triple, so different hosts still do not
+    # share an id in practice.
     readable = f"{atom}-{storable}" if scope == "app" else raw
     hint = _ID_SAFE.sub("-", readable.lower()).strip("-")[:_HINT_LEN].strip("-")
     return f"{hint}-{digest}" if hint else digest
@@ -284,7 +285,7 @@ class _Identified:
     scope: str
     raw: str
     url: Any
-    #: The injective, host-derived id; its digest names a SLOT.
+    #: The host-derived id; its digest (of the full host triple) names a SLOT.
     host_id: str
     subject: str
     version: str
