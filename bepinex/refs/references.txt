@@ -39,6 +39,7 @@ memberref field [Assembly-CSharp]SuperController/OnSceneLoaded [Assembly-CSharp]
 memberref field [Assembly-CSharp]SuperController/OnSceneLoaded [Assembly-CSharp]SuperController::onSceneSavedHandlers
 memberref field [Assembly-CSharp]Trigger [Assembly-CSharp]CollisionTrigger::trigger
 memberref field [Assembly-CSharp]UIPopup [Assembly-CSharp]UIDynamicPopup::popup
+memberref field [Assembly-CSharp]UIPopup/OnOpenPopup [Assembly-CSharp]UIPopup::onOpenPopupHandlers
 memberref field [Assembly-CSharp]UITabSelector [Assembly-CSharp]SuperController::mainMenuTabSelector
 memberref field [Assembly-CSharp]URLAudioClipManager [Assembly-CSharp]URLAudioClipManager::singleton
 memberref field [Assembly-CSharp]UserPreferences [Assembly-CSharp]UserPreferences::singleton
@@ -421,6 +422,8 @@ memberref method instance [Assembly-CSharp]SimpleJSON.JSONClass [Assembly-CSharp
 memberref method instance [Assembly-CSharp]SimpleJSON.JSONNode [Assembly-CSharp]SimpleJSON.JSONNode::Remove([mscorlib]System.String)
 memberref method instance [Assembly-CSharp]SimpleJSON.JSONNode [Assembly-CSharp]SimpleJSON.JSONNode::get_Item([mscorlib]System.String)
 memberref method instance [Assembly-CSharp]SimpleJSON.JSONNode [Assembly-CSharp]SimpleJSON.JSONNode::get_Item(valuetype [mscorlib]System.Int32)
+memberref method instance [Assembly-CSharp]UIPopup [Assembly-CSharp]JSONStorableStringChooser::get_popup()
+memberref method instance [Assembly-CSharp]UIPopup [Assembly-CSharp]JSONStorableStringChooser::get_popupAlt()
 memberref method instance [Assembly-CSharp]URLAudioClip [Assembly-CSharp]URLAudioClipManager::QueueClip([mscorlib]System.String,[mscorlib]System.String,valuetype [mscorlib]System.Boolean)
 memberref method instance [BepInEx]BepInEx.BaseUnityPlugin [BepInEx]BepInEx.PluginInfo::get_Instance()
 memberref method instance [BepInEx]BepInEx.BepInPlugin [BepInEx]BepInEx.PluginInfo::get_Metadata()
@@ -675,6 +678,8 @@ memberref method instance [mscorlib]System.Void [Assembly-CSharp]SuperController
 memberref method instance [mscorlib]System.Void [Assembly-CSharp]SuperController::set_gameMode(valuetype [Assembly-CSharp]SuperController/GameMode)
 memberref method instance [mscorlib]System.Void [Assembly-CSharp]SuperController::set_monitorCameraFOV(valuetype [mscorlib]System.Single)
 memberref method instance [mscorlib]System.Void [Assembly-CSharp]UIDynamicTextField::set_text([mscorlib]System.String)
+memberref method instance [mscorlib]System.Void [Assembly-CSharp]UIPopup/OnOpenPopup::.ctor([mscorlib]System.Object,valuetype [mscorlib]System.IntPtr)
+memberref method instance [mscorlib]System.Void [Assembly-CSharp]UIPopup/OnOpenPopup::Invoke()
 memberref method instance [mscorlib]System.Void [Assembly-CSharp]UIPopup::set_currentValue([mscorlib]System.String)
 memberref method instance [mscorlib]System.Void [Assembly-CSharp]UIPopup::set_visible(valuetype [mscorlib]System.Boolean)
 memberref method instance [mscorlib]System.Void [Assembly-CSharp]UITabSelector::SetActiveTab([mscorlib]System.String)
@@ -1556,6 +1561,7 @@ typeref [Assembly-CSharp]UIDynamicSlider
 typeref [Assembly-CSharp]UIDynamicTextField
 typeref [Assembly-CSharp]UIDynamicToggle
 typeref [Assembly-CSharp]UIPopup
+typeref [Assembly-CSharp]UIPopup/OnOpenPopup
 typeref [Assembly-CSharp]UITab
 typeref [Assembly-CSharp]UITabSelector
 typeref [Assembly-CSharp]URLAudioClip

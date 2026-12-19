@@ -2869,11 +2869,25 @@ public class JSONStorableStringChooser
     // put back. It need not be one of the choices.
     public string defaultVal;
 
+    // Real: P UIPopup popup / popupAlt, the dropdowns that show this chooser. The real setters also
+    // add PopupOpen to the popup's onOpenPopupHandlers (IL), modelled for both.
+    UIPopup _popup, _popupAlt;
+    public UIPopup popup
+    {
+        get { return _popup; }
+        set { _popup = value; if (value != null) value.onOpenPopupHandlers += PopupOpen; }
+    }
+    public UIPopup popupAlt
+    {
+        get { return _popupAlt; }
+        set { _popupAlt = value; if (value != null) value.onOpenPopupHandlers += PopupOpen; }
+    }
+
     /// <summary>What the owner's popupOpenCallback does: usually, fill the list.</summary>
     public System.Action Stub_OnPopupOpen;
 
-    // Real: M Void PopupOpen(). Runs popupOpenCallback when there is one -- what VaM's popup calls
-    // when a person opens the list.
+    // Real: M Void PopupOpen(). Runs popupOpenCallback when there is one, and nothing else: a
+    // handler the owner added to the popup itself runs only through the popup.
     public void PopupOpen()
     {
         if (Stub_OnPopupOpen != null) Stub_OnPopupOpen();

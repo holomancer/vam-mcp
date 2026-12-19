@@ -332,8 +332,57 @@ namespace VamMcp.Tests
             }
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void A_LIST_FILLED_BY_THE_POPUPS_OWN_EVENT_is_FILLED_TOO(bool alt)
+        {
+            // Plugins also fill the list from the dropdown's onOpenPopupHandlers (VaM's own
+            // FloatParamRandomizer does, for its atom list), which the chooser knows nothing of.
+            using (var w = new VamWorld())
+            {
+                JSONStorable st = Storable(w);
+                var ch = new JSONStorableStringChooser { val = "Person" };
+                st.Stub_ChooserParams["atom"] = ch;
+                st.Stub_ChooserChoices["atom"] =
+                    new System.Collections.Generic.List<string> { "Person" };
+                var popup = new UIPopup();
+                if (alt) ch.popupAlt = popup; else ch.popup = popup;
+                popup.onOpenPopupHandlers += delegate
+                {
+                    st.Stub_ChooserChoices["atom"] =
+                        new System.Collections.Generic.List<string> { "Person", "Cube" };
+                };
+
+                JSONNode r = Set(w, "atom", "Cube");
+
+                Assert.True(VamMcpBridge.T_Truthy(r["ok"]), r.ToString());
+                Assert.Equal("Cube", ch.val);
+                Assert.False(popup.visible);   // filled, not shown
+            }
+        }
+
         [Fact]
-        public void A_LIST_THAT_FAILS_TO_OPEN_is_STILL_A_BAD_REQUEST()
+        public void A_LIST_OFFERING_ONLY_NONE_TAKES_ANY_VALUE()
+        {
+            // A CustomUnityAsset's assetName offers only "None" until its bundle has loaded, and VaM
+            // applies the name it holds by then. Setting the url and then the name must work.
+            using (var w = new VamWorld())
+            {
+                JSONStorable st = Storable(w);
+                st.Stub_ChooserParams["assetName"] = new JSONStorableStringChooser { val = "None" };
+                st.Stub_ChooserChoices["assetName"] =
+                    new System.Collections.Generic.List<string> { "None" };
+
+                JSONNode r = Set(w, "assetName", "Assets/lamp.prefab");
+
+                Assert.True(VamMcpBridge.T_Truthy(r["ok"]), r.ToString());
+                Assert.Equal("Assets/lamp.prefab", r["content"].Value);
+            }
+        }
+
+        [Fact]
+        public void A_LIST_THAT_FAILS_TO_OPEN_is_STILL_A_BAD_REQUEST_and_SAYS_SO()
         {
             // Filling the list runs a plugin's own code, which can throw.
             using (var w = new VamWorld())
@@ -345,7 +394,10 @@ namespace VamMcp.Tests
                 st.Stub_ChooserChoices["type"] =
                     new System.Collections.Generic.List<string> { "Spot", "Point" };
 
-                Assert.Equal("bad_request", Set(w, "type", "Banana")["category"].Value);
+                JSONNode r = Set(w, "type", "Banana");
+
+                Assert.Equal("bad_request", r["category"].Value);
+                Assert.Contains("InvalidOperationException", r["error"].Value);
                 Assert.Equal("Spot", ch.val);
             }
         }
@@ -398,7 +450,7 @@ namespace VamMcp.Tests
                 JSONStorable st = Storable(w);
                 st.Stub_ChooserParams["target"] = new JSONStorableStringChooser { val = "Gone" };
                 st.Stub_ChooserChoices["target"] =
-                    new System.Collections.Generic.List<string> { "None" };
+                    new System.Collections.Generic.List<string> { "None", "Cube" };
 
                 Assert.True(VamMcpBridge.T_Truthy(Set(w, "target", "Gone")["ok"]));
             }

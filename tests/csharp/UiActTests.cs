@@ -1562,6 +1562,35 @@ namespace VamMcp.Tests
             }
         }
 
+        [Theory]
+        [InlineData("Action")]
+        [InlineData("")]
+        public void AChoiceThatAppearsOnlyWhenTheListIsOpenedIsStillReadAsItIsShown(string label)
+        {
+            // The raw value "x" says nothing, and until the list is filled nothing else does either.
+            using (var w = new VamWorld())
+            {
+                var popup = new UIPopup { popupValues = new[] { "k" }, currentValue = "k" };
+                popup.onOpenPopupHandlers += delegate
+                {
+                    popup.popupValues = new[] { "k", "x" };
+                    popup.displayPopupValues = new[] { "Keep", "Erase everything" };
+                };
+                var p = new UIDynamicPopup { label = label, popup = popup };
+                p.gameObject.Stub_ActiveInHierarchy = true;
+                Resources.Stub_Objects.Add(p);
+                string r = w.Bridge.T_RefOf(p);
+
+                JSONClass args = Args.Of("mode", "set", "ref", r, "label", label, "value", "x");
+                if (label == "") args["current"] = "k";
+                JSONNode reply = Act(w, args);
+
+                Assert.Equal("confirm_required", reply["category"].Value);
+                Assert.Contains("Erase everything", reply["error"].Value);
+                Assert.Equal("k", popup.currentValue);
+            }
+        }
+
         [Fact]
         public void ADestructiveLABELStillNeedsConfirmWhateverTheChoice()
         {

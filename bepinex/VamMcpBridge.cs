@@ -4710,24 +4710,39 @@ namespace VamMcp
         ///
         /// Accepted without being listed: the value the chooser already holds, and its default (what
         /// VaM's own reset puts back, and often "" or a "None" the list leaves out). For any other
-        /// value the list is first brought up to date as opening it does -- an atom or file list is
-        /// often filled only then. A chooser with no choices even so has nothing to check against,
-        /// and takes any value.</summary>
+        /// value the list is first filled as opening it does -- an atom or file list is often
+        /// brought up to date only then. A chooser that offers nothing even so, or only "None", has
+        /// nothing to check against and takes any value: a CustomUnityAsset's assetName offers only
+        /// "None" until its bundle has loaded, and VaM then applies the name it holds.</summary>
         static JSONNode ChooserChoiceRefusal(JSONStorable st, string param,
             JSONStorableStringChooser ch, string want)
         {
             if (want == (ch.val ?? "") || want == (ch.defaultVal ?? "")) return null;
             List<string> choices = st.GetStringChooserJSONParamChoices(param);
             if (choices != null && choices.Contains(want)) return null;
-            // The owner's own code runs here; if it throws, the list it left is the one to judge by.
-            try { ch.PopupOpen(); }
-            catch (Exception) { }
+            // The popup's handlers include the chooser's own PopupOpen (set_popup's IL adds it).
+            UIPopup popup = ch.popup != null ? ch.popup : ch.popupAlt;
+            string failed = popup != null ? FillList(popup.onOpenPopupHandlers)
+                                          : FillList(ch.PopupOpen);
             choices = st.GetStringChooserJSONParamChoices(param);
-            if (choices == null || choices.Count == 0 || choices.Contains(want)) return null;
+            if (choices == null || choices.Count == 0 || choices.Contains(want)
+                || (choices.Count == 1 && choices[0] == "None")) return null;
             return WithChoices(Err("bad_request",
                 "'" + want + "' is not one of the choices of '" + param + "' ("
                 + string.Join(", ", choices.ToArray()) + ") -- nothing was written. VaM would store "
-                + "any string here, so this is checked first."), choices, ch.val);
+                + "any string here, so this is checked first."
+                + (failed == null ? "" : " The list may be out of date: filling it failed with "
+                    + failed + ".")), choices, ch.val);
+        }
+
+        /// <summary>Run what opening a dropdown runs to fill its list, without showing it. The
+        /// owner's own code runs here, so a throw is caught: the exception's type, or null.</summary>
+        static string FillList(UIPopup.OnOpenPopup fill)
+        {
+            if (fill == null) return null;
+            try { fill(); }
+            catch (Exception e) { return e.GetType().Name; }
+            return null;
         }
 
         /// <summary>A chooser's refusal with its `choices` and `current` value: a caller cannot

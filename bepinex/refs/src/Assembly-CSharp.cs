@@ -333,6 +333,8 @@ public class JSONStorableStringChooser : global::JSONStorableParam
 {
     public global::System.String defaultVal;
     protected JSONStorableStringChooser(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
+    public global::UIPopup popup { get { throw null; } set { } }
+    public global::UIPopup popupAlt { get { throw null; } set { } }
     public virtual global::System.String val { get { throw null; } set { } }
     public global::System.String valNoCallback { get { throw null; } set { } }
     public void PopupOpen() { throw null; }
@@ -570,6 +572,7 @@ public class UIPopup : global::UnityEngine.MonoBehaviour
 {
     public global::System.Boolean alwaysOpen;
     public global::UnityEngine.UI.Text labelText;
+    public global::UIPopup.OnOpenPopup onOpenPopupHandlers;
     public global::UnityEngine.RectTransform popupPanel;
     public global::UnityEngine.UI.Button topButton;
     protected UIPopup(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
@@ -578,6 +581,7 @@ public class UIPopup : global::UnityEngine.MonoBehaviour
     public global::System.String label { get { throw null; } set { } }
     public global::System.String[] popupValues { get { throw null; } }
     public global::System.Boolean visible { get { throw null; } set { } }
+    public delegate void OnOpenPopup();
 }
 public class UIProvider : global::UnityEngine.MonoBehaviour
 {

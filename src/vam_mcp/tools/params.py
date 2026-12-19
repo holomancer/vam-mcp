@@ -99,7 +99,8 @@ _SET_SCHEMA: dict[str, Any] = {
         "value": {
             "description": "New value (number, true/false, string, {x,y,z} for a vector3 -- all "
             "three -- or a colour as '#RRGGBB', 'r,g,b' or the {h,s,v} get_param returns); "
-            "verified by read-back -- a write that does not take returns readback_mismatch. The "
+            "verified by read-back -- a write that does not take returns readback_mismatch, and a "
+            "value that is not one of a chooser's choices is refused with the choices. The "
             "reply's 'before' is the value replaced, and 'undo' says whether vam_core_undo can "
             "put it back"
         },

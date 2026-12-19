@@ -2805,6 +2805,12 @@ namespace VamMcp
             //   The bridge reads a labelled one's label only; an unlabelled one's chosen option,
             //   current value and every choice, and its row.
             string guardText = expectedLabel;
+            // The checks below read the list, and many lists are filled only when they are opened:
+            // a choice it does not have yet could not be read as the list shows it.
+            UIPopup dropdown = PopupOf(widget);
+            if (dropdown != null && (dropdown.popupValues == null
+                || Array.IndexOf(dropdown.popupValues, valueArg.Value ?? "") < 0))
+                FillList(dropdown.onOpenPopupHandlers);
             if (string.IsNullOrEmpty(expectedLabel))
             {
                 guardText = PopupChoiceText(widget, valueArg.Value ?? "");
