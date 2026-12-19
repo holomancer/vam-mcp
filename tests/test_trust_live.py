@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Phase 5 E-2 step 3 (audit 06 C2.3-5): the trust FILE is a live human channel.
+"""The trust FILE is a live human channel.
 
-Before: an opt-in took effect only when the hub restarted (and the hub is a shared daemon, so a
-restart hits every session); the hash needed to opt in was only in the daemon log; persistence was
-off unless `VAM_MCP_TRUST_FILE` was set; and the running hub rewrote the whole file from its startup
-copy on every trust event, silently UNDOING a CLI grant made while it ran.
+A person can grant or revoke from a terminal (`vam-mcp trust`) while the hub runs. The hub is a
+shared daemon, so a restart would hit every session: it picks the change up from the file instead.
+It merges its own changes into the file, because writing back the copy it loaded at startup would
+silently UNDO a CLI grant. `vam-mcp trust pending` shows the hash to opt in with, and without
+`VAM_MCP_TRUST_FILE` the file lives in the hub's state folder.
 """
 
 from __future__ import annotations
@@ -89,7 +90,7 @@ class TestTheHubReadsTheFileLive:
         _cli_grant(path, SUBJECT, _hash(app, event.provider_id))
         app.refresh_trust()
         assert app.trust.is_opted_in(SUBJECT, _hash(app, event.provider_id))
-        assert changed == [1]  # clients are told their list changed (P0-4)
+        assert changed == [1]  # clients are told their list changed
 
     def test_an_unchanged_file_is_not_re_read(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -177,7 +178,7 @@ class TestThePendingList:
         assert entry["tools"] == ["echo_upper"]
         assert entry["flagged"] == []
 
-    def test_a_granted_subject_is_no_longer_pending(self, tmp_path: Path) -> None:
+    def test_a_granted_subject_is_not_pending(self, tmp_path: Path) -> None:
         path = tmp_path / "trust.json"
         app = _app(path)
         event = _register(app)
@@ -240,15 +241,15 @@ async def test_a_RUNNING_hub_applies_a_CLI_grant_within_seconds(
                 await asyncio.sleep(0.02)
 
 
-# --- review of E-1/E-2: the file channel under failure and contention -------------------------
+# --- the file channel under failure and contention ---------------------------------------------
 
 
 def test_a_FAILED_save_keeps_the_revocation_so_the_grant_cannot_come_back(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Review I2: the journal was handed over BEFORE the save, so a save that failed (a read-only
-    # file, or Windows refusing os.replace while the CLI has the file open) lost the stall's
-    # revocation -- and the next reload resurrected the grant from the file.
+    # The hub forgets its unsaved changes only once the file holds them. Forgotten before a save
+    # that then fails (a read-only file, or Windows refusing os.replace while the CLI has the file
+    # open), the stall's revocation would be lost and the next reload would bring the grant back.
     import vam_mcp.app as app_module
 
     path = tmp_path / "trust.json"
@@ -280,7 +281,7 @@ def test_a_FAILED_save_keeps_the_revocation_so_the_grant_cannot_come_back(
 
 
 def test_a_save_with_nothing_to_change_does_not_rewrite_the_file(tmp_path: Path) -> None:
-    # Review I5: the hub persisted on every registration event, widening every race window.
+    # The hub syncs after every registration; a needless rewrite only widens the race with the CLI.
     path = tmp_path / "trust.json"
     save_trust(TrustStore(), path)
     app = _app(path)
@@ -292,7 +293,8 @@ def test_a_save_with_nothing_to_change_does_not_rewrite_the_file(tmp_path: Path)
 
 
 def test_a_change_inside_one_mtime_tick_is_still_seen(tmp_path: Path) -> None:
-    # Review (minor): mtime alone misses a write in the same tick (FAT, network shares).
+    # mtime alone misses a write in the same tick (FAT, network shares), so the hub also compares
+    # the size.
     path = tmp_path / "trust.json"
     save_trust(TrustStore(), path)
     app = _app(path)
@@ -372,7 +374,7 @@ class TestTheFileLock:
 
 
 def test_no_test_env_can_resolve_to_the_users_REAL_trust_file() -> None:
-    # Guards the conftest prevention fixture itself (review I6): a test's bare `env={...}` and the
+    # Guards the conftest fixture that isolates the state dir: a test's bare `env={...}` and the
     # process env must both land in an isolated dir, never the user's real state dir.
     real_dirs = {Path.home() / "AppData" / "Local" / "vam-mcp", Path.home() / ".local" / "state"}
     for env in ({}, {ENV_SELF_PROVISION: "false"}, None):

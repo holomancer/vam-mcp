@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P1-6 (b): the hub lets `scope: "menu"` through to the bridge for ui_activate (with a tab) and
-ui_close -- the open/close pair for VaM's main menu itself."""
+"""The hub lets `scope: "menu"` through to the bridge for ui_activate (with a tab) and ui_close --
+the open/close pair for VaM's main menu itself."""
 
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ async def test_close_menu_reaches_the_bridge() -> None:
 
 
 async def test_atom_scope_WITHOUT_a_storable_reaches_the_bridge_with_its_tab() -> None:
-    # P1-6 (d): no storable = the atom's BUILT-IN panels; `tab` picks one ("Clothing").
+    # No storable = the atom's BUILT-IN panels; `tab` picks one ("Clothing").
     res, seen = await _dispatch(
         "vam_core_ui_activate", {"scope": "atom", "atom": "Person", "tab": "Clothing"}
     )
@@ -54,7 +54,7 @@ async def test_atom_scope_WITHOUT_a_storable_reaches_the_bridge_with_its_tab() -
     assert "storable" not in seen[-1]
 
 
-def test_the_schema_no_longer_says_atom_REQUIRES_a_storable() -> None:
+def test_the_schema_says_atom_scope_works_without_a_storable() -> None:
     from vam_mcp.core_tools import core_tool_definitions
 
     d = next(t for t in core_tool_definitions() if t.name == "vam_core_ui_panel")

@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The hub's cached daily release check (update-channel spec 7.1; plan Task 3).
+"""The hub's cached daily release check.
 
-At most one request a day per machine, none in the hub's first minute, none at all while the
-release source is "none", the switch is off or this is a source checkout. A 304 keeps what was
-known; a failure keeps it and waits a day; a rate limit waits for its reset, never more than a
-day. Nothing the check does, however it fails, can reach the hub. Every test uses a fake fetch.
+At most one request a day per state folder, none in the hub's first minute, none at all while the
+release source is "none", the switch is off, the hub's own version does not parse or this is a
+source checkout. A 304 keeps what was known; a failure keeps it and waits a day; a rate limit waits
+for its reset, never more than a day. Nothing the check does, however it fails, can reach the hub.
+No test reaches the network: one drives the real fetcher, and the suite's tripwire stops it.
 """
 
 from __future__ import annotations
@@ -73,7 +74,7 @@ def test_due_once_a_day() -> None:
     assert due(CheckState(checked_at=1000.0), 1000.0 + DAY_S)
 
 
-def test_a_clock_that_moved_backwards_does_not_postpone_the_check() -> None:  # Review Focus 3
+def test_a_clock_that_moved_backwards_does_not_postpone_the_check() -> None:
     assert due(CheckState(checked_at=5_000_000.0), 1000.0)
 
 
@@ -134,8 +135,8 @@ def test_a_404_means_no_release_and_forgets_an_old_one(tmp_path: Path) -> None:
 
 
 def test_an_unknown_remote_state_is_never_an_update(tmp_path: Path) -> None:
-    # No version is remembered from an answer that could not be read (the `update` block, Task 4,
-    # also shows nothing while `failed` is set).
+    # No version is remembered from an answer that could not be read (and the `update` block shows
+    # nothing while `failed` is set).
     for answer in (OSError("x"), Response(200, {}, _release("nightly")), Response(502, {}, b"")):
         state = check_once(tmp_path / f"{id(answer)}.json", _Fetch(answer), NOW)
         assert state.latest == "" and state.failed == FAILED_CHECK
@@ -162,8 +163,8 @@ def test_a_damaged_state_file_is_a_fresh_start(tmp_path: Path, text: str) -> Non
 
 
 def test_a_deeply_nested_state_file_is_a_fresh_start(tmp_path: Path) -> None:
-    # json.loads raises RecursionError, not ValueError, past its nesting limit; auto-update acts
-    # on this file (1.2 spec A2), so a hostile one must read as nothing, never raise.
+    # json.loads raises RecursionError, not ValueError, past its nesting limit; auto-update acts on
+    # this file, so a hostile one must read as nothing, never raise.
     path = tmp_path / "update-check.json"
     path.write_text("[" * 100_000, encoding="utf-8")
     with pytest.raises(RecursionError):
@@ -182,7 +183,7 @@ def test_text_that_is_not_a_version_never_comes_back_out_of_the_file(tmp_path: P
     assert state.latest == "" and state.etag == ""
 
 
-# -- the repo binding (1.2 spec A2, G-078) --------------------------------------------------------
+# -- the repo binding -----------------------------------------------------------------------------
 
 RENAMED = "holomancer/vam-mcp-renamed"
 
@@ -207,11 +208,11 @@ def test_cached_assets_keep_their_repo(tmp_path: Path) -> None:
     assert later.assets["VamMcpBridge.dll"]["repo"] == RENAMED
 
 
-def test_old_cache_without_repo_reads_as_release_source(
+def test_a_cache_without_a_repo_reads_as_release_source(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # A file a 1.0-1.1 hub wrote has no "repo". It reads as the AUTOMATIC check's source, read at
-    # the time (a fork's patched source too), never a literal.
+    # A file a 1.0 or 1.1 hub wrote has no "repo". It reads as the AUTOMATIC check's source, looked
+    # up at that moment (a fork's patched source too), never a literal.
     monkeypatch.setattr(updater, "RELEASE_SOURCE", "someone/fork")
     path = tmp_path / "update-check.json"
     asset = {"url": "https://github.com/someone/fork/releases/download/v9/x.dll", "size": 3}
@@ -348,8 +349,8 @@ async def test_source_none_makes_zero_requests(monkeypatch: pytest.MonkeyPatch) 
 async def test_this_source_checkout_makes_zero_requests_with_the_real_source(
     tmp_path: Path,
 ) -> None:
-    # D-075: RELEASE_SOURCE names the real repo now, so what keeps a developer's checkout (and
-    # every test hub started from one) quiet is the source-checkout rule alone. Nothing patched.
+    # RELEASE_SOURCE names the real repo, so what keeps a developer's checkout (and every test hub
+    # started from one) quiet is the source-checkout rule alone. Nothing is patched here.
     assert updater.RELEASE_SOURCE != "none"
     assert update_check.skip_reason({}) == "this is a source checkout"
     fetch = _Fetch()
@@ -370,8 +371,8 @@ async def test_this_source_checkout_makes_zero_requests_with_the_real_source(
 async def test_the_switch_off_makes_zero_requests(
     released: dict[str, str], env: dict[str, str], why: str
 ) -> None:
-    # 1.2 spec A6: the switch is read live, so the task stays and looks again every minute (a
-    # switch turned on needs no restart); while it is off, not one request is made.
+    # The switch is read live, so the task stays and looks again every minute (a switch turned on
+    # needs no restart); while it is off, not one request is made.
     assert update_check.skip_reason({**released, **env}) == why
     fetch = _Fetch()
     waits, sleep = _sleeps(4)
@@ -389,8 +390,8 @@ def _config_file(env: dict[str, str], text: str) -> Path:
 async def test_the_switch_turned_off_in_the_file_stops_the_daily_check(
     released: dict[str, str],
 ) -> None:
-    """Ruling 1 of plan Task 4: `update_check = false` written into config.toml while the hub runs
-    stops the next check, with no restart; written back to true, the checks resume."""
+    """`update_check = false` written into config.toml while the hub runs stops the next check, with
+    no restart; written back to true, the checks resume."""
     config = _config_file(released, "update_check = true\n")
     fetch = _Fetch()
     now = [NOW]
@@ -399,7 +400,7 @@ async def test_the_switch_turned_off_in_the_file_stops_the_daily_check(
 
     async def sleep(seconds: float) -> None:
         waits.append(seconds)
-        if len(waits) == 2:  # after the first check: the owner turns it off, a day goes by
+        if len(waits) == 2:  # after the first check: it is turned off, and a day goes by
             config.write_text("update_check = false\n", encoding="utf-8")
             now[0] += DAY_S
         if len(waits) == 4:  # and on again
@@ -424,9 +425,8 @@ async def test_the_switch_turned_off_in_the_file_stops_the_daily_check(
 async def test_a_check_off_at_start_turned_on_runs_without_a_restart(
     released: dict[str, str],
 ) -> None:
-    """Review of Task 4, minor 5 (ruled wanted, spec A6): a hub that STARTED with the check off
-    begins checking once `update_check = true` is written, with no restart. The loop must not
-    return when it sees the switch off at its first look."""
+    """A hub that STARTED with the check off begins checking once `update_check = true` is written,
+    with no restart. The loop must not return when it sees the switch off at its first look."""
     config = _config_file(released, "update_check = false\n")
     fetch = _Fetch()
     answered: list[float] = []
@@ -434,7 +434,7 @@ async def test_a_check_off_at_start_turned_on_runs_without_a_restart(
 
     async def sleep(seconds: float) -> None:
         waits.append(seconds)
-        if len(waits) == 3:  # two looks while off: the owner turns it on
+        if len(waits) == 3:  # two looks while off, then it is turned on
             config.write_text("update_check = true\n", encoding="utf-8")
         if len(waits) >= 4:
             raise _Stop
@@ -458,7 +458,7 @@ def test_skip_reason_reads_the_file_live(released: dict[str, str]) -> None:
     config = _config_file(released, "update_check = false\n")
     assert update_check.skip_reason(released) == "turned off by VAM_MCP_UPDATE_CHECK"
     assert config.exists()
-    # A real environment value still wins over the file.
+    # A real environment value wins over the file.
     on = {**released, "VAM_MCP_UPDATE_CHECK": "true"}
     assert update_check.skip_reason(on) == ""
 
@@ -477,8 +477,8 @@ async def test_a_source_checkout_makes_zero_requests(
 async def test_a_claude_desktop_extension_is_checked_like_a_package(
     released: dict[str, str], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    # Review of PR 1: the .mcpb runs `uv run --directory <extension>`, which installs vam-mcp
-    # EDITABLE from the extension's folder. That is not a developer's checkout.
+    # The .mcpb runs `uv run --directory <extension>`, which installs vam-mcp EDITABLE from the
+    # extension's folder. That is not a developer's checkout.
     extension = _mcpb_folder(tmp_path / "Claude Extensions" / "local.mcpb.vam-mcp")
     monkeypatch.setattr(update_check, "editable_root", lambda: extension)
     assert update_check.install_kind() == "mcpb"
@@ -638,7 +638,7 @@ async def test_the_hub_starts_the_daily_check(monkeypatch: pytest.MonkeyPatch) -
     assert len(started) == 1
 
 
-# -- G-064: a reader holding the state file open ---------------------------------------------------
+# -- a reader holding the state file open ----------------------------------------------------------
 
 
 def _hold_open(path: Path, seconds: float) -> threading.Thread:
@@ -689,7 +689,7 @@ def test_a_state_file_held_open_throughout_keeps_the_fetched_answer(
     assert not any(p.name.endswith(".tmp") for p in tmp_path.iterdir())
 
 
-# -- G-063: two hubs whose clocks read a few milliseconds apart ---------------------------------
+# -- two hubs whose clocks read a few milliseconds apart -------------------------------------------
 
 
 def test_two_hubs_with_nows_a_few_ms_apart_make_one_request(tmp_path: Path) -> None:
@@ -731,7 +731,7 @@ def test_a_stale_lock_is_moved_aside_and_removed(tmp_path: Path) -> None:
     assert list(tmp_path.iterdir()) == []
 
 
-# -- G-065: a rate limit read on GitHub's clock ----------------------------------------------------
+# -- a rate limit read on GitHub's clock -----------------------------------------------------------
 
 
 def _http_date(epoch: float) -> str:
@@ -771,10 +771,10 @@ def test_a_date_that_does_not_parse_falls_back_to_the_clamp(tmp_path: Path, date
 def test_a_slip_to_github_is_recorded_even_where_the_check_swallows_it(
     tmp_path: Path, network_tripwire: list[str]
 ) -> None:
-    # Review I2: the tripwire's refusal is an exception, and the daily check turns every exception
-    # into FAILED_CHECK, so a raise alone let the test pass. The tripwire records the host, and
-    # conftest fails the test at teardown when the record is not empty. Here the real fetcher is
-    # driven on purpose, through both paths that swallow or rewrap the error.
+    # The tripwire's refusal is an exception, and the daily check turns every exception into
+    # FAILED_CHECK, so a raise alone would let a test that slips pass. The tripwire records the
+    # host, and conftest fails the test at teardown when the record is not empty. Here the real
+    # fetcher is driven on purpose, through a path that swallows the error and one that rewraps it.
     from vam_mcp import update_apply
     from vam_mcp.lease import Requester
 
@@ -793,13 +793,13 @@ def test_a_slip_to_github_is_recorded_even_where_the_check_swallows_it(
     network_tripwire.clear()  # this test made the slip on purpose; any other test fails
 
 
-# -- a check a person asked for (D-093) ----------------------------------------------------------
+# -- a check a person asked for -------------------------------------------------------------------
 
 
 def test_a_check_a_person_asked_for_is_marked_and_the_daily_one_is_not(tmp_path: Path) -> None:
-    # D-093: the update_check switch governs AUTOMATIC requests only. A check a person asked for
-    # (VaM's Check now) is marked as theirs, so its answer is shown even while the switch is off;
-    # the daily check's answer is not.
+    # The update_check switch governs AUTOMATIC requests only. A check a person asked for (VaM's
+    # Check now) is marked as theirs, so its answer is shown even while the switch is off; the daily
+    # check's answer is not.
     path = tmp_path / "update-check.json"
     got = update_check.check_now(path, _Fetch(), NOW)
     assert got is not None
@@ -827,9 +827,9 @@ def test_a_by_person_mark_that_is_not_a_bool_reads_as_the_daily_checks(
 
 
 def _read_state_1_1(path: Path) -> CheckState:
-    """`update_check.read_state` as the 1.1.0 release shipped it (commit 615cdcb0), its helpers
-    included, frozen here so a 1.2 file is proved readable by the 1.1 hub a rollback puts back.
-    NEVER EDIT: it stands for code that is already on people's machines."""
+    """`update_check.read_state` as the 1.1.0 release shipped it, its helpers included, frozen here
+    to prove that the 1.1 hub a rollback puts back can read the file this hub writes. NEVER EDIT: it
+    stands for code that is already on people's machines."""
     import math
 
     from vam_mcp.update_check import FAILED_CHECK, FAILED_RATE_LIMITED
@@ -881,15 +881,16 @@ def _read_state_1_1(path: Path) -> CheckState:
 
 
 def test_the_1_1_reader_reads_a_file_with_the_by_person_mark_whole(tmp_path: Path) -> None:
-    # D-093: the mark is additive. 1.1's reader takes the keys it knows and ignores the rest, so a
-    # rollback to 1.1 still sees the release a person's check found (not a fresh start).
+    # The mark is additive. 1.1's reader takes the keys it knows and ignores the rest, so after a
+    # rollback to 1.1 the hub sees the release a person's check found (not a fresh start).
     path = tmp_path / "update-check.json"
     got = update_check.check_now(path, _Fetch(), NOW)
     assert got is not None and got[0].by_person is True
-    old = _read_state_1_1(path)
-    assert old != CheckState()
-    assert (old.checked_at, old.etag, old.latest, old.failed) == (NOW, '"e1"', "9.0.0", "")
-    assert old.assets["VamMcpBridge.dll"]["digest"] == SHA
+    by_1_1 = _read_state_1_1(path)
+    assert by_1_1 != CheckState()
+    read = (by_1_1.checked_at, by_1_1.etag, by_1_1.latest, by_1_1.failed)
+    assert read == (NOW, '"e1"', "9.0.0", "")
+    assert by_1_1.assets["VamMcpBridge.dll"]["digest"] == SHA
 
 
 def test_the_view_shows_a_persons_check_while_the_switch_is_off() -> None:
@@ -901,6 +902,6 @@ def test_the_view_shows_a_persons_check_while_the_switch_is_off() -> None:
     assert update_check.update_view(daily, hub="1.0.0", plugin=None, settings=off) is None
     view = update_check.update_view(asked, hub="1.0.0", plugin=None, settings=off)
     assert view is not None and view["latest"] == "9.0.0" and view["hub_behind"] is True
-    # A failed check a person asked for still shows nothing, as a failed daily one does.
+    # A failed check a person asked for shows nothing, as a failed daily one does.
     failed = CheckState(checked_at=NOW, latest="9.0.0", failed=FAILED_CHECK, by_person=True)
     assert update_check.update_view(failed, hub="1.0.0", plugin=None, settings=off) is None

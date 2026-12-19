@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Update-channel spec 7.4.2: VaM's message log says, once, that an update is waiting.
+"""What the hub tells VaM about updates, and what it does when a person presses a control there.
 
-The hub puts only a version-shaped `latestRelease` and a fixed `updateState` on the status
-heartbeat it already sends (`hub_status_frame`), and only when something is behind; the bridge
-words the line. Nothing the network said reaches the frame except a version that passed
-`parse_version`, and the frame re-checks even that (digits and dots, at most 20 characters).
+When something is behind, the status heartbeat (`hub_status_frame`) carries a version-shaped
+`latestRelease` and a fixed `updateState`; a hub that answers presses adds its two switches and one
+fixed word, the answer to the last press. The bridge words every line itself. Nothing the network
+said reaches the frame except a version that passed `parse_version`, and the frame re-checks even
+that (digits and dots, at most 20 characters).
 """
 
 from __future__ import annotations
@@ -52,10 +53,10 @@ from vam_mcp.wire import (
 
 WIRE = Path(__file__).resolve().parent / "fixtures" / "wire"
 
-#: `UpdateControls.respond`'s catch-all (Task 8 review): the unexpected only. A failure the hub
-#: expects (a check, a refresh, a restart request, a file that cannot be written) has a handler
-#: of its own, with its own words, and must never reach it. A test written to reach it says so
-#: with `@pytest.mark.reaches_catch_all` (registered in pyproject.toml).
+#: What `UpdateControls.respond`'s catch-all logs. It is for the unexpected only: a failure the hub
+#: expects (a check, a refresh, a restart request, a file that cannot be written) has a handler of
+#: its own, with its own words, and must never reach it. A test written to reach it says so with
+#: `@pytest.mark.reaches_catch_all` (registered in pyproject.toml).
 _CATCH_ALL = "answering the update press from VaM failed"
 
 
@@ -100,7 +101,7 @@ def _behind(news: UpdateNews | None) -> tuple[str, str] | None:
 # --- the frame ------------------------------------------------------------------------------------
 
 
-def test_with_no_news_the_frame_is_unchanged() -> None:
+def test_with_no_news_the_frame_carries_only_the_count() -> None:
     assert hub_status_frame(2).payload == {"aiSessions": 2}
     assert hub_status_frame(2, update=None).payload == {"aiSessions": 2}
 
@@ -150,8 +151,8 @@ async def test_news_reaches_the_attached_vam_and_a_later_one() -> None:
 
 
 async def test_an_attach_recomputes_the_news_rather_than_resending_a_stale_one() -> None:
-    # Review I3: the cached news can be a minute old -- "applied 1.1.0" said to the 1.1.0 bridge
-    # that just loaded. A VaM that connects is told what is true NOW.
+    # The news the link holds can be out of date: "applied 1.1.0" must not be said to the 1.1.0
+    # bridge that just loaded. A VaM that connects is told what is true at that moment.
     link = VamLink()
     link.set_update_news(UpdateNews("1.1.0", "applied"))
     asked: list[int] = []
@@ -169,9 +170,9 @@ async def test_an_attach_recomputes_the_news_rather_than_resending_a_stale_one()
 
 
 async def test_news_computed_before_an_attach_never_replaces_the_attachs_fresh_news() -> None:
-    # The race the Task 7 review found: an applier pass reads "staged" from disk, VaM attaches and
-    # its refresh reads the truth (nothing behind), and only then does the old pass report. Its
-    # news is older than the attach's, so it must not replace it.
+    # A race: an applier pass reads "staged" from disk, VaM attaches and its refresh reads the truth
+    # (nothing behind), and only then does the pass report. Its news is older than the attach's, so
+    # it must not replace it.
     link = VamLink()
 
     async def fresh() -> UpdateNews | None:
@@ -180,16 +181,16 @@ async def test_news_computed_before_an_attach_never_replaces_the_attachs_fresh_n
     link.set_news_source(fresh)
     read = threading.Event()
 
-    def old_pass() -> UpdateNews | None:
+    def slow_pass() -> UpdateNews | None:
         read.wait(5)
         return UpdateNews("1.1.0", "staged")  # what the files said when it began
 
-    applier = asyncio.create_task(link.update_news_from(old_pass))  # the applier pass begins
+    applier = asyncio.create_task(link.update_news_from(slow_pass))  # the applier pass begins
     await asyncio.sleep(0)
     inner = MockVamTransport()
     link.attach(inner)  # the attach refreshes in the meantime
     await _settle()
-    read.set()  # the old pass lands late
+    read.set()  # the slow pass lands late
     await applier
     await _settle()
     assert inner.announced_news == [None]
@@ -281,9 +282,8 @@ def test_a_newer_release_is_available(tmp_path: Path) -> None:
 
 
 def test_a_hub_switched_to_the_release_is_restarting_not_available(tmp_path: Path) -> None:
-    # Round 2, minor 1: current.json names the release, this process still runs the older hub.
-    # Nothing is left to install; the hub restarts into it once idle. The news says so, never
-    # "available" (which a press could not act on).
+    # current.json names the release, and this process runs the older hub. Nothing is left to
+    # install; the hub restarts into it once idle. The news says so, never "available".
     env = _env(tmp_path)
     write_state(state_path(env), CheckState(checked_at=1.0, latest="99.0.0"))
     root = vam(tmp_path / "VaM", None)
@@ -291,7 +291,7 @@ def test_a_hub_switched_to_the_release_is_restarting_not_available(tmp_path: Pat
     set_current(bundle, "99.0.0")
     news = update_news(env, vam_root=root, vam_starts=lambda: [], bundle=bundle)
     assert news == UpdateNews("99.0.0", "restarting")
-    # the same files without the switch: still available
+    # a hub outside the bundle has not switched: available
     assert update_news(env, vam_root=root, vam_starts=lambda: [], bundle=None) == UpdateNews(
         "99.0.0", "available"
     )
@@ -425,7 +425,7 @@ async def test_the_running_hub_tells_vam_about_a_staged_update(
 async def test_the_running_hub_tells_a_vam_that_connects_what_is_true_now(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Review I3, the hub's half: the minute-old cached news must not reach a VaM that attaches.
+    # Through the running hub: news held since the last pass must not reach a VaM that attaches.
     from tests.test_plugin_update import FakeVaM
     from vam_mcp import runtime
 
@@ -453,7 +453,7 @@ async def test_the_running_hub_tells_a_vam_that_connects_what_is_true_now(
     assert _behind(second.announced_news[0]) is None
 
 
-# --- 1.2 spec B2: the switches and the update controls ride on the same heartbeat ----------------
+# --- the switches and the update controls ride on the same heartbeat ------------------------------
 
 
 def _controls(
@@ -483,7 +483,7 @@ def test_heartbeat_carries_the_switches_and_the_capability() -> None:
         "updateCheck": False,
         "updateControls": 1,
     }
-    # Something behind: the 1.1 fields as before, then the new ones.
+    # Something behind: the count and the news a 1.1 bridge reads, then the controls.
     assert hub_status_frame(1, update=_controls("1.2.0", "available", auto=True)).payload == {
         "aiSessions": 1,
         "latestRelease": "1.2.0",
@@ -492,7 +492,7 @@ def test_heartbeat_carries_the_switches_and_the_capability() -> None:
         "updateCheck": True,
         "updateControls": 1,
     }
-    # A hub that has no handler for a press never offers the controls: the 1.1 frame exactly.
+    # A hub that has no handler for a press never offers the controls: a 1.1 hub's frame exactly.
     plain = UpdateNews("1.2.0", "available", auto_update=True, update_check=True, result="saved")
     assert hub_status_frame(1, update=plain).payload == {
         "aiSessions": 1,
@@ -513,7 +513,7 @@ def test_switches_the_hub_could_not_read_are_left_out_and_the_capability_stays()
 
 
 def test_the_unread_switches_fixture_is_exactly_what_the_hub_sends() -> None:
-    # The C# side decodes THIS (UpdateNoticeTests): the Update section stays, with no switch.
+    # The C# side decodes THIS (SetupScreenTests): the Update section stays, with no switch.
     # scripts/wire_fixtures.py's UNREAD_NEWS, written out.
     news = UpdateNews("1.2.0", "available", auto_update=None, update_check=None, controls=True)
     doc = json.loads((WIRE / "hub-status.json").read_text(encoding="utf-8"))
@@ -529,8 +529,8 @@ def test_heartbeat_switches_are_json_booleans_and_the_capability_the_number_1() 
     assert raw["payload"]["updateControls"] == 1 and raw["payload"]["updateControls"] is not True
 
 
-#: The fixed `updateResult` vocabulary (1.2 spec B3 + F2), written out here rather than read from
-#: wire.UPDATE_RESULTS (evidence rule 2).
+#: The fixed `updateResult` vocabulary, written out here rather than read from wire.UPDATE_RESULTS
+#: (evidence rule 2).
 RESULTS = (
     "checked",
     "up_to_date",
@@ -566,10 +566,9 @@ def test_no_result_is_no_result_field() -> None:
 
 
 def test_the_controls_fixture_is_exactly_what_the_hub_sends() -> None:
-    # The C# side decodes THIS (UpdateNoticeTests): a 1.1-era parser reads its count and news and
-    # ignores the rest; the 1.2 bridge reads the controls.
-    # scripts/wire_fixtures.py's CONTROLS_NEWS, written out (importing the script would put it
-    # under mypy's strict checking, which it was never written for).
+    # The C# side decodes THIS (UpdateNoticeTests): the count and the news under the keys a 1.1
+    # bridge reads, and the controls beside them. scripts/wire_fixtures.py's CONTROLS_NEWS, written
+    # out, so a change to the script alone fails here.
     news = _controls("1.2.0", "available", auto=True, check=True, result="saved")
     doc = json.loads((WIRE / "hub-status.json").read_text(encoding="utf-8"))
     assert doc["heartbeatControls"] == encode_frame(hub_status_frame(2, update=news)).hex()
@@ -578,8 +577,8 @@ def test_the_controls_fixture_is_exactly_what_the_hub_sends() -> None:
     assert payload["autoUpdate"] is True and payload["updateResult"] == "saved"
 
 
-def test_the_1_1_frames_are_unchanged() -> None:
-    # The heartbeats a 1.1 hub sent, byte for byte: what 1.0-1.1 bridges were tested against.
+def test_the_fixture_keeps_a_1_1_hubs_heartbeats() -> None:
+    # What 1.0-1.1 bridges read: the count alone, pinned byte for byte, and the count with news.
     doc = json.loads((WIRE / "hub-status.json").read_text(encoding="utf-8"))
     assert doc["heartbeat"] == (
         "0000003f7b2274797065223a2022686561727462656174222c20226964223a206e756c6c2c20227061796c"
@@ -603,14 +602,14 @@ def test_the_1_1_frames_are_unchanged() -> None:
 def test_the_update_requested_fixtures_are_read_by_the_hub(
     name: str, expected: UpdateRequested
 ) -> None:
-    # The bytes the 1.2 bridge must send (its SimpleJSON writes a bool as text), read here.
+    # The bytes the bridge must send (its SimpleJSON writes a bool as text), read here.
     doc = json.loads((WIRE / "events" / f"{name}.json").read_text(encoding="utf-8"))
     (frame,) = FrameReader().feed(bytes.fromhex(doc["frame"]))
     assert frame.type is FrameType.EVENT
     assert translate_event(frame) == expected
 
 
-# --- the link offers them, and only an attached session that was offered them may press --------
+# --- the link offers them, and hears a press only from a VaM linked to it ------------------------
 
 
 def _link_with_controls(
@@ -647,8 +646,8 @@ async def test_a_vam_attached_before_the_controls_were_enabled_is_offered_them()
 
 
 async def test_switches_that_cannot_be_read_keep_the_controls_and_leave_the_switches_out() -> None:
-    # Task 8 review: a beat without `updateControls` makes VaM drop its whole Update section, so a
-    # failed read keeps the capability. Never read: no switch values, and VaM draws neither.
+    # A beat without `updateControls` makes VaM drop its whole Update section, so a failed read
+    # keeps the capability. Never read: no switch values, and VaM draws neither.
     def broken() -> tuple[bool, bool]:
         raise OSError("config folder gone")
 
@@ -846,7 +845,7 @@ async def test_a_press_before_the_controls_is_said_once_too(
     await client.aclose()
 
 
-# --- the hub's answer to a press (1.2 spec B3) ---------------------------------------------------
+# --- the hub's answer to a press ------------------------------------------------------------------
 
 
 class _Clock:
@@ -1079,7 +1078,7 @@ async def test_a_second_apply_while_one_runs_is_busy(tmp_path: Path) -> None:
     runner.gate.set()
     assert await first is None
     assert len(runner.calls) == 1
-    # D-093: "busy" is the press's own answer; the heartbeat keeps "started" while the apply runs.
+    # "busy" is the press's own answer; the heartbeat keeps "started" while the apply runs.
     assert reports == ["started", "started", None]
 
 
@@ -1219,8 +1218,8 @@ async def test_an_apply_press_after_the_hub_switched_never_calls_the_runner(
     controls, reports = _make(
         tmp_path, run_update=runner, bundle=bundle, restart=restart, clock=clock
     )
-    # Round 3: the press asks for the restart the apply path asks for, so "started" is true
-    # (the hub restarts into it once idle; updateState "restarting" says the rest).
+    # The press asks for the restart the apply path asks for, so "started" is true (the hub restarts
+    # into it once idle; updateState "restarting" says the rest).
     assert await controls.respond(UpdateRequested("apply", None, None)) == "started"
     assert runner.calls == [] and reports == ["started"] and asked == [1]
     # a flood of presses asks once: the apply floor
@@ -1258,8 +1257,8 @@ async def test_a_press_on_a_switched_hub_that_no_daemon_answers_is_failed(
 def test_the_press_restart_stays_detached_while_a_detached_one_waits(
     monkeypatch: pytest.MonkeyPatch, pending: bool
 ) -> None:
-    # D-091: the newest request decides. A plain restart over a waiting detached one would cut
-    # off AI apps across a changed attach protocol, so a press keeps it detached.
+    # The newest request decides. A plain restart over a waiting detached one would cut off AI apps
+    # across a changed attach protocol, so a press keeps it detached.
     from vam_mcp import shared_hub
 
     calls: list[tuple[Any, Any, bool]] = []
@@ -1279,9 +1278,8 @@ def test_the_press_restart_stays_detached_while_a_detached_one_waits(
 async def test_a_newer_release_whose_refresh_asked_nothing_keeps_the_floor(
     tmp_path: Path, why: str
 ) -> None:
-    # Round 3, minor 2: inside GitHub's wait (or while another hub checks) the refresh asks
-    # nothing, the saved release stays the old one, so giving the floor back would let every
-    # press cost a request.
+    # Inside GitHub's wait (or while another hub checks) the refresh asks nothing and the saved
+    # release stays the old one, so giving the floor back would let every press cost a request.
     env, wall = _env(tmp_path), 2_000_000_000.0
     if why == "rate_limited":
         write_state(
@@ -1313,8 +1311,8 @@ async def test_an_apply_whose_plan_raises_is_answered_failed_and_logged(
     caplog: pytest.LogCaptureFixture,
     where: str,
 ) -> None:
-    # Task 8 review: `_plan` (the state file, `_left`) ran outside every catch, so a press whose
-    # plan raised got no answer, and VaM's Update stayed disabled.
+    # `_plan` (the state file, `_left`) has no handler of its own. Without the catch-all, a press
+    # whose plan raised would get no answer, and VaM's Update would stay disabled.
     from vam_mcp import update_controls
 
     def broken(*args: Any, **kwargs: Any) -> Any:
@@ -1340,7 +1338,7 @@ async def test_an_apply_whose_plan_raises_is_answered_failed_and_logged(
 async def test_a_check_that_raises_keeps_the_floor_and_is_failed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    # Round 3, minor 3: a request may have gone out before it raised, so the floor stays.
+    # A request may have gone out before it raised, so the floor stays.
     asked: list[int] = []
 
     def broken(*args: Any, **kwargs: Any) -> Any:
@@ -1400,7 +1398,7 @@ async def test_a_newer_release_that_cannot_be_checked_says_why(tmp_path: Path, w
 async def test_a_runner_that_refused_before_downloading_gives_the_floor_back(
     tmp_path: Path, error: BaseException
 ) -> None:
-    # Round 2, minor 2: nothing was downloaded, so the next press may run at once.
+    # Nothing was downloaded, so the next press may run at once.
     _known_release(tmp_path)
     runner = _Runner(error)
     controls, reports = _make(tmp_path, run_update=runner)
@@ -1425,7 +1423,7 @@ async def test_a_runner_that_downloaded_keeps_the_floor(tmp_path: Path) -> None:
 async def test_a_refresh_after_a_newer_release_that_raises_is_failed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    # Round 2, minor 3: a press always gets an answer, the refresh included.
+    # A press always gets an answer, also when the refresh raises.
     def broken(*args: Any, **kwargs: Any) -> Any:
         raise RuntimeError("the state folder vanished")
 
@@ -1437,14 +1435,13 @@ async def test_a_refresh_after_a_newer_release_that_raises_is_failed(
         assert await controls.respond(UpdateRequested("apply", None, None)) == "failed"
     assert reports == ["started", "failed"]
     assert any(r.name == "vam_mcp.update_controls" for r in caplog.records)
-    # Round 3: it may have asked before it raised, so the floor stays taken.
+    # It may have asked before it raised, so the floor stays taken.
     assert await controls.respond(UpdateRequested("apply", None, None)) == "rate_limited"
     assert len(runner.calls) == 1
 
 
 async def test_a_second_check_while_the_first_asks_is_rate_limited(tmp_path: Path) -> None:
-    # Round 2, minor 4: the floor is taken before the request, so a press while one asks never
-    # reaches GitHub.
+    # The floor is taken before the request, so a press while one asks never reaches GitHub.
     gate = threading.Event()
 
     class _Slow(_Fetch):
@@ -1465,8 +1462,8 @@ async def test_a_second_check_while_the_first_asks_is_rate_limited(tmp_path: Pat
 async def test_a_protocol_refusal_is_remembered_and_never_downloaded_again(
     tmp_path: Path,
 ) -> None:
-    # Round 2, minor 5: a hub outside the bundle, a release whose plugin speaks another wire:
-    # the first press downloads to find out; every later one answers from memory.
+    # A hub outside the bundle, a release whose plugin speaks another wire: the first press
+    # downloads to find out; every later one for that release answers from memory.
     root = vam(tmp_path / "VaM", OLD)
     _known_release(tmp_path)
     clock = _Clock()
@@ -1584,7 +1581,7 @@ async def test_apply_with_nothing_newer_known_runs_nothing(tmp_path: Path) -> No
 
 
 def test_auto_update_is_on_by_default_in_vam_for_the_release_bundle(tmp_path: Path) -> None:
-    # D-095: nothing set, the release bundle's switch reads on.
+    # Nothing set: the release bundle's switch reads on.
     controls, _ = _make(tmp_path)
     assert controls.switches() == (True, True)
 
@@ -1593,10 +1590,9 @@ def test_auto_update_is_on_by_default_in_vam_for_the_release_bundle(tmp_path: Pa
 def test_a_hub_that_is_not_the_bundle_sends_no_auto_update_switch(
     tmp_path: Path, auto: str | None
 ) -> None:
-    # D-095: auto-update applies only to the release bundle (D-089), so with it on by default a
-    # pip, uvx, source or extension hub would tell VaM "new releases install by themselves", and
-    # that is not true for it. It sends no auto-update switch (VaM draws none, -1); the daily
-    # check's switch still goes.
+    # Auto-update applies only to the release bundle, so with it on by default a pip, uvx, source or
+    # extension hub would tell VaM that new releases install by themselves, which is not true for
+    # it. It sends no auto-update switch, so VaM draws none; the daily check's switch still goes.
     env = _env(tmp_path) if auto is None else {**_env(tmp_path), "VAM_MCP_AUTO_UPDATE": auto}
     controls, _ = _make(tmp_path, env=env, bundle=_NO_BUNDLE)
     sent_auto, sent_check = controls.switches()
@@ -1607,21 +1603,21 @@ def test_a_hub_that_is_not_the_bundle_sends_no_auto_update_switch(
     assert "autoUpdate" not in frame.payload and frame.payload["updateCheck"] is True
 
 
-async def test_set_writes_the_file_and_the_next_pass_sees_it(tmp_path: Path) -> None:
+async def test_set_writes_the_file_and_the_live_read_sees_it(tmp_path: Path) -> None:
     env = _env(tmp_path)
     path = config_path(env)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("auto_update = false\n", encoding="utf-8")  # D-095: on unless set off
+    path.write_text("auto_update = false\n", encoding="utf-8")  # on unless set off
     controls, reports = _make(tmp_path, env=env)
     assert controls.switches() == (False, True)
     assert await controls.respond(UpdateRequested("set", "auto_update", True)) == "saved"
     path = config_path(env)
     assert "auto_update = true" in path.read_text(encoding="utf-8")
-    assert live_update_settings(env, config_path=None).auto is True  # what the hub now does
+    assert live_update_settings(env, config_path=None).auto is True  # what the hub now applies
     assert controls.switches() == (True, True)
     assert await controls.respond(UpdateRequested("set", "update_check", False)) == "saved"
-    # D-093: auto_update as stored, not forced off with the check (the hub still applies off;
-    # VaM words it "on, but waits for the daily check").
+    # auto_update as stored, not forced off with the check (what the hub applies is off; VaM words
+    # it "on, but waits for the daily check").
     assert controls.switches() == (True, False)
     assert live_update_settings(env, config_path=None).auto is False
     assert reports == ["saved", "saved"]
@@ -1714,7 +1710,7 @@ async def test_the_running_hub_answers_a_press_in_vam(
     monkeypatch.delenv("VAM_MCP_UPDATE_CHECK", raising=False)
     monkeypatch.delenv("VAM_MCP_CONFIG", raising=False)
     _as_bundle(tmp_path, monkeypatch)
-    _write_config(tmp_path, "auto_update = false\n")  # D-095: on unless set off
+    _write_config(tmp_path, "auto_update = false\n")  # on unless set off
     async with runtime.running_hub(port=0) as running:
         inner = MockVamTransport()
         pump = asyncio.create_task(pump_connection(running.link, inner))
@@ -1737,7 +1733,7 @@ async def test_the_running_hub_answers_a_press_in_vam(
     ).read_text(encoding="utf-8")
 
 
-# --- D-093: the daily-check switch governs automatic requests only -------------------------------
+# --- the daily-check switch governs automatic requests only --------------------------------------
 
 
 async def _beat_where(inner: MockVamTransport, test: Any) -> dict[str, Any]:
@@ -1751,8 +1747,8 @@ async def _beat_where(inner: MockVamTransport, test: Any) -> dict[str, Any]:
 
 
 def _as_bundle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """The running hub's update controls see a release bundle (D-095: only a bundle hub sends
-    VaM an auto-update switch). Patched where `UpdateControls` looks it up, at call time."""
+    """The running hub's update controls see a release bundle: only a bundle hub sends VaM an
+    auto-update switch. Patched where `UpdateControls` looks it up, at call time."""
     from vam_mcp import bundle
 
     found = _bundle(tmp_path)
@@ -1784,8 +1780,8 @@ def _write_config(tmp_path: Path, text: str) -> Path:
 async def test_check_now_with_the_daily_check_off_shows_what_it_found(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Review (a): Check now asked GitHub and answered "checked", but the news stayed hidden while
-    # the switch was off, so the panel said "No update is waiting" and never offered Update.
+    # The switch hides only what the daily check found. What a person's own check found shows, or
+    # the panel would answer "checked" and never offer Update.
     from vam_mcp import runtime
     from vam_mcp.runtime import pump_connection
 
@@ -1810,9 +1806,9 @@ async def test_check_now_with_the_daily_check_off_shows_what_it_found(
 async def test_the_heartbeat_carries_the_stored_auto_update_while_the_check_is_off(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Review (b): the heartbeat carried auto_update as the hub APPLIES it, forced off by the check
-    # being off: a file saying `auto_update = true` showed off, so turning the check back on then
-    # started installing with no warning on screen.
+    # If the heartbeat carried auto_update as the hub APPLIES it, forced off by the check being
+    # off, a file saying `auto_update = true` would show as off, and turning the check back on
+    # would start installing with no warning on screen.
     from vam_mcp import runtime
     from vam_mcp.runtime import pump_connection
 
@@ -1823,7 +1819,7 @@ async def test_the_heartbeat_carries_the_stored_auto_update_while_the_check_is_o
         pump = asyncio.create_task(pump_connection(running.link, inner))
         first = await _beat_where(inner, lambda b: "updateControls" in b)
         assert (first["autoUpdate"], first["updateCheck"]) == (True, False)
-        # What the hub DOES is still off: health and the pass keep the applied value.
+        # What the hub DOES is off: the applied value, which the live read gives.
         env = {"VAM_MCP_STATE_DIR": str(tmp_path / "state")}
         assert live_update_settings(env, config_path=None).auto is False
         inner.disconnect()
@@ -1833,7 +1829,7 @@ async def test_the_heartbeat_carries_the_stored_auto_update_while_the_check_is_o
 async def test_turning_auto_update_on_with_the_check_off_shows_it_on(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Review (b): "Turn auto-update on" saved, and the next heartbeat still said off.
+    # A person who turns auto-update on must see it on, also while the check is off.
     from vam_mcp import runtime
     from vam_mcp.runtime import pump_connection
 
@@ -1852,14 +1848,14 @@ async def test_turning_auto_update_on_with_the_check_off_shows_it_on(
     assert "auto_update = true" in path.read_text(encoding="utf-8")
 
 
-# --- the final review's minors (D-093) -----------------------------------------------------------
+# --- what stays on screen, and the floors ---------------------------------------------------------
 
 
 async def test_a_check_or_a_set_during_an_apply_keeps_started_on_screen(tmp_path: Path) -> None:
-    # Minor 3: a Check or set press during an apply replaced "started", which re-enabled Update in
-    # VaM mid-download. While an apply runs every other answer reports "started" again (a set's
-    # effect is in the switch value the same heartbeat carries); the press itself still gets its
-    # own answer back.
+    # A Check or set press during an apply must not replace "started", which would enable Update in
+    # VaM again mid-download. So while an apply runs every other answer is reported as "started" (a
+    # set's effect is in the switch value the same heartbeat carries); `respond` still returns the
+    # press's own answer.
     _known_release(tmp_path)
     runner = _Runner()
     runner.gate.clear()
@@ -1882,8 +1878,8 @@ async def test_a_check_or_a_set_during_an_apply_keeps_started_on_screen(tmp_path
 
 
 async def test_a_set_has_a_three_second_floor_per_switch(tmp_path: Path) -> None:
-    # Minor 9: each set reads and rewrites config.toml; a bridge pressing without stopping gets
-    # one write per switch every 3 s (pinned here as a literal, evidence rule 2).
+    # Each set reads and rewrites config.toml; a bridge pressing without stopping gets one write per
+    # switch every 3 s (pinned here as a literal, evidence rule 2).
     from vam_mcp.update_controls import SET_FLOOR_S
 
     assert SET_FLOOR_S == 3.0
@@ -1915,8 +1911,8 @@ async def test_a_set_inside_the_floor_does_not_move_it(tmp_path: Path) -> None:
 async def test_check_now_asks_github_even_from_a_source_checkout(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Minor 10, recorded in D-093: the DAILY check makes no request from a source checkout, but a
-    # check a person asks for does, as `vam_mcp_update check` does. A decision, not an accident.
+    # On purpose: the DAILY check makes no request from a source checkout, but a check a person asks
+    # for does, as `vam_mcp_update` with mode check does.
     monkeypatch.setattr(update_check, "install_kind", lambda: "source")
     assert update_check.skip_reason({}) == "this is a source checkout"
     fetch = _Fetch()
@@ -1926,9 +1922,8 @@ async def test_check_now_asks_github_even_from_a_source_checkout(
 
 
 async def test_a_news_change_clears_the_last_answer_but_never_started() -> None:
-    # Minor 5: an answer stayed on screen for good ("Checked..." beside news from a week later).
-    # The next change of news clears it; "started" is the running apply's, and stays until the
-    # apply ends.
+    # An answer must not stay on screen for good, beside news from long after it. The next change of
+    # news clears it; "started" is the running apply's, and stays until the apply ends.
     link, _ = _link_with_controls()
     inner = MockVamTransport()
     link.attach(inner)
@@ -1947,8 +1942,8 @@ async def test_a_news_change_clears_the_last_answer_but_never_started() -> None:
 
 
 async def test_the_news_a_press_answer_brings_keeps_the_answer() -> None:
-    # Minor 5's guard: "checked" arrives WITH the news it found (the answer's own refresh); that
-    # change is not "the next" one, so the answer stays beside it.
+    # "checked" arrives WITH the news it found (the answer's own refresh); that change is not "the
+    # next" one, so the answer stays beside it.
     news: list[UpdateNews | None] = [None]
 
     async def source() -> UpdateNews | None:
@@ -1966,9 +1961,9 @@ async def test_the_news_a_press_answer_brings_keeps_the_answer() -> None:
 
 
 def test_a_version_auto_update_rolled_back_from_is_marked_in_the_news(tmp_path: Path) -> None:
-    # Minor 7: after a rollback, VaM's compact panel opened by itself offering the version the
-    # person just left. The news says so (from auto_update's own reader, the pending note
-    # included); VaM then keeps the panel shut, but its setup screen still shows it.
+    # After a rollback, VaM's compact panel must not open by itself to offer the version the person
+    # just left. So the news marks it (from auto_update's own reader, the pending note included);
+    # VaM then keeps the panel shut, but its setup screen shows the version.
     from vam_mcp import auto_update
 
     env = _env(tmp_path)

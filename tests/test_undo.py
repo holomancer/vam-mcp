@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-034 (spec 2026-11-28-undo-design.md): per-change undo on the hub.
+"""Per-change undo on the hub.
 
 Through the real router, dispatcher and lease gate; only VaM is a fake, and the fake models the
-bridge's undo half as Tasks 1-2 built it (before + epochs on a flagged write, guards on a revert).
+bridge's half of undo (before + epochs on a flagged write, guards on a revert).
 """
 
 from __future__ import annotations
@@ -209,11 +209,11 @@ class Rig:
 
     async def set(self, value: Any, param: str = "size", principal: str = "pA") -> Any:
         return await self.call(
-            SET, {"atom": "Mia", "storable": "thing", "param": param, "value": value}, principal
+            SET, {"atom": "Person", "storable": "thing", "param": param, "value": value}, principal
         )
 
     def value(self, param: str = "size") -> Any:
-        return self.bridge.params[("Mia", "thing", param)]
+        return self.bridge.params[("Person", "thing", param)]
 
     def depth(self, owner: str = "claude:401") -> int:
         return self.disp.undo_ledger.depth(owner)
@@ -229,7 +229,7 @@ async def rig(tmp_path: Path) -> Any:
     await r.queue.aclose()
 
 
-# --- recording (Task 3) ---------------------------------------------------------------------------
+# --- recording ------------------------------------------------------------------------------------
 
 
 async def test_a_published_set_records_and_says_so(rig: Rig) -> None:
@@ -246,7 +246,7 @@ async def test_a_published_set_records_and_says_so(rig: Rig) -> None:
 
 async def test_an_internal_set_is_neither_flagged_nor_recorded(rig: Rig) -> None:
     resp = await rig.disp.dispatch(
-        "pA", "pA", SET, {"atom": "Mia", "storable": "thing", "param": "size", "value": "0.5"}
+        "pA", "pA", SET, {"atom": "Person", "storable": "thing", "param": "size", "value": "0.5"}
     )
     assert resp.ok
     assert "undoRecord" not in rig.sent("set_param")[0]
@@ -270,21 +270,25 @@ async def test_a_failed_set_records_nothing(rig: Rig) -> None:
 
 
 async def test_a_read_of_a_transform_is_not_recorded(rig: Rig) -> None:
-    await rig.call("vam_core_get_transform", {"atom": "Mia", "controller": "hipControl"})
-    out = await rig.call(MOVE, {"atom": "Mia", "controller": "hipControl"})  # no move: a read
+    await rig.call("vam_core_get_transform", {"atom": "Person", "controller": "hipControl"})
+    out = await rig.call(MOVE, {"atom": "Person", "controller": "hipControl"})  # no move: a read
     assert "undo" not in out
     assert all("undoRecord" not in a for a in rig.sent("transform"))
     assert rig.depth() == 0
 
 
 async def test_a_move_records_the_absolute_pose_it_replaced(rig: Rig) -> None:
-    rig.bridge.poses[("Mia", "hipControl")] = (
+    rig.bridge.poses[("Person", "hipControl")] = (
         {"x": 1.0, "y": 2.0, "z": 3.0},
         {"x": 0.0, "y": 90.0, "z": 0.0},
     )
     out = await rig.call(
         MOVE,
-        {"atom": "Mia", "controller": "hipControl", "deltaPosition": {"x": 0.05, "y": 0, "z": 0}},
+        {
+            "atom": "Person",
+            "controller": "hipControl",
+            "deltaPosition": {"x": 0.05, "y": 0, "z": 0},
+        },
     )
     assert out["undo"]["recorded"] is True
     entry = rig.disp.undo_ledger.top("claude:401")
@@ -312,10 +316,9 @@ async def test_two_sessions_have_separate_stacks(rig: Rig) -> None:
 async def test_a_vam_mcp_call_change_is_on_its_claude_sessions_stack_and_undone_from_mcp(
     rig: Rig,
 ) -> None:
-    # Asked for by a peer session that saw it live (2026-11-28): `python -m vam_mcp call`, run from
-    # a Claude session, is ANOTHER hub connection (its own principal), but its lease identity is the
-    # same `claude:<pid>`. The stack is keyed by that identity, so the session's own MCP connection
-    # lists the change and reverts it.
+    # `python -m vam_mcp call`, run from a Claude session, is ANOTHER hub connection (its own
+    # principal), but its lease identity is the same `claude:<pid>`. The stack is keyed by that
+    # identity, so the session's own MCP connection lists the change and reverts it.
     rig.gate.bind("pCall", A)  # the call process: a second connection of Claude session 401
     await rig.set("0.5", principal="pCall")
     listed = await rig.call(UNDO, {"mode": "list"})  # from the session's MCP connection, pA
@@ -341,7 +344,7 @@ async def test_a_script_run_by_hand_has_a_stack_of_its_own(rig: Rig) -> None:
 def test_the_per_owner_cap_drops_the_oldest_and_says_so() -> None:
     ledger = UndoLedger()
     content = {"value": "1", "before": "0", "undoSceneEpoch": "s.0", "undoAtomEpoch": "0"}
-    args = {"atom": "Mia", "storable": "thing", "param": "size", "value": "1"}
+    args = {"atom": "Person", "storable": "thing", "param": "size", "value": "1"}
     first = ledger.record("o", SET, args, content)
     for _ in range(MAX_ENTRIES_PER_OWNER - 1):
         block = ledger.record("o", SET, args, content)
@@ -355,7 +358,7 @@ def test_the_per_owner_cap_drops_the_oldest_and_says_so() -> None:
 def test_the_owner_cap_drops_the_least_recently_used_stack() -> None:
     ledger = UndoLedger()
     content = {"value": "1", "before": "0", "undoSceneEpoch": "s.0", "undoAtomEpoch": "0"}
-    args = {"atom": "Mia", "storable": "thing", "param": "size", "value": "1"}
+    args = {"atom": "Person", "storable": "thing", "param": "size", "value": "1"}
     for i in range(MAX_OWNERS):
         ledger.record(f"o{i}", SET, args, content)
     ledger.record("o0", SET, args, content)  # o0 is now the most recently used
@@ -370,13 +373,13 @@ def test_an_unreadable_atom_epoch_is_not_recorded() -> None:
     ledger = UndoLedger()
     content = {"value": "1", "before": "0", "undoSceneEpoch": "s.0", "undoAtomEpoch": ""}
     block = ledger.record(
-        "o", SET, {"atom": "Mia", "storable": "t", "param": "p", "value": "1"}, content
+        "o", SET, {"atom": "Person", "storable": "t", "param": "p", "value": "1"}, content
     )
     assert block["recorded"] is False
     assert ledger.depth("o") == 0
 
 
-# --- revert / list / discard (Task 4) ---------------------------------------------------------
+# --- revert / list / discard ------------------------------------------------------------------
 
 
 async def test_reverts_walk_back_one_change_at_a_time(rig: Rig) -> None:
@@ -461,7 +464,7 @@ async def test_a_revert_after_a_scene_load_is_refused_and_drops_that_scene(rig: 
 async def test_a_removed_atom_drops_only_that_atoms_entries(rig: Rig) -> None:
     await rig.call(SET, {"atom": "Bob", "storable": "thing", "param": "size", "value": "0.4"})
     await rig.set("0.5")
-    rig.bridge.atom_epochs["Mia"] = "1.1"
+    rig.bridge.atom_epochs["Person"] = "1.1"
     with pytest.raises(HubToolError):
         await rig.call(UNDO, {})
     assert rig.depth() == 1
@@ -471,7 +474,8 @@ async def test_a_removed_atom_drops_only_that_atoms_entries(rig: Rig) -> None:
 
 async def test_a_target_changed_since_is_refused_until_forced(rig: Rig) -> None:
     await rig.set("0.5")
-    rig.bridge.params[("Mia", "thing", "size")] = "0.9"  # changed by a route that records nothing
+    # Changed by a route that records nothing.
+    rig.bridge.params[("Person", "thing", "size")] = "0.9"
     with pytest.raises(HubToolError) as err:
         await rig.call(UNDO, {})
     assert err.value.category == "precondition_failed"
@@ -485,7 +489,7 @@ async def test_a_target_changed_since_is_refused_until_forced(rig: Rig) -> None:
 
 
 async def test_a_widened_range_is_restored_with_the_value(rig: Rig) -> None:
-    rig.bridge.params[("Mia", "thing", "size")] = "0.25"
+    rig.bridge.params[("Person", "thing", "size")] = "0.25"
     out = await rig.set("5")
     assert out["rangeWidened"] == "true"
     back = await rig.call(UNDO, {})
@@ -493,7 +497,7 @@ async def test_a_widened_range_is_restored_with_the_value(rig: Rig) -> None:
     assert revert["undoRestoreMin"] == 0.0
     assert revert["undoRestoreMax"] == 1.0
     assert back["readBack"]["rangeRestored"] == "true"
-    assert rig.bridge.ranges[("Mia", "thing", "size")] == (0.0, 1.0)
+    assert rig.bridge.ranges[("Person", "thing", "size")] == (0.0, 1.0)
     assert rig.value() == "0.25"
 
 
@@ -509,17 +513,17 @@ async def test_a_range_that_did_not_come_back_keeps_the_entry(rig: Rig) -> None:
 
 
 async def test_a_morph_revert_is_guarded_by_the_morph_it_reached(rig: Rig) -> None:
-    rig.bridge.morphs[("Mia", "thing", "size")] = "Pkg.1:/x/Wide.vmi"
+    rig.bridge.morphs[("Person", "thing", "size")] = "Pkg.1:/x/Wide.vmi"
     await rig.set("0.5")
     await rig.call(UNDO, {})
     assert rig.sent("set_param")[-1]["undoExpectMorph"] == "Pkg.1:/x/Wide.vmi"
 
 
 async def test_two_nudges_revert_to_absolute_poses(rig: Rig) -> None:
-    hip = ("Mia", "hipControl")
+    hip = ("Person", "hipControl")
     rig.bridge.poses[hip] = ({"x": 1.0, "y": 2.0, "z": 3.0}, {"x": 0.0, "y": 0.0, "z": 0.0})
     nudge = {
-        "atom": "Mia",
+        "atom": "Person",
         "controller": "hipControl",
         "deltaPosition": {"x": 0.05, "y": 0, "z": 0},
     }
@@ -536,10 +540,10 @@ async def test_two_nudges_revert_to_absolute_poses(rig: Rig) -> None:
 
 
 async def test_a_revert_that_did_not_hold_keeps_the_entry_and_says_why(rig: Rig) -> None:
-    hip = ("Mia", "hipControl")
+    hip = ("Person", "hipControl")
     rig.bridge.poses[hip] = ({"x": 1.0, "y": 2.0, "z": 3.0}, {"x": 0.0, "y": 0.0, "z": 0.0})
     await rig.call(
-        MOVE, {"atom": "Mia", "controller": "hipControl", "position": {"x": 2, "y": 2, "z": 3}}
+        MOVE, {"atom": "Person", "controller": "hipControl", "position": {"x": 2, "y": 2, "z": 3}}
     )
     rig.bridge.driven.add(hip)
     with pytest.raises(HubToolError) as err:
@@ -549,10 +553,10 @@ async def test_a_revert_that_did_not_hold_keeps_the_entry_and_says_why(rig: Rig)
 
 
 async def test_a_frozen_revert_stores_the_target_and_says_it_is_incomplete(rig: Rig) -> None:
-    hip = ("Mia", "hipControl")
+    hip = ("Person", "hipControl")
     rig.bridge.poses[hip] = ({"x": 1.0, "y": 2.0, "z": 3.0}, {"x": 0.0, "y": 0.0, "z": 0.0})
     await rig.call(
-        MOVE, {"atom": "Mia", "controller": "hipControl", "position": {"x": 2, "y": 2, "z": 3}}
+        MOVE, {"atom": "Person", "controller": "hipControl", "position": {"x": 2, "y": 2, "z": 3}}
     )
     rig.bridge.frozen = True
     out = await rig.call(UNDO, {})
@@ -636,12 +640,12 @@ async def test_a_scene_scope_change_reverts_through_its_scope(rig: Rig) -> None:
 
 
 async def _moved_hip(rig: Rig) -> None:
-    rig.bridge.poses[("Mia", "hipControl")] = (
+    rig.bridge.poses[("Person", "hipControl")] = (
         {"x": 1.0, "y": 2.0, "z": 3.0},
         {"x": 0.0, "y": 10.0, "z": 0.0},
     )
     await rig.call(
-        MOVE, {"atom": "Mia", "controller": "hipControl", "position": {"x": 2, "y": 2, "z": 3}}
+        MOVE, {"atom": "Person", "controller": "hipControl", "position": {"x": 2, "y": 2, "z": 3}}
     )
 
 
@@ -709,15 +713,17 @@ async def test_a_move_whose_before_pose_does_not_read_is_not_recorded(rig: Rig) 
         },
     )
     out = await rig.call(
-        MOVE, {"atom": "Mia", "controller": "hipControl", "position": {"x": 1, "y": 2, "z": 3}}
+        MOVE, {"atom": "Person", "controller": "hipControl", "position": {"x": 1, "y": 2, "z": 3}}
     )
     assert out["undo"]["recorded"] is False
     assert rig.depth() == 0
 
 
 async def test_a_colour_revert_compares_in_hsv(rig: Rig) -> None:
-    rig.bridge.params[("Mia", "thing", "tint")] = {"h": "0.5", "s": "0.5", "v": "0.5"}
-    await rig.call(SET, {"atom": "Mia", "storable": "thing", "param": "tint", "value": "#FF0000"})
+    rig.bridge.params[("Person", "thing", "tint")] = {"h": "0.5", "s": "0.5", "v": "0.5"}
+    await rig.call(
+        SET, {"atom": "Person", "storable": "thing", "param": "tint", "value": "#FF0000"}
+    )
     rig.bridge.next = VamResponse(
         ok=True,
         content={
@@ -734,8 +740,10 @@ async def test_a_colour_revert_compares_in_hsv(rig: Rig) -> None:
 
 
 async def test_a_grey_colour_ignores_hue_on_the_way_back(rig: Rig) -> None:
-    rig.bridge.params[("Mia", "thing", "tint")] = {"h": "0.5", "s": "0", "v": "0.5"}
-    await rig.call(SET, {"atom": "Mia", "storable": "thing", "param": "tint", "value": "#FF0000"})
+    rig.bridge.params[("Person", "thing", "tint")] = {"h": "0.5", "s": "0", "v": "0.5"}
+    await rig.call(
+        SET, {"atom": "Person", "storable": "thing", "param": "tint", "value": "#FF0000"}
+    )
     rig.bridge.next = VamResponse(
         ok=True,
         content={"value": {"h": "0.9", "s": "0", "v": "0.5"}, "undoGuarded": "true"},
@@ -744,10 +752,10 @@ async def test_a_grey_colour_ignores_hue_on_the_way_back(rig: Rig) -> None:
 
 
 async def test_a_vector_revert_compares_each_component(rig: Rig) -> None:
-    rig.bridge.params[("Mia", "thing", "wind")] = {"x": "1", "y": "2", "z": "3"}
+    rig.bridge.params[("Person", "thing", "wind")] = {"x": "1", "y": "2", "z": "3"}
     await rig.call(
         SET,
-        {"atom": "Mia", "storable": "thing", "param": "wind", "value": {"x": 0, "y": 0, "z": 0}},
+        {"atom": "Person", "storable": "thing", "param": "wind", "value": {"x": 0, "y": 0, "z": 0}},
     )
     rig.bridge.next = VamResponse(
         ok=True, content={"value": {"x": "1", "y": "2", "z": "9"}, "undoGuarded": "true"}
@@ -758,14 +766,14 @@ async def test_a_vector_revert_compares_each_component(rig: Rig) -> None:
 
 
 async def test_a_bool_revert_reads_back_case_blind(rig: Rig) -> None:
-    rig.bridge.params[("Mia", "thing", "on")] = "true"
+    rig.bridge.params[("Person", "thing", "on")] = "true"
     await rig.set("false", param="on")
     rig.bridge.next = VamResponse(ok=True, content={"value": "True", "undoGuarded": "true"})
     assert (await rig.call(UNDO, {}))["depth"] == 0
 
 
 async def test_a_text_revert_is_exact(rig: Rig) -> None:
-    rig.bridge.params[("Mia", "thing", "label")] = "Hello"
+    rig.bridge.params[("Person", "thing", "label")] = "Hello"
     await rig.set("bye", param="label")
     rig.bridge.next = VamResponse(ok=True, content={"value": "hello", "undoGuarded": "true"})
     with pytest.raises(HubToolError):
@@ -773,7 +781,7 @@ async def test_a_text_revert_is_exact(rig: Rig) -> None:
     assert rig.depth() == 1
 
 
-# --- review round 1 -------------------------------------------------------------------------------
+# --- parallel undos, and changes that are stale when an undo reaches them ------------------------
 
 
 async def test_two_parallel_undos_walk_back_two_levels(rig: Rig) -> None:
@@ -789,8 +797,8 @@ async def test_two_parallel_undos_walk_back_two_levels(rig: Rig) -> None:
 
 async def test_two_parallel_undos_never_take_the_same_change(rig: Rig) -> None:
     # The owner's undo lock is what keeps a second undo from reading the same top entry while the
-    # first one's guarded write is still in VaM. Held open here, so the race is real: the test
-    # above passed by timing alone once the pre-revert ping went (pre-release cleanup A sweep).
+    # first one's guarded write is still in VaM. Held open here, so the race is real: the test above
+    # can pass by timing alone.
     import asyncio
 
     await rig.set("0.5")
@@ -820,33 +828,33 @@ async def test_a_stale_scene_drops_every_entry_not_under_the_current_scene(rig: 
     assert rig.depth() == 0
 
 
-async def test_a_stale_atom_keeps_that_atoms_entries_under_its_current_epoch(rig: Rig) -> None:
-    await rig.set("0.5")  # Mia at 1.0
-    rig.bridge.atom_epochs["Mia"] = "2.0"  # a new Mia object under the same uid
-    await rig.set("0.2", param="other")  # recorded against the new Mia
+async def test_a_stale_atom_drops_every_entry_not_under_its_current_epoch(rig: Rig) -> None:
+    await rig.set("0.5")  # the Person at 1.0
+    rig.bridge.atom_epochs["Person"] = "2.0"  # a new atom under the same uid
+    await rig.set("0.2", param="other")  # recorded against the new atom
     await rig.set("0.4", param="third")
-    rig.bridge.atom_epochs["Mia"] = "3.0"
+    rig.bridge.atom_epochs["Person"] = "3.0"
     with pytest.raises(HubToolError):
         await rig.call(UNDO, {})
     assert rig.depth() == 0
     await rig.set("0.6")
     rig.bridge.atom_epochs["Bob"] = "1.0"
     await rig.call(SET, {"atom": "Bob", "storable": "thing", "param": "size", "value": "0.1"})
-    rig.bridge.atom_epochs["Mia"] = "4.0"
+    rig.bridge.atom_epochs["Person"] = "4.0"
     await rig.call(UNDO, {})  # Bob's: fine
     with pytest.raises(HubToolError):
-        await rig.call(UNDO, {})  # Mia's 3.0 entry is stale now
+        await rig.call(UNDO, {})  # the Person's 3.0 entry is stale
     assert rig.depth() == 0
 
 
 async def test_a_controller_state_change_reverts(rig: Rig) -> None:
-    rig.bridge.params[("Mia", "lKneeControl", "positionState")] = "Off"
+    rig.bridge.params[("Person", "lKneeControl", "positionState")] = "Off"
     await rig.call(
         SET,
-        {"atom": "Mia", "storable": "lKneeControl", "param": "positionState", "value": "On"},
+        {"atom": "Person", "storable": "lKneeControl", "param": "positionState", "value": "On"},
     )
     await rig.call(UNDO, {})
-    assert rig.bridge.params[("Mia", "lKneeControl", "positionState")] == "Off"
+    assert rig.bridge.params[("Person", "lKneeControl", "positionState")] == "Off"
 
 
 async def test_a_range_that_reads_restored_but_wrong_keeps_the_entry(rig: Rig) -> None:
@@ -869,14 +877,16 @@ async def test_a_range_that_reads_restored_but_wrong_keeps_the_entry(rig: Rig) -
 def test_a_stale_drop_never_creates_a_stack() -> None:
     ledger = UndoLedger()
     content = {"value": "1", "before": "0", "undoSceneEpoch": "s.0", "undoAtomEpoch": "1.0"}
-    ledger.record("o", SET, {"atom": "Mia", "storable": "t", "param": "p", "value": "1"}, content)
+    ledger.record(
+        "o", SET, {"atom": "Person", "storable": "t", "param": "p", "value": "1"}, content
+    )
     entry = ledger.top("o")
     assert entry is not None
     assert ledger.drop_stale("ghost", entry, "scene", "s.1") == 0
     assert "ghost" not in ledger.owners()
 
 
-# --- review round 2 -------------------------------------------------------------------------------
+# --- what a stale drop leaves alone ---------------------------------------------------------------
 
 
 def test_an_atom_stale_session_entry_leaves_scene_scope_entries_alone() -> None:
@@ -901,16 +911,16 @@ def test_an_atom_stale_session_entry_leaves_scene_scope_entries_alone() -> None:
 
 
 async def test_a_stale_atom_keeps_a_change_made_while_its_undo_was_in_flight(rig: Rig) -> None:
-    # Round-2 sweep survivor: an entry recorded under the atom's CURRENT epoch -- a set by the
-    # same session landing mid-undo -- is not stale and must survive the drop.
-    await rig.set("0.5")  # Mia at 1.0
-    rig.bridge.atom_epochs["Mia"] = "2.0"
+    # An entry recorded under the atom's CURRENT epoch -- a set by the same session landing
+    # mid-undo -- is not stale and must survive the drop.
+    await rig.set("0.5")  # the Person at 1.0
+    rig.bridge.atom_epochs["Person"] = "2.0"
 
     def concurrent_set() -> None:
         rig.disp.undo_ledger.record(
             "claude:401",
             SET,
-            {"atom": "Mia", "storable": "thing", "param": "other", "value": "0.2"},
+            {"atom": "Person", "storable": "thing", "param": "other", "value": "0.2"},
             {"value": "0.2", "before": "1", "undoSceneEpoch": "inst.0", "undoAtomEpoch": "2.0"},
         )
 
@@ -920,10 +930,9 @@ async def test_a_stale_atom_keeps_a_change_made_while_its_undo_was_in_flight(rig
     assert [e.target["param"] for e in rig.disp.undo_ledger.entries("claude:401")] == ["other"]
 
 
-# --- pre-release cleanup A (D3): a revert asks nothing first -------------------------------------
-# The hub no longer pings the plugin for `undoGuards` before a revert: the plugin and the hub change
-# together, so the plugin checks the guards it is sent. The guarded write's own reply must still
-# say so (`undoGuarded`), and every way that write can fail keeps the entry.
+# --- a revert asks nothing first ------------------------------------------------------------------
+# The hub sends only the guarded write. The plugin checks the guards it is sent, and its reply must
+# say so (`undoGuarded`). A closed link, a timeout or a transport error keeps the entry.
 
 
 async def test_a_revert_sends_only_its_guarded_write(rig: Rig) -> None:

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P1-1 (c): verify-heavy tools declare FIELD-LEVEL outputSchemas, and the hub gives the bridge's
-quoted primitives their real JSON types where (and only where) those schemas declare them
+"""Verify-heavy tools declare FIELD-LEVEL outputSchemas, and the hub gives the bridge's quoted
+primitives their real JSON types where (and only where) those schemas declare them
 (output_types.py).
 
 End to end through a real MCP client session: the structured content AND the text carry real numbers
@@ -28,7 +28,7 @@ from vam_mcp.transport import VamResponse
 
 TYPED = (
     "vam_core_get_state",
-    "vam_core_watch",  # sample / until / stable merged (Task 10); one output schema for all modes
+    "vam_core_watch",  # one output schema for all its modes
     "vam_core_get_transform",
     "vam_core_set_transform",
 )
@@ -150,14 +150,12 @@ async def test_a_declared_number_that_will_not_parse_is_refused_loudly_not_passe
     assert "min" in res.content[0].text
 
 
-# --- review of P1-1 (c), 2026-11-12
-# ------------------------------------------------------------------
+# --- nested replies, and results that will not type ----------------------------------------------
 
-# The keys a real engagement window reply carried LIVE (docs/evidence/p1-14a-sample-metric-live),
-# with `window` and `last` as the nested objects they are. Hand-written replies without them let a
-# shared schema typing `last` as a number reach main.
+# The keys of a real engagement window reply, with `window` and `last` as the nested objects they
+# are: the shared schema must not type `last` as a number only.
 ENGAGEMENT_REPLY: dict[str, Any] = {
-    "source": "engagement Person -> Goth",
+    "source": "engagement Man -> Her",
     "mode": "window",
     "samples": "200",
     "seconds": "10.0242386",
@@ -253,8 +251,8 @@ def _emitted_keys(cs_file: str) -> set[str]:
     ],
 )
 def test_every_key_the_bridge_op_emits_is_declared(cs_file: str, tools: tuple[str, ...]) -> None:
-    # Review finding 3: an undeclared sibling stays a STRING beside typed fields ("targetStored":
-    # "false" next to "held": True) -- `if r["targetStored"]` is then truthy. Derived from the C#.
+    # An undeclared sibling stays a STRING beside typed fields ("targetStored": "false" next to
+    # "held": True) -- `if r["targetStored"]` is then truthy. Derived from the C#.
     defs = {d.name: d for d in core_tool_definitions()}
     declared: set[str] = set()
     for tool in tools:
@@ -265,13 +263,13 @@ def test_every_key_the_bridge_op_emits_is_declared(cs_file: str, tools: tuple[st
     assert not missing, f"{cs_file} emits keys its tools' output schemas do not declare: {missing}"
 
 
-# --- deferred minors (review of P1-1 c) ----------------------------------------------------------
+# --- typing through vam_invoke, and what coerce can follow ---------------------------------------
 
 
 @pytest.mark.asyncio
 async def test_a_call_through_vam_invoke_is_typed_like_the_direct_call() -> None:
-    # vam_invoke is how a client with a stale catalogue reaches a tool; its results came back as
-    # SimpleJSON's quoted strings ("40", "true") because only the DIRECT name was looked up.
+    # vam_invoke is how a client with a stale catalogue reaches a tool: its result must be typed by
+    # the TARGET's schema, or it comes back as SimpleJSON's quoted strings ("40", "true").
     reply = {
         "source": "Person/geometry/probe",
         "samples": "40",
@@ -298,9 +296,9 @@ def test_a_union_that_ALLOWS_a_string_leaves_the_string_alone() -> None:
 
 
 def test_no_published_schema_uses_a_construct_coerce_does_not_descend_into() -> None:
-    # coerce() follows type/properties/items only. A schema adding anyOf/oneOf/allOf/$ref would
-    # leave its primitives as quoted strings and every call would fail the hub's self-check: extend
-    # coerce first. (No published schema uses them today, so it is not built -- YAGNI, guarded.)
+    # coerce() follows type/properties/additionalProperties/items only. A schema adding
+    # anyOf/oneOf/allOf/$ref would leave its primitives as quoted strings, and the hub's self-check
+    # would refuse the result: extend coerce first.
     from vam_mcp.app import build_hub
 
     app = build_hub(MockVamTransport(), env={}, start_queue=False)
@@ -333,7 +331,7 @@ async def test_a_WRITE_through_vam_invoke_that_will_not_type_still_says_it_was_a
     assert res.structured_content["details"]["applied"] is True
 
 
-# --- deferred minor (P1-1 c follow-up): engagement-window and motion field schemas ----------------
+# --- engagement-window and motion field schemas --------------------------------------------------
 
 WINDOW = {
     "windowSeconds": "10.0",
@@ -431,7 +429,7 @@ def _keys_written(cs_file: str, receivers: tuple[str, ...]) -> set[str]:
     keys: set[str] = set()
     for receiver in receivers:
         keys |= set(re.findall(rf'\b{receiver}\["([A-Za-z]+)"\]', text))
-        # Floats are written through EngagementWindow.PutFinite(<receiver>, "key", v) (M2).
+        # Floats are written through EngagementWindow.PutFinite(<receiver>, "key", v).
         keys |= set(re.findall(rf'PutFinite\({receiver}, "([A-Za-z]+)"', text))
     return keys
 
@@ -458,13 +456,13 @@ def test_every_key_the_engagement_window_emits_is_declared() -> None:
     assert not missing, missing
 
 
-# --- review of the deferred-minors batch ---------------------------------------------------------
+# --- what a refused result says, and the declared types against the C# ---------------------------
 
 
 @pytest.mark.asyncio
 async def test_a_status_READ_that_will_not_type_does_not_claim_it_was_applied() -> None:
-    # Review M1: `applied` came from the TOOL's writes flag, which is per tool, so a motion status
-    # (a read) that failed its self-check said "The operation WAS applied".
+    # `applied` is judged per CALL: vam_core_motion is a tool that writes, but its mode status is a
+    # read, so a status that fails the self-check must not say "The operation WAS applied".
     res = await _call(
         "vam_core_motion", {"mode": "status"}, "motion", {"running": "true", "rateHz": "NaN"}
     )
@@ -476,7 +474,7 @@ async def test_a_status_READ_that_will_not_type_does_not_claim_it_was_applied() 
 
 @pytest.mark.asyncio
 async def test_a_mismatch_through_vam_invoke_names_the_TARGET_tool() -> None:
-    # Review M3: the schema checked was the target's, but the message blamed vam_invoke.
+    # The schema checked is the target's, so the message names the target, not vam_invoke.
     res = await _call(
         "vam_invoke",
         {"name": "vam_core_motion", "arguments": {"mode": "status"}},
@@ -514,8 +512,7 @@ def _type_of(schema: dict[str, Any], key: str) -> Any:
 
 
 def test_the_DECLARED_types_match_what_the_bridge_writes() -> None:
-    # Review M4: the drift tests compared key NAMES only; an AsFloat -> AsInt change in the C#
-    # would have slipped through.
+    # Types, not only key NAMES: an AsFloat -> AsInt change in the C# must fail here.
     from vam_mcp.tools.schema_parts import ENGAGEMENT_WINDOW_OUTPUT
 
     motion = {d.name: d for d in core_tool_definitions()}["vam_core_motion"].output_schema
@@ -535,9 +532,9 @@ def test_the_DECLARED_types_match_what_the_bridge_writes() -> None:
 
 @pytest.mark.asyncio
 async def test_a_real_hold_reply_comes_back_fully_typed() -> None:
-    # Review of Task 10 step 3 (I-5): through the merged tool, mode hold was half-typed (frames and
-    # tolerance coerced by sample's fields, held/badFrames/worstDrift left as strings). The reply
-    # here is the bridge's RECORDED one (tests/fixtures/wire/replies/vam_core_watch.json, hold).
+    # Mode hold shares some fields with sample (frames, tolerance) and has its own (held, badFrames,
+    # worstDrift): both must come back typed. The reply is the bridge's RECORDED one
+    # (tests/fixtures/wire/replies/vam_core_watch.json, hold).
     import json
     from pathlib import Path
 
@@ -562,7 +559,7 @@ async def test_a_real_hold_reply_comes_back_fully_typed() -> None:
     assert s["worstDrift"] == 0.0 and s["frames"] == 30 and s["tolerance"] == 0.01
 
 
-# --- Task 13 item 1: the engagement READING (`sample`'s `last` for metric engagement) ------------
+# --- the engagement READING (`sample`'s `last` for metric engagement) ----------------------------
 
 #: A full reading as EngagementOps.MeasureEngagement writes it, primitives quoted as SimpleJSON
 #: sends them.
@@ -677,8 +674,8 @@ _KEY = r'\["([A-Za-z0-9_]+)"\]'
 
 
 def test_every_JSON_object_the_reading_builds_is_a_checked_level() -> None:
-    # Review of item 1: a new nested object (`var stroke = new JSONClass()`) would have its parent
-    # key checked and its own keys skipped. Every object MeasureEngagement builds must be mapped.
+    # An unmapped nested object (`var stroke = new JSONClass()`) would have its parent key checked
+    # and its own keys skipped. Every object MeasureEngagement builds must be mapped.
     import re
 
     built = set(re.findall(r"\bvar (\w+) = new JSONClass\(\)", _measure_engagement_source()))
@@ -692,8 +689,8 @@ def test_every_key_the_engagement_reading_emits_is_declared() -> None:
     for receiver, path in _READING_LEVELS.items():
         keys = set(re.findall(rf"\b{receiver}{_KEY}", body))
         keys |= set(re.findall(rf'PutFinite\({receiver}, "([A-Za-z0-9_]+)"', body))
-        # Per level, not a total (review of item 1): a renamed receiver must FAIL here, not
-        # quietly drop its level out of the check while the other levels keep a total up.
+        # Per level, not a total: a renamed receiver must FAIL here, not quietly drop its level out
+        # of the check while the other levels keep a total up.
         assert keys, f"no key written to {receiver!r}: was it renamed?"
         missing = sorted(keys - _declared(_reading_level(path)))
         assert not missing, (receiver, missing)
@@ -713,16 +710,16 @@ def test_the_engagement_reading_DECLARES_what_the_bridge_writes() -> None:
         vectors = re.findall(rf"\b{receiver}{_KEY} = Vec3Node\(", body)
         for key in vectors:
             assert level["properties"][key]["properties"].keys() == {"x", "y", "z"}, key
-        # Per level (review of item 1): a level whose writes stop matching must FAIL, not drop
-        # out of the check while the other levels keep a total up.
+        # Per level: a level whose writes stop matching must FAIL, not drop out of the check while
+        # the other levels keep a total up.
         assert typed or vectors, f"no typed write found for {receiver!r}: was it renamed?"
 
 
 @pytest.mark.asyncio
 async def test_the_RECORDED_engagement_reading_comes_back_typed() -> None:
-    # Review of item 1: anchor the schema to what the bridge really sent, not to a hand-built
-    # reading (tests/fixtures/wire/replies/vam_core_watch.json, probe `engagement`: past the tip,
-    # so no depth fields, an angleDeg, an empty ladder and four missing triggers).
+    # What the bridge really sent, not a hand-built reading: probe `engagement` of
+    # tests/fixtures/wire/replies/vam_core_watch.json, past the tip, so with no depth fields, but an
+    # angleDeg, an empty ladder and four missing triggers.
     import json
     from pathlib import Path
 

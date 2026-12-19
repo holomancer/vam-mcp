@@ -1,8 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The daemon and its proxies say which version they run, and a restart waits its turn
-(update-channel spec 7.2, plan Task 8).
+"""The daemon and its proxies say which version they run, and a restart waits its turn.
 
-The end-to-end tests run REAL daemons from two app folders of a release bundle, as the spike did
+The end-to-end tests run REAL daemons from the app folders of a release bundle
 (tests/bundle_rig.py): the AI app's proxy is `python boot.py`, the daemon it spawns goes through
 boot.py too, and a flip of `current.json` plus a restart brings up the other version. Each is
 isolated: its own state folder, port, lease file and trust file, and no VaM folder.
@@ -80,8 +79,8 @@ def test_the_state_file_records_the_version_and_the_attach_protocol(tmp_path: Pa
 def test_a_state_file_without_both_reads_as_no_daemon(
     tmp_path: Path, change: dict[str, object]
 ) -> None:
-    """For a SESSION both are required (D-069: a file a pre-1.0 build wrote is no hub to attach
-    to). A stop or restart does not read them (G-081, tests/test_hub_control_compat.py)."""
+    """For a SESSION both are required: a file without them is no hub to attach to. A stop or
+    restart does not read them (tests/test_hub_control_compat.py)."""
     path = tmp_path / "hub-1.json"
     write_state(path, STATE)
     doc = json.loads(path.read_text(encoding="utf-8"))
@@ -254,9 +253,9 @@ async def test_restart_waits_while_the_lease_cannot_be_read() -> None:
 
 
 class _RacingLease:
-    """G-072's race, as a seam: while the restart's lease read runs in its worker thread, a call
-    runs on the event loop and takes the lease implicitly AFTER the read sampled it, so the read
-    answers "free" for a lease that is held by the time it returns."""
+    """A race, as a seam: while the restart's lease read runs in its worker thread, a call runs on
+    the event loop and takes the lease implicitly AFTER the read sampled it, so the read answers
+    "free" for a lease that is held by the time it returns."""
 
     FREE: dict[str, Any] = {"available": True, "holder": None}
     TAKEN: dict[str, Any] = {"available": True, "holder": {"session": "s", "kind": "agent"}}
@@ -285,9 +284,9 @@ class _RacingLease:
 
 @pytest.mark.parametrize("began", [False, True], ids=["begins-and-ends", "ends"])
 async def test_a_call_during_the_lease_read_holds_the_restart(began: bool) -> None:
-    """G-072: `in_flight` alone missed a call that began and ended while the lease was read in
-    its thread (or one already running that ended then), so the daemon restarted with a lease
-    held. A restart now needs no call running before the read and none begun since."""
+    """`in_flight` after the read cannot show a call that began and ended while the lease was read
+    in its thread (or one already running that ended then), and the daemon would restart with a
+    lease held. So a restart needs no call running before the read and none begun since."""
     gate = StopGate()
     if began:
         gate.begin()
@@ -296,8 +295,8 @@ async def test_a_call_during_the_lease_read_holds_the_restart(began: bool) -> No
     task = asyncio.ensure_future(restart_when_idle(gate, sessions, lease, poll_s=0.02))
     if began:
         await asyncio.sleep(0.1)
-        # The new code does not read a lease while a call runs: the call ends during a read only
-        # on the old path. End it here, as the seam would, if no read did.
+        # The restart must not read the lease while a call runs, so the seam, which ends the call
+        # during a read, has not run. End the call here, as the seam would, if no read did.
         if not lease.raced:
             lease.raced = True
             lease.view = _RacingLease.TAKEN
@@ -310,9 +309,9 @@ async def test_a_call_during_the_lease_read_holds_the_restart(began: bool) -> No
 
 
 async def test_a_detached_restart_waits_for_an_ai_app_that_attached_after_the_request() -> None:
-    """The coordinator's follow-on to the review of Task 4: after an auto-update flipped
-    current.json to another attach protocol, an AI app attaching before the restart would be cut
-    off into a daemon it cannot speak to. That restart waits until no AI session is attached."""
+    """After an auto-update points current.json at a version of another attach protocol, an AI app
+    attached at the restart would be cut off into a daemon it cannot speak to. That restart waits
+    until no AI session is attached."""
     gate, sessions = StopGate(), _Sessions(linger=60)
     gate.begin()  # a call runs: the request waits for idle, with no AI app attached yet
     task = asyncio.ensure_future(
@@ -332,7 +331,7 @@ async def test_a_detached_restart_waits_for_an_ai_app_that_attached_after_the_re
 
 
 async def test_a_plain_restart_does_not_wait_for_attached_ai_apps() -> None:
-    # An equal attach protocol: the proxies hold their calls and attach again (D-046).
+    # An equal attach protocol: the proxies hold their calls and attach again.
     gate, sessions = StopGate(), _Sessions(linger=60)
     sessions.open()
     await asyncio.wait_for(restart_when_idle(gate, sessions, None, poll_s=0.02), 5)
@@ -392,8 +391,8 @@ def _said(caplog: pytest.LogCaptureFixture, text: str) -> list[str]:
 async def test_a_detached_restart_says_once_that_it_waits_for_ai_apps(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    # Controller ruling 2 (Task 5): a restart held only by an attached AI app is visible in the
-    # hub's log, once, and the restart that follows says it waited for them.
+    # A restart held only by an attached AI app is visible in the hub's log, once, and the restart
+    # that follows says no AI app is attached.
     caplog.set_level("INFO", logger="vam_mcp.shared_hub")
     gate, sessions = StopGate(), _Sessions(linger=60)
     sessions.open()
@@ -422,8 +421,8 @@ class _CountingLease:
 
 
 async def test_a_restart_waiting_only_for_ai_apps_looks_less_often() -> None:
-    # Review of Task 5, minor 2: an AI app can stay attached for hours; the lease file is not
-    # read every poll meanwhile. The stop is still decided in one step with the attached check.
+    # An AI app can stay attached for hours; the lease file is not read every ``poll_s``
+    # meanwhile, only every ``attached_poll_s``.
     gate, sessions = StopGate(), _Sessions(linger=60)
     sessions.open()
     lease = _CountingLease()
@@ -439,7 +438,7 @@ async def test_a_restart_waiting_only_for_ai_apps_looks_less_often() -> None:
     )
     await asyncio.sleep(0.5)
     assert not task.done()
-    assert 1 <= lease.reads <= 5, lease.reads  # 0.01 s polls would have read ~50 times
+    assert 1 <= lease.reads <= 5, lease.reads  # 0.01 s polls would read far more
     sessions.close()
     await asyncio.wait_for(task, 5)
     assert gate.stopping.is_set() and sessions.stop.is_set()
@@ -473,7 +472,7 @@ async def test_a_restart_held_by_the_lease_keeps_its_poll(tmp_path: Path) -> Non
 async def test_a_restart_held_by_a_call_does_not_blame_ai_apps(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    # "Only because an AI app is attached": a running call holds it, so nothing is said of apps.
+    # The log names AI apps only when they are all that holds the restart; here a call does too.
     caplog.set_level("INFO", logger="vam_mcp.shared_hub")
     gate, sessions = StopGate(), _Sessions(linger=60)
     gate.begin()
@@ -490,7 +489,7 @@ async def test_a_restart_held_by_a_call_does_not_blame_ai_apps(
         await task
 
 
-async def test_a_plain_restart_says_what_it_always_said(
+async def test_a_plain_restart_is_logged_without_naming_ai_apps(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     caplog.set_level("INFO", logger="vam_mcp.shared_hub")
@@ -504,8 +503,8 @@ async def test_a_plain_restart_says_what_it_always_said(
 def test_the_daemon_logs_a_detached_request_and_health_shows_it_pending(
     hub: Any, caplog: pytest.LogCaptureFixture
 ) -> None:
-    # Controller ruling 2 (Task 5), through the production daemon: the request is logged when it
-    # arrives, and `vam_health` says the new version waits for the AI apps to disconnect.
+    # Through the production daemon: the request is logged when it arrives, and `vam_health` says
+    # the new version waits for the AI apps to disconnect.
     caplog.set_level("INFO", logger="vam_mcp.shared_hub")
     state, _ = hub
     attached = shared_hub.try_attach(state, identity=_hub_tests.ME)
@@ -532,7 +531,7 @@ def test_the_daemon_logs_a_detached_request_and_health_shows_it_pending(
         initialized = {"jsonrpc": "2.0", "method": "notifications/initialized"}
         sock.sendall((json.dumps(initialized) + "\n").encode())
         assert "restart_pending" not in health(2).get("auto_update", {})
-        assert hub.routers[-1].restart_asked() is False  # G8 (D-098)
+        assert hub.routers[-1].restart_asked() is False
         with socket.create_connection(("127.0.0.1", state.client_port), timeout=5) as control:
             asked = {"token": state.token, shared_hub.CONTROL_KEY: shared_hub.RESTART_DETACHED}
             control.sendall((json.dumps(asked) + "\n").encode())
@@ -541,7 +540,7 @@ def test_the_daemon_logs_a_detached_request_and_health_shows_it_pending(
         pending = health(3)["auto_update"]["restart_pending"]
         assert "AI app" in pending
         assert hub.routers[-1].restart_pending() is True
-        assert hub.routers[-1].restart_asked() is True  # G8: `update.how` says it restarts
+        assert hub.routers[-1].restart_asked() is True  # so `update.how` can say it restarts
     finally:
         reader.close()  # the file holds the socket open too
         sock.close()
@@ -651,9 +650,9 @@ def _daemon_version(env: dict[str, str], port: int) -> str | None:
 
 
 def _restart_and_wait_until_the_old_daemon_stops(env: dict[str, str], port: int) -> None:
-    """Ask for the restart, then wait until the old daemon no longer advertises itself: it
+    """Ask for the restart, then wait until the old daemon does not advertise itself any more: it
     clears its state file only once it has stopped taking calls. A call sent before that could
-    still run on the old version (the restart waits for idle; 3.12 CI-like timing showed it)."""
+    still run on the old version (the restart waits for idle)."""
     old = read_state(shared_hub.state_path(env, port))
     assert old is not None
     assert shared_hub.request_restart(env, port)
@@ -809,8 +808,9 @@ def test_the_newest_restart_request_says_whether_it_waits_for_ai_apps(
 def test_a_mismatch_names_the_stop_command_this_install_has_and_promises_nothing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, in_bundle: bool
 ) -> None:
-    """Review of the bundle PR, M6: the bundle has no `vam-mcp` command (no .exe, no bin/), and
-    nothing calls request_restart yet, so no message may promise an automatic restart."""
+    """The bundle has no `vam-mcp` command, so there the message spells its own Python and boot.py.
+    The message is only about two versions that do not match, which says nothing of a restart being
+    under way, so it promises none."""
     import sys
 
     if in_bundle:

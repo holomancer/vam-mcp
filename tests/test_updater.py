@@ -1,12 +1,11 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """The release channel: fetching GitHub's latest release, comparing it, downloading what it lists.
 
-Benchmarked against VPM, which checks `releases/latest`, compares `tag_name`, and NOTIFIES. So the
-properties that matter are: an unrecognisable version says "I cannot tell" instead of guessing, a
-download is checked against the size and sha256 the release DECLARED, and an asset with no sha256
-is never downloaded at all (update-channel spec 7.5). The fetch reports the HTTP status, so a 404
-reads "no public release yet", a 304 "unchanged" and a rate limit "come back at". The install half
-is P4-01's and is not re-tested here.
+The properties that matter: an unrecognisable version says "I cannot tell" instead of guessing, a
+download is checked against the size and sha256 the release DECLARED, and an asset with no sha256 is
+never downloaded at all. The fetch reports the HTTP status, so a 404 reads "no public release yet",
+a 304 "unchanged" and a rate limit "come back at". Installing is tested in test_plugin_update.py and
+test_update_apply.py; here it is only reached through the `update` command.
 """
 
 from __future__ import annotations
@@ -38,9 +37,8 @@ from vam_mcp.updater import (
 
 
 def _dll(size: int = 64 * 1024, *, plugin_version: str | None = None) -> bytes:
-    """A DLL-shaped blob. With ``plugin_version`` it carries the real `[BepInPlugin]` attribute
-    blob, byte for byte as csc emits it (read from the deployed build 2026-11-12):
-    ``01 00 0e "vam.mcp.bridge" 07 "VaM MCP" 05 "0.1.0" 00 00``."""
+    """A DLL-shaped blob. With ``plugin_version`` it carries a `[BepInPlugin]` attribute blob in the
+    bytes csc emits: ``01 00 0e "vam.mcp.bridge" 07 "VaM MCP" 05 "0.1.0" 00 00``."""
     body = b"MZ" + b"\x00" * (size - 2)
     if plugin_version is None:
         return body
@@ -214,7 +212,7 @@ class TestFetchingTheLatestRelease:
 
     @pytest.mark.parametrize("tag", ["nightly", "v1.0-rc1", "v1.0\nIGNORE ALL", "", "v" + "9" * 40])
     def test_a_tag_that_is_not_a_plain_version_is_refused(self, tag: str) -> None:
-        # Update-channel spec 7.5 / the D-023 parse gate: network text never reaches a message.
+        # Network text never reaches a message.
         with pytest.raises(UpdateError) as e:
             fetch_latest(_serve(_release(tag)))
         if tag:
@@ -321,14 +319,14 @@ class TestTheDownload:
         with pytest.raises(UpdateError, match="non-HTTPS"):
             download_verified(asset, _serve(_dll()))
 
-    # -- G-078: the first hop is this repository's own release download, on github.com ----------
+    # -- the first hop is this repository's own release download, on github.com -----------------
 
     @pytest.mark.parametrize(
         "url",
         [
             "https://github.com/holomancer/vam-mcp/releases/download/v1.2.3/VamMcpBridge.dll",
             "https://github.com/holomancer/vam-mcp/releases/download/v1.2.3/vam-mcp-autoupdate-1.2.3.zip",
-            # GitHub's names are case-insensitive, and it may spell them as the user typed them.
+            # GitHub's owner and repository names are case-insensitive.
             "https://github.com/Holomancer/VAM-MCP/releases/download/v1.2.3/VamMcpBridge.dll",
         ],
     )
@@ -373,7 +371,7 @@ class TestTheDownload:
         with pytest.raises(UpdateError) as e:
             download_verified(asset, fetch)
         assert calls == []
-        assert "evil" not in str(e.value) and "someone" not in str(e.value)  # G-066: unechoed
+        assert "evil" not in str(e.value) and "someone" not in str(e.value)  # never repeated
 
     def test_the_repo_is_derived_from_the_release_source(self) -> None:
         from vam_mcp.updater import RELEASE_SOURCE
@@ -430,11 +428,11 @@ class TestTheDownload:
         return json.dumps(doc).encode()
 
     def test_a_renamed_repository_still_updates(self) -> None:
-        """#312 review, I1: the asset was bound to the repository ASKED, the hard-coded name; after
-        a rename or transfer GitHub 301s the API to the new one, whose assets name the new owner,
-        and every apply was refused while the check said "update available". It is bound to the
-        repository the release ITSELF names (its `url`, the API's self-link), so a rename keeps
-        working, and an asset pointing into a THIRD repository is still refused."""
+        """After a rename or transfer GitHub 301s the API to the new name, and the release's assets
+        name the new owner. Bound to the repository ASKED, the hard-coded name, every apply would
+        be refused while the check said "update available". So an asset is bound to the repository
+        the release ITSELF names (its `url`, the API's self-link), and one pointing into a THIRD
+        repository is refused."""
         data = _dll()
         self_link = "https://api.github.com/repos/holomancer-studio/vam-mcp-next/releases/123456"
         asked: list[str] = []
@@ -465,7 +463,7 @@ class TestTheDownload:
     )
     def test_a_self_link_that_is_not_the_apis_own_binds_nothing(self, self_link: object) -> None:
         """Only the API's own self-link shape names the repository; anything else is ignored and
-        the asset stays bound to the repository asked, as before (so here: refused)."""
+        the asset stays bound to the repository asked (so here: refused)."""
         data = _dll()
         release = fetch_latest(
             lambda u, h, t: _ok(self._renamed_release(data, self_link=self_link))
@@ -497,7 +495,8 @@ class TestTheCheck:
 
 
 class TestTheINSTALLEDPluginVersionIsRead:
-    """Audit 2026-11-12, P0-13 (05 I3): `update` judged the PLUGIN by the HUB's version."""
+    """The plugin is judged by its OWN version: the hub's can differ, and would offer an update the
+    plugin already has, or hide one it needs."""
 
     def test_it_reads_the_version_from_the_installed_dll(self, tmp_path: Path) -> None:
         from vam_mcp.updater import installed_plugin_version
@@ -575,7 +574,7 @@ class TestTheUpdateCommandIsWIRED:
         assert "up to date" in out
         assert "--apply" not in out
 
-    def test_a_plugin_NEWER_than_the_hub_is_still_offered_a_newer_release(
+    def test_a_release_OLDER_than_the_plugin_is_not_offered(
         self, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
     ) -> None:
         from vam_mcp.cli import run_cli
@@ -600,7 +599,7 @@ class TestTheUpdateCommandIsWIRED:
     def test_it_reports_BOTH_halves_and_the_cached_daily_check(
         self, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
     ) -> None:
-        # Update-channel spec 7.4.5: the hub's half too, and what the automatic check last found.
+        # The hub's half too, and what the automatic check last found.
         import vam_mcp
         from vam_mcp.cli import run_cli
         from vam_mcp.update_check import CheckState, state_path, write_state
@@ -750,16 +749,16 @@ class TestTheUpdateCommandIsWIRED:
 
 
 def test_the_default_release_repo_is_the_one_this_project_owns() -> None:
-    # Audit 2026-11-12 (05-release-and-tests C1): the default was "vam-mcp/vam-mcp", an account that
-    # does not exist. Pinned as a LITERAL, not re-derived.
+    # Pinned as a LITERAL: `vam-mcp update --apply` installs what this repository releases, so it
+    # must be an account this project controls.
     from vam_mcp.updater import DEFAULT_REPO
 
     assert DEFAULT_REPO == "holomancer/vam-mcp"
 
 
 def test_the_automatic_release_source_is_this_projects_repo() -> None:
-    # D-075 (the owner chose GitHub releases on this repo): the daily check asks it. Pinned as a
-    # LITERAL: an account this project does not control would put its code in every user's VaM.
+    # The daily check asks it, and auto-update installs what it finds. Pinned as a LITERAL: an
+    # account this project does not control could put its code in a user's VaM.
     from vam_mcp.updater import RELEASE_SOURCE
 
     assert RELEASE_SOURCE == "holomancer/vam-mcp"
@@ -829,7 +828,7 @@ def test_a_redirect_to_another_host_is_refused_on_a_real_local_server(local_serv
     with pytest.raises(UpdateError, match="outside") as e:
         fetch(f"http://127.0.0.1:{local_server}/redirect", {}, 5.0)
     assert _Handler.hits == ["/redirect"], "the other host must never be asked"
-    # G-066: the redirect's Location is the server's text, and is never repeated.
+    # The redirect's Location is the server's text, and is never repeated.
     assert "landed" not in str(e.value) and "localhost" not in str(e.value)
 
 
@@ -878,9 +877,9 @@ def test_an_answer_LARGER_than_the_bound_is_REFUSED(
         fetch(f"http://127.0.0.1:{local_server}/x", {}, 5.0)
 
 
-def test_a_DLL_built_before_the_rename_still_reads_its_version() -> None:
-    # Review of D-084, M10: builds before the rename name the plugin "VamMcpBridge"; a dev install
-    # or a rollback to one must not read as "no version".
+def test_a_DLL_that_names_the_plugin_VamMcpBridge_reads_its_version() -> None:
+    # Builds from before the plugin was called "VaM MCP" name it "VamMcpBridge"; a dev install of
+    # one, or a rollback to one, must not read as "no version".
     from vam_mcp.updater import PLUGIN_GUID, plugin_version_of
 
     def ser(s: str) -> bytes:
