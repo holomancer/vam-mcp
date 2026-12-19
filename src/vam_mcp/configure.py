@@ -400,8 +400,8 @@ def write_bridge_cfg(path: Path, text: str) -> None:
     """Atomic tmp+replace, same reason as the client config: never truncate a file BepInEx owns.
 
     The text carries the link token, so the file is owner-only like the hub's own token files.
-    The temp is locked while still EMPTY, so the secret never sits at default
-    permissions. Only the FILE is restricted: the directory is BepInEx's, and VaM writes there.
+    The temp is locked while still EMPTY, so the secret never sits at default permissions. Only the
+    FILE is restricted: the directory is BepInEx's, and VaM writes there.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".tmp")

@@ -93,8 +93,9 @@ def _detect_write_scope(env: Mapping[str, str] | None) -> WriteScope | None:
 
     Resolution reuses `configure`'s own detector, so the hub scopes writes to the same install
     `configure` would provision and `_diagnose` reports on -- three answers from one function
-    instead of three chances to disagree. It refuses rather than guessing when two installs are
-    present, which is why the return is Optional at all.
+    instead of three chances to disagree. A valid VAM_MCP_VAM_ROOT wins. Otherwise it refuses
+    rather than guessing when detection finds no install or two, which is why the return is
+    Optional at all.
     """
     from vam_mcp.configure import resolve_vam_root
 
