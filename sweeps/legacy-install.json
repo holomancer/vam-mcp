@@ -12,7 +12,7 @@
     "tests/test_legacy_install_tool.py",
     "tests/test_hub_resource_fetch.py",
     "tests/test_content_index.py",
-    "tests/test_legacy_install_review.py",
+    "tests/test_legacy_install_edge_cases.py",
     "tests/test_simple_installs.py",
     "tests/test_install_tool.py"
   ],

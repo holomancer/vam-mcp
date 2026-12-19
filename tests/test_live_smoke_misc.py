@@ -1,14 +1,15 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The misc family of live smoke checks (pre-launch spec section 8).
+"""The misc family of live smoke checks.
 
-Shapes grounded live 2026-11-16 (tests/fixtures/smoke/live-shapes-misc-2026-11-16.json). Each tool
-is judged by a reader other than its own reply:
+The audio_info reply is the one recorded from a live run
+(tests/fixtures/smoke/live-shapes-misc-2026-11-16.json). Each tool is judged by a reader other than
+its own reply:
 - vam_log by a unique line the smoke plugin writes to VaM's logs, which VaM's log FILE shows too;
 - audio_info by a head-audio pitch set through set_param (nothing is ever played);
 - command by get_state (selection, hidden atoms, the physics hold), list_atoms (a rename) and by
   EFFECT for set_parent (the child follows its parent's move, and stops following once cleared);
 - add_light_rig by the rendered frame: a Cube parked where the scene's lights do not reach gets
-  brighter, while empty space beside it stays black.
+  brighter, and falls back once the rig's own lights are switched off.
 """
 
 from __future__ import annotations
@@ -789,14 +790,15 @@ def test_hidden_atoms_shown_at_the_start_are_read_not_assumed(tmp_path: Path) ->
     assert run(vam, smoke.check_command_select)["passed"] is False
 
 
-# --- the review's findings ---------------------------------------------------------------------
+# --- big scenes, settling, and put-backs after a raise --------------------------------------------
 
 
 @pytest.mark.parametrize(
     "name", ["check_command_select", "check_command_parent", "check_add_light_rig"]
 )
 def test_a_scene_bigger_than_one_listing_page_still_passes(tmp_path: Path, name: str) -> None:
-    # list_atoms is paged (100, sorted by uid) and the run works in the user's own scene.
+    # list_atoms is paged (100, sorted by uid), and with --no-scene the run works in whatever scene
+    # is open.
     vam = MiscVaM(tmp_path)
     for i in range(120):
         vam.atoms[f"A{i:03d}"] = {"type": "Cube", "pos": (float(i), 0.0, 9.0), "parent": ""}
@@ -814,8 +816,8 @@ def test_the_child_settles_before_each_read_and_the_poll_waits(tmp_path: Path) -
     run(vam, smoke.check_command_parent)
     reads = [i for i, c in enumerate(vam.calls) if c == "vam_core_list_atoms"]
     settle = f"sleep:{smoke.PARENT_SETTLE_S}"
-    # The start read follows the add at once (add-then-parent, as an agent does: B3); each of the
-    # four reads around the parent's moves comes right after a settle.
+    # The start read follows the add at once (add-then-parent, as an agent does); each of the four
+    # reads around the parent's moves comes right after a settle.
     assert vam.calls[reads[1] - 1] == "vam_core_add_atom"
     child_reads = reads[2:6]
     assert len(child_reads) == 4

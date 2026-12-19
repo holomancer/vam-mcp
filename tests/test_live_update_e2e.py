@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""`scripts/live_update_e2e.py`: the 1.2 live update run's harness (spec E2 and F7, plan Task 14).
+"""`scripts/live_update_e2e.py`: the harness of the live update run.
 
 Only its pure parts run here, against temp folders: where the test bundle's fetch override goes,
 the check that a release zip holds no override, the version rewrite for the test release, the
 served release the real updater accepts, and the snapshot, verify and restore of a VaM folder's
 update files. Nothing here builds a bundle, touches a real VaM or makes a network connection.
-Two kinds of test touch this machine on purpose, inside temp folders only: owner-only ACLs
-(`auth.restrict_to_owner`, i.e. icacls) and the live process list (PowerShell).
+Two kinds of test touch this machine on purpose: owner-only ACLs (`auth.restrict_to_owner`, i.e.
+icacls), set inside temp folders only, and the live process list (PowerShell), only read.
 """
 
 from __future__ import annotations
@@ -247,7 +247,8 @@ def test_the_release_json_reads_as_a_release_of_this_hubs_own_source() -> None:
         def serve(url: str, _h: Any, _t: float, data: bytes = data) -> updater.Response:
             return updater.Response(200, {}, data)
 
-        assert updater.download_verified(asset, serve) == data  # its URL passes G-078 too
+        # Its URL is the release's own download too, which download_verified requires.
+        assert updater.download_verified(asset, serve) == data
 
 
 def _module_dir(tmp_path: Path, serve: Path, log: Path) -> Path:
@@ -263,8 +264,8 @@ def tmp_path() -> Iterator[Path]:
     """This module's own tmp_path: a folder that INHERITS its access list, as a user's VaM and
     %LOCALAPPDATA% folders do. pytest's is private (0o700), and on a GitHub runner a folder made
     inside it gets explicit entries that `auth.restrict_to_owner` keeps, so the harness rightly
-    refuses to snapshot there (1.2.0 release run). Measured on the runner: after `icacls /reset`
-    a child inherits, and restricting it leaves one account."""
+    refuses to snapshot there. After `icacls /reset` a child inherits, and restricting it leaves
+    one account."""
     import tempfile
 
     folder = Path(tempfile.mkdtemp(prefix="vam-e2e-")).resolve()  # long names, as pytest gives
@@ -293,7 +294,7 @@ def test_the_override_serves_the_release_to_the_real_updater(
     assert e2e.run_served_check(serve, "1.2.1", module_dir) == []
     events = _log_events(log)
     assert events[0]["event"] == "loaded"
-    # N-3: which hub loaded it (its Python and its state folder), so check-run can attribute it.
+    # Which hub loaded it (its Python and its state folder), so check-run can attribute it.
     assert Path(events[0]["exe"]).name.lower().startswith("python")
     assert "state_dir" in events[0]
     fetched = [(e["url"], e["status"]) for e in events if e["event"] == "fetch"]
@@ -365,7 +366,7 @@ def _write(root: Path, files: dict[str, bytes]) -> None:
 
 @pytest.fixture
 def roots(tmp_path: Path) -> tuple[Path, Path]:
-    """A VaM folder and the owner's hub state folder, as the live run finds them."""
+    """A VaM folder and the user's own hub state folder, as the live run finds them."""
     vam, state = tmp_path / "VaM", tmp_path / "LocalAppData" / "vam-mcp"
     _write(
         vam,
@@ -402,7 +403,7 @@ def _snapshot(vam: Path, state: Path, snap: Path) -> None:
 
 def _live_run(vam: Path, state: Path) -> None:
     """What the live run can do to both folders: a bundle unpacked, files changed and removed, the
-    carrier and the cfg rewritten, auto-update switched on in the owner's config."""
+    carrier and the cfg rewritten, auto-update switched on in the user's config."""
     (vam / "vam-mcp/backup/VamMcpBridge.dll").unlink()
     (vam / "vam-mcp/backup").rmdir()
     (vam / "vam-mcp" / "empty").rmdir()
@@ -648,7 +649,7 @@ def test_restore_refuses_a_snapshot_whose_copy_was_changed(
     assert (_tree(vam), _tree(state)) == changed
 
 
-# I-4: the guards on a real install.
+# The guards on a real install.
 
 
 _JUNCTIONS: list[Path] = []
@@ -664,7 +665,7 @@ def _junction(link: Path, target: Path) -> None:
 
 @pytest.fixture(autouse=True)
 def _remove_junctions() -> Iterator[None]:
-    """R2-3: a junction left in a kept pytest folder is a trap for any clean-up that follows it.
+    """A junction left in a kept pytest folder is a trap for any clean-up that follows it.
     Each is removed as a link only (`os.rmdir` takes the reparse point, never the target)."""
     yield
     while _JUNCTIONS:
@@ -743,7 +744,7 @@ def test_a_restore_that_stops_partway_fails_lists_what_remains_and_can_run_again
     out = capsys.readouterr().out
     assert failed and code == e2e.EXIT_FAILED
     assert "FAILED" in out and "changed vam:BepInEx/plugins/VamMcpBridge.dll" in out
-    assert "safe to run" in out  # M-4: what to do next
+    assert "safe to run" in out  # what to do next
     # The DLL was never half-written: it is still the run's whole file, not a truncated one.
     assert (vam / "BepInEx/plugins/VamMcpBridge.dll").read_bytes() == b"MZ 1.2.1"
     assert _main("restore", *_scope(vam, state), "--snapshot", str(snap), "--write") == 0
@@ -772,7 +773,7 @@ def test_a_write_cut_off_halfway_leaves_the_old_file_whole(
     assert target.read_bytes() == source.read_bytes()
 
 
-# M-1: the manifest's paths, checked before anything is touched.
+# The manifest's paths, checked before anything is touched.
 
 
 @pytest.mark.parametrize(
@@ -786,7 +787,7 @@ def test_a_write_cut_off_halfway_leaves_the_old_file_whole(
         "vam://server/share/escaped.txt",
         "vam:vam-mcp\\..\\..\\escaped.txt",
         "vam:Saves/escaped.txt",  # inside the root but outside the scope
-        "state:hub-8760.log",  # the owner's hub log: in the state folder, never in scope
+        "state:hub-8760.log",  # the user's hub log: in the state folder, never in scope
         "state:sub/update-check.json.x.tmp",  # a leftover pattern matches the folder's top only
         "vam:vam-mcp/./x.txt",
         "elsewhere:vam-mcp/x.txt",  # no such root
@@ -836,7 +837,7 @@ def test_restore_refuses_a_manifest_with_bad_roots(
     assert "the manifest's roots" in capsys.readouterr().out  # refused by the check, not a crash
 
 
-# I-1: anything that stops a command before its check is CANNOT RUN, never FAILED.
+# Anything that stops a command before its check is CANNOT RUN, never FAILED.
 
 
 def test_check_zips_on_a_missing_zip_cannot_run(
@@ -902,7 +903,7 @@ def test_a_served_check_that_does_not_run_is_not_a_refusal(
     assert not isinstance(caught.value, e2e.CheckFailed)
 
 
-# M-3: prepare writes nowhere a build or a VaM would pick it up.
+# prepare writes nowhere a build or a VaM would pick it up.
 
 
 @pytest.fixture
@@ -1029,7 +1030,7 @@ def test_the_zip_check_looks_inside_nested_archives(tmp_path: Path) -> None:
     ]
 
 
-# I-2: the test hub's own state folder, port and the real lease (spec E2, F7).
+# The test hub's own state folder, port and the real lease.
 
 
 def test_test_env_isolates_the_test_hub(
@@ -1050,7 +1051,7 @@ def test_test_env_isolates_the_test_hub(
     # config.toml then comes from the test hub's own state folder, never one the shell names.
     assert "VAM_MCP_CONFIG" in clears and "VAM_MCP_CONFIG" not in sets
     assert Path(sets["VAM_MCP_VAM_ROOT"]) == vam.resolve()
-    assert Path(sets["VAM_MCP_LEASE_FILE"]) == lease_path(vam.resolve())  # the REAL lease (F7)
+    assert Path(sets["VAM_MCP_LEASE_FILE"]) == lease_path(vam.resolve())  # the REAL lease
     assert sets["VAM_MCP_SELF_PROVISION"] == "false"
     assert sets["VAM_MCP_PORT"] == "8760"  # the port the plugin's cfg dials
     assert "VAM_MCP_TOKEN" in clears  # the token goes through the carrier, never a variable
@@ -1060,8 +1061,8 @@ def test_test_env_isolates_the_test_hub(
 def test_test_env_keeps_the_test_hub_up_without_a_session(
     roots: tuple[Path, Path], tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # G10 of the 1.2.0 live run: with no proxy attached, a hub exits its linger after start
-    # (120 s), before its first auto-update pass. test-env sets a day's linger and says why.
+    # With no AI app attached, a hub stops 120 s after it starts, before its first auto-update pass.
+    # So test-env sets a day's linger and says why.
     from vam_mcp import shared_hub
 
     vam, _state = roots
@@ -1079,9 +1080,8 @@ def test_test_env_keeps_the_test_hub_up_without_a_session(
 def test_test_env_says_auto_update_is_on_by_default_and_the_notice_phase_turns_it_off(
     roots: tuple[Path, Path], tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # G13 of the 1.2.0 live run: test-env and the runbook still said to write
-    # `auto_update = true`, stale since D-095 (on by default), so a run that followed them never
-    # tested the shipping default.
+    # Auto-update is on by default. A run told to write `auto_update = true` would not test that
+    # default, so neither test-env nor the runbook says to.
     vam, _state = roots
     out = tmp_path / "e2e"
     assert _main("test-env", "--vam-root", str(vam), "--out", str(out)) == e2e.EXIT_OK
@@ -1137,9 +1137,9 @@ def test_vam_running_is_unknown_when_tasklist_fails() -> None:
     assert e2e.vam_running_now(missing) is None
 
 
-# -- fix round 2 ----------------------------------------------------------------------------------
+# -- owner-only files, discard and whose evidence it is --------------------------------------------
 
-# N-1: a restored file keeps the protection it had; the snapshot's copies are owner-only.
+# A restored file keeps the protection it had; the snapshot's copies are owner-only.
 
 CFG_KEY = "vam:BepInEx/config/vam.mcp.bridge.cfg"
 
@@ -1155,7 +1155,7 @@ CFG_KEY = "vam:BepInEx/config/vam.mcp.bridge.cfg"
         ("D:P(A;;FA;;;S-1-5-21-1-2-3-1001)(A;;FR;;;S-1-5-21-1-2-3-1002)", False),
         ("D:P(D;;FA;;;S-1-5-21-1-2-3-1002)(A;;FA;;;S-1-5-21-1-2-3-1001)", False),  # deny is odd
         ("D:P(D;;FA;;;S-1-5-21-1-2-3-1001)(A;;FA;;;S-1-5-21-1-2-3-1001)", False),  # one SID, deny
-        ("D:P(A;;FA;;;SY)", False),  # an alias is no owner
+        ("D:P(A;;FA;;;SY)", False),  # SYSTEM is not the user
         # A GitHub-hosted runner's user is the machine's built-in Administrator (Azure renames
         # RID 500 to `runneradmin`), which SDDL writes as the alias LA: one account, so owner-only.
         ("D:PAI(A;OICI;FA;;;LA)", True),
@@ -1176,7 +1176,7 @@ def _restrict(path: Path) -> None:
     from vam_mcp import auth
 
     auth.restrict_to_owner(path)
-    assert e2e.owner_only_now(path)  # a before-state that could fail (rule 7)
+    assert e2e.owner_only_now(path)  # the before-state the caller's check relies on
 
 
 def test_a_restored_token_file_is_owner_only_again(
@@ -1331,8 +1331,8 @@ def _last(capsys: pytest.CaptureFixture[str]) -> str:
 def test_discard_refuses_a_snapshot_no_restore_has_used(
     roots: tuple[Path, Path], tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """R2-1: straight after `snapshot --write` the install IS identical, so verify alone would
-    pass; but the snapshot is still the only way back. Refused, and kept."""
+    """Straight after `snapshot --write` the install IS identical, so verify alone would pass;
+    but the snapshot is still the only way back. Refused, and kept."""
     vam, state = roots
     snap = tmp_path / "snap"
     _snapshot(vam, state, snap)
@@ -1352,8 +1352,8 @@ def test_discard_refuses_a_snapshot_no_restore_has_used(
 def test_a_restore_that_changes_nothing_leaves_the_snapshot_undeletable(
     roots: tuple[Path, Path], tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """R3-1: `restore --write` by mistake before the run changes nothing, so it must not mark
-    the snapshot; otherwise discard would delete the only way back before the run starts."""
+    """`restore --write` by mistake before the run changes nothing, so it must not mark the
+    snapshot; otherwise discard would delete the only way back before the run starts."""
     vam, state = roots
     snap = tmp_path / "snap"
     _snapshot(vam, state, snap)
@@ -1536,7 +1536,7 @@ def test_discard_never_follows_a_junction_in_the_snapshot(
     assert (outside / "precious.txt").read_bytes() == b"keep me"
 
 
-# N-2: paths through a junction, either way round.
+# Paths through a junction, either way round.
 
 
 def test_running_from_matches_through_a_junction(tmp_path: Path) -> None:
@@ -1595,7 +1595,7 @@ def test_the_live_process_list_reads_a_non_ascii_junction_path(tmp_path: Path) -
     assert Path(sys.executable).is_file()
 
 
-# N-3: the evidence came from the test hub, or the run cannot be graded.
+# The evidence came from the test hub, or the run cannot be graded.
 
 TEST_PID, NEW_PID, OWNER_PID = 4100, 4200, 999
 HUB_TOKEN = "hubtok-" + "0123456789"
@@ -1606,7 +1606,7 @@ def run_out(roots: tuple[Path, Path], tmp_path: Path) -> tuple[Path, Path, Path]
     """A run's evidence as the test hub leaves it: the fetch log, the test hub's state file (the
     hub restarted into 1.2.1 as NEW_PID), and the carrier it wrote."""
     vam, state = roots
-    _snapshot(vam, state, tmp_path / "snap")  # before the run: the owner's log as it was
+    _snapshot(vam, state, tmp_path / "snap")  # before the run: the user's hub log as it was
     out = tmp_path / "e2e"
     python = str(vam / "vam-mcp" / "python" / "python.exe")
     test_state = str(out / "state")
@@ -1626,7 +1626,7 @@ def run_out(roots: tuple[Path, Path], tmp_path: Path) -> tuple[Path, Path, Path]
 
 
 def _check_run(vam: Path, out: Path, capsys: pytest.CaptureFixture[str]) -> tuple[int, str]:
-    """`check-run` on the run_out layout: the owner's state is roots' `LocalAppData/vam-mcp`, the
+    """`check-run` on the run_out layout: the user's state is roots' `LocalAppData/vam-mcp`, the
     snapshot sits beside `out`."""
     capsys.readouterr()
     state = out.parent / "LocalAppData" / "vam-mcp"
@@ -1657,7 +1657,7 @@ def test_check_run_attributes_the_evidence_to_the_test_hub(
 @pytest.mark.parametrize(
     "case",
     [
-        "owner state",  # a hub on the owner's state folder loaded the override
+        "owner state",  # a hub on the user's state folder loaded the override
         "outside python",  # a Python outside the bundle loaded it
         "stray fetch",  # a fetch from a pid that never loaded it
         "carrier foreign",  # the carrier names a hub that is not the test hub
@@ -1666,8 +1666,8 @@ def test_check_run_attributes_the_evidence_to_the_test_hub(
         "no log",
         "nothing loaded",
         "torn line",
-        "owner hub state",  # R2-2: the owner's hub runs (or ran and left its state file)
-        "owner log grew",  # R2-2: the owner's hub served for a while and stopped again
+        "owner hub state",  # the user's own hub runs (or ran and left its state file)
+        "owner log grew",  # the user's own hub served for a while and stopped again
         "owner log touched",
         "owner log appeared",
     ],
@@ -1727,7 +1727,7 @@ def test_check_run_cannot_grade_evidence_from_another_hub(
     assert text.strip().splitlines()[-1].startswith("CANNOT GRADE")
 
 
-# G5 of the 1.2.0 live run: only `hub serve` runs are test hubs; other boot.py runs are listed.
+# Only `hub serve` runs are test hubs; other boot.py runs are listed.
 
 CLI_PID, OLD_PID = 4300, 4400
 
@@ -1899,7 +1899,7 @@ def test_check_run_accepts_the_carrier_of_the_hub_that_loaded_the_override(
     assert _check_run(vam, out, capsys)[0] == e2e.EXIT_OK
 
 
-# N-4: every file the update code writes into the state folder.
+# The files the update code writes into the state folder.
 
 
 def test_restore_removes_every_update_file_a_run_leaves_in_the_state_folder(
@@ -1924,10 +1924,10 @@ def test_restore_removes_every_update_file_a_run_leaves_in_the_state_folder(
 
 
 def test_this_modules_tmp_path_inherits_like_a_profile_folder(tmp_path: Path) -> None:
-    # The 1.2.0 release run: pytest's own tmp_path is a private (0o700) folder, and on a GitHub
-    # runner a folder made inside one carries EXPLICIT SYSTEM / Administrators / OWNER RIGHTS
-    # entries, which `icacls /inheritance:r` keeps, so no snapshot there could be owner-only. A
-    # user's VaM and %LOCALAPPDATA% folders inherit; this module's tmp_path must too.
+    # pytest's own tmp_path is a private (0o700) folder, and on a GitHub runner a folder made inside
+    # one carries EXPLICIT SYSTEM / Administrators / OWNER RIGHTS entries, which `icacls
+    # /inheritance:r` keeps, so no snapshot there could be owner-only. A user's VaM and
+    # %LOCALAPPDATA% folders inherit; this module's tmp_path must too.
     sddl = e2e.dacl_sddl(tmp_path)
     assert sddl is not None and not sddl.startswith("D:P")
     aces = re.findall(r"\(([^()]*)\)", sddl)
@@ -1935,8 +1935,8 @@ def test_this_modules_tmp_path_inherits_like_a_profile_folder(tmp_path: Path) ->
 
 
 def test_a_folder_named_by_its_short_8dot3_name_is_the_same_folder(tmp_path: Path) -> None:
-    # The 1.2.0 release run: a GitHub runner's TEMP is C:\Users\RUNNER~1\..., so a snapshot's
-    # resolved root and the same folder as typed differed, and check-run refused its own run.
+    # A GitHub runner's TEMP is a short name (C:\Users\RUNNER~1\...), so a snapshot's resolved root
+    # and the same folder as typed differ as text, and check-run must still accept its own run.
     import ctypes
 
     folder = tmp_path / "a long folder name"

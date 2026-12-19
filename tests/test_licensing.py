@@ -1,13 +1,11 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""D-068: the LICENSE is the vam-mcp Licence, and every place that names a licence agrees with it.
+"""The LICENSE is the vam-mcp Licence, and every place that names a licence agrees with it.
 
-The project moved from AGPL-3.0-or-later to its own source-available licence on 2026-11-28 (D-068,
-superseding D-006). These checks are about the ways that can go wrong WITHOUT being obviously
-wrong: a clause the owner chose that quietly drops out of an edit, per-file headers and package
-metadata that still name the old licence, a personal detail written into a document every copy
-carries, and the MIT carve-out. That last one matters most: plugin authors copy `VamMcpTools.cs`
-into their own plugins, so a vam-mcp header landing on it would tell them their own work can't be
-shared.
+These checks are about the ways that can go wrong WITHOUT being obviously wrong: a term that quietly
+drops out of an edit, per-file headers and package metadata that name another licence, a personal
+detail written into a document every copy carries, and the MIT carve-out. That last one matters
+most: plugin authors copy `VamMcpTools.cs` into their own plugins, so a vam-mcp header landing on it
+would tell them their own work can't be shared.
 """
 
 from __future__ import annotations
@@ -28,7 +26,7 @@ HELPER = ROOT / "plugins/mcp-tools-sample/Custom/Scripts/Holomancer/MCPToolsSamp
 
 #: SPDX's form for a licence it doesn't list: `LicenseRef-` and an id of letters, digits, `.`, `-`.
 LICENCE_ID = "LicenseRef-vam-mcp-1.0"
-OLD_ID = "AGPL-3.0-or-later"
+AGPL_ID = "AGPL-3.0-or-later"
 MIT_ID = "MIT"
 
 
@@ -45,7 +43,7 @@ class TestTheLicenceIsTheVamMcpLicence:
     def test_it_exists(self) -> None:
         assert LICENSE.is_file(), "pyproject declares a licence the repo does not ship"
 
-    def test_it_is_the_new_licence_and_not_the_AGPL(self, licence: str) -> None:
+    def test_it_is_the_vam_mcp_licence_and_not_the_AGPL(self, licence: str) -> None:
         assert licence.startswith("vam-mcp Licence 1.0\n")
         assert "GNU AFFERO GENERAL PUBLIC LICENSE" not in licence
 
@@ -61,8 +59,8 @@ class TestTheLicenceIsTheVamMcpLicence:
         assert "Copyright (c) 2026 Holomancer" in licence
 
 
-class TestTheOwnersTermsAreAllThere:
-    """One test per term the owner chose (HUB-LISTING.md section 5, option 1, 2026-11-28)."""
+class TestTheChosenTermsAreAllThere:
+    """One test per choice the licence makes, so an edit that drops one fails by name."""
 
     def test_use_is_for_anyone_personal_or_business_commercial_included(self, licence: str) -> None:
         text = _flat(licence)
@@ -83,8 +81,8 @@ class TestTheOwnersTermsAreAllThere:
         assert "copy and distribute unmodified copies of the software, to anyone" in text
 
     def test_unmodified_copies_are_shared_free_of_charge_only(self, licence: str) -> None:
-        # Owner, 2026-12-01: "No, free only". A paywall and a paid bundle are the two ways round
-        # a bare "don't sell it"; a host that charges for hosting is not selling the copy.
+        # A paywall and a paid bundle are the two ways round a bare "don't sell it"; a host that
+        # charges for hosting is not selling the copy.
         text = _flat(licence)
         assert "free or not" not in text
         assert "by any means, free of charge" in text
@@ -138,8 +136,7 @@ class TestTheOwnersTermsAreAllThere:
         assert "32 days" in licence
 
     def test_one_unenforceable_term_leaves_the_rest_standing(self, licence: str) -> None:
-        # No lawyer reviews this text (owner, 2026-11-28), so a term that turns out unenforceable
-        # must not take the whole licence with it.
+        # A term that turns out unenforceable must not take the whole licence with it.
         assert "the rest of these terms still apply" in _flat(licence)
 
 
@@ -147,7 +144,7 @@ class TestNothingItMustNotContain:
     def test_no_personal_details(self, licence: str) -> None:
         # Every copy carries this file. The creator name is the only identity it may name.
         assert re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", licence) is None, "an email address"
-        # (The old account name is policed across every tracked file by test_privacy_scrub.py.)
+        # (Account names are test_privacy_scrub.py's check; it scans code and tests, not LICENSE.)
 
     def test_no_mention_of_the_licence_it_was_modelled_on(self, licence: str) -> None:
         # Its texts may be adapted only if the result drops every mention of its name and site.
@@ -161,11 +158,8 @@ class TestNothingItMustNotContain:
         assert licence.isascii(), "keep it ASCII, like every other file a copy carries"
 
 
-#: The authored-file scan moved to `tests/repo_files.py` when a SECOND gate needed the same answer
-#: (the PowerShell ASCII check). Sharing it rather than copying is the project's own rule, and the
-#: reason is right here in this file's history: these three scans used to carry three different
-#: exclusion lists, and the one with no exclusions at all is how the C# scan came to police MSBuild
-#: output and stay red in CI for a month.
+#: The scan for authored files is `tests/repo_files.py`, shared with the PowerShell ASCII check, so
+#: this check and that one skip the same generated folders.
 def _missing_header(base: Path, pattern: str) -> list[str]:
     return [
         p.relative_to(ROOT).as_posix()
@@ -177,8 +171,8 @@ def _missing_header(base: Path, pattern: str) -> list[str]:
 
 class TestTheScanLooksAtAUTHOREDFilesOnly:
     def test_generated_build_output_is_not_policed(self, tmp_path: Path) -> None:
-        # The exact shape that failed: a .cs file MSBuild wrote into obj/, with no header and no way
-        # to give it one that survives the next build.
+        # A .cs file MSBuild writes into obj/ has no header, and no way to give it one that survives
+        # the next build.
         (tmp_path / "obj" / "Debug").mkdir(parents=True)
         (tmp_path / "obj" / "Debug" / "Generated.cs").write_text("// <autogenerated />", "utf-8")
         (tmp_path / "bin").mkdir()
@@ -190,8 +184,8 @@ class TestTheScanLooksAtAUTHOREDFilesOnly:
         assert [p.name for p in found] == ["Real.cs"]
 
     def test_a_REAL_source_file_is_still_found_at_any_depth(self, tmp_path: Path) -> None:
-        # The other direction: an exclusion list that swallowed real sources would turn the gate
-        # into decoration, which is worse than the failure it replaced.
+        # The other direction: an exclusion list that swallowed real sources would leave the header
+        # checks with nothing to check.
         (tmp_path / "a" / "b").mkdir(parents=True)
         (tmp_path / "a" / "b" / "Deep.cs").write_text("x", encoding="utf-8")
 
@@ -217,20 +211,15 @@ class TestTheHeadersAgreeWithTheLicence:
         assert not missing, f"no SPDX header: {missing}"
 
     def test_the_SCRIPTS_carry_it_too(self) -> None:
-        """P5-02 FOUND THIS BY FINDING TWENTY VIOLATIONS.
-
-        This class checked `src/` and `bepinex/` and stopped there, so `scripts/` -- which the
-        project's own rule covers -- drifted unenforced until the release check counted the gap.
-        The fix is this test, not the edits: without it the same drift resumes on the next script
-        anyone adds.
-        """
+        """`scripts/` ships in the repo like `src/` and `bepinex/`, so a new script without a
+        header fails here."""
         missing = _missing_header(ROOT / "scripts", "*.py")
         assert not missing, f"no SPDX header: {missing}"
 
-    def test_NO_tracked_file_still_names_the_old_licence_in_its_header(self) -> None:
-        # The switch is all-or-nothing: one leftover AGPL header would claim that file is still
-        # AGPL, which the owner no longer offers. Docs carry it as an HTML comment. Tracked files
-        # only: a checkout can hold other worktrees' trees under `.claude/worktrees/`.
+    def test_NO_tracked_file_names_the_AGPL_in_its_header(self) -> None:
+        # One AGPL header would offer that file on terms the project does not give. Docs that carry
+        # an identifier have it as an HTML comment. Tracked files only: a checkout can hold other
+        # worktrees' trees under `.claude/worktrees/`.
         tracked = subprocess.run(
             ["git", "ls-files", "-z", "--", "*.py", "*.cs", "*.md"],
             cwd=ROOT,
@@ -243,7 +232,7 @@ class TestTheHeadersAgreeWithTheLicence:
             for rel in tracked
             if rel
             and not rel.startswith("archive/")
-            and f"SPDX-License-Identifier: {OLD_ID}"
+            and f"SPDX-License-Identifier: {AGPL_ID}"
             in (ROOT / rel).read_text(encoding="utf-8", errors="replace")[:300]
         ]
         assert not stale, f"still AGPL: {stale}"
@@ -262,8 +251,8 @@ class TestTheAuthorTemplateStaysPERMISSIVE:
         head = path.read_text(encoding="utf-8")[:200]
         assert f"SPDX-License-Identifier: {MIT_ID}" in head
         assert LICENCE_ID not in head
-        assert OLD_ID not in head
+        assert AGPL_ID not in head
 
-    def test_the_author_guide_still_says_MIT(self) -> None:
+    def test_the_author_guide_says_MIT(self) -> None:
         # The prose and the header must not disagree -- an author reads the guide, not the header.
         assert "MIT" in (ROOT / "examples" / "README.md").read_text(encoding="utf-8")

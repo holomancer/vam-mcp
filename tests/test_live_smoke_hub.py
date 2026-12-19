@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The live smoke check of `vam_hub_resources` (G-031), against the recorded Hub.
+"""The live smoke check of `vam_hub_resources`, against the recorded Hub.
 
 The tool's page reading (reviews and updates pages) is judged by the Hub API's own counts, read
 apart from the tool; the check must FAIL when the two disagree, and when an unknown id is not an
@@ -60,7 +60,7 @@ def _api() -> dict[str, Any]:
     return loaded
 
 
-def test_it_passes_on_the_real_hub() -> None:
+def test_it_passes_on_the_recorded_hub() -> None:
     result = _run(_api(), _call(RECORDED))
     assert result["passed"], result
 

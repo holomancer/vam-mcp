@@ -1,13 +1,14 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The ui family of live smoke checks (pre-launch spec section 8).
+"""The ui family of live smoke checks.
 
-Shapes grounded live 2026-11-16 (tests/fixtures/smoke/live-shapes-ui-2026-11-16.json). The harness
-installs the repo's UI fixture plugin (tests/fixtures/vam/VamMcpUiFixture.cs) into
-Custom/Scripts/vam_mcp_smoke_ui/ and hosts it on the smoke Cube at ATOM scope (session-scope panels
-stay hidden on a profile with BrowserAssist). Every tool is judged by an independent reader: the
-panel by get_state.openPanels, a click or a set by get_param on the fixture's own params, the file
-dialog by get_state.fileBrowserOpen, a button press by the count its authored trigger bumps. Only
-ui_scroll has no other reader: it is judged by its read-back agreeing across three modes.
+The fake answers in shapes recorded from a live run
+(tests/fixtures/smoke/live-shapes-ui-2026-11-16.json). The harness installs the repo's UI fixture
+plugin (tests/fixtures/vam/VamMcpUiFixture.cs) into Custom/Scripts/vam_mcp_smoke_ui/ and hosts it on
+the smoke Cube at ATOM scope (session-scope panels stay hidden on a profile with BrowserAssist). The
+checks judge by an independent reader: the panel by get_state.openPanels, a click or a set by
+get_param on the fixture's own params, the file dialog by get_state.fileBrowserOpen, a button press
+by the count its authored trigger bumps. Only ui_scroll has no other reader: it is judged by its
+read-back moving between, and agreeing across, three modes.
 """
 
 from __future__ import annotations
@@ -93,7 +94,7 @@ class UiVaM:
         return {label: f"ui_-{637000 + i}" for i, label in enumerate(LABELS)}
 
     async def call(self, name: str, args: dict[str, Any]) -> tuple[bool, Any]:
-        # The checks call vam_core_ui_panel with a mode (Task 10); answer as the member.
+        # The checks call vam_core_ui_panel with a mode; answer as the member.
         if name in member_names():  # a member's own name is refused, as the hub refuses it
             self.calls.append(name)
             return True, f"[not_found; not retriable] {unpublished_refusal(name)}"
@@ -536,7 +537,7 @@ def test_a_tool_reporting_an_error_FAILS_each_check_that_uses_it(
     assert {r["fn"]: r["passed"] for r in results}[check] is False, (tool, check)
 
 
-# --- the review's scenarios -------------------------------------------------------------------
+# --- where the dialog opens, what is left behind, and unreadable values ---------------------------
 
 
 def test_a_dialog_that_opens_at_the_goto_target_still_needs_the_goto_to_move_it(

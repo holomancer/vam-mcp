@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The params family of live smoke checks (pre-launch spec section 8).
+"""The params family of live smoke checks.
 
-The fake answers in the shapes the smoke HARNESS saw live on 2026-11-16
+The fake answers in the shapes recorded from a live run
 (tests/fixtures/smoke/live-shapes-2026-11-16.json): get_param gives the BARE value (the harness
-parses the tool result's text, so it arrives as a number), storable_json get gives
-{"storable", "json"} with string values. set_param's bare value in that file is SUPERSEDED: since
-G-034 it answers an object {value, before, undo}, the dispatch fixture's shape (G-044, where a judge
-reading the old shape failed a write that had landed). Each check must FAIL when a tool
-reports ok but did nothing, and must put the smoke atom back as it found it.
+parses the tool result's text, so it arrives as a number), and storable_json get gives {"storable",
+"json"} with string values. set_param's shape is the dispatch fixture's instead, an object {value,
+before, undo}: the recording holds a bare value, which set_param does not answer, and a judge
+reading that shape would fail a write that landed. Each check must FAIL when a tool reports ok but
+did nothing, and must put the smoke atom back as it found it.
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ SHAPES = json.loads(
         encoding="utf-8"
     )
 )
-#: What set_param answers since G-034 (#288): an object, from the dispatch fixture (G-044).
+#: What set_param answers: an object, from the dispatch fixture.
 SET_PARAM_REPLY: dict[str, Any] = json.loads(
     (ROOT / "tests" / "fixtures" / "dispatch" / "vam_core_set_param.json").read_text(
         encoding="utf-8"
@@ -64,8 +64,8 @@ class ParamVaM:
         self.actions_work = actions_work
         self.get_lies = get_lies
         self.calls: list[str] = []
-        #: G-034: the session's undo stack as vam_core_undo keeps it: (id, key, value replaced),
-        #: capped like the hub's (the oldest goes).
+        #: The session's undo stack as vam_core_undo keeps it: (id, key, value replaced), capped
+        #: like the hub's (the oldest goes).
         self.undo_takes = undo_takes
         self.undo_cap = undo_cap
         self.undo: list[tuple[int, tuple[str, str], str]] = []
@@ -85,7 +85,7 @@ class ParamVaM:
                 self.undo.append((self.undo_ids, key, before))
                 del self.undo[: max(0, len(self.undo) - self.undo_cap)]
                 self.values[key] = _num(args["value"])
-            # G-044: the OBJECT set_param answers since G-034, in the dispatch fixture's shape.
+            # The OBJECT set_param answers, in the dispatch fixture's shape.
             undo = {"recorded": True, "id": self.undo_ids, "depth": len(self.undo)}
             return False, {"value": _num(args["value"]), "before": before, "undo": undo}
         if name == "vam_core_undo":
@@ -316,7 +316,7 @@ def test_a_wrapped_result_from_another_client_is_read_too() -> None:
     assert smoke._result(None) == ""
 
 
-# --- review findings ----------------------------------------------------------------------------
+# --- a change or put-back that did not take, tool errors, and captured shapes ---------------------
 
 
 def test_invoke_action_whose_change_step_did_not_take_FAILS() -> None:
@@ -458,8 +458,8 @@ def test_every_captured_shape_is_what_the_fake_answers() -> None:
     }
     for key, (tool, args) in probes.items():
         _err, got = asyncio.run(vam.call(tool, args))
-        # G-044: set_param's 2026-11-16 bare value was superseded by G-034's object; its shape is
-        # the dispatch fixture's, as the hub answers today.
+        # The recording holds a bare value for set_param. What the hub answers is an object, in the
+        # dispatch fixture's shape.
         want = SET_PARAM_REPLY if key == "vam_core_set_param" else SHAPES[key]
         assert type(got) is type(want), key
         if isinstance(want, dict):
@@ -495,7 +495,7 @@ def test_invoke_action_after_a_change_that_silently_did_not_take_FAILS() -> None
     assert asyncio.run(smoke.check_invoke_action(silent, dict(CTX)))["passed"] is False
 
 
-# --- G-032: `vam-mcp call`, the CLI a script uses, through the same hub -------------------------
+# --- `vam-mcp call`, the CLI a script uses, through the same hub ----------------------------------
 
 YOU = "proc:4242"
 
@@ -561,7 +561,7 @@ def test_cli_call_passes_and_leaves_the_cube_as_found() -> None:
     # The CLI's stderr is kept in the evidence, so a failing live leg says why.
     assert result["action"]["peer"][2] == "call: failed"
     sessions = [env.get("VAM_LEASE_SESSION") for _argv, env in vam.cli]
-    # The write runs as the run's own session, the second as a peer, as the spec's ruling 2 says.
+    # The first write runs as the run's own session, the second as a peer.
     assert sessions[0] == YOU and sessions[1] == smoke.CLI_PEER_SESSION
     assert [argv[1] for argv, _env in vam.cli] == [
         "vam_core_set_param",
@@ -615,8 +615,8 @@ def test_cli_call_puts_the_scale_back_when_the_cli_raises() -> None:
 
 
 def test_the_check_cleans_up_its_own_entries_even_at_the_stack_cap() -> None:
-    # Review round 2, m3: at the cap the stack's depth never rises, so a depth-based cleanup left
-    # the check's own entries behind while the session's oldest ones went.
+    # At the cap the stack's depth never rises, so a depth-based cleanup would leave the check's own
+    # entries behind while the session's oldest ones go.
     vam = ParamVaM(undo_takes=False, undo_cap=3)
     for i in range(3):
         vam.undo_ids += 1

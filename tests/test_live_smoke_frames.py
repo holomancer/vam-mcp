@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Spec 2026-11-20 frame-stats: the live smoke check for `vam_core_frames`, against a fake VaM.
+"""The live smoke check for `vam_core_frames`, against a fake VaM.
 
 It must PASS when the collector reports a full window at stop, and FAIL when the report lacks
 percentiles, when the run stopped by itself instead of by the stop, when the units do not say

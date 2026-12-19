@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P05-5: the live smoke suite judges by an INDEPENDENT after-state, never by the action's report.
+"""The live smoke suite judges by an INDEPENDENT after-state, never by the action's report.
 
 These drive the checks against a fake `call` so the judgement itself is tested without VaM: an
 action that answers ok but did nothing must FAIL. The live run (scripts/live_smoke.py) is what
@@ -145,19 +145,19 @@ def test_every_result_carries_before_action_after_and_observer() -> None:
 
 
 def test_an_UNRECOGNISED_listing_shape_fails_both_atom_checks() -> None:
-    # The first live run read `atoms[].uid` while list_atoms returns `items[].id`: the parser saw
-    # nothing. Reading nothing must FAIL, never pass vacuously.
-    old_shape = {"atoms": [{"uid": "SmokeCube"}]}
+    # list_atoms returns `items[].id`. From any other shape the parser reads nothing, and reading
+    # nothing must FAIL, never pass vacuously.
+    other_shape = {"atoms": [{"uid": "SmokeCube"}]}
     add = _fake(
         {
-            "vam_core_list_atoms": [(False, {"items": []}), (False, old_shape)],
+            "vam_core_list_atoms": [(False, {"items": []}), (False, other_shape)],
             "vam_core_add_atom": [(False, {"created": "SmokeCube"})],
         }
     )
     assert _run(smoke.check_add_atom, add, {})["passed"] is False
     remove = _fake(
         {
-            "vam_core_list_atoms": [(False, old_shape), (False, {"items": []})],
+            "vam_core_list_atoms": [(False, other_shape), (False, {"items": []})],
             "vam_core_remove_atom": [(False, {"commit_token": "t"})],
             "vam_core_remove_atom_commit": [(False, {"removed": "SmokeCube"})],
         }
@@ -384,14 +384,14 @@ def test_get_state_whose_clear_did_not_take_FAILS() -> None:
 def test_a_stop_inside_the_client_task_group_exits_with_its_message_not_a_group(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """G-046 (5), live 2026-11-28: the 'lease status unknown ... left alone' stop is a SystemExit
-    raised inside the MCP stdio client's task group, which wraps it in a BaseExceptionGroup, so
-    the user saw a group traceback instead of the one line. main must exit with the line."""
+    """The 'lease status unknown ... left alone' stop is a SystemExit raised inside the MCP
+    stdio client's task group, which wraps it in a BaseExceptionGroup. Left wrapped, the user
+    would see a group traceback instead of the one line, so main must exit with the line."""
     message = "lease status unknown (unreadable or refused) after 5 tries, so nothing was run"
 
     async def stopping_live(_root: str, _no_scene: bool) -> list[dict[str, Any]]:
-        # The real shape (review of 291865c7): ClientSession's task group inside stdio_client's,
-        # each wrapping what it got, so the SystemExit is two groups deep.
+        # The real shape: ClientSession's task group inside stdio_client's, each wrapping what it
+        # got, so the SystemExit is two groups deep.
         inner = BaseExceptionGroup("unhandled errors in a TaskGroup", [SystemExit(message)])
         raise BaseExceptionGroup("unhandled errors in a TaskGroup", [inner])
 

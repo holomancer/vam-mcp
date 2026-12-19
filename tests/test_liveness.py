@@ -1,4 +1,6 @@
-"""P1-19 reloading-vs-down discriminant: a ~60s restart re-registers WITHOUT full catalog churn."""
+"""The reloading-vs-down state machine in `vam_mcp.liveness`: a ~60s drop keeps the catalog, a
+longer one clears it once. The hub does not use this module; a dropped link clears the plugin
+catalog at once."""
 
 from __future__ import annotations
 
@@ -25,8 +27,8 @@ def test_starts_down_until_vam_connects() -> None:
 
 
 def test_a_60s_restart_re_registers_without_catalog_churn() -> None:
-    # THE P1-19 ACCEPTANCE: drop, reconnect ~60s later (a normal VaM restart) -> no clear ever fired
-    # and the catalog was retained the whole time.
+    # Drop, then reconnect ~60s later (a normal VaM restart): no clear fires, and the catalog is
+    # retained the whole time.
     t, cleared = _tracker()
     t.on_connect(NOW)
     t.on_disconnect(NOW + 1)
@@ -34,7 +36,7 @@ def test_a_60s_restart_re_registers_without_catalog_churn() -> None:
     assert t.poll(NOW + 30) is LinkState.UNAVAILABLE  # still inside the grace window
     assert t.poll(NOW + 60) is LinkState.UNAVAILABLE
     assert t.on_connect(NOW + 61) is LinkState.UP  # VaM came back
-    assert cleared == []  # no clear -> no tools/list_changed churn
+    assert cleared == []  # no clear, so the catalog has no reason to churn
     assert t.providers_retained
 
 
@@ -50,7 +52,7 @@ def test_a_dead_link_is_swept_to_down_and_clears_once() -> None:
 
 
 def test_heartbeat_silence_promotes_up_to_unavailable() -> None:
-    # A crash sends no FIN (D-017), so silence is the only signal: UP with no frame -> UNAVAILABLE.
+    # A crash sends no FIN, so silence is the only signal: UP with no frame -> UNAVAILABLE.
     t, cleared = _tracker(heartbeat_timeout=10.0)
     t.on_connect(NOW)
     assert t.poll(NOW + 5) is LinkState.UP  # inside the window

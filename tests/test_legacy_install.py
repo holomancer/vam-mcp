@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Older content installs (pre-launch spec, section 5): `.vac` scene bundles and loose archives.
+"""Older content installs: `.vac` scene bundles and loose archives.
 
 Every archive here is built in the test, as a zip or as a folder, so each rule is pinned on the
 shape that reaches it. Nothing is written until the whole archive has passed every check.
@@ -33,11 +33,10 @@ def _var_bytes(creator: str = "A", name: str = "B") -> bytes:
 
 
 def test_the_var_fixture_is_the_same_bytes_on_every_call(monkeypatch: pytest.MonkeyPatch) -> None:
-    # A flake (1 in ~37 runs, 2026-11-18): zipfile stamps an entry with the CURRENT time at
-    # 2-second resolution, so two _var_bytes() calls straddling a boundary differed and the
-    # installed-bytes comparison failed. The fixture pins its entry time instead.
-    # Every read 3 s later than the last, never exhausted: another reader in between cannot hand
-    # both builds the same tick (review), and the clock never runs backwards for anyone.
+    # zipfile stamps an entry with the CURRENT time at 2-second resolution, so without a fixed entry
+    # time two _var_bytes() calls could straddle a tick and differ, and a comparison of the
+    # installed bytes would fail. This clock reads 3 s later each time and never runs out, so
+    # another reader in between cannot hand both builds the same tick.
     ticks = itertools.count(1_700_000_000.0, 3.0)
     monkeypatch.setattr("zipfile.time.time", lambda: next(ticks))
     # With SOURCE_DATE_EPOCH set, zipfile ignores the clock and the test could not fail.
@@ -176,8 +175,8 @@ class TestPathSafety:
         assert _written(vam) == []
 
     def test_a_NUL_in_an_entry_name_is_refused(self) -> None:
-        # Python's zipfile cuts a stored name at the first NUL, so this entry is built directly:
-        # another zip reader (or a folder source on some systems) can still hand one over.
+        # Python's zipfile cuts a stored name at the first NUL, so a zip cannot carry one here: the
+        # entry is built directly to reach the check.
         entries = [li.ArchiveEntry("Custom/a\x00b.jpg", 1, False, lambda: io.BytesIO(b"x"))]
         with pytest.raises(LegacyInstallError, match="NUL"):
             li.plan_install(entries, name="Bad.zip")
@@ -282,10 +281,10 @@ class TestPlacement:
                 "skin.jpg": b"s",
                 "meta.json": json.dumps({"dependencies": {"A.B.1": {}, "C.D.latest": {}}}),
             },
-            name="Lady Victoria.vac",
+            name="Lady Rosalind.vac",
         )
         out = _install(src, vam)
-        folder = vam / "Saves" / "scene" / "Lady Victoria"
+        folder = vam / "Saves" / "scene" / "Lady Rosalind"
         assert (folder / "Lady.json").read_text() == SCENE
         assert (folder / "skin.jpg").read_bytes() == b"s"
         assert not (folder / "meta.json").exists()
@@ -388,7 +387,7 @@ class TestPlacement:
             _install(src, vam)
         assert _written(vam) == []
 
-    def test_a_target_through_a_junction_in_the_vam_folder_is_refused(self, tmp_path: Path) -> None:
+    def test_a_target_through_a_link_in_the_vam_folder_is_refused(self, tmp_path: Path) -> None:
         vam = _vam(tmp_path)
         outside = tmp_path / "outside"
         outside.mkdir()

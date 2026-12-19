@@ -1,4 +1,4 @@
-"""P3-10 lighting geometry. Pure -- no VaM, no transport.
+"""Lighting geometry. Pure -- no VaM, no transport.
 
 The properties worth pinning are the ones an agent cannot check for itself: that every light
 actually POINTS AT the subject, and that the setting which silently degrades lighting on someone
@@ -62,8 +62,8 @@ def test_lights_are_placed_away_from_the_subject_not_on_it() -> None:
 
 
 def test_the_key_casts_a_shadow_and_the_others_do_not() -> None:
-    # A rig where every light casts is a rig with no shadows -- they wash each other out. This is
-    # the shape of the rig, not an incidental parameter.
+    # Only the key casts: lights that all cast wash each other's shadows out. This is the shape of
+    # the rig, not an incidental parameter.
     by_name = {s.name: s for s in light_plan(AIM, "three_point")}
     assert by_name["Key"].params["shadowStrength"] > 0
     assert by_name["Fill"].params["shadowStrength"] == 0
@@ -71,9 +71,9 @@ def test_the_key_casts_a_shadow_and_the_others_do_not() -> None:
 
 
 def test_the_default_is_the_variant_with_live_evidence() -> None:
-    # key_fill is the option real creators often prefer, but three_point is the one bisected live
-    # from black-silhouette to lit. Defaulting to the prettier-in-theory option over the proven one
-    # would be choosing taste over measurement.
+    # Real creators often prefer key_fill, but three_point is the rig seen live to take a Person
+    # from black silhouette to fully lit. Defaulting to the other would be choosing taste over
+    # measurement.
     assert DEFAULT_PRESET == "three_point"
     assert len(THREE_POINT) == 3
     assert len(KEY_FILL) == 2

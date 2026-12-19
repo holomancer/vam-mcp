@@ -1,14 +1,14 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The capture family of live smoke checks (pre-launch spec section 8).
+"""The capture family of live smoke checks.
 
-The fake answers in the shapes the smoke HARNESS saw live on 2026-11-16
+The fake answers in the shapes recorded from a live run
 (tests/fixtures/smoke/live-shapes-capture-2026-11-16.json). The camera, markers and pixel_probe are
 judged against each other through the RENDERED frame and camera get: a placed camera must go where
 it was sent, show a magenta marker at the point it looks at (and not beside it), black once the
 marker is cleared, and reset must put the user's view back exactly. zoom_shot is judged by the file
 on disk, by aiming at the head list_body_parts reports, and by the user's camera NOT moving.
 mesh_delta is judged by list_body_parts: the hand's surface moves about as far as the hand, and the
-foot's region does not move while the hand comes back down.
+foot's region hardly moves while the hand comes back down.
 """
 
 from __future__ import annotations
@@ -128,7 +128,7 @@ class CaptureVaM:
         return row
 
     async def call(self, name: str, args: dict[str, Any]) -> tuple[bool, Any]:
-        # The checks call vam_core_capture with a mode (Task 10); answer as the member.
+        # The checks call vam_core_capture with a mode; answer as the member.
         if name in member_names():  # a member's own name is refused, as the hub refuses it
             self.calls.append(name)
             return True, f"[not_found; not retriable] {unpublished_refusal(name)}"
@@ -233,7 +233,7 @@ class CaptureVaM:
         reply = copy.deepcopy(SHAPES["vam_core_zoom_shot"])
         aimed = HEAD if "zoom_misaimed" not in self.faults else (HEAD[0] + 0.1, HEAD[1], HEAD[2])
         reply["target"] = {"x": aimed[0], "y": aimed[1], "z": aimed[2]}
-        # The canonical-viewpoint fields (#256), shaped by the hub like target.
+        # The canonical-viewpoint fields, shaped by the hub like target.
         reply["from"] = {"x": 0.0, "y": 1.6, "z": 1.5}
         reply["fromLive"] = {"x": 0.0, "y": 1.6, "z": 1.5}
         if "zoom_list_vectors" in self.faults:
@@ -364,7 +364,8 @@ def test_a_single_fault_FAILS_its_check(tmp_path: Path, fault: str, check: str) 
 
 
 def test_a_camera_that_snaps_back_is_caught(tmp_path: Path) -> None:
-    # The check must place with auto_reset false: with VaM's default the probe sees the OLD view.
+    # The check must place with auto_reset false: with the tool's default the view is put back as
+    # the call returns, and the probe sees the user's own view.
     vam = CaptureVaM(tmp_path)
 
     async def defaults(name: str, args: dict[str, Any]) -> tuple[bool, Any]:
@@ -487,7 +488,7 @@ def test_an_unreadable_camera_before_state_moves_nothing(tmp_path: Path) -> None
         "vam_core_camera",
         "vam_core_markers",
         "vam_core_pixel_probe",
-        "vam_core_capture",  # mode zoom (Task 10 step 8)
+        "vam_core_capture",  # mode zoom
         "vam_core_mesh_delta",
     ],
 )
@@ -505,8 +506,8 @@ def test_a_tool_reporting_an_error_FAILS_its_check(tmp_path: Path, tool: str) ->
 
 
 def test_the_check_clears_only_its_OWN_marker(tmp_path: Path) -> None:
-    # Review of the Task 13 follow-up: the check cleared EVERY marker, a peer session's too,
-    # though `clear` now takes ids. It clears the id its add was given.
+    # A `clear` with no ids clears EVERY marker, a peer session's too, so the check clears the id
+    # its add was given.
     vam = CaptureVaM(tmp_path)
     clears: list[dict[str, Any]] = []
 

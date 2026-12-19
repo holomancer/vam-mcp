@@ -1,17 +1,15 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-045 / D-064: a lease read that meets a write is RETRIED, and a write is never built on a read
-that failed (spec 2026-11-28-g045-lease-transient-reads-design.md).
+"""A lease read that meets a write is RETRIED, and a write is never built on a read that failed.
 
 On Windows a read of `vam_lease.json` that meets `write_doc`'s `os.replace` fails with
-PermissionError for a millisecond or so (measured: 48 and 69 in 5 s beside a rewriting process,
-windows 1.5 ms median, 8.3 ms max, nothing else ever failed). The lenient `read_doc` used to turn
-that into "FREE, nothing recorded"; a read-modify-write then wrote `empty_doc()` plus its change.
-Under load the read can also find the file MISSING mid-replace (2026-12-16, D-064 amended); that
-section drives the real gap state on disk.
+PermissionError for a few milliseconds (scripts/lease_read_race.py measures it: every window under
+9 ms). Read as "FREE, nothing recorded", a read-modify-write would then write `empty_doc()` plus its
+own change. Under load the read can also find the file MISSING mid-replace; that section drives the
+real gap state on disk.
 
-The first test drives the REAL mechanism (a child process rewriting the file); the rest use G-042's
-seam, `tests.lease_reads.unreadable_here`, which fails the next N reads exactly as the race does,
-so each rule is checked deterministically on every platform.
+The first test drives the REAL mechanism (a child process rewriting the file). The others make the
+fault happen on cue, most with `tests.lease_reads.unreadable_here`, which fails the next N reads
+exactly as the race does, so each rule is checked without depending on timing.
 """
 
 from __future__ import annotations
@@ -111,8 +109,8 @@ print(n)
 def test_a_read_beside_a_REAL_rewriting_process_never_loses_the_record(
     path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Review m4: count read_doc's OWN retries too, so a run where only the raw reads met the race
-    # (and read_doc never had to retry) is a skip, not a pass that could not have failed.
+    # Count read_doc's OWN retries too, so a run where only the raw reads met the race (and read_doc
+    # never had to retry) is a skip, not a pass that could not have failed.
     retried: list[float] = []
 
     def counting_sleep(s: float) -> None:
@@ -138,8 +136,8 @@ def test_a_read_beside_a_REAL_rewriting_process_never_loses_the_record(
             try:
                 json.loads(path.read_text(encoding="utf-8"))  # the raw read: does it meet one?
             except (PermissionError, FileNotFoundError):
-                # Both are the replace: a sharing violation, or (2026-12-16, under load) the name
-                # missing while the rename is in flight. Either one is a met race.
+                # Both are the replace: a sharing violation, or (under load) the name missing while
+                # the rename is in flight. Either one is a met race.
                 met += 1
             reads += 1
             doc = lease.read_doc(path)
@@ -184,7 +182,7 @@ def test_a_read_that_KEEPS_failing_is_unreadable_never_free(
     unreadable_here(monkeypatch, path, reads=1_000_000)
     with pytest.raises(LeaseUnreadable, match="retriable") as caught:
         lease.read_doc(path)
-    # Review m1: a READ cannot know what its caller already wrote, so it claims nothing about it.
+    # A READ cannot know what its caller already wrote, so it claims nothing about it.
     assert "written" not in str(caught.value)
     assert "could not be read right now (tried for 0.05s)" in str(caught.value)
     with pytest.raises(LeaseUnreadable):
@@ -193,7 +191,7 @@ def test_a_read_that_KEEPS_failing_is_unreadable_never_free(
         lease.status(path, now=at(), alive=alive)
 
 
-def test_unreadable_is_a_lease_error_so_every_existing_catch_still_holds() -> None:
+def test_unreadable_is_a_lease_error_so_a_catch_of_LeaseError_covers_it() -> None:
     assert issubclass(LeaseUnreadable, LeaseError)
 
 
@@ -207,8 +205,8 @@ def test_the_retry_is_BOUNDED_by_the_window_and_paced_by_the_interval(
         sleeps.append(s)
         clock[0] += s
 
-    # Only the time lease.py sees (review m3): patching the time module itself would hand the fake
-    # clock to every other live thread in the process.
+    # Only the time lease.py sees: patching the time module itself would hand the fake clock to
+    # every other live thread in the process.
     monkeypatch.setattr(lease, "time", SimpleNamespace(monotonic=lambda: clock[0], sleep=sleep))
     met = unreadable_here(monkeypatch, path, reads=1_000_000)
     with pytest.raises(LeaseUnreadable):
@@ -221,8 +219,8 @@ def test_the_retry_is_BOUNDED_by_the_window_and_paced_by_the_interval(
 def test_a_best_effort_caller_can_ask_for_a_SHORTER_window(
     path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Review M1: the gate's unbind runs on the hub's event loop (shared_hub), so it reads with a
-    # window that still covers the measured replace (8.3 ms) but cannot stall every session.
+    # The gate's unbind runs on the hub's event loop (shared_hub), so it reads with a window that
+    # still covers the measured replace (under 9 ms) but cannot stall every session.
     clock = [0.0]
 
     def sleep(s: float) -> None:
@@ -253,11 +251,11 @@ def test_any_other_os_error_is_unreadable_at_once(
     assert len(calls) == 1
 
 
-# -- a read that finds the file MISSING while a replace is in flight (2026-12-16) -----------------
+# -- a read that finds the file MISSING while a replace is in flight ------------------------------
 #
-# Measured on the dev machine (Windows 11 10.0.26300): a reader beside a rewriting process sometimes
-# finds NO `vam_lease.json` while `vam_lease.json.tmp` is still there, for as long as the writer's
-# rename call is blocked (gaps up to 81 ms seen), with os.replace, FileRenameInfo and POSIX
+# Measured on Windows 11 10.0.26300: a reader beside a rewriting process sometimes finds NO
+# `vam_lease.json` while `vam_lease.json.tmp` is still there, for as long as the writer's rename
+# call is blocked (gaps up to 81 ms seen), with os.replace, FileRenameInfo and POSIX
 # FileRenameInfoEx alike; never for a file nobody renames. A miss there is a replace, not "free".
 
 
@@ -369,8 +367,9 @@ def test_a_LEFTOVER_tmp_with_no_file_is_free_at_once(
 def test_a_FRESH_tmp_that_outlasts_a_SHORT_window_is_unreadable_never_free(
     path: Path, read: object
 ) -> None:
-    # #361 review I1: the caller's window is no measure of a rename (82 ms seen > 50 ms). A `.tmp`
-    # written moments ago is a write under way however short the window: unreadable, retriable.
+    # The caller's window is no measure of a rename (one took 82 ms, longer than the 50 ms here). A
+    # `.tmp` written moments ago is a write under way however short the window: unreadable,
+    # retriable.
     os.replace(path, _tmp(path))  # the gap, and it does not land within the window
     with pytest.raises(LeaseUnreadable, match=r"tried for 0\.05s"):
         read(path)  # type: ignore[operator]
@@ -384,8 +383,9 @@ def test_a_FRESH_tmp_that_outlasts_a_SHORT_window_is_unreadable_never_free(
 def test_a_tmp_is_a_LEFTOVER_only_past_the_replace_window_plus_a_second(
     path: Path, age: float, free: bool
 ) -> None:
-    # Pinned literals (evidence rule 2): write_doc may retry its replace for 2 s after writing the
-    # `.tmp`, so a `.tmp` under 3 s old may still be replaced; one older is left over.
+    # Pinned literals, not the constant under test: write_doc may retry its replace for 2 s after
+    # writing the `.tmp`, so a `.tmp` under 3 s old may still be replaced; an older one is left
+    # over.
     os.replace(path, _tmp(path))
     _aged(_tmp(path), age)
     if free:
@@ -398,9 +398,9 @@ def test_a_tmp_is_a_LEFTOVER_only_past_the_replace_window_plus_a_second(
 def test_a_NEXT_replace_that_begins_between_the_looks_is_read_again(
     path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # #361 review I2: the read misses during one replace, that replace ends (no `.tmp`) before the
-    # look for it, and the NEXT replace takes the name away before the look for the file. Both
-    # looks find nothing, yet the lease is held: the read is made once more before "missing".
+    # The read misses during one replace, that replace ends (no `.tmp`) before the look for it, and
+    # the NEXT replace takes the name away before the look for the file. Both looks find nothing,
+    # yet the lease is held: the read is made once more before "missing".
     hidden = path.with_name("elsewhere.json")
     real = Path.read_text
     reads: list[Path] = []
@@ -449,7 +449,7 @@ def test_a_file_that_STAYS_unopenable_while_it_is_there_is_unreadable_never_free
         lease.read_doc(path)
 
 
-# -- the SPEC's FREE semantics are unchanged ------------------------------------------------------
+# -- what the SPEC calls FREE, and the strict read's refusal --------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -457,19 +457,19 @@ def test_a_file_that_STAYS_unopenable_while_it_is_there_is_unreadable_never_free
     [b"{not json", b"[1, 2]", b"\xff\xfe\x00garbage", b""],
     ids=["not-json", "not-an-object", "not-utf8", "empty"],
 )
-def test_a_CORRUPT_file_is_still_free_and_overwritten(path: Path, content: bytes) -> None:
+def test_a_CORRUPT_file_is_free_and_overwritten(path: Path, content: bytes) -> None:
     path.write_bytes(content)
     assert lease.read_doc(path) == lease.empty_doc()
     assert lease.acquire(path, me(101), now=at(), alive=alive).granted
     assert lease.read_doc(path)["holder"]["session"] == "claude:101"
 
 
-def test_a_missing_file_is_still_free(tmp_path: Path) -> None:
+def test_a_missing_file_is_free(tmp_path: Path) -> None:
     assert lease.read_doc(tmp_path / "nope.json") == lease.empty_doc()
     assert lease.read_doc_strict(tmp_path / "nope.json") == lease.empty_doc()
 
 
-def test_the_strict_read_still_refuses_a_corrupt_file(path: Path) -> None:
+def test_the_strict_read_refuses_a_corrupt_file(path: Path) -> None:
     path.write_text("{not json", encoding="utf-8")
     with pytest.raises(LeaseError) as caught:
         lease.read_doc_strict(path)

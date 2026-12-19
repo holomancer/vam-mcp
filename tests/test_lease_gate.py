@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P6-09: the hub ENFORCES the VaM lease (docs/lease/SPEC.md) on the calls that need it.
+"""The hub ENFORCES the VaM lease (docs/lease/SPEC.md) on the calls that need it.
 
 Through the real router and dispatcher, against a real lease file -- the only doubles are the VaM
 transport (a scripted mock) and the injected clock/liveness the lease rules are defined against.
@@ -134,9 +134,8 @@ class TestMutatingCallsNeedTheLease:
     async def test_a_STATE_CHANGING_read_class_tool_still_needs_the_lease(
         self, rig: Rig, name: str, args: dict[str, Any]
     ) -> None:
-        # Audit 2026-11-12, P0-5 (02 Important): these are READ for PERMISSION (no arm needed),
-        # but they change what is on screen or write files. Classed READ, they skipped the lease,
-        # so they could act on a VaM another session holds.
+        # These are READ for PERMISSION, but they change what is on screen or write files. Exempt
+        # from the lease like a true read, they could act on a VaM another session holds.
         rig.other_holds()
         with pytest.raises(HubToolError) as ei:
             await rig.call(name, args)
@@ -155,9 +154,8 @@ class TestMutatingCallsNeedTheLease:
         assert ei.value.category == "lease_held"
 
     async def test_FREEZE_takes_the_lease_like_any_write(self, rig: Rig) -> None:
-        # D-051 (owner, 2026-11-17): freeze is a creator's tool -- stop physics while making
-        # changes -- not a safety stop. It changes VaM's state, so another session's lease
-        # refuses it, as it does every write.
+        # Freeze is a creator's tool (stop physics while making changes), not a safety stop. It
+        # changes VaM's state, so another session's lease refuses it, as it does every write.
         rig.other_holds()
         with pytest.raises(HubToolError) as ei:
             await rig.call("vam_core_set_mode", {"mode": "freeze"})
@@ -224,8 +222,8 @@ class TestTheLeaseTool:
 
     @pytest.mark.parametrize("action", ["human", "grant", ""])
     def test_the_GATE_itself_refuses_an_unknown_action(self, rig: Rig, action: str) -> None:
-        # Sweep lease-gate (2026-11-15): the published schema refuses "human" on the route, so the
-        # gate's own refusal -- the layer that holds if the schema ever loosens -- went untested.
+        # The published schema refuses an unknown mode on the route, so only this test reaches the
+        # gate's own refusal, the layer that holds if the schema ever loosens.
         with pytest.raises(ValueError):
             rig.gate.tool("session-1", {"mode": action})
         assert read_doc(rig.path)["holder"] is None
@@ -261,10 +259,10 @@ class TestDisconnect:
         assert read_doc(rig.path)["holder"] is None
 
     async def test_a_HUB_SHUTDOWN_detach_KEEPS_the_lease_for_the_reattach(self, rig: Rig) -> None:
-        # G-022 (2026-11-13, twice): `vam-mcp hub stop` detached every proxy, and each detach
-        # released its session's lease as if the session had ended -- mid-deploy, with a peer
-        # queued. The Claude session is still alive; its proxy reattaches to the new hub as the
-        # same session, so the lease (bound to the session's pid + heartbeat) must survive.
+        # `vam-mcp hub stop` detaches every proxy, but the Claude sessions behind them are still
+        # alive: each proxy reattaches to the next hub as the same session. So a detach the hub's
+        # own close causes must not release the lease as if the session had ended (another session
+        # may be queued for it). The file still lapses it on the session's pid and heartbeat.
         await rig.call("vam_core_set_param", SET_ARGS)
         rig.gate.hub_closing()
         rig.gate.unbind("session-1")
@@ -273,11 +271,10 @@ class TestDisconnect:
 
 
 class TestOneShotCalls:
-    """G6 (the 1.2.0 live run, D-096): `vam-mcp call` attaches as its Claude session, the same
-    identity that may hold the lease by another route (a script's lease, a vamctl). Its detach
-    released that lease three times in one run. A one-shot attach ends only what it took itself:
-    a free lease it took, or a queue entry it made. A proxy (a real AI app) still releases its
-    session's lease when it is the last to leave."""
+    """`vam-mcp call` attaches as its Claude session, the same identity that may hold the lease by
+    another route (a script's own acquire), so its detach must not end that lease. A one-shot attach
+    ends only what it took itself: a free lease it took, or a queue entry it made. A proxy (a real
+    AI app) releases its session's lease when it is the last to leave."""
 
     @staticmethod
     def _gate(tmp_path: Path) -> tuple[LeaseGate, Path]:
@@ -327,8 +324,7 @@ class TestOneShotCalls:
         assert [q["session"] for q in read_doc(path)["queue"]] == [ME.session]
 
     def test_no_tool_result_shows_a_hold_id(self, tmp_path: Path) -> None:
-        # Review round 1: `hold_id` is the gate's, in the file only. vam_lease and vam_health keep
-        # the holder and queue shapes they had (the recorded dispatch fixtures pin them too).
+        # `hold_id` is the gate's, in the file only: vam_lease and vam_health never show it.
         gate, path = self._gate(tmp_path)
         assert acquire(path, OTHER, now=lambda: T0, alive=alive).granted
         gate.bind("p", ME)
@@ -342,7 +338,7 @@ class TestOneShotCalls:
         assert granted["granted"] is True and "hold_id" not in granted["holder"]
 
     def test_turning_the_human_lease_off_shows_no_hold_id(self, tmp_path: Path) -> None:
-        # Review round 2: with an agent holding, `vam_lease_human off` returns that holder as it is.
+        # With an agent holding, `vam_lease_human off` clears nothing and returns that holder.
         gate, path = self._gate(tmp_path)
         assert acquire(path, OTHER, now=lambda: T0, alive=alive).granted
         assert "hold_id" in read_doc(path)["holder"]
@@ -372,18 +368,17 @@ class TestOneShotCalls:
         assert read_doc(path)["holder"] is None
 
     @pytest.mark.parametrize("route", ["proxy", "script"])
-    def test_the_last_PROXY_leaving_releases_as_before_whatever_calls_remain(
+    def test_the_last_PROXY_leaving_releases_the_lease_whatever_calls_remain(
         self, tmp_path: Path, route: str
     ) -> None:
-        # Review round 1, ruling 2: one-shot calls are not proxies. The last real proxy's detach
-        # releases the session's lease as it did before D-096, calls bound or not; a call that
-        # took nothing then gives back nothing.
+        # One-shot calls are not proxies: the last real proxy's detach releases the session's lease,
+        # calls bound or not, and a call that took nothing then gives back nothing.
         gate, path = self._gate(tmp_path)
         gate.bind("proxy", ME)
         gate.bind("call-1", ME, one_shot=True)
         if route == "proxy":
             assert gate.require("proxy") is True
-        else:  # the reviewer's probe B: the session holds it by another route
+        else:  # the session holds it by another route
             assert acquire(path, ME, now=lambda: T0, alive=alive).taken
         gate.unbind("proxy")
         assert read_doc(path)["holder"] is None
@@ -407,11 +402,10 @@ class TestOneShotCalls:
     def test_a_call_never_ends_a_hold_its_session_took_AGAIN_after_it(
         self, tmp_path: Path, how: str
     ) -> None:
-        # Review round 1, ruling 1 (the reviewer's probe C): the call took the free lease, then
-        # the script released and re-took it outside the gate (lease_op.py, vamctl), or it lapsed
-        # on its TTL and was taken again. The generation is unchanged and the session the same;
-        # the call's exit must not end that new hold. Same second, same pid: only the hold's id
-        # tells them apart.
+        # The call took the free lease. Then a script of the same session released and re-took it
+        # outside the gate, or it lapsed on its TTL and was taken again. The call's exit must not
+        # end that new hold. The generation, the session and the pid are unchanged (and in the first
+        # case the second too), so the hold's id is what tells the two apart.
         clock = [T0]
         path = tmp_path / "vam_lease.json"
         gate = LeaseGate(path, now=lambda: clock[0], alive=alive)
@@ -445,15 +439,15 @@ class TestOneShotCalls:
     def test_a_call_reattached_after_a_hub_restart_owes_nothing_so_the_lease_lapses_on_its_TTL(
         self, tmp_path: Path
     ) -> None:
-        # Review round 1, ruling 3 (a known limit, D-096): a `--stream` call that took the lease
-        # keeps it across a G-022 hub restart, but the new hub does not know the call took it, so
-        # the call's exit there leaves it to the heartbeat TTL (600 s).
+        # A known limit: a `--stream` call that took the lease keeps it across a hub restart, but
+        # the new hub does not know the call took it, so the call's exit there leaves it to the
+        # heartbeat TTL (600 s).
         old, path = self._gate(tmp_path)
         old.bind("call-1", ME, one_shot=True)
         assert old.require("call-1") is True
         old.hub_closing()
         old.unbind("call-1")
-        assert read_doc(path)["holder"]["session"] == ME.session  # G-022: kept for the reattach
+        assert read_doc(path)["holder"]["session"] == ME.session  # kept for the reattach
         new, _ = self._gate(tmp_path)
         new.bind("call-1b", ME, one_shot=True)  # the same call, attached to the next hub
         assert new.require("call-1b") is False  # held already: nothing taken here
@@ -463,8 +457,8 @@ class TestOneShotCalls:
     def test_a_call_that_leaves_DURING_a_check_after_taking_the_lease_is_told_the_truth(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        # Review round 1, ruling 4: the call took the lease on an earlier write, so its close
-        # gives it back; LEFT_DURING_CHECK must not say the session keeps it.
+        # The call took the lease on an earlier write, so its close gives it back; LEFT_DURING_CHECK
+        # must not say the session keeps it.
         gate, path = self._gate(tmp_path)
         gate.bind("call-1", ME, one_shot=True)
         assert gate.require("call-1") is True
@@ -482,7 +476,7 @@ class TestOneShotCalls:
         assert "keeps" not in LEFT_DURING_CHECK
         assert "only a lease this connection took itself goes back" in LEFT_DURING_CHECK
 
-    def test_after_an_explicit_release_a_call_no_longer_owns_a_lease_taken_again_elsewhere(
+    def test_after_an_explicit_release_a_call_does_not_own_a_lease_taken_again_elsewhere(
         self, tmp_path: Path
     ) -> None:
         gate, path = self._gate(tmp_path)
@@ -513,7 +507,7 @@ class TestOneShotCalls:
 
 
 def test_the_lease_file_is_the_SPEC_format(tmp_path: Path) -> None:
-    # The hub writes the same file vamctl reads: spot-check the shape it leaves behind.
+    # The hub writes the same file any other lease tool reads: spot-check the shape it leaves.
     path = tmp_path / "vam_lease.json"
     gate = LeaseGate(path, now=lambda: T0, alive=alive)
     gate.bind("p", ME)
@@ -525,8 +519,8 @@ def test_the_lease_file_is_the_SPEC_format(tmp_path: Path) -> None:
 
 
 def test_a_LABELLED_acquire_keeps_the_sessions_conversation(tmp_path: Path) -> None:
-    # G-019: the acquire rebinds the requester with its label; the conversation id the proxy sent
-    # must survive that, or vam_process could no longer recognise the session after a swap.
+    # The acquire rebinds the requester with its label; the conversation id the proxy sent must
+    # survive that, or vam_process could not recognise the session in a new claude process.
     gate = LeaseGate(tmp_path / "vam_lease.json", now=lambda: T0, alive=alive)
     gate.bind("p", Requester(ME.session, ME.pid, conversation="conv-1"))
     gate.tool("p", {"mode": "acquire", "label": "deploy"})
@@ -591,7 +585,7 @@ class TestAcquireCanWait:
         assert got["granted"] is False
         assert got["position"] == 1
         # It really waited (the lower bound is a floor a slow runner only raises), and it really
-        # stopped: the ceiling is the 120 s cap it would run to, so 20 s is no race (G-054).
+        # stopped: ignoring wait_s it would run to the 120 s cap, so 20 s is no race.
         assert 0.3 <= time.monotonic() - started < 20.0
 
     async def test_one_call_never_waits_past_the_CAP_however_long_it_asks(
@@ -608,13 +602,13 @@ class TestAcquireCanWait:
         started = time.monotonic()
         got = await rig.call("vam_lease", {"mode": "acquire", "wait_s": 60})
         assert got["granted"] is False and got["position"] == 1
-        # 60 s was asked for; stopping at the 0.3 s cap leaves 20 s of room (G-054)
+        # 60 s was asked for; stopping at the 0.3 s cap leaves 20 s of room
         assert time.monotonic() - started < 20.0
 
 
 class TestStatusNamesTheSession:
-    # Pre-release cleanup A (D4): there is no stand-in identity any more. A bound session is named;
-    # a principal with no binding is named as none, never as a made-up "hub:<principal>".
+    # A bound session is named; a principal with no binding is named as none, never as a made-up
+    # "hub:<principal>".
     async def test_a_session_WITH_its_identity_is_named(self, rig: Rig) -> None:
         status = await rig.call("vam_lease", {"mode": "status"})
         assert status["you"] == "claude:101"

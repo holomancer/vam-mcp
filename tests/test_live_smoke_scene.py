@@ -1,13 +1,12 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The scene family of live smoke checks (pre-launch spec section 8).
+"""The scene family of live smoke checks.
 
-The fake answers in the shapes the smoke HARNESS saw live on 2026-11-16
+The fake answers in shapes recorded from a live run
 (tests/fixtures/smoke/live-shapes-scene-2026-11-16.json) and keeps REAL files on disk, because the
 scene checks are judged by them. These checks replace the open scene, so the user's scene is saved
 FIRST (a timestamped copy that is never deleted), the family works on VaM's New scene plus a Cube,
-and the last check loads the user's copy back whenever anything was replaced. The review that
-reshaped this (vam-mcp-scene-review-2026-11-16.md) found the earlier version could delete the
-user's only copy; most tests below pin one of its findings.
+and the last check loads the user's copy back whenever anything was replaced. A mistake here could
+lose the user's only copy of an unsaved scene, so most tests below pin one part of that protection.
 """
 
 from __future__ import annotations
@@ -74,7 +73,7 @@ class SceneVaM:
         self.mode_calls = 0
         self.tokens = 0
         self.checkpoints = 0
-        # Task 13 item 2: the scene's clip library, saved in a checkpoint like the atoms.
+        # The scene's clip library, saved in a checkpoint like the atoms.
         self.clips: set[str] = {"user_clip.wav"}
         self.clip_snapshots: dict[str, set[str]] = {}
 
@@ -173,8 +172,8 @@ class SceneVaM:
         return False, reply
 
     async def call(self, name: str, args: dict[str, Any]) -> tuple[bool, Any]:
-        # The checks call vam_core_set_mode with a mode (Task 10); this fake answers as the member
-        # the hub resolves it to, so its behaviour stays keyed by the old tools.
+        # The checks call vam_core_set_mode with a mode; this fake answers as the member the hub
+        # resolves it to, because its behaviour is keyed by the members' names.
         if name in member_names():  # a member's own name is refused, as the hub refuses it
             self.calls.append(name)
             return True, f"[not_found; not retriable] {unpublished_refusal(name)}"
@@ -437,12 +436,13 @@ def test_the_users_scene_is_saved_before_anything_changes_and_put_back_last() ->
     assert smoke.CHECKS[-1] is smoke.check_put_back_user_scene
 
 
-# --- G-044: the run itself opens VaM's New scene, right after the user's copy --------------------
+# --- the run itself opens VaM's New scene, right after the user's copy ---------------------------
 
 
 def test_the_new_scene_is_opened_right_after_the_users_copy() -> None:
-    # Live 2026-11-28: run on a loaded scene, add_person found "the spot is not clear" and 14
-    # Person checks cascaded. Every family is placed for the New scene, so the run opens it.
+    # On a scene with something at the smoke Person's spot, add_person refuses it ("the spot is not
+    # clear") and the checks that need the Person fail too. The families are placed for the New
+    # scene, so the run opens it.
     assert smoke.CHECKS[2] is smoke.check_new_scene_first
     assert smoke.SCENE_SETUP == [smoke.check_user_scene_saved, smoke.check_new_scene_first]
 
@@ -552,8 +552,8 @@ def test_the_scene_family_still_arms_the_put_back_when_the_new_scene_was_refused
 def test_a_marker_in_the_open_scene_stops_the_copy_and_says_where_the_users_copy_is(
     tmp_path: Path,
 ) -> None:
-    # Review G-044 minor 2: a marker an aborted run left in the user's scene must not be saved
-    # into their copy, or every later run would refuse the New scene and cascade again.
+    # A marker an aborted run left in the user's scene must not be saved into their copy, or every
+    # later run on that copy would refuse to open the New scene.
     vam = SceneVaM(tmp_path)
     vam.atoms[smoke.NEW_SCENE_MARKER] = (0.0, -2.0, 0.0)
     results = asyncio.run(smoke.run_these(vam.call, vam.ctx(), FAMILY))
@@ -566,7 +566,8 @@ def test_a_marker_in_the_open_scene_stops_the_copy_and_says_where_the_users_copy
 
 @pytest.mark.parametrize("fault", ["new_noop", "preview_errs"])
 def test_the_marker_never_outlives_the_new_scene_check(tmp_path: Path, fault: str) -> None:
-    # Whatever the load did, the marker is removed before the check returns (AGENTS rule 15).
+    # Whatever the load did, the marker is removed before the check returns: nothing of the run's is
+    # left in the scene.
     vam = SceneVaM(tmp_path)
     if fault == "new_noop":
         vam.faults.add(fault)
@@ -580,7 +581,7 @@ def test_the_marker_never_outlives_the_new_scene_check(tmp_path: Path, fault: st
     result = _new_scene_result(vam, faulty)
     assert result["passed"] is False
     assert smoke.NEW_SCENE_MARKER not in vam.atoms
-    # Judged by a listing after the removal, not by the removal's own reply (rule 6).
+    # Judged by a listing after the removal, not by the removal's own reply.
     assert result["after"]["markerRemoved"] == "removed"
 
 
@@ -640,8 +641,8 @@ def test_the_users_scene_comes_back_after_a_failed_new_scene(tmp_path: Path) -> 
 def test_the_user_scene_is_loaded_once_and_the_family_works_on_the_new_scene(
     tmp_path: Path,
 ) -> None:
-    # Review I3: the smoke scene is VaM's New scene plus a Cube, so diagnose judges a scene we
-    # built. A user scene with its own stalled plugin must not fail the family.
+    # The smoke scene is VaM's New scene plus a Cube, so diagnose judges a scene we built. A user
+    # scene with its own stalled plugin must not fail the family.
     vam = SceneVaM(tmp_path)
     vam.plugins = {"plugin#0": "Nobody.UsersOwnMissingPlugin.1:/x.cs"}
     got = run_family(vam)
@@ -660,18 +661,18 @@ def test_a_scene_with_more_than_one_page_of_atoms_comes_back_whole(tmp_path: Pat
     assert vam.atoms == want
 
 
-# --- the user's copy (review C1, I2, I5, I6, M3) --------------------------------------------------
+# --- the user's copy -----------------------------------------------------------------------------
 
 
 def test_copies_from_earlier_runs_are_never_deleted(tmp_path: Path) -> None:
     folder = tmp_path / smoke.USER_COPY_DIR
     folder.mkdir(parents=True)
     (folder / "user-scene-20261115_010101_000000.json").write_text("OLD", encoding="utf-8")
-    legacy = tmp_path / smoke.SCENE_DIR / "user-scene-before-smoke.json"
-    legacy.write_text("LEGACY", encoding="utf-8")
+    loose = tmp_path / smoke.SCENE_DIR / "user-scene-before-smoke.json"
+    loose.write_text("LOOSE", encoding="utf-8")
     assert all(run_family(SceneVaM(tmp_path)).values())
     assert (folder / "user-scene-20261115_010101_000000.json").read_text(encoding="utf-8") == "OLD"
-    assert legacy.read_text(encoding="utf-8") == "LEGACY"
+    assert loose.read_text(encoding="utf-8") == "LOOSE"
 
 
 @pytest.mark.parametrize(
@@ -703,7 +704,7 @@ def test_the_put_back_reports_the_open_scene_and_where_its_copy_is(tmp_path: Pat
     assert USER_SCENE_NAME in note and COPY in note
 
 
-# --- the put-back (review C2, I1) -------------------------------------------------------------
+# --- the put-back --------------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -764,7 +765,7 @@ def test_a_scene_still_loading_is_not_back_even_when_the_user_was_frozen(tmp_pat
 
 
 def test_a_noop_put_back_is_caught_on_a_scene_of_many_pages(tmp_path: Path) -> None:
-    # Review C2(a): with 100+ atoms sorting before the Cube, page one alone would hide it.
+    # With 100+ atoms sorting before the Cube, page one alone would hide it.
     vam = SceneVaM(tmp_path)
     for i in range(120):
         vam.atoms[f"A{i:03d}"] = (0.0, 0.0, 0.0)
@@ -809,7 +810,7 @@ def test_with_nothing_replaced_the_put_back_loads_nothing(tmp_path: Path) -> Non
     assert not REPLACING & set(vam.calls)
 
 
-# --- mode and freeze (review I7) ----------------------------------------------------------------
+# --- mode and freeze -----------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("flag", [True, False])
@@ -855,7 +856,7 @@ def test_a_masked_freeze_on_the_smoke_scene_is_not_testable(tmp_path: Path) -> N
     assert stop["passed"] is False and stop["after"]["notTestable"] is True
 
 
-# --- checkpoints (review I4, M2) --------------------------------------------------------------
+# --- checkpoints ---------------------------------------------------------------------------------
 
 
 def test_with_a_full_checkpoint_folder_no_checkpoint_is_taken(tmp_path: Path) -> None:
@@ -896,7 +897,7 @@ def test_only_our_own_checkpoint_counts_as_ours(path: str, ours: bool) -> None:
     assert smoke._our_checkpoint(path) is ours
 
 
-# --- the broken copy (review M1) --------------------------------------------------------------
+# --- the broken copy -----------------------------------------------------------------------------
 
 
 def test_the_broken_copy_takes_the_next_free_plugin_slot_and_leaves_the_input_alone() -> None:
@@ -968,7 +969,7 @@ def test_the_broken_copy_adds_a_plugin_manager_when_there_is_none() -> None:
         ("save_wrong_position", "check_save_scene"),
         ("load_cube_elsewhere", "check_load_diagnose_repair"),
         ("diagnose_always_sick", "check_load_diagnose_repair"),
-        # Task 13 item 2: the clip never shows in the library; a restore that leaves it there.
+        # The clip never shows in the library; a restore that leaves it there.
         ("import_not_listed", "check_audio_import"),
         ("restore_noop", "check_audio_import"),
         ("restore_not_ready", "check_audio_import"),
@@ -1025,7 +1026,7 @@ def test_a_tool_reporting_an_error_FAILS_its_check(tmp_path: Path, tool: str) ->
     assert not any(got[n] for n in owners), (tool, got)
 
 
-#: A merged tool's member is covered as the merged tool (Task 10); the check that CALLS it owns it.
+#: A merged tool's member is covered as the merged tool; the check that CALLS it owns it.
 MEMBER_CHECKS = {
     "vam_core_scene_stop": ("check_set_mode_freeze",),
     "vam_core_scene_play": ("check_set_mode_freeze",),
@@ -1049,7 +1050,7 @@ def test_a_scene_check_changes_nothing_when_the_users_scene_was_not_saved(
     assert result["passed"] is False
 
 
-# --- opting out (review I8) ---------------------------------------------------------------------
+# --- opting out, and a run that is aborted -------------------------------------------------------
 
 
 def test_no_scene_runs_nothing_that_saves_or_replaces_the_scene() -> None:
@@ -1061,8 +1062,8 @@ def test_no_scene_runs_nothing_that_saves_or_replaces_the_scene() -> None:
 def test_an_aborted_run_still_puts_the_users_scene_back(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # Review G-044 minor 3: the user's scene is replaced from the third check on, so a run that
-    # stops mid-way (Ctrl-C, a cancelled task) must still load their copy back.
+    # The user's scene is replaced from the third check on, so a run that stops mid-way (Ctrl-C, a
+    # cancelled task) must still load their copy back.
     monkeypatch.setattr(smoke, "CHECKS", [smoke.check_health, *FAMILY])
     vam = SceneVaM(tmp_path)
     real = vam.call
@@ -1076,7 +1077,7 @@ def test_an_aborted_run_still_puts_the_users_scene_back(
         asyncio.run(smoke.run_checks(interrupted, vam.ctx()))
     assert vam.atoms == USER_ATOMS
     assert [x for x in vam.loads if "user-copies" in x] == [COPY]
-    # No evidence file is written on an abort, so the outcome is said on stderr (review round 2).
+    # No evidence file is written on an abort, so the outcome is said on stderr.
     err = capsys.readouterr().err
     assert f"PASS: the user's scene was put back from {tmp_path / COPY}" in err
 
@@ -1103,9 +1104,9 @@ def test_an_aborted_run_whose_put_back_failed_says_so(
 def test_an_aborted_run_whose_put_back_raised_says_so_and_keeps_the_first_error(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # Review round 3: the session died, so the put-back itself raises. The user still learns
-    # their scene was not put back and where the copy is, and the abort's own error is the one
-    # that propagates (not the put-back's).
+    # The session died, so the put-back itself raises. The user still learns their scene was not put
+    # back and where the copy is, and the abort's own error is the one that propagates (not the
+    # put-back's).
     monkeypatch.setattr(smoke, "CHECKS", [smoke.check_health, *FAMILY])
     vam = SceneVaM(tmp_path)
     real = vam.call
@@ -1129,8 +1130,8 @@ def test_an_aborted_run_whose_put_back_raised_says_so_and_keeps_the_first_error(
 def test_a_cancelled_run_still_puts_the_users_scene_back(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # Review round 3: under asyncio.run a real Ctrl-C reaches the run as a CancelledError in its
-    # task, not as a KeyboardInterrupt raised by a call. Cancel the task while a call is waiting.
+    # Under asyncio.run a real Ctrl-C reaches the run as a CancelledError in its task, not as a
+    # KeyboardInterrupt raised by a call. Cancel the task while a call is waiting.
     monkeypatch.setattr(smoke, "CHECKS", [smoke.check_health, *FAMILY])
     vam = SceneVaM(tmp_path)
     real = vam.call
@@ -1237,8 +1238,8 @@ def test_the_note_names_an_unsaved_scene_in_words() -> None:
 
 
 def test_the_audio_check_never_deletes_a_copy_it_did_not_make(tmp_path: Path) -> None:
-    # Review of item 2 (M-11): a file already at the copy's name is the user's (or an earlier
-    # run's); the import reports copied=false and the check must leave the file alone.
+    # A file already at the copy's name is the user's (or an earlier run's); the import reports
+    # copied=false and the check must leave the file alone.
     vam = SceneVaM(tmp_path)
     there = tmp_path / smoke.AUDIO_IMPORT_DIR / f"vam_mcp_smoke_{STAMP}.wav"
     there.parent.mkdir(parents=True)

@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P4-14: the hub-without-plugin state must name the missing piece and the next action.
+"""The hub-without-plugin state must name the missing piece and the next action.
 
-Every case stages REAL FILES, because the whole design claim is that the diagnosis is decided by
-looking rather than guessed from a template. A test that injected a pre-computed answer would prove
-the message formatting and nothing about the reasoning.
+Every case stages REAL FILES, because the diagnosis is decided by looking, not guessed from a
+template. A test that injected a pre-computed answer would prove the message formatting and nothing
+about the reasoning.
 """
 
 from __future__ import annotations
@@ -101,8 +101,8 @@ class TestItNamesTheMissingPiece:
         assert "DIFFERENT" in d.action
 
     def test_WAITING_FOR_VAM_when_everything_checkable_is_in_place(self, tmp_path: Path) -> None:
-        # The most COMMON case, and it must be the least alarming: a correctly-installed user
-        # told to reinstall would be worse off than one told nothing.
+        # The LEAST alarming cause: a correctly-installed user told to reinstall would be worse off
+        # than one told nothing.
         root = _with_token(_with_plugin(_with_bepinex(_vam_root(tmp_path))))
         d = diagnose_link(connected=False, vam_root=root, hub_token=TOKEN)
         assert d.cause is LinkCause.WAITING_FOR_VAM
@@ -110,8 +110,8 @@ class TestItNamesTheMissingPiece:
         assert "reinstall" not in d.action.lower()
 
     def test_WAITING_FOR_VAM_names_the_plugin_as_the_log_shows_it(self, tmp_path: Path) -> None:
-        # Review of D-084, I1: the advice said to look for 'VamMcpBridge', which the log stopped
-        # printing when the [BepInPlugin] name became "VaM MCP". The name comes from one place.
+        # The VaM log prints the plugin's [BepInPlugin] name, not its DLL name, so the advice must
+        # say that name. It comes from one place.
         from vam_mcp.updater import PLUGIN_NAME
 
         root = _with_token(_with_plugin(_with_bepinex(_vam_root(tmp_path))))
@@ -162,8 +162,8 @@ class TestReadingThePluginsOwnConfig:
         assert d.cause is LinkCause.NO_TOKEN
 
     def test_an_EMPTY_token_value_reads_as_unconfigured(self, tmp_path: Path) -> None:
-        # BepInEx writes the key with an empty value before anything sets it, so this is the state a
-        # fresh install is actually in -- not a hypothetical.
+        # BepInEx writes the key with an empty value when nothing has set it, so a config with an
+        # empty token is an ordinary state.
         root = _with_token(_with_plugin(_with_bepinex(_vam_root(tmp_path))), token="")
         d = diagnose_link(connected=False, vam_root=root, hub_token=TOKEN)
         assert d.cause is LinkCause.NO_TOKEN
@@ -171,8 +171,8 @@ class TestReadingThePluginsOwnConfig:
     def test_an_UNREADABLE_config_degrades_to_NO_TOKEN_rather_than_raising(
         self, tmp_path: Path
     ) -> None:
-        # A diagnosis must not itself fail. Staged by making the config path a DIRECTORY, which is
-        # the one filesystem shape a read cannot recover from.
+        # A diagnosis must not itself fail. Staged by making the config path a DIRECTORY, which
+        # reading as a file raises on.
         root = _with_plugin(_with_bepinex(_vam_root(tmp_path)))
         root.joinpath(*BRIDGE_CFG_RELATIVE).mkdir(parents=True, exist_ok=True)
         d = diagnose_link(connected=False, vam_root=root, hub_token=TOKEN)
@@ -187,9 +187,9 @@ class TestReadingThePluginsOwnConfig:
 
 
 class TestTheProvisionedToken:
-    """Task 13 follow-up: the plugin authenticates with the hub's PROVISIONED token
-    (claude_mcp/bridge_info.json) before its config token. Reading only the config, the diagnosis
-    told a working install (VaM closed) to run `vam-mcp configure`."""
+    """The plugin authenticates with the hub's PROVISIONED token (claude_mcp/bridge_info.json)
+    before its config token, so the diagnosis reads both in that order. Reading only the config
+    would tell a working install (VaM closed) to run `vam-mcp configure`."""
 
     @staticmethod
     def _provision(root: Path, token: str) -> None:
@@ -237,9 +237,9 @@ class TestTheProvisionedToken:
         assert d.cause is LinkCause.NO_TOKEN
 
 
-class TestTheProvisionedTokenReview:
-    """Review of the follow-up: parity with the plugin's read, the hub's REAL token, advice that
-    can cure the mismatch it detects, and the evidence key."""
+class TestTheProvisionedTokenEdges:
+    """Parity with the plugin's read, the hub's REAL token, advice that can cure the mismatch it
+    detects, and the evidence key."""
 
     def _installed(self, tmp_path: Path) -> Path:
         return _with_plugin(_with_bepinex(_vam_root(tmp_path)))
@@ -289,8 +289,8 @@ class TestTheProvisionedTokenReview:
     def test_the_hub_diagnoses_with_its_GENERATED_token(
         self, tmp_path: Path, monkeypatch: Any
     ) -> None:
-        # Without VAM_MCP_TOKEN the hub mints its own; the diagnosis never saw it, so a stale
-        # bridge_info.json read as "start VaM".
+        # Without VAM_MCP_TOKEN the hub mints its own. A diagnosis that did not know it would read a
+        # stale bridge_info.json as "start VaM".
         from vam_mcp import app
         from vam_mcp.link_diagnosis import HUB_TOKEN
 
