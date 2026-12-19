@@ -1,14 +1,13 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """MockVamTransport - a scriptable in-memory fake VaM.
 
-The linchpin of the mockable-hub test tier (SPEC section 9): every piece of hub logic -
+The linchpin of the mockable-hub test tier: every piece of hub logic -
 registry, dispatch, list_changed propagation, permission gating, failure handling - is testable
-with zero running VaM. Third-party plugin authors can reuse it to test a manifest offline. It is
-also the foundation for the recorded-transcript / mock-drift guard (a later layer).
+with zero running VaM. Third-party plugin authors can reuse it to test a manifest offline.
 
 Handlers are async so a test can model latency, a hung op holding the serial lane, and - most
-importantly - an in-flight ``call()`` when the link drops (the Risk-8 / NFR-3 "never surface an
-untyped hang" guarantee). Not thread-safe; single event-loop use.
+importantly - an in-flight ``call()`` when the link drops (a call must end in a typed error,
+never hang). Not thread-safe; single event-loop use.
 """
 
 from __future__ import annotations
@@ -49,11 +48,11 @@ class MockVamTransport:
         # did not would make every batched caller look broken for a reason VaM does not have. A
         # test can still override it with on_call("batch", ...) to model a bridge that refuses.
         self._handlers["batch"] = self._batch
-        #: Spec 9b: every AI-session count the hub announced to this VaM, in order.
+        #: Every AI-session count the hub announced to this VaM, in order.
         self.announced: list[int] = []
         #: ... and the update news each of those announcements carried (None: nothing behind).
         self.announced_news: list[UpdateNews | None] = []
-        #: ... and each one as the heartbeat payload the hub's encoder makes of it (1.2 spec B2).
+        #: ... and each one as the heartbeat payload the hub's encoder makes of it.
         self.heartbeats: list[dict[str, Any]] = []
 
     # --- scripting API (test side) ---------------------------------------------------------
@@ -63,7 +62,7 @@ class MockVamTransport:
         self._handlers[tool] = handler
 
     async def _batch(self, arguments: dict[str, Any]) -> VamResponse:
-        """Model the bridge's P2-09 ``batch``: run each sub-op's OWN registered handler, in order.
+        """Model the bridge's ``batch``: run each sub-op's OWN registered handler, in order.
 
         A batch coalesces TRANSPORT only, so a sub-op must reach its handler with exactly the
         arguments it would have arrived with alone. Modelling it here rather than in each test is
@@ -141,13 +140,13 @@ class MockVamTransport:
     async def announce_ai_sessions(self, count: int, update: UpdateNews | None = None) -> None:
         self.announced.append(count)
         self.announced_news.append(update)
-        # What the wire would carry, through the hub's own encoder (1.2 spec B2: the controls).
+        # What the wire would carry, through the hub's own encoder.
         self.heartbeats.append(hub_status_frame(count, update=update).payload)
 
     async def call(
         self, tool: str, arguments: dict[str, Any], *, timeout: float | None = None
     ) -> VamResponse:
-        # Every frame that reached the wire, in order. A ROUND TRIP is the unit P2-09 is about, and
+        # Every frame that reached the wire, in order. A ROUND TRIP is the unit batching saves, and
         # counting them is the only way to measure a batching change rather than assert it.
         self.sent_frames.append((tool, arguments))
         self.sent_timeouts.append(timeout)
@@ -186,7 +185,7 @@ class MockVamTransport:
 
 def plugin_result(arguments: dict[str, Any], body: dict[str, Any]) -> VamResponse:
     """The bridge's answer to a ``plugin-call``: the plugin's result envelope, echoing the hub's
-    ``callId`` from the call's arguments, as the plugin-call ABI requires (D-073)."""
+    ``callId`` from the call's arguments, as the plugin-call ABI requires."""
     try:
         sent = json.loads(str(arguments.get("arguments") or "{}"))
     except ValueError:

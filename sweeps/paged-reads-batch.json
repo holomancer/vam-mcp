@@ -92,8 +92,8 @@
     {
       "name": "vam_core_list_plugins leaves the scope-capable set (atom silently ignored again)",
       "file": "src/vam_mcp/tools/plugins.py",
-      "find": "    # atom\" half of the rule only ever fires for scope='atom' -- exactly as before.\n    out.append(ToolRecord(spec, definition, tables=frozenset({SCOPE_CAPABLE})))\n",
-      "replace": "    # atom\" half of the rule only ever fires for scope='atom' -- exactly as before.\n    out.append(ToolRecord(spec, definition, tables=frozenset()))\n",
+      "find": "    # \"missing atom\" half of the rule only fires for scope='atom'.\n    out.append(ToolRecord(spec, definition, tables=frozenset({SCOPE_CAPABLE})))\n",
+      "replace": "    # \"missing atom\" half of the rule only fires for scope='atom'.\n    out.append(ToolRecord(spec, definition, tables=frozenset()))\n",
       "within": "records"
     },
     {

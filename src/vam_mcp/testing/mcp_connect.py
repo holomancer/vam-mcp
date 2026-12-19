@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P2-1: the in-memory MCP client the tests drive a hub ``Server`` with.
+"""The in-memory MCP client the tests drive a hub ``Server`` with.
 
 SDK 2.x removed ``mcp.shared.memory.create_connected_server_and_client_session``; its replacement
 is ``mcp.Client(server, mode=...)``. ``legacy`` is the initialize-handshake era Claude Code speaks
@@ -32,11 +32,11 @@ async def connect(
 ) -> AsyncIterator[Client]:
     """``raise_exceptions`` makes an exception RAISED inside a server handler fail the caller,
     instead of becoming an error message -- how a test proves a path RETURNS its errors.
-    ``message_handler`` receives the server's notifications (legacy era; P0-4).
+    ``message_handler`` receives the server's notifications (legacy era).
 
     ``over_wire`` serves through ``server.run`` -- the JSON-RPC dispatcher the daemon uses --
     instead of the SDK's in-process shortcut, which for a modern client is a DIRECT dispatcher
-    with no JSON-RPC at all (review of P1-3: a modern-wire regression would pass every in-process
+    with no JSON-RPC at all (a modern-wire regression would pass every in-process
     test)."""
     target = _wire(server) if over_wire else server
     async with Client(

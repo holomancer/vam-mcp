@@ -1,10 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Core tool records: Audio sources: reading their state, changing the output.
 
-One record per tool (pre-launch spec 6a): its dispatch spec and its published
-definition, moved verbatim from core_tools.py. Assembled by core_tools' loader.
-The tools' schemas are defined here too, above the records (the schema move,
-2026-11-19); pieces several areas share are in schema_parts.py.
+One record per tool: its dispatch spec and its published definition. Assembled by
+core_tools' loader. The tools' schemas are defined here too, above the records; pieces
+several areas share are in schema_parts.py.
 """
 
 from __future__ import annotations
@@ -25,7 +24,7 @@ from vam_mcp.tools.schema_parts import (
 )
 from vam_mcp.tools.ui import _UI_CLICK_SCHEMA, _UI_SET_SCHEMA
 
-#: One `storable` description for every audio mode (refusal audit phase 4b): the merged schema
+#: One `storable` description for every audio mode: the merged schema
 #: would otherwise carry each mode's own wording, over the discoverability budget.
 _AUDIO_STORABLE_PROP: dict[str, Any] = {
     "type": "string",
@@ -50,7 +49,7 @@ def _audio_variant(schema: Mapping[str, Any]) -> dict[str, Any]:
     return {**schema, "properties": props}
 
 
-#: vam_core_audio_output mode 'ramp' (refusal audit phase 4b): the motion driver's PARAM drive,
+#: vam_core_audio_output mode 'ramp': the motion driver's PARAM drive,
 #: started only (status and stop are the ordinary vam_core_motion, which touch what start chose).
 _AUDIO_RAMP_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -69,7 +68,7 @@ _AUDIO_RAMP_SCHEMA: dict[str, Any] = {
 }
 
 
-#: Task 13 item 2: `vam_core_audio_import`. One argument: the sound file on this computer.
+#: `vam_core_audio_import`. One argument: the sound file on this computer.
 _AUDIO_IMPORT_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
@@ -158,7 +157,7 @@ _AUDIO_ACTION_SCHEMA: dict[str, Any] = {
 }
 
 
-#: vam_core_audio_output mode 'trigger' (refusal audit phase 4b, #47): a storable_json restore
+#: vam_core_audio_output mode 'trigger': a storable_json restore
 #: that may write trigger actions aimed at audio output state, and must write at least one.
 _AUDIO_TRIGGER_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -198,7 +197,7 @@ def records() -> list[ToolRecord]:
     out: list[ToolRecord] = []
 
     # --- vam_core_audio_output -------------------------------------------------------------------
-    # PM-3a (D-048): audio OUTPUT state (mute, unmute, volume, an audio device) has its OWN tool,
+    # Audio OUTPUT state (mute, unmute, volume, an audio device) has its OWN tool,
     # so a client can gate "change my sound" apart from every other write. The SAME wire op as
     # set_param; `_authorize_op` lets only this tool write output state, and refuses it anything
     # else.
@@ -227,11 +226,11 @@ def records() -> list[ToolRecord]:
         kind=ProviderKind.CORE,
     )
     # In _SCOPE_CAPABLE_TOOLS:
-    # PM-3a review I3: set_param's shape, so set_param's checks
+    # It takes set_param's arguments, so set_param's scope and atom checks apply.
     out.append(ToolRecord(spec, definition, tables=frozenset({SCOPE_CAPABLE})))
 
-    # --- vam_core_audio_action: vam_core_audio_output mode 'action' (refusal audit phase 4b) ---
-    # #46: an output-state ACTION ("Unmute", "Toggle Mute") had no route at all -- invoke_action
+    # --- vam_core_audio_action: vam_core_audio_output mode 'action' ---
+    # An output-state ACTION ("Unmute", "Toggle Mute") has no other route: invoke_action
     # refuses it and the param mode cannot fire an action. The same wire op as invoke_action; the
     # audio inversion requires the action to BE output state.
     spec = CoreToolSpec(
@@ -260,12 +259,12 @@ def records() -> list[ToolRecord]:
     )
     out.append(ToolRecord(spec, definition, tables=frozenset({SCOPE_CAPABLE})))
 
-    # --- modes binding / ui / click (refusal audit phase 4b, #50 and #49) --------------------
+    # --- modes binding / ui / click ---------------------------------------------------------
     # A plugin's sound COMMAND ("Volume Up", "Toggle Mute") and a sound control that exists only
-    # in a panel (a "Mute All" button, a voice plugin's volume slider) had no route: the ordinary
-    # tools refuse them by name or label. These reuse those tools' wire ops and argument shapes;
-    # the hub requires the name or label to be sound (the same word matcher those tools refuse
-    # on) and does not tell the bridge to block it.
+    # in a panel (a "Mute All" button, a voice plugin's volume slider) have no other route: the
+    # ordinary tools refuse them by name or label. These reuse those tools' wire ops and argument
+    # shapes; the hub requires the name or label to be sound (the same word matcher those tools
+    # refuse on) and does not tell the bridge to block it.
     spec = CoreToolSpec(
         "vam_core_audio_binding",
         "bindings",
@@ -337,7 +336,7 @@ def records() -> list[ToolRecord]:
     )
     out.append(ToolRecord(spec, definition))
 
-    # --- mode ramp (refusal audit phase 4b, #46): fade a volume over time ------------------
+    # --- mode ramp: fade a volume over time ------------------------------------------------
     spec = CoreToolSpec(
         "vam_core_audio_ramp",
         "motion",
@@ -361,7 +360,7 @@ def records() -> list[ToolRecord]:
     )
     out.append(ToolRecord(spec, definition))
 
-    # --- mode trigger (refusal audit phase 4b, #47): write a trigger aimed at sound -----------
+    # --- mode trigger: write a trigger aimed at sound --------------------------------------
     # The agent can fire what it writes (a button, a collision trigger, a playing Timeline), so
     # writing one IS changing output state: it lives in the gated tool, not in storable_json.
     spec = CoreToolSpec(
@@ -389,6 +388,17 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition, tables=frozenset({SCOPE_CAPABLE})))
 
     # --- vam_core_audio_info ---------------------------------------------------------------------
+    # READ-ONLY BY CONSTRUCTION, and the declaration here is one of three independent
+    # proofs -- the others being `source_lint`'s ban on VaM's audio mutators across the whole
+    # plugin, and the C# tier's mutation-recording stubs asserting nothing was touched.
+    #
+    # `audio_gated=False` is CORRECT and is not an omission: `audio_gated` runs the audio routing,
+    # which judges a WRITE to an audio target. A read has no target and no direction to judge, and
+    # `CoreToolSpec.__post_init__` in fact REFUSES `audio_gated` without `writes=True`. The
+    # guardrail exists to stop OUTPUT; this op produces none.
+    #
+    # OpClass.READ rather than SLOW: it walks one atom's audio sources plus the scene clip
+    # registry, both bounded, with no frame waits.
     spec = CoreToolSpec(
         "vam_core_audio_info",
         "audio_info",
@@ -418,7 +428,7 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition))
 
     # --- vam_core_audio_import -------------------------------------------------------------------
-    # Task 13 item 2 (pre-launch spec 10). Hub-handled (router -> CoreDispatcher.audio_import): the
+    # Hub-handled (router -> CoreDispatcher.audio_import): the
     # hub copies the file into the write scope first, then sends the bridge's audio_import op.
     definition = ToolDefinition(
         name="vam_core_audio_import",

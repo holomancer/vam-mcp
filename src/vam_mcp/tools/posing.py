@@ -1,10 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Core tool records: Controllers, poses, links and scripted motion.
 
-One record per tool (pre-launch spec 6a): its dispatch spec and its published
-definition, moved verbatim from core_tools.py. Assembled by core_tools' loader.
-The tools' schemas are defined here too, above the records (the schema move,
-2026-11-19); pieces several areas share are in schema_parts.py.
+One record per tool: its dispatch spec and its published definition. Assembled by
+core_tools' loader. The tools' schemas are defined here too, above the records; pieces
+several areas share are in schema_parts.py.
 """
 
 from __future__ import annotations
@@ -95,7 +94,7 @@ _GET_TRANSFORM_OUTPUT = _out(
     positionState=_O_STR,
     rotationState=_O_STR,
     freeToMove=_O_BOOL,
-    possessed=_O_BOOL,  # G-028
+    possessed=_O_BOOL,
     # "atom:rigidbody", or a bare rigidbody name no atom owns (VR rig: CenterEye, motion
     # controllers, trackers), or "" for no link.
     linkTo=_O_STR,
@@ -123,14 +122,13 @@ _SET_TRANSFORM_OUTPUT = _out(
     deltaPositionWorld=_O_XYZ,
     shortfallWarning=_O_STR,
     note=_O_STR,
-    # G-034: the absolute pose the move replaced, and whether vam_core_undo can put it back.
+    # The absolute pose the move replaced, and whether vam_core_undo can put it back.
     before=_out(position=_O_XYZ, rotation=_O_XYZ),
     undo=_out(recorded=_O_BOOL, id=_O_INT, depth=_O_INT, droppedOldest=_O_INT, note=_O_STR),
 )
 
 
-#: P1-14 (b), G-010: the motion driver's arguments (spec: docs/superpowers/specs/
-#: motion-driver-design).
+#: The motion driver's arguments.
 _MOTION_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
@@ -386,7 +384,7 @@ def records() -> list[ToolRecord]:
     out: list[ToolRecord] = []
 
     # --- vam_core_link_controller ----------------------------------------------------------------
-    # P8-03. MUTATE like set_transform: a write to one controller. Synchronous on the bridge --
+    # MUTATE like set_transform: a write to one controller. Synchronous on the bridge --
     # VaM's link setters build the joint inside the call, and the op reads the result back at once.
     spec = CoreToolSpec(
         "vam_core_link_controller",
@@ -418,7 +416,7 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition))
 
     # --- vam_core_motion -------------------------------------------------------------------------
-    # P1-14 (b), G-010: the frame-rate motion driver -- ONE tool (D-039), start/status/stop. MUTATE:
+    # The frame-rate motion driver -- ONE tool, start/status/stop. MUTATE:
     # the call returns at once and the bridge drives on its physics tick, off the serial lane; a run
     # is capped at 120 s, under the lease TTL, so the lease the start call refreshed outlives the
     # driver.
@@ -430,7 +428,7 @@ def records() -> list[ToolRecord]:
         writes=True,
         # A param drive names a FREE (storable, param) target exactly like set_param -- a volume
         # among them -- so it meets the same audio routing as set_param (audio reachability): a
-        # volume ramp is refused with a pointer (D-048).
+        # volume ramp is refused with a pointer to vam_core_audio_output.
         audio_gated=True,
         required=("mode",),
         optional=(
@@ -466,6 +464,17 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition))
 
     # --- vam_core_list_body_parts ----------------------------------------------------------------
+    # The partner of get_transform: handles vs ANATOMY. get_transform reads a FreeControllerV3,
+    # which sits at a JOINT CENTRE; this tool lists where each body part actually is. Without it,
+    # a read gives a confidently wrong result -- two handles can sit 2mm apart while the bodies
+    # are 784mm apart, on a scaled atom.
+    #
+    # NOT AN ERGONOMIC WRAPPER, which is the bar for adding a tool here: it exposes a VaM data
+    # surface (`Atom.linkableRigidbodies`), and its absence produces SILENTLY WRONG output rather
+    # than inconvenience.
+    #
+    # READ-class and cheap: one bounded array walk, no frame waits, no mutation. `near` makes it the
+    # contact-geometry query ("what body part is at this point, and how far") rather than a dump.
     spec = CoreToolSpec(
         "vam_core_list_body_parts",
         "list_body_parts",
@@ -494,7 +503,7 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition))
 
     # --- vam_core_joint_limits -------------------------------------------------------------------
-    # P7-08: VaM's real joint ranges. They live on Unity ConfigurableJoints, not storables, so no
+    # VaM's real joint ranges. They live on Unity ConfigurableJoints, not storables, so no
     # other tool can reach them; read the way Stopper.Contortionist does (rescale2/PhysicsModel).
     spec = CoreToolSpec(
         "vam_core_joint_limits",
@@ -524,7 +533,7 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition))
 
     # --- vam_core_pose_snapshot ------------------------------------------------------------------
-    # P7-06: a whole pose in one read -- every controller's target, states and hold springs, and
+    # A whole pose in one read -- every controller's target, states and hold springs, and
     # where the BODY it drives actually is. Synchronous and read-only.
     spec = CoreToolSpec(
         "vam_core_pose_snapshot",
@@ -554,7 +563,7 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition))
 
     # --- vam_core_pose_apply ---------------------------------------------------------------------
-    # P7-07: a whole pose in ONE call -- one controller at a time lets the springs share the
+    # A whole pose in ONE call -- one controller at a time lets the springs share the
     # mismatch out (a 15 deg lean came out -0.8 deg, live), so the pose is applied atomically in the
     # bridge. Every controller and param is authorized individually by the hub first
     # (`_authorize_pose_targets`); this spec's own target is the aggregate (atom, "pose").
@@ -590,7 +599,7 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition))
 
     # --- vam_core_get_transform ------------------------------------------------------------------
-    # P3-11, the pose primitive. Split into two tools rather than one with optional write args:
+    # The pose primitive. Split into two tools rather than one with optional write args:
     # a caller (human or agent) must never be unsure whether it just READ or just MOVED something,
     # and the two genuinely differ in class -- a read carries no target and must not run the write
     # gates, while a move must carry one so the Tier-0/1 deny applies.
@@ -634,7 +643,7 @@ def records() -> list[ToolRecord]:
     # honestly say whether the move held; multi-frame by necessity, not by choice.
     #
     # AND `held=true` STILL DOES NOT MEAN "ALIGNED", when the thing you aimed AT is itself
-    # physics-driven. Measured live (P4-17): aligning to a penis controller whose positionState is
+    # physics-driven. Measured live: aligning to a penis controller whose positionState is
     # Off moved the target as the mover approached, and a corrected 0.03m gap re-opened to 0.73m.
     # The read-back is honest about where THIS controller ended up; it cannot know the target left.
     # The published description says so -- pin the target (positionState On) or iterate.
