@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""D-011 typed op-result contract + NFR-3 timeout tiers for the VaM transport.
+"""Typed op-result contract + timeout tiers for the VaM transport.
 
-A hub->VaM RESPONSE payload (per D-017 pin (i), the error rides in the RESPONSE payload) maps to a
+A hub->VaM RESPONSE payload (the error rides in the RESPONSE payload) maps to a
 :class:`~vam_mcp.transport.VamResponse`: either a success result or a typed error with a **closed**
-D-011 category (SPEC §4). An unrecognized category **fails closed** (a non-retriable ``INTERNAL``
-error, never a silent "ok"). Timeout tiers (NFR-3) set how long the hub waits per op class.
+category. An unrecognized category **fails closed** (a non-retriable ``INTERNAL``
+error, never a silent "ok"). Timeout tiers set how long the hub waits per op class.
 
 SimpleJSON note: VaM serializes bool/int/float as **quoted strings** (``"true"``/``"0.7"``), so
 ``ok`` is parsed with the string-aware :func:`_is_true` - never Python ``bool()`` (``bool("false")``
@@ -22,7 +22,7 @@ from vam_mcp.transport import VamResponse
 
 
 class D011Category(StrEnum):
-    """The closed set of op-level failure categories (SPEC §4 / D-011)."""
+    """The closed set of op-level failure categories."""
 
     ITEM_MISSING = "item_missing"  # pre-refresh; retriable after a VPB force-refresh
     READBACK_MISMATCH = "readback_mismatch"
@@ -40,28 +40,26 @@ class D011Category(StrEnum):
     TIMEOUT = "timeout"
     VAM_NOT_CONNECTED = "vam_not_connected"  # link down
     VAM_NOT_READY = "vam_not_ready"  # package index not synced
-    #: P2-22, and these four are MEASURED rather than proposed: the in-VaM bridge already emits them
-    #: (`Err("bad_request")` x25, `not_found` x14, `precondition_failed` x2, `not_batchable` x2 --
-    #: counted from bepinex/*.cs on 2026-07-30), and because they were absent here
-    #: `_coerce_category` turned all 43 of those results into INTERNAL. The category was being
-    #: DISCARDED between the op that chose it and the agent told to read it -- the same defect P3-17
-    #: fixed for error CONTENT, one field over. None is RETRIABLE: every one describes something a
+    #: The in-VaM bridge emits these four (`Err("bad_request")`, `not_found`, `precondition_failed`,
+    #: `not_batchable`); without them here `_coerce_category` would turn those results into
+    #: INTERNAL and the category would be discarded between the op that chose it and the agent
+    #: told to read it. None is RETRIABLE: every one describes something a
     #: retry cannot change (a malformed request, a thing that does not exist, an unmet precondition,
     #: an op that cannot be batched).
     #:
-    #: `tests/test_wire_categories.py` now pins this list against the .cs source in both directions,
+    #: `tests/test_wire_categories.py` pins this list against the .cs source in both directions,
     #: so neither side can add a category the other has never heard of.
     BAD_REQUEST = "bad_request"
     NOT_FOUND = "not_found"
     PRECONDITION_FAILED = "precondition_failed"
     NOT_BATCHABLE = "not_batchable"
-    #: `ui click`/`ui set` (2026-08-21, Task 5): a ref that no longer resolves (the panel was
+    #: e.g. `ui click`/`ui set`: a ref that no longer resolves (the panel was
     #: rebuilt) or resolves to an object whose label no longer matches the one recorded when the
     #: ref was read (VaM recycled the GameObject to show a different row in a virtualised list).
     #: NOT retriable on the SAME ref -- the fix is re-reading the tree for a fresh one, not
     #: resending the identical request.
     STALE_REF = "stale_ref"
-    #: `ui click` (2026-08-21, Task 6): the widget's label reads like it destroys something
+    #: e.g. `ui click`: the widget's label reads like it destroys something
     #: (delete/remove/overwrite/save/reset/clear/erase, case-insensitive substring match) and the
     #: caller did not pass `confirm: true`. A LABEL HEURISTIC, not a guarantee -- a badly-named
     #: destructive control evades it -- but it catches the overwhelmingly common case. NOT
@@ -80,7 +78,7 @@ RETRIABLE: frozenset[D011Category] = frozenset(
         D011Category.RATE_LIMITED,
         D011Category.VAM_NOT_CONNECTED,
         D011Category.VAM_NOT_READY,
-        D011Category.ITEM_MISSING,  # SPEC §4 retriable (content-load force-refreshes first)
+        D011Category.ITEM_MISSING,  # retriable (content-load force-refreshes first)
     }
 )
 
@@ -91,19 +89,14 @@ class OpClass(StrEnum):
     SLOW = "slow"  # content-load, scene-load, view-set - multi-frame
 
 
-#: WIRE OPS THE SIBLING MEASURED AS SLOW (P1-30c), from its `BridgeServer.SlowOps` -- a set arrived
-#: at empirically, one timeout at a time, over a long live project. It is recorded here as the
-#: reference our tier assignment is checked against, so a divergence has to be a DECISION rather
-#: than an oversight. Names are the sibling's (hyphenated); ours differ where the op differs.
+#: Wire ops an earlier implementation's own timeout measurements put in the slow class. It is the
+#: reference our tier assignment is checked against, so a divergence has to be deliberate
+#: rather than an oversight. Names are that implementation's (hyphenated); ours differ where
+#: the op differs.
 #:
 #: We deliberately do NOT match it item-for-item: `merge`/`set-morph`/`open-plugin-ui` are ops we do
-#: not publish, and `save` is not a hub tool here. What matters is that every op we DO share is at
-#: least as generous as theirs.
-#:
-#: UPDATED 2026-07-29 (P3-36): `checkpoint` and `restore` USED to be listed above as "ops we do not
-#: publish". They are published now, and both are SLOW-class here -- which is what this reference
-#: set said they measured as, so the tier agrees with their evidence rather than merely not
-#: contradicting it.
+#: not publish, and its `save` is our `save_scene`/`save_look`, which this set does not name. What
+#: matters is that every op whose name we share is SLOW here, `checkpoint` and `restore` included.
 SIBLING_MEASURED_SLOW_OPS: frozenset[str] = frozenset(
     {
         "screenshot",
@@ -125,7 +118,7 @@ SIBLING_MEASURED_SLOW_OPS: frozenset[str] = frozenset(
     }
 )
 
-# NFR-3 per-op-class timeout tiers (seconds). Invariant: slow >= mutate >= read (asserted in tests).
+# Per-op-class timeout tiers (seconds). Invariant: slow >= mutate >= read (asserted in tests).
 TIMEOUT_TIERS: dict[OpClass, float] = {
     OpClass.READ: 5.0,
     OpClass.MUTATE: 10.0,
@@ -134,23 +127,23 @@ TIMEOUT_TIERS: dict[OpClass, float] = {
 
 #: Absolute ceiling on any caller-raised deadline. A caller may extend its own op past the tier --
 #: a heavy mesh genuinely takes a while -- but not without bound, because the lane is SHARED and an
-#: unbounded wait is a denial of service against every other client (MINOR-3).
+#: unbounded wait is a denial of service against every other client.
 MAX_OP_SECONDS: float = 180.0
 
 #: Head-room added to a caller's IN-VaM budget to get the hub's deadline.
 #:
-#: These are two different clocks and confusing them is the whole of P3-22. `wear_item`'s `timeout`
-#: argument is the budget the PLUGIN spends waiting for a mesh; the hub's deadline is how long it
-#: waits for the plugin's reply. If they are equal the hub times out at the exact moment the plugin
-#: is finishing, so an op that uses its full budget ALWAYS looks like a failure -- observed live
-#: twice, reported as "VaM call timed out" while the item was in fact worn. The hub must therefore
+#: These are two different clocks and confusing them makes a successful op look like a
+#: failure. `wear_item`'s `timeout` argument is the budget the PLUGIN spends waiting for a mesh; the
+#: hub's deadline is how long it waits for the plugin's reply. If they are equal the hub times out
+#: at the exact moment the plugin is finishing, so an op that uses its full budget ALWAYS looks like
+#: a failure ("VaM call timed out") while the item was in fact worn. The hub must therefore
 #: outlast the plugin by a round trip plus the mount work that precedes the budgeted wait.
 OP_DEADLINE_MARGIN_SECONDS: float = 20.0
 
-#: Found live 2026-11-20: repair_scene allowed (and defaulted to) 300 s while the hub caps an op at
-#: MAX_OP_SECONDS, so a repair that used its budget was abandoned mid-work. A repair's budget is the
-#: lane ceiling less the margin -- schema maximum and default, the bridge's default and cap
-#: (VamMcpBridge.RepairSceneTimeoutSec, pinned by a test) and the hub's assumed default.
+#: A repair's budget must fit under the hub's cap on an op (MAX_OP_SECONDS), or a repair that used
+#: its budget would be abandoned mid-work. It is the lane ceiling less the margin -- schema
+#: maximum and default, the bridge's default and cap (VamMcpBridge.RepairSceneTimeoutSec, pinned
+#: by a test) and the hub's assumed default.
 REPAIR_BUDGET_MAX_S: float = MAX_OP_SECONDS - OP_DEADLINE_MARGIN_SECONDS
 
 
@@ -167,8 +160,8 @@ def transport_deadline(op_class: OpClass, caller_budget: float | None) -> float:
     return min(max(tier, caller_budget + OP_DEADLINE_MARGIN_SECONDS), MAX_OP_SECONDS)
 
 
-#: The bridge's own ceiling on a scene load's settle wait (`SceneLoadCeilingSec`, VamMcpBridge.cs;
-#: spec 2026-11-20 scene-load-progress). A test pins the two together.
+#: The bridge's own ceiling on a scene load's settle wait (`SceneLoadCeilingSec`,
+#: VamMcpBridge.cs). A test pins the two together.
 SCENE_LOAD_CEILING_S: float = 3600.0
 
 #: How much longer the queue holds a scene-load commit than the commit waits for the reply: the
@@ -207,7 +200,7 @@ def _is_true(raw: Any) -> bool:
 
 
 def labelled(text: str, called: str, said: str, dispatched: str | None = None) -> str:
-    """THE rule every refusal an agent reads follows (D-073): it starts with the name the agent
+    """THE rule every refusal an agent reads follows: it starts with the name the agent
     called (`said`: a merged tool with its mode).
 
     The bridge's messages carry no name: it knows only its wire op, which no agent calls. The hub's
@@ -240,11 +233,10 @@ def map_op_result(payload: dict[str, Any]) -> VamResponse:
         return VamResponse(ok=True, content=payload.get("content"))
     category = _coerce_category(category_raw)
     error = payload.get("error") or category.value
-    # CONTENT IS PRESERVED ON FAILURE (P3-17). It used to be dropped here, which made several
-    # error messages refer to fields the caller could never see -- add_atom says "see
-    # availableTypes" and attaches them, and the agent got the sentence without the list. It also
-    # pushed mount_package into reporting a failed mount as ok=true/status="not_found", because
-    # returning a typed error would have thrown away entryCount/failures/recoveryError.
+    # CONTENT IS PRESERVED ON FAILURE. Several error messages refer to fields the caller must be
+    # able to see -- add_atom says "see availableTypes" and attaches them. Dropping the content
+    # would also force mount_package to report a failed mount as ok=true/status="not_found" to keep
+    # entryCount/failures/recoveryError.
     # The content on an error comes from the FIRST-PARTY bridge, exactly like the content on a
     # success, so keeping it adds no trust surface -- it only stops the diagnostic being deleted
     # between the op that wrote it and the agent that was told to read it.
@@ -253,15 +245,15 @@ def map_op_result(payload: dict[str, Any]) -> VamResponse:
     )
 
 
-#: The category a lease refusal carries (D-032). It sits BESIDE the closed D-011 enum, as a
+#: The category a lease refusal carries. It sits BESIDE the closed category enum, as a
 #: deliberate addition, and it is retriable: the holder will release, or lapse.
 LEASE_HELD = "lease_held"
 
 
 def is_retriable(category: str | None) -> bool:
     """True only for a recognized retriable category (or `lease_held`); unknown/None fails closed
-    to non-retriable. The hub's error text and structure ask this, so there is one rule (G-032:
-    asking only the enum reported a lease refusal as "not retriable")."""
+    to non-retriable. The hub's error text and structure ask this, so there is one rule (asking only
+    the enum would report a lease refusal as "not retriable")."""
     if category == LEASE_HELD:
         return True
     return _coerce_category(category) in RETRIABLE

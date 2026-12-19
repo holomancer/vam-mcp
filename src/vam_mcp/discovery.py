@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Third-party manifest discovery: raw in-VaM manifests -> registered providers (P2-04).
+"""Third-party manifest discovery: raw in-VaM manifests -> registered providers.
 
 Closes the extensibility spine: the in-VaM ``manifests`` op returns whatever plugins have published
 on the 4-storable ABI, and this turns that into registry providers **without ever trusting the
@@ -7,8 +7,9 @@ content**. Every relayed manifest goes through the same fail-closed pipeline:
 
 ``parse_manifest`` (caps, control-char strip, injection quarantine, permission fails closed to
 ``destructive``) -> ``registry.apply_event`` (which **forces PLUGIN kind** -- a manifest cannot
-express trust, D-015) -> and, at call time, the trust opt-in gate (off by default, keyed to the .var
-content hash); the user's MCP client asks before each plugin tool (all are destructive).
+express trust) -> and, at call time, the trust opt-in gate (off by default; an approval names one
+script of one package, whatever its version, and lapses when its declared tools change); the
+user's MCP client asks before each plugin tool (all are destructive).
 
 A provider that **withdraws** (its manifest disappears between sweeps) is unregistered; one that
 **re-advertises** replaces its previous declaration. A malformed manifest is SKIPPED with a reason,
@@ -36,25 +37,25 @@ from vam_mcp.registry import DEFAULT_RESERVED_ADAPTER_IDS
 from vam_mcp.transport import PluginManifestRegistered, ProviderUnregistered, VamEvent
 from vam_mcp.trust import declarations_content_hash
 
-#: A provider id must be safe to embed in a namespaced tool name (D-009): derived from the atom +
-#: storable, never taken from manifest-controlled text.
+#: A provider id must be safe to embed in a namespaced tool name. It comes from what VaM reports
+#: (the package and script, or the host slot), never from manifest-controlled text.
 _ID_SAFE = re.compile(r"[^a-z0-9-]+")
 #: Readable prefix budget; the digest that follows is what actually guarantees uniqueness.
 _HINT_LEN = 32
 
 #: Ids a third party may never occupy: core, plus the registry's reserved adapter ids -- ONE
-#: source (audit 06 M2: two hand-kept lists drift).
+#: source, so two hand-kept lists cannot drift apart.
 RESERVED_PROVIDER_IDS: frozenset[str] = frozenset({"core"}) | DEFAULT_RESERVED_ADAPTER_IDS
 
 
 #: How the in-VaM bridge must re-find a provider's host at CALL time. ``atom`` resolves by uid;
 #: ``session``/``scene`` resolve by atom TYPE, which is the only way to reach a SESSION plugin --
-#: its host atom has an EMPTY uid, so a uid route can never address it (P1-26). ``app`` is a
+#: its host atom has an EMPTY uid, so a uid route can never address it. ``app`` is a
 #: BepInEx plugin's storable, outside every atom: ``atom`` then carries the plugin's GUID.
 _SCOPES: frozenset[str] = frozenset({"atom", "session", "scene", "app"})
 
 #: A VaM package plugin url: `Creator.Package.<n|latest|minN>:/Custom/...`. ASCII ONLY, on
-#: purpose (review of E-1/E-2): a right-to-left override or a zero-width character in a name or
+#: purpose: a right-to-left override or a zero-width character in a name or
 #: path can make a look-alike of a trusted package in `vam-mcp trust pending`, so anything outside
 #: VaM's ordinary name characters carries no identity at all. Paths may contain spaces.
 _PACKAGE_URL = re.compile(
@@ -65,7 +66,7 @@ _LOCAL_URL = re.compile(r"^(Custom/[ !-9;-~]*)$")
 #: VaM names a plugin script's storable `plugin#<N>_<Class>`; the CLASS identifies the script
 #: within its url (a .cslist can register several), and the `#N` slot is dropped (re-ordering a
 #: scene's plugins renumbers it).
-#: The class may be NAMESPACED (`plugin#1_VamMcpExample.VamMcpExampleTool`, found live): dotted
+#: The class may be NAMESPACED (`plugin#1_VamMcpExample.VamMcpExampleTool`): dotted
 #: ASCII identifiers, no empty segment.
 _STORE_CLASS = re.compile(r"^plugin#\d+_([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)$")
 
@@ -78,7 +79,7 @@ def script_class(storable: str) -> str | None:
 
 @dataclass(frozen=True)
 class PluginOrigin:
-    """What a plugin IS, from VaM's own `pluginURLJSON` (Phase 5 E-2); ``package`` "" if local."""
+    """What a plugin IS, from VaM's own `pluginURLJSON`; ``package`` "" if local."""
 
     package: str
     version: str
@@ -87,9 +88,9 @@ class PluginOrigin:
     def subject(self, script: str) -> str:
         """What a trust grant names: ONE SCRIPT of the package, on every host it runs on.
 
-        Review of E-1/E-2: a whole-package subject let two scripts fight over one grant (granting
-        one revoked the other) and one flag set (a clean script's registration erased a flagged
-        one's, so the flagged one was granted with no acknowledgement).
+        A whole-package subject would let two scripts fight over one grant (granting
+        one would revoke the other) and one flag set (a clean script's registration would erase a
+        flagged one's, so the flagged one would be granted with no acknowledgement).
         """
         return f"{self.package or 'local'}:{self.path}#{script}"
 
@@ -100,7 +101,7 @@ def parse_plugin_url(url: str) -> PluginOrigin | None:
     ``SELF:/...`` is deliberately refused: it means "the package that contains the scene", so every
     package's own scripts would share one subject, and one grant would cover unrelated packages. A
     path that leaves ``Custom/`` (``..``) is refused too. Refusing falls back to the HOST-derived
-    identity, which is the pre-E-2 behaviour, never to a guess.
+    identity, never to a guess.
     """
     match = _PACKAGE_URL.match(url)
     if match is not None:
@@ -126,7 +127,7 @@ class PluginHost:
     storable: str
     scope: str = "atom"
     #: The plugin url the bridge reported ("" when none). Sent on every call, so the bridge
-    #: refuses a slot that now runs a DIFFERENT plugin (review of E-1/E-2, I4).
+    #: refuses a slot that now runs a DIFFERENT plugin.
     url: str = ""
     version: str = ""
 
@@ -148,7 +149,7 @@ class PluginHost:
 class DiscoveredProvider:
     """One plugin that published a manifest, with the id the hub assigns it (not one it chose).
 
-    Spec section 10 (owner, 2026-12-11): a provider is a PLUGIN, not a copy. Every loaded copy of
+    A provider is a PLUGIN, not a copy. Every loaded copy of
     one identified plugin is a host of the same provider; ``hosts[0]`` is the copy whose manifest
     defines the tools (the highest version).
     """
@@ -157,11 +158,11 @@ class DiscoveredProvider:
     hosts: tuple[PluginHost, ...]
     raw_manifest: str
     callable: bool
-    #: P2-12: local names whose description/title text tripped an injection heuristic (imperative,
+    #: Local names whose description/title text tripped an injection heuristic (imperative,
     #: cross-tool, or safety-referencing phrasing). Carried so the opt-in prompt and
     #: ``vam_list_capabilities`` can show WHICH tools to read twice before approving.
     quarantined: tuple[str, ...] = ()
-    #: Phase 5 E-2: what a grant names (see :class:`PluginOrigin`); the host id when unknown.
+    #: What a grant names (see :class:`PluginOrigin`); the host id when unknown.
     subject: str = ""
     version: str = ""
     #: The plugin's display name (package, script class or BepInEx name); "" when none.
@@ -211,8 +212,8 @@ def host_key(scope: str, atom: str, storable: str) -> str:
     A ``plugin_stall`` event can only name the HOST -- the in-VaM side does not know the hub's
     derived provider id, and must not, since the id is hub-derived by design. So the hub joins on
     this key instead. **The two implementations must stay identical**: if they drift, a stall
-    silently fails to resolve and the withdrawal becomes a no-op, which is exactly the bug this
-    function was added to fix (VaM-engineer re-review MAJOR-1, reproduced).
+    silently fails to resolve and the withdrawal becomes a no-op, which is exactly the failure this
+    key exists to prevent.
 
     Length-prefixed for the same reason as the provider id: a bare separator that can occur inside a
     field lets two different host triples collapse to one key.
@@ -223,7 +224,7 @@ def host_key(scope: str, atom: str, storable: str) -> str:
 def app_trust_subject(guid: str, store_id: str) -> str:
     """What a grant names for a BepInEx plugin's tools: WHERE they live (the plugin's GUID and the
     storable's storeId), each field length-prefixed so neither can be read as spanning into the
-    other (app-scope spec 6.4). Never the manifest text, which anything in VaM can rewrite."""
+    other. Never the manifest text, which anything in VaM can rewrite."""
     return f"bepinex:{len(guid)}:{guid}:{len(store_id)}:{store_id}"
 
 
@@ -235,22 +236,22 @@ def derive_provider_id(atom: str, storable: str, scope: str = "atom") -> str:
 
     The sanitized form alone is **many-to-one** (``"A!"`` and ``"A?"`` both reduce to ``"a"``; an
     all-punctuation or non-Latin uid reduces to nothing), and a collision would let one plugin
-    silently HIJACK another's tool names. So the id carries a short digest of the RAW input, which
-    makes it injective: different hosts cannot produce the same id (security review BLOCKING-1).
+    silently HIJACK another's tool names. So the id carries a short digest of the RAW input, so
+    different hosts do not share an id in practice.
     The readable prefix is kept only as a human hint.
 
-    EVERY field is length-prefixed, ``scope`` included. An earlier version composed the scope by
-    string concatenation *before* hashing (``f"{scope}:{atom}"``), which reopened the very collision
-    this digest exists to close: an ATOM-scope host whose uid is literally ``"scene:CoreControl"``
-    hashed identically to the real SCENE-scope host, letting it shadow that host's tools or be
-    dispatched in its place depending on sweep order (security review BLOCKING, reproduced).
-    Length-prefixing makes a field boundary unforgeable, so no attacker-controlled value in one
-    field can be read as spanning into another.
+    EVERY field is length-prefixed, ``scope`` included. Composing the scope by string concatenation
+    before hashing (``f"{scope}:{atom}"``) would reopen the very collision this digest exists to
+    close: an ATOM-scope host whose uid is literally ``"scene:CoreControl"`` would hash identically
+    to the real SCENE-scope host, letting it shadow that host's tools or be dispatched in its place
+    depending on sweep order. Length-prefixing makes a field boundary unforgeable, so no
+    attacker-controlled value in one field can be read as spanning into another.
     """
     raw = f"{len(scope)}:{scope}:{len(atom)}:{atom}:{storable}"
     digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()[:8]
     # An app host's atom is a BepInEx GUID: the readable part is that GUID, not "3-app-<len>".
-    # The digest above is still of the full length-prefixed triple, so the id stays injective.
+    # The digest above is still of the full length-prefixed triple, so different hosts still do not
+    # share an id in practice.
     readable = f"{atom}-{storable}" if scope == "app" else raw
     hint = _ID_SAFE.sub("-", readable.lower()).strip("-")[:_HINT_LEN].strip("-")
     return f"{hint}-{digest}" if hint else digest
@@ -261,7 +262,7 @@ def _truthy(raw: Any) -> bool:
 
 
 #: A plugin id: readable up to _ID_HINT characters; longer (or reserved) takes a digest of the
-#: IDENTITY, so the longest id is 41 characters, as before, and `plugin check`'s advice holds.
+#: IDENTITY, so the longest id is 41 characters, and `plugin check`'s advice holds.
 _ID_HINT = 32
 _DISPLAY_UNSAFE = re.compile(r"[^A-Za-z0-9_.\- ]")
 _DISPLAY_MAX = 40
@@ -284,7 +285,7 @@ class _Identified:
     scope: str
     raw: str
     url: Any
-    #: The injective, host-derived id (the pre-2026-12-11 id); its digest names a SLOT.
+    #: The host-derived id; its digest (of the full host triple) names a SLOT.
     host_id: str
     subject: str
     version: str
@@ -319,7 +320,7 @@ def _identify(row: Mapping[str, Any]) -> _Identified | None:
         return None
     if not storable or not isinstance(raw, str):
         return None
-    # Phase 5 E-2: WHAT the plugin is, from VaM's own `pluginURLJSON` (the bridge reports it; a
+    # WHAT the plugin is, from VaM's own `pluginURLJSON` (the bridge reports it; a
     # manifest cannot). Without a usable url, the plugin is known only by its slot.
     url = row.get("url")
     origin = parse_plugin_url(url) if isinstance(url, str) else None
@@ -331,8 +332,8 @@ def _identify(row: Mapping[str, Any]) -> _Identified | None:
     host_id = derive_provider_id(atom, storable, scope)
     version = ""
     if scope == "app":
-        # WHERE the tools live is all the bridge can prove (spec 6.4); the version is the
-        # plugin's BepInEx version, and the grant still binds the declared surface (D-082).
+        # WHERE the tools live is all the bridge can prove; the version is the
+        # plugin's BepInEx version, and the grant still binds the declared surface.
         subject = app_trust_subject(atom, storable)
         name = ""
         plugin = row.get("plugin")
@@ -370,7 +371,7 @@ def _plugin_id(ident: _Identified, *, force_digest: bool = False) -> str:
     """The provider id: a function of WHICH PLUGIN this is, never of what else is loaded.
 
     A client remembers a permission by the tool's name, so the name must be the same in every
-    scene and after every restart (owner, 2026-12-11). Identified: the readable identity, or, when
+    scene and after every restart. Identified: the readable identity, or, when
     it is longer than _ID_HINT or reserved, its first _ID_HINT characters plus a digest of the
     subject. Unidentified: the script class plus the SLOT's digest -- its grant is per slot too.
     """
@@ -462,7 +463,7 @@ def diff_manifests(
     ``rows`` are the raw op results. ``previous`` is the last sweep's provider map, so a provider
     that vanished can be withdrawn -- discovery is a reconciliation, not an append-only feed.
 
-    Every copy of one plugin is ONE provider (spec section 10); its id comes from the plugin's
+    Every copy of one plugin is ONE provider; its id comes from the plugin's
     identity alone (`_plugin_id`).
     """
     result = DiscoveryResult()
@@ -474,7 +475,7 @@ def diff_manifests(
         groups.setdefault(_plugin_id(ident), []).append(ident)
     # Two DIFFERENT plugins whose identities slug to one id (same creator and package text, or
     # the same GUID text) are told apart by a digest of each identity. Never silently merged:
-    # one plugin must not shadow another (QA review F6).
+    # one plugin must not shadow another.
     for pid in [p for p, g in groups.items() if len({i.subject for i in g}) > 1]:
         for ident in groups.pop(pid):
             groups.setdefault(_plugin_id(ident, force_digest=True), []).append(ident)
@@ -484,7 +485,7 @@ def diff_manifests(
         if len({i.subject for i in copies}) > 1:
             # A digest form can still meet another plugin's readable id (or a digest collision).
             # One provider carries ONE subject's grant, so merging would run one plugin's code
-            # under another's approval: fail closed, both left out (final review C1).
+            # under another's approval: fail closed, both left out.
             names = ", ".join(sorted({_instance_label(i) for i in copies}))
             result.skipped.append(
                 (
@@ -507,7 +508,7 @@ def _register_plugin(
     """Parse every copy of one plugin and register it, or skip it with a reason."""
     if provider_id in RESERVED_PROVIDER_IDS:
         # registry.register would RAISE on a reserved id; raising out of the event pump would
-        # abort the whole sweep, taking unrelated plugins with it (security review MAJOR-3).
+        # abort the whole sweep, taking unrelated plugins with it.
         result.skipped.append((provider_id, "provider id is reserved for a first-party provider"))
         return
     labels = _instance_labels(copies)
@@ -518,7 +519,7 @@ def _register_plugin(
             # The host published a manifest but does NOT implement the full 4-storable ABI, so
             # its tools could be listed and then fail at call time. Refuse to publish an
             # uninvocable tool at all -- an advertised tool that cannot run is worse than an
-            # absent one (F2).
+            # absent one.
             result.skipped.append(
                 (provider_id, f"{where}does not implement the full 4-storable ABI (not callable)")
             )
@@ -544,7 +545,7 @@ def _register_plugin(
     for ident, label, manifest in parsed:
         if declarations_content_hash(manifest.declarations) != surface:
             # Never a union of two versions' tools: a copy whose tools differ is left out until it
-            # is updated or removed, and the reason names it (spec section 10).
+            # is updated or removed, and the reason names it.
             result.skipped.append(
                 (
                     provider_id,
@@ -569,7 +570,7 @@ def _register_plugin(
             )
             return
         declarations = [_with_instance(d) for d in declarations]
-    # Phase 5 E-3 (audit 06 M1): a published name over the budget would be silently dropped by
+    # A published name over the budget would be silently dropped by
     # the client, so refuse it here with a reason the author can act on.
     prefix = namespace_prefix(ProviderKind.PLUGIN, provider_id)
     too_long = [
@@ -596,7 +597,7 @@ def _register_plugin(
         version=lead.version,
         plugin_name=lead.name,
     )
-    # PluginManifestRegistered carries NO kind field -- the registry forces PLUGIN (D-015).
+    # PluginManifestRegistered carries NO kind field -- the registry forces PLUGIN.
     result.events.append(
         PluginManifestRegistered(
             provider_id=provider_id,

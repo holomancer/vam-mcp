@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Install a package's Hub dependencies in the same call as the package (spec 2026-12-12).
+"""Install a package's Hub dependencies in the same call as the package.
 
 The Hub lists what a resource needs (`getResourceDetail.dependencies`, read by
 :func:`~vam_mcp.hub_install.parse_dependencies`). This module installs each one that is not already
@@ -8,10 +8,11 @@ failed (with the reason).
 
 NO CHECK IS DUPLICATED HERE. Each dependency goes through the two functions the main package uses,
 :func:`~vam_mcp.hub_install.query_package` (the Hub's own answer for the name: its file name, size
-and address) and :func:`~vam_mcp.hub_install.install_package` (the size gate, the structure and CRC
-checks, the download limit, never overwriting, the atomic write). The dependency entry's own
-address and size are not used: the size measured WRONG against `findPackages` for the same package
-(3,173,139 against 7,713,648), so trusting it would be a second, weaker source of truth.
+and address) and :func:`~vam_mcp.hub_install.install_package` (the size gate, or the archive's CRCs
+and names for an exact version of another size; the structure check, the download limit, never
+overwriting, the atomic write). The dependency entry's own address and size are not used: the size
+measured WRONG against `findPackages` for the same package (3,173,139 against 7,713,648), so
+trusting it would be a second, weaker source of truth.
 
 Not done here, by design: replacing a different installed file (a dependency already present by
 name is left alone, so the caller's `replace` never reaches one), recursion (the Hub's list is
@@ -38,7 +39,7 @@ from vam_mcp.hub_install import (
 )
 from vam_mcp.install_guard import InstallLedger
 
-#: The most packages one call installs. Measured 2026-12-12 on 80 of the most downloaded free
+#: The most packages one call installs. Measured on 80 of the most downloaded free
 #: resources: median 3 dependencies, p90 38, max 99, so 150 never cuts a real one short; the rest
 #: of a longer list are reported as skipped, and calling again continues (the installed ones are
 #: skipped).
@@ -46,10 +47,11 @@ MAX_DEPENDENCY_INSTALLS = 150
 #: After this many failures no further download is started: a hub that is down, or a disk that is
 #: full, would otherwise fail the remaining ones one slow request at a time.
 MAX_DEPENDENCY_FAILURES = 5
-#: The most bytes one call downloads for dependencies, counted from the sizes the Hub declares for
-#: the files it is about to fetch. The measured worst case of 80 popular free resources was 3.7 GB
-#: of declared dependency size (2026-12-12), so 4 GiB never cuts a real one short, while one
-#: approval for one package cannot become hundreds of 2 GiB downloads.
+#: The most bytes of dependencies one call installs: a file whose declared size is over what is
+#: left is skipped. A download that is then refused is not counted; MAX_DEPENDENCY_FAILURES
+#: bounds those. The measured worst case of 80 popular free resources was 3.7 GB of declared
+#: dependency size, so 4 GiB never cuts a real one short, while one approval for one package
+#: cannot become hundreds of 2 GiB downloads.
 MAX_DEPENDENCY_BYTES = 4 * 1024**3
 
 PAID_REASON = "paid content: buy it on the Hub, then install it yourself"
@@ -82,7 +84,7 @@ class DependencyResult:
     reason: str = ""
     path: str = ""
     bytes: int = 0
-    #: For a failure: the D-011 category of its cause (the reply takes the first one's).
+    #: For a failure: the error category of its cause (the reply takes the first one's).
     category: str = ""
 
 

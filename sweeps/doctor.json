@@ -101,7 +101,7 @@
     {
       "name": "C1: the hub probe re-parses the port unguarded",
       "file": "src/vam_mcp/doctor.py",
-      "find": "    except ValueError as exc:  # the settings check reports it; never crash the report (review C1)\n        return HubProbe(\"unknown\", f\"cannot look for the hub: {exc}\")",
+      "find": "    except ValueError as exc:  # the settings check reports it; never crash the report\n        return HubProbe(\"unknown\", f\"cannot look for the hub: {exc}\")",
       "replace": "    except KeyError as exc:\n        return HubProbe(\"unknown\", f\"cannot look for the hub: {exc}\")",
       "within": "_hub_probe"
     },
@@ -262,7 +262,7 @@
     {
       "name": "G11/D-100: the verdict reads all good beside a waiting release",
       "file": "src/vam_mcp/doctor.py",
-      "find": "        verdict += \"; an update is waiting\"  # D-100: news beside the verdict, never a problem",
+      "find": "        verdict += \"; an update is waiting\"  # news beside the verdict, never a problem",
       "replace": "        pass",
       "within": "render"
     },

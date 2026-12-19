@@ -1,23 +1,22 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""`vam_hub_resources`: find and judge VaM Hub content before installing it (G-031, D-079).
+"""`vam_hub_resources`: find and judge VaM Hub content before installing it.
 
 READ-ONLY, hub.virtamate.com ONLY, NO LEASE: it never touches VaM. Installing stays
 `vam_core_install_package`, which takes the `resource` id this tool reports.
 
-PORTED from the vam-hub-search skill (`hub_read.py`, its tests and `reference/hub-search.md`), with
-every lesson they encode, each re-measured on 2026-12-03 (`tests/fixtures/hub_read/`):
+What it relies on about the Hub, each measured against the live site (`tests/fixtures/hub_read/`):
 
 * The Hub's JSON API (`citizenx/api.php`) has NO description text. What a resource does is in the
   creator's overview: the first ``<div class="bbWrapper">`` of ``/resources/<id>/``, spoiler bodies
   included (they are in the page, hidden by CSS). Reviews are the ``message-body`` blocks of
   ``/reviews`` (20 a page), updates the ``bbWrapper`` posts of ``/updates`` (10 a page).
-* Pages sit behind the 18+ consent cookie, which the read opener always sends (D-079). A page that
+* Pages sit behind the 18+ consent cookie, which the read opener always sends. A page that
   is not a XenForo page (``<html id="XF">``) is the consent wall or an error page: an ERROR.
 * An empty reviews or updates tab REDIRECTS to the overview. That is a real "none", said so in
   ``note``; a page past the last redirects to the last, which is REFUSED, never substituted.
 * An unknown id answers 404 (pages) or ``{"status": "error"}`` (API): ``not_found``. A network
   failure, an HTTP error or an answer that is not what was asked for is an ERROR, never an empty
-  "nothing there" (hub_read exits 2).
+  "nothing there".
 * ``getResources`` text-filters on ``search`` (the WHOLE text, title only unless ``searchall``:
   one word per search works best), honours ``type``, ``category``, ``username`` and ``tags``, and
   IGNORES ``sort`` (always last-updated first). So downloads and rating are sorted HERE, over the
@@ -84,14 +83,14 @@ MAX_SORTED = 300
 DEFAULT_LIMIT = 20
 MAX_LIMIT = 100
 #: Most characters one reply carries AS SENT (`reply_size`: server.py escapes non-ASCII, so a CJK
-#: character counts 6 and an emoji 12; #315 review). Claude Code caps a tool response at 25,000
-#: tokens (docs/audit/2026-11-12/02-tool-surface.md); Hub prose runs about 4 characters a token, so
-#: 48,000 is about 12,000 tokens with room for the rest of the reply. 100 search rows measured
-#: under it; page text is cut to `maxChars` (at most this).
+#: character counts 6 and an emoji 12). Claude Code caps a tool response at 25,000
+#: tokens; Hub prose runs about 4 characters a token, so 48,000 is about 12,000 tokens with room
+#: for the rest of the reply. 100 search rows measured under it; page text is cut to
+#: `maxChars` (at most this).
 OUTPUT_BUDGET_CHARS = 48_000
 #: Room kept for the bookkeeping keys a fitted reply gains AFTER its last size check (`truncated`,
-#: `returned`, `entriesOmitted`, the `*Omitted` counts: about 150 characters at most; #317 review,
-#: minor 1). Every fit targets the budget less this, so the reply with them is still inside it.
+#: `returned`, `entriesOmitted`, the `*Omitted` counts: about 150 characters at most).
+#: Every fit targets the budget less this, so the reply with them is still inside it.
 BOOKKEEPING_RESERVE_CHARS = 256
 FIT_BUDGET_CHARS = OUTPUT_BUDGET_CHARS - BOOKKEEPING_RESERVE_CHARS
 DEFAULT_TEXT_CHARS = 12_000
@@ -102,8 +101,8 @@ MAX_DEPENDENCIES = 100
 MAX_TAGS = 50
 MAX_FILES = 50
 MAX_PACKAGES = 20
-#: The most a short field may take AS SENT (#315 review: identifiers were never capped): a title
-#: or tagline, and any other name, version, label, filename or tag. Real ones measured far under.
+#: The most a short field may take AS SENT: a title or tagline, and any other name, version,
+#: label, filename or tag. Real ones measured far under.
 TITLE_CHARS = 400
 FIELD_CHARS = 200
 MAX_PAGE = 1000
@@ -186,7 +185,7 @@ RATE_LIMITED = "rate_limited"
 
 
 class HubReadError(RuntimeError):
-    """A read that could not answer what was asked; ``category`` is its D-011 category."""
+    """A read that could not answer what was asked; ``category`` is its error category."""
 
     def __init__(self, message: str, category: str) -> None:
         super().__init__(message)
@@ -374,7 +373,7 @@ def _search(args: Mapping[str, Any], opener: ReadOpener) -> dict[str, Any]:
 def sent_chars(out: Any) -> int:
     """What a reply costs AS SENT: after the router's untrusted scan, which attaches a row per
     flagged or altered string (a flagged identifier's with an escaped copy), serialised as
-    server.py does (#315 re-review, I1). The scan is the router's own, by this tool's row."""
+    server.py does. The scan is the router's own, by this tool's row."""
     return serialised_chars(attach(scan(TOOL, out)))
 
 
@@ -457,7 +456,7 @@ def _rid(value: Any) -> str:
 def _row(r: Mapping[str, Any]) -> dict[str, Any]:
     rid = _rid(r.get("resource_id"))
     return {
-        # Never the raw value: agents pass `resource` to install (#315 review, minor 4).
+        # Never the raw value: agents pass `resource` to install.
         "resource": rid,
         "title": _short(r.get("title"), TITLE_CHARS),
         "creator": _short(r.get("username")),
@@ -487,7 +486,7 @@ _SPOILER_BUTTON = re.compile(
 _BREAKS = re.compile(r"<br\s*/?>|</p>|</div>|</li>|</h[1-6]>|</blockquote>|</tr>", re.I)
 _TAG = re.compile(r"<[^>]+>")
 _DIV = re.compile(r"<(/?)div\b[^>]*>", re.I)
-#: An emoji or smiley XenForo draws as an image (G-091): `<img class="smilie smilie--emoji"
+#: An emoji or smiley XenForo draws as an image: `<img class="smilie smilie--emoji"
 #: alt="<the emoji>">`, or a classic smiley sprite with `alt=":)"`. Its alt text is what the page
 #: shows; any other image is dropped with the rest of the tags.
 _SMILIE = re.compile(r'<img\b[^>]*\bclass="smilie\b[^"]*"[^>]*>', re.I)
@@ -512,10 +511,10 @@ def _flat(fragment: str) -> str:
 
 def to_text(fragment: str) -> str:
     """A Hub post as plain text: line breaks kept, a spoiler's title marked, smilies as their
-    text (G-091), chrome dropped."""
+    text, chrome dropped."""
     fragment = _smilies(_DROP.sub("", fragment))
-    # Entities are decoded ONCE, below, with the rest (#315 review, minor 5): decoding the title
-    # here too turned "&amp;lt;" into "<", which the tag strip then ate.
+    # Entities are decoded ONCE, below, with the rest: decoding the title
+    # here too would turn "&amp;lt;" into "<", which the tag strip would then eat.
     fragment = _SPOILER_BUTTON.sub(
         lambda m: "\n[" + re.sub(r"\s+", " ", _TAG.sub(" ", m.group(1))).strip() + "]\n", fragment
     )
@@ -664,7 +663,7 @@ def _tab(args: Mapping[str, Any], opener: ReadOpener, tab: str) -> dict[str, Any
     items = _entries(page, tab)
     out.update(page=asked, pages=pages, items=items)
     # The entries share maxChars AS SENT, and the SCANNED reply stays inside the budget: the
-    # shared allowance shrinks by what the reply is over until it fits (#315 re-review, I1).
+    # shared allowance shrinks by what the reply is over until it fits.
     texts = [i["text"] for i in items]
     allowance = min(_max_chars(args), OUTPUT_BUDGET_CHARS)
     while True:
@@ -703,7 +702,7 @@ def _detail(args: Mapping[str, Any], opener: ReadOpener) -> dict[str, Any]:
     body = _api(opener, {"action": "getResourceDetail", "resource_id": rid})
     if body.get("status") == "error":
         # Measured: an unknown id answers "Resource not found."; any other error (throttled, an
-        # unknown action, a transient failure) is the Hub failing (#315 review, minor 2).
+        # unknown action, a transient failure) is the Hub failing.
         if "not found" in _text(body.get("error")).lower():
             raise HubReadError(f"the Hub has no resource {rid}", NOT_FOUND)
         raise HubReadError(f"the Hub API did not answer for resource {rid}", PROVIDER_ERROR)

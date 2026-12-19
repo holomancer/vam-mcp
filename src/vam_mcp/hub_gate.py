@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""VaM's own two Hub switches gate vam-mcp's Hub features (owner decision 2026-12-08, D-086).
+"""VaM's own two Hub switches gate vam-mcp's Hub features.
 
 VaM > Preferences > Security has "Enable Hub" (`enableHub`) and "Enable Package Downloader"
 (`enableHubDownloader`). When the user has one off, the matching vam-mcp Hub feature refuses and

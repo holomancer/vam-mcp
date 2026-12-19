@@ -264,8 +264,8 @@
     {
       "name": "a row passes on a raw non-digit id",
       "file": "src/vam_mcp/hub_resources.py",
-      "find": "        # Never the raw value: agents pass `resource` to install (#315 review, minor 4).\n        \"resource\": rid,\n",
-      "replace": "        # Never the raw value: agents pass `resource` to install (#315 review, minor 4).\n        \"resource\": rid or _text(r.get(\"resource_id\")),\n",
+      "find": "        # Never the raw value: agents pass `resource` to install.\n        \"resource\": rid,\n",
+      "replace": "        # Never the raw value: agents pass `resource` to install.\n        \"resource\": rid or _text(r.get(\"resource_id\")),\n",
       "within": "_row"
     },
     {

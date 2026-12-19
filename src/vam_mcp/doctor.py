@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""`vam-mcp doctor`: what is wrong with this setup, and what to do about it (P3-6).
+"""`vam-mcp doctor`: what is wrong with this setup, and what to do about it.
 
 READ-ONLY by construction: it reads settings, files and process tables, and never writes a token, a
 config or a file. Its one network call is `shared_hub.ping_hub`, which proves the hub is alive and
@@ -39,7 +39,7 @@ class Check:
     status: Status
     detail: str
     fix: str = ""
-    #: G11 of the 1.2.0 live run (D-100): this check reports a release newer than what runs, so
+    #: Set when this check reports a release newer than what runs, so
     #: the verdict says an update is waiting. News, never a problem: the status stays `info` and
     #: the exit code is untouched. Not a JSON key: the check's detail and fix carry it there.
     update_waiting: bool = False
@@ -74,7 +74,7 @@ def _hub_probe(env: Mapping[str, str]) -> HubProbe:
 
     try:
         port = port_from_env(env)
-    except ValueError as exc:  # the settings check reports it; never crash the report (review C1)
+    except ValueError as exc:  # the settings check reports it; never crash the report
         return HubProbe("unknown", f"cannot look for the hub: {exc}")
     state = shared_hub.read_state(shared_hub.state_path(env, port))
     owner = shared_hub.port_owner(port)
@@ -84,7 +84,7 @@ def _hub_probe(env: Mapping[str, str]) -> HubProbe:
             detail = f"pid {state.pid}, VaM port {state.vam_port}"
             return HubProbe("running", detail, state.fingerprint)
         if owner is None or owner.pid == state.pid:
-            # Our own hub, slow or still starting: never tell anyone to stop it (review I4).
+            # Our own hub, slow or still starting: never tell anyone to stop it.
             return HubProbe("silent", f"pid {state.pid} is recorded but did not answer ({answer})")
     if owner is not None:
         return HubProbe("blocked", shared_hub.port_in_use_reason(port, owner))
@@ -106,7 +106,7 @@ def default_probes() -> Probes:
 
 
 def _config_file_check(env: Mapping[str, str]) -> Check:
-    """The D-049 config file: which one, and whether it parses (a bad one stops the hub)."""
+    """The config file: which one, and whether it parses (a bad one stops the hub)."""
     from vam_mcp.config_file import ConfigFileError, apply_config_file, config_path, load_config
 
     path = config_path(env)
@@ -136,10 +136,9 @@ def _settings(env: Mapping[str, str]) -> Check:
     try:
         port_from_env(env)
         linger_from_env(env)
-        # (No build_policy call: it parses nothing since the arm and deny-list settings went.
-        # Task 13 follow-up sweep.)
+        # (No build_policy call: it parses no settings.)
         operator_config.load_self_provision(env)
-        # The hub loads the operator's trust file, else the default beside its state (review C2);
+        # The hub loads the operator's trust file, else the default beside its state;
         # an absent file is an empty store, a corrupt one stops the hub.
         load_trust(resolve_trust_path(env))
     except Exception as exc:  # noqa: BLE001 - every loader's failure is a finding, never a crash
@@ -153,7 +152,7 @@ def _settings(env: Mapping[str, str]) -> Check:
 
 
 def _unknown_settings(env: Mapping[str, str]) -> Check:
-    """`VAM_MCP_*` variables set here that no setting reads (pre-release cleanup A, D8). Someone who
+    """`VAM_MCP_*` variables set here that no setting reads. Someone who
     still sets a retired one, such as VAM_MCP_BLOCK_AUDIO_OUTPUT, believes it does something: this
     is where they are told. Names only, never values (a value may be a token). Never fatal."""
     from vam_mcp import operator_config
@@ -173,15 +172,15 @@ def _unknown_settings(env: Mapping[str, str]) -> Check:
 
 
 def _update_check(env: Mapping[str, str], vam_root: Path | None) -> Check:
-    """The two update settings (update-channel spec 7.1) and what auto-update did (1.2 spec A7).
+    """The two update settings and what auto-update did.
     Doctor makes no internet request. A value it cannot read is a warning, not a failure, because
     the hub still starts; its automatic check is then off.
 
-    The settings are read LIVE, as the hub's pass and `vam_health` read them (D-090), and the
+    The settings are read LIVE, as the hub's pass and `vam_health` read them, and the
     auto-update part is health's own block (`update_check.auto_update_block`), so doctor and
-    health never disagree (the review of Task 5).
+    health never disagree.
 
-    G11 of the 1.2.0 live run (D-100): a release newer than this VaM MCP or the plugin installed
+    A release newer than this VaM MCP or the plugin installed
     in ``vam_root`` leads the line, naming the half behind, and the fix is health's own
     `update.how` (`update_check.waiting_update`, the same builder), never a second copy."""
     from vam_mcp.operator_config import (
@@ -250,8 +249,8 @@ def _auto_update_detail(block: Mapping[str, Any]) -> str:
 
 def _plugin_token(root: Path) -> tuple[str | None, str]:
     """(token, where) the PLUGIN will present: the hub-provisioned bridge_info.json first, then its
-    config -- the order VamMcpBridge reads them in (review I1)."""
-    # ONE reader, shared with the link diagnosis (Task 13 review): the plugin reads only the
+    config -- the order VamMcpBridge reads them in."""
+    # ONE reader, shared with the link diagnosis: the plugin reads only the
     # token, so a file without host/port still supplies it.
     from vam_mcp.link_diagnosis import _cfg_token, _provisioned_token
 
@@ -324,7 +323,7 @@ def _lease_check(root: Path, env: Mapping[str, str]) -> Check | None:
 
     path = Path(env[ENV_LEASE_FILE]) if env.get(ENV_LEASE_FILE) else lease_path(root)
     try:
-        # G-045: lease.py's reader, so a read that meets a writer's replace is retried, not warned.
+        # lease.py's reader, so a read that meets a writer's replace is retried, not warned.
         text = read_raw(path)
         if text is None:
             return None
@@ -352,7 +351,7 @@ def _hub_check(probe: HubProbe, env: Mapping[str, str]) -> list[Check]:
     if probe.state == "running":
         out = [Check("shared hub", "ok", f"running: {probe.detail}")]
         if probe.fingerprint and probe.fingerprint != config_fingerprint(env):
-            # Review I2: the hub has your MCP CLIENT's environment, not this terminal's.
+            # The hub has your MCP CLIENT's environment, not this terminal's.
             out.append(
                 Check(
                     "hub settings",
@@ -458,6 +457,6 @@ def render(checks: list[Check]) -> str:
     failed = sum(c.status == "fail" for c in checks)
     verdict = "all good" if not failed else f"{failed} problem(s) to fix"
     if any(c.update_waiting for c in checks):
-        verdict += "; an update is waiting"  # D-100: news beside the verdict, never a problem
+        verdict += "; an update is waiting"  # news beside the verdict, never a problem
     lines.append(verdict)
     return "\n".join(lines)

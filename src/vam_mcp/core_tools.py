@@ -2309,7 +2309,8 @@ class CoreDispatcher:
     #: The opener for a file attached to a Hub resource (it also returns headers, for the file
     #: name). Injectable like `hub_opener`; None means the real consent-cookie opener.
     hub_file_opener: Callable[[str], tuple[bytes, int, Mapping[str, str]]] | None = None
-    #: Records installed-but-NOT-enabled, which is what keeps install != enable != trust separable.
+    #: Records the packages this hub installed. Nothing gates on it: installing grants a plugin's
+    #: tools nothing (that is the user's approval).
     install_ledger: InstallLedger = field(default_factory=InstallLedger)
     #: Pending-poll budget. Bounded on BOTH axes: a wall-clock deadline and a poll count, so
     #: neither a plugin that never settles nor a pathologically small interval can spin forever.
