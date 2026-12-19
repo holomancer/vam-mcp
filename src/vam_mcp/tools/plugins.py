@@ -282,8 +282,9 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition, tables=frozenset({SCOPE_CAPABLE})))
 
     # --- vam_core_list_plugins -------------------------------------------------------------------
-    # Separate records rather than one with an `action` argument: an agent picks by NAME, and a
-    # caller must never be unsure whether it just listed or just loaded something.
+    # Separate records rather than one with an `action` argument, so each keeps its own class
+    # (merges.py publishes add and reload as modes of vam_core_plugin): a caller must never be
+    # unsure whether it just listed or just loaded something.
     spec = CoreToolSpec(
         "vam_core_list_plugins",
         "list_plugins",
@@ -387,8 +388,8 @@ def records() -> list[ToolRecord]:
     # --- vam_core_reload_plugin ------------------------------------------------------------------
     # SLOW because the op polls for NEW script controllers (up to 30 s if the caller asks;
     # a package that needs the user's confirmation compiles only after they answer).
-    # MUTATE because it re-runs the plugin's code, exactly as add_plugin does. It
-    # reloads what is already loaded and names no new package.
+    # MUTATE because it re-runs the plugin's code, exactly as add_plugin does.
+    # It reloads what is already loaded and names no new package.
     spec = CoreToolSpec(
         "vam_core_reload_plugin",
         "reload_plugin",

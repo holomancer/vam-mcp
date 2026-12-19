@@ -269,9 +269,9 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition))
 
     # --- vam_core_command ------------------------------------------------------------------------
-    # MUTATE. ONE tool over an allow-list of VaM's own methods (selection, isolate-edit exit,
-    # rename, re-parent). The bridge checks each by effect, and says verified:false where it
-    # cannot.
+    # MUTATE. ONE tool over an allow-list of VaM's own methods (selection and the sphere pick,
+    # isolate-edit exit, rename, re-parent, physics reset, hidden-atom display). The bridge
+    # checks each by effect, and says verified:false where it cannot.
     spec = CoreToolSpec(
         "vam_core_command",
         "command",
@@ -347,8 +347,8 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition))
 
     # --- vam_core_get_state ----------------------------------------------------------------------
-    # The missing "get" half of game_mode, scene_stop/play,
-    # ui_activate/close and the selection, as ONE read.
+    # The missing "get" half of game_mode, scene_stop/play, ui_activate/close and the selection,
+    # as ONE read.
     spec = CoreToolSpec(
         "vam_core_get_state",
         "get_state",

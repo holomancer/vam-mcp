@@ -359,9 +359,10 @@ def records() -> list[ToolRecord]:
     # unreliable: a short point sample calls slow convergence "no engagement", and a value read
     # once while it swings gives a different answer every time.
     #
-    # TWO TOOLS OVER ONE WIRE OP, the scene_play/scene_stop pattern: "what is this DOING" and "tell
-    # me when it has STOPPED" are different questions and a caller must never be unsure which it
-    # asked. `fixed_args` pins the mode so the caller cannot get it wrong.
+    # SEPARATE RECORDS OVER ONE WIRE OP (merges.py publishes them as modes of vam_core_watch):
+    # "what is this DOING" and "tell me when it has STOPPED" are different questions and a caller
+    # must never be unsure which it asked. `fixed_args` pins each record's mode so the caller
+    # cannot get it wrong.
     #
     # SLOW + slow_read: multi-frame by construction, mutates nothing. It HOLDS the serial lane for
     # its whole duration, which is why the plugin caps it at 20s.

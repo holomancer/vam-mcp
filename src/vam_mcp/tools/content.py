@@ -243,7 +243,7 @@ _APPLY_PRESET_SCHEMA: dict[str, Any] = {
 
 #: The install is ONE call, given exactly one SOURCE (package, resource or file) plus, with
 #: `file`, its options `version` and `network`; the executor enforces one
-#: source. There is deliberately NO `purchased` argument: the installer never fetches a paid
+#: source. There is deliberately NO `purchased` argument: the installer cannot fetch a paid
 #: package from the Hub (the user buys and installs it), so a flag saying it was bought would
 #: change nothing.
 _INSTALL_SCHEMA: dict[str, Any] = {

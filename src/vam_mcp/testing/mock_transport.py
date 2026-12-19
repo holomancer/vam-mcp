@@ -6,8 +6,8 @@ registry, dispatch, list_changed propagation, permission gating, failure handlin
 with zero running VaM. Third-party plugin authors can reuse it to test a manifest offline.
 
 Handlers are async so a test can model latency, a hung op holding the serial lane, and - most
-importantly - an in-flight ``call()`` when the link drops (a call must end in a
-typed error, never hang). Not thread-safe; single event-loop use.
+importantly - an in-flight ``call()`` when the link drops (a call must end in a typed error,
+never hang). Not thread-safe; single event-loop use.
 """
 
 from __future__ import annotations
