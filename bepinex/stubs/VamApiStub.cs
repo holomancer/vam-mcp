@@ -183,9 +183,10 @@ namespace UnityEngine
         public void Stop() { Stub_Mutations.Add("Stop"); }
     }
 
-    // The plugin-load poll waits real seconds, because VaM compiles the script on its own schedule
-    // rather than per-frame. The unit tier drives the coroutine by hand, so the yield's duration
-    // never actually elapses -- the stub only has to make the type exist.
+    // The plugin-load poll waits in seconds of game time (WaitForSeconds uses scaled time), not
+    // frames, because VaM compiles the script on its own schedule. The unit tier drives the
+    // coroutine by hand, so the yield's duration never actually elapses -- the stub only has to
+    // make the type exist.
     public sealed class WaitForSeconds
     {
         public readonly float Seconds;
@@ -678,7 +679,8 @@ namespace UnityEngine
         { return new GUILayoutOption { Stub_Kind = "Height", Stub_Value = height }; }
         //: A window draws its content at once here (Unity calls it back within the same pass).
         public static int Stub_WindowCalls;
-        //: The rect each call was given; and, when set, where the "user" dragged it (returned once).
+        //: The rect each call was given; and, when set, where the "user" dragged it (returned on
+        //: every call until a test or Stub_Reset clears it).
         public static readonly List<Rect> Stub_WindowRects = new List<Rect>();
         public static Rect? Stub_WindowMoveTo;
         public static float Stub_WindowHeight = 300f;
@@ -821,8 +823,8 @@ namespace UnityEngine
     public static class SystemInfo
     {
         // Real Unity returns a GraphicsDeviceType ENUM, never null; gpu_info calls .ToString() on
-        // it. NULL by default here (no test needed it before), so a test that reaches gpu_info
-        // stages a value -- the wire-fixture world does (WireWorld.cs).
+        // it. NULL by default here, so a test that reaches gpu_info stages a value -- the
+        // wire-fixture world does (WireWorld.cs).
         public static object Stub_GraphicsDeviceType;
         public static object graphicsDeviceType { get { return Stub_GraphicsDeviceType; } }
         public static string graphicsDeviceName { get { return null; } }
@@ -1184,8 +1186,8 @@ namespace UnityEngine
         public void SetColor(string name, Color value) { }
     }
 
-    /// <summary>Unity's own enum. RequireReceiver THROWS when nothing answers; the bindings sweep
-    /// uses DontRequireReceiver precisely because most objects will not.</summary>
+    /// <summary>Unity's own enum. With RequireReceiver Unity logs an error when nothing answers;
+    /// the bindings sweep uses DontRequireReceiver because most objects will not.</summary>
     public enum SendMessageOptions { RequireReceiver = 0, DontRequireReceiver = 1 }
 
     public class Component : Object
@@ -1250,6 +1252,8 @@ namespace UnityEngine
                 Stub_CollectInChildren(c.Stub_Children[i], includeInactive, found, depth + 1);
         }
 
+        // Kinder than Unity: Unity searches every descendant and skips inactive GameObjects; this
+        // checks the component itself and its direct staged children, active or not.
         public T GetComponentInChildren<T>() where T : Component
         {
             var self = this as T;
@@ -1320,7 +1324,7 @@ namespace UnityEngine
             return default(T);
         }
 
-        // Unity dispatches SendMessage to a PUBLIC method of that name on any component of
+        // Unity dispatches SendMessage to a method of that name on every component of
         // the GameObject, and does NOTHING when no such method exists and the caller passed
         // DontRequireReceiver. That "does nothing" case is the important one to model honestly:
         // most plugins are NOT actions providers, so the bindings sweep messages many objects that
@@ -1337,8 +1341,8 @@ namespace UnityEngine
             new List<KeyValuePair<string, object>>();
 
         /// <summary>The options each SendMessage carried. Recorded because the CHOICE is invisible
-        /// to a caller that swallows exceptions -- and getting it wrong means one thrown exception
-        /// per non-provider on every sweep, inside VaM, logged.</summary>
+        /// in the op's reply -- and getting it wrong means one error in VaM's log per non-provider
+        /// on every sweep.</summary>
         public readonly List<SendMessageOptions> Stub_MessageOptions = new List<SendMessageOptions>();
 
         public void SendMessage(string methodName, object value, SendMessageOptions options)
@@ -1347,15 +1351,18 @@ namespace UnityEngine
             Stub_MessageOptions.Add(options);
             if (Stub_MessageHandler != null) Stub_MessageHandler(methodName, value);
             else if (options == SendMessageOptions.RequireReceiver)
+                // Stricter than Unity, which logs an error and goes on.
                 throw new System.Exception(
-                    "SendMessage " + methodName + " has no receiver");   // as real Unity does
+                    "SendMessage " + methodName + " has no receiver");
         }
 
+        // Always empty. Real Unity returns every component of that type on this object; the plugin
+        // uses only the GameObject form of GetComponents.
         public T[] GetComponents<T>() { return new T[0]; }
 
-        // BindingOps announces an actions provider with it (OnActionsProviderAvailable). Recorded
-        // the same way as SendMessage; a broadcast with no receiver never throws here, whatever the
-        // options.
+        // BindingOps announces an actions provider with BroadcastMessage
+        // (OnActionsProviderAvailable). Recorded the same way as SendMessage; a broadcast with no
+        // receiver never throws here, whatever the options.
         public void BroadcastMessage(string methodName, object value, SendMessageOptions options)
         {
             Stub_MessagesReceived.Add(new KeyValuePair<string, object>(methodName, value));
@@ -1412,9 +1419,9 @@ namespace UnityEngine
         {
             get { return Stub_LocalToWorld ?? Matrix4x4.TRS(position, rotation, Vector3.one); }
         }
-        /// <summary>A stub Transform has no hierarchy, so moving a parent (the MonitorRig) does not
-        /// move its child (the camera). A test models that with this seam: called with (old, new)
-        /// whenever localPosition is set.</summary>
+        /// <summary>Positions do not propagate in the stub: moving a parent (the MonitorRig) does
+        /// not move its child (the camera). A test models that with this seam: called with (old,
+        /// new) whenever localPosition is set.</summary>
         public System.Action<Vector3, Vector3> Stub_OnLocalPositionSet;
         Vector3 _localPosition;
         public Vector3 localPosition
@@ -1429,9 +1436,9 @@ namespace UnityEngine
         }
         public Vector3 localScale { get; set; }
 
-        // `ui tree`'s owner resolution walks THIS to find a plugin's `customUI` ancestor -- real
-        // Unity semantics (a plain get/set reference, no hierarchy bookkeeping needed for a stub
-        // that only ever WALKS the chain, never renders it).
+        // `ui tree`'s owner resolution walks THIS to find a plugin's `customUI` ancestor. A plain
+        // reference: unlike Unity's, setting it does not add to the parent's children
+        // (Stub_AddChild does both).
         public Transform parent { get; set; }
 
         // The CHILD list, for the caption rules that read a control's siblings (a preferences
@@ -1618,12 +1625,13 @@ namespace UnityEngine
             return Stub_ViewportPointFor != null ? Stub_ViewportPointFor(position) : Stub_ViewportPoint;
         }
 
-        // Real Unity: Camera : Behaviour. `Render` RECORDS itself: a manual render is the
-        // black-skin trap, so the zoom shot must be provably never to call it.
+        // Real Unity: Camera : Behaviour.
         public bool enabled { get; set; }
         public RenderTexture targetTexture { get; set; }
         public int Stub_RenderCalls;
 
+        // `Render` RECORDS itself: a manual render is the black-skin trap, so a test must be able
+        // to prove the zoom shot never calls it.
         public void Render() { Stub_RenderCalls++; }
 
         // VaM repositions its screenshot camera every frame, so a pose set in a coroutine is gone
@@ -1949,7 +1957,8 @@ namespace UnityStandardAssets.ImageEffects
 namespace UnityEngine.Profiling
 {
     /// <summary>Unity's own heap figures, read once a second on the main thread for the heartbeat.
-    /// Members are checked against VaM's real UnityEngine.CoreModule by stub_freshness.</summary>
+    /// stub_freshness does not cover UnityEngine types; build_plugin --check compiles against
+    /// VaM's real UnityEngine.CoreModule.</summary>
     public static class Profiler
     {
         public static long Stub_MonoUsed;
@@ -2026,7 +2035,8 @@ namespace UnityEngine.UI
         // Unity's Button.Press checks IsActive() && IsInteractable() (IL): IsActive (UIBehaviour)
         // is false when the component or its GameObject is disabled -- an atom that is off;
         // IsInteractable (Selectable) also honours a CanvasGroup that disallows interaction.
-        // Modelled so a refusal test can tell "refused" from "never reachable".
+        // Modelled so a refusal test can tell "refused" from "never reachable". The stub's
+        // IsActive does not follow the GameObject: a test sets Stub_Active.
         public bool Stub_Active = true;
         public bool Stub_GroupsAllowInteraction = true;
         public bool IsActive() { return Stub_Active; }
@@ -2085,7 +2095,7 @@ namespace UnityEngine.UI
             {
                 // Real Unity (Slider.Set) clamps to minValue..maxValue and rounds when
                 // wholeNumbers BEFORE comparing and firing. Opt-in here: the default maxValue (1)
-                // would clamp every slider older tests drive without staging a range.
+                // would clamp every slider a test drives without staging a range.
                 if (Stub_ClampLikeUnity)
                 {
                     if (value < minValue) value = minValue;
@@ -2295,10 +2305,11 @@ namespace BepInEx.Logging
 //     and assigning through it inserts into the parent. Without that, the plugin's entire
 //     `content["w"].AsInt = ow` idiom silently drops every field.
 //
-// FIDELITY CAVEAT, stated plainly: this is written from the plugin's usage, not decompiled from
-// VaM's actual SimpleJSON, and it cannot be executed against the real one (Assembly-CSharp is
-// Unity-native-backed and cannot be loaded outside VaM). The live tier is what confirms the real
-// library agrees; treat a unit-tier-only result about JSON edge semantics as provisional.
+// FIDELITY CAVEAT, stated plainly: apart from AsBool (from the real IL), this is written from the
+// plugin's usage, not decompiled from VaM's actual SimpleJSON, and it cannot be executed against
+// the real one (Assembly-CSharp is Unity-native-backed and cannot be loaded outside VaM). The
+// live tier is what confirms the real library agrees; treat a unit-tier-only result about JSON
+// edge semantics as provisional.
 namespace SimpleJSON
 {
     public class JSONNode
@@ -2365,11 +2376,13 @@ namespace SimpleJSON
         public virtual void Add(string key, JSONNode item) { }
         public virtual int Count { get { return 0; } }
 
-        /// <summary>Real SimpleJSON hands back an EMPTY array rather than null for a node that is
-        /// not one, which is what lets `foreach (JSONNode a in jc["atoms"].AsArray)` be written
-        /// without a null check. Modelled the same way so the checkpoint path behaves identically
-        /// offline -- returning null here would make the stub tier disagree with VaM about a case
-        /// the code relies on.</summary>
+        /// <summary>An EMPTY array for a node that is not one, so `foreach (JSONNode a in
+        /// jc["atoms"].AsArray)` needs no null check. VaM's getter is `this as JSONArray`: a
+        /// present node of another type answers null there, and a missing key's placeholder
+        /// answers a new empty array and also adds it to the parent under that key. This stub
+        /// answers an empty array in both cases and adds nothing to the parent (a missing key
+        /// reads as a JSONLazyCreator, which inserts only on assignment), so it is kinder than VaM
+        /// for a value of another type.</summary>
         public virtual JSONArray AsArray { get { return new JSONArray(); } }
 
         // Escaped as VaM's SimpleJSON escapes (backslash, quote, \n \r \t \b \f). Writing strings
@@ -2665,7 +2678,7 @@ namespace SimpleJSON
                     else if (e == 'r') sb.Append('\r');
                     else if (e == 'b') sb.Append('\b');
                     else if (e == 'f') sb.Append('\f');
-                    else sb.Append(e);
+                    else sb.Append(e);   // a backslash-u escape is not decoded: it yields "uXXXX"
                 }
                 else sb.Append(s[i]);
                 i++;
@@ -2876,7 +2889,7 @@ public class JSONStorableUrl
     public string suggestedPath;
     public string fileRemovePrefix;
 
-    // Real: P InputField inputField / inputFieldAlt (inherited from JSONStorableString, probe).
+    // Real: P InputField inputField / inputFieldAlt (inherited from JSONStorableString).
     // A url param's own text box; ui set routes a write to it through the param.
     public UnityEngine.UI.InputField inputField { get; set; }
     public UnityEngine.UI.InputField inputFieldAlt { get; set; }
@@ -2884,9 +2897,9 @@ public class JSONStorableUrl
     string _val;
 }
 
-// Real members (JSONStorableVector3): `P Vector3 val`, `P Vector3
-// min`, `P Vector3 max`, `P Boolean constrained`. VaM's own users: HairSimControl 'wind' and
-// ClothSimControl 'force' (Cecil scan for `newobj JSONStorableVector3`), plus any plugin.
+// Real members (JSONStorableVector3): `P Vector3 val`, `P Vector3 min`, `P Vector3 max`,
+// `P Boolean constrained`. VaM's own users: HairSimControl 'wind' and ClothSimControl 'force'
+// (Cecil scan for `newobj JSONStorableVector3`), plus any plugin.
 //
 // THE CLAMP IS MODELLED FROM IL, QUIRK INCLUDED: `InternalSetVal` clamps x, y AND z all to
 // [_min.x, _max.x] when constrained -- y and z do not use their own bounds. A stub that clamped each
@@ -2955,7 +2968,7 @@ public class JSONStorableAction
     // Selectable (Cecil: `P Boolean interactable`; the .ctor IL sets the backing field true).
     // Without it the "a plugin declared this command invalid right now" case is inexpressible, so
     // the guard `ui click` applies to a greyed-out widget would have no counterpart on this
-    // surface.
+    // surface. Here a plain field: setting it moves no bound Selectable.
     public bool interactable = true;
 }
 
@@ -2970,7 +2983,7 @@ public class JSONStorableActionAudioClip
     public JSONStorable storable;
 }
 
-/// Real: `F SceneFilePathActionCallback actionCallback` (Cecil), as the preset one.
+/// Real: `F SceneFilePathActionCallback actionCallback` (Cecil), like JSONStorableActionPresetFilePath below.
 public class JSONStorableActionSceneFilePath
 {
     public delegate void SceneFilePathActionCallback(string filePath);
@@ -3103,7 +3116,7 @@ public class JSONStorable : UnityEngine.MonoBehaviour
         JSONStorableString s;
         return paramName != null && Stub_StringParams.TryGetValue(paramName, out s) ? s : null;
     }
-    // Url (a FILE PATH -- a read surface) and colour (stored as HSV, not RGB).
+    // Url (a FILE PATH: writing one makes VaM read that file) and colour (stored as HSV, not RGB).
     public readonly Dictionary<string, JSONStorableUrl> Stub_UrlParams =
         new Dictionary<string, JSONStorableUrl>();
 
@@ -3380,15 +3393,15 @@ public class JSONStorable : UnityEngine.MonoBehaviour
         return name != null && Stub_SceneFilePathActionObjects.TryGetValue(name, out a) ? a : null;
     }
 
-    // Real VaM exposes this GET-ONLY (VaM assigns it once, at registration) -- mirrored faithfully
-    // here: no public setter, so the public shape stays a truthful mirror of the real API.
-    // `Stub_SetStoreId` is the test-only affordance instead, the same pattern as every other
-    // `Stub_` seam in this file. Real (IL of get_storeId): returns `overrideId` when it is set,
-    // else the GameObject's name. A BepInEx plugin's storable names itself through overrideId,
-    // since every plugin shares the one "BepInEx_Manager" GameObject. The stub falls back to
-    // Stub_SetStoreId.
+    // A BepInEx plugin's storable names itself through overrideId, since every plugin shares the
+    // one "BepInEx_Manager" GameObject.
     public string overrideId;
     string _storeId;
+    // Real VaM exposes storeId GET-ONLY (VaM assigns it once, at registration) -- mirrored
+    // faithfully here: no public setter, so the public shape stays a truthful mirror of the real
+    // API. `Stub_SetStoreId` is the test-only affordance instead, the same pattern as every other
+    // `Stub_` seam in this file. Real (IL of get_storeId): returns `overrideId` when it is set,
+    // else the GameObject's name. The stub falls back to the value Stub_SetStoreId stored.
     public string storeId { get { return !string.IsNullOrEmpty(overrideId) ? overrideId : _storeId; } }
     public void Stub_SetStoreId(string value) { _storeId = value; }
     public Atom containingAtom;
@@ -3533,6 +3546,9 @@ public class FreeControllerV3 : JSONStorable
     // nullable direction: `TransformCo` reads both with .ToString() before doing anything, so any
     // fixture that staged a controller without setting BOTH would crash inside the coroutine with a
     // bare NRE -- a shape reality cannot produce.
+    //
+    // Kinder than VaM: these store a value even while stateCanBeModified is false (the real
+    // setters do nothing then); the plugin checks StateIsFixed itself.
     public object currentPositionState { get; set; }
     public object currentRotationState { get; set; }
 
@@ -3806,6 +3822,8 @@ public class URLAudioClipManager : AudioClipManager
 public class URLAudioClip : NamedAudioClip
 {
     public string url;
+    // Real: a plain field. Here a staged error turns it true only once errorMsg is read, so code
+    // that checks `error` before reading `errorMsg` would see false in a test.
     public bool error;
 
     int _readyAt = -1;
@@ -3996,14 +4014,12 @@ public class Atom : JSONStorable
     public readonly Dictionary<string, JSONStorable> Stub_Storables =
         new Dictionary<string, JSONStorable>();
 
-    // Real (Atom): `P Boolean isPhysicsFrozen`. IL: set by SyncFreezePhysics when freezePhysics,
-    // the scene's temp freeze OR grab-freeze is on, and it locks every rigidbody (constraints =
-    // FreezeAll). Settable here so a test can stage a freeze. REAL SHAPE (IL): `isPhysicsFrozen` is
-    // an AGGREGATE set by SyncFreezePhysics from _tempFreezePhysics || _freezePhysics ||
-    // _grabFreezePhysics. `SetFreezePhysics` writes ONLY the atom's own flag (`freezePhysicsJSON`).
-    // Modelling the aggregate as a plain property would hide a bug that writes a temporary freeze
-    // into the own flag. Setting `isPhysicsFrozen` here stages a TEMPORARY cause (scene temp freeze
-    // / grab); a user's own freeze is `freezePhysicsJSON.val`.
+    // Real (Atom): `P Boolean isPhysicsFrozen`, an AGGREGATE. IL: SyncFreezePhysics sets it from
+    // _tempFreezePhysics || _freezePhysics || _grabFreezePhysics and locks every rigidbody
+    // (constraints = FreezeAll). `SetFreezePhysics` writes ONLY the atom's own flag
+    // (`freezePhysicsJSON`). Modelling the aggregate as a plain property would hide a bug that
+    // writes a temporary freeze into the own flag. Setting `isPhysicsFrozen` here stages a
+    // TEMPORARY cause (scene temp freeze / grab); a user's own freeze is `freezePhysicsJSON.val`.
     public JSONStorableBool freezePhysicsJSON = new JSONStorableBool();
     public bool Stub_TempFreeze;
     public bool isPhysicsFrozen
@@ -4074,6 +4090,8 @@ public class Atom : JSONStorable
     public readonly Dictionary<string, JSONStorable> Stub_UnlistedStorables =
         new Dictionary<string, JSONStorable>();
 
+    // Kinder than VaM: Stub_PendingStorables never surfaces here, only through GetStorableIDs, so
+    // code that polls by id alone would wait for ever in a test.
     public JSONStorable GetStorableByID(string id)
     {
         if (id == null) return null;
@@ -4211,8 +4229,7 @@ public class SuperController : UnityEngine.MonoBehaviour
     public MeshVR.PresetManagerControl sessionPresetManagerControl;
     // Settable for the same reason as Application.dataPath: in VaM these are read-only engine
     // state, and the unit tier must be able to STAGE a load in progress. Without that, the
-    // settle gate (scene committed + frames since the last onSceneLoaded) cannot be tested at
-    // all.
+    // settle gate (scene committed + frames since the last onSceneLoaded) cannot be tested at all.
     public bool isLoading { get; set; }
     public string LoadedSceneName { get; set; }
     // A real registry, so the C# unit tier can stand up a scene. Returns null for an unknown uid,
@@ -4386,6 +4403,7 @@ public class SuperController : UnityEngine.MonoBehaviour
     // VaM's own animation freeze -- the lever that makes a capture deterministic enough for a
     // golden comparison. The setter and the property are SEPARATE members in the real API, and
     // the op reads the property back rather than trusting the call, so the stub models both.
+    //
     // `freezeAnimation` is NOT a field read -- it is an AGGREGATE, and modelling it as a plain
     // property would let a wrong diagnosis stand. From the real IL:
     //
@@ -4397,8 +4415,8 @@ public class SuperController : UnityEngine.MonoBehaviour
     // that returned the field would make the whole condition unreachable from the unit tier.
     bool _freezeAnimation;
 
-    //: TRUE in a normal running VaM, so `!autoSimulation` is false by default and does not
-    //: accidentally hold the aggregate on in tests that are not about it.
+    //: TRUE in a normal running VaM. FALSE here until a test world sets it (VamWorld does), and
+    //: until then `!autoSimulation` holds the aggregate on.
     public bool autoSimulation { get; set; }
 
     // Real public members. VaM pauses autoSimulation while any AsyncFlag in a PRIVATE list is held:
@@ -4590,8 +4608,8 @@ public class SuperController : UnityEngine.MonoBehaviour
     }
     // Camera surface. MonitorCenterCamera is the desktop view camera; navigationRig is the rig it
     // rides, and placement MUST go through the rig (see CameraOps.cs). Settable so a test can stage
-    // a camera rig. They stay NULL by default, which is what makes the op answer
-    // "MonitorCenterCamera unavailable" -- the behaviour several existing tests assert.
+    // a camera rig (VamWorld.StageCameraRig). They stay NULL by default, and a camera op then
+    // answers "MonitorCenterCamera unavailable".
     public UnityEngine.Camera MonitorCenterCamera { get; set; }
 
     // VaM's own monitor field-of-view SETTING, modelled from Assembly-CSharp IL.
@@ -4822,12 +4840,10 @@ public class SuperController : UnityEngine.MonoBehaviour
 
     /// <summary>
     /// Test-only: stage VaM's file browser as open/closed. Real VaM opens it via `Show(...)`; the
-    /// stub only needs to move the ONE thing `ui activate`'s modal block actually reads --
-    /// `gameObject.activeInHierarchy` (an open browser is one where it is true) -- so it drives
-    /// that directly rather than modelling Show/Hide's full behaviour. Returns the (possibly
-    /// freshly-created) browser instance so a `ui file` test can drive/inspect it directly
-    /// (`Stub_LastGotoDirectory`, `Stub_SetSelectedPath`, `Stub_SelectClickedCount`) without a
-    /// second lookup.
+    /// stub moves only what that activates, `overlay` and `window`. `ui activate`'s modal block
+    /// reads `window.activeInHierarchy`. Returns the (possibly freshly-created) browser instance
+    /// so a `ui file` test can drive/inspect it directly (`Stub_LastGotoDirectory`,
+    /// `Stub_SetSelectedPath`, `Stub_SelectClickedCount`) without a second lookup.
     /// </summary>
     public uFileBrowser.FileBrowser Stub_ShowFileBrowser(bool open)
     {
@@ -4922,13 +4938,13 @@ public class DAZMorph
     public JSONStorableFloat jsonFloat;
     public string packageUid;
 
-    // Real (Cecil): the DAZ name a built-in lookup (DAZMorphBank.GetBuiltInMorph) keys on, and
-    // VaM's own "another morph's formula drives this one" flag, which
-    // DAZMorphBank.ApplyMorphsInternal sets with SetDriven(.., source.displayName, ..).
+    // Real (Cecil): the DAZ name a built-in lookup (DAZMorphBank.GetBuiltInMorph) keys on.
     public string morphName;
     bool _isDriven;
     string _drivenBy;
     public bool Stub_ThrowOnIsDriven;
+    // Real (Cecil): VaM's own "another morph's formula drives this one" flag, which
+    // DAZMorphBank.ApplyMorphsInternal sets with SetDriven(.., source.displayName, ..).
     public bool isDriven
     {
         get
@@ -5006,7 +5022,8 @@ public class DAZMorphBank
         return m;
     }
 
-    /// <summary>VaM's CleanDemandActivatedMorphs -> BuildMorphsList: activated morphs join `morphs`.</summary>
+    /// <summary>VaM's CleanDemandActivatedMorphs -> BuildMorphsList: activated morphs join
+    /// `morphs`.</summary>
     public void Stub_CleanDemandActivated()
     {
         if (morphs == null) morphs = new System.Collections.Generic.List<DAZMorph>();
@@ -5075,14 +5092,14 @@ public class DAZCharacterSelector : JSONStorable
     public Gender gender { get; set; }
 
     // ---- VaM's own strip calls ---------------------------------------------------------------
-    // Modelled with the SAME two conditions the real IL shows, so the tests can tell the two apart:
-    // both skip `locked`; only the non-Real variant also clears items with isRealItem == false.
     //: Make one of VaM's strip calls throw. Without these the plugin's catch block would be
     //: UNREACHABLE from a test, so the partial-failure report could not be exercised at all -- the
     //: "a stub that models the call does not model its FAILURE" case.
     public string Stub_RemoveClothingThrows;
     public string Stub_RemoveHairThrows;
 
+    // Modelled with the SAME two conditions the real IL shows, so the tests can tell the two apart:
+    // both skip `locked`; only the non-Real variant also clears items with isRealItem == false.
     public void RemoveAllRealClothing()
     {
         if (Stub_RemoveClothingThrows != null) throw new Exception(Stub_RemoveClothingThrows);
@@ -5276,12 +5293,12 @@ namespace uFileBrowser
     // (uFileBrowser.FileBrowser, Cecil, not guessed):
     //   M Void GotoDirectory(String,String,Boolean,Boolean)   M Void SelectButtonClicked()
     //   P String CurrentPath                                  P String SelectedPath
-    // `gameObject.activeInHierarchy`, inherited from Component through MonoBehaviour, is what
-    // `ui activate`'s modal block reads to answer "is a modal open"; the four members above are
-    // the `ui file` adapter's original surface. No PUBLIC listing member -- the real type has none.
-    // The private `cachedFiles` (VaM's complete per-directory list, read by `pick` through one
-    // allowlisted reflection lookup) is declared under its real name and visibility, plus the IL
-    // branches of SelectButtonClicked / CancelButtonClicked / OnFileClick / SelectFile / Hide.
+    // `window.activeInHierarchy` is what `ui activate`'s modal block reads to answer "is a modal
+    // open" (see `overlay` / `window` below). No PUBLIC listing member -- the real type has none.
+    // `pick` reads two private fields by reflection: `cachedFiles` (VaM's complete per-directory
+    // list) and `displayedFileButtons` (the rows on screen). Both are declared here under their
+    // real names and visibility. The bodies follow the IL branches of SelectButtonClicked /
+    // CancelButtonClicked / OnFileClick / SelectFile / Hide.
     public class FileBrowser : UnityEngine.MonoBehaviour
     {
         public string CurrentPath { get; private set; }
@@ -5449,14 +5466,13 @@ namespace uFileBrowser
         /// <summary>
         /// Test-only: models `FileManager.DirectoryExists`' verdict for a `goto` path. NULL (the
         /// default) means every path exists -- an ordinary test that never cares about this
-        /// distinction does not have to opt in. Per the real IL
-        /// (the IL of `GotoDirectory`), a path VaM's FileManager does not recognise LOGS AN ERROR
-        /// AND SILENTLY RESETS `CurrentPath` to empty rather than throwing or refusing the call --
-        /// so the stub must be able to reproduce that exact failure, NOT quietly succeed on every
-        /// path handed to it. A gentler stub would leave `UiFileGoto`'s mismatch check forever
-        /// untested, the same reasoning that makes `UIDynamicButton.onClick` fire on a
-        /// non-interactable button (a fixture kinder than reality hides the failure the check
-        /// exists for).
+        /// distinction does not have to opt in. Per the IL of `GotoDirectory`, a path VaM's
+        /// FileManager does not recognise LOGS AN ERROR AND SILENTLY RESETS `CurrentPath` to empty
+        /// rather than throwing or refusing the call -- so the stub must be able to reproduce that
+        /// exact failure, NOT quietly succeed on every path handed to it. A gentler stub would
+        /// leave `UiFileGoto`'s mismatch check forever untested, the same reasoning that makes
+        /// `UIDynamicButton.onClick` fire on a non-interactable button (a fixture kinder than
+        /// reality hides the failure the check exists for).
         /// </summary>
         public HashSet<string> Stub_KnownDirectories = null;
 
@@ -5564,8 +5580,9 @@ namespace uFileBrowser
             selected = new FileButton { fullPath = path, text = System.IO.Path.GetFileName(path) };
         }
     }
-    /// <summary>VaM's shortcut button: public text / package /
-    /// packageFilter / flatten / includeRegularDirsInFlatten / fullPath, and OnClick(). Real IL:
+
+    /// <summary>VaM's shortcut button: public text / package / packageFilter / flatten /
+    /// includeRegularDirsInFlatten / fullPath, and OnClick(). Real IL:
     /// OnClick -> fileBrowser.OnShortCutClick(id) -> GotoDirectory(DeterminePathToGoTo(fullPath),
     /// packageFilter, flatten, includeRegularDirsInFlatten); the stub goes straight to
     /// GotoDirectory with the same arguments (DeterminePathToGoTo is identity for these paths).
@@ -5649,8 +5666,8 @@ namespace MVR.FileManagement
         /// Adopt an enabled state WITHOUT the disk write. Registration reads the marker to decide
         /// whether a package is enabled; it does not create or remove one. Only an explicit
         /// assignment to <see cref="Enabled"/> writes. Keeping those distinct is what makes the
-        /// disabled-package test meaningful -- otherwise merely indexing a package would delete the marker
-        /// and every run would look like a violation.
+        /// disabled-package test meaningful -- otherwise merely indexing a package would delete
+        /// the marker and every run would look like a violation.
         /// </summary>
         public void Stub_InitEnabled(bool value) { _enabled = value; }
 
@@ -5710,7 +5727,8 @@ namespace MVR.FileManagement
     ///    flipping Enabled afterwards never backfills it, and the duplicate guard blocks a plain
     ///    re-add -- so every lookup inside it misses while every flag says it is fine.
     ///
-    /// It is NON-public exactly as in VaM, so the plugin's reflection lookup is exercised for real.
+    /// RegisterPackage is NON-public exactly as in VaM, so the plugin's reflection lookup is
+    /// exercised for real.
     /// </summary>
     public static class FileManager
     {
@@ -5727,7 +5745,7 @@ namespace MVR.FileManagement
             new Dictionary<string, string>();
 
         /// <summary>Test seam: called on every ReadAllText (e.g. to make a read cost stub time by
-        /// advancing Time.frameCount). Null in production stubs; reset per test.</summary>
+        /// advancing Time.frameCount). Null by default; each VamWorld resets it.</summary>
         public static Action<string> Stub_OnReadAllText;
 
         public static string ReadAllText(string path)
@@ -5742,7 +5760,8 @@ namespace MVR.FileManagement
         /// When VaM last rebuilt the package index. Real: a public static DateTime that
         /// <c>Refresh()</c> sets as its FINAL act (IL-confirmed), which is what makes it a usable
         /// record of "did a refresh land in this window". Moved by the stub's Refresh for the same
-        /// reason, so a test can observe the same before/after relationship a caller would.
+        /// reason, so a test can observe the same before/after relationship a caller would. (The
+        /// stub sets it at the start of Refresh, before dropping packages.)
         /// </summary>
         public static DateTime lastPackageRefreshTime { get; set; }
 
@@ -5752,16 +5771,17 @@ namespace MVR.FileManagement
         /// <summary>Paths a Refresh() would find in AddonPackages. Anything else gets dropped.</summary>
         public static readonly HashSet<string> Stub_ScannedPaths = new HashSet<string>();
 
-        /// <summary>Entries a fresh enabled registration yields; 0 models a package with no content.</summary>
+        /// <summary>Entries a fresh enabled registration yields; 0 models a package with no
+        /// content.</summary>
         public static int Stub_EntriesOnRegister = 4;
 
         /// <summary>
         /// Whether a freshly registered package comes back ENABLED. Hardcoding this to true would
         /// make the plugin's re-enable-after-recovery branch permanently unreachable -- the stub
         /// would bake in the opposite of the belief that branch exists to handle, so the suite
-        /// could never test it either way. A package's enabled state comes from VaM's user prefs,
-        /// so a re-registered package genuinely can come back disabled; that is the whole
-        /// disabled-package case.
+        /// could never test it either way. A package's enabled state comes from the user's
+        /// ".disabled" marker file, so a re-registered package genuinely can come back disabled;
+        /// that is the whole disabled-package case.
         /// </summary>
         public static bool Stub_EnabledOnRegister = true;
 
@@ -5771,7 +5791,7 @@ namespace MVR.FileManagement
         /// Frame at which a registered package's entries actually MATERIALISE. Models the real
         /// asynchrony: VPB registers through a Harmony scan-filter hook that has not finished when
         /// the call returns, so a package can be registered-but-empty for several frames and then
-        /// fill in. 0 means immediately, which is the ordinary case.
+        /// fill in. 0 (the default) means no fixed frame: Stub_EntryDelayFrames below decides.
         /// </summary>
         public static int Stub_EntriesArriveAtFrame;
 
@@ -5864,8 +5884,8 @@ namespace MVR.FileManagement
         }
 
         /// <summary>
-        /// VaM's NormalizeID -> NormalizeCommon (IL), which scene load runs every
-        /// declared clothing/hair id through: "SELF:" is dropped (no current package in the stub);
+        /// VaM's NormalizeID -> NormalizeCommon (IL), which scene load runs every declared
+        /// clothing/hair id through: "SELF:" is dropped (no current package in the stub);
         /// "Group.latest:" becomes the NEWEST ENABLED version; a concrete "Group.N:" whose package
         /// is missing or disabled becomes the newest enabled one too. ".minN:" is NOT modelled
         /// (GetClosestMatchingPackageVersion's flags are not visible in the IL read), so the
@@ -5968,13 +5988,13 @@ namespace MVR.FileManagement
 // `UIDynamicButton.button.interactable` is Unity's, `UIDynamicButton.label` is VaM's own
 // convenience string, and `ui tree` reads both. Declared minimally -- only the members
 // UiTree/UiLabelOf/UiRow/UiValueOf actually touch -- and every one of them is verified against the
-// real assemblies by stub_freshness (scripts/stub_freshness.py's VAM_TYPES), so a phantom member
-// here fails CI rather than shipping.
+// real assemblies by stub_freshness (scripts/stub_freshness.py's VAM_TYPES). That gate needs a VaM
+// install, so it runs locally, not on hosted CI.
 public class UIDynamic : UnityEngine.MonoBehaviour
 {
     // No members of its own: every UIDynamic* subclass below is reached through its OWN fields, and
     // `Resources.FindObjectsOfTypeAll<UIDynamic>()` needs this only as the common base to scan for.
-    // Real Unity also exposes `height` here, unused by this task and left undeclared.
+    // The real type also has `height`, which the plugin does not use, so it is not declared.
 }
 
 public class UIDynamicButton : UIDynamic
@@ -5997,17 +6017,19 @@ public class VRWebBrowser : JSONStorable
 {
 }
 
-// VaM's preferences singleton, reduced to the SECURITY toggles the bridge refuses to touch. Names
-// are VaM's own; stub_freshness checks they still exist.
+// VaM's preferences singleton, reduced to the SECURITY toggles the bridge reads but never changes,
+// the terms-of-use controls and the browser whitelist. Names are VaM's own; stub_freshness checks
+// they still exist.
 public class UserPreferences : UnityEngine.MonoBehaviour
 {
     public static UserPreferences singleton;
-    // The real setters (IL): set the field, sync both toggles, SavePreferences.
+    // The real setters (IL): set the field, sync both toggles, SavePreferences. The stub's set the
+    // field and count the save; they do not move the toggles.
     public int Stub_SaveCount;
     public bool Stub_IgnoreSets;   // a setter that did not take
     // VaM's REAL access (Cecil): allowPluginsNetworkAccess has a public getter and a PRIVATE setter,
-    // and its two toggles are PRIVATE fields. The bridge touches none of them but the getter. The
-    // terms toggle and the terms/settings accepted button are public fields.
+    // and its two toggles are PRIVATE fields. The bridge only reads, through the public getters.
+    // The terms toggle and the terms/settings accepted button are public fields.
     public UnityEngine.UI.Toggle termsOfUseAcceptedToggle;
     public UnityEngine.UI.Button termsAndSettingsAcceptedButton;
     /// <summary>A test's way to set the value VaM's own (private) setter would: the user's click.</summary>
@@ -6108,10 +6130,11 @@ public class UIDynamicColorPicker : UIDynamic
 }
 
 /// <summary>
-/// VaM's own popup control (real type, verified). Declared minimally --
-/// `currentValue`, the property `ui set`'s widget-fallback route writes through, plus `topButton`
-/// (real field `F Button topButton` -- declared so UiInteractableTests.cs can pin the DELIBERATE
-/// decision not to read it; see UiOps.cs's UiInteractable comment for why).
+/// VaM's own popup control (real type, verified). Declares only what the `ui` ops read or write.
+/// `ui set`'s widget-fallback route writes `currentValue`. `topButton` (real field `F Button
+/// topButton`) is the button that opens the list: `ui click`'s `open` refuses when it is greyed
+/// out, while UiInteractable deliberately ignores it (UiInteractableTests.cs pins that; see
+/// UiOps.cs's UiInteractable comment for why).
 /// </summary>
 public class UIPopup : UnityEngine.MonoBehaviour
 {
@@ -6191,7 +6214,7 @@ public class UIPopup : UnityEngine.MonoBehaviour
 /// Declared minimally -- `SetHSV`, the real setter `ui set`'s widget-fallback route calls,
 /// `currentHSVColor`, the real field it reads back afterwards rather than echoing the request
 /// unchecked, plus `hueSlider`/`redSlider`/`greenSlider`/`blueSlider` (the real four
-/// `F Slider ...Slider` fields, same purpose as UIPopup.topButton above).
+/// `F Slider ...Slider` fields, which UiInteractable deliberately ignores too).
 /// </summary>
 public class HSVColorPicker
 {
@@ -6214,8 +6237,8 @@ public class UITabSelector : UnityEngine.MonoBehaviour
     public int Stub_SetActiveTabCalls;
     public System.Func<string, string> Stub_OnSetActiveTab;   // (requested) -> what actually becomes active
 
-    // Real: `M Boolean HasTab(String)`. The five names below are the ones seen in VaM's own code
-    // (IL/UiOps); a test can add or clear them.
+    // Real: `M Boolean HasTab(String)`. The five names below are the ones VaM's own code and
+    // UiOps.cs use; a test can add or clear them.
     public readonly System.Collections.Generic.HashSet<string> Stub_Tabs =
         new System.Collections.Generic.HashSet<string>
         { "TabSessionPlugins", "TabScenePlugins", "TabAddAtom", "TabUserPrefs", "TabSecurity" };

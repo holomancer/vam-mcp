@@ -338,7 +338,8 @@ namespace VamMcp
         /// storable).
         ///
         /// `SendMessageOptions.DontRequireReceiver` is what makes a sweep safe: with RequireReceiver
-        /// Unity throws for every object lacking the method, which here would be almost all of them.
+        /// Unity logs an error for every object lacking the method, which here would be almost all
+        /// of them.
         /// </summary>
         static List<object> AskForBindings(JSONStorable storable, out List<JSONStorableAction> actions)
         {
