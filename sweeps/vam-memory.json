@@ -83,7 +83,7 @@
     {
       "name": "the logs are not kept before the stop",
       "file": "src/vam_mcp/vam_monitor.py",
-      "find": "        if \"stopFailed\" not in run.state:  # review I2: never a second copy for the same run\n",
+      "find": "        if \"stopFailed\" not in run.state:  # never a second copy for the same run\n",
       "replace": "        if False:\n",
       "within": "_trip"
     },
@@ -181,7 +181,7 @@
     {
       "name": "C1: a failing tick kills the monitor",
       "file": "src/vam_mcp/vam_monitor.py",
-      "find": "                except Exception as exc:  # noqa: BLE001 - a monitor never dies quietly (C1)\n",
+      "find": "                except Exception as exc:  # noqa: BLE001 - a monitor never dies quietly\n",
       "replace": "                except ZeroDivisionError as exc:  # noqa: BLE001\n",
       "within": "_watch"
     },
@@ -202,7 +202,7 @@
     {
       "name": "I2: a retried stop copies the logs again",
       "file": "src/vam_mcp/vam_monitor.py",
-      "find": "        if \"stopFailed\" not in run.state:  # review I2: never a second copy for the same run\n",
+      "find": "        if \"stopFailed\" not in run.state:  # never a second copy for the same run\n",
       "replace": "        if True:\n",
       "within": "_trip"
     },
@@ -384,7 +384,7 @@
     {
       "name": "M17: a launch keeps the last run's report",
       "file": "src/vam_mcp/vam_process.py",
-      "find": "        doc.pop(\"lastRun\", None)  # a new run: the last one's report is history now (M17)\n",
+      "find": "        doc.pop(\"lastRun\", None)  # a new run: the last one's report is history now\n",
       "replace": "        pass\n",
       "within": "launch_vam"
     },

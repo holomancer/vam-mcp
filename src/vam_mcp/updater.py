@@ -5,22 +5,19 @@ BENCHMARKED AGAINST THE ECOSYSTEM, NOT A THREAT MODEL ON PAPER. **VPM** -- the m
 tool in this ecosystem, by VPB's author -- checks `api.github.com/repos/.../releases/latest`,
 compares `tag_name`, and notifies. VPB, the same author's heavier tool, applies updates, verifying
 each file against a checksum. This module is the one place vam-mcp talks to GitHub's releases; the
-daily check (`update_check`), `vam-mcp update` and, later, the apply layer all call it.
+daily check (`update_check`), `vam-mcp update` and the apply layer all call it.
 
-WHAT THE UPDATE-CHANNEL SPEC (2026-11-27, sections 7.1 and 7.5) CHANGED HERE:
+WHAT IT DOES:
 
-* The fetch reports the HTTP status and headers instead of hiding them. A 404 reads "no public
-  release yet", a 304 "unchanged since the ETag we sent", and a 403/429 with GitHub's rate-limit
-  headers "come back at". The old `url -> (bytes, status)` opener could do none of that, and its
-  catch-all hid the 404.
-* A release asset with no sha256 digest is never downloaded, let alone applied (decided). TLS to a
-  known host stays necessary; it is no longer the whole story.
+* The fetch reports the HTTP status and headers. A 404 reads "no public release yet", a 304
+  "unchanged since the ETag we sent", and a 403/429 with GitHub's rate-limit headers "come back at".
+* A release asset with no sha256 digest is never downloaded, let alone applied. TLS to a known host
+  is necessary but is not the whole check.
 * Nothing from the network reaches a message except a version that passes :func:`parse_version`:
   a tag that is not a plain version is refused without being echoed, an asset with an odd name is
   left out, and an ETag that is not a plain header value is dropped. A refused URL (the release
   JSON's, a redirect's `Location`) and a transport's own text (`http.client.BadStatusLine` carries
-  the server's status line) are never repeated either: fixed words, the detail in a debug line
-  (G-066).
+  the server's status line) are never repeated either: fixed words, the detail in a debug line.
 
 THE INSTALL HALVES ARE `plugin_update` (the DLL, swapped only while VaM is closed, under the
 lease) and `update_apply` (the bundled hub, and the one update of both that `vam_mcp_update` and
@@ -52,12 +49,11 @@ from vam_mcp.hub_install import require_https_host
 logger = logging.getLogger(__name__)
 
 #: The release this project publishes on. It MUST be an account this project controls: `update
-#: --apply` installs what it downloads into BepInEx, where it runs inside VaM. It was
-#: "vam-mcp/vam-mcp", an account nobody owned (audit 2026-11-12, 05-release-and-tests C1).
+#: --apply` installs what it downloads into BepInEx, where it runs inside VaM.
 DEFAULT_REPO = "holomancer/vam-mcp"
 
-#: Where the AUTOMATIC daily check looks: a repo, or "none" (no request at all). D-075: the owner
-#: chose GitHub releases on this repository. A source checkout still makes no automatic request
+#: Where the AUTOMATIC daily check looks: a repo, or "none" (no request at all). It names GitHub
+#: releases on this repository. A source checkout still makes no automatic request
 #: (`update_check.skip_reason`), so a developer's hub and every test hub stay quiet. A typed
 #: `vam-mcp update` asks `--repo` (default :data:`DEFAULT_REPO`): the person asked for it.
 RELEASE_SOURCE: str = "holomancer/vam-mcp"
@@ -66,10 +62,10 @@ RELEASE_SOURCE: str = "holomancer/vam-mcp"
 LATEST_RELEASE_URL = "https://api.github.com/repos/{repo}/releases/latest"
 
 #: Hosts a release download may legitimately come from. GitHub redirects asset downloads to its own
-#: object storage, so the list has to include those hosts or every real download is refused -- the
-#: same redirect trap that made the Hub lane's host check decorative until it was applied per hop.
+#: object storage, so the list has to include those hosts or every real download is refused -- and
+#: a host check on the first URL alone would be decorative, so every hop is checked.
 #: An asset's FIRST hop is held to more: its repository's own release download path on github.com
-#: (G-078, `_require_release_download`).
+#: (`_require_release_download`).
 RELEASE_HOSTS: tuple[str, ...] = (
     "api.github.com",
     "github.com",
@@ -80,7 +76,7 @@ RELEASE_HOSTS: tuple[str, ...] = (
 ASSET_NAME = "VamMcpBridge.dll"
 
 # USER_AGENT (imported above, shared with the Hub openers) identifies this client to GitHub.
-# GitHub's docs say a User-Agent is REQUIRED -- but MEASURED 2026-07-30 against the live API,
+# GitHub's docs say a User-Agent is REQUIRED -- but MEASURED against the live API,
 # requests with urllib's default UA and with an EMPTY one both returned 200. So this is courtesy
 # and future-proofing: it costs nothing, the documented contract asks for it, and it makes this
 # client identifiable in GitHub's rate-limit accounting.
@@ -90,7 +86,7 @@ ASSET_NAME = "VamMcpBridge.dll"
 #: forever.
 MAX_ASSET_BYTES = 64 * 1024 * 1024
 
-#: How long the release check and an asset download may take, in seconds (spec 7.1: the check's
+#: How long the release check and an asset download may take, in seconds (the check's
 #: 5 s keeps a slow GitHub from holding anything up; a download gets longer).
 CHECK_TIMEOUT_S = 5.0
 DOWNLOAD_TIMEOUT_S = 60.0
@@ -129,7 +125,7 @@ class RateLimited(UpdateError):
     """GitHub's rate limit: come back at ``retry_at`` (epoch seconds on GITHUB's clock; 0 when it
     did not say). ``delay``: how long GitHub asked us to wait, in seconds, when the answer said
     it in a way no clock skew bends (`Retry-After`, or the reset minus the answer's own `Date`);
-    None otherwise (G-065)."""
+    None otherwise."""
 
     def __init__(self, retry_at: float, delay: float | None = None) -> None:
         super().__init__("GitHub's rate limit was reached; try again later")
@@ -169,7 +165,7 @@ class ReleaseAsset:
     #: an asset is listed, and never downloaded (:func:`download_verified`).
     digest: str | None
     #: The repository ("owner/name") whose release listed it: its download must start at that
-    #: repository's own release download on github.com (G-078). `vam-mcp update --repo` names
+    #: repository's own release download on github.com. `vam-mcp update --repo` names
     #: another, which the person chose; everything else is :data:`RELEASE_SOURCE`.
     repo: str = RELEASE_SOURCE
 
@@ -209,20 +205,20 @@ def _ser_string(s: str) -> bytes:
 
 
 #: Prolog 0x0001, then the guid and name SerStrings: the start of the attribute's blob, after which
-#: the version SerString follows. Measured byte for byte in the deployed build (2026-11-12).
+#: the version SerString follows. Measured byte for byte in a deployed build.
 _PLUGIN_ATTR_PREFIX = b"\x01\x00" + _ser_string(PLUGIN_GUID) + _ser_string(PLUGIN_NAME)
-#: The same blob as builds before D-084 wrote it (name "VamMcpBridge"): a dev install from before
-#: the rename, or a rollback to one, still reads its own version.
+#: The same blob as builds before the plugin's rename wrote it (name "VamMcpBridge"): a dev install
+#: from before the rename, or a rollback to one, still reads its own version.
 _LEGACY_PLUGIN_ATTR_PREFIX = b"\x01\x00" + _ser_string(PLUGIN_GUID) + _ser_string("VamMcpBridge")
 
 
 def installed_plugin_version(vam_root: Path) -> str | None:
     """The version of the plugin DLL installed under ``vam_root``; None when none is installed.
 
-    Audit 2026-11-12, P0-13 (05 I3): `update` compared the release with the HUB's version, a
-    different number from the plugin's, so it nagged forever after updating (or never fired). Read
-    from the DLL's own attribute blob, offline: `update --apply` needs VaM closed, so asking the
-    running plugin is not an option. Raises when the file is there but carries no readable version:
+    The release is compared with the PLUGIN's version, not the hub's (a different number, so the
+    hub's would nag forever after updating, or never fire). Read from the DLL's own attribute blob,
+    offline: `update --apply` needs VaM closed, so asking the running plugin is not an option.
+    Raises when the file is there but carries no readable version:
     "cannot tell" is honest, a guessed number is not.
     """
     path = plugin_dll_path(vam_root)
@@ -292,7 +288,7 @@ def is_newer(current: str, latest: str) -> bool | None:
 
 
 def _refused(detail: str) -> UpdateError:
-    """A refused URL, in fixed words (G-066): the URL is the release JSON's or a redirect's
+    """A refused URL, in fixed words: the URL is the release JSON's or a redirect's
     `Location`, the network's text, so it goes to the debug log only. Keeps the shared check's
     reason ("non-HTTPS" or "outside" the hosts) without repeating the URL."""
     logger.debug("update: refused a URL: %s", detail)
@@ -308,7 +304,7 @@ def _require_release_host(url: str) -> None:
 
 
 def _require_release_download(url: str, repo: str) -> None:
-    """G-078: an asset's FIRST hop is ``repo``'s own release download on github.com,
+    """An asset's FIRST hop is ``repo``'s own release download on github.com,
     `https://github.com/<repo>/releases/download/<tag>/<file>`, and nothing else: not another
     repository, not another page of this one, not the object-storage hosts a redirect may go to
     (those stay per-hop host-checked in :func:`release_fetch`). The digest still binds the bytes;
@@ -361,7 +357,7 @@ def _answer_time(response: Response) -> float | None:
 def _rate_limit(response: Response) -> RateLimited | None:
     """A 403/429 that is a rate limit, with when to come back; None when it is not one.
 
-    G-065: `X-RateLimit-Reset` is an epoch on GitHub's clock, so compared with this PC's it is off
+    `X-RateLimit-Reset` is an epoch on GitHub's clock, so compared with this PC's it is off
     by however far the two disagree (an hour fast, and the reset always looked past). `Retry-After`
     is a wait, and a reset minus the answer's `Date` is one too: both bend to no clock."""
     after = response.header("Retry-After").strip()
@@ -415,7 +411,7 @@ _REPO = re.compile(rf"({_OWNER})/({_NAME})", re.ASCII)
 def valid_repo(repo: object) -> bool:
     """Is ``repo`` a repository name ("owner/name") in GitHub's shape? The one gate for a repo the
     API answer names (:func:`_answer_repo`) and one read back from the daily check's cache
-    (`update_check.read_state`, G-078), so the two cannot drift apart (evidence rule 11)."""
+    (`update_check.read_state`), so the two cannot drift apart."""
     m = _REPO.fullmatch(repo) if isinstance(repo, str) else None
     return m is not None and m.group(2) not in (".", "..")
 
@@ -424,9 +420,9 @@ def _answer_repo(doc: Mapping[str, object]) -> str | None:
     """The repository ("owner/name") the release answer ITSELF names, from its `url`, the API's
     self-link; None when that is missing or not the exact API shape.
 
-    #312 review, I1: after a rename or transfer GitHub 301s the API from the old name to the new
-    one, and the release's assets name the NEW owner: binding them to the name asked refused every
-    apply. Why `url` and not the alternatives: the final URL after redirects would need the
+    After a rename or transfer GitHub 301s the API from the old name to the new one, and the
+    release's assets name the NEW owner: binding them to the name asked would refuse every apply.
+    Why `url` and not the alternatives: the final URL after redirects would need the
     transport to report it through every Fetch; `html_url` is a page link whose last part is the
     tag; `url` is a fixed shape on the API host, in GitHub's canonical spelling. The sha256 comes
     from the same answer, so binding to the name it gives is no weaker."""
@@ -442,7 +438,7 @@ def parse_release(payload: bytes, *, etag: str = "", repo: str = RELEASE_SOURCE)
     """A `releases/latest` body as a :class:`Release`. Refuses a tag that is not a plain version,
     without repeating it: network text never reaches a message. Every asset's download is bound
     to the repository the answer names (:func:`_answer_repo`, a rename or transfer), else to
-    ``repo``, the one it was asked of (G-078)."""
+    ``repo``, the one it was asked of."""
     try:
         doc = json.loads(payload)
     except ValueError as exc:
@@ -484,7 +480,7 @@ def fetch_latest(
     except UpdateError:
         raise
     except Exception as exc:  # noqa: BLE001 - any transport failure is one reportable outcome
-        # G-066: a transport's text can be the server's own (BadStatusLine carries its status
+        # A transport's text can be the server's own (BadStatusLine carries its status
         # line), so the message names only the exception's type; the rest is a debug line.
         logger.debug("update: the release check failed", exc_info=True)
         raise UpdateError(
@@ -539,7 +535,7 @@ def declared_sha256(asset: ReleaseAsset) -> str | None:
 def download_verified(asset: ReleaseAsset, fetch: Fetch) -> bytes:
     """Fetch ``asset`` and check it against what the release DECLARED: status, size, sha256.
 
-    An asset without a sha256 digest is refused BEFORE any request (spec 7.5, decided): the digest
+    An asset without a sha256 digest is refused BEFORE any request: the digest
     is what proves the bytes are the ones the release listed, so without one there is nothing to
     check them against.
     """
@@ -557,7 +553,7 @@ def download_verified(asset: ReleaseAsset, fetch: Fetch) -> bytes:
     except UpdateError:
         raise
     except Exception as exc:  # noqa: BLE001 - any transport failure is one reportable outcome
-        # G-066: neither the URL (the release JSON's) nor the transport's text is repeated.
+        # Neither the URL (the release JSON's) nor the transport's text is repeated.
         logger.debug("update: a download failed", exc_info=True)
         raise UpdateError(f"could not download the release's file ({type(exc).__name__})") from None
     if response.status != 200:
@@ -590,7 +586,7 @@ def release_fetch(*, hosts: Sequence[str] = RELEASE_HOSTS, https_only: bool = Tr
 
     The redirect check is not optional: GitHub serves an asset by redirecting to its object
     storage, so a check applied only to the first URL would be applied to the one URL the bytes
-    never come from -- the exact defect a review found in the Hub lane. An HTTP error status is an
+    never come from. An HTTP error status is an
     answer (:class:`Response`), not an exception. ``hosts`` and ``https_only`` exist so the tests
     can run it against a local server; production code passes neither.
     """

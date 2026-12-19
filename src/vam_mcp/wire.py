@@ -1,16 +1,16 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The VaM<->hub wire protocol: length-framed, correlation-id-multiplexed frames (D-017).
+"""The VaM<->hub wire protocol: length-framed, correlation-id-multiplexed frames.
 
-VaM dials outbound to the hub (D-017); over that one connection the hub issues requests and receives
+VaM dials outbound to the hub; over that one connection the hub issues requests and receives
 responses + unsolicited events, so the wire is a persistent bidirectional channel with:
 
 * **length-prefixed framing** - a 4-byte big-endian length + a JSON payload; BCL-3.5-implementable
-  on VaM's side (no WebSocket: `ClientWebSocket` is .NET-4.5+, absent in Mono-2.0/.NET-3.5, D-017);
+  on VaM's side (no WebSocket: `ClientWebSocket` is .NET-4.5+, absent in Mono-2.0/.NET-3.5);
 * **correlation ids** matching each response to its request; unsolicited frames (events, heartbeat)
   carry no request id.
 
-This module is the pure codec + frame model - **no sockets** (that is the P1-05 socket layer). It is
-unit-testable against an in-memory byte buffer.
+This module is the pure codec + frame model - **no sockets** (the socket layer lives elsewhere).
+It is unit-testable against an in-memory byte buffer.
 
 VaM-side (Mono-2.0/.NET-3.5) contract: read the length as 4 **big-endian** bytes assembled manually
 (`BinaryReader.ReadInt32` is little-endian; use `IPAddress.NetworkToHostOrder` or reverse), UTF-8 +
@@ -33,12 +33,12 @@ MAX_FRAME_BYTES = 8 * 1024 * 1024  # 8 MiB cap - reject oversized frames (anti-D
 
 
 class FrameType(StrEnum):
-    HANDSHAKE = "handshake"  # first frame on a connection (mutual auth, P1-07)
+    HANDSHAKE = "handshake"  # first frame on a connection (mutual auth)
     REQUEST = "request"  # hub -> VaM tool call (carries a correlation id)
     RESPONSE = "response"  # VaM -> hub result (echoes the request id)
     EVENT = "event"  # VaM -> hub unsolicited (provider (de)register, disconnect)
     PROGRESS = "progress"  # VaM -> hub multi-frame op progress (echoes the request id)
-    HEARTBEAT = "heartbeat"  # either direction - liveness (a crash gives no FIN, D-017)
+    HEARTBEAT = "heartbeat"  # either direction - liveness (a crash gives no FIN)
 
 
 @dataclass
@@ -62,14 +62,14 @@ def encode_frame(frame: Frame) -> bytes:
     return _LEN.pack(len(raw)) + raw
 
 
-#: What `updateState` may say (update-channel spec 7.4.2; the bridge words each one itself).
-#: "restarting" (D-092): the hub switched to `latestRelease` and restarts into it once idle; a
+#: What `updateState` may say (the bridge words each one itself).
+#: "restarting": the hub switched to `latestRelease` and restarts into it once idle; a
 #: 1.1 bridge ignores a state it does not know, so it is additive.
 UPDATE_STATES = ("available", "staged", "applied", "failed", "restarting")
 #: The longest `latestRelease` sent. The bridge ignores a longer one too.
 MAX_RELEASE_CHARS = 20
 _RELEASE = re.compile(r"[0-9]+(?:\.[0-9]+)*", re.ASCII)
-#: What `updateResult` may say: the hub's answer to a press in VaM (1.2 spec B3, F2). The bridge
+#: What `updateResult` may say: the hub's answer to a press in VaM. The bridge
 #: words each one itself; nothing else is ever sent. "started": an apply began (its end state
 #: comes through `updateState`).
 UPDATE_RESULTS = (
@@ -90,12 +90,12 @@ class UpdateNews:
     """Something is behind: a release ``latest_release`` (a plain version), and where the plugin
     update stands (``update_state``, one of :data:`UPDATE_STATES`); both "" when nothing is.
 
-    ``controls`` (1.2 spec B2): this hub answers a press in VaM, so the heartbeat also carries the
+    ``controls``: this hub answers a press in VaM, so the heartbeat also carries the
     two switches as the hub applies them now (``auto_update``, ``update_check``), the capability
     `updateControls`, and ``result``, the answer to the last press (one of
     :data:`UPDATE_RESULTS`, None for none). False (the default): the 1.1 frame exactly. A switch
     the hub could not read is None, and left out of the frame (the bridge draws no switch it was
-    not told). ``rolled_back`` (D-093): the news names a version the person rolled back from
+    not told). ``rolled_back``: the news names a version the person rolled back from
     (auto-update's `rolled_back_from`), so VaM does not open its update panel for it by itself;
     sent as `updateRolledBack` only beside the controls and sendable news."""
 
@@ -119,14 +119,13 @@ def _sendable(news: UpdateNews) -> bool:
 
 
 def hub_status_frame(ai_sessions: int, *, update: UpdateNews | None = None) -> Frame:
-    """Spec 9b: how many AI sessions are using the hub, for VaM's setup screen; and, only when
-    something is behind, `latestRelease` + `updateState` for the one line in VaM's message log
-    (update-channel spec 7.4.2).
+    """How many AI sessions are using the hub, for VaM's setup screen; and, only when
+    something is behind, `latestRelease` + `updateState` for the one line in VaM's message log.
 
     A HEARTBEAT, never a request: the bridge answers nothing for it (after the handshake it
     dispatches only requests). A COUNT and nothing else about sessions: the bridge has no use for
     who is attached, and a frame that never carries it cannot leak it into VaM's log. The update
-    fields are a version and a fixed word, never other text; the 1.2 controls fields (B2) are
+    fields are a version and a fixed word, never other text; the 1.2 controls fields are
     two booleans, the number 1 and a word from :data:`UPDATE_RESULTS`.
     """
     payload: dict[str, Any] = {"aiSessions": max(0, int(ai_sessions))}
@@ -134,7 +133,7 @@ def hub_status_frame(ai_sessions: int, *, update: UpdateNews | None = None) -> F
         payload["latestRelease"] = update.latest_release
         payload["updateState"] = update.update_state
     if update is not None and update.controls is True:
-        # 1.2 spec B2: only a hub that handles `update_requested` says so, and a 1.2 bridge sends
+        # Only a hub that handles `update_requested` says so, and a 1.2 bridge sends
         # one only to a hub that did (a 1.0-1.1 hub logs an unknown event kind). Old bridges
         # read the keys they know and ignore these. JSON booleans, and the capability a number.
         if update.auto_update is not None:
@@ -145,7 +144,7 @@ def hub_status_frame(ai_sessions: int, *, update: UpdateNews | None = None) -> F
         if update.result in UPDATE_RESULTS:
             payload["updateResult"] = update.result
         if update.rolled_back is True and "latestRelease" in payload:
-            # D-093: a JSON boolean, and only true is sent; a 1.2 bridge reads anything else as
+            # A JSON boolean, and only true is sent; a 1.2 bridge reads anything else as
             # not rolled back, an older one ignores the key.
             payload["updateRolledBack"] = True
     return Frame(type=FrameType.HEARTBEAT, payload=payload)
@@ -167,7 +166,7 @@ def _decode_body(body: bytes) -> Frame:
         ftype = FrameType(kind)
     except (ValueError, TypeError) as exc:
         # Never the peer's text: before a handshake this reason reaches the hub's log and the
-        # vam_health text an AI agent reads, from a peer that has proved nothing (wave A, I1).
+        # vam_health text an AI agent reads, from a peer that has proved nothing.
         raise WireError("malformed frame: unknown frame type") from exc
     # Shape-validate against the annotations (the base parser is security-critical): a hostile peer
     # must not hand downstream a non-string id or a non-object payload.

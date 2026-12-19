@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The hub's cached daily check for a new release (update-channel spec 7.1).
+"""The hub's cached daily check for a new release.
 
 WHO CHECKS: the hub, and only the hub. The in-VaM plugin never goes online; the hub passes it, and
 `vam_health`, only a version number that passed `updater.parse_version`.
@@ -11,7 +11,7 @@ timeout, so a slow GitHub never holds up a tool call. A 304 (nothing changed sin
 what was known. A failure keeps what was known and waits a day; a rate limit waits for GitHub's
 reset, but never more than a day. An unknown remote state is never "update available".
 
-WHEN NOT: with `updater.RELEASE_SOURCE` "none" (it names this repo since D-075), with
+WHEN NOT: with `updater.RELEASE_SOURCE` "none" (it names this repo), with
 `update_check` off, for a source checkout (an editable install from a folder with `.git`) and for
 an own version that does not parse. Then not one request is made. A Claude Desktop extension is
 editable too (uv installs it so), but it is no checkout: its check runs like a package's.
@@ -82,14 +82,14 @@ MIN_RETRY_S = 300.0
 #: A lock file older than this was left by a hub that died mid-check.
 LOCK_STALE_S = 600.0
 #: A `checked_at` up to this far ahead of `now` is the same clock, read a moment apart by two hubs
-#: sharing one state folder (G-063); further ahead, the clock moved backwards.
+#: sharing one state folder; further ahead, the clock moved backwards.
 CLOCK_SLACK_S = 300.0
 
 #: What `failed` may say: hub-written words only, never the network's.
 FAILED_RATE_LIMITED = "rate limited by GitHub"
 FAILED_CHECK = "the check could not be completed"
 
-#: Every notice says how to turn the check off (spec 7.1).
+#: Every notice says how to turn the check off.
 TURN_OFF = (
     f"set update_check = false in VaM MCP's config.toml, or {ENV_UPDATE_CHECK}=false in the "
     "environment your AI app starts VaM MCP with"
@@ -106,11 +106,11 @@ class CheckState:
     etag: str = ""
     latest: str = ""
     #: name -> {"url", "size", "digest", "repo"}, as the release listed them. "repo" is the
-    #: repository the asset's download is bound to (G-078), kept so auto-update can rebuild the
-    #: release without asking GitHub again (1.2 spec A2, :func:`release_from_state`).
+    #: repository the asset's download is bound to, kept so auto-update can rebuild the
+    #: release without asking GitHub again (:func:`release_from_state`).
     assets: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
     failed: str = ""
-    #: D-093: this answer came from a check a person asked for (VaM's Check now,
+    #: This answer came from a check a person asked for (VaM's Check now,
     #: :func:`check_now`), not the daily one. `update_check` governs AUTOMATIC requests only, so
     #: such an answer is shown even while the switch is off (:func:`update_view`). Additive: the
     #: 1.0-1.1 reader takes the keys it knows and ignores this one.
@@ -140,7 +140,7 @@ def _asset_entry(value: object) -> dict[str, Any] | None:
         return None
     # A file a 1.0-1.1 hub wrote names no repo: its assets came from the automatic check's
     # source, read now (not a default fixed at import). One that names a repo is gated like the
-    # API answer's own (G-078): a tampered binding reads as a fresh start, never as a download
+    # API answer's own: a tampered binding reads as a fresh start, never as a download
     # from somewhere else.
     repo = value.get("repo", updater.RELEASE_SOURCE)
     if "repo" in value and not updater.valid_repo(repo):
@@ -180,7 +180,7 @@ def read_state(path: Path) -> CheckState:
         latest=plain_version(latest) or "",
         assets=assets,
         failed=failed if failed in (FAILED_RATE_LIMITED, FAILED_CHECK) else "",
-        # Read leniently (D-093): anything but `true` is the daily check's, and a damaged mark
+        # Read leniently: anything but `true` is the daily check's, and a damaged mark
         # costs only the mark, never the release the file names.
         by_person=doc.get("by_person", False) is True,
     )
@@ -194,7 +194,7 @@ def write_state(path: Path, state: CheckState) -> None:
 def write_json(path: Path, doc: Any) -> None:
     """Atomically: a unique temp file beside it, then a replace, so a reader (another hub) sees the
     old file or the new one, never half of one. On Windows the replace is refused while a reader
-    holds the file open (another hub's `read_state`, `doctor`), so it is retried briefly (G-064).
+    holds the file open (another hub's `read_state`, `doctor`), so it is retried briefly.
     Also `auto_update.write_state`'s writer."""
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp", dir=path.parent)
@@ -220,8 +220,8 @@ def next_due(state: CheckState) -> float:
 def due(state: CheckState, now: float) -> bool:
     """Is a check due at ``now``? A `checked_at` more than :data:`CLOCK_SLACK_S` in the future
     means the clock moved backwards: the check is due, rather than postponed until the clock
-    catches up (Review Focus 3). Less than that is another hub's check, written a moment after
-    this hub read its own clock (G-063): not due."""
+    catches up. Less than that is another hub's check, written a moment after
+    this hub read its own clock: not due."""
     if state.checked_at > now + CLOCK_SLACK_S:
         return True
     return now >= next_due(state)
@@ -260,7 +260,7 @@ def _check_lock(path: Path) -> Iterator[bool]:
 
 
 def _take_over_stale(lock: Path, seen: os.stat_result) -> None:
-    """Move a lock that ``seen`` showed stale out of the way (G-063). Renamed aside, never
+    """Move a lock that ``seen`` showed stale out of the way. Renamed aside, never
     unlinked by name: two hubs can judge it stale together, and the second's unlink removed the
     lock the first had just created in its place, so both held it. The file renamed is checked to
     be the one judged stale (same file id and mtime); a lock created since is put back, where its
@@ -289,7 +289,7 @@ def _ask(state: CheckState, fetch: Fetch, now: float, repo: str) -> CheckState:
     except NoRelease:
         return CheckState(checked_at=now)
     except RateLimited as exc:
-        # G-065: the wait GitHub asked for, from OUR now, when the answer said it in a way no
+        # The wait GitHub asked for, from OUR now, when the answer said it in a way no
         # clock skew bends; else its reset (on GitHub's clock), which the clamp below bounds.
         if exc.delay is not None:
             reset = now + exc.delay
@@ -328,8 +328,8 @@ def _ask(state: CheckState, fetch: Fetch, now: float, repo: str) -> CheckState:
 def release_from_state(state: CheckState) -> Release | None:
     """The release the daily check found, rebuilt from what it remembered, or None when it knows
     none (never checked, no public release, or every check so far failed). Auto-update applies
-    this (1.2 spec A2): it never makes a GitHub request of its own, and each asset keeps the repo
-    its download is bound to (G-078). Its files are still downloaded against their size and
+    this: it never makes a GitHub request of its own, and each asset keeps the repo
+    its download is bound to. Its files are still downloaded against their size and
     sha256 (`updater.download_verified`); an asset the release listed without a digest stays
     one that is never downloaded."""
     if not state.latest:
@@ -367,7 +367,7 @@ def check_once(
         try:
             write_state(path, new)
         except OSError as exc:
-            # G-064: still refused after the retry. The request was made, so its answer stays
+            # Still refused after the retry. The request was made, so its answer stays
             # this hub's (it waits for the next due time); the file still says due, so the next
             # hub start asks once more.
             logger.warning(
@@ -379,7 +379,7 @@ def check_once(
 def check_now(
     path: Path, fetch: Fetch, now: float, *, repo: str = updater.DEFAULT_REPO
 ) -> tuple[CheckState, bool] | None:
-    """A check a person asked for (VaM's Check button, 1.2 spec B3): made even when the daily one
+    """A check a person asked for (VaM's Check button): made even when the daily one
     is not due, and remembered like it, so health and VaM's news see the answer. Returns the
     state and whether a request was made. Never inside GitHub's rate-limit wait: while one runs,
     the state comes back as it was and no request is made (its `retry_at` is still ahead of
@@ -392,12 +392,12 @@ def check_now(
         # A wait set more than a day ahead is a clock that moved backwards, as in `due`.
         if now < state.retry_at <= now + DAY_S + CLOCK_SLACK_S:
             return state, False
-        # D-093: marked as a person's, so its answer shows while the daily check is off.
+        # Marked as a person's, so its answer shows while the daily check is off.
         new = replace(_ask(state, fetch, now, repo), by_person=True)
         try:
             write_state(path, new)
         except OSError as exc:
-            # As in check_once (G-064): the answer is still this one's to report.
+            # As in check_once: the answer is still this one's to report.
             logger.warning(
                 "update check asked for in VaM: its answer could not be saved (%s)",
                 type(exc).__name__,
@@ -410,8 +410,8 @@ def editable_root() -> Path | None:
     Read from the installed distribution's `direct_url.json` (PEP 610).
 
     Editable is not the same as a developer's checkout: a Claude Desktop extension starts the hub
-    with `uv run --directory <extension folder>`, and uv installs the project editable by default
-    (review of PR 1). :func:`install_kind` looks at what the folder holds.
+    with `uv run --directory <extension folder>`, and uv installs the project editable by default.
+    :func:`install_kind` looks at what the folder holds.
     """
     from importlib import metadata
     from urllib.parse import urlsplit
@@ -468,8 +468,8 @@ def _fixed_skip() -> str:
 
 
 def _setting_skip(env: Mapping[str, str] | None) -> str:
-    """Why the switch keeps the check off right now; "" when it is on. Read LIVE (1.2 spec A6,
-    `operator_config.live_update_settings`): a value the environment sets wins, and one from
+    """Why the switch keeps the check off right now; "" when it is on. Read LIVE
+    (`operator_config.live_update_settings`): a value the environment sets wins, and one from
     `config.toml` is read from the file again, so an edit there takes effect without a restart."""
     from vam_mcp.operator_config import _is_word, live_update_settings
 
@@ -500,7 +500,7 @@ async def run_daily(
     Nothing it does can reach the hub: every failure is logged and waited out, and the request
     runs in a worker thread, so a slow server holds up nothing. Cancelled with the hub.
 
-    The switch is read again before every check (1.2 spec A6): turned off in `config.toml`, the
+    The switch is read again before every check: turned off in `config.toml`, the
     next check is not made, and while it is off it is looked at again every
     :data:`FIRST_DELAY_S`, so turning it back on needs no restart either. ``on_answer`` runs after
     each check (the auto-update pass, which acts on what it cached).
@@ -558,13 +558,13 @@ def install_kind() -> str:
 
 
 #: The first plugin version whose setup screen has the Updates section and its Update now button
-#: (1.2 spec B2; CHANGELOG 1.2.0: "shows only when both halves are 1.2.0 or newer"). An older
+#: (CHANGELOG 1.2.0: "shows only when both halves are 1.2.0 or newer"). An older
 #: plugin, or none, has no Update now to press.
 UPDATE_NOW_SINCE = "1.2.0"
 
 #: Update now, where a person finds it: the bridge's own words (`UpdateText.WhereTheButtonIs`,
 #: VaM's message-log line for a new release), so the two surfaces name the same button the same
-#: way (G11 of the 1.2.0 live run).
+#: way.
 UPDATE_NOW_ROUTE = (
     "press Update now in VaM MCP's setup screen (F1, then Open setup screen under VaM MCP)"
 )
@@ -580,7 +580,7 @@ def has_update_now(plugin: str | None) -> bool:
 
 def apply_command(kind: str) -> str | None:
     """The terminal route for install ``kind``, as a person types it, or None where there is none
-    (review round 1 of the 1.2.0 wording, I1: name a command only where that install can run it).
+    (a command is named only where that install can run it).
 
     `vam-mcp` is on PATH for none of these for certain (the extension puts none there, and
     `pip install --user` often leaves it off, docs/DEVELOPMENT.md), so each names its own:
@@ -590,7 +590,7 @@ def apply_command(kind: str) -> str | None:
     * "source": the checkout's own environment's Python, `-m vam_mcp`
       (`bundle.module_command_line`);
     * "package" (pip, or anything else): that environment's Python, `-m vam_mcp`, as for a
-      checkout. Never a uvx or PyPI form: VaM MCP is not on PyPI (review round 3, I1);
+      checkout. Never a uvx or PyPI form: VaM MCP is not on PyPI;
     * "mcpb": none. Claude Desktop runs the extension in an environment of its own, with no
       command a person runs; Update now and the agent's tool remain.
     """
@@ -605,7 +605,7 @@ def update_routes(kind: str, *, plugin: str | None) -> str:
     """The easy ways to install the waiting release on this install, in this order: Update now in
     VaM (only where ``plugin`` has it), asking the agent, and the terminal command this install
     can run (:func:`apply_command`). ONE wording for `vam_health`'s `update.how` and `vam-mcp
-    doctor`'s fix (G11 of the 1.2.0 live run; evidence rule 11), and the same routes as VaM's
+    doctor`'s fix, and the same routes as VaM's
     message-log line. ``plugin``: the plugin VaM runs when that is known, else the installed one
     (whose setup screen would have the button). Hub-written text only."""
     routes = [UPDATE_NOW_ROUTE] if has_update_now(plugin) else []
@@ -645,7 +645,7 @@ def how_to_update(
                 "pull the latest source and reinstall it (git pull, then pip install -e .)"
             )
         else:
-            # Review round 3, I1: VaM MCP is not on PyPI (docs/DEVELOPMENT.md, RELEASING.md), and
+            # VaM MCP is not on PyPI (docs/DEVELOPMENT.md, RELEASING.md), and
             # a release ships no wheel asset, only the zips, the DLL and GitHub's Source code
             # archives: so the hub half is a reinstall from the new release's source.
             steps.append(
@@ -665,7 +665,7 @@ def _plugin_step() -> str:
     return f"with VaM closed, run `{command_line('update', '--apply')}`, then start VaM"
 
 
-#: G8 of the 1.2.0 live run (D-098): `update.how` for a release the person rolled back from, before
+#: `update.how` for a release the person rolled back from, before
 #: the steps that would still install it.
 ROLLED_BACK_HOW = (
     "{version} is the version you rolled back from, so auto-update leaves it alone; you can still "
@@ -685,12 +685,12 @@ def update_view(
 
     No news: the check is off and its last answer was the daily one's, it has never answered,
     failed last time, or found nothing newer than both halves. A check a person asked for shows
-    what it found even while the switch is off (D-093: the switch governs automatic requests
+    what it found even while the switch is off (the switch governs automatic requests
     only). Only a version that passes `parse_version` goes in, and hub-written text.
 
     ``plugin`` is the installed plugin, which says whether that half is behind; ``running`` the one
     VaM has loaded, when known (`versions.plugin_running`): Update now is in ITS setup screen, so a
-    1.2.0 DLL installed under a VaM still running 1.1 has none yet (review round 1, M2).
+    1.2.0 DLL installed under a VaM still running 1.1 has none yet.
     """
     if not (settings.check or state.by_person) or state.failed:
         return None
@@ -706,8 +706,8 @@ def update_view(
         "latest": latest,
         "hub_behind": hub_behind,
         "plugin_behind": plugin_behind,
-        # Will this release install itself? Only in the release bundle (D-089): elsewhere false,
-        # though the switch is on by default (D-095); the `auto_update` block says why.
+        # Will this release install itself? Only in the release bundle: elsewhere false,
+        # though the switch is on by default; the `auto_update` block says why.
         "auto_update": settings.auto and kind == "bundle",
         "how": how_to_update(
             kind,
@@ -744,17 +744,17 @@ def health_info(
     bundle: Bundle | None | Literal["find"] = "find",
 ) -> dict[str, Any]:
     """`versions` (always), `update`, `plugin_update` and `auto_update` (None when there is no
-    news) for `vam_health`. The update settings are read live (D-090), as the auto-update pass
-    reads them; `auto_update` is `auto_update.health_view` (1.2 spec A7, D-089), with
-    ``restart_pending`` saying whether the shared hub's restart waits for AI apps (D-091).
+    news) for `vam_health`. The update settings are read live, as the auto-update pass
+    reads them; `auto_update` is `auto_update.health_view`, with
+    ``restart_pending`` saying whether the shared hub's restart waits for AI apps.
     ``restart_asked`` (the shared hub took a restart request it has not carried out yet) and
     ``bundle`` (the release bundle this hub runs from; "find": `bundle.find_bundle`) say what a
-    switched hub's restart waits for in `update.how` (G8 of the 1.2.0 live run, D-098).
+    switched hub's restart waits for in `update.how`.
 
     Reads files and nothing else: the remembered state, the installed DLL, the bridge's loaded
     marker and the plugin update's records -- plus the process table only to tell whether an
-    installed update failed to load, and whether a VaM from this install runs (G-069:
-    `plugin_running` is the marker's version only then, or while ``attached`` says the bridge is
+    installed update failed to load, and whether a VaM from this install runs
+    (`plugin_running` is the marker's version only then, or while ``attached`` says the bridge is
     linked). Never the network, so health never waits for it. ``vam_root`` defaults to the install
     the hub resolves; ``vam_starts`` to the real process table.
     """
@@ -766,7 +766,7 @@ def health_info(
     else:
         root = vam_root if isinstance(vam_root, Path) else None
     plugin = installed_plugin(root)
-    # LIVE (1.2 spec A6, D-090): what the auto-update pass reads, so
+    # LIVE: what the auto-update pass reads, so
     # health says what it will do. Never raises; a broken config.toml reads as off, and is named.
     source: Mapping[str, str] = dict(os.environ) if env is None else env
     settings = live_update_settings(source, config_path=None)
@@ -846,14 +846,14 @@ def waiting_update(
     vam_starts: plugin_update.VamStarts | None = None,
 ) -> WaitingUpdate | None:
     """The release waiting for THIS process's install, or None when there is no news: the same
-    builder as `vam_health`'s `update` block (:func:`_update_block`, evidence rule 11), read with
+    builder as `vam_health`'s `update` block (:func:`_update_block`), read with
     the settings live as health reads them. A process other than the hub knows of no restart
     the hub was asked for, so a switched hub's `how` reads as one a person restarts. It is not
     attached to VaM either, so the plugin VaM runs is known only while a VaM from this install
     runs (``vam_starts``: the process table by default). Files and the process table only; never
     raises (doctor must not break over it).
 
-    The version and the install kind are THIS process's own (D-100): a pip `vam-mcp doctor` run
+    The version and the install kind are THIS process's own: a pip `vam-mcp doctor` run
     beside a release-zip hub judges and advises for the pip install."""
     try:
         hub = vam_mcp.__version__
@@ -890,7 +890,7 @@ def _with_what_waits(
     pending: bool,
     asked: bool,
 ) -> dict[str, Any] | None:
-    """G8 of the 1.2.0 live run (D-098): `update` as it stands after a rollback or a switch. The
+    """`update` as it stands after a rollback or a switch. The
     same keys and types; only `auto_update` and `how` can differ from :func:`update_view`'s.
 
     - A hub switched to the release (`update_apply.left_to_do`'s ``switched``) waits only for its
@@ -939,8 +939,8 @@ def auto_update_block(
     restart_pending: Callable[[], bool] | None,
 ) -> dict[str, Any] | None:
     """`auto_update.health_view` for this install; None when there is nothing to say. ONE
-    builder for `vam_health` and `vam-mcp doctor`, so the two never disagree (the review of Task
-    5). Never raises: health must not break over it."""
+    builder for `vam_health` and `vam-mcp doctor`, so the two never disagree. Never raises: health
+    must not break over it."""
     from vam_mcp import auto_update
     from vam_mcp.config_file import config_path
 
@@ -967,15 +967,15 @@ def update_news(
     vam_starts: plugin_update.VamStarts | None = None,
     bundle: Bundle | None | Literal["find"] = "find",
 ) -> UpdateNews | None:
-    """What VaM's message log should hear (update-channel spec 7.4.2), or None when nothing is
+    """What VaM's message log should hear, or None when nothing is
     behind. In order: an installed update VaM did not load ("failed"), one staged and waiting for
     VaM to close ("staged"), one installed while this VaM still runs the older build ("applied"),
-    a hub that switched to a release and waits only to restart into it ("restarting", D-092), and
+    a hub that switched to a release and waits only to restart into it ("restarting"), and
     a newer release found by the daily check ("available"). Files only, never the network.
     ``bundle``: the release bundle this hub runs from ("find": `bundle.find_bundle`).
 
     "available" for a version the person rolled back from (auto-update's own record,
-    `auto_update.read_state`, its pending note included) is marked ``rolled_back`` (D-093): VaM
+    `auto_update.read_state`, its pending note included) is marked ``rolled_back``: VaM
     then does not open its update panel for it by itself, and its setup screen still offers it."""
     status = plugin_update.update_status(vam_root, vam_starts=vam_starts)
     if status is not None:

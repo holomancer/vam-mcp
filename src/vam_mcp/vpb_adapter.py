@@ -1,14 +1,12 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-012 / D-037: VPB's gallery user tags, as a first-party ADAPTER (``vam_adapter_vpb_*``).
+"""VPB's gallery user tags, as a first-party ADAPTER (``vam_adapter_vpb_*``).
 
-SPEC section 19's adapter: wrap an open-source BepInEx co-plugin, published under the reserved
-first-party id ``vpb`` and only when the plugin is actually loaded. P3-07 built this registration
-for a VPB capability that turned out to have no observable effect and withdrew it; this capability
-does have one -- a row in VPB's tag database -- so the plumbing is revived for it.
+An adapter wraps an open-source BepInEx co-plugin, published under the reserved first-party id
+``vpb`` and only when the plugin is actually loaded. Its tag edits are rows in VPB's tag database.
 
-WHY NOT THE UPSTREAM CONTRACT. ``docs/VPB-INTEGRATION-PROMPT.md`` asked VPB to host a
-``VamMcpIntegration`` class. VPB's half was never written, and it could not have published anyway: a
-VPB-hosted integration derives provider id ``vpb``, which ``discovery`` refuses as RESERVED.
+WHY NOT THE UPSTREAM CONTRACT. VPB would have to host a ``VamMcpIntegration`` class, and it could
+not publish anyway: a VPB-hosted integration derives provider id ``vpb``, which ``discovery``
+refuses as RESERVED.
 
 WHAT GATES THE TOOLS. ``ping``'s ``vpb.tags.available`` -- the bridge binds VPB's internal tag store
 by reflection and reports what failed to bind. ``vpb.present`` is VPB's ON-DEMAND LOADER and says
@@ -64,13 +62,13 @@ _CATEGORY = {
         "packages, not items, so vam_adapter_vpb_tag_edit mode add_tags refuses it."
     ),
 }
-#: D-080: one tag (rename_tag, delete_tag); `tags` stays the 1-8 list.
+#: One tag (rename_tag, delete_tag); `tags` stays the 1-8 list.
 _TAG = {
     "type": "string",
     "minLength": 1,
     "description": "One tag name (case-insensitive; VPB stores tags lowercase).",
 }
-#: D-080: the new name of a tag (rename_tag) or of a tag category (rename_tag_category). One shape
+#: The new name of a tag (rename_tag) or of a tag category (rename_tag_category). One shape
 #: for both, so the merged schema has no anyOf; the bridge checks each one's own limit.
 _NEW_NAME = {
     "type": "string",
@@ -85,7 +83,7 @@ _INTO = {
     "minLength": 1,
     "description": "The tag to merge into: created if missing; it keeps its own tag category.",
 }
-#: G-090 / D-078: a TAG category (VPB's named, coloured group of tags). Its own argument name:
+#: A TAG category (VPB's named, coloured group of tags). Its own argument name:
 #: `category` already means the gallery TAB in these tools, and one name keeps one meaning.
 _TAG_CATEGORY = {
     "type": "string",
@@ -147,7 +145,7 @@ def _schema(properties: dict[str, Any], required: list[str]) -> dict[str, Any]:
 
 
 #: The wire op of each old tool (``vam_adapter_vpb_<op>``): the bridge still dispatches on these, so
-#: the deployed DLL keeps working (Task 10 step 10). Each op keeps its OWN schema, checked per mode.
+#: the deployed DLL keeps working. Each op keeps its OWN schema, checked per mode.
 _OPS: dict[str, dict[str, Any]] = {
     "list_tags": _schema({}, []),
     "get_item_tags": _schema({"item": _ITEM}, ["item"]),
@@ -171,7 +169,7 @@ _OPS: dict[str, dict[str, Any]] = {
     "remove_item_tags": _schema(
         {"item": _ITEM, "category": _CATEGORY, "tags": _TAGS}, ["item", "category", "tags"]
     ),
-    # G-090 / D-078: VPB's tag categories. `tags` keeps the 1-8 shape above, so the merged schema
+    # VPB's tag categories. `tags` keeps the 1-8 shape above, so the merged schema
     # stays free of anyOf; VPB's own batch call sets them in one transaction.
     "list_tag_categories": _schema({}, []),
     "create_tag_category": _schema(
@@ -181,7 +179,7 @@ _OPS: dict[str, dict[str, Any]] = {
         {"tags": _TAGS, "tagCategory": _TAG_CATEGORY}, ["tags", "tagCategory"]
     ),
     "clear_tag_category": _schema({"tags": _TAGS}, ["tags"]),
-    # D-080: the rest of VPB's own tag and category edits; a new mode's op is its mode name.
+    # The rest of VPB's own tag and category edits; a new mode's op is its mode name.
     "rename_tag": _schema({"tag": _TAG, "newName": _NEW_NAME}, ["tag", "newName"]),
     "rename_tag_category": _schema(
         {"tagCategory": _TAG_CATEGORY, "newName": _NEW_NAME}, ["tagCategory", "newName"]
@@ -194,13 +192,11 @@ _OPS: dict[str, dict[str, Any]] = {
     "merge_tags": _schema({"tags": _TAGS, "into": _INTO}, ["tags", "into"]),
 }
 
-#: The published tools, split by RISK (D-080): local name -> {mode: wire op}. `tags` reads;
+#: The published tools, split by RISK: local name -> {mode: wire op}. `tags` reads;
 #: `tag_edit` holds every change another call undoes; `tag_delete` every change none does (it is
 #: DESTRUCTIVE and client-gated, so a client asks for it by its own name). Every mode is
 #: <verb>_<object>, one verb list for tags and tag categories, and a mode whose object is a tag
-#: category says `tag_category` (`category` alone is the gallery tab). The old mode names (list,
-#: item, find, categories, add, remove, create_category, set_category, clear_category) are gone,
-#: pre-release (D-069); their wire ops stay.
+#: category says `tag_category` (`category` alone is the gallery tab).
 MODES: dict[str, dict[str, str]] = {
     "tags": {
         "list_tags": "list_tags",
@@ -224,10 +220,10 @@ MODES: dict[str, dict[str, str]] = {
         "merge_tags": "merge_tags",
     },
 }
-#: D-080: the irreversible tool, client-gated (router.CLIENT_GATED_TOOLS).
+#: The irreversible tool, client-gated (router.CLIENT_GATED_TOOLS).
 TAG_DELETE_TOOL = "vam_adapter_vpb_tag_delete"
 _PREFIX = "vam_adapter_vpb_"
-#: Spec 2026-11-20 scene-load-progress: VPB's own per-load timings, read HUB-side from its log (an
+#: VPB's own per-load timings, read HUB-side from its log (an
 #: opt-in read -- core never parses VPB's log). Not a bridge op: the router serves it.
 LOAD_STATS_TOOL = _PREFIX + "load_stats"
 _LOAD_STATS_SCHEMA: dict[str, Any] = _schema(
@@ -258,7 +254,7 @@ class ModeError(ValueError):
 
 
 def tool_declarations() -> list[ToolDeclaration]:
-    """The adapter's tools, by risk (D-080): reads, reversible edits, irreversible deletes; and
+    """The adapter's tools, by risk: reads, reversible edits, irreversible deletes; and
     VPB's own load timings."""
     from vam_mcp.tools.merges import union_schema  # here: merges is a sibling the hub imports
 
@@ -355,8 +351,8 @@ def merged_names() -> frozenset[str]:
 
 
 def unbound_refusal(name: str) -> str:
-    """The refusal for calling a merged VPB tool while VPB is not bound (review of step 10,
-    I-2): an unknown name would otherwise count as a write and queue for -- or take -- the lease."""
+    """The refusal for calling a merged VPB tool while VPB is not bound: an unknown name would
+    otherwise count as a write and queue for -- or take -- the lease."""
     return f"{name} is not available: {_ONLY_WHILE}"
 
 

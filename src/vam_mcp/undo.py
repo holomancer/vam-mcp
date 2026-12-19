@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-034: per-change undo of a param, transform or morph change (spec 2026-11-28-undo-design.md).
+"""Per-change undo of a param, transform or morph change.
 
 The STACK lives here, in the hub, because the hub knows whose session a change was (the lease's
 Claude session id). The bridge knows the SCENE: on a write the hub flags it reports the value the
@@ -26,7 +26,7 @@ UNDO_TOOL: Final = "vam_core_undo"
 UNDOABLE_TOOLS: frozenset[str] = frozenset({SET_PARAM_TOOL, SET_TRANSFORM_TOOL})
 #: The arguments that make a set_transform a MOVE (without one it is a read).
 MOVE_ARGS: tuple[str, ...] = ("position", "rotation", "deltaPosition", "deltaRotation")
-#: An agent needs a few levels; the checkpoint is the deep net. The prototype kept 200 in a file.
+#: An agent needs a few levels; the checkpoint is the deep net.
 MAX_ENTRIES_PER_OWNER: Final = 100
 #: Sessions come and go on a long-running hub; the least recently used stack goes first.
 MAX_OWNERS: Final = 64
@@ -280,7 +280,7 @@ class UndoLedger:
         """Drop what can never succeed again, after the bridge refused `entry` as stale.
 
         `current` is the bridge's epoch NOW (scene or atom, as `stale` says). "scene": every entry
-        of this owner not made under the current scene (all earlier scenes at once, review m3).
+        of this owner not made under the current scene (all earlier scenes at once).
         "atom": this owner's entries for that atom, in the entry's scene, not made under the
         atom's current epoch. Without `current` (a reply that did not say), only the entry's own
         epoch goes. Returns how many went; an owner with no stack is left without one."""
@@ -386,8 +386,8 @@ def _angle_near(a: float, b: float, tol: float) -> bool:
 
 
 def verify_revert(entry: UndoEntry, content: Mapping[str, Any]) -> tuple[str | None, str]:
-    """Judge a revert's reply against the entry's before-state (G-04: never by ok). Returns
-    (None, "") when it is back, else (the problem, its D-011 category)."""
+    """Judge a revert's reply against the entry's before-state (never by ok). Returns
+    (None, "") when it is back, else (the problem, its error category)."""
     if not _truthy(content.get("undoGuarded")):
         return (
             "VaM's plugin did not confirm it checked the scene, the atom and the value before "

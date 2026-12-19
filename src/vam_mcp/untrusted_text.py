@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Every external text is scanned before an agent reads it (pre-launch spec 3b).
+"""Every external text is scanned before an agent reads it.
 
 Text that comes from outside this project -- a plugin's manifest, a package's `meta.json`, the Hub,
 scene and storable names, values a tool reads back, VaM's logs and UI, bridge errors that echo a
 name -- can carry instructions aimed at the agent (prompt injection). One deterministic scan runs on
-every tool result, by the KIND of text the tool returns (the review of spec 3b: stripping or
+every tool result, by the KIND of text the tool returns (stripping or
 capping everything would break exact round-trips -- a binding name, a UI label, an atom id, a
 content ref, a `storable_json` blob fed back to a restore):
 
@@ -16,11 +16,10 @@ content ref, a `storable_json` blob fed back to a restore):
 * DOCUMENT (a whole storable's JSON): flagged only, never changed.
 
 The kinds live in TOOL_TEXT, keyed to the PUBLISHED tool list (a test fails for a tool without a
-row). There is no "no external text" row: replaying every recorded bridge reply with a planted
-string showed that EVERY tool passes some bridge text through (even scene_play and pixel_probe), so
-each is scanned. Provenance goes in one per-result field, `untrusted: [{path, source, flagged}]`,
-listing only strings the scan changed or flagged -- rather than wrapping each string, which would
-change every output schema.
+row). There is no "no external text" row: EVERY tool passes some bridge text through (even
+scene_play and pixel_probe), so each is scanned. Provenance goes in one per-result field,
+`untrusted: [{path, source, flagged}]`, listing only strings the scan changed or flagged -- rather
+than wrapping each string, which would change every output schema.
 
 WHAT THIS IS AND IS NOT. Flagging is DEFENCE IN DEPTH, not the boundary: a token list is trivially
 evaded. What holds the line is that this text is DATA -- it never becomes an instruction, and the
@@ -86,9 +85,9 @@ NAME_TOKENS: tuple[str, ...] = tuple(t for t in INJECTION_TOKENS if t not in _TO
 PROSE_MAX_LEN = 1024
 #: The cap for a package's own text (its meta.json description): the index's MAX_META_DESCRIPTION,
 #: measured against a real library (a test keeps the two equal). At 1024 a describe call cut real
-#: descriptions the index had kept whole (refusal audit phase 6a, #73).
+#: descriptions the index keeps whole.
 PACKAGE_PROSE_MAX_LEN = 8192
-#: The cap for a Hub page's text (`vam_hub_resources`, G-031): that tool's own reply budget
+#: The cap for a Hub page's text (`vam_hub_resources`): that tool's own reply budget
 #: (hub_resources.OUTPUT_BUDGET_CHARS; a test keeps the two equal), so the tool cuts its text
 #: itself, says so in `truncated`, and the scan never cuts it again.
 HUB_READ_PROSE_MAX_LEN = 48_000
@@ -97,8 +96,8 @@ HUB_READ_PROSE_MAX_LEN = 48_000
 #: on purpose, so they are not flagged for a tool name -- but they ARE scanned (hidden characters
 #: stripped, other instruction tokens flagged): some echo external text (a lease's `advice` repeats
 #: another session's label; a bridge `note` can carry an atom name or an exception message). A
-#: third-party plugin's result gets no such allowance. Found by replaying every recorded bridge
-#: reply through the scan (`test_real_replies_raise_no_flags` keeps it honest).
+#: third-party plugin's result gets no such allowance. A test replays every recorded bridge
+#: reply through the scan (`test_real_replies_raise_no_flags`).
 OWN_KEYS: frozenset[str] = frozenset(
     {
         "means",
@@ -261,7 +260,7 @@ TOOL_TEXT: dict[str, ToolText] = {
     "vam_core_restore": _id(FILES + "; " + SCENE),
     "vam_core_restore_commit": _id(FILES + "; " + SCENE),
     "vam_core_sample": _id(SCENE),
-    # G-033: a framed save also carries the camera's framing (scene atom names).
+    # A framed save also carries the camera's framing (scene atom names).
     "vam_core_save_look": _id(FILES + "; " + PACKAGES + "; " + SCENE),
     "vam_core_save_scene": _id(FILES + "; " + SCENE),
     "vam_core_scene_play": _id(SCENE),
@@ -290,7 +289,7 @@ TOOL_TEXT: dict[str, ToolText] = {
     "vam_describe_package": _id(PACKAGES, "title", prose_max=PACKAGE_PROSE_MAX_LEN),
     "vam_find_content": _id(PACKAGES + "; " + HUB, "title", prose_max=PACKAGE_PROSE_MAX_LEN),
     "vam_health": _id(PLUGIN + "; " + FILES, "message", "error"),
-    # G-031 (D-079): every Hub string; titles, taglines, descriptions, reviews and changelogs are
+    # Every Hub string; titles, taglines, descriptions, reviews and changelogs are
     # prose, capped at the tool's own reply budget so the scan never cuts what it chose to send.
     "vam_hub_resources": _id(
         HUB + ", its reviews and changelogs",
@@ -304,11 +303,11 @@ TOOL_TEXT: dict[str, ToolText] = {
     "vam_lease": _id(PEERS, "label"),
     "vam_lease_human": _id(PEERS, "label"),
     # Hub-written words, local folder names, and from the release only versions (parse_version)
-    # and sha256 digests; never its URLs or a server's text (G-066).
+    # and sha256 digests; never its URLs or a server's text.
     "vam_mcp_update": _id(FILES + "; GitHub's release (versions and digests only)", "how", "left"),
     "vam_list_capabilities": _id(TOOLS, "title", "summary", catalogue=True),
     "vam_list_tools": _id(TOOLS, "title", catalogue=True),
-    # G-084: mode logs returns VaM's log FILES' lines, as prose under `text`.
+    # Mode logs returns VaM's log FILES' lines, as prose under `text`.
     "vam_process": _id(PEERS + "; " + FILES + "; " + LOG_FILES, "text"),
     "vam_trust_list": _id(PLUGIN, "title"),
     "vam_trust_plugin": _id(PLUGIN, "title"),
@@ -324,14 +323,13 @@ INVOKE_TOOL = "vam_invoke"
 #: First-party ADAPTER tools whose text is not a plugin's (the inventory above names only tools the
 #: hub always publishes): VPB's load stats are VPB's log lines.
 ADAPTER_TEXT: dict[str, ToolText] = {
-    # Every key but `reasons` comes from the log, so it is not hub-authored (final review M7).
+    # Every key but `reasons` comes from the log, so it is not hub-authored.
     "vam_adapter_vpb_load_stats": ToolText(
         Kind.PROSE, "VPB's own log (BepInEx/VPB/logs)", hub_authored=False
     ),
-    # G-090: the tag tools' replies are built by vam-mcp's own bridge; the tag, category and item
+    # The tag tools' replies are built by vam-mcp's own bridge; the tag, category and item
     # names in them are the user's text from VPB's database, so they are scanned as identifiers
-    # (verbatim, flagged when instruction-like). They fell to the third-party plugin row before,
-    # which scanned them the same way but named the wrong source.
+    # (verbatim, flagged when instruction-like), with VPB as the named source.
     "vam_adapter_vpb_tags": _id(VPB_TAGS),
     "vam_adapter_vpb_tag_edit": _id(VPB_TAGS),
     "vam_adapter_vpb_tag_delete": _id(VPB_TAGS),
@@ -395,7 +393,7 @@ def _flagged_name(text: str) -> bool:
 
 def _flagged_inside(value: Any) -> bool:
     if isinstance(value, dict):
-        # Review I3: a key is a name too (a plugin's storable or param), so it flags a document.
+        # A key is a name too (a plugin's storable or param), so it flags a document.
         if any(isinstance(k, str) and _flagged_name(k) for k in value):
             return True
         return any(_flagged_inside(v) for v in value.values())
@@ -421,10 +419,10 @@ BATCH_READ_TOOL = "vam_core_batch_read"
 
 def scan_batch_read(content: Any, members: Sequence[str]) -> Scanned:
     """A batch_read result: each `results[i].content` scanned by ITS tool's row, the rest by the
-    batch's own (final security review I2).
+    batch's own.
 
-    Scanning a member with the batch's row let a batched `vam_core_vam_log` line keep its bidi
-    characters and skip the prose cap that the direct call applies, and did the same to
+    Scanning a member with the batch's row would let a batched `vam_core_vam_log` line keep its
+    bidi characters and skip the prose cap that the direct call applies, and likewise for
     diagnose_scene's prose and the plugin-sourced rows. `members[i]` is the tool the i-th op was
     RESOLVED to (a merged tool's member), exactly the name the direct call is scanned by.
     """
@@ -453,7 +451,7 @@ def scan_batch_read(content: Any, members: Sequence[str]) -> Scanned:
             fresh["content"] = inner.content
         error = original.get("error")
         if isinstance(error, str):
-            # Second review, MINOR 5: a member's refusal is cleaned as the direct call's is
+            # A member's refusal is cleaned as the direct call's is
             # (scan_error: hidden characters stripped), not merely flagged as an identifier.
             text, flagged = scan_error(error)
             fresh["error"] = text
@@ -483,7 +481,7 @@ def _walk(value: Any, path: str, key: str | None, row: ToolText, rows: list[dict
             name = escaped(k) if isinstance(k, str) else str(k)
             here = f"{path}.{name}" if path else name
             if isinstance(k, str) and _flagged_name(k):
-                # Review I3: keys were never scanned. Flagged like a name, and left UNCHANGED (the
+                # A key is flagged like a name, and left UNCHANGED (the
                 # result keeps the key, so a round-trip still matches).
                 rows.append(
                     {
@@ -524,7 +522,7 @@ def _walk(value: Any, path: str, key: str | None, row: ToolText, rows: list[dict
                 "altered": text != value,
             }
             if len(whole) > row.prose_max:
-                # Refusal audit phase 6a (#73): a cut is said, with where and from what length.
+                # A cut is said, with where and from what length.
                 entry["truncatedAt"] = row.prose_max
                 entry["length"] = len(whole)
             rows.append(entry)

@@ -1,16 +1,16 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""VR safety gate (P1-22, Risk-10 / SPEC sec 6 / NFR-1c): never move a headset a human is wearing.
+"""VR safety gate: never move a headset a human is wearing.
 
 Desktop and VR are NOT the same risk surface. In desktop mode the camera is a window; in VR the
 "camera" IS the user's head, so an agent moving the navigation rig yanks a person's viewpoint --
 motion sickness at best, a fall hazard at worst. Three rules, enforced here:
 
 1. **Nav-rig gating** -- while VR is active, any op that moves the navigation rig / player viewpoint
-   needs the user's consent, which is the client's prompt on the separate `vam_core_camera_vr` tool
-   (pre-launch spec section 3). Ops that only move the *scene* camera or read state are unaffected.
+   needs the user's consent, which is the client's prompt on the separate `vam_core_camera_vr` tool.
+   Ops that only move the *scene* camera or read state are unaffected.
 2. **Auto-reset-view guarantee** -- every camera op records the pre-op view and restores it after,
    so the agent never leaves the user's view moved. In VR only `vam_core_camera_vr` may opt out
-   (refusal audit phase 6a, #54: its client prompt, showing auto_reset:false, is the consent); on
+   (its client prompt, showing auto_reset:false, is the consent); on
    desktop it is the default and MAY be opted out for a deliberate camera composition.
 3. **Frame-budget gate** -- a VR screenshot/eye-render that would blow the frame budget is refused:
    dropping frames in a headset is itself a comfort hazard.
@@ -46,7 +46,7 @@ class VrDecision:
     category: D011Category | None = None
     reason: str = ""
     #: True when the caller MUST restore the pre-op view afterwards (in VR, unless the VR tool
-    #: was asked not to: refusal audit 6a, #54).
+    #: was asked not to).
     require_auto_reset: bool = False
 
 

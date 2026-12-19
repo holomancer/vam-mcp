@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""1.2 spec B3: the hub's answer when a person presses Update, Check or an update switch in VaM.
+"""The hub's answer when a person presses Update, Check or an update switch in VaM.
 
 The bridge shows those controls only to a hub that offered them (`updateControls` on the status
-heartbeat, spec B2) and sends `update_requested`; `dispatch.translate_event` re-gates it, the client
+heartbeat) and sends `update_requested`; `dispatch.translate_event` re-gates it, the client
 hears it only from a connection it offered the controls to, and the link only from the attached
 one. This module is what the hub then does, each answer one word of `wire.UPDATE_RESULTS` that the
 bridge words itself:
@@ -13,15 +13,15 @@ bridge words itself:
 * **apply** installs the latest release, both halves, through the hub's own `vam_mcp_update`
   runner (`update_apply.apply`, as the hub on the lease: `plugin_update.hub_requester`). A person
   pressing a button in their own VaM is the user acting directly: no MCP client gate applies, and
-  the version is one they chose, so a rollback's record of it is dropped (``by_auto`` False, spec
-  A4). "started" goes at once; the end state comes through `updateState`. One at a time, and in a
+  the version is one they chose, so a rollback's record of it is dropped (``by_auto`` False).
+  "started" goes at once; the end state comes through `updateState`. One at a time, and in a
   worker thread, never on the event loop.
 * **set** writes `config.toml` (`config_file.set_bool`) at the path the hub reads it from, unless a
   real environment variable sets that switch (`operator_config.env_overrides`: refused,
   "env_override"), at most once per switch every :data:`SET_FLOOR_S`. The next heartbeat carries
-  the switches from the live read (spec A6).
+  the switches from the live read.
 
-While an apply runs, every other answer is reported as "started" again (D-093): the slot VaM
+While an apply runs, every other answer is reported as "started" again: the slot VaM
 reads to keep Update disabled stays "started" until the apply's own end replaces it.
 """
 
@@ -44,19 +44,19 @@ from vam_mcp.updater import Fetch, plain_version
 
 logger = logging.getLogger(__name__)
 
-#: The least time between two checks a person asks for in VaM (1.2 spec B3), per hub, on top of
+#: The least time between two checks a person asks for in VaM, per hub, on top of
 #: GitHub's own rate limit. A press inside it is "rate_limited" and makes no request.
 CHECK_FLOOR_S = 300.0
 
 #: `_plan`'s answer for a switched hub: ask for its restart again (`_ask_restart`). Never sent.
 _RESTART = "restart"
 
-#: The least time between two installs a person asks for in VaM, per hub (D-092): each one can
+#: The least time between two installs a person asks for in VaM, per hub: each one can
 #: download both halves, so even a bridge that presses without stopping gets one a minute. A
 #: press inside it is "rate_limited" and runs nothing.
 APPLY_FLOOR_S = 60.0
 
-#: The least time between two writes of one switch a person asks for in VaM, per hub (D-093):
+#: The least time between two writes of one switch a person asks for in VaM, per hub:
 #: each reads and rewrites config.toml, so a bridge that presses without stopping gets one a
 #: switch every few seconds. A press inside it is "rate_limited" and writes nothing.
 SET_FLOOR_S = 3.0
@@ -103,11 +103,11 @@ class UpdateControls:
         self._last_apply: float | None = None
         # Switch -> when a press last asked to set it (`SET_FLOOR_S`).
         self._last_set: dict[str, float] = {}
-        # Release -> the answer its protocol refusal gave (spec F2), for this hub's lifetime.
+        # Release -> the answer its protocol refusal gave, for this hub's lifetime.
         self._refused: dict[str, str] = {}
         self._applying = False
-        # Where the presses answered "started" during the running apply want their answer (D-094,
-        # Round 2): each is cleared when the apply ends, which only its own press answers.
+        # Where the presses answered "started" during the running apply want their answer:
+        # each is cleared when the apply ends, which only its own press answers.
         self._told_started: list[Callable[[str | None], None]] = []
         self._set_lock = threading.Lock()
         self._tasks: set[asyncio.Task[str | None]] = set()
@@ -115,13 +115,13 @@ class UpdateControls:
     # --- what the heartbeat says ----------------------------------------------------------
 
     def switches(self) -> tuple[bool | None, bool]:
-        """(auto_update, update_check) from the live read (spec A6). auto_update is the STORED
-        value, not the one the check being off forces off (D-093): VaM words "on, but waits for
+        """(auto_update, update_check) from the live read. auto_update is the STORED
+        value, not the one the check being off forces off: VaM words "on, but waits for
         the daily check" itself from the two, so a file that says on never shows off, and turning
         the check back on never starts installing unannounced.
 
         auto_update is None (not sent, so VaM draws no switch) for a hub that is not the release
-        bundle (D-095): auto-update installs nothing there (D-089), and with it on by default VaM
+        bundle: auto-update installs nothing there, and with it on by default VaM
         would otherwise tell every pip, uvx, source and extension user that new releases install
         by themselves."""
         from vam_mcp.operator_config import live_update_settings
@@ -167,7 +167,7 @@ class UpdateControls:
             result = "failed"
         if result == "saved" and self._on_saved is not None:
             self._on_saved()  # on the loop, not in the worker thread that wrote the file
-        # D-093: while an apply runs, its "started" keeps the slot (VaM keeps Update disabled on
+        # While an apply runs, its "started" keeps the slot (VaM keeps Update disabled on
         # it); this press's effect, if any, is in the switches the same heartbeat carries.
         if self._applying:
             if report not in self._told_started:  # a bridge pressing on is remembered once
@@ -176,7 +176,7 @@ class UpdateControls:
             return result
         report(result)
         # The apply that ended answered its own press just now: every other VaM it kept on
-        # "started" is cleared, each where it asked (Round 2).
+        # "started" is cleared, each where it asked.
         told, self._told_started = self._told_started, []
         for other in told:
             if other != report:
@@ -272,7 +272,7 @@ class UpdateControls:
         the hub switched to the release and restarts into it once idle ("started"; `updateState`
         "restarting"), the plugin half is staged or installed and waits only for VaM (None:
         `updateState` says so), the hub alone is behind and does not update itself
-        ("hub_first"), or nothing is behind ("up_to_date"). Files only: no request (D-092)."""
+        ("hub_first"), or nothing is behind ("up_to_date"). Files only: no request."""
         from vam_mcp.update_check import read_state, state_path
 
         latest = read_state(state_path(self._env)).latest
@@ -282,7 +282,7 @@ class UpdateControls:
         if left.hub_stuck:
             return None, "hub_first"
         if left.switched:
-            # The hub restarts into it once idle; updateState "restarting" (D-092). The press
+            # The hub restarts into it once idle; updateState "restarting". The press
             # asks for that restart again (`_ask_restart`), so "started" is true.
             return None, _RESTART
         if left.plugin_waiting:
@@ -409,7 +409,7 @@ class UpdateControls:
 def _outcome(out: Mapping[str, Any]) -> str | None:
     """The answer for what the runner did (`update_apply.apply`'s reply). The hub half
     `not_applied` (behind, and this hub does not update itself): "hub_first", whatever the plugin
-    half did, since only the person can update this hub (D-092). Nothing applied or staged: both
+    half did, since only the person can update this hub. Nothing applied or staged: both
     halves were already at that version, "up_to_date". Otherwise None: `updateState` says it."""
     hub = out.get("hub")
     if isinstance(hub, Mapping) and hub.get("state") == "not_applied":
