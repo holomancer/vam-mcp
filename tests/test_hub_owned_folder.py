@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Saves/vam_mcp is the hub's own folder, not agent-writable (final security review, finding M3).
+"""Saves/vam_mcp is the hub's own folder, not agent-writable.
 
-WriteScope excluded only AddonPackages and BepInEx, so `overwrite_scene` and `save_scene` could
+If WriteScope excluded only AddonPackages and BepInEx, `overwrite_scene` and `save_scene` could
 write under `Saves/vam_mcp/`: replace a checkpoint the next restore trusts, or plant an install
-record that a later uninstall acts on. An AGENT-CHOSEN path there is refused now. The hub's own
-writers still write there (imported audio, frame traces). Default screenshots moved out to
-Saves/screenshots/vam-mcp (owner, 2026-12-13), where an agent may write too.
+record that a later uninstall acts on. So an AGENT-CHOSEN path there is refused. The hub's own
+writers still write there (imported audio, frame traces). Default screenshots go to
+Saves/screenshots/vam-mcp, outside it, where an agent may write too.
 """
 
 from __future__ import annotations
@@ -57,9 +57,9 @@ def test_an_agent_path_into_the_hubs_folder_is_refused(vam_root: Path, path: str
     ],
 )
 def test_a_component_ending_in_a_dot_or_space_is_refused(tmp_path: Path, path: str) -> None:
-    # Second review, MINOR 3: Windows strips trailing dots and spaces from a name, so while
-    # Saves/vam_mcp does not exist yet `Saves/vam_mcp./x.jpg` passed the check and the write
-    # landed in vam_mcp. The same weakness let `AddonPackages.` past the hard exclusions.
+    # Windows strips trailing dots and spaces from a name, so while Saves/vam_mcp does not exist
+    # yet `Saves/vam_mcp./x.jpg` would pass the check and the write would land in vam_mcp. The
+    # same weakness would let `AddonPackages.` past the hard exclusions.
     (tmp_path / "Saves").mkdir()
     with pytest.raises(PathScopeError, match="dot or space"):
         WriteScope(vam_root=tmp_path).validate(path)
@@ -145,8 +145,8 @@ async def test_overwrite_scene_cannot_target_a_checkpoint(vam_root: Path) -> Non
 async def test_a_screenshot_with_no_path_saves_beside_vams_own_screenshots(
     vam_root: Path,
 ) -> None:
-    # Owner, 2026-12-13: screenshots are not the hub's records, so they live outside
-    # Saves/vam_mcp, in a folder an agent may name too.
+    # Screenshots are not the hub's records, so they live outside Saves/vam_mcp, in a folder an
+    # agent may name too.
     disp, queue, calls = _dispatcher(vam_root, "screenshot")
     try:
         res = await disp.dispatch("p", "c", "vam_core_screenshot", {})
@@ -171,7 +171,7 @@ async def test_an_agent_may_save_a_screenshot_next_to_the_default_ones(vam_root:
 async def test_a_zoom_shot_with_no_path_saves_where_a_default_screenshot_does(
     vam_root: Path,
 ) -> None:
-    # Live, 2026-12-13: mode zoom required a path and refused the folder mode view defaults to.
+    # Mode zoom must not require a path, nor refuse the folder mode view defaults to.
     disp, queue, calls = _dispatcher(vam_root, "offscreen_capture")
     try:
         res = await disp.dispatch(

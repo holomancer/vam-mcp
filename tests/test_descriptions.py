@@ -1,14 +1,14 @@
-"""Task 10 step 11 (pre-launch spec 6b): every published tool's first sentence says WHAT TO USE IT
-FOR, as an imperative -- "Read ...", "List ...", "Freeze ..." -- never a noun phrase ("The LIVE tool
-catalogue", "Commands a plugin publishes", "Several sessions can share ..."). The first sentence is
-what a catalogue shows and what an agent skims to pick a tool; the tool-choice baseline's misses
-(set_mode's "Change how VaM runs.") were first sentences that named no task.
+"""Every published tool's first sentence says WHAT TO USE IT FOR, as an imperative -- "Read ...",
+"List ...", "Freeze ..." -- never a noun phrase ("The LIVE tool catalogue", "Commands a plugin
+publishes", "Several sessions can share ..."). The first sentence is what a catalogue shows and
+what an agent skims to pick a tool; a first sentence that names no task ("Change how VaM runs.")
+makes an agent pick the wrong tool.
 
 A new tool must start with a verb on this list, or add its verb here deliberately. This is a SHAPE
 check, not a check of meaning: it keeps noun phrases out, and the pinned tests below (plus the
 tool-choice check) judge whether a first sentence really says when to use the tool. Too-generic
 verbs ("change", "use") are left OFF the list so they cannot open a vague sentence; "When",
-"Before", "After" and "If" are allowed, since they say WHEN most literally (review of step 11, I5).
+"Before", "After" and "If" are allowed, since they say WHEN most literally.
 """
 
 from __future__ import annotations
@@ -46,7 +46,7 @@ def _first_word(text: str) -> str:
 
 
 def _two_call() -> frozenset[str]:
-    """The generated preview/commit pairs, by WHAT they are, not by a text prefix (review M-6)."""
+    """The generated preview/commit pairs, by WHAT they are, not by a text prefix."""
     from vam_mcp.tools import two_call_records
 
     names = set(two_call_records())
@@ -79,22 +79,23 @@ def _first(name: str) -> str:
 
 @pytest.mark.parametrize("name", sorted(_published()))
 def test_the_catalogue_never_cuts_a_first_sentence_mid_example(name: str) -> None:
-    # Review M-5: "Fire a VaM action by name (e.g." -- the catalogue splits at any '.'.
+    # "Fire a VaM action by name (e.g." must not be a first sentence: the catalogue splits at
+    # any '.'.
     assert not _first(name).rstrip().endswith(("(e.g.", "e.g.", "i.e.")), _first(name)
 
 
 @pytest.mark.parametrize(
     ("name", "must"),
     [
-        # I1: 'hidden' only hides it from the atom list; 'on' is what stops it rendering.
+        # 'hidden' only hides it from the atom list; 'on' is what stops it rendering.
         ("vam_core_set_atom_state", ("stops it rendering", "STILL renders")),
-        # I2: the tool for finding a param's storable before get_param / set_param.
+        # The tool for finding a param's storable before get_param / set_param.
         ("vam_core_describe_atom", ("Find which storable holds a param",)),
-        # I3: colours, urls and vectors are set here too (not by ui_set).
+        # Colours, urls and vectors are set here too (not by ui_set).
         ("vam_core_set_param", ("colour", "vector3")),
-        # I4: only for a tool the client's cached list is missing.
+        # Only for a tool the client's cached list is missing.
         ("vam_invoke", ("missing",)),
-        # M4: the zoomed shot is named up front (capture's nearest neighbour is camera).
+        # The zoomed shot is named up front (capture's nearest neighbour is camera).
         ("vam_core_capture", ("zoomed",)),
     ],
 )
@@ -109,13 +110,13 @@ def test_a_first_sentence_says_the_thing_an_agent_would_otherwise_miss(
 
 def test_meaning_kept_in_the_rewrites() -> None:
     text = _published()
-    assert "anything physics-driven" in text["vam_core_watch"]  # M1: WHEN one read is not enough
-    assert "usually far more numerous" in text["vam_core_bindings"]  # M2: not a universal claim
+    assert "anything physics-driven" in text["vam_core_watch"]  # says WHEN one read is not enough
+    assert "usually far more numerous" in text["vam_core_bindings"]  # not a universal claim
     assert "actions-provider protocol" in text["vam_core_bindings"]
 
 
 def test_the_tool_choice_misses_name_their_task_first() -> None:
-    # The baseline's misses (p02, p03: set_mode; p07: watch's hold): the task, up front.
+    # set_mode's and watch's hold's first sentences name the task up front.
     text = _published()
     set_mode = text["vam_core_set_mode"].split(". ")[0]
     assert "Freeze" in set_mode and "Play" in set_mode and "Edit" in set_mode
@@ -123,23 +124,23 @@ def test_the_tool_choice_misses_name_their_task_first() -> None:
 
 
 def test_set_params_value_says_a_colour_is_accepted() -> None:
-    # Review of step 11 (I3): the bridge sets a colour from '#RRGGBB' or 'r,g,b'; the value text
-    # named only number / bool / string / vector3, so a colour task drifted to ui_set.
+    # The bridge sets a colour from '#RRGGBB' or 'r,g,b'; value text that names only number / bool /
+    # string / vector3 sends a colour task to ui_set.
     schema = {d.name: d for d in hub_tool_definitions()}["vam_core_set_param"].input_schema
     text = schema["properties"]["value"]["description"]
     assert "#RRGGBB" in text and "r,g,b" in text
 
 
 def test_generic_openers_stay_off_the_verb_list() -> None:
-    # Review of step 11 (I5): "Change how VaM runs." passed a list that held "change". No tool opens
-    # with it today, so only this pins that it cannot come back (sweep descriptions found it).
+    # "Change how VaM runs." would pass a list that held "change". No tool opens with it today, so
+    # only this pins that it cannot come back.
     assert not {"change", "use", "do", "handle", "manage"} & VERBS
 
 
 def test_the_final_check_misses_route_a_single_read_to_the_tool_that_does_the_job() -> None:
-    # Step 13's first final run (26/30): p06 and p24 read the value with get_param before acting,
-    # and p07 answered from belief that a moved controller cannot be pulled back. Each is a
-    # SINGLE read standing in for the job, so the read tools say where the job is.
+    # An agent that reads a value with get_param before acting, or answers from belief that a moved
+    # controller cannot be pulled back, uses a SINGLE read in place of the job, so the read tools
+    # say where the job is.
     text = _published()
     get_param = text["vam_core_get_param"]
     assert "vam_core_set_param" in get_param and "reads it back" in get_param
@@ -150,7 +151,7 @@ def test_the_final_check_misses_route_a_single_read_to_the_tool_that_does_the_jo
 
 def test_the_instructions_name_watchs_hold_mode() -> None:
     # The instructions are loaded at session start, before any tool search: an agent that never
-    # searches (p07) still learns a write can be checked to the drawn frame.
+    # searches still learns a write can be checked to the drawn frame.
     from vam_mcp.router import HubRouter
     from vam_mcp.server import build_instructions
 

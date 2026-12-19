@@ -1,10 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Every ```json block a user may paste parses as JSON.
 
-The README's release-zip Quick start once showed `"D:\\VaM\\vam-mcp\\python\\python.exe"` with
-single backslashes: `\\V` is no JSON escape, so a claude_desktop_config.json pasted from it did not
-load at all. The user-facing docs are the README, docs/*.md (not the design records under
-docs/superpowers or docs/audit) and the examples' README.
+A path such as `"D:\\VaM\\vam-mcp\\python\\python.exe"` written with single backslashes is not JSON
+(`\\V` is no JSON escape), so a claude_desktop_config.json pasted from it would not load at all.
+The user-facing docs are docs/*.md (minus the illustrative prompt below) and the examples' README.
 """
 
 from __future__ import annotations

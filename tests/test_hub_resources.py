@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-031 (D-079): `vam_hub_resources` finds and judges VaM Hub content, replayed from REAL answers.
+"""`vam_hub_resources` finds and judges VaM Hub content, replayed from REAL answers.
 
-Ported from the vam-hub-search skill's `hub_read.py` with every lesson it encodes:
+How the Hub's pages and API behave, and what the reader does about it:
 
 * the overview text is the first `bbWrapper` of `/resources/<id>/`, spoiler bodies included;
 * reviews are the `message-body` blocks of `/reviews`, updates the `bbWrapper` posts of `/updates`;
 * an empty tab REDIRECTS to the overview, and that is "none", said so, never a silent empty list;
 * an unknown id, the age gate, an HTTP error or an unreachable Hub is an ERROR, never "nothing
-  there" (hub_read exits 2);
+  there";
 * `getResources` honours type and category but IGNORES sort, so downloads/rating sort here;
 * the Hub matches the whole search text, so one word works best;
 * a paid resource often lists no Hub file: its package name is the `dependencies` key.
@@ -203,7 +203,7 @@ def test_overview_includes_spoiler_bodies() -> None:
 
 
 def test_overview_is_cut_to_max_chars_and_says_so() -> None:
-    # maxChars counts the text AS SENT (#315 review): this page has non-ASCII quotes and dashes.
+    # maxChars counts the text AS SENT: this page has non-ASCII quotes and dashes.
     out = read({"mode": "overview", "resource": "62156"}, Replay(["overview_spoilers"]))
     assert 11_990 < serialised_chars(out["text"]) - 2 <= 12_000
     assert out["truncated"]["at"] == len(out["text"])
@@ -378,7 +378,7 @@ def test_the_reply_budget_is_48000_characters() -> None:
     assert len(json.dumps(out)) <= 48_000
 
 
-# --- every reply links its Hub page (owner requirement, G-031) ---------------------------------
+# --- every reply links its Hub page -------------------------------------------------------------
 #
 # The agent can open the page for what a reply leaves out (images, videos, discussion). The URL is
 # COMPOSED here from the resource id, never taken from Hub text.
@@ -441,12 +441,12 @@ def test_the_link_is_never_taken_from_hub_text() -> None:
     data = json.dumps(hostile).encode("utf-8")
     out = _search(Fixed(data=data), keyword="timeline", kind="plugin", sort="updated")
     assert out["items"][0]["url"] == ""
-    # Nor is the raw id passed on: agents give `resource` to install (#315 review, minor 4).
+    # Nor is the raw id passed on: agents give `resource` to install.
     assert out["items"][0]["resource"] == ""
     assert all("evil" not in row["url"] + row["resource"] for row in out["items"])
 
 
-# --- the budget is what the client receives (#315 review, Important) ---------------------------
+# --- the budget is what the client receives ----------------------------------------------------
 #
 # server.py sends json.dumps with ensure_ascii, so CJK costs 6 characters and an emoji 12. Every
 # reply below is built from a recording with its Hub text replaced by CJK and emoji.
@@ -546,7 +546,7 @@ def test_a_cjk_detail_with_huge_lists_fits_as_sent() -> None:
     _assert_capped(out)
 
 
-# --- review minors (#315) ------------------------------------------------------------------------
+# --- odd Hub answers ---------------------------------------------------------------------------
 
 
 def test_an_api_error_other_than_not_found_is_a_provider_error() -> None:
@@ -582,7 +582,7 @@ def test_a_spoiler_title_is_unescaped_once() -> None:
     assert "[Spoiler: a &lt;b&gt; & x <y>]" in to_text(fragment)
 
 
-# --- the budget holds with every bookkeeping key present (#317 review, minor 1) ------------------
+# --- the budget holds with every bookkeeping key present -----------------------------------------
 #
 # `truncated`, `returned` and the `*Omitted` counts are written after a reply is fitted, so the fit
 # must leave room for them. Many input sizes are tried, so some land right at the budget's edge.
@@ -639,12 +639,12 @@ def test_a_trimmed_detail_with_its_keys_fits(pad: int) -> None:
     assert _as_sent(out) <= hub_resources.OUTPUT_BUDGET_CHARS
 
 
-# --- emoji the Hub renders as images (G-091) ---------------------------------------------------
+# --- emoji the Hub renders as images -----------------------------------------------------------
 #
 # XenForo shows an emoji as <img class="smilie smilie--emoji" alt="<the emoji>">, and a classic
-# smiley as a sprite <img class="smilie smilie--sprite" alt=":)">. Dropping every tag lost them; the
-# alt text is what the page shows. (Where the Hub itself stored an emoji as "?", as on Timeline's
-# first lines, the page and its <meta description> say "?" too: nothing to recover.)
+# smiley as a sprite <img class="smilie smilie--sprite" alt=":)">. Dropping every tag would lose
+# them; the alt text is what the page shows. (Where the Hub itself stored an emoji as "?", as on
+# Timeline's first lines, the page and its <meta description> say "?" too: nothing to recover.)
 
 HEADPHONES = chr(0x1F3A7)
 SPARKLES = chr(0x2728)

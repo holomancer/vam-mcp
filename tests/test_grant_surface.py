@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""D-082: a plugin grant binds the DECLARED SURFACE, not the package version.
+"""A plugin grant binds the DECLARED SURFACE, not the package version.
 
 A version bump with the same tools keeps the person's approval; any change to what the agent reads
 (a tool's name, title, description, schemas, floored permission class) lapses it, and the list says
@@ -90,7 +90,7 @@ class TestToolDigests:
 
 
 class TestLegacyGrantHash:
-    def test_it_is_the_d042_formula(self) -> None:
+    def test_it_hashes_the_version_and_the_surface_together(self) -> None:
         surface = "ab" * 32
         assert (
             legacy_grant_hash("12", surface)
@@ -164,8 +164,8 @@ class TestTheToolRecord:
         assert store.record_tools(SUBJ, "h1", {"echo": "d1"}) is False  # nothing new
 
     def test_record_tools_is_kept_for_the_file_but_is_not_a_decision(self) -> None:
-        # Review I1: bookkeeping must never ride the journal of human decisions, which wins over
-        # the file; it is kept with the grant it was derived from, and applies only while it holds.
+        # Bookkeeping must never ride the journal of human decisions, which wins over the file; it
+        # is kept with the grant it was derived from, and applies only while it holds.
         store = TrustStore()
         store.opt_in(SUBJ, "h1")
         store.take_changes()
@@ -187,7 +187,7 @@ class TestRekey:
         assert store.approved_tools(SUBJ) == {"echo": "d1"}
         assert changed == [1]
         granted, _ = store.peek_changes()
-        assert SUBJ not in granted  # review I1: not a decision
+        assert SUBJ not in granted  # not a decision
         assert store.peek_reconciled() == {SUBJ: ("old", "new", {"echo": "d1"})}
 
     def test_a_human_decision_supersedes_a_pending_reconcile(self) -> None:
@@ -220,7 +220,7 @@ class TestRekey:
         assert store.rekey(SUBJ, "old", "new", {"echo": "d1"}) is True
 
 
-# --- the hub: production build_hub + real discovery events (task 2) ------------------------------
+# --- the hub: production build_hub + real discovery events ---------------------------------------
 
 URL12 = "Acme.EchoTools.12:/Custom/Scripts/Acme/EchoTools/Echo.cslist"
 
@@ -315,8 +315,8 @@ class TestAVersionBump:
 
 class TestTwoLiveVersions:
     def test_one_script_at_two_versions_with_the_same_tools_is_one_approval(self) -> None:
-        # Review M2 (plan Review Focus): same subject and surface -> one waiting group, and one
-        # approval shows both hosts' tools. Since spec section 10 the two copies are one provider.
+        # Same subject and surface -> one waiting group, and one approval shows both hosts' tools.
+        # The two copies are one provider.
         app = _hub()
         v12 = _register(app)
         v13 = _register(app, url=URL12.replace(".12:", ".13:"), atom="Person#2")
@@ -465,7 +465,7 @@ def _cli(path: Path, edit: Any) -> None:
 
 
 class TestACliEditWinsOverReconciling:
-    """Review I1: re-keying and backfilling are derived from the file's grant; they never decide.
+    """Re-keying and backfilling are derived from the file's grant; they never decide.
 
     Each is applied only while the file still holds the grant it was derived from, so a revoke or
     re-grant the person made at the CLI meanwhile stands. The registration save is skipped here,
@@ -529,7 +529,7 @@ class TestACliEditWinsOverReconciling:
 
 class TestAMergeTellsClientsOnce:
     def test_a_re_key_inside_a_merge_notifies_once(self, tmp_path: Path) -> None:
-        # Review M4: the re-key and the merge each fired on_change for the same grant change.
+        # The re-key and the merge must not each fire on_change for the same grant change.
         path = tmp_path / "trust.json"
         save_trust(TrustStore(), path)
         app = _hub(path)
@@ -545,8 +545,8 @@ class TestAMergeTellsClientsOnce:
 
 class TestAStaleRecordIsNotCarried:
     def test_a_cli_re_grant_at_another_hash_leaves_the_record_behind(self, tmp_path: Path) -> None:
-        # Review M3: the merge carries this hub's record only for a grant this hub just made; the
-        # record of an approval the CLI has since replaced describes nothing and is dropped.
+        # The merge carries this hub's record only for a grant this hub just made; the record of an
+        # approval the CLI has since replaced describes nothing and is dropped.
         path = tmp_path / "trust.json"
         save_trust(TrustStore(), path)
         app = _hub(path)

@@ -1,11 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P1-14 (a), G-009: the engagement reading, published as `vam_core_watch` mode 'sample''s metric
-`engagement` (vam_core_sample until Task 10 merged the watch tools; the member keeps its name).
+"""The engagement reading, published as `vam_core_watch` mode 'sample''s metric `engagement` (the
+member behind it is named vam_core_sample).
 
-D-039 ("the engagement reading is a metric of sample") governs the SHAPE: no dedicated tool -- the
-male is sample's `atom`, the receiver its `atomB`, and the bridge runs the engagement window
-(EngagementOps.cs; formula, landmarks and the window analysis are pinned by the C# tier; spec in
-docs/superpowers/specs/ engagement-reading-design). Here: the hub surface -- no extra tools, the
+The reading is a metric of sample, not a dedicated tool: the male is sample's `atom`, the receiver
+its `atomB`, and the bridge runs the engagement window (EngagementOps.cs; formula, landmarks and
+the window analysis are pinned by the C# tier). Here: the hub surface -- no extra tools, the
 metric's arguments reach the wire, and the wait tools cannot be pointed at it.
 """
 
@@ -101,8 +100,8 @@ async def test_the_metric_and_its_arguments_reach_the_sample_wire_op() -> None:
 )
 @pytest.mark.parametrize("bad", [float("nan"), float("inf"), float("-inf")])
 async def test_a_non_finite_sampler_number_is_refused_at_the_hub(arg: str, bad: float) -> None:
-    # Review finding 6: vam_invoke skips the MCP schema, and a NaN window length never ended the
-    # bridge's loop. The bridge refuses it too; the hub refuses it before the queue.
+    # vam_invoke skips the MCP schema, and a NaN window length would never end the bridge's loop.
+    # The bridge refuses it too; the hub refuses it before the queue.
     args: dict[str, object] = {"atom": "Man", "atomB": "Her", "metric": "engagement", arg: bad}
     tool = SAMPLE if arg != "settleWindow" else "vam_core_wait_until_stable"
     if tool != SAMPLE:

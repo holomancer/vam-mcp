@@ -1,11 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-043: a hub stop waits for REAL calls, never for a session's idle listen stream.
+"""A hub stop waits for REAL calls, never for a session's idle listen stream.
 
-Every `vam-mcp hub stop` since 2026-11-15 logged "N call(s) still running after 5s; hanging up",
-N = the attached sessions, and took the full 5 s drain. Root cause, reproduced with a real proxy and
-a real daemon: a 2026-07-28 client (Claude Code 2.1.325 is one) keeps ONE `subscriptions/listen`
-request open for the life of its connection. The SDK answers it only when the stream ends, and the
-StopGate counted it as a call still running, so the drain could only ever time out.
+A client of the sessionless protocol era (Claude Code is one) keeps ONE `subscriptions/listen`
+request open for the life of its connection. The SDK answers it only when the stream ends, so if
+the StopGate counted it as a call still running, every `vam-mcp hub stop` would log "N call(s)
+still running after 5s; hanging up", N = the attached sessions, and take the full 5 s drain.
 
 These run the real mechanism wherever it is feasible: the real SDK `Client`, the real
 `python -m vam_mcp` proxy over stdio, and the real daemon (`run_daemon`, in-process so a call can
@@ -105,7 +104,7 @@ async def _stop(hub: _Hub) -> float:
 def _client(hub: _Hub) -> Client:
     # After the stop the proxy reattaches and SPAWNS a replacement `hub serve` on the same private
     # port and state dir. A 1 s linger lets that one exit by itself once the proxy is gone, even
-    # if it was spawned too late for hub_cleanup to see its claim (review of d60fdc75, M2).
+    # if it was spawned too late for hub_cleanup to see its claim.
     env = {**hub.env, "VAM_MCP_HUB_LINGER": "1"}
     server = StdioServerParameters(command=sys.executable, args=["-m", "vam_mcp"], env=env)
     return Client(server, mode="auto", read_timeout_seconds=60)
@@ -144,7 +143,7 @@ class TestAnIdleSessionDoesNotHoldTheStop:
         self, tmp_path: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         caplog.set_level(logging.INFO, logger="vam_mcp.shared_hub")
-        # G-054: a stop that counted the idle listen would wait out the whole drain. Make that 60 s,
+        # A stop that counted the idle listen would wait out the whole drain. Make that 60 s,
         # so the bound below is 10 s of room against a ~0.3 s stop, not a 2.5 s stopwatch race.
         monkeypatch.setattr(shared_hub, "DRAIN_S", 60.0)
         with _hub(tmp_path) as hub:
@@ -155,11 +154,11 @@ class TestAnIdleSessionDoesNotHoldTheStop:
                     assert sub.honored.tools_list_changed is True
                     took = await _stop(hub)
                     # It ends LOST, not gracefully: "re-listen and refetch" is what makes the
-                    # client listen again on the next hub (D-065; a graceful result would not).
+                    # client listen again on the next hub (a graceful result would not).
                     with pytest.raises(SubscriptionLost):
                         await asyncio.wait_for(_drain_events(sub), READ_DEADLINE_S)
         assert _warnings(caplog) == []
-        # Before G-043 this took the whole 5 s drain, every time (measured: 5.32 s).
+        # Counting the listen made this take the whole 5 s drain, every time (measured: 5.32 s).
         assert took < 10.0, f"the stop took {took:.2f}s with only an idle session attached"
 
 
@@ -196,7 +195,7 @@ class TestARealCallIsStillWaitedFor:
                 with pytest.raises(MCPError) as lost:
                     await asyncio.wait_for(call, READ_DEADLINE_S)
                 assert lost.value.code == ERR_LOST_IN_FLIGHT  # the proxy: outcome UNKNOWN
-        # ONE: the call. The same session's open listen is not a call (it said 2 before G-043).
+        # ONE: the call. The same session's open listen is not a call (counting it said 2).
         assert [w.split(" call(s)")[0] for w in _warnings(caplog)] == ["1"]
         assert took >= 0.5
 
@@ -323,11 +322,11 @@ class TestAnAttachDuringTheStop:
     def test_is_ACCEPTED_told_at_once_its_call_NOT_run_and_it_does_not_delay_the_stop(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        # Decided (D-065): accepted, not refused. Refusing would send its proxy to spawn a hub that
+        # Accepted, not refused. Refusing would send its proxy to spawn a hub that
         # cannot bind the port the stopping hub still holds. Accepted, it is told the hub is
         # stopping, nothing of it runs here, and it is hung up on with everyone else.
         held = _HeldCall(monkeypatch, hold=1.5)  # keeps the drain open while B attaches
-        # G-054: a second drain for B would be a whole DRAIN_S; at 60 s it is unmistakable, and the
+        # A second drain for B would be a whole DRAIN_S; at 60 s it is unmistakable, and the
         # bound below leaves ~10x room over A's 1.5 s call and the settle (measured 1.8 s).
         monkeypatch.setattr(shared_hub, "DRAIN_S", 60.0)
         with _hub(tmp_path) as hub:

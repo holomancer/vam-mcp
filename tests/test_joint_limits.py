@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P7-08: `vam_core_joint_limits` -- VaM's real joint ranges, read-only.
+"""`vam_core_joint_limits` -- VaM's real joint ranges, read-only.
 
 The ranges live on Unity ConfigurableJoints, not storables, so no other tool can reach them. The
 bridge reads them the way Stopper.Contortionist (Hub 37058, CC BY) does: the Person's

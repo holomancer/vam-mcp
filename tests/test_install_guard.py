@@ -1,9 +1,9 @@
-"""P1-23 Hub install guardrail: destructive-arm + HITL + provenance + disabled-by-default.
+"""Hub install guardrail: the declared-size check, the optional scan hook and the install ledger.
 
-HASH VERIFICATION IS GONE by decision (D-021): the Hub API publishes no hash, so requiring one
-refused every real install. The scan hook is now OPTIONAL and defaults to off -- VaM scans
-nothing, and matching the platform is the settled position. Both are asserted below rather than
-merely removed, so a silent re-introduction breaks a test."""
+There is no hash verification: the Hub API publishes no hash, so requiring one would refuse every
+real install. The scan hook is OPTIONAL and defaults to off -- VaM scans nothing, and this project
+matches the platform. Both are asserted below, so a silent re-introduction breaks a test. The
+user's MCP client is the only human gate on an install; the guard holds no grant of its own."""
 
 from __future__ import annotations
 
@@ -47,19 +47,18 @@ def test_a_size_mismatch_vs_the_api_is_rejected() -> None:
     assert decision.category is D011Category.PERMISSION_DENIED
 
 
-# INVERTED from "a hash mismatch is rejected". D-021 removed hash verification because the Hub API
-# publishes none; this pins that the guard no longer has a hash concept at all, so re-adding one
-# (and with it the never-satisfiable NO_PROVENANCE refusal) breaks a test instead of silently
-# re-blocking every Hub install.
+# The Hub API publishes no hash; this pins that the guard has no hash concept at all, so adding one
+# (and with it a never-satisfiable NO_PROVENANCE refusal) breaks a test instead of silently
+# blocking every Hub install.
 def test_the_guard_has_NO_hash_concept_at_all() -> None:
     assert not hasattr(REQ, "expected_sha256")
     assert not hasattr(InstallDenial, "HASH_MISMATCH")
-    # The real API's field set, verified live 2026-07-28: no hash of any kind to check against.
+    # The real API's field set has no hash of any kind to check against.
     assert "sha256" not in {f for f in vars(REQ)}
 
 
 def test_the_scan_is_OPTIONAL_and_omitting_it_still_authorizes() -> None:
-    # We ship no scanner (D-021): VaM scans nothing, and this project does not exceed it.
+    # We ship no scanner: VaM scans nothing, and this project does not exceed it.
     decision = _authorize()
     assert decision.allowed
 
@@ -72,21 +71,21 @@ def test_a_caller_supplied_scan_STILL_gates_the_install() -> None:
 
 
 def test_a_response_with_NO_declared_size_fails_closed() -> None:
-    # Narrowed by D-021: the only provenance left is size, and the Hub API ALWAYS declares one, so a
-    # missing/zero size means a malformed response (or not the API's) and is still worth refusing.
+    # The only provenance is size, and the Hub API ALWAYS declares one, so a missing/zero size
+    # means a malformed response (or not the API's) and is still worth refusing.
     no_size = InstallRequest("Pkg.1", "src", 0)
     d = authorize_install(no_size, actual_size=0)
     assert d.denial is InstallDenial.NO_PROVENANCE
 
 
-# --- disabled-by-default ledger ----------------------------------------------------------------
+# --- the install ledger ------------------------------------------------------------------------
 
 
-def test_a_freshly_installed_package_is_inert_until_enabled() -> None:
+def test_a_freshly_installed_package_is_recorded_with_its_enabled_flag_unset() -> None:
     ledger = InstallLedger()
     ledger.record_installed("Creator.Package.1")
     assert ledger.is_installed("Creator.Package.1")
-    assert not ledger.is_enabled("Creator.Package.1")  # disabled by default
+    assert not ledger.is_enabled("Creator.Package.1")  # unset until enable() is called
     assert ledger.enable("Creator.Package.1")
     assert ledger.is_enabled("Creator.Package.1")
 

@@ -1,11 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Dispatch equivalence (pre-launch spec 6a): every tool still sends VaM the same messages, makes
-the same authorization decisions and returns the same results and errors as when it was
-recorded, before the tool table was restructured.
+"""Dispatch equivalence: every tool sends VaM the same messages, makes the same authorization
+decisions and returns the same results and errors as when they were recorded.
 
-`scripts/dispatch_equivalence.py --record` wrote tests/fixtures/dispatch/ from the code as it was.
-Every RECORDED case is replayed here, from its recorded definition, in a fresh probe world. A
-restructure that changes any frame, timeout, authorization, result or error fails this.
+`scripts/dispatch_equivalence.py --record` writes tests/fixtures/dispatch/. Every RECORDED case is
+replayed here, from its recorded definition, in a fresh probe world. A change to any frame,
+timeout, authorization, result or error fails this.
 """
 
 from __future__ import annotations
@@ -79,7 +78,7 @@ def test_the_recorder_makes_exactly_the_recorded_cases() -> None:
 
 
 def test_each_tool_is_recorded_on_its_error_paths_too() -> None:
-    # Spec 6a: every tool with its error paths, not only the happy path.
+    # Every tool is recorded with its error paths, not only the happy path.
     for tool, doc in _recorded().items():
         kinds = {case.split(":", 1)[0] for case in doc["cases"]}
         assert {"probe", "refused", "lease_held"} <= kinds, tool
@@ -111,7 +110,7 @@ def test_every_denied_case_records_the_policy_decision() -> None:
 
 
 def test_errors_are_recorded_whole_with_their_category() -> None:
-    # Review I4: the outcome line is cut at 160 characters; the error record is not.
+    # The outcome line is cut at 160 characters; the error record is not.
     case = _recorded()["vam_core_set_param"]["cases"]["audio:output-state"]
     (error,) = case["errors"]
     assert error["category"] == "permission_denied"
@@ -119,14 +118,15 @@ def test_errors_are_recorded_whole_with_their_category() -> None:
 
 
 def test_vam_process_cases_do_not_depend_on_this_machine(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Review I5: with VaM open, the real process table would change the result.
+    # With VaM open, the real process table would change the result.
     monkeypatch.setattr(vam_process, "_vam_table", lambda: {4243: "VaM.exe"})
     for name in ("probe:default", "lease_held", "steps:launch-close"):
         expected = {k: _recorded()["vam_process"]["cases"][name][k] for k in COMPARED}
         assert _replay("vam_process", name) == expected, name
 
 
-#: Cases whose results carry paths: the ones CI failed while this PC passed (2026-12-01).
+#: Cases whose results carry paths: the ones that can differ between a CI runner and a
+#: developer machine.
 _PATH_CASES = (
     ("vam_core_capture", "probe:default"),
     ("vam_core_capture", "probe:zoom"),
@@ -167,9 +167,9 @@ def test_dispatch_is_what_was_recorded(tool: str, case: str) -> None:
 def test_every_mode_of_a_merged_tool_is_recorded_missing_each_argument_its_member_requires() -> (
     None
 ):
-    # Task 10 step 6: the merged schema requires only what EVERY mode needs (mode, scope), so
-    # add_plugin's own required `url` left the recording with the default mode -- the old tool's
-    # missing:url case was silently dropped. Each mode's member keeps its own missing cases.
+    # The merged schema requires only what EVERY mode needs (mode, scope), so add_plugin's own
+    # required `url` must still be recorded as missing, on that mode's probe, not dropped.
+    # Each mode's member keeps its own missing cases.
     from vam_mcp.tools import merges, records
 
     recorded = _recorded()
@@ -192,9 +192,9 @@ def test_every_mode_of_a_merged_tool_is_recorded_missing_each_argument_its_membe
 
 
 def test_a_merged_tools_default_mode_is_recorded_wrong_typed_only_on_ITS_OWN_arguments() -> None:
-    # Task 10 step 7: the default mode's bad:<prop> cases came from the merged schema, so mode
-    # item got bad:includeNonReal (remove_all's argument: refused as unknown, not as wrong-typed)
-    # and lost wear_item's own bad:worn. Each default-mode bad case names its member's argument.
+    # The default mode's bad:<prop> cases must not come from the merged schema: mode item would
+    # get bad:includeNonReal (remove_all's argument: refused as unknown, not as wrong-typed) and
+    # lose wear_item's own bad:worn. Each default-mode bad case names its member's argument.
     from vam_mcp.tools import merges, records
 
     recorded = _recorded()
@@ -212,8 +212,8 @@ def test_a_merged_tools_default_mode_is_recorded_wrong_typed_only_on_ITS_OWN_arg
 
 
 def test_a_merged_default_mode_keeps_EXACTLY_its_members_own_wrong_type_cases() -> None:
-    # Task 10 step 8: the merged `mode` (a string, sorted first) took the string slot of the
-    # one-case-per-type rule, so screenshot's bad:path was dropped for bad:mode. The default mode
+    # The merged `mode` (a string, sorted first) must not take the string slot of the
+    # one-case-per-type rule, or screenshot's bad:path is dropped for bad:mode. The default mode
     # records what its member alone would: one case per type over the member's own arguments.
     from vam_mcp.tools import merges, records
 
@@ -240,9 +240,9 @@ def test_a_merged_default_mode_keeps_EXACTLY_its_members_own_wrong_type_cases() 
 
 
 def test_a_bare_named_case_of_a_merged_tool_is_its_DEFAULT_mode() -> None:
-    # Task 10 step 9: save_look's scope enum case was recorded as a bare "enum:scope=session",
-    # which reads as the default mode (scene) -- it was built on mode look's probe. A case built on
-    # another mode's probe carries ":<mode>".
+    # save_look's scope enum case on mode look's probe must not be a bare "enum:scope=session",
+    # which reads as the default mode (scene). A case built on another mode's probe carries
+    # ":<mode>".
     from vam_mcp.tools import merges
 
     for name, merge in merges.MERGES.items():
@@ -252,7 +252,7 @@ def test_a_bare_named_case_of_a_merged_tool_is_its_DEFAULT_mode() -> None:
             if case.name.endswith(":mode"):
                 continue
             tail = case.name.rsplit(":", 1)[-1]
-            # ... and the other direction (review of step 9, M-4): a ":<mode>" case is that mode's.
+            # ... and the other direction: a ":<mode>" case is that mode's.
             want = tail if tail in merge.modes else default_mode
             for _called, args in case.calls:
                 if "mode" in args and args["mode"] in merge.modes:

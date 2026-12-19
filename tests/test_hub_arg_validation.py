@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Audit 2026-11-12, P0-11 (08): the hub checks every first-party call against the tool's schema.
+"""The hub checks every first-party call against the tool's schema.
 
-Until now the only type check was the MCP SDK's, applied to a DIRECT `tools/call` (SDK 1.30,
-`lowlevel/server.py:536`). It is gone in SDK 2.x (07), and `vam_invoke` never had it: the hub's
-own `validate_args` checks presence, non-empty strings and a finite timeout, not types or enums.
-So a wrong type travelled to the bridge, which each op handled (or did not) its own way. The check
-now lives in the hub's router, the one chokepoint both call paths share.
+The MCP SDK's own type check applies only to a DIRECT `tools/call` (and not in SDK 2.x), and
+`vam_invoke` never had it: the hub's own `validate_args` checks presence, non-empty strings and a
+finite timeout, not types or enums. A wrong type would travel to the bridge, which each op handles
+(or does not) its own way. So the check lives in the hub's router, the one chokepoint both call
+paths share.
 """
 
 from __future__ import annotations

@@ -1,8 +1,7 @@
 """Pure protocol helpers: request framing + fail-closed event translation.
 
-The bridge sends one event kind, plugin_stall. What the M7 tests here pinned for the bridge's
-`provider_registered` (removed: the bridge never sent it) is pinned on the manifest parser, the
-one way a plugin's text reaches the hub (tests/test_manifest.py, tests/test_quarantine_chain.py).
+The bridge sends one event kind, plugin_stall. A plugin's text reaches the hub only through the
+manifest parser, which is pinned in tests/test_manifest.py and tests/test_quarantine_chain.py.
 """
 
 from __future__ import annotations
@@ -41,8 +40,8 @@ def test_non_event_frame_rejected() -> None:
         translate_event(Frame(type=FrameType.HEARTBEAT))
 
 
-#: Pre-release cleanup A (D3): event kinds the hub once parsed and the bridge never sent. The plugin
-#: sweep registers and withdraws providers, with the host identity these events lack.
+#: Event kinds the bridge never sends. The plugin sweep registers and withdraws providers, with the
+#: host identity these events lack.
 REMOVED_KINDS = ("provider_registered", "provider_unregistered", "disconnected")
 
 
@@ -76,7 +75,7 @@ def test_the_one_kind_the_bridge_sends_still_translates() -> None:
 
 @pytest.mark.parametrize("elapsed", ["soon", "1.5", "1e400", [1], {"ms": 1}])
 def test_a_malformed_elapsed_time_is_a_wire_error_not_a_crash(elapsed: object) -> None:
-    # G-059: int() raised ValueError, which VamClient._route does not catch (it drops WireError).
+    # int() would raise ValueError, which VamClient._route does not catch (it drops WireError).
     frame = Frame(
         type=FrameType.EVENT,
         payload={"event": "plugin_stall", "host": "h", "elapsedMs": elapsed},
@@ -85,7 +84,7 @@ def test_a_malformed_elapsed_time_is_a_wire_error_not_a_crash(elapsed: object) -
         translate_event(frame)
 
 
-# --- update_requested (1.2 spec B3): the one event a person's press in VaM sends ---------------
+# --- update_requested: the one event a person's press in VaM sends ----------------------------
 
 
 def _update(**fields: object) -> Frame:

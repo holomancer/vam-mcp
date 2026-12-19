@@ -1,17 +1,17 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """A hub that is shutting down must EXIT, even while VaM is still connected.
 
-THE INCIDENT (2026-11-13, found live). The shared hub went idle, logged "no sessions for 120s:
-shutting down" -- and never logged "vam-mcp hub stopped". The process stayed alive for over an hour
-holding VaM's authenticated link. A new hub started on the freed port and VaM never dialled it,
-because as far as VaM knew it was still connected. Every session saw `waiting_for_vam` while VaM
-sat running, and the only way out was killing the zombie by hand.
+THE FAILURE. A shared hub that goes idle logs "no sessions for 120s: shutting down" and must then
+stop. If it never does, the process stays alive holding VaM's authenticated link: a new hub starts
+on the freed port and VaM never dials it, because as far as VaM knows it is still connected. Every
+session sees `waiting_for_vam` while VaM sits running, and the only way out is killing the zombie
+by hand.
 
-THE CAUSE. `running_hub`'s teardown closes the VaM listener and then awaits `wait_closed()` with no
-bound. Since Python 3.12, `Server.wait_closed()` waits for every OPEN connection, and the VaM link
-is exactly the connection that never closes on its own: the plugin keeps it open for as long as
-VaM runs. The session-side server had this same bug (`test_shared_hub.py`,
-`TestStoppingWithSessionsAttached`); the VaM-side listener never got the fix.
+THE CAUSE TO AVOID. `running_hub`'s teardown closes the VaM listener and then awaits
+`wait_closed()`; with no bound that never returns. Since Python 3.12, `Server.wait_closed()` waits
+for every OPEN connection, and the VaM link is exactly the connection that never closes on its
+own: the plugin keeps it open for as long as VaM runs. The session-side server has the same
+requirement (`test_shared_hub.py`, `TestStoppingWithSessionsAttached`).
 """
 
 from __future__ import annotations
@@ -64,7 +64,7 @@ async def _drain_until_eof(reader: asyncio.StreamReader) -> None:
 async def test_a_connection_that_IGNORES_close_is_aborted_after_the_grace(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Review Minor 7: close() is a request -- a transport with unflushed data finishes writing
+    # close() is a request -- a transport with unflushed data finishes writing
     # first, and that can be forever on a stuck peer. After the grace, abort what is left.
     from vam_mcp import net
 

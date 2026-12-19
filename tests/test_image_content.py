@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P1-2 (audit 01 I5, 02 C4): a capture tool returns the IMAGE, not only a path.
+"""A capture tool returns the IMAGE, not only a path.
 
 A path on the user's disk is useless to a client that cannot open it (or to an agent that cannot
-read files), so screenshots arrived as "saved to Saves/x.jpg" and nothing to look at. The hub now
-attaches the file as MCP image content. It reads ONLY through the writable scope (a bridge reply
+read files), so "saved to Saves/x.jpg" alone leaves nothing to look at. The hub attaches the file
+as MCP image content. It reads ONLY through the writable scope (a bridge reply
 naming a path outside it is never read -- the hub must not become a file reader for a crafted
 reply), and only up to a size cap.
 """

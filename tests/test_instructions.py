@@ -1,12 +1,11 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Audit 2026-11-12, P0-3 (01 I2, 02 C5): the usage guide reaches the agent, and stays true.
+"""The usage guide reaches the agent, and stays true.
 
-The guide lived only in the `vam_usage_guide` PROMPT. Prompts are user-invoked templates, so an
-agent never saw it; `instructions` on initialize is the channel clients load (Claude Code loads
-"only tool names and server instructions" at session start, capped at 4,096 characters). The
-guide had also gone stale: it said unmuting and raising volume were blocked outright, which D-038
-made an operator setting that defaults to ALLOWED. So it is now generated from the published tool
-table and the live policy, and these tests pin it to both.
+A guide that lived only in the `vam_usage_guide` PROMPT would never be seen by an agent: prompts
+are user-invoked templates. `instructions` on initialize is the channel clients load (Claude Code
+loads "only tool names and server instructions" at session start, capped at 4,096 characters).
+A hand-written guide also goes stale. So it is generated from the published tool table and the
+live policy, and these tests pin it to both.
 """
 
 from __future__ import annotations
@@ -80,7 +79,7 @@ class TestTheGuideStaysTrue:
     def test_every_tool_it_names_is_published(self) -> None:
         from vam_mcp import vpb_adapter
 
-        # D-080: the VPB adapter's tools are published whenever VPB is bound; rule 9 names its
+        # The VPB adapter's tools are published whenever VPB is bound; rule 9 names its
         # client-gated delete.
         published = {d.name for d in hub_tool_definitions()} | vpb_adapter.merged_names()
         named = set(re.findall(r"\bvam_[a-z_]+\b", build_instructions(_router())))
@@ -94,30 +93,30 @@ class TestTheGuideStaysTrue:
             assert name in text, name
 
     def test_it_names_the_ONE_route_for_audio_output(self) -> None:
-        # D-048: no block and no switch -- the guide says where mute/volume go, and that the
-        # client gates it, so an agent does not try set_param first.
+        # No block and no switch -- the guide says where mute/volume go, and that the client gates
+        # it, so an agent does not try set_param first.
         text = build_instructions(_router(build_policy({})))
         assert "vam_core_audio_output" in text
         assert "blocked" not in text.lower()
 
     def test_it_says_a_refused_call_is_the_users_decision(self) -> None:
-        # PM-5 / D-047: the client is the gate, and vam_invoke reaches every tool -- so the guide
-        # must tell an agent never to route a refused call around through it, and point at the
-        # page that says what gates what.
+        # The client is the gate, and vam_invoke reaches every tool -- so the guide must tell an
+        # agent never to route a refused call around through it, and point at the page that says
+        # what gates what.
         text = build_instructions(_router())
         rule = next((ln for ln in text.splitlines() if ln.startswith("9. PERMISSIONS")), "")
-        # A full URL: a user who installed the package has no docs/ folder (review minor).
+        # A full URL: a user who installed the package has no docs/ folder.
         assert "github.com/holomancer/vam-mcp/blob/main/docs/PERMISSIONS.md" in rule
         assert "never route it around" in rule and "vam_invoke" in rule
 
     def test_the_instructions_say_tell_once_and_update_only_when_asked(self) -> None:
-        # Update-channel spec 7.3: one line, so an agent neither nags nor updates on its own.
+        # One line, so an agent neither nags nor updates on its own.
         text = build_instructions(_router())
         line = next(ln for ln in text.splitlines() if "`update`" in ln)
         assert "vam_health" in line and "once" in line and "only when" in line
 
     def test_it_names_EXACTLY_the_tools_vam_invoke_refuses(self) -> None:
-        # Task 14d: the guide names the tools a client gates by name; that list must be the
+        # The guide names the tools a client gates by name; that list must be the
         # router's, so a new client-gated tool cannot go unmentioned (or a removed one linger).
         from vam_mcp.router import CLIENT_GATED_TOOLS
 
@@ -142,7 +141,7 @@ class TestToolDescriptionsAreReal:
         commit = defs[name + "_commit"].description.lower()
         assert "changes nothing" in preview
         assert name + "_commit" in preview  # where the token goes
-        # D-044: no arm by default, so a commit must not tell the agent to arm first.
+        # There is no arm, so a commit must not tell the agent to arm first.
         assert "vam_arm" not in commit
         # Both state the SAME concrete effect, so an agent knows what it is confirming.
         effect = preview.split("changes nothing:", 1)[1].split(".", 1)[0].strip()

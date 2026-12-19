@@ -1,4 +1,4 @@
-"""P3-33: the derived golden band, and the three ways it must REFUSE to produce one.
+"""The derived golden band, and the three ways it must REFUSE to produce one.
 
 The measurement that forced this: two captures of an untouched VaM scene differ by more than the
 fixed 0.02 tolerance (0.057 unfrozen, 0.033 frozen), and 100% of that sits on subject pixels. A band
@@ -26,7 +26,7 @@ def _baseline(**over: object) -> GoldenBaseline:
         "samples": [1.0, 2.0, 3.0],
         "floor_diffs": [0.01, 0.02, 0.03],
         "captured_utc": "2026-07-28T00:00:00Z",
-        "scene": "Saves/scene/MeshedVR/default.json",
+        "scene": "Saves/scene/Maker/default.json",
         "label": "head",
     }
     fields.update(over)
@@ -135,24 +135,23 @@ class TestBaselineIdentity:
     """
 
     def test_a_baseline_MATCHES_its_own_label_and_scene(self) -> None:
-        b = _baseline(label="head", scene="Saves/scene/MeshedVR/default.json")
-        assert b.matches(label="head", scene="Saves/scene/MeshedVR/default.json")
+        b = _baseline(label="head", scene="Saves/scene/Maker/default.json")
+        assert b.matches(label="head", scene="Saves/scene/Maker/default.json")
 
     def test_a_DIFFERENT_composition_is_refused(self) -> None:
         # The exact live case: right scene, wrong shot.
-        b = _baseline(label="frozen-head-closeup", scene="Saves/scene/MeshedVR/default.json")
-        assert not b.matches(label="phase1-exit", scene="Saves/scene/MeshedVR/default.json")
+        b = _baseline(label="frozen-head-closeup", scene="Saves/scene/Maker/default.json")
+        assert not b.matches(label="other-shot", scene="Saves/scene/Maker/default.json")
 
     def test_a_DIFFERENT_scene_is_refused_even_with_the_same_label(self) -> None:
-        b = _baseline(label="head", scene="Saves/scene/MeshedVR/default.json")
+        b = _baseline(label="head", scene="Saves/scene/Maker/default.json")
         assert not b.matches(label="head", scene="Saves/scene/Other.json")
 
     def test_an_UNLABELLED_baseline_is_refused_even_by_an_UNLABELLED_caller(self) -> None:
-        # THE FIRST VERSION OF THIS TEST WAS VACUOUS and a mutation proved it: it asked an
-        # unlabelled baseline to match label="head", which is False from the equality alone, so
-        # deleting the fail-closed guard changed nothing. The guard only bites when the CALLER also
-        # has no expectation -- without it, empty == empty would read as a match and certify a
+        # Asking an unlabelled baseline to match label="head" is False from the equality alone, so
+        # it would pass even without the fail-closed guard. The guard only bites when the CALLER
+        # also has no expectation -- without it, empty == empty would read as a match and certify a
         # baseline that cannot say what it is of.
         b = _baseline(label="", scene="")
         assert not b.matches(label="", scene="")
-        assert not b.matches(label="head", scene="Saves/scene/MeshedVR/default.json")
+        assert not b.matches(label="head", scene="Saves/scene/Maker/default.json")

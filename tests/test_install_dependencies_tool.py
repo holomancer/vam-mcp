@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""vam_core_install_package installs a package's Hub dependencies in the same call (spec
-2026-12-12): the tool half. The library half is tests/test_hub_dependencies.py.
+"""vam_core_install_package installs a package's Hub dependencies in the same call: the tool
+half. The library half is tests/test_hub_dependencies.py.
 
 The fake Hub answers findPackages, getResourceDetail and downloads, and COUNTS what it was asked,
 because "nothing was requested" is only an observation if something counted."""
@@ -396,7 +396,7 @@ class TestTheSurface:
         assert "dependencies" in text and "several" in text
 
 
-class TestReviewFixes:
+class TestEdgeCases:
     async def test_a_package_gets_only_its_own_groups_dependencies(self, tmp_path: Path) -> None:
         hub = DepsHub()
         hub.dependencies = {

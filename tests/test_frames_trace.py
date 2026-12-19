@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-036 (spec 2026-11-27 frame-trace), Task 3: `vam_core_frames start {trace}` on the hub.
+"""`vam_core_frames start {trace}` on the hub.
 
 The hub checks the nested `trace` (exactly source + target, only on start), NAMES the CSV itself
 under Saves/vam_mcp/traces/ (an agent never chooses where the bridge writes), keeps its newest 20
@@ -165,7 +165,7 @@ async def test_old_traces_are_pruned_after_an_accepted_start(rig: Rig) -> None:
 async def test_a_refused_start_prunes_nothing(rig: Rig) -> None:
     rig.stage_old(25)
     # The refusal carries a trace object, as a report-shaped refusal could: only `ok` keeps the
-    # prune from running (the sweep's survivor, killed here).
+    # prune from running.
     rig.reply = VamResponse(
         ok=False,
         content={"trace": {"path": "Saves/vam_mcp/traces/trace-x.csv"}},

@@ -1,11 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-081: a newer vam-mcp can always stop and restart an older running hub.
+"""A newer vam-mcp can always stop and restart an older running hub.
 
-`vam-mcp hub stop` from post-#310 code could not reach a hub started by pre-#310 code ("no shared
-hub answered") while that hub's state file sat on disk: `read_state` required the `attach` and
-`version` keys #310 added, so the older file read as "no daemon". That was allowed before the first
-release (D-069); from the release on it is not (D-076). The control path now reads only what a
-control request needs, and these GOLDEN fixtures pin what a 1.0 hub writes and answers:
+If `vam-mcp hub stop` required keys (`attach`, `version`) that an older hub's state file lacks, the
+file would read as "no daemon" and the stop would answer "no shared hub answered" while that hub
+ran on. So the control path reads only what a control request needs, and these GOLDEN fixtures
+pin what a 1.0 hub writes and answers:
 
 * `tests/fixtures/hub_control/state-1.0.json` -- the state file;
 * `tests/fixtures/hub_control/control-1.0.json` -- the stop and restart requests and replies.
@@ -145,7 +144,7 @@ def hub10() -> Iterator[_Hub10]:
 #: control request needs (pid, client_port, token); nothing else may stop it.
 VARIANTS: dict[str, dict[str, Any]] = {
     "golden": dict(GOLDEN_STATE),
-    "no version or attach (pre-#310)": {
+    "no version or attach": {
         k: v for k, v in GOLDEN_STATE.items() if k not in ("version", "attach")
     },
     "another attach protocol and version": {**GOLDEN_STATE, "attach": 99, "version": "9.9.9"},

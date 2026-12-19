@@ -1,9 +1,8 @@
-"""P2-07: the Hub install LANE -- the production caller `install_guard` never had.
+"""The Hub install LANE -- the production caller of `install_guard`.
 
-`install_guard` has been pure policy since P1-23, and the absence of a caller is exactly how a guard
-that refused EVERY real Hub install went unnoticed for months. These tests drive the lane end to
-end with an INJECTED opener, so every path -- including the refusals and the atomic write -- is
-exercised without a byte crossing the network.
+`install_guard` is pure policy, and a guard with no caller can refuse EVERY real Hub install
+unnoticed. These tests drive the lane end to end with an INJECTED opener, so every path --
+including the refusals and the atomic write -- is exercised without a byte crossing the network.
 """
 
 from __future__ import annotations
@@ -35,17 +34,16 @@ from vam_mcp.hub_install import (
 )
 from vam_mcp.install_guard import InstallDenial, InstallLedger
 
-PKG = "RunRudolf.AlternativeFuta.latest"
+PKG = "Maker.Gadget.latest"
 URL = f"https://{HUB_HOST}/resources/1/version/2/download?file=3"
 
 
 def _a_real_var(meta: dict[str, object] | None = None) -> bytes:
     """A MINIMAL but GENUINE .var: a zip carrying meta.json.
 
-    This fixture used to be a blob that LOOKS like a zip (right magic bytes) and is not one. Adding
-    the structure check turned every success-path test red, which is the fixture being corrected by
-    the code rather than the reverse: the lane was being proven able to install something VaM could
-    never load. A fake kinder than reality hides exactly the failure the check exists to catch.
+    A blob that only LOOKS like a zip (right magic bytes) would prove the lane able to install
+    something VaM could never load. A fake kinder than reality hides exactly the failure the
+    structure check exists to catch.
     """
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as zf:
@@ -58,12 +56,12 @@ BODY = _a_real_var()
 
 def api_response(**overrides: object) -> bytes:
     entry = {
-        "filename": "RunRudolf.AlternativeFuta.9.var",
+        "filename": "Maker.Gadget.9.var",
         "file_size": str(len(BODY)),
         "licenseType": "CC BY",
         "package_id": "123",
         "resource_id": "456",
-        "username": "RunRudolf",
+        "username": "Maker",
         "downloadUrl": URL,
     }
     entry.update(overrides)  # type: ignore[arg-type]
@@ -80,7 +78,7 @@ def opener_for(api: bytes = b"", blob: bytes = BODY, status: int = 200) -> Opene
 def a_package(**kw: object) -> HubPackage:
     base: dict[str, object] = {
         "key": PKG,
-        "filename": "RunRudolf.AlternativeFuta.9.var",
+        "filename": "Maker.Gadget.9.var",
         "file_size": len(BODY),
         "download_url": URL,
     }
@@ -92,12 +90,12 @@ def a_package(**kw: object) -> HubPackage:
 
 
 def test_query_reads_the_fields_the_api_ACTUALLY_publishes() -> None:
-    # Pinned against docs/evidence/hub-api-fields-2026-07-28.json: downloadUrl, file_size, filename,
-    # licenseType, package_id, resource_id, username -- and NO hash of any kind, which is the whole
-    # reason D-021 ruled size+TLS.
+    # The Hub API's own fields: downloadUrl, file_size, filename, licenseType, package_id,
+    # resource_id, username -- and NO hash of any kind, which is why an install is checked by size
+    # and structure, with TLS to the Hub as the root of trust.
     pkg = query_package(PKG, opener=opener_for(api=api_response()))
     assert pkg is not None
-    assert pkg.filename == "RunRudolf.AlternativeFuta.9.var"
+    assert pkg.filename == "Maker.Gadget.9.var"
     assert pkg.file_size == len(BODY)
     assert pkg.download_url == URL
 
@@ -109,10 +107,10 @@ def test_a_package_the_hub_does_not_know_is_NONE_not_an_error() -> None:
 
 
 def test_the_hubs_literal_NULL_STRINGS_read_as_NOT_FOUND() -> None:
-    # MEASURED AGAINST THE LIVE API, 2026-07-29. The Hub answers an unknown package with the STRING
-    # "null" in every field rather than omitting them, and "null" is truthy -- so the first version
-    # of this parser handed back a real HubPackage with filename "null" and size 0, which then
-    # failed later and more confusingly instead of answering the question that was asked.
+    # The Hub answers an unknown package with the STRING "null" in every field rather than
+    # omitting them, and "null" is truthy -- so a parser that trusted it would hand back a real
+    # HubPackage with filename "null" and size 0, which would fail later and more confusingly
+    # instead of answering the question that was asked.
     body = json.dumps(
         {
             "packages": {
@@ -175,12 +173,12 @@ def test_an_AUTHORIZED_install_lands_the_var_and_leaves_NO_partial(tmp_path: Pat
         ledger=ledger,
     )
     assert out.installed
-    target = tmp_path / "RunRudolf.AlternativeFuta.9.var"
+    target = tmp_path / "Maker.Gadget.9.var"
     assert target.read_bytes() == BODY
     # The .part temp must be gone -- VaM scans this directory, and a leftover partial is the
     # hardest failure to diagnose.
-    assert [p.name for p in tmp_path.iterdir()] == ["RunRudolf.AlternativeFuta.9.var"]
-    # INSTALLED but INERT: install != enable != trust.
+    assert [p.name for p in tmp_path.iterdir()] == ["Maker.Gadget.9.var"]
+    # The ledger records the install; its `enabled` flag stays unset (nothing in the hub reads it).
     assert ledger.is_installed(PKG)
     assert not ledger.is_enabled(PKG)
 
@@ -217,7 +215,7 @@ def test_a_HOSTILE_FILENAME_from_the_api_is_REFUSED(tmp_path: Path, bad: str) ->
 
 
 def test_the_CONSENT_OPENER_refuses_a_non_https_or_off_host_url() -> None:
-    # TLS to hub.virtamate.com is the WHOLE authenticity story (D-021: there is no hash), so a
+    # TLS to hub.virtamate.com is the WHOLE authenticity story (the Hub API publishes no hash), so a
     # plain-HTTP or off-host url would remove the one control the model rests on.
     from vam_mcp.hub_install import _check_https
 
@@ -231,12 +229,12 @@ def test_the_CONSENT_OPENER_refuses_a_non_https_or_off_host_url() -> None:
             _check_https(bad)
 
 
-class TestTheInstallConsentSwitchIsGone:
-    """D-048: VAM_MCP_ALLOW_HUB_INSTALL (P2-21) is removed. The install tool is open-world, so the
+class TestThereIsNoInstallConsentSwitch:
+    """There is no VAM_MCP_ALLOW_HUB_INSTALL setting. The install tool is open-world, so the
     user's MCP client asks before it; that prompt is the human gate, and no server switch
-    remains."""
+    exists."""
 
-    def test_the_switch_and_its_loader_no_longer_exist(self) -> None:
+    def test_there_is_no_install_switch_or_loader(self) -> None:
         from vam_mcp import operator_config
 
         assert not hasattr(operator_config, "ENV_ALLOW_HUB_INSTALL")
@@ -247,9 +245,8 @@ def _installed_handlers(opener: object) -> list[object]:
     """The urllib handlers the REAL opener carries.
 
     `consent_opener` returns a closure, so the handlers are reached through its cell contents. Doing
-    it this way keeps the test on the actual production object instead of rebuilding a lookalike --
-    the reason the redirect hole survived was that every test used an injected opener and none of
-    them ever touched this function.
+    it this way keeps the test on the actual production object instead of rebuilding a lookalike:
+    a test with an injected opener never touches this function.
     """
     import urllib.request as ur
 
@@ -289,20 +286,16 @@ class _FakeResponse:
         return None
 
 
-class TestP221ReviewFindings:
-    """Defects a security review found in the first cut, each pinned so it cannot come back."""
+class TestNetworkInputsAreUntrusted:
+    """The redirects, content types and payloads the Hub answers with are untrusted input."""
 
     def test_a_PLAIN_HTTP_redirect_is_REFUSED_before_it_is_followed(self) -> None:
-        # THE DEFECT THIS PINS: `_check_https` ran once on the API-declared URL, and urllib's
-        # default handler then followed `Location` anywhere, to any scheme -- while this module's
-        # own docstring records that the Hub bounces EVERY real download through a redirect. So the
-        # check applied to the one URL the bytes never come from. This drives the REAL opener.
-        #
-        # WHAT THIS TEST USED TO ASSERT, and why it changed: it required the redirect to stay on
-        # hub.virtamate.com. That was right under D-021 as first written, and it is exactly what
-        # refused the first genuine download this lane ever attempted -- the Hub 303s to a CDN. The
-        # user ruled the Hub may pick its own CDN, so the HOST is no longer asserted. The SCHEME
-        # still is, and that is what this test now guards: bytes are never fetched in the clear.
+        # `_check_https` runs once, on the API-declared URL, and urllib's default handler would
+        # follow `Location` anywhere, to any scheme -- while the Hub bounces EVERY real download
+        # through a redirect. So the check on the first URL alone covers a URL the bytes never come
+        # from, and the redirect handler must check each hop. This drives the REAL opener. The Hub
+        # 303s to a CDN it chooses, so a hop's HOST is not asserted; its SCHEME is: bytes are never
+        # fetched in the clear.
         import urllib.request as ur
 
         opener = consent_opener()
@@ -322,8 +315,8 @@ class TestP221ReviewFindings:
             )
 
     def test_a_redirect_to_the_Hubs_CDN_IS_followed(self) -> None:
-        # The measured reality, now pinned so a future "tighten the host check" cannot silently
-        # kill every download again: hub.virtamate.com 303s to a CDN host it chooses.
+        # hub.virtamate.com 303s to a CDN host it chooses, so a tighter host check on redirects
+        # would silently refuse every download.
         import urllib.request as ur
 
         opener = consent_opener()
@@ -343,9 +336,8 @@ class TestP221ReviewFindings:
 
     def test_the_consent_COOKIE_does_NOT_follow_the_redirect_to_the_CDN(self) -> None:
         # The credential must not cross the hop. The cookie is domain-scoped to the Hub, which is
-        # what keeps it off a third-party host -- a bare `Cookie:` header would have leaked it,
-        # and now that the hop legitimately leaves the Hub this is load-bearing rather than
-        # incidental. VPM scopes it the same way.
+        # what keeps it off a third-party host -- a bare `Cookie:` header would leak it, and
+        # the hop legitimately leaves the Hub. VPM scopes it the same way.
         import urllib.request as ur
 
         jar = _installed_cookiejar(consent_opener())
@@ -360,10 +352,10 @@ class TestP221ReviewFindings:
         assert "vamhubconsent=yes" in (to_hub.get_header("Cookie") or "")
 
     def test_an_HTML_body_is_REFUSED_as_a_package(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        # A login wall, age gate or error page arrives with HTTP 200 and a plausible length.
-        # Adopted from VPM, which checks content-type for exactly this. Driven through the REAL
-        # `_open` closure with only the transport faked, because a test of an extracted helper
-        # would leave the wiring unproven -- which is how the redirect hole survived.
+        # A login wall, age gate or error page arrives with HTTP 200 and a plausible length. VPM
+        # checks content-type for exactly this. Driven through the REAL `_open` closure with only
+        # the transport faked, because a test of an extracted helper would leave the wiring
+        # unproven.
         import urllib.request as ur
 
         monkeypatch.setattr(
@@ -377,11 +369,10 @@ class TestP221ReviewFindings:
     def test_the_API_may_answer_text_html_because_it_ACTUALLY_DOES(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        # MEASURED 2026-07-30 against the live Hub, after the HTML check broke the API query on its
-        # first live run: `findPackages` answers `text/html; charset=UTF-8` with a JSON BODY, while
-        # the download answers `application/octet-stream`. So content-type is meaningful for the
-        # payload and meaningless for the API, and the check is scoped to package fetches. Without
-        # this test the scope is one refactor away from being lost again.
+        # Measured against the live Hub: `findPackages` answers `text/html; charset=UTF-8` with a
+        # JSON BODY, while the download answers `application/octet-stream`. So content-type is
+        # meaningful for the payload and meaningless for the API, and the check is scoped to
+        # package fetches. Without this test the scope is one refactor away from being lost.
         import urllib.request as ur
 
         monkeypatch.setattr(
@@ -394,7 +385,7 @@ class TestP221ReviewFindings:
         assert status == 200
 
     def test_a_NON_html_body_still_passes_through(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        # The fix must not break the default: a real package body is untouched by the new check.
+        # A real package body is untouched by the HTML check.
         import urllib.request as ur
 
         monkeypatch.setattr(
@@ -427,9 +418,8 @@ class TestP221ReviewFindings:
 
     def test_INSTALL_refuses_a_non_var_payload_and_writes_NOTHING(self, tmp_path: Path) -> None:
         # THE WIRING, not just the function. Testing `verify_var_payload` alone would leave
-        # `install_package` free to never call it -- and a mutation deleting the call killed no
-        # test until this existed. The payload is the DECLARED SIZE, so the size gate passes and
-        # structure is provably what refuses.
+        # `install_package` free to never call it. The payload is the DECLARED SIZE, so the size
+        # gate passes and structure is provably what refuses.
         blob = b"x" * 64
         with pytest.raises(HubInstallError, match="would not serve"):
             install_package(
@@ -440,8 +430,8 @@ class TestP221ReviewFindings:
         assert list(tmp_path.iterdir()) == []  # refused before anything was written
 
     def test_a_redirect_that_STAYS_on_the_Hub_is_still_followed(self) -> None:
-        # The legitimate case, in the same breath: the Hub's own redirect must keep working, or the
-        # fix would have broken every real download while looking secure.
+        # The legitimate case: the Hub's own redirect must keep working, or the scheme check would
+        # break every real download while looking secure.
         import urllib.request as ur
 
         opener = consent_opener()
@@ -460,9 +450,9 @@ class TestP221ReviewFindings:
         assert out is not None
 
     def test_a_DISK_failure_on_the_write_becomes_a_TYPED_lane_error(self, tmp_path: Path) -> None:
-        # A bare OSError from the write escaped the caller's `except HubInstallError` and would have
-        # been the only outcome in the install path with no typed category. Staged by making the
-        # addon dir a FILE, so mkdir cannot create it.
+        # A bare OSError from the write would escape the caller's `except HubInstallError` and be
+        # the only outcome in the install path with no typed category. Staged by making the addon
+        # dir a FILE, so mkdir cannot create it.
         blocker = tmp_path / "AddonPackages"
         blocker.write_text("not a directory", encoding="utf-8")
         pkg = HubPackage(
@@ -479,24 +469,24 @@ class TestP221ReviewFindings:
             )
 
 
-class TestP222FilesystemHardening:
-    """The two I/O findings from P2-21's review, each pinned so it cannot regress."""
+class TestFilesystemHardening:
+    """Reserved device names, and a write that never goes through an existing path."""
 
     @pytest.mark.parametrize("name", ["con.var", "NUL.var", "aux.var", "com1.var", "lpt1.var"])
     def test_a_RESERVED_DOS_DEVICE_name_from_the_Hub_is_REFUSED(self, name: str) -> None:
-        # `con.var` opens the console, not a file. The hand-rolled check passed all of these because
-        # they have no separators and end in .var; `paths._reject_dangerous_form` already knew about
-        # them, and reusing it is the fix rather than re-listing them here.
+        # `con.var` opens the console, not a file. A hand-rolled check would pass all of these (no
+        # separators, ending in .var); `paths._reject_dangerous_form` knows about them, so it is
+        # reused rather than re-listing them here.
         with pytest.raises(HubInstallError, match="safe Windows file name"):
             _safe_filename(name)
 
     def test_a_LEGITIMATE_filename_still_passes(self) -> None:
         # Or the check above would only prove the tool refuses everything. Real package names carry
         # dots, digits, dashes and brackets.
-        assert _safe_filename("Nial.[Clothes]_Gothis_skirt.2.var") == (
-            "Nial.[Clothes]_Gothis_skirt.2.var"
+        assert _safe_filename("Maker.[Clothes]_Plaid_skirt.2.var") == (
+            "Maker.[Clothes]_Plaid_skirt.2.var"
         )
-        assert _safe_filename("BooMoon.Piercings.2.var") == "BooMoon.Piercings.2.var"
+        assert _safe_filename("Moonbeam.Studs.2.var") == "Moonbeam.Studs.2.var"
 
     def test_the_write_REFUSES_a_path_that_already_exists(self, tmp_path: Path) -> None:
         # O_CREAT|O_EXCL is what carries the reject-symlink mandate: it fails if the path exists AT
@@ -517,7 +507,7 @@ class TestP222FilesystemHardening:
     def test_install_REFUSES_when_the_target_var_is_a_LINK(self, tmp_path: Path) -> None:
         # A link in AddonPackages means someone is manipulating that directory, and continuing is
         # wrong. A junction, because any user can make one (a symlink needs privilege, so a test
-        # built on one was skipped where it ran).
+        # built on one is skipped where the privilege is missing).
         import _winapi
 
         addon = tmp_path / "AddonPackages"
@@ -540,11 +530,11 @@ class TestP222FilesystemHardening:
         assert list(elsewhere.iterdir()) == []  # never written through
 
 
-class TestP34MutationSweepFindings:
-    """P3-4: each test here KILLS a mutant that `sweeps/hub-install.json` found SURVIVING.
+class TestEachInstallGuardFailsWithoutItsOwnTest:
+    """Each test here kills a mutant of the install lane's guards (`sweeps/hub-install.json`).
 
-    Every one of these guards existed and was right; nothing failed when it was broken. The sweep
-    names the mutation each test answers, so deleting a test here makes the sweep go red again.
+    A guard that nothing fails without is not a guard. The sweep names the mutation each test
+    answers, so deleting a test here makes the sweep go red.
     """
 
     def test_a_LOOKALIKE_host_that_merely_ENDS_in_the_hubs_name_is_REFUSED(self) -> None:
@@ -627,8 +617,9 @@ class TestP34MutationSweepFindings:
         def boom(_src: object, _dst: object) -> None:
             raise OSError("disk full")
 
-        # The no-replace move is `os.rename` on Windows and `os.link` elsewhere (review: os.replace
-        # would overwrite a file that appeared meanwhile); fail whichever this platform uses.
+        # The no-replace move is `os.rename`, which refuses an existing target on Windows
+        # (os.replace would overwrite a file that appeared meanwhile); `os.link` is failed too, so
+        # no other move can succeed.
         monkeypatch.setattr("vam_mcp.hub_install.os.rename", boom)
         monkeypatch.setattr("vam_mcp.hub_install.os.link", boom)
         with pytest.raises(HubInstallError, match="could not write"):
@@ -640,17 +631,17 @@ class TestP34MutationSweepFindings:
         assert list(tmp_path.iterdir()) == []
 
 
-# --- G-080: a CDN url the Hub API itself declares ------------------------------------------------
+# --- a CDN url the Hub API itself declares -------------------------------------------------------
 
 CDN_URL = "https://1424104733.rsc.cdn77.org/internal_data/attachments/34/34438-abc.data"
 
 
 class TestAnApiDeclaredCdnUrl:
-    """G-080 (live 2026-12-02): `JoyBoy.Robber's_Mask` was refused because the Hub API's declared
-    `downloadUrl` is ITSELF on the Hub's CDN, not a Hub url that redirects there, and the D-028
-    first-hop check allows only hub.virtamate.com. The CDN is trusted as a first hop only when the
-    API's own answer (fetched over TLS from hub.virtamate.com, D-028's root) names it, and only at
-    the exact host every Hub download already redirects to."""
+    """A package such as `Maker.Bandit's_Mask` has a Hub API `downloadUrl` that is ITSELF on the
+    Hub's CDN, not a Hub url that redirects there, and the first-hop check allows only
+    hub.virtamate.com. The CDN is trusted as a first hop only when the API's own answer (fetched
+    over TLS from hub.virtamate.com, the root of the chain) names it, and only at the exact host
+    every Hub download already redirects to."""
 
     def _serve(self, monkeypatch: pytest.MonkeyPatch, declared: str) -> list[str]:
         """The REAL consent opener, with only the transport faked: the API answers `declared` as
@@ -678,7 +669,7 @@ class TestAnApiDeclaredCdnUrl:
         assert pkg is not None and pkg.download_url == CDN_URL
         outcome = install_package(pkg, addon_dir=tmp_path, opener=opener)
         assert outcome.installed
-        assert (tmp_path / "RunRudolf.AlternativeFuta.9.var").read_bytes() == BODY
+        assert (tmp_path / "Maker.Gadget.9.var").read_bytes() == BODY
         assert fetched[-1] == CDN_URL
 
     def test_a_cdn_url_the_api_did_not_declare_is_refused_before_any_request(
@@ -739,7 +730,7 @@ class TestAnApiDeclaredCdnUrl:
         assert len(fetched) == 1 and list(tmp_path.iterdir()) == []
 
 
-# --- G-079: an EXACT version's declared size is another version's -------------------------------
+# --- an EXACT version's declared size is another version's --------------------------------------
 
 
 def _var_of_size(size: int, meta: dict[str, object]) -> bytes:
@@ -759,12 +750,12 @@ def _var_of_size(size: int, meta: dict[str, object]) -> bytes:
     return body
 
 
-#: Measured 2026-12-02 (read-only requests, generic client): `findPackages` declares
+#: Measured against the live Hub: `findPackages` declares
 #: `file_size` 115031 for Stopper.AlternativeFuta.27 AND .24 AND .latest (= .28), while .27's
 #: own file is 115027 bytes (the CDN's Content-Length, the bytes received twice, and an MD5 equal
 #: to the Hub's attachment hash) and .28's is 115031. The API's size is the package's CURRENT
-#: file's, for every version. Ridiculous.AtticRide.3: 7733036 received, 16965105 declared.
-G079_CASES = [
+#: file's, for every version. Someone.Parade.3: 7733036 received, 16965105 declared.
+EXACT_VERSION_SIZE_CASES = [
     (
         "Stopper",
         "AlternativeFuta",
@@ -773,7 +764,7 @@ G079_CASES = [
         115027,
         "34709/version/63415/download?file=375520",
     ),
-    ("Ridiculous", "AtticRide", "3", 16965105, 7733036, "1/version/2/download?file=3"),
+    ("Someone", "Parade", "3", 16965105, 7733036, "1/version/2/download?file=3"),
 ]
 
 
@@ -794,15 +785,15 @@ def _exact_api(key: str, declared: int, path: str, **overrides: object) -> bytes
 
 
 class TestAnExactVersionsDeclaredSizeIsNotItsOwn:
-    """G-079 (live 2026-12-02): installing an exact older version was refused `size_mismatch`,
-    because the Hub API declares the package's CURRENT file size for every version. Its size is
-    therefore no check for an exact version that is not the current one; there the downloaded
-    archive itself is verified instead: every entry's CRC, and a meta.json that names the
-    requested creator and package (meta.json carries no version; the version is the API's own
-    versioned address and file name for the requested key, checked to match)."""
+    """Installing an exact older version would be refused `size_mismatch`, because the Hub API
+    declares the package's CURRENT file size for every version. Its size is therefore no check for
+    an exact version that is not the current one; there the downloaded archive itself is verified
+    instead: every entry's CRC, and a meta.json that names the requested creator and package
+    (meta.json carries no version; the version is the API's own versioned address and file name
+    for the requested key, checked to match)."""
 
     @pytest.mark.parametrize(
-        ("creator", "name", "version", "declared", "actual", "path"), G079_CASES
+        ("creator", "name", "version", "declared", "actual", "path"), EXACT_VERSION_SIZE_CASES
     )
     def test_the_real_cases_install(
         self,
@@ -837,16 +828,16 @@ class TestAnExactVersionsDeclaredSizeIsNotItsOwn:
     @pytest.mark.parametrize(
         "meta",
         [
-            {"creatorName": "Someone", "packageName": "AlternativeFuta"},
-            {"creatorName": "Stopper", "packageName": "Other"},
-            {"creatorName": "Stopper"},
+            {"creatorName": "Someone", "packageName": "Gadget"},
+            {"creatorName": "Maker", "packageName": "Other"},
+            {"creatorName": "Maker"},
             {"licenseType": "CC BY"},
         ],
     )
     def test_an_archive_naming_another_package_is_refused(
         self, tmp_path: Path, meta: dict[str, object]
     ) -> None:
-        outcome = self._refused(tmp_path, "Stopper.AlternativeFuta.27", _var_of_size(4000, meta))
+        outcome = self._refused(tmp_path, "Maker.Gadget.27", _var_of_size(4000, meta))
         assert "meta.json" in outcome.decision.reason
 
     def test_a_corrupt_archive_is_refused(self, tmp_path: Path) -> None:
@@ -890,7 +881,7 @@ class TestAnExactVersionsDeclaredSizeIsNotItsOwn:
         assert list(tmp_path.iterdir()) == []
 
 
-# --- G-079 review: the archive fallback's own edges ---------------------------------------------
+# --- the archive fallback's own edges ----------------------------------------------------------
 
 
 def _patch_entry(body: bytes, name: str, **fields: int) -> bytes:
@@ -949,8 +940,8 @@ def _damaged_until(method: int, error: type[BaseException]) -> bytes:
     raise AssertionError(f"no single-byte flip raised {error.__name__}")
 
 
-class TestTheArchiveFallbackReview:
-    """Review of #311: the exact-version fallback must refuse, never crash, on a damaged or
+class TestTheArchiveFallbackEdges:
+    """The exact-version fallback must refuse, never crash, on a damaged or
     hostile archive; must bound its meta.json read; and must be the findPackages lane's only."""
 
     def _refused(self, tmp_path: Path, body: bytes, key: str = "S.P.2") -> Any:
@@ -1042,9 +1033,9 @@ class TestTheArchiveFallbackReview:
     def test_a_deflate_bomb_is_refused_before_the_crc_pass(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """#311 review (minor): the CRC pass inflates every entry, so a 16 MB bomb asked for
-        16 GiB (about 27 s at the 611 MiB/s measured here). An archive declaring more than
-        MAX_UNPACK_RATIO times its own size is refused unread; 12,039 real packages peak at 36.7."""
+        """The CRC pass inflates every entry, so a 16 MB bomb would ask for 16 GiB (about 27 s at
+        the 611 MiB/s measured here). An archive declaring more than MAX_UNPACK_RATIO times its own
+        size is refused unread; 12,039 real packages peak at 36.7."""
         from vam_mcp import hub_install
 
         assert hub_install.MAX_UNPACK_RATIO == 100  # pinned as a literal, not re-derived

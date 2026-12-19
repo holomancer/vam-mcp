@@ -1,22 +1,20 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P3-39: a gated (two-call) op must be able to carry OPTIONAL arguments.
+"""A gated (two-call) op can carry OPTIONAL arguments.
 
-The published schema for an irreversible op is GENERATED, and it used to be generated from
-`spec.required` alone with `additionalProperties: False` -- so an optional argument was unpassable.
-That put the two-call gate and a tool's expressiveness in direct conflict, and it is part of why
-P3-20 declined to gate `remove_all_worn`: gating would have silently dropped `kind` and
-`includeNonReal`. A safety property decided by a schema-generation shortcut is a safety property
-decided by accident.
+The published schema for an irreversible op is GENERATED. Generating it from `spec.required` alone
+with `additionalProperties: False` would make an optional argument unpassable, which puts the
+two-call gate and a tool's expressiveness in direct conflict. A safety property decided by a
+schema-generation shortcut is a safety property decided by accident.
 
-The measured cost: the bridge's `load_scene` has always accepted `timeout`, `recover` and `strict`,
-and the published tool could pass none of them. It went unnoticed because every live driver talks to
-the bridge directly and bypasses the hub, so only a real MCP client ever paid for it.
+The bridge's `load_scene` accepts `timeout`, `recover` and `strict`, so the published tool must be
+able to pass them. A live driver that talks to the bridge directly bypasses the hub and would never
+notice; only a real MCP client would.
 
-AND THE SECOND HALF, which the clause did not ask for and the code needed anyway: the schema was the
-ONLY thing constraining these arguments. `_validate_irreversible` checked that the required ones
-were non-empty strings and never rejected an unknown one, so a client that ignored the schema (which
-a client is free to do) had its extra arguments forwarded to the bridge. `validate_args` has always
-treated required+optional as an allowlist for the core tools; that rule now applies here too.
+AND THE SECOND HALF: the schema alone does not constrain these arguments. `_validate_irreversible`
+checks that the required ones are non-empty strings and rejects an unknown one, so a client that
+ignores the schema (which a client is free to do) cannot have extra arguments forwarded to the
+bridge. `validate_args` treats required+optional as an allowlist for the core tools; the same rule
+applies here.
 """
 
 from __future__ import annotations
@@ -33,7 +31,7 @@ from vam_mcp.router import hub_tool_definitions
 from vam_mcp.testing.mock_transport import MockVamTransport
 
 NOW = 1000.0
-SCENE = "Saves/scene/MeshedVR/default.json"
+SCENE = "Saves/scene/Maker/default.json"
 
 
 def _make() -> tuple[CoreDispatcher, SerialOpQueue, MockVamTransport]:
@@ -41,7 +39,7 @@ def _make() -> tuple[CoreDispatcher, SerialOpQueue, MockVamTransport]:
     queue.start()
     transport = MockVamTransport()
     transport.set_response("load_scene", {"loaded": True})
-    transport.set_response("checkpoint", {"checkpoint": "auto.json"})  # P1-12
+    transport.set_response("checkpoint", {"checkpoint": "auto.json"})
     policy = PolicyEngine()
     disp = CoreDispatcher(
         transport=transport,
@@ -64,14 +62,14 @@ class TestThePublishedSchemaCarriesOptionalArgs:
         schema = published["vam_core_load_scene"].input_schema
         assert set(schema["properties"]) == {
             "path",
-            "new",  # P1-7 (c)
+            "new",
             "timeout",
             "recover",
             "strict",
             "merge",
             "autoCheckpoint",
         }
-        # P1-7 (c): NOTHING is schema-required now -- it is exactly one of `scene` / `new`, which
+        # NOTHING is schema-required -- it is exactly one of `scene` / `new`, which
         # JSON-schema `required` cannot express and `_validate_irreversible` enforces
         # (tests/test_new_scene.py). An optional arg listed as required would still be a bug.
         assert schema.get("required", []) == []
@@ -83,7 +81,7 @@ class TestThePublishedSchemaCarriesOptionalArgs:
         commit = published["vam_core_load_scene_commit"].input_schema
         assert set(commit["properties"]) == {
             "path",
-            "new",  # P1-7 (c)
+            "new",
             "timeout",
             "recover",
             "strict",
@@ -94,22 +92,20 @@ class TestThePublishedSchemaCarriesOptionalArgs:
         assert set(commit["required"]) == {"commit_token"}
 
     def test_an_optional_arg_carries_its_REAL_type_not_string_by_default(self) -> None:
-        # The old generator typed everything as a string. `timeout` is a number the plugin reads
-        # with `.AsFloat`; declaring it a string would push the coercion onto the caller.
+        # Typing everything as a string would be wrong: `timeout` is a number the plugin reads with
+        # `.AsFloat`, and declaring it a string would push the coercion onto the caller.
         published = {t.name: t for t in hub_tool_definitions()}
         props = published["vam_core_load_scene"].input_schema["properties"]
         assert props["timeout"]["type"] == "number"
         assert props["path"]["type"] == "string"  # unchanged default for anything undeclared
-        # `recover`/`strict` were string enums for one iteration, because the plugin compared them
-        # against literal "true"/"false"; P3-40 routed those reads through `_Truthy`, so they are
-        # honest booleans now. REPLACED rather than deleted: the assertion moved with the
-        # mechanism.
+        # `recover`/`strict` are honest booleans, not string enums: the plugin reads them through
+        # `_Truthy`, not against literal "true"/"false".
         assert props["recover"]["type"] == "boolean"
         assert props["strict"]["type"] == "boolean"
         assert "enum" not in props["recover"]
 
     def test_a_spec_with_NO_optional_args_is_unchanged(self) -> None:
-        # The other three members have none, and this fix must not have widened them.
+        # The other three members have none, and optional-argument support must not widen them.
         published = {t.name: t for t in hub_tool_definitions()}
         assert set(published["vam_core_remove_atom"].input_schema["properties"]) == {"atom"}
         assert IRREVERSIBLE_OPS["vam_core_remove_atom"].optional == ()
@@ -117,7 +113,7 @@ class TestThePublishedSchemaCarriesOptionalArgs:
 
 class TestAnOptionalArgSurvivesTheROUND_TRIP:
     async def test_it_reaches_the_WIRE_through_preview_then_commit(self) -> None:
-        # The acceptance criterion, and it must be measured at the far side: the argument has to
+        # Measure it at the far side: the argument has to
         # arrive at the bridge, not merely be accepted by the hub.
         disp, queue, transport = _make()
         args: dict[str, Any] = {"path": SCENE, "timeout": 240.0, "recover": "true"}
@@ -151,10 +147,10 @@ class TestAnOptionalArgSurvivesTheROUND_TRIP:
         assert not resp.ok  # WRONG_OP: the identity does not match
 
     async def test_TIMEOUT_is_not_part_of_the_identity_and_the_COMMITS_value_is_used(self) -> None:
-        # Task eval 2026-11-13 (T12, T16): both agents previewed WITHOUT `timeout` and added it
-        # to the commit -- natural, since the commit is the slow step -- and were refused wrong_op.
-        # `timeout` says how long the hub WAITS, not what happens to the scene, so it is left out
-        # of the identity, and the commit's own value is the one the wait uses.
+        # An agent that previews WITHOUT `timeout` and adds it to the commit -- natural, since the
+        # commit is the slow step -- must not be refused wrong_op. `timeout` says how long the hub
+        # WAITS, not what happens to the scene, so it is left out of the identity, and the commit's
+        # own value is the one the wait uses.
         disp, queue, transport = _make()
         try:
             preview = await disp.preview_irreversible("p", "vam_core_load_scene", {"path": SCENE})

@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P2-1 (D-041): the hub's essential behaviour in BOTH protocol eras SDK 2.x serves.
+"""The hub's essential behaviour in BOTH protocol eras SDK 2.x serves.
 
 `legacy` is the initialize-handshake era (what Claude Code speaks today); `auto` discovers the
 2026-07-28 modern era against an in-process 2.x server. A low-level `Server` gets dual-era serving
-for list/call for free (audit 07 sec 1), but an ERROR is where the eras differ most: a raised error
+for list/call for free, but an ERROR is where the eras differ most: a raised error
 is masked to "Internal server error" on modern connections, so the refusal path is pinned here in
 both, with `raise_exceptions=True` so a handler that raises instead of returning fails outright.
 """
@@ -104,7 +104,7 @@ async def test_resources_and_the_usage_prompt_are_served(mode: str) -> None:
     assert prompt.messages and prompt.messages[0].role == "user"
 
 
-# --- review of P2-1, 2026-11-12 ----------------------------------------------------------
+# --- an exception raised inside a handler -------------------------------------------------
 
 
 def _raising_server(exc: BaseException) -> tuple[Any, SerialOpQueue]:
@@ -126,9 +126,9 @@ def _raising_server(exc: BaseException) -> tuple[Any, SerialOpQueue]:
 
 @ERAS
 async def test_an_UNEXPECTED_exception_is_still_a_returned_categorised_result(mode: str) -> None:
-    # Review finding 1 (Critical): 1.x's decorator turned ANY exception into an isError result; the
-    # 2.x handler caught only the hub's own error types, so a socket reset became a code-0 JSON-RPC
-    # error (legacy) or a bare "Internal server error" (modern) -- the message and category lost.
+    # A handler that caught only the hub's own error types would turn a socket reset into a code-0
+    # JSON-RPC error (legacy) or a bare "Internal server error" (modern), losing the message and
+    # the category. ANY exception must come back as an isError result.
     server, queue = _raising_server(ConnectionResetError("bridge socket reset mid-call"))
     try:
         async with connect(server, mode, raise_exceptions=True) as client:

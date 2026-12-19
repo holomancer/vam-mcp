@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Dependencies in one call, the library half: reading the Hub's `dependencies` object and
 installing what is missing through the SAME `query_package` / `install_package` the main package
-uses (spec 2026-12-12). The tool half is tests/test_install_dependencies_tool.py.
+uses. The tool half is tests/test_install_dependencies_tool.py.
 
-The sample entries are the Hub's own, copied from getResourceDetail for resource 66020 on
-2026-12-12 (evidence rule 12: names observed, not guessed)."""
+The sample entries have the shape the Hub's getResourceDetail returns (the package and creator
+names are made up; evidence rule 12: shapes observed, not guessed)."""
 
 from __future__ import annotations
 
@@ -23,12 +23,12 @@ from vam_mcp.hub_install import HubDependency, parse_dependencies, query_resourc
 from vam_mcp.install_guard import InstallLedger
 
 SAMPLE: dict[str, Any] = {
-    "EvilBox.bathroom_pose": [
+    "Maker.bathroom_pose": [
         {
             "package_id": "20254",
-            "packageName": "ascorad.asco_Expressions",
-            "filename": "ascorad.asco_Expressions.latest",
-            "username": "ascorad",
+            "packageName": "Someone.sm_Expressions",
+            "filename": "Someone.sm_Expressions.latest",
+            "username": "Someone",
             "licenseType": "CC BY",
             "version": "latest",
             "latest_version": "12",
@@ -36,12 +36,12 @@ SAMPLE: dict[str, Any] = {
             "file_size": "3173139",
             "downloadUrl": "https://hub.virtamate.com/resources/28684/version/41464/download?file=225754",
             "latestUrl": "https://hub.virtamate.com/resources/28684/version/41464/download?file=225754",
-            "promotional_link": "https://www.patreon.com/ascorad",
+            "promotional_link": "https://www.patreon.com/someone",
         },
         {
             "package_id": "22727",
-            "packageName": "ascorad.asco_HandMorphs",
-            "filename": "ascorad.asco_HandMorphs.latest",
+            "packageName": "Someone.sm_HandMorphs",
+            "filename": "Someone.sm_HandMorphs.latest",
             "licenseType": "FC",
             "version": "latest",
             "file_size": "186368",
@@ -65,8 +65,8 @@ class TestParseDependencies:
     def test_the_hubs_own_sample(self) -> None:
         deps = parse_dependencies(SAMPLE)
         assert [(d.name, d.version) for d in deps] == [
-            ("ascorad.asco_Expressions", "latest"),
-            ("ascorad.asco_HandMorphs", "latest"),
+            ("Someone.sm_Expressions", "latest"),
+            ("Someone.sm_HandMorphs", "latest"),
         ]
         assert all(d.hub_hosted and not d.paid for d in deps)
 
@@ -82,11 +82,11 @@ class TestParseDependencies:
             ("A.B.min3", "A.B", "min3"),
             ("A.B.7.var", "A.B", "7"),
             ("A.Name.With.Dots.2", "A.Name.With.Dots", "2"),
-            ("!AjaX.Lorrayne.latest", "!AjaX.Lorrayne", "latest"),
-            ("AT5.[Hair]AT5H02.latest", "AT5.[Hair]AT5H02", "latest"),
-            ("Aipas.Daisy_(r)_(M).latest", "Aipas.Daisy_(r)_(M)", "latest"),
-            ("Ashen Ryder.AR-Skin+MakeUp.latest", "Ashen Ryder.AR-Skin+MakeUp", "latest"),
-            ("BooMoon.Flip_Flop's.latest", "BooMoon.Flip_Flop's", "latest"),
+            ("!Maker.Alyssa.latest", "!Maker.Alyssa", "latest"),
+            ("Zed.[Hair]ZH02.latest", "Zed.[Hair]ZH02", "latest"),
+            ("Quinn.Rose_(r)_(M).latest", "Quinn.Rose_(r)_(M)", "latest"),
+            ("Pale Fox.PF-Skin+MakeUp.latest", "Pale Fox.PF-Skin+MakeUp", "latest"),
+            ("Moonbeam.Slip_On's.latest", "Moonbeam.Slip_On's", "latest"),
         ],
     )
     def test_names_the_hub_really_has(self, filename: str, name: str, version: str) -> None:
@@ -138,7 +138,7 @@ class TestParseDependencies:
     @pytest.mark.parametrize("url", [None, "null", ""])
     def test_an_entry_without_a_hub_download_is_not_hosted(self, url: object) -> None:
         (dep,) = parse_dependencies(
-            {"P.P": [_entry("MeshedVR.PresetsPack.latest", downloadUrl=url, latestUrl=url)]}
+            {"P.P": [_entry("Maker.PresetsPack.latest", downloadUrl=url, latestUrl=url)]}
         )
         assert not dep.hub_hosted
 
@@ -169,8 +169,8 @@ class TestQueryResourceCarriesThem:
         found = query_resource("7", opener=lambda _u: (_detail(SAMPLE), 200))
         assert found is not None
         assert [d.name for d in found.dependencies] == [
-            "ascorad.asco_Expressions",
-            "ascorad.asco_HandMorphs",
+            "Someone.sm_Expressions",
+            "Someone.sm_HandMorphs",
         ]
 
     def test_a_resource_without_a_dependencies_field_has_none(self) -> None:
@@ -445,7 +445,7 @@ class TestInstallDependencies:
         assert hub_dependencies.MAX_DEPENDENCY_FAILURES == 5
 
 
-class TestReviewFixes:
+class TestEdgeCases:
     def test_a_hub_answer_of_the_wrong_shape_fails_that_dependency_not_the_call(
         self, tmp_path: Path
     ) -> None:

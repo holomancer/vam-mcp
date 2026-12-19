@@ -1,5 +1,5 @@
-"""Spec 9b: the hub tells the bridge how many AI sessions are attached, so VaM's setup screen can
-say "the hub is running but no AI app is using it". A COUNT only: nothing about who.
+"""The hub tells the bridge how many AI sessions are attached, so VaM's setup screen can say
+"the hub is running but no AI app is using it". A COUNT only: nothing about who.
 
 Three moments carry it: a session attaching, a session leaving, and VaM (re)connecting -- a VaM that
 connects after the sessions did would otherwise never hear the count until the next change.

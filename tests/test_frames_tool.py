@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Spec 2026-11-20 frame-stats, Task 4: `vam_core_frames` on the hub.
+"""`vam_core_frames` on the hub.
 
 status is a READ; start takes the lease; any session may stop (a safety action); a run ends when
-the starting session's lease is released, as the motion driver's does (builder-check ruling).
+the starting session's lease is released, as the motion driver's does.
 Through the real router, dispatcher and lease gate on a real file; only VaM is a mock.
 """
 
@@ -131,7 +131,7 @@ async def test_releasing_the_starters_lease_stops_the_run(rig: Rig) -> None:
 
 
 async def test_a_principal_with_NO_binding_starts_no_run(rig: Rig) -> None:
-    # Pre-release cleanup A (D4): no stand-in `hub:<principal>` identity, so no lease, nothing sent.
+    # There is no stand-in `hub:<principal>` identity, so no lease, nothing sent.
     from vam_mcp.router import HubToolError
 
     with pytest.raises(HubToolError, match="no session identity"):
