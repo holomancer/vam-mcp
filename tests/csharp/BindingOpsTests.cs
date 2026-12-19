@@ -120,12 +120,13 @@ namespace VamMcp.Tests
         [Fact]
         public void TheSweepAsksWithDontRequireReceiverSoNonProvidersDoNotTHROW()
         {
-            // With RequireReceiver, Unity throws for every object lacking the method -- which on a
-            // real atom is nearly all of them. The op catches exceptions (a provider's own handler
-            // can throw; BrowserAssist wraps its in a try/catch for exactly that reason), so the
-            // wrong option would be INVISIBLE in behaviour while costing one thrown-and-logged
-            // exception per storable per sweep inside VaM. That is why this is pinned explicitly:
-            // a mutation to RequireReceiver survived every other test in this class.
+            // With RequireReceiver, Unity logs an error for every object lacking the method --
+            // which on a real atom is nearly all of them. The op's reply is the same either way
+            // (the stub throws for RequireReceiver and the op catches exceptions, since a
+            // provider's own handler can throw too), so the wrong option would be INVISIBLE in the
+            // reply while costing one logged error per storable per sweep inside VaM. This is the
+            // only test that reads the options each SendMessage carried, so it is what catches a
+            // change to RequireReceiver.
             using (var w = new VamWorld())
             {
                 Atom atom = StageAtom(w, "Person");
