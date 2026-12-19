@@ -183,8 +183,8 @@
     {
       "name": "a denied package is sent",
       "file": "src/vam_mcp/core_tools.py",
-      "find": "                if denial is not None:\n                    return denial\n        # P4-26",
-      "replace": "                if denial is not None:\n                    pass\n        # P4-26",
+      "find": "                if denial is not None:\n                    return denial\n        # A paginated read's",
+      "replace": "                if denial is not None:\n                    pass\n        # A paginated read's",
       "within": "dispatch"
     },
     {

@@ -176,8 +176,8 @@
     {
       "name": "a final result that lost the echo is accepted",
       "file": "src/vam_mcp/core_tools.py",
-      "find": "            if response.ok and not _echoes(response, call_id):\n                # Review of Task 12 (M-1)",
-      "replace": "            if False:\n                # Review of Task 12 (M-1)",
+      "find": "            if response.ok and not _echoes(response, call_id):\n                # The pending",
+      "replace": "            if False:\n                # The pending",
       "within": "_drain_pending"
     },
     {

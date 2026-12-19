@@ -194,7 +194,7 @@
     {
       "name": "a failed lift reads applied",
       "file": "src/vam_mcp/core_tools.py",
-      "find": "                    report[\"applied\"] = False  # review minor 3: said by the outcome\n",
+      "find": "                    report[\"applied\"] = False  # said by the outcome\n",
       "replace": "                    pass\n",
       "within": "_lift_lighting"
     },

@@ -114,8 +114,8 @@
     {
       "name": "REVIEW the batch path skips the shared prep",
       "file": "src/vam_mcp/core_tools.py",
-      "find": "            spec, arguments = _prepare_call(name, arguments)\n            # P4-26",
-      "replace": "            spec = validate_args(name, arguments)\n            # P4-26",
+      "find": "            spec, arguments = _prepare_call(name, arguments)\n            # The same prep",
+      "replace": "            spec = validate_args(name, arguments)\n            # The same prep",
       "within": "_dispatch_chunk"
     },
     {

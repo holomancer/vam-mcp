@@ -69,6 +69,8 @@ def test_each_rule_fires_on_its_positive_case(tmp_path: Path, line: str, rule: s
     [
         "the lease owner holds it",
         "an owner-only folder",
+        "self.undo_ledger.record(owner, name, arguments)",
+        "depth = self.undo_ledger.depth(owner)",
         "G-code is not an id",
         "version 1.2.0 is out",
         "sha256 D0A1",

@@ -255,7 +255,7 @@
     {
       "name": "I1: a detach is not marked",
       "file": "src/vam_mcp/core_tools.py",
-      "find": "                tracker.mark_detached(load_id)  # a `wait` now owes the caller its outcome (I1)\n",
+      "find": "                tracker.mark_detached(load_id)  # a `wait` now owes the caller its outcome\n",
       "replace": "                pass\n",
       "within": "work"
     },
@@ -346,7 +346,7 @@
     {
       "name": "M9: a disconnected commit begins a load",
       "file": "src/vam_mcp/core_tools.py",
-      "find": "            if not self.transport.connected:  # final review M9: nothing would be sent\n",
+      "find": "            if not self.transport.connected:  # nothing would be sent\n",
       "replace": "            if False:\n",
       "within": "work"
     },

@@ -63,8 +63,8 @@
     {
       "name": "the thumbnail lens is the user's",
       "file": "src/vam_mcp/core_tools.py",
-      "find": "    \"fov\": 40,\n    # Part 2, live L1",
-      "replace": "    # Part 2, live L1",
+      "find": "    \"fov\": 40,\n    # An occluded front",
+      "replace": "    # An occluded front",
       "within": "LOOK_THUMBNAIL_FRAMING"
     },
     {

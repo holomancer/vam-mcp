@@ -83,7 +83,7 @@ _PATTERN_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
         "process-label",
         re.compile(
-            r"user ruling|owner ruling|\(owner[,)]|owner \(20\d\d|\bReview [A-Z]\b"
+            r"user ruling|owner ruling|(?<![\w.])\(owner[,)]|owner \(20\d\d|\bReview [A-Z]\b"
             r"|\b[Rr]eview [A-Z]-?\d+\b|\bre-review\b|\bpersonas?\b|\bwave \d"
             r"|(1\.\d|pre-launch) spec\b|\bspec (section )?[A-Z]?\d"
         ),
