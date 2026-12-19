@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Which software fed a VR session (perf request G; spec 2026-11-20 vr-status).
+"""Which software fed a VR session.
 
 The Quest 3 can reach VaM four ways, and only one of them (SteamVR in the middle) gives hand control
 in VaM, so "is a headset connected" is not enough: this says whether SteamVR runs, whether its
@@ -8,14 +8,16 @@ headset is usable now, which streamer fed it, and the log lines each verdict cam
 Everything is read, nothing is started or changed. The sources are SteamVR's own log
 (``vrserver.txt``), its settings, Virtual Desktop's settings and the process table. A verdict the
 log cannot support is ``unknown`` with the reason. Serials and the Windows user name never leave:
-every returned string is masked.
+log lines, setting values, binding names, the log folder and error texts are masked. Driver
+names from the log (``hmdDriver``, the keys of ``otherDevices``, ``other:<driver>``) are reported
+as they are.
 
-Ground truth from this PC's logs (fixtures in tests/fixtures/vr):
+Ground truth from real SteamVR logs (fixtures in tests/fixtures/vr):
 
 - ``vrserver.txt`` is NOT rewritten per SteamVR start: one file can hold several startups, each
   opened by ``vrserver <ver> startup with PID=<n>``. Only the LAST block is the current session.
 - The headset is ``Active HMD set to <driver>.<serial>``. SteamVR logs no class line for the other
-  devices, so they are counted by driver, never classified by a serial's suffix (planning R1).
+  devices, so they are counted by driver, never classified by a serial's suffix.
 - ``<n> - entering standby`` / ``leaving standby``: index 0 is always the HMD in OpenVR.
 
 ASCII-only.
@@ -66,13 +68,13 @@ _GRACEFUL_EXIT = "[vrserver] Graceful exit"
 #: A serial shorter than this is not learned for masking: it would blank unrelated digits.
 _MIN_SERIAL = 4
 MAX_EVIDENCE = 4
-#: An evidence line is untrusted log text: cleaned and cut to this (review M-10).
+#: An evidence line is untrusted log text: cleaned and cut to this.
 MAX_EVIDENCE_CHARS = 300
 
 _QUOTED_SERIAL = re.compile(r"(serial number ')(?![^']*<serial>)[^']*(')")
 _HMD_SERIAL = re.compile(r"(Active HMD set to [^.\s]+\.)(?!<serial>)\S+")
 #: The user's profile folder in any form a path takes: either separator, a DOUBLED backslash (an
-#: OSError's text carries repr() of its path), and a name with spaces in it (review C-1, I-1).
+#: OSError's text carries repr() of its path), and a name with spaces in it.
 _USER_DIR = re.compile(r"([A-Za-z]:[\\/]+Users[\\/]+)[^\\/'\"\r\n]+", re.IGNORECASE)
 
 
@@ -155,7 +157,7 @@ def parse_vrserver_log(lines: Iterable[str]) -> LogVerdict:
     for at, text in parsed:
         if (hm := _ACTIVE_HMD.match(text)) is not None:
             active = (hm.group("driver"), hm.group("serial"), at, text)
-            standby = None  # review M-2: an older standby is not this headset's
+            standby = None  # an older standby is not this headset's
             _learn(serials, hm.group("serial"))
             last_presence = "active"
         elif text.startswith(_NO_DEVICES):
@@ -196,7 +198,7 @@ def parse_vrserver_log(lines: Iterable[str]) -> LogVerdict:
         else:
             hmd = "connected"
         if hmd_driver == "vrlink":
-            # Review M-1: first -- the VD Streamer can run while the user came in by Steam Link.
+            # Checked first: the VD Streamer can run while the user came in by Steam Link.
             streamer = "steamlink"
         elif vd_runtime is not None:
             streamer = "virtualdesktop"
@@ -247,7 +249,7 @@ def parse_vrserver_log(lines: Iterable[str]) -> LogVerdict:
 
 # --- the block -----------------------------------------------------------------------------------
 
-#: The tail of vrserver.txt that is read (builder ruling 3): it must reach the last startup line.
+#: The tail of vrserver.txt that is read: it must reach the last startup line.
 LOG_TAIL_BYTES = 4 * 1024 * 1024
 STEAMVR_EXE = "vrserver.exe"
 VD_STREAMER_EXE = "virtualdesktop.streamer.exe"
@@ -257,7 +259,7 @@ LOG_TOO_LARGE = "session log too large"
 VAM_APP_KEY = "application.generated.unity.vam.exe"
 #: The render keys reported from SteamVR's own block and VaM's per-app block, as SteamVR's name ->
 #: the name reported; never the whole file (it holds an installID and the last headset's serial).
-#: Two are renamed (planning R7): "...Override" reads like an instruction to the hub's
+#: Two are renamed: "...Override" reads like an instruction to the hub's
 #: untrusted-text scan, which flagged every status that carried one.
 RENDER_KEYS: dict[str, str] = {
     "motionSmoothing": "motionSmoothing",
@@ -270,7 +272,7 @@ RENDER_KEYS: dict[str, str] = {
 }
 MOTION_SMOOTHING_DEFAULT = "not set (SteamVR's default)"
 _BINDING = re.compile(r"^(?P<type>.+)_\d{6}_CurrentURL_steamvrinput$")
-#: Set in the headset's Virtual Desktop app; no PC-side file holds them (spec ruling 2).
+#: Set in the headset's Virtual Desktop app; no PC-side file holds them.
 VD_NOT_ON_PC: tuple[str, ...] = ("bitrate", "refreshRate")
 _MAX_SETTING_TEXT = 80
 
@@ -316,7 +318,7 @@ def _scalar(value: Any) -> Any:
 def steamvr_settings_view(doc: Any) -> dict[str, Any]:
     """The allow-listed render settings and the NAMES of VaM's chosen controller bindings."""
     if not isinstance(doc, dict):
-        # Review I-3: nothing read is not "SteamVR's default"; it is unknown.
+        # Nothing read is not "SteamVR's default"; it is unknown.
         return {"known": False, "reason": "steamvr.vrsettings is not a JSON object"}
     out: dict[str, Any] = {"motionSmoothing": MOTION_SMOOTHING_DEFAULT}
     steamvr = doc.get("steamvr")
@@ -364,7 +366,7 @@ def _try(errors: dict[str, str], key: str, read: Callable[[], Any]) -> Any:
 
 
 def _describe(exc: BaseException) -> str:
-    """Why a read failed, WITHOUT the path an OSError carries (review C-1): the reason names the
+    """Why a read failed, WITHOUT the path an OSError carries: the reason names the
     file it was about itself. Masked all the same, for any other exception's text."""
     if isinstance(exc, OSError) and exc.strerror:
         return f"{type(exc).__name__}: {exc.strerror}"
@@ -395,7 +397,7 @@ def vr_block(
     """The `vr` block of vam_process. Never raises: every failed read becomes a reason.
 
     ``preflight`` is the block a ``vr: true`` launch takes BEFORE it spawns VaM: VaM starts
-    SteamVR itself, so its hints never ask the user to (builder ruling 1).
+    SteamVR itself, so its hints never ask the user to start it.
     """
     errors: dict[str, str] = {}
     raw_procs = _try(errors, "processes", ops.processes)
@@ -414,7 +416,7 @@ def vr_block(
 
     steamvr_pids = list(procs.get(STEAMVR_EXE) or []) if procs is not None else []
     steamvr: dict[str, Any] = {
-        # None = unknown (the process table could not be read), never "not running" (review M-3)
+        # None = unknown (the process table could not be read), never "not running"
         "running": bool(steamvr_pids) if procs is not None else None,
         "logDir": mask(log_dir, ()) if log_dir else None,
     }
@@ -442,7 +444,7 @@ def vr_block(
         why = f"the process table could not be read ({errors.get('processes', 'no answer')})"
     if log_dir is None:
         if errors.get("openvr", "").startswith("FileNotFoundError"):
-            # Review M-9: no openvrpaths.vrpath at all is "not installed", not "names no log".
+            # No openvrpaths.vrpath at all is "not installed", not "names no log".
             why = why or "SteamVR is not installed here: there is no openvrpaths.vrpath (no log)"
         else:
             why = why or (
@@ -538,7 +540,7 @@ def _hints(block: Mapping[str, Any], *, vd_installed: bool, preflight: bool) -> 
 
 def failed_block(exc: BaseException, *, preflight: bool = False) -> dict[str, Any]:
     """The block's full shape when building it failed outright: everything unknown, the reason
-    masked, no hint and no warning (review C-1, M-3)."""
+    masked, no hint and no warning."""
     reason = f"VR status could not be read ({_describe(exc)})"
     block: dict[str, Any] = {
         "steamvr": {"running": None, "logDir": None, "settings": {}},
@@ -559,8 +561,8 @@ def failed_block(exc: BaseException, *, preflight: bool = False) -> dict[str, An
 
 def no_streamer(block: Mapping[str, Any]) -> bool:
     """No VD Streamer runs and no SteamVR session holds a headset: a VR launch has nothing to
-    show on (the pre-flight warning of builder ruling 1)."""
-    # Only a KNOWN fact warns (review M-3): an unknown Streamer state (None, or a failed block)
+    show on (the pre-flight warning)."""
+    # Only a KNOWN fact warns: an unknown Streamer state (None, or a failed block)
     # is not "no streamer".
     if block.get("virtualDesktop", {}).get("streamerRunning") is not False:
         return False

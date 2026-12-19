@@ -193,7 +193,7 @@
     {
       "name": "an older standby sticks to a new headset",
       "file": "src/vam_mcp/vr_status.py",
-      "find": "            standby = None  # review M-2: an older standby is not this headset's\n",
+      "find": "            standby = None  # an older standby is not this headset's\n",
       "replace": "",
       "within": "parse_vrserver_log"
     },

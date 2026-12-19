@@ -1,26 +1,22 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """The launch-time MONITOR: records a VaM run's memory, and with limits stops it (a watchdog).
 
-Spec: docs/superpowers/specs/2026-11-20-vam-memory-watchdog-logs-design.md (request 1, reviewed by
-the performance session; builder-check rulings at its end; final-review fixes C1, I1-I6, M1-M5,
-M19, M20 noted where they apply).
-
 - Started by `vam_process launch {monitor: {...}}`; the limits live in the lease's `vam` block, so
   they belong to THAT launch and a hub that restarts mid-run resumes them (`resume`).
 - Reads through the OPERATING SYSTEM every second (`vam_memory`), so it works while VaM is hung.
   Each tick runs in a worker thread: lease locks, file copies, the kill and the readings must never
-  freeze the shared hub's event loop (review I4).
+  freeze the shared hub's event loop.
 - One streak PER LIMIT: a limit crossed on TRIP_STREAK consecutive readings trips it. A reading
   without that limit's figure neither counts nor resets it; `responding` is never a trigger.
-- On a trip: the logs are copied first, OUTSIDE the lease lock (review I3); then under the lock the
+- On a trip: the logs are copied first, OUTSIDE the lease lock; then under the lock the
   record, the pid AND its creation time are re-checked and VaM is stopped at once. A stop that
-  does not take is reported and retried on a backoff, without copying the logs again (review I2).
+  does not take is reported and retried on a backoff, without copying the logs again.
 - Never stops VaM under a HUMAN lease (lapsed included, as `close` treats it): the trip is recorded
   once, nothing counts while the user holds VaM, and TRIP_STREAK fresh readings after they let go
   trip it normally.
 - A failure inside a tick (a lease that cannot be locked or read, a process table that will not
-  enumerate) is logged and recorded, and the monitor tries again next second: it never dies quietly
-  (review C1). Only a POSITIVE read of a record naming another run ends it (review I1).
+  enumerate) is logged and recorded, and the monitor tries again next second: it never dies quietly.
+  Only a POSITIVE read of a record naming another run ends it.
 - While it runs it HOLDS the shared hub (its idle exit), so it outlives the session that started it.
 
 ASCII-only.
@@ -55,11 +51,11 @@ CURVE_CAP = 600
 PERSIST_EVERY = 10
 #: How long to wait for a stopped VaM to be gone before saying the stop did not take.
 STOP_CONFIRM_S = 5.0
-#: After a stop that did not take, readings between further attempts (review I2).
+#: After a stop that did not take, readings between further attempts.
 STOP_RETRY_READINGS = 30
 LIMIT_KEYS = ("maxPrivateGiB", "minAvailableGiB")
 
-#: The summary's names and where each lives in the run state (review I6/M4: explicit, and the
+#: The summary's names and where each lives in the run state (explicit, with the
 #: sampled peaks kept apart from the operating system's own).
 SUMMARY_KEYS: dict[str, tuple[str, str]] = {
     "peakPrivateBytes": ("peak", "privateBytes"),
@@ -104,7 +100,7 @@ def _same_run(record: Mapping[str, Any], pid: int, started: int) -> bool:
 
 @dataclass
 class _Run:
-    """One monitored run. Its task touches only THIS object (review M1)."""
+    """One monitored run. Its task touches only THIS object."""
 
     pid: int
     started: int
@@ -155,9 +151,9 @@ class VamMonitor:
     def resume(self, *, fresh: bool = False, doc: Mapping[str, Any] | None = None) -> bool:
         """Monitor the run the lease records, when it names a live VaM (pid AND creation time) with
         a `monitor` block. Idempotent. ``fresh``: a launch just started it; otherwise (a hub start)
-        the state says it RESUMED, with the gap when the lease knows it (review M5). ``doc``: the
+        the state says it RESUMED, with the gap when the lease knows it. ``doc``: the
         lease as a caller already read it strictly, off the event loop this must run on (a read
-        can wait out the replace window, G-045 M1); None reads it here."""
+        can wait out the replace window); None reads it here."""
         source = doc if doc is not None else lease.read_doc_strict(self.lease_file)
         record = source.get("vam")
         if not isinstance(record, Mapping):
@@ -176,7 +172,7 @@ class VamMonitor:
         ):
             return True
         if self._task is not None and not self._task.done():
-            self._task.cancel()  # its finally touches only its own _Run (review M1)
+            self._task.cancel()  # its finally touches only its own _Run
         run = _Run(
             pid=pid,
             started=started,
@@ -386,7 +382,7 @@ class VamMonitor:
             lease.write_doc(self.lease_file, doc)
 
     def _merge_into_foreign_close(self, run: _Run, doc: Mapping[str, Any]) -> None:
-        """Review M19: a close made elsewhere (the CLI, another hub) cleared the record without this
+        """A close made elsewhere (the CLI, another hub) cleared the record without this
         monitor's figures. When its `lastRun` is THIS run and has none, add them."""
         last = doc.get("lastRun")
         if not isinstance(last, Mapping) or last.get("pid") != run.pid or "monitor" in last:
@@ -420,7 +416,7 @@ class VamMonitor:
                 return False
             snapshot = dict(record)
         logs: dict[str, Any] | None = None
-        if "stopFailed" not in run.state:  # review I2: never a second copy for the same run
+        if "stopFailed" not in run.state:  # never a second copy for the same run
             try:
                 logs = keep_logs(
                     self.vam_root,
@@ -431,7 +427,7 @@ class VamMonitor:
                     temp_dir=self.temp_dir,
                     extra_json={"monitor.json": self.detail() or {}},
                 )
-            except Exception as exc:  # noqa: BLE001 - evidence must never block the stop (C1)
+            except Exception as exc:  # noqa: BLE001 - evidence must never block the stop
                 logger.exception("vam monitor: keeping the logs failed; stopping VaM anyway")
                 logs = {"error": str(exc)}
         run.last_stop_attempt = run.state.get("readings", 0)
@@ -446,7 +442,7 @@ class VamMonitor:
                 return False  # the user took VaM while the logs were copied
             try:
                 self.process.terminate(run.pid)
-            except Exception as exc:  # noqa: BLE001 - e.g. taskkill timing out (C1)
+            except Exception as exc:  # noqa: BLE001 - e.g. taskkill timing out
                 logger.exception("vam monitor: the stop raised")
                 self._stop_failed(run, f"the stop raised: {exc}", logs, locked=True)
                 return False
@@ -536,7 +532,7 @@ class VamMonitor:
                     done = await asyncio.shield(tick)
                 except asyncio.CancelledError:
                     raise
-                except Exception as exc:  # noqa: BLE001 - a monitor never dies quietly (C1)
+                except Exception as exc:  # noqa: BLE001 - a monitor never dies quietly
                     failures += 1
                     logger.exception("vam monitor: a tick failed (%d in a row); retrying", failures)
                     with self._lock:

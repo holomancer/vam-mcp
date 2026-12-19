@@ -1,36 +1,36 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The bundled hub updates itself, and rolls back (update-channel spec 7.2, plan Task 7).
+"""The bundled hub updates itself, and rolls back.
 
 HOW AN UPDATE RUNS, in this order, and why:
 
 1. Only in the release bundle, and only the bundle THIS hub runs from (`find_bundle` of its own
-   interpreter): two VaM installs each carry one, and an update touches only its own (Review
-   Focus 4). Anywhere else it refuses and says what to run instead (`update_check.how_to_update`).
+   interpreter): two VaM installs each carry one, and an update touches only its own.
+   Anywhere else it refuses and says what to run instead (`update_check.how_to_update`).
 2. Only a release newer than the version `current.json` names.
 3. The folders it writes are checked BEFORE anything is downloaded: a VaM folder under Program
    Files cannot be written, and the user hears that, with the folder's name, rather than after a
-   15 MB download (Review Focus 1).
+   15 MB download.
 4. `vam-mcp-autoupdate-<v>.zip` is downloaded and checked against the release's size and sha256
    (`updater.download_verified`); an asset without a digest is never downloaded.
 5. It is unpacked into `app/<v>.partial`, every entry checked first (no `..`, no absolute path or
    drive, no stream, no device name, no link, at most 300 MB declared and written), then renamed
    to `app/<v>`. A half-unpacked folder from an earlier try is replaced, never reused. A complete
    `app/<v>` already there (apply, roll back, apply again) is set aside and put back if the
-   rename fails, or, when a live process holds it, kept as it is and tried out (G-071).
+   rename fails, or, when a live process holds it, kept as it is and tried out.
 6. The new version is STARTED (`boot.py --boot-try <v> --version`) and must print its own version
-   before `current.json` names it: antivirus can remove a file after unpacking (Review Focus 5). A
+   before `current.json` names it: antivirus can remove a file after unpacking. A
    version that does not start is removed again, so `boot.py`'s fallback to the newest complete
    folder cannot pick it either.
 7. `current.json` is flipped atomically, remembering the version before (a rollback's target).
    On any failure before this, it is byte-identical to what it was.
 8. An apply then prunes the version folders nothing needs: kept are the new current, the previous
    one, the version this process runs and every version a live process runs from by its in-use
-   marker (G-076, :func:`prune`, `bundle.live_versions`).
+   marker (:func:`prune`, `bundle.live_versions`).
 
 The running daemon carries on with the old version until it restarts
 (`shared_hub.restart_when_idle`): when no call runs and no VaM lease is held.
 
-BOTH HALVES, ONE UPDATE (plan Task 12). :func:`check`, :func:`apply` and :func:`rollback` are what
+BOTH HALVES, ONE UPDATE. :func:`check`, :func:`apply` and :func:`rollback` are what
 the `vam_mcp_update` tool and `vam-mcp update --apply` / `--rollback` run. An apply takes only the
 latest release, downloads and verifies BOTH halves (the package here, the DLL in `plugin_update`)
 before it switches either, then switches the hub (and asks the shared hub to restart into it once
@@ -38,7 +38,7 @@ idle, `shared_hub.request_restart`) and the plugin (swapped now if VaM is closed
 the hub's applier). Outside the bundle the hub half says what to run for that install and the
 plugin is still updated. One update or rollback runs at a time per user.
 
-THE RELEASE'S PROTOCOL (1.2 spec A5, F2). Every release from 1.2.0 names its wire and attach
+THE RELEASE'S PROTOCOL. Every release from 1.2.0 names its wire and attach
 protocol in `protocol.json` inside the update package (:func:`release_protocol`). An apply reads
 it from the VERIFIED package before anything is switched. A hub that does not update itself
 refuses a plugin that speaks another wire protocol than it does (:class:`ProtocolMismatch`,
@@ -52,10 +52,10 @@ protocol for a person's apply; only auto-update is conservative about it.
 
 WHAT A MESSAGE MAY SAY: hub-written words, local folders, and versions that passed
 `updater.parse_version`. Never the network's text: no URL, no transport error, nothing a server
-sent (spec 7.5).
+sent.
 
-PRIVATE FILES (D-071) are about copying a file a CALLER names; nothing here does. The bytes come
-from a digest-verified download and land in the bundle's own `app/` folder.
+The private-file check (`private_files`) is for copying a file a CALLER names; nothing here does.
+The bytes come from a digest-verified download and land in the bundle's own `app/` folder.
 """
 
 from __future__ import annotations
@@ -136,7 +136,7 @@ PROTOCOL_FILE = "protocol.json"
 MAX_PROTOCOL_BYTES = 4 * 1024
 #: A rollback's record in `auto-update.json` is tried this many times, this far apart (about 2 s
 #: in all: a Windows sharing violation while another hub or `doctor` reads it is brief), before
-#: the versions it left go into the pending note beside it (PR A residual 1).
+#: the versions it left go into the pending note beside it.
 RECORD_TRIES = 5
 RECORD_PAUSE_S = 0.5
 _sleep = time.sleep  # a seam: the tests count the pauses instead of waiting them out
@@ -151,8 +151,9 @@ class ApplyError(UpdateError):
 
 
 class ProtocolMismatch(ApplyError):
-    """Spec F2: the plugin half would speak another wire protocol than this hub, which cannot
-    update itself, so the plugin would never link to it. Nothing was changed."""
+    """The plugin half would speak another wire protocol than a hub that stays behind (one that
+    cannot update itself, or a bundle asked for the plugin alone), so the plugin would never link
+    to it. Nothing was changed."""
 
     #: What the in-VaM update controls show for it (the `updateResult` vocabulary).
     result = "hub_first"
@@ -186,9 +187,9 @@ def release_protocol(app_zip: bytes) -> ReleaseProtocol | None:
                 # survives the 5 KiB and the lying-header tests; that is the point of the overlap.
                 raw = member.read(MAX_PROTOCOL_BYTES + 1)
     except Exception:  # noqa: BLE001 - a hostile member must read as "nothing", never raise
-        # Review of Task 1, finding 1: a list of zip errors was not enough. A ZIP_LZMA member with
-        # bad filter properties raised `_lzma.LZMAError`, and each decompressor has its own; the
-        # promise is "never raises", so anything reading the member raises reads as no protocol.
+        # A list of zip errors is not enough: a ZIP_LZMA member with bad filter properties raises
+        # `_lzma.LZMAError`, and each decompressor has its own; the promise is "never raises", so
+        # anything reading the member raises reads as no protocol.
         return None
     if len(raw) > MAX_PROTOCOL_BYTES:
         return None
@@ -301,9 +302,9 @@ def _remove(folder: Path) -> bool:
     gone at once even if a file in it cannot be deleted yet; what is left behind is no version
     (`boot.py` skips it, and the next :func:`prune` sweeps it).
 
-    G-071: when it cannot even be renamed aside (a live process holds a file in it), it is LEFT AS
-    IT IS. Deleting in place removed every file but the held ones: a gutted folder that `boot.py`
-    still took for a complete version."""
+    When it cannot even be renamed aside (a live process holds a file in it), it is LEFT AS
+    IT IS. Deleting in place would remove every file but the held ones, leaving a gutted folder
+    that `boot.py` takes for a complete version."""
     if not folder.exists():
         return True
     aside = folder.with_name(f"{_REMOVING}{folder.name}-{secrets.token_hex(4)}")
@@ -322,7 +323,7 @@ def _complete(folder: Path) -> bool:
 
 
 def _put_in_place(partial: Path, target: Path) -> None:
-    """Rename the unpacked ``partial`` to ``target`` (G-071).
+    """Rename the unpacked ``partial`` to ``target``.
 
     A folder already at ``target`` is an earlier apply's that was never named current, or the
     one a rollback left (apply 1.1, roll back, apply 1.1 again), which live proxies may run from.
@@ -503,7 +504,7 @@ def download_hub(bundle: Bundle | None, release: Release, fetch: Fetch) -> HubDo
     try:
         data = download_verified(asset, fetch)
     except UpdateError:
-        # G-066: fixed words, and no chained cause: the transport's text stays out of every log.
+        # Fixed words, and no chained cause: the transport's text stays out of every log.
         raise ApplyError(
             f"{name} could not be downloaded, or did not match the size and sha256 release "
             f"{latest} lists; nothing was changed"
@@ -560,12 +561,12 @@ def rollback_hub(bundle: Bundle | None, *, try_out: TryOut = try_out) -> HubAppl
 # -- pruning --------------------------------------------------------------------------------------
 
 
-#: G-071's set-aside copy: `.replacing-<version>-<8 hex>`.
+#: The set-aside copy of an existing `app/<v>`: `.replacing-<version>-<8 hex>`.
 _SET_ASIDE = re.compile(r"\.replacing-(.+)-[0-9a-f]{8}", re.ASCII)
 
 
 def _settle_set_aside(bundle: Bundle, keep: set[str]) -> None:
-    """#312 review, minor 5: G-071 sets an existing `app/<v>` aside as `.replacing-<v>-*` while
+    """An apply sets an existing `app/<v>` aside as `.replacing-<v>-*` while
     the new one is renamed in, and a crash (or a failed put-back) between the two leaves the copy
     there, about 45 MB, never swept. After a crash it may be the ONLY copy of that version, so:
 
@@ -597,12 +598,12 @@ def prune(bundle: Bundle, *, in_use: set[str]) -> list[str]:
     """Remove the version folders nothing needs; returns the versions removed, oldest first.
 
     Kept, always: the current version, the previous one (a rollback's target), the version THIS
-    process runs, every version a live process runs from by its in-use marker (G-076 option b,
-    `bundle.live_versions`: the daemon, an AI app's proxy that outlived two updates, a terminal),
+    process runs, every version a live process runs from by its in-use marker
+    (`bundle.live_versions`: the daemon, an AI app's proxy that outlived two updates, a terminal),
     and every version in ``in_use``. A file lock is NOT protection, because a library a live
-    process had loaded was deleted in the spike (spec 5.1). Stale markers are cleaned here.
+    process had loaded can still be deleted from under it. Stale markers are cleaned here.
 
-    G-073: only a folder that is really gone is reported; one a live process holds is left whole
+    Only a folder that is really gone is reported; one a live process holds is left whole
     (:func:`_remove`) and tried again by the next prune. What an earlier removal renamed aside but
     could not delete then (`.removing-*`, about 45 MB each) is swept first, and a copy an
     interrupted update set aside (`.replacing-*`) is swept or put back (:func:`_settle_set_aside`).
@@ -636,10 +637,10 @@ PARTS: tuple[str, ...] = ("both", "hub", "plugin")
 LOCK_NAME = "update-apply.lock"
 
 _IN_PROCESS = threading.Lock()
-#: How long an update or rollback waits for the lock before it says busy (#312 review, minor 4):
+#: How long an update or rollback waits for the lock before it says busy:
 #: the hub's automatic plugin installer takes it for each pass, which ends well within this, and a
-#: `vam_mcp_update` arriving during one was refused for nothing. Another update runs far longer
-#: (a download), so past this it is refused, as before. The installer itself never waits.
+#: `vam_mcp_update` arriving during one would be refused for nothing. Another update runs far longer
+#: (a download), so past this it is refused. The installer itself never waits.
 BUSY_WAIT_S = 10.0
 _BUSY_POLL_S = 0.05
 
@@ -693,9 +694,9 @@ def _one_at_a_time(env: Mapping[str, str], *, wait: float = 0.0) -> Iterator[Non
     state folder, held on an open handle for the whole update. ``wait``: how long to wait for it
     (an update or rollback waits :data:`BUSY_WAIT_S`; the automatic installer does not wait).
 
-    Review I3/M5: a pid written into the file was taken over by its staleness, which a reused pid
-    defeats (a dead updater's number on a live process blocked updates for good), and the takeover
-    could let two updaters run. A byte-range lock (`msvcrt.locking`) is released by Windows when
+    A pid written into the file and taken over by staleness would be defeated by a reused pid (a
+    dead updater's number on a live process would block updates for good), and the takeover could
+    let two updaters run. So a byte-range lock (`msvcrt.locking`) is used: Windows releases it when
     its handle closes or its process dies, so nothing is ever stale and nothing is taken over. The
     file is never deleted: deleting it by name could delete a lock file another updater holds."""
     from vam_mcp.shared_hub import state_dir
@@ -897,13 +898,13 @@ def apply(
     once idle), and the plugin is staged and swapped in if VaM is closed. ``release``: one the
     caller already fetched (the CLI), so GitHub is asked once.
 
-    ``by_auto``: the auto-update pass is applying it. Otherwise a person or agent asked for this
-    version on purpose, so a rollback's record of it is dropped once the apply has run
-    (1.2 spec A4, `auto_update.forget_rollback`): auto-update may apply it again.
+    ``by_auto``: True only for auto-update, which calls :func:`apply_held` with it. Otherwise a
+    person or agent asked for this version on purpose, so a rollback's record of it is dropped
+    once the apply has run (`auto_update.forget_rollback`): auto-update may apply it again.
 
-    ``wait``: how long to wait for the update lock (default :data:`BUSY_WAIT_S`); the auto-update
-    pass does not wait (1.2 spec A8), and :class:`UpdateBusy` means its next pass tries again."""
-    _wanted(version, parts)  # a malformed ask is refused before the lock, as it always was
+    ``wait``: how long to wait for the update lock (default :data:`BUSY_WAIT_S`);
+    :class:`UpdateBusy` when it is still held."""
+    _wanted(version, parts)  # a malformed ask is refused before the lock
     with _one_at_a_time(install.env, wait=BUSY_WAIT_S if wait is None else wait):
         return apply_held(install, version, parts, release=release, by_auto=by_auto)
 
@@ -917,8 +918,9 @@ def apply_held(
     by_auto: bool = False,
 ) -> dict[str, Any]:
     """:func:`apply` for a caller that ALREADY holds the update lock (:func:`_one_at_a_time`), the
-    lock :func:`apply` takes. The auto-update pass of another wire protocol takes it before the VaM
-    lease, in the plugin applier's order (review of Task 4, minor 2). Never call it outside it."""
+    lock :func:`apply` takes. The auto-update pass takes the lock itself, without waiting, for every
+    release; for one of another wire protocol it then also takes the VaM lease (lock first, then
+    lease, the plugin applier's order). Never call this without the lock."""
     want = _wanted(version, parts)
     fetch = _fetch_of(install)
     found = release if release is not None else _latest(install, fetch)
@@ -965,11 +967,11 @@ def _apply(install: Install, release: Release, parts: str, fetch: Fetch) -> dict
         plugin_download, out["plugin"] = _prepare_plugin(install, release, fetch)
         if plugin_download is not None:
             out["verified"][ASSET_NAME] = f"sha256:{plugin_download.sha256}"
-    # Spec F2: the release's protocol, read from its verified package before anything switches.
-    # A plugin never outruns its hub, on ANY install kind (review of Task 1, finding 3): when
+    # The release's protocol, read from its verified package before anything switches.
+    # A plugin never outruns its hub, on ANY install kind: when
     # the plugin half would apply while the hub stays behind the release, the package is read
     # (downloaded only for that) and another wire protocol refuses the apply. A hub at or above
-    # the release already speaks its wire, so then nothing is fetched (finding 2).
+    # the release already speaks its wire, so then nothing is fetched.
     protocol: ReleaseProtocol | None = None
     if hub_download is not None:
         protocol = release_protocol(hub_download.data)
@@ -992,7 +994,7 @@ def _apply(install: Install, release: Release, parts: str, fetch: Fetch) -> dict
         out["plugin"] = _switch_plugin(install, plugin_download, out)
         hub = _hub_version(install)
         if parts == "plugin" and is_newer(hub, release.version) is True:
-            # G-075, the mirror of the line below: the new plugin may not link to the old hub.
+            # The mirror of the line below: the new plugin may not link to the old hub.
             fix = "apply parts hub too" if install.bundle is not None else _hub_how()
             out["left"].append(
                 f"the hub is still VaM MCP {hub}: {fix}, or VaM may not connect to it with the "
@@ -1005,7 +1007,7 @@ def _apply(install: Install, release: Release, parts: str, fetch: Fetch) -> dict
                 f"VaM's plugin is still {plugin}: apply parts plugin too, or VaM may not connect "
                 "to the new hub"
             )
-    # 3. The restart, once and LAST (review M6): an idle daemon restarts within half a second,
+    # 3. The restart, once and LAST: an idle daemon restarts within half a second,
     # and the new one's start-up applier would race a plugin half still to run here.
     if switched_to is not None:
         out["left"].insert(0, _after_hub(install, switched_to))
@@ -1024,7 +1026,7 @@ def _running_here(bundle: Bundle) -> set[str]:
 
 
 def _prune_after_switch(bundle: Bundle) -> None:
-    """G-076 (spec 7.2): after a switch, remove the version folders nothing needs (about 45 MB
+    """After a switch, remove the version folders nothing needs (about 45 MB
     each). :func:`prune` keeps the new current, the previous one, the version this process runs
     and every version a live process runs from (its in-use marker). Never fails the apply: the
     switch is done, and a folder left now goes at the next prune."""
@@ -1060,7 +1062,7 @@ def _prepare_hub(
 
 
 def _protocol_mismatch(install: Install, version: str, wire: str) -> ProtocolMismatch:
-    """Spec F2's refusal: the plugin would speak ``wire`` to a hub that stays on another one."""
+    """The refusal for a plugin that would speak ``wire`` to a hub that stays on another one."""
     if install.bundle is not None:
         why = "this update leaves the hub behind"
         first = f"apply {version} with parts both, which moves the hub too"
@@ -1075,7 +1077,7 @@ def _protocol_mismatch(install: Install, version: str, wire: str) -> ProtocolMis
 
 
 def _protocol_only(release: Release, fetch: Fetch) -> ReleaseProtocol | None:
-    """Spec F2, when the hub half is not applied: the release's protocol, from its update
+    """When the hub half is not applied: the release's protocol, from its update
     package downloaded and verified only to read `protocol.json`, never unpacked. A release
     without the package, or without a digest for it (never downloaded,
     :func:`updater.download_verified`), names none. A package that fails its size or digest check
@@ -1087,7 +1089,7 @@ def _protocol_only(release: Release, fetch: Fetch) -> ReleaseProtocol | None:
     try:
         data = download_verified(asset, fetch)
     except UpdateError:
-        # G-066: fixed words, and no chained cause: the transport's text stays out of every log.
+        # Fixed words, and no chained cause: the transport's text stays out of every log.
         raise ApplyError(
             f"{name} could not be downloaded, or did not match the size and sha256 release "
             f"{release.version} lists, so its protocol cannot be read; nothing was changed"
@@ -1135,8 +1137,8 @@ def _switch_plugin(
                 alive=install.alive,
             )
     except Exception as exc:  # noqa: BLE001 - any failure here is reported, never lost
-        # Review of #310, I1: a plain OSError (a file another program holds) escaped here, and
-        # with it the hub half's result and its restart. Fixed words for anything that is not
+        # A plain OSError (a file another program holds) must not escape here, or the hub half's
+        # result and its restart would be lost. Fixed words for anything that is not
         # already ours; the detail goes to a debug line.
         if isinstance(exc, UpdateError):
             failed = UpdateError(str(exc))
@@ -1186,9 +1188,9 @@ def _after_hub(install: Install, version: str) -> str:
 def hub_restart_step(version: str, *, asked: bool, pending: bool = False) -> str:
     """What the hub's restart into ``version`` (switched in, plain) waits for: by itself once
     idle when the shared hub answered the request (``asked``), and once every AI app has
-    disconnected when that restart waits for them (``pending``, D-091); otherwise a person
-    restarts it. ONE wording for an apply's `left` and `vam_health`'s `update.how` (G8 of the
-    1.2.0 live run, D-098). Hub-written text only."""
+    disconnected when that restart waits for them (``pending``); otherwise a person
+    restarts it. ONE wording for an apply's `left` and `vam_health`'s `update.how`. Hub-written text
+    only."""
     if pending:
         from vam_mcp.auto_update import RESTART_PENDING
 
@@ -1213,7 +1215,7 @@ def rollback(install: Install, parts: str = "both") -> dict[str, Any]:
         raise ApplyError("rollback needs parts both, hub or plugin")
     with _one_at_a_time(install.env, wait=BUSY_WAIT_S):
         out: dict[str, Any] = {"mode": "rollback", "rolledBack": [], "left": []}
-        # 1.2 spec A4: the versions this rollback leaves are listed for auto-update never to
+        # The versions this rollback leaves are listed for auto-update never to
         # apply again, and the ones it lands on are not (a person chose them, also when they roll
         # back a rollback).
         left: list[str] = []
@@ -1245,7 +1247,7 @@ def rollback(install: Install, parts: str = "both") -> dict[str, Any]:
                 for v in noted
             )
         hub = out.get("hub") or {}
-        if hub.get("state") == "rolled_back":  # the restart, once and LAST (review M6)
+        if hub.get("state") == "rolled_back":  # the restart, once and LAST
             out["left"].insert(0, _after_hub(install, hub["to"]))
         if not out["rolledBack"]:
             out["left"].append("nothing was rolled back; each half says why")
@@ -1269,10 +1271,10 @@ def _rollback_record(
     env: Mapping[str, str], *, note: tuple[str, ...] = (), forget: tuple[str, ...] = ()
 ) -> bool:
     """List the versions a rollback left and take off the ones a person chose on purpose, in
-    `auto-update.json` (1.2 spec A4), in one change. Called inside the update lock, after the
+    `auto-update.json`, in one change. Called inside the update lock, after the
     switch, so it uses the held variant. Tried :data:`RECORD_TRIES` times; then the versions left
     are kept in the pending note beside the file, which the pass reads as rolled back and the next
-    write that lands folds in (PR A residual 1: a rollback's note dropped once was undone by the
+    write that lands folds in (a rollback's note dropped once would be undone by the
     pass after the rollback's own hub restart). False when the versions left could be kept in
     neither: that is logged and never fails the update or rollback that already happened."""
     from vam_mcp import auto_update  # here, not at the top: the auto-update pass imports this
@@ -1325,9 +1327,8 @@ def _rollback_plugin(install: Install, out: dict[str, Any]) -> dict[str, Any]:
     except UpdateError as exc:
         return {"state": "failed", "reason": str(exc)}
     except Exception as exc:  # noqa: BLE001 - the hub half's result and restart must survive
-        # Review of #310, I1's rollback mirror: a plain OSError (the kept copy held open by
-        # another program) escaped here, after the hub had already been flipped back. Fixed
-        # words; the detail goes to a debug line.
+        # A plain OSError (the kept copy held open by another program) must not escape here,
+        # after the hub has already been flipped back. Fixed words; the detail goes to a debug line.
         logger.debug("update: the plugin rollback failed", exc_info=True)
         return {
             "state": "failed",
@@ -1374,9 +1375,9 @@ def hub_runner(
 def press_restart(
     env: Mapping[str, str], port: int, *, detached_pending: Callable[[], bool]
 ) -> Callable[[], bool]:
-    """The restart a press in VaM asks for when the hub already switched (D-092): the apply's
+    """The restart a press in VaM asks for when the hub already switched: the apply's
     own request to the shared hub on ``port`` (:func:`hub_install`'s ``restart``), kept DETACHED
-    while ``detached_pending`` says a detached one waits. The newest request decides (D-091), so
+    while ``detached_pending`` says a detached one waits. The newest request decides, so
     a plain one would cut off the AI apps an auto-update meant to wait for. True when a daemon
     answered."""
 

@@ -1,9 +1,6 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """VaM's nine built-in benchmarks: the names, and the one result line each writes.
 
-Spec: docs/superpowers/specs/2026-11-20-vam-benchmarks-design.md (request 3 of the performance
-session; its review and the builder check folded in).
-
 VaM ships `<Name> Benchmark.bat` files: `VaM.exe -benchmark <Name> -vrmode None`. A run writes ONE
 line to the -logFile, about a minute after launch, and VaM keeps running:
 
@@ -13,7 +10,7 @@ line to the -logFile, about a minute after launch, and VaM keeps running:
 The time figures are MILLISECONDS PER FRAME (PerfMon's averages, IL: GlobalStopwatch). `fps` is the
 mean of per-frame FPS (1000 / frameDeltaMs), NOT 1000 / totTime: totTime is PerfMon's main-thread
 preRender + render time (IL: _totalTime = _preRenderTime + _renderTime), not the frame time, so on a
-GPU-bound scene fps is far below 1000 / totTime (performance session, HairSim 2026-11-20). The timer
+GPU-bound scene fps is far below 1000 / totTime (seen with the HairSim benchmark). The timer
 goes through float32, so its resolution decays with VaM's uptime (fine ~1 min after launch, ~0.4
 ms after an hour). PerfMon writes the same line in ordinary sessions too, so a
 line counts only for a launch the hub started with `-benchmark` and a log no older than that
@@ -53,18 +50,17 @@ FIELD_NAMES: dict[str, str] = {
     "FPS": "fps",
 }
 PREFIX = "Benchmark complete."
-#: `vam_process wait`'s default for a benchmark launch: the slowest of the nine on this PC
-#: (BenchmarkClothSim, 146.3 s to its line; docs/evidence/vam-benchmarks-grounding-2026-11-20.jsonl)
-#: doubled and rounded up to 30 s. A test pins it to that evidence.
+#: `vam_process wait`'s default for a benchmark launch: the slowest of the nine measured
+#: (BenchmarkClothSim, 146.3 s to its line), doubled and rounded up to 30 s.
 BENCHMARK_WAIT_DEFAULT_S = 300.0
 _FIELD = re.compile(r"Avg\. (?P<label>[^:]+?): (?P<value>\S+)")
 _TARGET = re.compile(r"TargetFramerate: (?P<value>\S+)")
-#: The only values taken as numbers (final review I1): a comma decimal (another locale), an
+#: The only values taken as numbers: a comma decimal (another locale), an
 #: exponent, Infinity/NaN or a fractional target framerate is NAMED with its raw token, never
 #: truncated into a wrong figure.
 _NUMBER = re.compile(r"-?\d+(?:\.\d+)?")
 _INT = re.compile(r"\d+")
-#: The units, said plainly wherever a result is returned (spec rulings).
+#: The units, said plainly wherever a result is returned.
 UNITS = (
     "time figures are milliseconds per frame (PerfMon's averages); totTime is PerfMon's "
     "main-thread preRender + render time, not the frame time: on a GPU-bound scene fps is far "
@@ -77,7 +73,7 @@ UNITS = (
 
 def _key(label: str) -> str:
     """An unknown label -> camelCase, + `Ms` only when it ends in "time" (a time per frame): kept,
-    never dropped or guessed (final review M6)."""
+    never dropped or guessed."""
     if label in FIELD_NAMES:
         return FIELD_NAMES[label]
     words = re.findall(r"[A-Za-z0-9]+", label)

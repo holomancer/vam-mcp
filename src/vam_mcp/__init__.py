@@ -1,10 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """vam-mcp: an MCP server exposing Virt-A-Mate's live control surface to AI agents.
 
-This is the hub package (Python/FastMCP per D-014). This slice ships the SDK-agnostic core
-that sits *below* the MCP server: the domain models, the provider registry, and the VaM
-transport seam (with a mock). The concrete FastMCP server binding is gated on the P1
-lineage ADR and is intentionally not built yet.
+This is the hub package. What it exports here is the SDK-agnostic core that sits *below* the MCP
+server: the domain models, the provider registry, and the VaM transport seam. The MCP server
+itself is `vam_mcp.server`, built on the `mcp` SDK's low-level ``Server``.
 """
 
 from vam_mcp.hub import pump_events
@@ -33,7 +32,7 @@ __version__ = "1.2.0"
 
 #: What every web request vam-mcp makes says it is (the Hub, its downloads, GitHub's release
 #: API). The Hub API only accepts source=VaM, so this header is where vam-mcp honestly names
-#: itself and its full version; no URL (owner, 2026-12-08).
+#: itself and its full version, with no URL.
 USER_AGENT = f"vam-mcp/{__version__}"
 
 __all__ = [

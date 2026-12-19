@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""vam-mcp runs on Windows only (D-072, G-049): Virt-A-Mate is a Windows game, and CI runs on
-Windows alone (D-070).
+"""vam-mcp runs on Windows only: Virt-A-Mate is a Windows game, and CI tests it on
+Windows alone.
 
 `runtime` asks this before it imports anything else of vam-mcp, so every way in -- the
 `vam-mcp` command, `python -m vam_mcp`, the hub daemon it spawns -- refuses with this one message

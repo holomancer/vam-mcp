@@ -1,8 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """VPB's own per-load timings, read from its log: `vam_adapter_vpb_load_stats` (an opt-in READ).
 
-Spec: docs/superpowers/specs/2026-11-20-scene-load-progress-design.md (the performance session's
-review rulings: which line means what, checked against the real logs and VPB 0.32.688's source).
+The line meanings below were checked against real logs and VPB 0.32.688's source.
 
 VPB writes, per scene load, into `BepInEx/VPB/logs/VPB-<UTC>-<guid>.log`:
 
@@ -100,7 +99,7 @@ def value_of(text: str) -> Any:
     return out
 
 
-#: A field's own keys, which a parenthetical never overwrites (review M7): it becomes a note.
+#: A field's own keys, which a parenthetical never overwrites: it becomes a note.
 _OWN_KEYS = frozenset({"text", "value", "unit", "delta", "from", "to", "percent", "note"})
 _RANGE = re.compile(r"(?P<a>-?\d+)->(?P<b>-?\d+)")
 _PERCENT = re.compile(r"(?P<n>-?\d+(?:\.\d+)?)%")
@@ -116,7 +115,7 @@ def _field(val: str) -> Any:
 
 def _annotate(value: Any, inner: str) -> dict[str, Any]:
     """Attach a parenthetical to the field before it: `(23.6%)` -> percent, `(last:47)` -> last,
-    anything else -> note (found live 2026-11-20: they were cut off into `unparsed`)."""
+    anything else -> note (so none is cut off into `unparsed`)."""
     target: dict[str, Any] = value if isinstance(value, dict) else {"text": value}
     pct = _PERCENT.fullmatch(inner)
     key, sep, val = inner.partition(":")
@@ -216,7 +215,7 @@ def _perf(body: str) -> tuple[str, dict[str, Any]] | None:
             except ValueError:
                 figures[key] = val
                 continue
-            # Final review M5: NaN/Infinity parse as floats but are not JSON; keep the text.
+            # NaN/Infinity parse as floats but are not JSON; keep the text.
             figures[key] = number if math.isfinite(number) else val
     return tokens[0], figures
 
@@ -251,8 +250,8 @@ def parse(text: str) -> list[dict[str, Any]]:
         elif name == "[VB] SCENELOAD STATS":
             scene = segments[0] or None
         if scene is not None:
-            # Final review M6: the newest load of THIS scene still missing this section takes the
-            # line (another scene's line in between no longer splits it); none -> a new load
+            # The newest load of THIS scene still missing this section takes the
+            # line (another scene's line in between does not split it); none -> a new load
             # (its start line is not in this log, or this is the same scene loaded again).
             section = _SECTION_OF.get(name, name)
             target = next(

@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Read the last run's VaM log FILES, with VaM closed or crashed (G-084, D-077).
+"""Read the last run's VaM log FILES, with VaM closed or crashed.
 
 `vam_core_vam_log` reads VaM's Message and Error Log through the bridge, so it answers
 `vam_not_connected` exactly when a log matters most: after a crash, or with VaM closed. This module
 is `vam_process {mode: "logs"}`: hub-side, files only -- never the bridge, never the lease -- so it
 works whenever the hub knows the VaM install, in the bundle as from a terminal.
 
-WHERE THE LOGS ARE (grounded 2026-12-03 on the owner's PC, read-only; VaM at C:\\Games\\VaMX):
+WHERE THE LOGS ARE:
 
 - ``launch``: ``<VaM>\\logs\\vam_mcp_launch.log``, the ``-logFile`` every ``vam_process launch``
   passes (``vam_process.DEFAULT_LOG_RELATIVE``; the tool never passes another). VaM truncates it on
@@ -17,38 +17,36 @@ WHERE THE LOGS ARE (grounded 2026-12-03 on the owner's PC, read-only; VaM at C:\
 - ``unityPlayer``: Unity's player log, written only when VaM runs WITHOUT ``-logFile`` (the user
   launched it). Unity puts it under ``%USERPROFILE%\\AppData\\LocalLow\\<company>\\<product>\\``,
   and the two names come from ``<VaM>\\VaM_Data\\app.info`` (first line the company, second the
-  product). On this PC app.info holds ``MeshedVR`` / ``VaM``, and the folder holds
+  product). app.info holds ``MeshedVR`` / ``VaM``, and the folder holds
   ``output_log.txt``, which starts ``Initialize engine version: 2018.1.9f2``: Unity up to 2018.2
-  names it so. Unity 2018.3+ writes ``Player.log`` and keeps ``Player-prev.log`` instead; neither
-  exists here, and both are read if a later build writes them.
+  names it so. Unity 2018.3+ writes ``Player.log`` and keeps ``Player-prev.log`` instead; both
+  are read if a later build writes them.
 
-CRASH MARKERS (each pattern seen in a real log on this PC, never invented):
+CRASH MARKERS (each pattern seen in a real VaM log):
 
-- ``crash``, Unity 2018.1's native crash block, e.g. ``logs\\crash_ab_run.log`` lines 497-877 and
-  ``logs\\crashes\\task12-2026-11-18\\crash1_vam.log`` lines 1839-2033 (as Select-String numbers
-  them, and this module since G-085): ``Crash!!!``, then
+- ``crash``, Unity 2018.1's native crash block: ``Crash!!!``, then
   ``========== OUTPUTTING STACK TRACE ==================``, ``========== END OF STACKTRACE
   ===========`` and ``A crash has been intercepted by the crash handler...``. Mono's newer
-  ``Native Crash Reporting`` banner appears in none of them (this Unity's Mono predates it), so it
-  is not a pattern.
+  ``Native Crash Reporting`` banner appears in none of the real logs (this Unity's Mono predates
+  it), so it is not a pattern.
 - ``exception``: a managed exception as Unity logs it, the type at the START of the line
   (``NullReferenceException: Object reference not set...`` in vam_mcp_launch.log and
   output_log.txt; ``IOException: Sharing violation on path...`` in the logs folder). Its stack
   frames (``  at X.Y ()``) are indented, so they are not markers. The bare ``Exception: `` of a
   plugin's ``throw new Exception(...)`` is the same shape.
-- ``error``: BepInEx's disk-log level ``[Error  :<source>]`` (seen: ``[Error  :ClaudeBridge]``,
-  ``[Error  :       VPB]``) and ``[Fatal  :<source>]``, BepInEx's one level above it
-  (``LogFatal`` in BepInEx.dll; the same ``[<level,-7>:<source,10>]`` format), seen in no log here.
+- ``error``: BepInEx's disk-log level ``[Error  :<source>]`` (seen: ``[Error  :       VPB]``) and
+  ``[Fatal  :<source>]``, BepInEx's one level above it (``LogFatal`` in BepInEx.dll; the same
+  ``[<level,-7>:<source,10>]`` format), not seen in a real log.
 
-BOUNDS (measured, not guessed): a whole run's ``-logFile`` here is 50-120 KB, and the largest log
-in ``<VaM>\\logs`` is 1,047,498 bytes, so the last ``TAIL_BYTES`` = 1 MiB holds a whole run in the
+BOUNDS (measured, not guessed): a whole run's ``-logFile`` is 50-120 KB, and the largest log
+seen in ``<VaM>\\logs`` was about 1 MB, so the last ``TAIL_BYTES`` = 1 MiB holds a whole run in the
 usual case and every file's markers are found in it; never more is read, but for the one byte
 before a cut that says whether the first line read is whole. ``limit`` lines per file
 (default 50, max 500) are returned, as ``vam_core_vam_log`` bounds its lines, and all files
 share ``OUTPUT_BUDGET_CHARS`` (older files' lines cut first, then non-crash markers, then the
 newest file's oldest lines, crash markers last: see ``_apply_budget``). Markers: at most
 ``MAX_MARKERS`` per file -- the crash markers first, then the newest others: a crash block has four,
-and the busiest real run here logged 43 exception and error lines.
+and the busiest real run logged 43 exception and error lines.
 
 READ-ONLY: each file is opened for reading with FILE_SHARE_READ | WRITE | DELETE, so a running VaM
 keeps writing it, a relaunch can still truncate it and it can still be deleted; nothing here is
@@ -77,14 +75,13 @@ MAX_LINES = 500
 TAIL_BYTES = 1024 * 1024
 #: Markers kept per file: crash markers first, then the newest others.
 MAX_MARKERS = 50
-#: The text ALL files may return together (#313 review, minor 4), counted AS SENT (#315 review:
-#: a non-ASCII character is an escape of 6 or 12 characters; `reply_size`). Claude Code caps a
-#: tool response at 25,000 tokens (docs/audit/2026-11-12/02-tool-surface.md), and log text runs at
-#: about 3 to 4 characters a token, so 64,000 characters, each line and marker also costed at
-#: `ITEM_OVERHEAD_CHARS` for its JSON keys, keep a whole reply near 16,000 to 21,000 tokens with
-#: room for the file headers. Without it the worst case (six files x 500 lines past the 1,024-char
-#: prose cap, every line a marker) measured 3,592,770 characters. The default (50 lines x up to six
-#: files x ~100-char lines, about 30,000) never meets it.
+#: The text ALL files may return together, counted AS SENT (a non-ASCII character is an escape of
+#: 6 or 12 characters; `reply_size`). Claude Code caps a tool response at 25,000 tokens, and log
+#: text runs at about 3 to 4 characters a token, so 64,000 characters, each line and marker also
+#: costed at `ITEM_OVERHEAD_CHARS` for its JSON keys, keep a whole reply near 16,000 to 21,000
+#: tokens with room for the file headers. Without it the worst case (six files x 500 lines past
+#: the 1,024-char prose cap, every line a marker) measured 3,592,770 characters. The default (50
+#: lines x up to six files x ~100-char lines, about 30,000) never meets it.
 OUTPUT_BUDGET_CHARS = 64_000
 ITEM_OVERHEAD_CHARS = 32
 #: A UTF-8 byte order mark, as decoded (chr keeps this source ASCII).
@@ -109,7 +106,7 @@ MARKERS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("error", re.compile(r"\[(?:Error|Fatal) *:")),
 )
 
-#: A line break, as Select-String and an editor count one (G-085): CRLF, LF or a lone CR.
+#: A line break, as Select-String and an editor count one: CRLF, LF or a lone CR.
 _BREAK = re.compile(r"\r\n|\r|\n")
 
 #: A folder name app.info may give: no separators, drive colons, wildcards or control characters.
@@ -199,8 +196,8 @@ def _read_tail(
     starts a line). Raises OSError.
 
     For a cut file the byte BEFORE the cut is read too (one byte over the cap): a line break that
-    ENDS there means the first line read is whole, and kept (#313 review, minor 2). That is a
-    ``\\n``, or a lone ``\\r`` (G-085); a ``\\r`` whose ``\\n`` is the first byte read is half of
+    ENDS there means the first line read is whole, and kept. That is a
+    ``\\n``, or a lone ``\\r``; a ``\\r`` whose ``\\n`` is the first byte read is half of
     one CRLF, and the empty piece before that ``\\n`` is dropped as the part line."""
     fh = opener(path)
     try:
@@ -229,11 +226,10 @@ def _read_tail(
 
 def _split_lines(text: str) -> list[str]:
     """Lines as Select-String and an editor count them (.NET's ReadLine): a break is ``\\r\\n``,
-    ``\\n`` or a LONE ``\\r``, nothing else (G-085). VaM's logs hold lone CRs among their CRLFs
-    (read-only, 2026-12-03: 3 in a launch log, 5 in each crash log, and no other separator), so
-    counting ``\\n`` only put a line 3 to 5 lines EARLY. ``str.splitlines`` would also split at
-    ``\\x0b``, ``\\x0c``, ``\\x1c``-``\\x1e``, NEL and U+2028/9, which no counter the user reads
-    treats as a break; those stay inside the line."""
+    ``\\n`` or a LONE ``\\r``, nothing else. VaM's logs hold lone CRs among their CRLFs (and no
+    other separator), so counting ``\\n`` only would put a line 3 to 5 lines EARLY.
+    ``str.splitlines`` would also split at ``\\x0b``, ``\\x0c``, ``\\x1c``-``\\x1e``, NEL and
+    U+2028/9, which no counter the user reads treats as a break; those stay inside the line."""
     lines = _BREAK.split(text)
     if lines and lines[-1] == "":
         lines.pop()
@@ -266,7 +262,7 @@ def _one_file(
     if not at_line_start and lines:
         lines = lines[1:]  # the cut, partial first line
     if start == 0 and lines and lines[0].startswith(_BOM):
-        # A UTF-8 BOM hid line 1 from the line-start markers (#313 review, minor 3).
+        # A UTF-8 BOM would hide line 1 from the line-start markers.
         lines[0] = lines[0][len(_BOM) :]
     markers, omitted = _markers(lines)
     first = max(0, len(lines) - limit)
@@ -290,9 +286,9 @@ _ROW_PATH_CHARS = 40
 
 
 def _item_cost(item: dict[str, Any]) -> int:
-    """What one line or marker costs AS SENT: after the router's scan (#315 re-review, I1), which
+    """What one line or marker costs AS SENT: after the router's scan, which
     strips and caps its text and attaches an `untrusted` row when it flags or alters it, and
-    serialised as server.py does, a CJK character 6 and an emoji 12 (#315 review, `reply_size`).
+    serialised as server.py does, a CJK character 6 and an emoji 12 (`reply_size`).
     The scan is the router's own, by `vam_process`'s row."""
     scanned = scan("vam_process", {"text": item["text"]})
     cost = text_cost(scanned.content["text"]) + ITEM_OVERHEAD_CHARS
@@ -303,7 +299,7 @@ def _item_cost(item: dict[str, Any]) -> int:
 
 def _apply_budget(files: list[dict[str, Any]], budget: int) -> dict[str, Any] | None:
     """Cut the reply to `budget` (see OUTPUT_BUDGET_CHARS), or None when it fits. After a crash the
-    NEWEST file's tail matters most (the dev session's ruling, #313 follow-up), so the order is:
+    NEWEST file's tail matters most, so the order is:
     (1) the older files' lines, the least recently written file first, each from its top; (2) the
     markers that are not crash markers, oldest file first; (3) the newest file's lines, from its
     top; (4) crash markers last of all, so they survive any real log. Every cut is counted in the
@@ -392,7 +388,7 @@ def read_logs(
         # A build writes ONE of these names, so an absent one is not news: only "none of them is
         # there" is said, once, for the folder. One that is there but unreadable says why, and so
         # does one whose existence cannot even be asked: on 3.11/3.12 Path.exists() RAISES when
-        # LocalLow\<company> denies traversal (#313 review, minor 1), which lost every file.
+        # LocalLow\<company> denies traversal, which would lose every file.
         present: list[tuple[str, Path]] = []
         unknown = False
         for src, name in PLAYER_LOGS:

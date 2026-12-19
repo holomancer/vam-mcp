@@ -1,9 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """VaM's and the system's memory, read by the HUB through the operating system.
 
-Spec: docs/superpowers/specs/2026-11-20-vam-memory-watchdog-logs-design.md (requests 1 and 6 of the
-performance session). Why the hub and not the bridge: the G-029 heavy load paged for ~8 min and
-every bridge call timed out -- the figures that explain a hung VaM have to come from outside it.
+Why the hub and not the bridge: a heavy scene load can page for minutes and every bridge call
+times out -- the figures that explain a hung VaM have to come from outside it.
 
 Rules:
 - Every figure is in BYTES (`units: "bytes"`); limits elsewhere are in GiB.
@@ -28,7 +27,7 @@ from typing import Any
 FILETIME_EPOCH_OFFSET = 116_444_736_000_000_000
 
 #: What `process_memory` may report. `pageFaults` counts soft AND hard faults together, so it is
-#: NOT a paging-to-disk signal (perf review); commit vs physical, and available RAM, are.
+#: NOT a paging-to-disk signal; commit vs physical, and available RAM, are.
 PROCESS_KEYS: tuple[str, ...] = (
     "privateBytes",
     "peakPrivateBytes",
@@ -45,7 +44,7 @@ SYSTEM_KEYS: tuple[str, ...] = (
 )
 
 #: The window's bounds. A whole load is the launch MONITOR's job: a blocking call longer than the
-#: MCP client's own tool timeout fails in the client (perf review).
+#: MCP client's own tool timeout fails in the client.
 MAX_WINDOW_S = 120.0
 MIN_HZ = 0.25
 MAX_HZ = 4.0
@@ -74,7 +73,7 @@ def _utc(t: float) -> str:
 
 
 def _note(unreadable: list[str], reasons: dict[str, str], name: str, why: str) -> None:
-    """Name an absent figure and say WHY (spec anti-goal: absent, with the reason; review M14)."""
+    """Name an absent figure and say WHY."""
     if name not in unreadable:
         unreadable.append(name)
         reasons[name] = why
@@ -154,7 +153,7 @@ def reading(
 
 def _point(r: Mapping[str, Any], offset: float) -> dict[str, Any]:
     """A compact sample: what a curve needs, not the whole reading (a 120 s x 4 Hz window would be
-    a reply of hundreds of KB otherwise). Several VaMs: one entry per process (review M20)."""
+    a reply of hundreds of KB otherwise). Several VaMs: one entry per process."""
     p: dict[str, Any] = {"t": round(offset, 3)}
     system = r.get("system") or {}
     for key in ("availableBytes", "commitBytes"):
@@ -185,9 +184,9 @@ async def sample(
     hz: float = 1.0,
 ) -> dict[str, Any]:
     """Readings every 1/hz s for `seconds` (both ends included): the compact curve, the peaks and
-    the minimum available RAM. Hub-side; each reading runs off the event loop (review I4), and the
-    schedule keeps to a deadline so slow readings never stretch the window (review M13). Never
-    on the VaM lane, never the lease."""
+    the minimum available RAM. Hub-side; each reading runs off the event loop, and the
+    schedule keeps to a deadline, so a slow reading shortens the next wait instead of pushing every
+    later reading back. Never on the VaM lane, never the lease."""
     if not 0.0 <= seconds <= MAX_WINDOW_S:
         raise ValueError(
             f"seconds must be between 0 and {MAX_WINDOW_S:g}; for a whole load start a monitor "
@@ -245,9 +244,9 @@ def _all_processes(r: Mapping[str, Any]) -> list[Mapping[str, Any]]:
 
 
 # --- real effects (Windows, ctypes) ---------------------------------------------------------------
-# Review M12: PRIVATE WinDLL handles with full argtypes/restypes. ctypes.windll is shared by the
-# whole process, so setting a restype there changed behaviour for every other caller; and without
-# argtypes a HANDLE/HWND past 2^31 would not pass at all.
+# PRIVATE WinDLL handles with full argtypes/restypes. ctypes.windll is shared by the
+# whole process, so setting a restype there would change behaviour for every other caller; and
+# without argtypes a HANDLE/HWND past 2^31 would not pass at all.
 
 
 def real_memory_ops() -> MemoryOps:
@@ -343,7 +342,7 @@ def _win_process_memory(pid: int) -> dict[str, int] | None:
         win["kernel32"].CloseHandle(handle)
 
 
-#: The page size, read once (it does not change while the machine runs; review M12).
+#: The page size, read once (it does not change while the machine runs).
 _PAGE_SIZE: list[int] = []
 
 

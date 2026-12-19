@@ -1,27 +1,28 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Launch and close VaM, lease-aware (P7-09).
+"""Launch and close VaM, lease-aware.
 
-Design: docs/superpowers/specs/2026-10-09-vam-launch-close-design.md.
-
-The lease's `vam` block -- "the VaM process the launch scripts started, and who started it" --
-was never written, so the rule "never close a VaM you did not launch" was enforced by memory
-alone. These are the launch/stop commands the lease spec assigns that job to: the CLI
-(`vam-mcp vam launch|close|status`) and, since D-040, the `vam_process` tool, which calls these
-same functions so their rules hold unchanged.
+The lease's `vam` block holds "the VaM process the launch scripts started, and who started it", so
+the rule "never close a VaM you did not launch" is enforced from a record. These are the
+launch/stop commands that write and check it: the CLI (`vam-mcp vam launch|close|status`) and the
+`vam_process` tool, which calls these same functions so their rules hold unchanged.
 
 Rules (each refuses with the reason; nothing is guessed):
 
-- launch: never a second instance; never over another session's valid hold or a queue; never from
-  an identity that could not close it again (`proc:`); the previous log is copied aside BEFORE
-  launching (a launch truncates `-logFile`: evidence first); the log must sit under the VaM root
-  and end in .log (VaM truncates it); the scene must be RELATIVE, under Saves/, a .json; the lease
-  records {pid, launched_by, started} and bumps `generation` (VaM was restarted under everyone).
+- launch: never a second instance; never over another session's valid hold, or over a queue unless
+  this session holds the lease (an agent hold, not the user's); never from an identity that could
+  not close it again (`proc:`); the previous log is copied aside BEFORE launching (a launch
+  truncates `-logFile`: evidence first); the log must sit under the VaM root and end in .log (VaM
+  truncates it); the scene must be RELATIVE, under Saves/, a .json; the lease records {pid,
+  launched_by, started} and bumps `generation` (VaM was restarted under everyone).
 - close: only the VaM THIS session launched, identified by pid AND process creation time (a reused
   pid -- even by another VaM -- is never killed, the record is just cleared); never while someone
   else holds it or is queued; a kill that did not take effect keeps the record and says so.
-  G-019: "this session" includes the same Claude conversation in a replacement claude process,
+  "This session" includes the same Claude conversation in a replacement claude process,
   once the recorded launcher process is gone; and a launcher pid reused by a later process (its
-  recorded start time differs) is NOT the launcher.
+  recorded start time differs) is NOT the launcher. ``force``, asked for explicitly, also closes a
+  VaM this session did not launch, but never under another session's hold or queue, never under
+  the user's hold, and only when exactly one VaM runs. The watchdog (`vam_monitor`) stops a VaM by
+  its own rules.
 
 Process enumeration that FAILS is a refusal, never "no VaM is running" (fail closed). Effects are
 injected (`ProcessOps`), so every rule is unit-tested with zero VaM. ASCII-only.
@@ -69,15 +70,15 @@ class ProcessOps:
     copy: Callable[[Path, Path], None]
 
 
-#: A kept-logs label: it names a folder, so nothing that could escape it (spec 2026-11-20).
+#: A kept-logs label: it names a folder, so nothing that could escape it.
 KEEP_LOGS_LABEL = re.compile(r"[A-Za-z0-9_-]{1,40}")
 #: Where kept logs go, under the VaM root: the hub's own folder, which the write scope already
 #: keeps agents out of.
 RUNS_DIR = ("Saves", "vam_mcp", "runs")
-#: Unity's native crash folders, under the user's TEMP folder (%LOCALAPPDATA%\Temp, perf review: the
-#: only evidence of a native crash besides the log tail).
+#: Unity's native crash folders, under the user's TEMP folder (%LOCALAPPDATA%\Temp): the
+#: only evidence of a native crash besides the log tail.
 CRASH_DIR = ("MeshedVR", "VaM", "Crashes")
-#: A crash folder is copied up to this size (review M10: a planted junction or a huge dump must not
+#: A crash folder is copied up to this size (a planted junction or a huge dump must not
 #: make the copy unbounded).
 CRASH_COPY_CAP = 512 * 2**20
 
@@ -111,7 +112,7 @@ def _newest(paths: list[Path], since: float | None) -> Path | None:
 
 
 def _is_reparse(path: Path) -> bool:
-    """A symlink or a Windows junction/reparse point: never followed by the crash copy (M10)."""
+    """A symlink or a Windows junction/reparse point: never followed by the crash copy."""
     try:
         st = os.lstat(path)
     except OSError:
@@ -148,7 +149,7 @@ def _copy_crash(src: Path, dst: Path, ops: ProcessOps, failed: list[dict[str, st
 
 def _log_source(root: Path, raw: object) -> Path | None:
     """The record's -logFile, re-checked with launch's rule (a .log under the VaM root): the lease
-    is a shared file, so a path in it is not trusted to be ours (review M9)."""
+    is a shared file, so a path in it is not trusted to be ours."""
     if not isinstance(raw, str) or not raw:
         return None
     try:
@@ -170,7 +171,7 @@ def keep_logs(
     temp_dir: Path | None,
     extra_json: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """COPY a run's logs into ``Saves/vam_mcp/runs/<label>-<UTC>/`` (requests 1 and 6).
+    """COPY a run's logs into ``Saves/vam_mcp/runs/<label>-<UTC>/``.
 
     ``vam-<name>``: the launch's -logFile (from the record, re-validated);
     ``bepinex-LogOutput.log``; the newest VPB log not before the launch (its own ``VPB-*`` name);
@@ -178,7 +179,7 @@ def keep_logs(
     any ``extra_json``
     (the monitor's ``monitor.json``). Copies only. A missing source is listed, a failed copy is
     reported, and a folder that cannot be made is an ``error`` -- none of them raises, so keeping
-    evidence never traps VaM open. Never called with the lease locked (review I3).
+    evidence never traps VaM open. Never called with the lease locked.
     """
     _check_label(label)
     root = vam_root.resolve()
@@ -297,8 +298,8 @@ def _others_using(
         return f"{holder.get('session')} holds the VaM lease"
     lapsed = lease.lapsed_human(doc, now)
     if lapsed is not None:
-        # Review I2: the user's hold ran out, but they may still be at VaM. Never close under them.
-        # D7: a hold with no readable expiry has run out too, and says so rather than "at None".
+        # The user's hold ran out, but they may still be at VaM. Never close under them.
+        # A hold with no readable expiry has run out too, and says so rather than "at None".
         # An expiry past the maximum hold is read, but it is a time in the future: it counts as
         # expired, so "lapsed at <that time>" would be false.
         ends = lapsed["expires_utc"]
@@ -310,10 +311,10 @@ def _others_using(
             when = f"lapsed at {ends}"
         return f"the user's hold on VaM {when}; they may still be using it"
     # A LAUNCH by the session that HOLDS the lease is not blocked by a queue: the queued sessions
-    # are waiting for this holder (found live 2026-11-13: the refusal pushed the holder onto a
+    # are waiting for this holder (a refusal would push the holder onto a
     # launcher that records no pid). A close still is -- the next session may want VaM running.
     # (A valid holder that is NOT this session already returned above, so `valid` here means mine.)
-    # Never on a HUMAN lease (review M3): it is the user's, not an agent's.
+    # Never on a HUMAN lease: it is the user's, not an agent's.
     if holder_may_ignore_queue and valid and holder.get("kind") != "human":
         return ""
     queue = [q for q in lease._live_queue(doc, alive, now()) if q.get("session") != session]
@@ -345,15 +346,15 @@ def launch_vam(
     monitor: Mapping[str, float] | None = None,
     benchmark: str | None = None,
 ) -> dict[str, Any]:
-    """Launch VaM in desktop mode (or, with ``vr``, in VR through SteamVR: refusal audit phase
-    6b, #70) and record WHO launched WHICH process, and its mode, in the lease.
+    """Launch VaM in desktop mode (or, with ``vr``, in VR through SteamVR)
+    and record WHO launched WHICH process, and its mode, in the lease.
 
-    G-019: with the launcher's Claude `conversation` AND the pid behind its identity, both are
+    With the launcher's Claude `conversation` AND the pid behind its identity, both are
     recorded too, so the same conversation in a replaced claude process can close it later
     (`close_vam`). One without the other is not recorded: nothing could prove the launcher gone.
     """
     # Looked up per call, not bound at definition (a default argument cannot be patched):
-    # the CLI path reached the REAL pid_alive in tests (Task 13 follow-up).
+    # the CLI path would reach the REAL pid_alive in tests.
     alive = alive if alive is not None else pid_alive
     if session.startswith("proc:"):
         raise VamProcessError(
@@ -361,7 +362,7 @@ def launch_vam(
             "it; run from a Claude session or set VAM_LEASE_SESSION"
         )
     if benchmark is not None:
-        # Spec 2026-11-20 vam-benchmarks: one of VaM's nine built-in levels, alone.
+        # One of VaM's nine built-in levels, alone.
         if benchmark not in BENCHMARK_NAMES:
             raise VamProcessError(
                 f"no built-in benchmark {benchmark!r}; one of: {', '.join(BENCHMARK_NAMES)}"
@@ -376,8 +377,8 @@ def launch_vam(
     if not exe.is_file():
         raise VamProcessError(f"no {VAM_EXE} in {root}")
     scene_arg = _scene_arg(scene) if scene else None
-    # Task 13 follow-up: VaM silently opens its default scene for a path that is not there, so a
-    # mistyped path looked like a good launch of the wrong scene. Checked before anything starts.
+    # VaM silently opens its default scene for a path that is not there, so a mistyped path would
+    # look like a good launch of the wrong scene. Checked before anything starts.
     if scene and not (root / scene.replace("\\", "/")).is_file():
         raise VamProcessError(
             f"no scene file at {scene!r} under {root}: VaM would open its default scene instead"
@@ -416,10 +417,10 @@ def launch_vam(
             args.append(scene_arg)
         pid = ops.launch(exe, args, root)
         record: dict[str, Any] = {"pid": pid, "launched_by": session, "started": ops.started(pid)}
-        # Refusal audit phase 6a (#55): the launch mode, so a camera call whose VR probe gives no
-        # answer can tell this VaM is on a desktop (recorded_desktop_launch).
+        # The launch mode, so a camera call whose VR probe gives no answer can tell this VaM is on
+        # a desktop (recorded_desktop_launch).
         record["vrmode"] = args[args.index("-vrmode") + 1]
-        # Spec 2026-11-20: the -logFile, so keepLogs finds it after a hub restart or a crash; and
+        # The -logFile, so keepLogs finds it after a hub restart or a crash; and
         # the monitor's limits, so they belong to THIS launch (and a restarted hub resumes them).
         record["log"] = str(log_path)
         if monitor is not None:
@@ -433,8 +434,8 @@ def launch_vam(
                 record["prefsReason"] = reason
         # The launcher is recorded only when the identity IS that process (`claude:<pid>`, from the
         # ancestor walk). Under VAM_LEASE_SESSION the pid is the command's own, dead as soon as it
-        # returns (review I1). Its START TIME tells it from a later process given the same pid
-        # (review I3: Windows reuses pids readily).
+        # returns. Its START TIME tells it from a later process given the same pid
+        # (Windows reuses pids readily).
         if type(launcher_pid) is int and launcher_pid > 0 and session == f"claude:{launcher_pid}":
             record["launcher_pid"] = launcher_pid
             record["launcher_started"] = ops.started(launcher_pid)
@@ -442,7 +443,7 @@ def launch_vam(
             if conversation:
                 record["conversation"] = conversation
         doc["vam"] = record
-        doc.pop("lastRun", None)  # a new run: the last one's report is history now (M17)
+        doc.pop("lastRun", None)  # a new run: the last one's report is history now
         _bump(doc)
         lease.write_doc(lease_file, doc)
     return {"pid": pid, "launched_by": session, "log": str(log_path), "args": args}
@@ -459,7 +460,7 @@ def prefs_hash(root: Path) -> tuple[str | None, str | None]:
 def _benchmark_report(
     vam_root: Path, record: Mapping[str, Any], stopped_how: str
 ) -> dict[str, Any] | None:
-    """`lastRun.benchmark` for a benchmark launch (spec 2026-11-20 vam-benchmarks): its result,
+    """`lastRun.benchmark` for a benchmark launch: its result,
     parsed from the record's -logFile HERE (so it survives without a wait, from the CLI, after a hub
     restart), and prefs.json compared with launch AFTER VaM stopped -- VaM may write it on
     teardown. `stoppedHow`: killed (vam_process closes with a hard kill, so VaM may never get to
@@ -507,9 +508,9 @@ def _launcher_still_there(vam: dict[str, Any], ops: ProcessOps) -> bool:
     """For a take-over by ANOTHER identity: is the recorded launcher process (whose pid is alive)
     still the one that launched? With no recorded start time, its live pid is all we know: yes.
 
-    #312 review, I2: a launcher pid Windows will not open (reused by a SYSTEM or elevated process)
-    reads as alive with an unreadable start time, and was taken for the launcher for good, so the
-    same conversation could never close its VaM. The time WAS readable when recorded (it is the
+    A launcher pid Windows will not open (reused by a SYSTEM or elevated process) reads as alive
+    with an unreadable start time, and would be taken for the launcher for good, so the same
+    conversation could never close its VaM. The time WAS readable when recorded (it is the
     user's own claude process), so unreadable now means another process. Only here: the launching
     session's OWN close keeps "unreadable is not proof of a stranger" (:func:`_launcher_replaced`),
     since the caller there is that process."""
@@ -522,7 +523,7 @@ def _launcher_still_there(vam: dict[str, Any], ops: ProcessOps) -> bool:
 def _adopt_refusal(
     vam: dict[str, Any], session: str, conversation: str, alive: lease.PidAlive, ops: ProcessOps
 ) -> str:
-    """G-019: why a caller in `conversation` may NOT close a VaM another identity launched, or ""
+    """Why a caller in `conversation` may NOT close a VaM another identity launched, or ""
     when it may: the SAME conversation, once the recorded launcher process is gone (dead, or its
     pid now another process). Two live processes sharing a conversation stay distinct, so a live
     launcher raises instead (say who to ask). The reason is said, so a refusal is diagnosable."""
@@ -568,17 +569,17 @@ def close_vam(
 ) -> dict[str, Any]:
     """`close_if_idle`: close only the VaM this session launched, when nobody else uses it.
 
-    ``force`` (refusal audit phase 6b, #68) also closes a VaM this session did not launch -- the
+    ``force`` also closes a VaM this session did not launch -- the
     user's own, or an idle one another session left -- but still never while another session
     holds or queues for the lease, never under the user's hold, and only when exactly ONE VaM is
     running (with two, which one the user meant is a guess).
 
     "This session" includes the same Claude `conversation` after its claude process was replaced
-    (G-019; see `_adoptable`). The reply then names the identity it took over (`adopted_from`).
+    (see `_adopt_refusal`). The reply then names the identity it took over (`adopted_from`).
 
     ``expect`` = (pid, start time), with ``force`` only: close the running VaM only if it IS that
     process -- its live start time is checked under the lease lock, so a VaM that exited and
-    another that reused its pid is never closed (task eval follow-up, review I4).
+    another that reused its pid is never closed.
     """
     if expect is not None and not force:
         raise VamProcessError(
@@ -587,13 +588,13 @@ def close_vam(
     if keep_logs_label is not None:
         _check_label(keep_logs_label)  # BEFORE anything: an invalid label closes nothing
     # Looked up per call, not bound at definition (a default argument cannot be patched):
-    # the CLI path reached the REAL pid_alive in tests (Task 13 follow-up).
+    # the CLI path would reach the REAL pid_alive in tests.
     alive = alive if alive is not None else pid_alive
     args = (vam_root, lease_file, session, ops, now, alive, sleep, conversation, force, expect)
     logs: dict[str, Any] | None = None
     snapshot: tuple[object, object] | None = None
     if keep_logs_label is not None:
-        # Review I3: the copy can take long under memory pressure, and the lease lock goes stale at
+        # The copy can take long under memory pressure, and the lease lock goes stale at
         # 10 s -- so every check runs first under the lock with no effect, the logs are copied
         # OUTSIDE it, and the close re-checks that the record did not change meanwhile.
         plan = _close_locked(*args, dry=True)
@@ -615,7 +616,7 @@ def close_vam(
     except lease.LeaseUnreadable as exc:
         if logs is None:
             raise
-        # G-045 review m1: the logs were already copied; the refusal says where, as the
+        # The logs were already copied; the refusal says where, as the
         # record-changed refusal does.
         raise lease.LeaseUnreadable(
             f"{exc}; nothing was closed (the logs were kept in {logs.get('folder')})"
@@ -674,7 +675,7 @@ def _close_locked(
         if not isinstance(pid, int):
             running = ops.vam_pids()
             if not running:
-                # Perf validation 2026-11-20: nothing runs, so force cannot help; after a watchdog
+                # Nothing runs, so force cannot help; after a watchdog
                 # stop (or a closed run) the last run already says where its logs went.
                 raise VamProcessError(
                     "VaM is not running, so there is nothing to close." + _last_run_hint(doc)
@@ -705,7 +706,7 @@ def _close_locked(
             raise VamProcessError(f"not closing: {busy}")
         if dry:
             # Also for a VaM that already exited (a crash): the record still names its -logFile
-            # and launch time (perf review).
+            # and launch time.
             return {"record": dict(vam), "snapshot": (pid, vam.get("started"))}
         recorded_start = vam.get("started")
         same_process = ops.is_vam(pid) and (
@@ -713,7 +714,7 @@ def _close_locked(
         )
         closed: int | None = None
         if same_process:
-            ops.terminate(pid)  # taskkill /F: a hard kill, as every VaM close here has been
+            ops.terminate(pid)  # taskkill /F: a hard kill
             waited = 0.0
             while ops.is_vam(pid) and waited < KILL_CONFIRM_S:
                 sleep(0.25)
@@ -748,7 +749,7 @@ def same_start(live: object, expected: object) -> bool:
     """Is `expected` this process's creation time? Exact, or the same value after a JSON double: a
     FILETIME (~1.3e17) is past 2**53, so a client that parses numbers as doubles (PowerShell, a JS
     MCP client) reads it rounded to a multiple of 16 (1.6 us) and sends that back. A reused pid
-    starts at least milliseconds later, far outside that rounding (perf validation 2026-11-20)."""
+    starts at least milliseconds later, far outside that rounding."""
     if live == expected:
         return True
     if type(live) is not int or type(expected) is not int:
@@ -779,8 +780,8 @@ def _last_run(
     logs: Mapping[str, Any] | None,
     monitor: Mapping[str, Any] | None,
 ) -> dict[str, Any]:
-    """What `status` reports about the run after VaM is gone, until the next launch (builder
-    check ruling: a run that did not trip keeps its numbers)."""
+    """What `status` reports about the run after VaM is gone, until the next launch (a run that
+    did not trip keeps its numbers)."""
     out: dict[str, Any] = {
         "closedUtc": lease.iso(now()),
         "pid": vam.get("pid"),
@@ -802,7 +803,7 @@ def _launched_here(
     pid = vam.get("pid")
     if not isinstance(pid, int):
         return False
-    # A record of a VaM that has exited is not this session's VaM any more (review of 6b, M1).
+    # A record of a VaM that has exited is not this session's VaM any more.
     recorded_start = vam.get("started")
     if not ops.is_vam(pid) or (recorded_start is not None and ops.started(pid) != recorded_start):
         return False
@@ -828,7 +829,7 @@ def _force_close(
     vam_root: Path | None = None,
 ) -> dict[str, Any]:
     """`close` with ``force``: the ONE running VaM, whoever started it, when nobody else uses
-    VaM (refusal audit phase 6b, #68). Called with the lease file locked. With ``expect``, only
+    VaM. Called with the lease file locked. With ``expect``, only
     that process (pid AND live start time)."""
     busy = _others_using(doc, session, now, alive)
     if busy:
@@ -883,14 +884,14 @@ def _force_close(
                 f"VaM?){where}"
             )
         closed = target
-    # Review M8: the run this report is OF is the process closed. The record's launcher and the
+    # The run this report is OF is the process closed. The record's launcher and the
     # monitor's summary belong to it only when the record IS that process.
     closed_record: dict[str, Any] = dict(vam) if ours else {"pid": closed, "launched_by": None}
     doc["vam"] = {"pid": None, "launched_by": None}
     doc["lastRun"] = _last_run(
         closed_record, now, closed is not None, logs, monitor_summary if ours else None
     )
-    # Final review I2: with nothing running, the record IS the run that ended (a crash then a
+    # With nothing running, the record IS the run that ended (a crash then a
     # forced close); its result is kept as on the ordinary path.
     if (ours or not running) and vam_root is not None:
         bench = _benchmark_report(vam_root, vam, "killed" if closed is not None else "exited")
@@ -902,7 +903,7 @@ def _force_close(
     if logs is not None:
         out["logs"] = logs
     # Only the record OF THE VaM CLOSED names its launcher: a stale record (an old VaM that exited)
-    # would name someone else (found live, phase 6b).
+    # would name someone else.
     by = vam.get("launched_by")
     recorded = (
         closed is not None
@@ -917,10 +918,10 @@ def _force_close(
 
 def recorded_desktop_launch(lease_file: Path, ops: ProcessOps) -> bool:
     """True when the running VaM is the one this hub launched with ``-vrmode None``: the lease
-    records its pid, start time and mode (refusal audit phase 6a, #55). Evidence of desktop for a
-    camera call whose VR probe gave no answer. Anything else -- no record, another VaM, a reused
-    pid, another mode or none recorded, or a SECOND VaM running beside ours (the bridge could be
-    talking to that one, review M1) -- is not evidence."""
+    records its pid, start time and mode. Evidence of desktop for a camera call whose VR probe gave
+    no answer. Anything else -- no record, another VaM, a reused pid, another mode or none recorded,
+    or a SECOND VaM running beside ours (the bridge could be talking to that one) -- is not
+    evidence."""
     vam = _vam_block(lease.read_doc(lease_file))
     pid, started = vam.get("pid"), vam.get("started")
     if type(pid) is not int or started is None or vam.get("vrmode") != "None":
@@ -1012,7 +1013,7 @@ def _terminate(pid: int) -> None:
 
 
 def _copy(src: Path, dst: Path) -> None:
-    shutil.copyfile(src, dst)  # streamed: a large log never sits whole in memory (review I3)
+    shutil.copyfile(src, dst)  # streamed: a large log never sits whole in memory
 
 
 def real_ops() -> ProcessOps:
