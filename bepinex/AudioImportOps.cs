@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// Task 13 item 2 (pre-launch spec section 10): audio_import -- put a sound file into the scene's
-// clip library so the scene can play it.
+// audio_import -- put a sound file into the scene's clip library so the scene can play it.
 //
 // THE HUB DOES THE FILE WORK. It copies the user's file into Saves/vam_mcp/audio/ (the write scope)
 // and only then sends this op with that Saves/ path. So this op never touches the disk: it hands the
@@ -13,7 +12,7 @@
 // nothing in a session whose Scene Audio panel was never built. This op calls NormalizePath and
 // QueueClip directly: the same clip, no dependence on the panel, the user's browser left alone.
 //
-// TWO FACTS ABOUT QueueClip THIS OP IS SHAPED AROUND (IL, 2026-11-18):
+// TWO FACTS ABOUT QueueClip THIS OP IS SHAPED AROUND (from the IL):
 //   1. A clip's uid is its FILE NAME alone (URLToUid strips the folders), and QueueClip returns
 //      null, adding nothing, when that uid is already in the library. So a second file called
 //      moan.wav would silently become the first one. This op checks first and refuses, naming the
@@ -52,7 +51,7 @@ namespace VamMcp
                 return null;
             }
             // VaM builds "file://" + url (no "./") when a url holds ":/", which names a HOST. The hub
-            // never sends a colon (the write scope refuses one); refused here too (review of item 2).
+            // never sends a colon (the write scope refuses one); refused here too.
             if (path.IndexOf(':') >= 0)
             {
                 why = "audio_import refuses ':' in a path: '" + path + "'";
@@ -128,8 +127,8 @@ namespace VamMcp
                         + "file name, so this file would silently become that one; rename the file "
                         + "and import it again");
                 // The same file, imported before. VaM never removes a clip that failed, and one may
-                // still be loading: it is judged exactly like a new one (review of item 2), never
-                // reported ready on its say-so.
+                // still be loading: it is judged exactly like a new one, and never reported
+                // ready just because it is listed.
                 clip = same;
                 already = true;
             }

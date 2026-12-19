@@ -1,9 +1,9 @@
-<!-- P1-12 hosted-CI compile tier: compiles the in-VaM plugin sources against stubs/VamApiStub.cs so
-     a runner with NO VaM/BepInEx DLLs still gets per-push syntax + type coverage of the C# half.
+<!-- Hosted-CI compile tier: compiles the in-VaM plugin sources against stubs/VamApiStub.cs so
+     a runner with NO VaM/BepInEx DLLs still gets per-pull-request syntax + type coverage of the C# half.
      The local tier (scripts/build_plugin.py) compiles the SAME sources against VaM's REAL
      assemblies with VaM's own csc: stronger (it also checks the .NET 3.5 API surface).
-     LangVersion is 5 (P05-7, audit 2026-11-12): VaM's toolchain is C# 5, so C# 6+ syntax fails HERE,
-     on every push, not only on a machine with VaM installed.
+     LangVersion is 5: VaM's toolchain is C# 5, so C# 6+ syntax fails HERE,
+     on every pull request, not only on a machine with VaM installed.
      Build: dotnet build bepinex/PluginCompileCheck.csproj -->
 <Project Sdk="Microsoft.NET.Sdk">
 

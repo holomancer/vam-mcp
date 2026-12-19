@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// vam-mcp P6-03: watch_hold -- did a write HOLD all the way to the RENDERED frame?
+// watch_hold -- did a write HOLD all the way to the RENDERED frame?
 //
-// THE FAILURE (FairyTouch's in-game test driver, ported as a learning, not as code): a write that is
-// correct mid-frame and overwritten LATER IN THE SAME FRAME. The humanoid Animator there reset bone
-// lengths within 20 ms, so a check taken in Update only ever saw the value it had just written. VaM
-// has the same shape: animation, IK and LateUpdate all run AFTER a coroutine's normal resume point,
-// which is exactly where `sample` reads. A positionState=Off controller echoing its old value and a
-// pose preset re-applying are the same class.
+// THE FAILURE: a write that is correct mid-frame and overwritten LATER IN THE SAME FRAME (an
+// Animator resetting bone lengths, say), so a check taken in Update only ever sees the value it
+// had just written. VaM has the same shape: animation, IK and LateUpdate all run AFTER a
+// coroutine's normal resume point, which is exactly where `sample` reads. A positionState=Off
+// controller echoing its old value and a pose preset re-applying are the same class.
 //
 // So this reads at END OF FRAME (`WaitForEndOfFrame`) -- after everything that could overwrite the
 // value has run -- for N consecutive frames, and counts the frames where the value is off. A count,

@@ -1,17 +1,16 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// vam-mcp P3-43: audio_info -- READ audio state. The guardrail blocks OUTPUT, never INSPECTION.
+// audio_info -- READ audio state. Audio OUTPUT state (mute, unmute, volume, device) changes only
+// through vam_core_audio_output, which the user's MCP client gates; this op only inspects.
 //
-// THE GAP THIS CLOSES, and the correction it carries. The sibling diff called the audio difference
-// "a deliberate policy divergence, not an oversight". That was right about the volume/mute/device
-// family, which D-029 keeps hard-blocked forever. It was wrong about INSPECTION, which was never a
-// risk and simply had no tool. Since D-029 the case is stronger, not weaker: firing audio is now
-// allowed outright, so reading audio state is the ordinary companion to a capability the agent
-// actually has -- not a workaround for one it is denied.
+// Inspecting audio was never a risk, and playing a clip is an ordinary control
+// (vam_core_invoke_action), so reading audio state is the plain companion to it.
 //
 // READ-ONLY BY CONSTRUCTION, PROVED THREE WAYS rather than asserted once:
 //   1. STRUCTURALLY -- `scripts/source_lint.py` bans VaM's audio MUTATORS across the whole plugin
-//      (PlayNow/PlayNext/QueueClip/TestClip/... and assignment to an audio mute/volume). A future
-//      edit that reaches a write path fails CI, not review.
+//      (PlayNow/PlayNext/QueueClip/TestClip/... and assignment to an audio mute/volume), except two
+//      reviewed call sites in other files (invoke_action's clip call, audio_import's QueueClip).
+//      A future edit that uses one of those in this file fails CI. Bare Stop()/Pause() are not on
+//      the list; proof 2 covers them.
 //   2. BY EFFECT -- the stub's AudioSourceControl / AudioSource / NamedAudioClip record EVERY
 //      mutation, and a test asserts the record is empty after this op runs. Without the recording
 //      setters a read-only op and one that plays a clip would look identical offline.
@@ -25,9 +24,9 @@
 //
 // WHAT IS DELIBERATELY NOT REPORTED: a VaM-level MASTER volume. A literal search of Assembly-CSharp
 // for "Master Volume" / "MasterVolume" finds nothing, and `UserPreferences` declares no public
-// audio member -- so the "audio master" D-029 guards is the OS/DEVICE level (the user's own mute
-// and disabled devices), which is outside VaM's API and outside this op. Recorded with the reading
-// rather than left as an unexplained omission.
+// audio member -- so master volume and mute live at the OS/DEVICE level (the user's own mute and
+// disabled devices), outside VaM's API and outside this op. Noted here rather than left as an
+// unexplained omission.
 //
 // Keep ASCII, Mono-2.0/.NET-3.5, C#5.
 using System;
@@ -98,10 +97,10 @@ namespace VamMcp
                     if (src.clip != null)
                     {
                         n["clipName"] = src.clip.name ?? "";
-                        // G-037 item 4 (A-01): where playback is, and how long the clip is. Unity
-                        // GETTERS (not params: "unknown param" while playing), so a caller can see
-                        // a clip advance by reading twice. Absent without a clip: no reading is
-                        // not a reading of 0 (G-02).
+                        // Where playback is, and how long the clip is. Unity GETTERS (not
+                        // params: "unknown param" while playing), so a caller can see a clip
+                        // advance by reading twice. Absent without a clip: no reading is not a
+                        // reading of 0.
                         n["time"] = FloatNode(src.time);
                         n["clipLength"] = FloatNode(src.clip.length);
                     }
@@ -122,7 +121,7 @@ namespace VamMcp
         /// Generic on purpose. A plugin's audio settings are ordinary JSONStorable params, so what
         /// is reported is the params whose NAMES look like sound plus any audio-clip ACTIONS the
         /// storable registers. The action names are LISTED, never invoked: an audio-clip action
-        /// plays sound, and `invoke_action` refuses that whole registry for the same reason.
+        /// plays sound, and playing is `invoke_action`'s job, not this read's.
         /// </remarks>
         static JSONArray AudioPlugins(Atom atom)
         {
@@ -191,7 +190,7 @@ namespace VamMcp
             return ClipLibrary(URLAudioClipManager.singleton, null, out truncated);
         }
 
-        /// <summary>P1-13 (a): VaM's BUILT-IN clip library (EmbeddedAudioClipManager) -- the clips
+        /// <summary>VaM's BUILT-IN clip library (EmbeddedAudioClipManager) -- the clips
         /// that ship with the game. invoke_action's audio branch resolves uids from both libraries
         /// and points callers here, so both have to be reachable. SUMMARISED by default, measured
         /// live: 332 clips in 11 categories cost ~20 KB per call, so the default is the categories
@@ -264,8 +263,8 @@ namespace VamMcp
             content["sources"] = AudioSources(atom);
             content["plugins"] = AudioPlugins(atom);
 
-            // Default TRUE: the clip library is what an agent needs to wire a trigger, and that is
-            // the acceptance case ("verifiable from its report alone"). Opt out for a lean reply.
+            // Default TRUE: the clip library is what an agent needs to wire a trigger, so the
+            // report alone is enough to do it. Opt out for a lean reply.
             bool includeClips = args["includeClips"] == null || args["includeClips"].Value == ""
                 ? true
                 : _Truthy(args["includeClips"]);

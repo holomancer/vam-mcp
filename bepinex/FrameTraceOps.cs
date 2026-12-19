@@ -1,19 +1,17 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// G-036 (spec docs/superpowers/specs/2026-11-27-frame-trace-design.md): `frames start {trace}` --
-// a raw per-frame trace of a SOURCE (a [CameraRig] device, any rigidbody, a controller) against a
-// TARGET, for latency cross-correlation (Possession Manager's live build loop).
+// `frames start {trace}` -- a raw per-frame trace of a SOURCE (a [CameraRig] device, any
+// rigidbody, a controller) against a TARGET, for latency cross-correlation.
 //
 // WHEN A ROW IS TAKEN, and why. SteamVR.dll's SteamVR_Behaviour updates device poses in Update,
-// LateUpdate, FixedUpdate AND Application.onBeforeRender (Cecil, 2026-11-27), and a body follows its
-// controller through physics and LateUpdate. A row taken in our Update (where the prototype took
-// it) can hold a pose that is replaced before the frame is drawn, in an order relative to VaM's own
+// LateUpdate, FixedUpdate AND Application.onBeforeRender (from the IL), and a body follows its
+// controller through physics and LateUpdate. A row taken in our Update can hold a pose that is
+// replaced before the frame is drawn, in an order relative to VaM's own
 // scripts nobody specifies -- a bias of up to a frame in the very number the trace exists to
 // measure. So a coroutine takes the row at END OF FRAME: after all of that, and after the render,
 // so both poses are the ones DRAWN. Frame TIMES stay measured in Update (FrameOps).
 //
 // The endpoints resolve through VaM's own RigidbodyNameToRigidbody first (a plain rbMap lookup,
-// IL) -- the lookup Possession Manager's links use, so the trace follows the very body a link
-// follows -- then Atom:controller, then an atom's main controller.
+// IL), then Atom:controller, then an atom's main controller.
 //
 // Keep ASCII, Mono-2.0/.NET-3.5, C#5.
 using System;
@@ -26,7 +24,8 @@ namespace VamMcp
 {
     public partial class VamMcpBridge
     {
-        /// <summary>A trace run's longest window: 165,001 rows (about 11 MB) at the 500 FPS floor.</summary>
+        /// <summary>A trace run's longest window: 165,001 rows (about 13 MB in memory) at the 500 FPS
+        /// floor.</summary>
         internal const float TraceMaxSeconds = 300f;
         const string TraceDir = "Saves/vam_mcp/traces";
         const string CameraRigPrefix = "[CameraRig]:";
@@ -60,8 +59,8 @@ namespace VamMcp
         TraceEndpoint _traceSrc, _traceTgt;
         WaitForEndOfFrame _traceEof;
 
-        /// <summary>Parse and resolve a start's `trace`; null when it is fine (or absent), else the
-        /// refusal. Commits nothing: `TraceBegin` does, once the whole start has been accepted.</summary>
+        /// <summary>Parse and resolve a start's `trace`; null when it is fine, else the refusal.
+        /// Commits nothing: `TraceBegin` does, once the whole start has been accepted.</summary>
         JSONNode TraceCheck(JSONNode trace, float seconds, out TraceEndpoint src, out TraceEndpoint tgt,
                             out string path, out string full)
         {
@@ -214,7 +213,7 @@ namespace VamMcp
             }
             catch (Exception e)
             {
-                // Lesson G-17: the full stack, and nothing may escape the coroutine -- an exception
+                // The full stack, and nothing may escape the coroutine -- an exception
                 // out of here kills it silently while the frames run goes on with a stalled trace.
                 Logger.LogError("[vam-mcp] frames: the trace stopped on an error: " + e);
                 try { FramesStop("error: " + e.GetType().Name + ": " + e.Message); }
@@ -222,9 +221,9 @@ namespace VamMcp
             }
         }
 
-        /// <summary>Lesson T-10: what a controller target is linked to, and whether that is the
+        /// <summary>What a controller target is linked to, and whether that is the
         /// traced source -- so a link that was never made cannot pass as a direct link in a
-        /// link-vs-Embody comparison. Null for a body or device target (it has no link).</summary>
+        /// comparison of links. Null for a body or device target (it has no link).</summary>
         static JSONClass TraceLink(TraceEndpoint target, TraceEndpoint source)
         {
             if (target == null || target.Fc == null) return null;
@@ -303,8 +302,7 @@ namespace VamMcp
         /// <summary>Below this summed travel an endpoint did not move (1 mm over the whole run).</summary>
         internal const double TraceStillM = 0.001;
 
-        /// <summary>The archived ledger's rule, "log every plausible handle and report which one
-        /// MOVED": a still endpoint is named, with what it was, so a trace of the handle while the
+        /// <summary>A still endpoint is named, with what it was, so a trace of the handle while the
         /// body moved (or of an untracked device) never passes as a lag.</summary>
         JSONArray TraceNotes()
         {

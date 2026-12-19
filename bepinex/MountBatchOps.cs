@@ -1,19 +1,18 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// vam-mcp G-037 item 5: mount SEVERAL packages in one call, or re-sync the Persons' catalogs with
-// none (`packages: []`). vamctl live-content-refresh did this job; mount_package took one package.
+// Mount SEVERAL packages in one call, or re-sync the Persons' catalogs with none
+// (`packages: []`). A plain mount_package call takes one package.
 //
 // THE SHAPE, and why each part:
-//   * every package goes through the SAME MountCoreCo the single mount and wear use (G-24: a
+//   * every package goes through the SAME MountCoreCo the single mount and wear use (a
 //     composite runs each step through its real path), at PACKAGE level, with fail-fast for a
-//     package neither VPB nor VaM knows (B-10), and WITHOUT its per-round catalog rebuild;
-//   * ONE catalog rebuild at the end, and ONE deadline for the whole batch (B-08);
+//     package neither VPB nor VaM knows, and WITHOUT its per-round catalog rebuild;
+//   * ONE catalog rebuild at the end, and ONE deadline for the whole batch;
 //   * with enable:true, the user-disabled packages go FIRST: VaM's own Enable refreshes the index,
 //     which unregisters everything mounted from outside AddonPackages (IL of VarPackage.set_Enabled),
 //     so enabling after an on-demand mount would undo it;
-//   * after the rebuild, every package's entries are RE-READ. Mounts were measured NOT cumulative in
-//     July (BACKLOG P3-03, runs 2-3: only the last package stayed addressable) and never re-measured
-//     in bulk, so a batch MEASURES its own premise on every call: a package that mounted and then
-//     lost its entries is `dropped`, not `mounted`.
+//   * after the rebuild, every package's entries are RE-READ. Mounts have been seen NOT to be
+//     cumulative (only the last package stayed addressable), so a batch MEASURES its own premise
+//     on every call: a package that mounted and then lost its entries is `dropped`, not `mounted`.
 // Package-level ONLY: an item-level answer is per item (mount one package with verifyItem, or wear
 // the item, which mounts and verifies its own package).
 //
@@ -126,8 +125,9 @@ namespace VamMcp
         }
 
         /// <summary>With enable:true, the user-disabled packages first (their Enable refreshes the
-        /// index); otherwise the caller's order. Reads only the index (GetPackage), never an item
-        /// catalog: an availability probe before a mount trips VPB's cooldown (B-06).</summary>
+        /// index); otherwise the caller's order. Reads only the index (GetPackage) and the
+        /// `.disabled` marker file on disk, never an item catalog: an availability probe before a
+        /// mount trips VPB's cooldown.</summary>
         static List<string> MountOrder(List<string> pkgs, bool enable)
         {
             if (!enable) return new List<string>(pkgs);
@@ -158,7 +158,7 @@ namespace VamMcp
                 for (int i = 0; i < order.Count; i++)
                 {
                     string asked = order[i];
-                    // Review M6: '.latest' / '.minN' is the version a scene load would use (the
+                    // '.latest' / '.minN' is the version a scene load would use (the
                     // group's newest ENABLED one), not GetPackage's newest-even-if-disabled.
                     string pkg = MountPackageFor(asked + ":/x");
                     if (string.IsNullOrEmpty(pkg)) pkg = asked;
@@ -195,8 +195,9 @@ namespace VamMcp
                         continue;
                     }
                     var outcome = new MountOutcome { EnableUserDisabled = enable, FailFastIfUnknown = true };
-                    // Review I4: each package gets its SHARE of what is left (at least the single
-                    // mount's 8 s), so one package whose entries never appear cannot starve the rest.
+                    // Each package gets its SHARE of what is left (at least the single mount's 8 s),
+                    // so one package whose entries never appear cannot starve the rest (several
+                    // slow ones can still use up the deadline).
                     int left = order.Count - i;
                     float share = Mathf.Min(remaining, Mathf.Max(MountTimeoutSec, remaining / left));
                     yield return StartCoroutine(MountCoreCo(pkg, only, share, null, false, row,
@@ -209,7 +210,7 @@ namespace VamMcp
                     row["failures"] = failed;
                 }
 
-                // ONE rebuild, after the last mount (B-07, B-08): the Persons' catalogs learn every
+                // ONE rebuild, after the last mount: the Persons' catalogs learn every
                 // newly indexed item at once.
                 var sc = SuperController.singleton;
                 var persons = new JSONArray();

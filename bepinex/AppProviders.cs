@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 //
-// App scope (spec docs/superpowers/specs/2026-12-11-app-plugin-tools-design.md): a BepInEx plugin
-// publishes MCP tools with the same four-storable ABI a scene plugin uses, on a JSONStorable of
-// its own that lives outside every atom. The bridge lists it as scope "app" with the plugin's GUID
-// in `atom`, and re-finds it at call time by GUID and storeId.
+// App scope: a BepInEx plugin publishes MCP tools with the same four-storable ABI a scene plugin
+// uses, on a JSONStorable of its own that lives outside every atom. The bridge lists it as scope
+// "app" with the plugin's GUID in `atom`, and re-finds it at call time by GUID and storeId.
 //
 // WHO OWNS A STORABLE. Every BepInEx plugin sits on ONE shared "BepInEx_Manager" GameObject
-// (verified live, 2026-12-11), so a storable's GameObject says nothing about whose it is. Its
-// CLASS's assembly does: a storable belongs to the plugin whose DLL defines that class. Text a
+// (verified live), so a storable's GameObject says nothing about whose it is. Its CLASS's
+// assembly does: a storable belongs to the plugin whose DLL defines that class. Text a
 // plugin writes (a name, a manifest field) never decides ownership.
 using System;
 using System.Collections.Generic;
@@ -25,7 +24,8 @@ namespace VamMcp
         // Seams because the unit tier compiles stubs, bridge and tests into ONE assembly.
         internal static readonly Func<object, Assembly> DefaultAssemblyOfType = o => o.GetType().Assembly;
         internal static Func<object, Assembly> AssemblyOfType = DefaultAssemblyOfType;
-        // A DynamicMethod has no DeclaringType: null, which AppCallbackProblem refuses by name.
+        // A DynamicMethod has no DeclaringType: null, which AppCallbackProblem refuses because null
+        // is not the storable's assembly.
         internal static readonly Func<Delegate, Assembly> DefaultAssemblyOfDelegate =
             d => d.Method == null || d.Method.DeclaringType == null ? null : d.Method.DeclaringType.Assembly;
         internal static Func<Delegate, Assembly> AssemblyOfDelegate = DefaultAssemblyOfDelegate;
@@ -53,7 +53,7 @@ namespace VamMcp
             return owners;
         }
 
-        /// <summary>One app host the 6.2 rule accepts.</summary>
+        /// <summary>One app host the app-host rule accepts.</summary>
         sealed class AppHost
         {
             internal JSONStorable Storable;
@@ -61,11 +61,12 @@ namespace VamMcp
             internal string Manifest;
         }
 
-        /// <summary>Every app host, found by the 6.2 rule: a storable outside every atom, on a
+        /// <summary>Every app host, found by the app-host rule: a storable outside every atom, on a
         /// plugin GameObject, whose class's assembly belongs to exactly one plugin (the bridge is not
-        /// one), carrying a manifest, and the only one of its plugin with its storeId. Rejected hosts
-        /// go to `skipped` when it is given. The sweep lists these and a call re-finds its host
-        /// here, so a call can never reach a host the sweep would refuse.</summary>
+        /// one), carrying a manifest, and the only one of its plugin with its storeId. Hosts rejected as
+        /// ambiguous or duplicate go to `skipped` when it is given; one with no owning plugin or no
+        /// readable manifest is left out silently. The sweep lists these and a call re-finds its
+        /// host here, so both use the same ownership rule.</summary>
         List<AppHost> AppHosts(JSONArray skipped)
         {
             var plugins = new List<PluginInfo>();
@@ -74,7 +75,7 @@ namespace VamMcp
             List<Assembly> ambiguous;
             var owners = AppOwners(plugins, out ambiguous);
 
-            // ONE walk over the distinct GameObjects: every BepInEx plugin shares one (A4).
+            // ONE walk over the distinct GameObjects: every BepInEx plugin shares one.
             var candidates = new List<AppHost>();
             var walked = new List<GameObject>();
             foreach (var info in plugins)
@@ -160,7 +161,7 @@ namespace VamMcp
         /// <summary>Why an app host's invoke callback may not run, or null when it may. Every entry
         /// of the callback (GetInvocationList, not .Method, which names only the LAST entry of a
         /// combined delegate) must be declared in the assembly that defines the storable, which
-        /// the 6.2 rule already tied to exactly one plugin. A null callback is refused too.</summary>
+        /// the app-host rule already tied to exactly one plugin. A null callback is refused too.</summary>
         static string AppCallbackProblem(JSONStorable st)
         {
             JSONStorableAction action = st.GetAction(InvokeAction);
@@ -178,8 +179,8 @@ namespace VamMcp
         }
 
         /// <summary>The app host a plugin-call names: the storable `storeId` of BepInEx plugin
-        /// `guid`, re-found by the sweep's own rule (never a cached reference). Null, with a reason,
-        /// when it is gone or the sweep would refuse it.</summary>
+        /// `guid`, re-found by the app-host rule (never a cached reference). Null, with a reason,
+        /// when it is gone or the rule would refuse it.</summary>
         JSONStorable ResolveAppStorable(string guid, string storeId, out string err)
         {
             PluginInfo info;

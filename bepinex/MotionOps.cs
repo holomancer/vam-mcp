@@ -1,15 +1,19 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// P1-14 (b), MCP-GAPS G-010: the FRAME-RATE MOTION DRIVER. Spec: docs/superpowers/specs/2026-11-12-motion-
-// driver-design.md. set_param / set_transform at the MCP's ~8 Hz give STEPPED motion, and stepped motion
-// excites contact chatter; agents cannot wear the headset. So the driver runs here, on VaM's physics tick
-// (FixedUpdate), OFF the serial lane: `start` returns at once and other calls keep working while it runs.
+// The FRAME-RATE MOTION DRIVER. set_param / set_transform at the MCP's ~8 Hz give STEPPED motion,
+// and stepped motion excites contact chatter; agents cannot wear the headset. So the driver runs
+// here, on VaM's physics tick (FixedUpdate), OFF the serial lane: `start` returns at once and
+// other calls keep working while it runs.
 //
-// ONE driver at a time. It moves ONE target -- a controller along an axis, or a float param by an offset --
-// by a MotionProfile value(t), and STOPS by itself on: completion, the stop action, a grab or possession of
-// the driven controller (the user's hand is the brake), the target going away, a scene load, or the hub
-// link dropping (nothing moves things when no one is in control). On a stop it restores the start state
-// unless told not to. Each tick first reads what the target holds and compares it with what the last tick
-// wrote: `maxOverride` is the evidence that something else moved it (verify by effect).
+// ONE driver at a time: a start is refused while one is running. It moves ONE target -- a
+// controller along an axis, or a float param by an offset -- by a MotionProfile value(t), and
+// STOPS by itself on: completion, the stop action, a grab or possession of the driven controller
+// (the user's hand is the brake), the target going away, a scene load, the hub link dropping
+// (nothing moves things when no one is in control), or the starting session's lease being
+// released. A run that ENDS (completes, or is stopped on request) eases the target back to its
+// start state unless told not to; every other stop leaves it where it is and reports the start
+// state, so the caller can put it back. Each tick first reads what the target holds and compares
+// it with what the last tick wrote: `maxOverride` is the evidence that something else moved it
+// (verify by effect).
 //
 // Keep ASCII, Mono-2.0/.NET-3.5, C#5.
 using System;
@@ -32,7 +36,7 @@ namespace VamMcp
             public JSONStorableFloat Param;
             public string StorableId, ParamName;
             public float StartVal;
-            // The eased restore (review finding 3): runs on later ticks after a completed/stopped run.
+            // The eased restore: runs on later ticks after a completed/stopped run.
             public bool Restoring, Restored;
             public float RestoreFrom;
             public Vector3 RestoreFromPos;
@@ -41,7 +45,7 @@ namespace VamMcp
             public EngagementWindow EngWin;
 
             // The driver's own clock, advanced by Time.fixedDeltaTime on every physics tick, in a double:
-            // `fixedTime - start` in float is quantised to ~2 ms after hours of uptime (deferred minor).
+            // `fixedTime - start` in float is quantised to ~2 ms after hours of uptime.
             public double Clock;
             public bool Running;
             public string StopReason;
@@ -55,7 +59,7 @@ namespace VamMcp
 
         MotionDriver _motion;
 
-        // Review finding 3: a stop must not SNAP the target back -- that is the stepped motion this
+        // A stop must not SNAP the target back -- that is the stepped motion this
         // driver exists to prevent. The restore is eased (half-cosine) over this long.
         const float MotionRestoreSeconds = 0.3f;
         // ... and a profile whose value(0) is further than this from 0 would JUMP on the first tick.
@@ -76,7 +80,7 @@ namespace VamMcp
                 case "start": return MotionStart(args);
                 case "status": return Ok(MotionReport());
                 case "stop":
-                    // Review finding 1: the HUB sends reason "lease-released" when the starting session's
+                    // The HUB sends reason "lease-released" when the starting session's
                     // lease goes -- another session may own the body now, so that stop never restores.
                     if (_motion != null && _motion.Running)
                         StopMotion(args["reason"].Value == "lease-released" ? "lease-released" : "stopped");
@@ -138,7 +142,6 @@ namespace VamMcp
                     return Err("not_found", "atom '" + atom.uid + "' has no controller '" + args["controller"].Value + "'");
                 // Only On moves: Off is an IK hint that IGNORES writes (they echo back looking like success),
                 // and a link state follows its link and would fight the driver.
-                // An enum is never null (the old null test was always false: CS0472).
                 string state = fc.currentPositionState.ToString();
                 if (state != "On")
                     return Err("precondition_failed", "controller '" + fc.name + "' has positionState "
@@ -216,7 +219,7 @@ namespace VamMcp
             if (d.Atom == null || d.Atom.destroyed || !d.Atom.on) return "target-gone";
             if (d.Param != null)
             {
-                // Review finding 4: a reloaded plugin serves a NEW param object; the one held is orphaned.
+                // A reloaded plugin serves a NEW param object; the one held is orphaned.
                 JSONStorable st = d.Atom.GetStorableByID(d.StorableId);
                 if (st == null || st.GetFloatJSONParam(d.ParamName) != d.Param) return "target-gone";
             }
@@ -239,7 +242,7 @@ namespace VamMcp
             }
             catch (Exception e)
             {
-                // Review finding 4: an exception every FixedUpdate would flood VaM's log at 72/s. Stop
+                // An exception every FixedUpdate would flood VaM's log at 72/s. Stop
                 // once, say why, and touch nothing more.
                 Logger.LogError("[vam-mcp] motion stopped on an exception: " + e.Message);
                 d.Running = false;
@@ -268,7 +271,7 @@ namespace VamMcp
             }
             if (t >= d.Seconds)
             {
-                // Land EXACTLY on value(seconds) (deferred minor: a ramp used to end one tick short).
+                // Land EXACTLY on value(seconds), not one tick short.
                 ApplyMotionValue(d, d.Profile.Value(d.Seconds));
                 StopMotion("completed");
                 return;
@@ -334,7 +337,7 @@ namespace VamMcp
             d.Running = false;
             d.StopReason = reason;
             d.Elapsed = Math.Min((float)d.Clock, d.Seconds);
-            // Review findings 2 and 5: only a run that ENDED (completed, or stopped on request) restores.
+            // Only a run that ENDED (completed, or stopped on request) restores.
             // A yield never does -- not out of the user's hand, not into a loading scene, not with no one
             // in control -- and the start state is reported so the agent can put it back itself.
             if (!d.Restore || (reason != "completed" && reason != "stopped")) return;

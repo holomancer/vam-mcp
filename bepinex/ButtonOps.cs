@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// P8-10: press a scene UIButton atom, firing its authored Trigger. The atom's storables expose no
-// action for it (live 2026-10-15); the trigger runs from onClick on the button its UIButtonTrigger is
+// Press a scene UIButton atom, firing its authored Trigger. The atom's storables expose no
+// action for it (measured live); the trigger runs from onClick on the button its UIButtonTrigger is
 // wired to (IL: UIButtonTrigger.Init -> button.onClick.AddListener(OnButtonClick)). So THAT button is
 // pressed -- never one found by searching the atom's hierarchy, which also holds its edit panel
-// (Reset, Remove, presets, the trigger's Test buttons) and any child atom's button (review I1-I3).
+// (Reset, Remove, presets, the trigger's Test buttons) and any child atom's button.
 //
 // A trigger can do anything its author wired -- load a scene, play audio, navigate a browser. The hub
-// classes this MUTATE, like invoke_action (D-035, user ruling 2026-10-15; it was UNSAFE per SPEC 15).
-// Spec: docs/superpowers/specs/2026-10-15-press-button-design.md.
+// classes this MUTATE, like invoke_action: it presses only what a user could click.
 using SimpleJSON;
 
 namespace VamMcp

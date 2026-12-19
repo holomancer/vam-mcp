@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// P1-14 (a) window mode: the ANALYSIS of a run of engagement readings. Pure (no Unity calls), fed one
-// reading at a time by the sampling coroutine in EngagementOps.cs, so every rule here is unit-tested
-// with hand-staged timestamps. Spec: docs/superpowers/specs/2026-11-12-engagement-reading-design.md.
+// Window mode: the ANALYSIS of a run of engagement readings. Pure (no Unity calls), fed one reading
+// at a time (by the sampling coroutine in EngagementOps.cs and by the motion driver's tick), so every
+// rule here is unit-tested with hand-staged timestamps.
 //
 // TIME-WEIGHTED, not sample-counted: a reading stands for the interval until the next one (the last
 // until the window ends). The sampler reads on frames, and frames are uneven -- a stall would
 // otherwise over-weight whatever was true either side of it.
 //
-// ONE CLOCK for everything (review finding 2): a state change is judged by the same time the report
-// charges for it -- from the first differing reading to the reading that reverts it (or to the end of
-// the window). Counting readings instead made a single 0.5 s drop-out at 2 Hz a "flicker" while the
-// report charged it 0.5 s out.
+// ONE CLOCK for everything: a state change is judged by the same time the report charges for it --
+// from the first differing reading to the reading that reverts it (or to the end of the window).
+// Counting readings instead would make a single 0.5 s drop-out at 2 Hz a "flicker" while the report
+// charged it 0.5 s out.
 //
-// UNREADABLE TIME (review finding 1) is never credited to the last state: Gap() closes the last
+// UNREADABLE TIME is never credited to the last state: Gap() closes the last
 // reading's interval and the time until the next reading is reported as unreadableSeconds. Fractions
 // are of the time that WAS read.
 //
@@ -64,17 +64,17 @@ namespace VamMcp
             _ladderSeconds = new float[_ladder.Length];
         }
 
-        /// <summary>One reading at time t (seconds, any origin). ladderActive is aligned with the
-        /// ladder names given to the constructor; null = no ladder reading this time.</summary>
-        /// <summary>Write a float only when it is finite (review of the deferred-minors batch, M2). JSON
-        /// cannot carry NaN or Infinity, and the hub's self-check refuses them, so one blown-up value
-        /// turned a working call -- a STOP included -- into an error. An ABSENT key says "not measured";
-        /// writing 0 would be a lie. Shared with MotionOps.</summary>
+        /// <summary>Write a float only when it is finite. JSON cannot carry NaN or Infinity, and
+        /// the hub's self-check refuses them, so one blown-up value would turn a working call -- a
+        /// STOP included -- into an error. An ABSENT key says "not measured";
+        /// writing 0 would be a lie. Shared by every op that reports measured floats.</summary>
         public static void PutFinite(JSONClass o, string key, float v)
         {
             if (!float.IsNaN(v) && !float.IsInfinity(v)) o[key].AsFloat = v;
         }
 
+        /// <summary>One reading at time t (seconds, any origin). ladderActive is aligned with the
+        /// ladder names given to the constructor; null = no ladder reading this time.</summary>
         public void Add(float t, bool engaged, float depth, bool[] ladderActive)
         {
             Mark(t);
@@ -86,7 +86,7 @@ namespace VamMcp
             else Debounce(t, engaged);
 
             // A disengaged reading has no measured depth. It does NOT end the stroke by itself -- a
-            // flicker is not a pull-out (review finding 3); a CONFIRMED pull-out ends it (Confirm).
+            // flicker is not a pull-out; a CONFIRMED pull-out ends it (Confirm).
             if (!engaged) return;
             if (!_haveDepth) { _haveDepth = true; _depthMin = _depthMax = depth; }
             if (depth < _depthMin) _depthMin = depth;
@@ -200,8 +200,8 @@ namespace VamMcp
         }
 
         /// <summary>A SNAPSHOT as of ``endTime``: the last reading is credited up to it and a pending change
-        /// judged there, on COPIES -- nothing here changes the window (deferred minor, review of P1-14 b: a
-        /// report for an earlier time used to rewind the clock, and the next reading double-counted).</summary>
+        /// judged there, on COPIES -- nothing here changes the window, so a report for an earlier time
+        /// cannot rewind the clock or make the next reading double-count.</summary>
         public JSONClass Report(float endTime)
         {
             var r = new JSONClass();

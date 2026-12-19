@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// vam-mcp P6-04: mesh_delta -- did a morph, a fill or a deformation move the VISIBLE SURFACE?
+// mesh_delta -- did a morph, a fill or a deformation move the VISIBLE SURFACE?
 //
 // The failure class this closes: a deformation claimed from an AFTER-state alone ("the slider moved,
 // so the shape changed"). It measures the TRANSITION -- a snapshot of the skinned vertices before and
@@ -7,9 +7,9 @@
 //
 // Two decisions, both stated:
 //   * VaM's OWN snapshot path supplies the vertices: DAZCharacterRun.doSnap, held for a few frames,
-//     fills snappedSkinnedVertices from the skinning pass -- what ExportCurrentCharacterOBJ uses, and
-//     what the sibling exporter proved live. Measured there: they arrive in the WORLD frame
-//     (skinToWorld identity), so they are not transformed again here.
+//     fills snappedSkinnedVertices from the skinning pass -- what ExportCurrentCharacterOBJ uses.
+//     Measured live: they arrive in the WORLD frame (skinToWorld identity), so they are not
+//     transformed again here.
 //   * They are compared in a BODY-LOCAL frame (default the `hip` rigid body), so moving the whole body
 //     is not mistaken for deformation.
 //
@@ -26,7 +26,7 @@ namespace VamMcp
 {
     public partial class VamMcpBridge
     {
-        // The sibling exporter's measured settle: doSnap held for 4 frames gives a consistent array.
+        // Measured settle: doSnap held for 4 frames gives a consistent array.
         const int SnapFrames = 4;
         const float DefaultMoveThreshold = 0.001f;   // 1 mm
         const int TopMovedVertices = 10;
@@ -41,7 +41,7 @@ namespace VamMcp
             public Dictionary<string, Vector3> PartsLocal;
             // The atom OBJECT the snapshot was taken from. A snapshot is keyed by uid, and a removed
             // atom's uid comes back with the next atom added under that name: without this, a new
-            // Person's `after` would pair with the dead one's mesh (capture smoke review, 2026-11-16).
+            // Person's `after` would pair with the dead one's mesh.
             public Atom Owner;
         }
 
@@ -50,7 +50,7 @@ namespace VamMcp
 
         //: How many times each atom OBJECT has been removed. VaM pools a removed Person and can hand
         //: the same object back under the same uid, which an identity check cannot see; a count
-        //: taken when an op starts can (review 2026-11-18). Bounded by the atoms a session makes.
+        //: taken when an op starts can. Bounded by the atoms a session makes.
         readonly Dictionary<Atom, int> _removalsOf = new Dictionary<Atom, int>();
 
         void CountRemoval(Atom atom)
@@ -166,7 +166,7 @@ namespace VamMcp
                 {
                     // Still the scene's atom by that name? It may have been removed (VaM pools it)
                     // or renamed during the frames above, and a snapshot stored for it now would
-                    // pair with whatever next carries the name (final review 2026-11-18).
+                    // pair with whatever next carries the name.
                     if (RemovalsOf(atom) != removalsAtStart || atom.uid != uidAtStart
                         || !ReferenceEquals(SuperController.singleton.GetAtomByUid(atom.uid), atom))
                     {
