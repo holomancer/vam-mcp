@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Self-healing scene load: verify the intended content actually rendered (P1-24).
+"""Self-healing scene load: verify the intended content actually rendered.
 
 A bridge `SuperController.Load` does **not** force VPB's coalesced package-index refresh the way a
 VDS launch does, so a scene's **ENABLED** clothing/hair can register late and **silently drop** --
-observed in the sibling project at 34 of 38 items, and **hair logs no "is missing" at all**. A load
+observed at 34 of 38 items, and **hair logs no "is missing" at all**. A load
 that reports success is therefore not evidence the scene rendered: the only trustworthy signal is
 asking VaM which items are actually active.
 

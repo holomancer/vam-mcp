@@ -252,7 +252,6 @@ def test_paths_limits_the_scan(tmp_path: Path) -> None:
         "docs/b.md",
     }
     assert cli(tmp_path, "--paths", "src/*.py", "docs/b.md").stdout.count("\n") == 2
-    assert cli(tmp_path, "--paths", "nothing/*").returncode == 0
 
 
 def test_an_allow_entry_suppresses_exactly_its_path_and_rule(tmp_path: Path) -> None:
@@ -313,3 +312,51 @@ def test_the_public_lease_protocol_file_is_not_a_record_name(tmp_path: Path) -> 
 def test_a_bare_spec_md_elsewhere_is_still_a_record_name(tmp_path: Path) -> None:
     make_repo(tmp_path, {"a.py": "# per SPEC.md\n", "docs/b.md": "see SPEC.md\n"})
     assert rules_of(scan(root=tmp_path)) == ["internal-record", "internal-record"]
+
+
+def test_a_bracket_class_matches_one_character_and_never_a_slash(tmp_path: Path) -> None:
+    make_repo(
+        tmp_path,
+        {
+            "src/a1.py": "# D-048\n",
+            "src/b1.py": "# D-049\n",
+            "src/d1.py": "# D-050\n",
+            "src/-x.py": "# D-051\n",
+            "src/sub/a2.py": "# D-052\n",
+        },
+    )
+
+    def found(glob: str) -> set[str]:
+        return {h.path for h in scan([glob], root=tmp_path)}
+
+    assert found("src/[a-c]*.py") == {"src/a1.py", "src/b1.py"}
+    assert found("src/[abc]*.py") == {"src/a1.py", "src/b1.py"}
+    assert found("src/[!a]*.py") == {"src/b1.py", "src/d1.py", "src/-x.py"}
+    assert found("src[/]a1.py") == set()
+
+
+def test_an_unclosed_bracket_is_a_literal(tmp_path: Path) -> None:
+    make_repo(tmp_path, {"src/[x.py": "# D-048\n", "src/x.py": "# D-049\n"})
+    assert {h.path for h in scan(["src/[x.py"], root=tmp_path)} == {"src/[x.py"}
+
+
+def test_a_bracket_glob_finds_a_planted_hit_through_the_cli(tmp_path: Path) -> None:
+    make_repo(tmp_path, {"src/m1.py": "# D-048\n", "src/z1.py": "x = 1\n"})
+    result = cli(tmp_path, "--paths", "src/[l-t]*.py")
+    assert result.returncode == 1
+    assert result.stdout.strip() == "src/m1.py:1: internal-id: # D-048"
+
+
+def test_a_glob_that_matches_no_tracked_file_is_an_error(tmp_path: Path) -> None:
+    make_repo(tmp_path, {"src/a.py": "x = 1\n"})
+    for args in (
+        ["--paths", "src/no_such_file.py"],
+        ["--paths", "src/a.py", "src/no_such_file.py"],
+        ["--report", "--paths", "src/a.py", "nothing/*"],
+    ):
+        result = cli(tmp_path, *args)
+        assert result.returncode == 2, args
+        assert "matches no tracked file" in result.stderr, args
+        assert "not tracked" in result.stderr, args
+    assert "src/no_such_file.py" in cli(tmp_path, "--paths", "src/no_such_file.py").stderr
+    assert cli(tmp_path, "--paths", "src/a.py").returncode == 0

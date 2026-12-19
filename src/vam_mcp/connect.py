@@ -1,10 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""`vam-mcp connect <client>`: the snippet or install line each MCP client needs (P3-3, D-047).
+"""`vam-mcp connect <client>`: the snippet or install line each MCP client needs.
 
-Stdio first, for every client (D-047 decision 5): it is the only route with a per-session identity
+Stdio first, for every client: it is the only route with a per-session identity
 in every client. This PRINTS and writes nothing -- adding a server to a client is the user's act,
-and each client keeps its own config in its own format (checked against each vendor's docs,
-2026-11-15):
+and each client keeps its own config in its own format (checked against each vendor's docs):
 
 - Claude Code: `claude mcp add -e K=V --scope user <name> -- <cmd> <args>`: options before the
   name, `--scope` last of them (code.claude.com/docs/en/mcp).
@@ -19,7 +18,7 @@ and each client keeps its own config in its own format (checked against each ven
 - Codex: `~/.codex/config.toml` `[mcp_servers.<name>]` (developers.openai.com/codex/mcp).
 - Gemini CLI: `~/.gemini/settings.json` `mcpServers`.
 
-Unsupported by decision (D-047 decision 7): ChatGPT and claude.ai web/mobile, whose connectors are
+Unsupported by design: ChatGPT and claude.ai web/mobile, whose connectors are
 called from the vendor's cloud -- that would mean exposing VaM control to the internet.
 """
 
@@ -37,7 +36,7 @@ from typing import Any
 from vam_mcp import __version__
 from vam_mcp.bundle import self_command
 
-#: The ONE server name, shared with `vam-mcp configure` / `uninstall` (review I3): two names would
+#: The ONE server name, shared with `vam-mcp configure` / `uninstall`: two names would
 #: give a client two servers with duplicated tools. Also what `mcp__vam__<tool>` rules key on.
 SERVER_NAME = "vam"
 
@@ -74,7 +73,7 @@ def launch_entry(via: str, *, vam_root: str | None) -> dict[str, Any]:
     """The stdio launch stanza. `local`: THIS interpreter running the package (a checkout, a pip
     install, or the release bundle, whose entry is its Python and `boot.py` and never changes
     across updates); `uvx`: the published package at THIS version (pinned, so a later release or a
-    hijacked name does not silently reach a user, review I4)."""
+    hijacked name does not silently reach a user)."""
     if via == "uvx":
         entry: dict[str, Any] = {
             "command": "uvx",
@@ -86,7 +85,7 @@ def launch_entry(via: str, *, vam_root: str | None) -> dict[str, Any]:
     else:
         raise ValueError(f"--via must be 'local' or 'uvx', not {via!r}")
     if vam_root:
-        # Review I1/M1: absolute, and no trailing separator -- `"C:\VaM\"` escapes its own closing
+        # Absolute, and no trailing separator -- `"C:\VaM\"` escapes its own closing
         # quote on a Windows command line.
         entry["env"] = {"VAM_MCP_VAM_ROOT": str(Path(vam_root).expanduser().resolve())}
     return entry
@@ -104,7 +103,7 @@ def _cursor_link(entry: Mapping[str, Any]) -> str:
 
 def _toml_string(value: str) -> str:
     # ensure_ascii=False: an astral character would otherwise become a surrogate-pair escape,
-    # which TOML rejects (review M6). A JSON string is otherwise a valid TOML basic string.
+    # which TOML rejects. A JSON string is otherwise a valid TOML basic string.
     return json.dumps(value, ensure_ascii=False)
 
 
@@ -121,7 +120,7 @@ def _codex_toml(entry: Mapping[str, Any]) -> str:
 def _q(value: str) -> str:
     """Quote one argument so cmd, PowerShell and bash all read it back unchanged, or raise
     UnquotableError. Double quotes, only when needed; backslashes that run up to a quote (or the
-    closing quote) are doubled, per CommandLineToArgvW (review I1/I2)."""
+    closing quote) are doubled, per CommandLineToArgvW."""
     if any(c in _UNQUOTABLE for c in value):
         raise UnquotableError(value)
     if value and _SAFE.fullmatch(value):

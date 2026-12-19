@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""`vam-mcp call` (G-032): a script calls a hub tool through the same gates an agent meets.
+"""`vam-mcp call`: a script calls a hub tool through the same gates an agent meets.
 
-Design: docs/superpowers/specs/2026-11-27-call-cli-design.md. The command is an MCP CLIENT of
+The command is an MCP CLIENT of
 `python -m vam_mcp`, the proxy every client app runs, so the call goes down the hub's own path:
 permission classes, the audio routing, path guards, `untrusted_text` and the lease are the hub's,
 not a copy of them. `plugin call` uses the same connection (`hub_session`).
@@ -9,9 +9,9 @@ not a copy of them. `plugin call` uses the same connection (`hub_session`).
 Two things are refused here, before any hub contact:
 
 * a CLIENT-GATED tool (`router.CLIENT_GATED_TOOLS`): it exists so the user's MCP client asks a
-  person by name (D-048), and this command asks nobody. A guard rail on this surface, not a
-  security boundary -- any local process can run the stdio proxy itself (D-032's same honesty).
-* a one-shot `<op>_commit`: a commit token belongs to the hub CONNECTION that previewed (D-010),
+  person by name, and this command asks nobody. A guard rail on this surface, not a
+  security boundary -- any local process can run the stdio proxy itself.
+* a one-shot `<op>_commit`: a commit token belongs to the hub CONNECTION that previewed,
   and every one-shot call is a new connection, so it could only ever fail. `--stream` runs the
   preview and the commit on one connection.
 
@@ -41,7 +41,7 @@ _COMMIT_SUFFIX = "_commit"
 
 def _human_route(name: str) -> str:
     """Where a person can do a client-gated thing without an agent, when such a command exists,
-    spelled for this install (the release bundle has no `vam-mcp` command; review of #310, I2)."""
+    spelled for this install (the release bundle has no `vam-mcp` command)."""
     if name == "vam_lease_human":
         return f"; or run `{command_line('lease', 'human', 'on')}` (and `off`) yourself"
     if name == "vam_trust_plugin":
@@ -55,7 +55,7 @@ def _human_route(name: str) -> str:
             f"`{command_line('update', '--apply')}` (or `--rollback`) yourself"
         )
     if name == "vam_adapter_vpb_tag_delete":
-        # D-080: VPB's own Tag Editor deletes and merges tags and categories too.
+        # VPB's own Tag Editor deletes and merges tags and categories too.
         return (
             "; or do it yourself in VPB's Tag Editor (its delete and merge, or Category, then "
             "Manage categories)"
@@ -73,13 +73,13 @@ class ToolCaller(Protocol):
 async def hub_session(env: dict[str, str]) -> AsyncIterator[ToolCaller]:
     """One MCP client connection to the shared hub. `python -m vam_mcp` attaches to the running
     hub (or starts one), exactly as a client app's configured server does. It gets the caller's
-    WHOLE environment (review of Task 11, I-6): the MCP client's default keeps only a few
+    WHOLE environment: the MCP client's default keeps only a few
     variables, and a hub started without VAM_MCP_* would miss its state directory, token and VaM
     root -- and the lease session (`VAM_LEASE_SESSION`) would not reach the proxy."""
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
 
-    command = self_command()  # through boot.py in a release bundle (update-channel spec 5.1)
+    command = self_command()  # through boot.py in a release bundle
     params = StdioServerParameters(command=command[0], args=command[1:], env=proxy_env(env))
     async with stdio_client(params) as (read, write), ClientSession(read, write) as session:
         await session.initialize()
@@ -87,9 +87,9 @@ async def hub_session(env: dict[str, str]) -> AsyncIterator[ToolCaller]:
 
 
 def proxy_env(env: dict[str, str]) -> dict[str, str]:
-    """The environment of this command's proxy: ``env`` and the one-shot marker (D-096, G6). The
+    """The environment of this command's proxy: ``env`` and the one-shot marker. The
     command attaches as its Claude session, which may hold the VaM lease by another route (a
-    script, a vamctl), so its proxy tells the hub it is one-shot: its detach then ends only a
+    script), so its proxy tells the hub it is one-shot: its detach then ends only a
     lease it took itself."""
     from vam_mcp.shared_hub import ENV_ONE_SHOT
 
@@ -240,8 +240,8 @@ class _Lost(Exception):
 
 def connection_lost(exc: BaseException) -> bool:
     """Is `exc` the connection going away (exit 3), rather than a failure AFTER the request was
-    sent (the client's own output-schema check, a JSON-RPC error, a timeout)? Review of G-032
-    (I2): the second kind may have been applied, so it must never read as "no hub"."""
+    sent (the client's own output-schema check, a JSON-RPC error, a timeout)? The second kind may
+    have been applied, so it must never read as "no hub"."""
     import anyio
     from mcp.shared.exceptions import MCPError
     from mcp_types import CONNECTION_CLOSED
@@ -336,8 +336,8 @@ def _bad_line(tool: Any, message: str) -> dict[str, Any]:
 
 def _request(raw: str | bytes) -> tuple[str, dict[str, Any]] | dict[str, Any] | None:
     """A stream line as (tool, arguments), the bad_request reply for it, or None (blank). Bytes
-    are decoded as UTF-8 whatever the console code page (review of G-032, I1: a cp1252 pipe
-    turned a non-ASCII atom name into mojibake and sent it)."""
+    are decoded as UTF-8 whatever the console code page (a cp1252 pipe
+    would turn a non-ASCII atom name into mojibake and send it)."""
     if isinstance(raw, bytes):
         try:
             line = raw.decode("utf-8-sig")
@@ -365,7 +365,7 @@ def _stdin_source() -> Any:
     """What the reader thread reads: an UNBUFFERED binary handle on stdin's descriptor. A daemon
     thread blocked in a BufferedReader's readline holds that reader's lock, and the interpreter's
     shutdown then dies with "Fatal Python error: _enter_buffered_busy" (an access violation on
-    Windows) instead of exiting -- found by the re-review on Ctrl+C with the pipe still open. A raw
+    Windows) instead of exiting -- seen on Ctrl+C with the pipe still open. A raw
     FileIO takes no such lock. A stand-in with no descriptor (a test double) is read as it is."""
     try:
         fd = sys.stdin.fileno()

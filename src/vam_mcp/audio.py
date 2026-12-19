@@ -1,15 +1,14 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Audio target CLASSIFICATION (P1-13; D-048). Pure logic: it never plays, mutes or reads anything.
+"""Audio target CLASSIFICATION. Pure logic: it never plays, mutes or reads anything.
 
-D-048 (2026-11-15, applying D-047 "the client is the gate"): audio OUTPUT state -- a mute flag, a
-volume, an audio device -- is changed only by `vam_core_audio_output`, so a user's MCP client can
-gate "change my sound" on its own; every other write route refuses it with a pointer
-(`CoreDispatcher._authorize_op`). The server no longer decides whether an unmute or a louder volume
-is allowed: D-029's hard-block and master-volume direction check, and D-038's operator switch
-(VAM_MCP_BLOCK_AUDIO_OUTPUT), are gone. Playing a clip stays an ordinary control.
+Audio OUTPUT state -- a mute flag, a volume, an audio device -- is changed only by
+`vam_core_audio_output`, so a user's MCP client can gate "change my sound" on its own; every other
+write route refuses it with a pointer (`CoreDispatcher._authorize_op`). The server does not decide
+whether an unmute or a louder volume is allowed: the client's gate does. Playing a clip stays an
+ordinary control.
 
 Detection is deliberately LIBERAL about what is audio: over-detecting only routes MORE writes to the
-audio tool. LIMIT (review CONTENT-1, unchanged): a plugin whose audio action is arbitrarily named
+audio tool. LIMIT: a plugin whose audio action is arbitrarily named
 (`Speak`, `Emit`) has no audio token, so name-keyed detection cannot see it.
 """
 
@@ -37,7 +36,7 @@ def _is_explicitly_off(value: Any) -> bool:
     """True ONLY when ``value`` explicitly represents off/false/zero - NOT for ``None`` (unknown).
 
     ``bool`` is checked before ``int`` (``isinstance(True, int)`` is True in Python), and numeric
-    ``0``/``0.0`` count as off so a ``muted = 0`` write is not mistaken for non-off (MAJOR-1).
+    ``0``/``0.0`` count as off so a ``muted = 0`` write is not mistaken for non-off.
     """
     if value is True:
         return False
@@ -53,7 +52,7 @@ def detect_audio_effect(storable: str, param: str | None, value: Any = None) -> 
     s = storable.strip().lower()
     p = (param or "").strip().lower()
     text = f"{s} {p}"
-    # 1. Blocklist (hard-blocked) - checked first so it dominates.
+    # 1. Output state - checked first so it dominates.
     if "unmute" in text:
         return AudioEffect.UNMUTE
     # A mute flag being cleared (or an UNKNOWN value we must treat as a possible clear) = unmute.
@@ -61,11 +60,11 @@ def detect_audio_effect(storable: str, param: str | None, value: Any = None) -> 
         return AudioEffect.UNMUTE
     if "mastervolume" in text or ("volume" in p and "master" in s):
         return AudioEffect.MASTER_VOLUME  # any master-volume write (raise is indistinguishable)
-    # Re-enabling a device is hard-blocked; unknown value fails CLOSED here (detect), only an
-    # EXPLICIT disable is let through (just quiets things) - fixes the MAJOR-2 asymmetry.
+    # Re-enabling a device is output state; an unknown value fails CLOSED (it counts as a
+    # re-enable), and only an EXPLICIT disable falls through (it just quiets things).
     if ("audiodevice" in text or "enableaudio" in text) and not _is_explicitly_off(value):
         return AudioEffect.DEVICE_REENABLE
-    # 2. Playback / plugin audio -> gated under `audio`.
+    # 2. Playback / plugin audio.
     if "vammoan" in text or "audiomate" in text or "moan" in text:
         return AudioEffect.PLUGIN_AUDIO
     if "audiosource" in s or "audioclip" in text or "playclip" in p or "playnow" in p:
@@ -78,7 +77,7 @@ def detect_audio_effect(storable: str, param: str | None, value: Any = None) -> 
     return None
 
 
-#: PM-3a (D-048): the effects that are output state whatever the param is called.
+#: The effects that are output state whatever the param is called.
 _ALWAYS_OUTPUT_STATE: frozenset[AudioEffect] = frozenset(
     {AudioEffect.MASTER_VOLUME, AudioEffect.UNMUTE, AudioEffect.DEVICE_REENABLE}
 )
@@ -98,9 +97,9 @@ _AUDIO_STORABLE_TOKENS: tuple[str, ...] = (
     "speech",
 )
 _MUTE = re.compile(r"mut(e|ed|es|ing)")
-#: Words that CONTAIN a mute spelling but are not one (PM-3 review M-6/M-7).
+#: Words that CONTAIN a mute spelling but are not one.
 _NOT_MUTE: tuple[str, ...] = ("commut", "transmut", "permut", "mutex")
-#: A body or morph word: a "Breast Volume" is a size, not sound (review M-7).
+#: A body or morph word: a "Breast Volume" is a size, not sound.
 _BODY_WORDS: frozenset[str] = frozenset(
     {
         "breast",
@@ -133,7 +132,7 @@ def _words(text: str) -> list[str]:
     return [w for w in re.split(r"[^a-z0-9]+", spaced.lower()) if w]
 
 
-#: Public names for the word helpers, shared with the UI label guard (refusal audit phase 4).
+#: Public names for the word helpers, shared with the UI label guard.
 BODY_WORDS = _BODY_WORDS
 is_mute_word = _is_mute_word
 audio_words = _words
@@ -141,16 +140,16 @@ audio_words = _words
 
 def is_output_state(storable: str, param: str | None, value: Any = None) -> bool:
     """Is this write audio OUTPUT state -- a mute flag, a volume, an audio device -- which only
-    `vam_core_audio_output` may change (D-048), so a client can gate it on its own?
+    `vam_core_audio_output` may change, so a client can gate it on its own?
 
     - A MUTE word (mute, muted, unmute, ismuted, muteall...) or "silent" is output state on ANY
       storable, whatever the value: VaM reads every value but "true"/"1"/"yes" as false, so a `2`
-      UN-mutes (review I1). "commute" and "mutex" are not mutes.
+      UN-mutes. "commute" and "mutex" are not mutes.
     - Switching sound itself ("Enable Audio", "Sound On") is output state.
     - A VOLUME is output state on a plugin's or an audio-named storable, or when the param itself
-      names sound ("Breath Volume"); a "Breast Volume" MORPH on `geometry` is not (review I2).
+      names sound ("Breath Volume"); a "Breast Volume" MORPH on `geometry` is not.
     - An audio DEVICE switch is output state in either direction.
-    Pitch and firing a clip are sound but not its level, so they stay ordinary controls (D-029).
+    Pitch and firing a clip are sound but not its level, so they stay ordinary controls.
     """
     effect = detect_audio_effect(storable, param, value)
     if effect in _ALWAYS_OUTPUT_STATE:
@@ -176,7 +175,7 @@ def is_output_state(storable: str, param: str | None, value: Any = None) -> bool
 
 def is_audio_storable(storable: str) -> bool:
     """Does this storable look like sound (an AudioSource, a voice plugin)? A RESET of one restores
-    its volume and mute to defaults, so it is output state as a whole (PM-3a review I4)."""
+    its volume and mute to defaults, so it is output state as a whole."""
     s = storable.strip().lower()
     return detect_audio_effect(storable, None) is not None or any(
         token in s for token in _AUDIO_STORABLE_TOKENS
@@ -186,7 +185,7 @@ def is_audio_storable(storable: str) -> bool:
 def trigger_output_targets(payload: Any) -> list[tuple[str, str]]:
     """Every (receiver, receiverTargetName) pair in a storable's JSON -- VaM's trigger actions, at
     any depth -- that is audio output state. A trigger written through a restore and fired later is
-    otherwise a route around the audio tool (PM-3a review I5)."""
+    otherwise a route around the audio tool."""
     found: list[tuple[str, str]] = []
     stack: list[Any] = [payload]
     while stack:

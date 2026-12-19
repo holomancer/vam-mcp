@@ -1,35 +1,35 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""What auto-update remembers (1.2 spec A3, A4; D-089), in `auto-update.json` in the hub's state
+"""What auto-update remembers, in `auto-update.json` in the hub's state
 folder.
 
-ONCE PER VERSION, NEVER A LOOP (A3): `last` is the version the last automatic pass acted on, when,
+ONCE PER VERSION, NEVER A LOOP: `last` is the version the last automatic pass acted on, when,
 and its result (`applied`, `staged`, `held` or `failed`, with an `error` or a `reason`); a failure
 sets `next_try_at`, and nothing retries before it, across hub restarts too, because it is here and
 not in memory.
 
-A ROLLBACK IS REMEMBERED (A4): `update_apply.rollback` adds the version it left to
+A ROLLBACK IS REMEMBERED: `update_apply.rollback` adds the version it left to
 `rolled_back_from`, and auto-update never applies a listed version (a newer release is fine). A
 person or agent choosing that version on purpose takes it off the list: applying it
 (`update_apply.apply` without ``by_auto``), or rolling back onto it (a rollback of a rollback).
 At most :data:`MAX_ROLLED_BACK` are kept, the newest. A rollback whose record cannot be written
 (tried `update_apply.RECORD_TRIES` times) keeps the versions it left in a PENDING NOTE beside the
 file (:data:`PENDING_NAME`): the pass reads them as rolled back, and the next write that lands
-folds them into the list and removes the note (PR A residual 1).
+folds them into the list and removes the note.
 
 UNTRUSTED ON READ, like `update-check.json`: the file sits in a folder the user can write, so every
 field is gated again (versions must pass `updater.parse_version`, times must be finite and not
 negative, the reason comes from a fixed shape, the error holds no hidden character and is capped).
-EACH SECTION ON ITS OWN (PR A final review, Important 1): a bad field costs that field, or `last`
+EACH SECTION ON ITS OWN: a bad field costs that field, or `last`
 when its version or time is unusable, and never the rolled-back list; a longer list is read as its
 newest :data:`MAX_ROLLED_BACK`; a `result` this hub does not know (a newer hub's word) is kept and
 counts as "already" for its version. What it cannot read (list entries that are not versions, keys
 it does not know) is kept, bounded, and written back, so a rollback from a newer version never
 loses that version's records. A document that is not a JSON object (bytes that are not UTF-8
 included) reads as ``damaged``: what it listed is unknown, so the pass holds (`state_unreadable`)
-and writes nothing over it until a person's change (:func:`with_rollbacks`) writes a clean record
-(PR A residual 2). Whatever :func:`write_state` writes reads back whole (it cleans the one
+and writes nothing over it until a person's change (:func:`with_rollbacks`) writes a clean record.
+Whatever :func:`write_state` writes reads back whole (it cleans the one
 free-text field, and refuses anything else that would not), so a failure's `next_try_at` is never
-lost to its own error text (Review Focus 2).
+lost to its own error text.
 
 WHO WRITES, AND UNDER WHICH LOCK: every change is a read, change, write, made under the update
 lock (`update_apply._one_at_a_time`, the same file and the same in-process lock), so two never
@@ -52,15 +52,14 @@ Read leniently there, a brief failure would wipe `last`, `next_try_at` and the r
 PASS reads strictly too: an unreadable file means do nothing this pass and record nothing, never
 "no record" and never "allowed".
 
-THE PASS (1.2 spec A1-A5, A8, F5, F6; plan Task 4), :func:`run_auto_update`: a minute after the
-hub starts, after each answer of the daily check and on each tick of the plugin applier, one
-:func:`run_pass`. It never asks GitHub for a release: it acts on the one the daily check cached
-(G-078's repo binding kept, and only a release bound to this hub's own release source,
-:func:`other_source`), and only while that check's latest answer was not a failure. What it
-does is :func:`decide`'s, a pure function of the settings (re-read live each pass, Task 3), this
-file, the release, the install (:class:`World`) and the release's protocol:
+THE PASS, :func:`run_auto_update`: a minute after the hub starts, after each answer of the daily
+check and on each tick of the plugin applier, one :func:`run_pass`. It never asks GitHub for a
+release: it acts on the one the daily check cached (only a release bound to this hub's own release
+source, :func:`other_source`), and only while that check's latest answer was not a failure. What it
+does is :func:`decide`'s, a pure function of the settings (re-read live each pass), this file, the
+release, the install (:class:`World`) and the release's protocol:
 
-* ``skip`` (nothing recorded): auto_update off, not the release bundle (A1: uvx, `.mcpb`, pip and
+* ``skip`` (nothing recorded): auto_update off, not the release bundle (uvx, `.mcpb`, pip and
   source installs are updated by their own channel), a release from another source, nothing
   newer, a version a rollback left (in the file, or read earlier by this hub), a version already
   applied or staged (once per version), or a failure's day not yet over. The screen runs again
@@ -72,8 +71,8 @@ file, the release, the install (:class:`World`) and the release's protocol:
   flips, since the download and the try-out take a while); its wire protocol differs and no VaM
   lease file is known (`no_lease_file`).
 * ``apply``: `update_apply.apply_held` of both halves under the update lock, taken without waiting
-  (A8: busy means the next pass, nothing recorded). A different wire protocol is applied in ONE
-  pass while VaM is closed: the update lock, then the real VaM lease (F5; the plugin applier's
+  (busy means the next pass, nothing recorded). A different wire protocol is applied in ONE
+  pass while VaM is closed: the update lock, then the real VaM lease (the plugin applier's
   order), VaM checked again under it (and once more at the last moment before `current.json`
   flips), the hub switched, then the plugin, the result recorded, and the lease then the lock given
   back LAST. A plugin half that fails after the hub switched keeps the switch (the update-only
@@ -285,7 +284,7 @@ def _extra(doc: dict[str, Any]) -> tuple[tuple[str, Any], ...]:
 
 
 def _gate(doc: object) -> AutoState:
-    """Each section on its own (PR A final review, Important 1): one bad field never costs the
+    """Each section on its own: one bad field never costs the
     rolled-back list. Only a document that is not an object reads as the empty state."""
     if not isinstance(doc, dict):
         raise _Bad
@@ -321,7 +320,7 @@ def _read_strict(path: Path) -> AutoState:
 
 def _read_file(path: Path, *, strict: bool) -> AutoState:
     # UnicodeDecodeError is a ValueError, not an OSError: bytes that are not UTF-8 are a damaged
-    # file, not one that could not be opened (PR A residual 2: it raised past both readers).
+    # file, not one that could not be opened.
     try:
         text = path.read_text(encoding="utf-8")
     except FileNotFoundError:
@@ -459,10 +458,10 @@ def update_state_held(path: Path, fn: Change) -> AutoState:
     """:func:`update_state` for a caller ALREADY holding the update lock (`update_apply.apply`
     and `rollback`). Never call it outside the lock.
 
-    The pending note's versions are folded in, and the note removed once the write lands (PR A
-    residual 1). A damaged state is written over only by a change that clears ``damaged`` (a
+    The pending note's versions are folded in, and the note removed once the write lands.
+    A damaged state is written over only by a change that clears ``damaged`` (a
     person's, :func:`with_rollbacks`); any other (the pass's record) writes nothing, so what the
-    file listed is never lost to auto (PR A residual 2)."""
+    file listed is never lost to auto."""
     state = _read_file(path, strict=True)
     pending, damaged = _read_pending(path, strict=True)
     new = fn(_with_pending(state, pending, damaged))
@@ -506,7 +505,7 @@ def forget_rollback(
 
 
 def note_plugin_installed(path: Path, version: str, *, now: float) -> bool:
-    """G7 of the 1.2.0 live run (D-097): the plugin applier installed the staged plugin
+    """The plugin applier installed the staged plugin
     ``version``, so a record that says auto-update STAGED that version now says APPLIED, dated
     ``now``: the same once-per-version meaning (:func:`screen` reads both as "already"). A record
     of another version, or of another result, is never rewritten, and nothing is written when
@@ -541,7 +540,7 @@ def _change(path: Path, fn: Change, *, held: bool, wait: float | None) -> None:
         update_state(path, fn, wait=wait)
 
 
-# -- the pass (1.2 spec A1-A5, A8, F5, F6) -------------------------------------------------------
+# -- the pass ------------------------------------------------------------------------------------
 
 #: Why a pass did nothing. Nothing is recorded for these.
 SKIP_REASONS = (
@@ -633,12 +632,12 @@ def screen(
     if latest in state.rolled_back_from:
         return skip("rolled_back")
     # What a damaged file listed is unknown: it may be this version. Held until a person's change
-    # writes a clean record (PR A residual 2).
+    # writes a clean record.
     if state.damaged:
         return held("state_unreadable")
     last = state.last
     # Applied, staged, or a result this hub does not know (a newer hub's word, or a damaged one):
-    # all "already" for that version, the conservative reading (PR A final review, Important 1).
+    # all "already" for that version, the conservative reading.
     if last is not None and last.version == latest and last.result not in ("held", "failed"):
         return skip("already")
     # Nothing is tried before a failure's day is over, a newer release included (at most a day's
@@ -651,9 +650,8 @@ def screen(
 def other_source(release: Release) -> str | None:
     """The repository a cached release's files are bound to, when it is not the one this hub's
     daily check asks now (`updater.RELEASE_SOURCE`, read now); None when they all are. Auto acts
-    only on its own source: a tampered `update-check.json` must not steer it to another repo (PR
-    A final review, minor 1). A person's apply is not held to this. One rule for the pass and
-    health."""
+    only on its own source: a tampered `update-check.json` must not steer it to another
+    repo. A person's apply is not held to this. One rule for the pass and health."""
     wanted = updater.RELEASE_SOURCE
     for asset in release.assets.values():
         if asset.repo != wanted:
@@ -718,12 +716,12 @@ class Memory:
 
     ``protocols``: each release's protocol, read once. ``last`` / ``next_try_at``: what the pass
     last recorded, kept here too, so "never a loop" does not rest on `auto-update.json` alone (the
-    review of Task 4, Important 2; the plugin applier's `_Backoff` is the precedent). ``said``:
+    plugin applier's `_Backoff` is the precedent). ``said``:
     the waits already logged, so each is logged once. ``write_failed``: this hub's last write of
     `auto-update.json` failed (cleared by one that lands); the memory then wins over the file.
     ``rolled_back``: every version this hub has read as rolled back, kept for its lifetime and
-    screened with the file's list, so a file lost or damaged later cannot free one (PR A final
-    review, Important 1); the newest :data:`MAX_REMEMBERED_ROLLBACKS`, in the order last read.
+    screened with the file's list, so a file lost or damaged later cannot free one; the newest
+    :data:`MAX_REMEMBERED_ROLLBACKS`, in the order last read.
     ``current``: the release the pass last acted on, for the runner's log."""
 
     protocols: Protocols = field(default_factory=dict)
@@ -740,12 +738,11 @@ WorldNow = Callable[[update_apply.Install], World]
 
 
 class _VamStarted(update_apply.ApplyError):
-    """VaM started after the lease was taken and before the hub would switch (Review Focus 3)."""
+    """VaM started after the lease was taken and before the hub would switch."""
 
 
 class _AiAttached(update_apply.ApplyError):
-    """An AI app attached after the decision and before a switch to another attach protocol (the
-    review of Task 4, Important 1)."""
+    """An AI app attached after the decision and before a switch to another attach protocol."""
 
 
 class _Remembering:
@@ -798,12 +795,11 @@ class Recorder(Protocol):
 
 def _apply_once(install: update_apply.Install, release: Release) -> Outcome:
     """`update_apply.apply_held` of both halves, by auto (a rollback's record is kept). The caller
-    holds the update lock: the pass takes it, and screens again inside it, before any apply (PR A
-    final review, Important 1b).
+    holds the update lock: the pass takes it, and screens again inside it, before any apply.
 
     A switch of the hub here asks the shared hub to restart once idle (`install.restart`), also
-    while AI apps are attached: that is intended (spec A5), because their proxies hold their calls
-    across the restart and attach again to the new daemon (D-046). It is safe only while the new
+    while AI apps are attached: that is intended, because their proxies hold their calls
+    across the restart and attach again to the new daemon. It is safe only while the new
     version speaks the SAME attach protocol; another one is held while any AI app is attached, and
     the count is read again at the last moment before the switch (:func:`_last_moment`)."""
     try:
@@ -821,7 +817,7 @@ def _apply_once(install: update_apply.Install, release: Release) -> Outcome:
         return ("failed", f"the update failed ({type(exc).__name__})")
     plugin = out.get("plugin") or {}
     if plugin.get("state") == "failed":
-        # The hub switch (if any) is kept: the update-only link can repair that state (F5).
+        # The hub switch (if any) is kept: the update-only link can repair that state.
         return ("failed", str(plugin.get("reason") or "the plugin was not updated"))
     if out["staged"]:
         return ("staged", None)
@@ -839,7 +835,7 @@ def _last_moment(
 
     * ``ops`` (another wire protocol): a VaM started since the check under the lease stops it;
     * ``sessions_now`` (another attach protocol): an AI app attached since the decision stops it,
-      or the restart into the new daemon would cut it off (the review of Task 4, Important 1).
+      or the restart into the new daemon would cut it off.
 
     Stopped, the version just unpacked is removed again (`update_apply.install_hub`) and nothing
     is switched."""
@@ -869,19 +865,17 @@ def _say_once(memory: Memory, version: str, condition: str, message: str) -> Non
     logger.info(message, version)
 
 
-#: G9 of the 1.2.0 live run (D-099): the skips a person can act on, each logged at INFO once per
+#: The skips a person can act on, each logged at INFO once per
 #: (version, reason) for the hub's lifetime (:func:`_say_once`). Never "off" or "nothing_newer"
 #: (nothing to say), nor "not_bundle" or "too_soon" (health's `auto_update` block says those).
 #: Hub words only: the other source's name, read from a file, stays out of the log.
 SKIP_SAID = {
     "rolled_back": "auto-update: %s is a version you rolled back from, so it is left for you to "
     "install",
-    # Review round 1: `screen` says "already" for applied, staged, AND a result word this hub
-    # does not know (a newer hub's, or a damaged one), so the line names none of them. G14 of the
-    # 1.2.0 live run: "it is not installed again" read as done or refused while a staged plugin
-    # still waited for VaM to close, so the line says what this pass does, and what still comes,
-    # as a condition rather than a claim (review round 1 of that fix, M6: short, and true for
-    # applied, staged and unknown results alike).
+    # `screen` says "already" for applied, staged, AND a result word this hub does not know (a
+    # newer hub's, or a damaged one), so the line names none of them. "It is not installed again"
+    # would read as done or refused while a staged plugin still waits for VaM to close, so the
+    # line says what this pass does, and what still comes, as a condition rather than a claim.
     "already": "auto-update: %s already has a result in its record; this pass starts no new "
     "install (a staged plugin still goes in once VaM is closed)",
     "other_source": "auto-update: %s comes from another source than the releases this hub "
@@ -905,14 +899,14 @@ def _apply_under_lease(
     sessions_now: Callable[[], int] | None,
     memory: Memory,
 ) -> Outcome:
-    """F5: both halves in one pass, VaM closed. The caller holds the update lock (taken first, in
-    the plugin applier's order: the review of Task 4, minor 2); this takes the real VaM lease
+    """Both halves in one pass, VaM closed. The caller holds the update lock (taken first, in
+    the plugin applier's order); this takes the real VaM lease
     (taken and checked as the applier does, `plugin_update._vam_closed_under_lease`). The pass and
-    the applier share one lease identity, so taking the lease first let an applier pass see it
+    the applier share one lease identity, so taking the lease first would let an applier pass see it
     "granted" and swap a staged DLL under ours. Then the hub, then the plugin, the result
     recorded, and both given back in reverse: the lease, then the lock. Another session using
     VaM: nothing, the next pass tries again. No lease file known: held `no_lease_file`, recorded
-    once per version so health and doctor show why it waits (PR A final review, minor 2)."""
+    once per version so health and doctor show why it waits."""
     if install.lease_file is None:
         _say_once(
             memory,
@@ -962,11 +956,11 @@ def _change_for(version: str, now: float, result: str, detail: str | None) -> Ch
 
 def _with_memory(state: AutoState, memory: Memory, now: float) -> AutoState:
     """``state`` (read from the file) with what this hub last recorded when the file does not have
-    it: the write failed, or the file was taken away or damaged (the review of Task 4, Important
-    2). The file wins when its record is at least as new (another hub's, or this hub's own write
+    it: the write failed, or the file was taken away or damaged.
+    The file wins when its record is at least as new (another hub's, or this hub's own write
     that landed), unless this hub's last write failed, or the record is dated ahead of ``now`` by
     more than the clock slack (a clock that moved back, or a tampered file): either would let a
-    failing release be retried every pass (the re-review of Task 4). The rolled-back list is the
+    failing release be retried every pass. The rolled-back list is the
     file's, with every version this hub read as rolled back before (``memory.rolled_back``)."""
     for version in state.rolled_back_from:  # read again: the newest again
         memory.rolled_back.pop(version, None)
@@ -1004,7 +998,7 @@ def _recorder(path: Path, version: str, now: float, memory: Memory) -> Recorder:
             else:
                 # After `update_apply.apply` let go of the update lock, which is not re-entrant.
                 # The record (only the record) waits for it, so another updater taking it for a
-                # moment does not lose what this pass did (the review of Task 4, minor 1).
+                # moment does not lose what this pass did.
                 written = update_state(path, change, wait=update_apply.BUSY_WAIT_S)
         except Exception as exc:  # noqa: BLE001 - logged; the memory below still keeps it
             logger.warning(
@@ -1028,9 +1022,9 @@ class _Unreadable(Exception):
 
 
 def _known(path: Path, memory: Memory, now: float) -> AutoState:
-    """What the pass decides on: the file read STRICTLY (PR A final review, Important 1: read
-    leniently, a brief sharing violation read as "no record" and auto re-applied a version the
-    user rolled back from), with what this hub remembers (:func:`_with_memory`)."""
+    """What the pass decides on: the file read STRICTLY (read
+    leniently, a brief sharing violation would read as "no record" and auto would re-apply a
+    version the user rolled back from), with what this hub remembers (:func:`_with_memory`)."""
     try:
         state = _read_strict(path)
     except OSError as exc:
@@ -1068,7 +1062,7 @@ def run_pass(
         return skip("off")
     check = update_check.read_state(update_check.state_path(env))
     if check.failed:
-        return None  # ruling 2: only a release the latest check answered with
+        return None  # only a release the latest check answered with
     release = update_check.release_from_state(check)
     if release is None:
         return None
@@ -1088,14 +1082,14 @@ def run_pass(
         protocol = _protocol(release, fetch, memory.protocols)
     except UpdateError as exc:
         record(("failed", str(exc)))
-        return failed("unverified_package")  # nothing was applied (review minor 3)
+        return failed("unverified_package")  # nothing was applied
     decision = decide(settings, state, release, world, now, protocol)
     if decision.action == "held":
         record(("held", decision.reason))
         return decision
     if decision.action != "apply" or protocol is None:
         return decision
-    # Important 1: another attach protocol was decided on the count read before the download;
+    # Another attach protocol was decided on the count read before the download;
     # it is read again at the last moment before the switch.
     attach_changes = protocol.attach != world.running_attach
     guard_sessions = sessions_now if attach_changes else None
@@ -1106,10 +1100,10 @@ def run_pass(
         # off into a daemon it cannot speak to. No detached restart to ask for: none is asked.
         install = replace(install, restart=install.restart_detached)
     try:
-        # The update lock, without waiting (A8: busy means the next pass), for the apply and its
+        # The update lock, without waiting (busy means the next pass), for the apply and its
         # record. Inside it, the screen runs AGAIN on a strict read and a fresh world: a person's
         # rollback that finished between the read above and the lock is seen, and its version
-        # left alone (PR A final review, Important 1b).
+        # left alone.
         with update_apply._one_at_a_time(install.env, wait=0):
             try:
                 again = screen(
@@ -1125,8 +1119,8 @@ def run_pass(
                 )
             else:
                 # The same wire protocol: VaM may run. The hub switch restarts the shared hub once
-                # idle, under attached AI apps too, on purpose (spec A5, D-046: their proxies hold
-                # and attach again); safe only for an equal attach protocol, which
+                # idle, under attached AI apps too, on purpose (their proxies hold
+                # their calls and attach again); safe only for an equal attach protocol, which
                 # `guard_sessions` re-checks.
                 last = _last_moment(install.try_out, ops=None, sessions_now=guard_sessions)
                 outcome = _apply_once(replace(install, try_out=last), release)
@@ -1142,28 +1136,28 @@ def run_pass(
     return decision
 
 
-# -- what health says about it (1.2 spec A7; plan Task 5) ----------------------------------------
+# -- what health says about it -------------------------------------------------------------------
 
-#: Why auto-update applies nothing to an install that is not the release bundle (spec A1), by
+#: Why auto-update applies nothing to an install that is not the release bundle, by
 #: `update_check.install_kind`: "<kind> installs update through <its channel>". Fixed hub words.
 BLOCKED = {
     "source": "source installs update through git (git pull, then pip install -e .)",
     "mcpb": "mcpb installs update through Claude Desktop (install the new VaM MCP .mcpb there)",
-    # Review round 3 of the 1.2.0 update wording, I1: not "uvx vam-mcp@latest" or "pip install
-    # -U vam-mcp", which fetch from PyPI, where VaM MCP is not published.
+    # Not "uvx vam-mcp@latest" or "pip install -U vam-mcp", which fetch from PyPI, where VaM MCP
+    # is not published.
     "package": "package installs update through a reinstall from the new release's source",
 }
 #: A switch of the hub to another attach protocol is in, and the restart into it waits for every
-#: AI app to detach (`shared_hub.RESTART_DETACHED`; controller ruling 2 of Task 5).
+#: AI app to detach (`shared_hub.RESTART_DETACHED`).
 RESTART_PENDING = (
     "the new version speaks another attach protocol, so the hub restarts into it once every AI "
     "app has disconnected: quit the AI apps using VaM MCP, then start them again"
 )
 
 
-#: Why auto holds on a record it cannot read (PR A residual 2), naming the damaged file
+#: Why auto holds on a record it cannot read, naming the damaged file
 #: (``{name}``: :data:`STATE_NAME` or :data:`PENDING_NAME`, never anything read from it), the two
-#: ways to clear it and what clearing costs (the residuals re-review). Fixed hub words.
+#: ways to clear it and what clearing costs. Fixed hub words.
 STATE_UNREADABLE = (
     "{name} in the hub's state folder cannot be read, so auto-update applies nothing until it is "
     "cleared: a person updating or rolling back writes a clean record, or, to keep the version "
@@ -1187,19 +1181,19 @@ def health_view(
     restart_pending: bool = False,
     release: Release | None = None,
 ) -> dict[str, Any] | None:
-    """The `auto_update` block of `vam_health` (spec A7), or None when there is nothing to say:
+    """The `auto_update` block of `vam_health`, or None when there is nothing to say:
     auto-update off, nothing recorded, the config file readable and no restart waiting.
 
     ``on``: the switch as the pass reads it NOW (``settings`` is `live_update_settings`).
     ``blocked``: why an install that is not the bundle gets nothing applied (only while on).
     ``config_error``: the config file could not be used, so its switches count as off: the file
-    is named (``config_file``), never a value, and no switch is blamed (controller ruling 1).
+    is named (``config_file``), never a value, and no switch is blamed.
     ``last``: what the last pass that acted did (`auto-update.json`, gated on read).
     ``next_try``: when a failure's wait ends, while the pass would still wait for it.
     ``restart_pending``: the hub is switched to another attach protocol and waits for the AI apps
-    to disconnect (ruling 2, D-091).
+    to disconnect.
     ``state_unreadable``: `auto-update.json` (or its pending note) is damaged, so auto holds
-    until a person's change writes a clean one (only while on; PR A residual 2).
+    until a person's change writes a clean one (only while on).
     ``other_source``: the release the daily check cached (``release``) is bound to another
     repository than this hub's release source, so auto applies nothing from it
     (:func:`other_source`; only while on). The repository passed `updater.valid_repo` on read.
@@ -1273,7 +1267,7 @@ async def run_auto_update(
             )
         except Exception as exc:  # noqa: BLE001 - auto-update is optional; the hub is not
             # The same failure every minute (an odd lease file, say) is logged once per release
-            # and kind, then at debug (PR A final review, minor 4).
+            # and kind, then at debug.
             key = (memory.current, f"pass failed: {type(exc).__name__}")
             level = logging.DEBUG if key in memory.said else logging.WARNING
             memory.said.add(key)

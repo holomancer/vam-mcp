@@ -1,18 +1,17 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P4-07: the command-line way to approve plugins -- `vam-mcp trust list|pending|opt-in|opt-out`.
+"""The command-line way to approve plugins -- `vam-mcp trust list|pending|opt-in|opt-out`.
 
-Since 2026-11-15 the MCP client is the only human gate (owner ruling), so a person can also
+The MCP client is the only human gate, so a person can also
 approve a plugin by asking their agent: `vam_trust_list` then `vam_trust_plugin`, a tool every
 client asks about and `vam_invoke` refuses. This command line stays as a convenience; it edits the
 same trust file, and a running hub merges either kind of change (`app.HubApp.refresh_trust`).
 
 WHAT IT OPERATES ON. The trust FILE, not a running hub -- by default `<hub state dir>/trust.json`.
-A running hub re-reads that file within seconds (Phase 5 E-2), so a grant takes effect live and
-connected clients are told their tool list changed. (It used to need a hub restart, and the hub
-then overwrote the file from its startup copy, undoing a grant made while it ran.)
+A running hub re-reads that file within seconds, so a grant takes effect live and
+connected clients are told their tool list changed.
 
 WHERE THE HASH COMES FROM. A grant names a plugin PACKAGE script and is bound to a hash of its
-declared tools (D-082: not its version), so a human cannot compute it from a `.var` on disk. The
+declared tools (not its version), so a human cannot compute it from a `.var` on disk. The
 hub writes every discovered, un-granted plugin beside the trust file, and `trust pending` prints
 each one with the exact opt-in command.
 """
@@ -103,7 +102,7 @@ def usage_epilog() -> str:
 def _resolve_path(explicit: str | None, env: dict[str, str] | None = None) -> Path:
     if explicit:
         return Path(explicit)
-    # Phase 5 E-2: the same default the hub uses, so the two always meet at one file.
+    # The same default the hub uses, so the two always meet at one file.
     return resolve_trust_path(env if env is not None else dict(os.environ))
 
 
@@ -141,7 +140,7 @@ _SECRET_ENV_WORDS = ("TOKEN", "SECRET", "KEY", "PASS", "AUTH", "CREDENTIAL")
 
 def _without_secrets(entry: object) -> object:
     """A client entry fit for the terminal: each secret-named env value hidden, its name kept
-    (G-055: the old VAM_MCP_TOKEN was printed whole when `configure` replaced the entry)."""
+    (a replaced entry's old VAM_MCP_TOKEN must never be printed whole)."""
     if not isinstance(entry, dict):
         return entry
     env = entry.get("env")
@@ -155,7 +154,8 @@ def _without_secrets(entry: object) -> object:
 
 
 def _run_configure(args: argparse.Namespace, env: dict[str, str] | None) -> int:
-    """P4-01/D-100: the setup path, and the first production caller `auth.provision` has ever had.
+    """The setup path: mint one link token and write it to both places that read one, the MCP
+    client's config (for the hub) and BepInEx's plugin config (for VaM).
 
     Ordered so nothing is written until everything is known: resolve the root, resolve the config
     path, READ the existing config (which is where a malformed file stops us), and only then
@@ -216,7 +216,7 @@ def _run_configure(args: argparse.Namespace, env: dict[str, str] | None) -> int:
             print(f"  previous DLL backed up to: {plugin_plan.backup}")
     else:
         # Said out loud rather than silently skipped: without the DLL in place the hub will sit at
-        # connected:false forever, which is the exact confusion P4-01 exists to remove.
+        # connected:false forever, which is the confusion this command exists to remove.
         print(
             "plugin DLL:    not installed by this run -- pass --plugin-dll <path> to "
             f"VamMcpBridge.dll, or copy it to {plugin_dll_path(root)} yourself"
@@ -249,21 +249,21 @@ def _run_configure(args: argparse.Namespace, env: dict[str, str] | None) -> int:
 
 
 def _run_update(args: argparse.Namespace, env: dict[str, str] | None) -> int:
-    """P4-12: check whether a newer release is out, and install it only if asked.
+    """Check whether a newer release is out, and install it only if asked.
 
     CHECK-AND-NOTIFY IS THE DEFAULT because that is the ecosystem's own bar: VPM compares
     `tag_name` and tells you, pointing at the releases page; it does not self-replace. `--apply`
-    runs the SAME update the agent's `vam_mcp_update` runs (`update_apply.apply`, plan Task 12):
+    runs the SAME update the agent's `vam_mcp_update` runs (`update_apply.apply`):
     both halves downloaded and verified before either is switched; the release bundle's hub
     unpacked beside itself, the plugin swapped only while VaM is closed. `--rollback` puts both
     back, offline.
 
-    Outside the release bundle the hub does not update itself (D-075): its launcher owns its code,
+    Outside the release bundle the hub does not update itself: its launcher owns its code,
     and the reply says what to run.
     """
     environ = env if env is not None else dict(os.environ)
-    # P0-13: judge the PLUGIN by the plugin's own version, read from the installed DLL. It was the
-    # hub's `__version__`, a different number, so the check nagged forever or never fired.
+    # Judge the PLUGIN by the plugin's own version, read from the installed DLL, not the hub's
+    # `__version__`, a different number: the check would nag forever or never fire.
     try:
         root = _resolve_vam_root(args.vam_root, environ)
     except ConfigureError as exc:
@@ -285,7 +285,7 @@ def _run_update(args: argparse.Namespace, env: dict[str, str] | None) -> int:
     except UpdateError as exc:
         print(f"cannot check for updates: {exc}")
         return 2
-    # Review of #310, M5: no plugin is no reason to skip the hub half. Said, and the exit code
+    # No plugin is no reason to skip the hub half. Said, and the exit code
     # stays non-zero at the end, but the hub is still checked (and updated, in a bundle).
     plugin_missing = installed is None
     if plugin_missing:
@@ -302,7 +302,7 @@ def _run_update(args: argparse.Namespace, env: dict[str, str] | None) -> int:
         print(str(exc))
         return done
     except RateLimited as exc:
-        # G-065: the wait GitHub asked for, from this PC's clock, when the answer gave one.
+        # The wait GitHub asked for, from this PC's clock, when the answer gave one.
         back = time.time() + exc.delay if exc.delay is not None else exc.retry_at
         when = time.strftime("%Y-%m-%d %H:%M", time.localtime(back)) if back else "later"
         print(f"cannot check for updates: GitHub's rate limit was reached; try again at {when}")
@@ -319,7 +319,7 @@ def _run_update(args: argparse.Namespace, env: dict[str, str] | None) -> int:
 
     if check is not None:
         print(check.reason)
-    # Update-channel spec 7.4.5: the hub's half too, and what the automatic daily check last
+    # The hub's half too, and what the automatic daily check last
     # found. Worded so "update available" stays the plugin's.
     import vam_mcp
     from vam_mcp.update_check import read_state, state_path, state_summary
@@ -349,7 +349,7 @@ def _run_update(args: argparse.Namespace, env: dict[str, str] | None) -> int:
             install, latest, "hub" if plugin_missing else "both", release=release
         )
     except update_apply.ProtocolMismatch as exc:
-        # Spec F2: nothing failed and nothing changed; the hub must move first, and this says how.
+        # Nothing failed and nothing changed; the hub must move first, and this says how.
         print(f"update refused: {exc}")
         return 2
     except UpdateError as exc:
@@ -411,7 +411,7 @@ def _print_update(reply: Mapping[str, Any]) -> None:
 
 
 def _run_uninstall(args: argparse.Namespace, env: dict[str, str] | None) -> int:
-    """P4-02's "clean one-click uninstall": remove OUR artifacts and nothing else.
+    """Clean one-click uninstall: remove OUR artifacts and nothing else.
 
     The duty is the mirror image of `configure`'s. That command must not clobber a config someone
     else owns; this one must not DELETE from it. So the client config keeps every other MCP server,
@@ -520,7 +520,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     call.epilog = "exit codes: 0 result, 1 refused or failed, 2 bad arguments, 3 no hub to reach"
 
-    # G-032: a SCRIPT calls any hub tool through the same gates an agent meets.
+    # A SCRIPT calls any hub tool through the same gates an agent meets.
     core_call = sub.add_parser(
         "call",
         help="call a hub tool through the running hub and print its JSON result (for scripts)",
@@ -618,8 +618,8 @@ def build_parser() -> argparse.ArgumentParser:
         help="on only: how long until it lapses on its own (default 4, at most 24)",
     )
 
-    # P7-09: the lease's launch/stop commands. NOT hub tools -- D-032: the hub never launches or
-    # closes VaM (docs/superpowers/specs/2026-10-09-vam-launch-close-design.md).
+    # The lease's launch/stop commands, for a person at a terminal (an agent uses the
+    # `vam_process` tool).
     vam = sub.add_parser("vam", help="launch / close VaM and record WHO launched it in the lease")
     vam_sub = vam.add_subparsers(dest="vam_command", required=True)
     launch = vam_sub.add_parser("launch", help="desktop-mode launch; refuses a second instance")
@@ -646,8 +646,8 @@ def build_parser() -> argparse.ArgumentParser:
         help="COPY the run's logs to Saves/vam_mcp/runs/<LABEL>-<UTC>/ first (also after a crash)",
     )
     vam_sub.add_parser("status", help="the lease's record and any instance it does not know about")
-    # Spec 2026-11-20: the same readings as `vam_process memory` (a launch-time monitor needs the
-    # hub, so the CLI's launch offers none).
+    # The same readings as `vam_process memory` (a launch-time monitor needs the hub, so the
+    # CLI's launch offers none).
     memory = vam_sub.add_parser(
         "memory", help="VaM's and the system's memory, read through the OS (bytes)"
     )
@@ -658,13 +658,13 @@ def build_parser() -> argparse.ArgumentParser:
     for cmd in vam_sub.choices.values():
         cmd.add_argument("--vam-root", default=None, help="the VaM install (default: detected)")
 
-    # P3-6: read-only setup checks with a fix per problem.
+    # Read-only setup checks with a fix per problem.
     doctor = sub.add_parser(
         "doctor", help="check this setup and say what to fix (reads only; writes nothing)"
     )
     doctor.add_argument("--json", action="store_true", help="the same checks as JSON")
 
-    # P3-3 / D-047: print each MCP client's snippet or install line. Writes nothing.
+    # Print each MCP client's snippet or install line. Writes nothing.
     connect = sub.add_parser(
         "connect",
         help="print the config snippet or install line for an MCP client (writes nothing)",
@@ -703,7 +703,7 @@ def _run_lease(args: argparse.Namespace, env: dict[str, str] | None) -> int:
         hours = HUMAN_DEFAULT_HOURS if args.hours is None else args.hours
         try:
             result = set_human(gate.path, args.state == "on", label=args.label, hours=hours)
-        except (ValueError, LeaseError) as exc:  # LeaseError: a lock timeout, or unreadable (G-045)
+        except (ValueError, LeaseError) as exc:  # LeaseError: a lock timeout, or unreadable
             print(f"refused: {exc}")
             return 1
         ends = (result.holder or {}).get("expires_utc")
@@ -712,12 +712,12 @@ def _run_lease(args: argparse.Namespace, env: dict[str, str] | None) -> int:
         return 0
     view = gate.status()
     print(json.dumps(view, indent=2))
-    # G-045 review m6: an unreadable lease is a failure to report the lease, and the exit says so.
+    # An unreadable lease is a failure to report the lease, and the exit says so.
     return 1 if view.get("readable") is False else 0
 
 
 def _run_vam(args: argparse.Namespace, env: dict[str, str] | None) -> int:
-    """P7-09: launch/close/status. Refuses (exit 1, reason printed) rather than guessing."""
+    """Launch/close/status. Refuses (exit 1, reason printed) rather than guessing."""
     import json
     from pathlib import Path
 
@@ -735,7 +735,7 @@ def _run_vam(args: argparse.Namespace, env: dict[str, str] | None) -> int:
 
     source = dict(os.environ) if env is None else env
     if args.vam_command == "launch" and args.monitor:
-        # Review M15: a monitor must outlive this command, so only the hub can run one.
+        # A monitor must outlive this command, so only the hub can run one.
         print(
             "refused: the launch-time monitor runs in the hub, which outlives this command; "
             "launch through the vam_process tool with monitor, or launch here and read "
@@ -743,7 +743,7 @@ def _run_vam(args: argparse.Namespace, env: dict[str, str] | None) -> int:
         )
         return 1
     if args.vam_command == "memory":
-        # Review M15: the readings are of the running VaM and the system; no install is needed.
+        # The readings are of the running VaM and the system; no install is needed.
         return _vam_memory(args)
     if args.vam_root:
         root = Path(args.vam_root).resolve()
@@ -753,8 +753,8 @@ def _run_vam(args: argparse.Namespace, env: dict[str, str] | None) -> int:
     else:
         scope = _detect_write_scope(source)
         if scope is None:
-            # Two installs are refused even with VAM_MCP_VAM_ROOT set (it is one more candidate),
-            # so the one advice that always works is the explicit flag.
+            # No install found, two found with nothing to choose between them, or a
+            # VAM_MCP_VAM_ROOT that names no install. The explicit flag answers all three.
             print("refused: cannot tell which VaM install to use; pass --vam-root")
             return 1
         root = scope.vam_root.resolve()
@@ -765,7 +765,7 @@ def _run_vam(args: argparse.Namespace, env: dict[str, str] | None) -> int:
             out = vam_status(lease_file, ops)
         else:
             session, session_pid = session_identity(source)
-            # The one identity rule (D4): the user's own hold's id is never an agent's, or this
+            # The one identity rule: the user's own hold's id is never an agent's, or this
             # command would launch or close VaM as the user. The reason never echoes the value.
             refused = identity_refusal(session, session_pid)
             if refused is not None:
@@ -774,7 +774,7 @@ def _run_vam(args: argparse.Namespace, env: dict[str, str] | None) -> int:
                     f"from {ENV_SESSION} when that is set)"
                 )
                 return 1
-            conversation = conversation_id(source)  # G-019: the same conversation, a new process
+            conversation = conversation_id(source)  # the same conversation, a new process
             if args.vam_command == "launch":
                 log = Path(args.log) if args.log else None
                 out = launch_vam(
@@ -871,13 +871,13 @@ def _run_hub(args: argparse.Namespace, env: dict[str, str] | None) -> int:
         return 1
     state = shared_hub.read_state(path)
     # PING, not attach: an attach is a session, and VaM's setup screen would see each status check
-    # as an AI app arriving and leaving (spec 9b review). ping_hub checks the token without one.
+    # as an AI app arriving and leaving. ping_hub checks the token without one.
     alive = state is not None and shared_hub.ping_hub(state) == "alive"
     if state is None or not alive:
         owner = shared_hub.port_owner(port)
         if owner is not None and shared_hub.holder_is_shared_hub(source, port, owner):
-            # G-038d: a hub that holds the port but has not advertised (or answered) yet is still
-            # a hub -- telling the user to stop it as "an older server" was false.
+            # A hub that holds the port but has not advertised (or answered) yet is still a hub,
+            # not "an older server" the user should stop.
             print(
                 f"the shared VaM MCP hub ({owner.describe()}) holds VaM port {port} but is not "
                 f"answering yet (still starting?); retry in a moment"
@@ -895,7 +895,7 @@ def _run_hub(args: argparse.Namespace, env: dict[str, str] | None) -> int:
 
 
 def _run_doctor(args: argparse.Namespace, env: dict[str, str] | None) -> int:
-    """P3-6: read-only checks with a fix per failure; exit 1 when anything fails."""
+    """Read-only checks with a fix per failure; exit 1 when anything fails."""
     import json
 
     from vam_mcp import doctor
@@ -913,7 +913,7 @@ def _run_doctor(args: argparse.Namespace, env: dict[str, str] | None) -> int:
 
 
 def _run_connect(args: argparse.Namespace) -> int:
-    """P3-3: print, never write. Unknown and unsupported clients exit 1 with the reason on stderr.
+    """Print, never write. Unknown and unsupported clients exit 1 with the reason on stderr.
     Warnings (an unpublished package, a folder that is not VaM) go to stderr too, so the snippet on
     stdout stays clean to copy or pipe."""
     from pathlib import Path
@@ -921,7 +921,7 @@ def _run_connect(args: argparse.Namespace) -> int:
     from vam_mcp.configure import looks_like_vam_root
     from vam_mcp.connect import CLIENTS, UNSUPPORTED, launch_entry, snippet
 
-    # Review M2: a redirected stdout on Windows is cp1252; a non-ASCII path must not crash it.
+    # A redirected stdout on Windows is cp1252; a non-ASCII path must not crash it.
     reconfigure = getattr(sys.stdout, "reconfigure", None)
     if callable(reconfigure):
         reconfigure(errors="backslashreplace")
@@ -1004,7 +1004,7 @@ def run_cli(argv: Sequence[str], env: dict[str, str] | None = None) -> int:
         return _print_pending(path)
 
     # A mutation re-reads the file UNDER the lock the hub also takes, so neither can save over the
-    # other's change in between (review of E-1/E-2, I5).
+    # other's change in between.
     try:
         with trust_file_lock(path, timeout=CLI_LOCK_TIMEOUT_SEC):
             store = _load(path)
@@ -1037,7 +1037,7 @@ _WORST_CASE_PROVIDER_ID_LEN = 41
 
 async def hub_call(name: str, arguments: dict[str, Any], env: dict[str, str]) -> Any:
     """Call one tool through the shared hub, as an MCP client -- the same gates an agent meets.
-    The connection is `call_cli.hub_session`, the one `vam-mcp call` uses (G-032)."""
+    The connection is `call_cli.hub_session`, the one `vam-mcp call` uses."""
     from vam_mcp import call_cli
 
     async with call_cli.hub_session(env) as session:
@@ -1047,7 +1047,7 @@ async def hub_call(name: str, arguments: dict[str, Any], env: dict[str, str]) ->
 def _plugin_call(
     provider: str, tool: str, raw_arguments: str, env: dict[str, str] | None = None
 ) -> int:
-    """`vam-mcp plugin call` (pre-launch spec 7): for plugin AUTHORS. Exit 0 on a result, 1 on a
+    """`vam-mcp plugin call`: for plugin AUTHORS. Exit 0 on a result, 1 on a
     refusal or error (printed to stderr), 2 on arguments that are not a JSON object, 3 when the
     hub cannot be reached."""
     import asyncio
@@ -1090,7 +1090,7 @@ def _plugin_call(
 
 
 def _check_manifest(path: Path, *, strict: bool = False) -> int:
-    """Phase 5 E-3: an author's conformance check -- the hub's own parser and schema, offline."""
+    """An author's conformance check -- the hub's own parser and schema, offline."""
     import jsonschema
 
     from vam_mcp.manifest import ManifestError, load_manifest_schema, parse_manifest

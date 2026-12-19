@@ -1,28 +1,28 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Link auth + zero-copy token provisioning for the VaM<->hub channel (P1-07, D-005 BLOCKING).
+"""Link auth + zero-copy token provisioning for the VaM<->hub channel.
 
-The token is the load-bearing local control (loopback bind + Origin/Host allowlist are defense in
-depth). This module is the PURE auth core; the LIVE slice wires it into the accept loop (hub side)
-and the plugin handshake (VaM side).
+The token is the load-bearing local control; the loopback bind is defense in depth. This module is
+the PURE auth core: `net.py` runs it in the hub's accept loop, and the C# plugin does the other half
+of the handshake. :func:`check_http_origin` is for an HTTP surface; the hub serves none today.
 
-Handshake (the FIRST frame on every connection, D-017 pin (c); mutual):
+Handshake (the FIRST frame on every connection; mutual):
 
 * **hub <- plugin**: the plugin proves it holds the shared token. Canonical form is
   **proof-over-challenge** -- ``proof = HMAC-SHA256(token, f"{nonce}.{ts}")`` -- so the token itself
   never crosses the wire, and :class:`HandshakeVerifier` enforces a fresh ``ts`` + single-use
   ``nonce`` so a captured frame cannot be replayed. It is the ONLY credential: a frame carrying the
-  token itself is refused (pre-release cleanup A, D6), as is a proof missing its nonce or ts.
+  token itself is refused, as is a proof missing its nonce or ts.
 * **plugin <- hub**: :func:`build_hub_ack` returns ``HMAC-SHA256(token, client_nonce)`` over the
   plugin's fresh per-connection nonce, so the plugin can authenticate the hub in return (mutual,
   replay-safe because the plugin picks the nonce).
 
 Everything is **fail-closed**: an unprovisioned (empty) hub token authenticates nothing, a hostile
-payload (missing/mistyped fields) is rejected without raising, an unrecognized/``null``/absent
-Origin is refused (unless token-gated), and a malformed bridge-info file raises a typed
-:class:`AuthError`. Token provisioning is **zero-copy-paste**: the hub writes ``bridge_info.json``
-to ``hub_store_dir`` (relocated OUT of ``Saves/`` by P1-09 AND given an owner-only ACL here, so
-neither the scoped AI agent nor another local user can read or tamper with it) and the in-VaM
-plugin reads the same file. ASCII-only.
+payload (missing/mistyped fields) is rejected without raising, a ``null`` or foreign Origin is
+always refused and an absent one unless the caller requires the token, and a malformed
+bridge-info file raises a typed :class:`AuthError`. Token provisioning is **zero-copy-paste**:
+the hub writes ``bridge_info.json`` to ``hub_store_dir`` (kept OUT of ``Saves/`` and given an
+owner-only ACL, so neither the scoped AI agent nor another local user can read or tamper with it)
+and the in-VaM plugin reads the same file. ASCII-only.
 """
 
 from __future__ import annotations
@@ -44,12 +44,12 @@ from urllib.parse import urlsplit
 from vam_mcp.paths import hub_store_dir
 from vam_mcp.procs import no_window_kwargs
 
-#: The wire protocol version. MUST match `VamMcpBridge.ProtocolVersion` in the C# plugin -- the
-#: handshake compares them, so a mismatch is a refused link rather than a subtly wrong session.
-#: 1 from the first release (D-073): the pre-release numbering ended with the wire names settled.
+#: The wire protocol version. MUST match `VamMcpBridge.ProtocolVersion` in the C# plugin. The
+#: handshake compares them, so a mismatch is never a subtly wrong session: a peer that proves the
+#: token gets the update-only link (it may only ask for an update), any other is refused.
 WIRE_PROTOCOL = "1"
 
-#: Token entropy. 32 bytes = 256 bit, comfortably over the >=128-bit floor (D-005).
+#: Token entropy. 32 bytes = 256 bit, comfortably over the >=128-bit floor.
 TOKEN_BYTES = 32
 #: Per-connection challenge nonce entropy.
 NONCE_BYTES = 16
@@ -92,8 +92,8 @@ def verify_proof(token: str, challenge: str, proof: str) -> bool:
     if not proof or not proof.isascii() or not challenge.isascii():
         # compare_digest RAISES TypeError on a non-ASCII str, and encoding a challenge with a lone
         # surrogate (legal as a JSON escape) raises UnicodeEncodeError. This runs on hostile input
-        # in the accept path: a crash there recorded no refusal and left the connection open. The
-        # plugin sends a hex proof, a hex nonce and a decimal ts, so non-ASCII is simply wrong.
+        # in the accept path: a crash there would record no refusal and leave the connection open.
+        # The plugin sends a hex proof, a hex nonce and a decimal ts, so non-ASCII is simply wrong.
         return False
     return hmac.compare_digest(prove_token(token, challenge), proof)
 
@@ -105,7 +105,7 @@ def verify_proof(token: str, challenge: str, proof: str) -> bool:
 class HandshakeResult:
     """The outcome of verifying an inbound handshake. ``ok`` gates the whole session.
 
-    ``update_only`` (1.2 spec C, D-094): the peer PROVED the token, freshly, with an unused nonce,
+    ``update_only``: the peer PROVED the token, freshly, with an unused nonce,
     but speaks another wire protocol. ``ok`` is then True and the session is the narrow update-only
     one: never attached, `update_requested` only. A caller that does not offer that session must
     refuse it as 1.1 did (`net._perform_handshake`)."""
@@ -117,7 +117,7 @@ class HandshakeResult:
 
 
 #: 1.1's refusal for a peer on another protocol, whatever else was wrong with its frame (1.1
-#: checked the protocol first). Kept for every such peer that does not prove itself (D-094).
+#: checked the protocol first). Kept for every such peer that does not prove itself.
 PROTOCOL_MISMATCH = "protocol mismatch"
 
 #: What a wire protocol may look like to open an update-only link: a short plain word ("1", "2").
@@ -134,7 +134,7 @@ def plain_protocol(value: object) -> str | None:
     return None
 
 
-#: How the hub names a protocol a peer sent that is not a plain word (wave A, I1).
+#: How the hub names a protocol a peer sent that is not a plain word.
 UNREADABLE_PROTOCOL = "(unreadable)"
 
 
@@ -142,7 +142,7 @@ def shown_protocol(value: object) -> str:
     """The protocol a peer claimed, as the hub's log and health may say it: a plain word as it is,
     "" for none (not a string, or empty), anything else `UNREADABLE_PROTOCOL`. An unproven peer
     chooses this text, so repeating it would let a process without the token write, without
-    limit, into the log and into the vam_health text an AI agent reads (wave A, I1). One gate,
+    limit, into the log and into the vam_health text an AI agent reads. One gate,
     shared with the verifier's (`plain_protocol`), never copied."""
     if not isinstance(value, str) or not value:
         return ""
@@ -188,7 +188,7 @@ def verify_handshake(
     single-use ``nonce``) is layered on by :class:`HandshakeVerifier`, which the hub accept loop
     uses. A success requires a provisioned hub token, a role match, the one credential (a ``proof``
     over ``f"{nonce}.{ts}"``, token off-wire; a ``token`` in the payload is never read) and an
-    exact protocol match. Checked in that order (1.2 spec C), and a peer on another protocol is
+    exact protocol match. Checked in that order, and a peer on another protocol is
     told "protocol mismatch" whatever else failed, as 1.1 told it. Never update-only: without
     freshness and the single-use nonce a proof is replayable, so only the verifier may say so.
     """
@@ -206,9 +206,9 @@ class HandshakeVerifier:
 
     Every accepted frame must have a timestamp within ``max_age_s`` of the injected clock and a
     single-use ``nonce`` (a captured frame is rejected on replay, and the nonce cache is pruned by
-    expiry). Unconditional (D6): the proof is the only credential, so there is no path to exempt.
+    expiry). Unconditional: the proof is the only credential, so there is no path to exempt.
 
-    1.2 spec C (D-094): the protocol is checked LAST, after the token, the role, the proof's shape,
+    The protocol is checked LAST, after the token, the role, the proof's shape,
     the proof, the freshness and the nonce. A peer that passes all of those on another protocol
     (a plain word, `plain_protocol`) is ``update_only``, and its nonce is spent. A peer that fails
     any of them is refused with exactly the reason 1.1 gave the same frame: 1.1 checked the
@@ -259,7 +259,7 @@ class HandshakeVerifier:
         if not equal and plain_protocol(payload.get("protocol")) is None:
             return HandshakeResult(False, PROTOCOL_MISMATCH)
         # Spent until its frame is stale: a frame dated ahead of the clock stays fresh until
-        # ITS ts + max_age, so expiring the nonce sooner reopened it to replay (wave A, M5).
+        # ITS ts + max_age, so expiring the nonce sooner would reopen it to replay.
         self._seen[nonce] = max(float(str(payload.get("ts"))), now) + self.max_age_s
         if not equal:
             return HandshakeResult(True, None, res.role, update_only=True)
@@ -276,7 +276,7 @@ class HandshakeVerifier:
 
     def _prune(self, now: float) -> None:
         # Strictly past: a frame aged exactly max_age is still fresh, so its nonce is still
-        # spent (security wave A, round 2).
+        # spent.
         for n in [n for n, exp in self._seen.items() if exp < now]:
             del self._seen[n]
 
@@ -293,7 +293,7 @@ def build_hub_ack(
     fresh hub nonce for the plugin's reciprocal proof in the full exchange. Replay-safe because the
     plugin picks ``client_nonce`` per connection.
 
-    ``update_only`` (1.2 spec C, F3; D-094): the ack to a proven peer on another protocol adds
+    ``update_only``: the ack to a proven peer on another protocol adds
     exactly `updateOnly: true` and `hubVersion`, after the 1.1 keys. Any other ack is the 1.1 ack,
     key for key, whatever ``hub_version`` says (tests/fixtures/update_only, never edited)."""
     ack: dict[str, Any] = {
@@ -310,7 +310,7 @@ def build_hub_ack(
     return ack
 
 
-# --- Origin/Host allowlist (MCP HTTP surface; DNS-rebinding defense) ------------------------------
+# --- Origin/Host check for an HTTP surface (the hub serves none today) ----------------------------
 
 
 @dataclass(frozen=True)
@@ -415,7 +415,7 @@ class BridgeInfo:
 
 
 def restrict_to_owner(path: Path) -> None:
-    """Public name for :func:_restrict, for other token writers (P0-12: the bridge cfg)."""
+    """Public name for :func:_restrict, for other token writers (the bridge cfg)."""
     _restrict(path)
 
 
@@ -448,7 +448,7 @@ def write_owner_only_json(dest: Path, doc: Mapping[str, object]) -> Path:
 
     The dir and the temp file are locked down BEFORE the secret is written into the temp, closing
     the window where the plaintext token sits at default (world-readable) permissions. Shared by
-    the plugin's bridge-info and the shared hub's attach file (G-005): two token files, one writer.
+    the plugin's bridge-info and the shared hub's attach file -- two token files, one writer.
     """
     dest = Path(dest)
     dest.parent.mkdir(parents=True, exist_ok=True)

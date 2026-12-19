@@ -1,12 +1,11 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """MCP tool annotations: what a client is told about each tool's WORST case.
 
-Audit 2026-11-12 (P0-1; reports 01 I1, 02 C1, 04 I1). The server emitted no annotations, so the
-spec defaults applied to every tool: not read-only, DESTRUCTIVE, OPEN-WORLD. A client therefore saw
-`vam_core_get_param` exactly as it saw `vam_core_remove_atom_commit`, and could neither run reads in
-parallel nor auto-approve them.
+Without annotations the MCP spec defaults apply to every tool: not read-only, DESTRUCTIVE,
+OPEN-WORLD. A client would then see `vam_core_get_param` exactly as it sees
+`vam_core_remove_atom_commit`, and could neither run reads in parallel nor auto-approve them.
 
-PM-2 (2026-11-15, D-047: the client is the gate). The hints come from ONE derivation from the
+The client is the gate, so the hints matter. They come from ONE derivation from the
 permission class, then a reviewed per-tool table, `TOOL_HINTS`, that gives every first-party tool
 the REASON its hints are right and may make them MORE cautious where the class describes a tool's
 usual effect but not its worst one (`vam_invoke` calls any tool, commits included; a clicked
@@ -28,10 +27,12 @@ from vam_mcp.tools import merges as _merges
 
 __all__ = ["COMMIT_SUFFIX", "TOOL_HINTS", "HintEntry", "derived_hints", "tool_annotations"]
 
-#: The two-call commit suffix (D-022): `X` mints a token and changes nothing; `X_commit` acts.
+#: The two-call commit suffix: `X` mints a token and changes nothing; `X_commit` acts.
 COMMIT_SUFFIX = "_commit"
 
-#: First-party tools that reach outside the machine. Only the Hub install downloads anything.
+#: First-party tools open-world by derivation alone, whatever their `TOOL_HINTS` entry says. The
+#: others that reach outside the machine (vam_hub_resources, vam_core_browser, vam_mcp_update,
+#: ...) set `open_world=True` in their own entry.
 _OPEN_WORLD_FIRST_PARTY = frozenset({"vam_core_install_package"})
 
 
@@ -282,7 +283,7 @@ TOOL_HINTS: dict[str, HintEntry] = {
         idempotent=False,
         open_world=True,
     ),
-    # Refusal audit phase 4b: every mode of vam_core_audio_output carries its hints (same weight),
+    # Every mode of vam_core_audio_output carries its hints (same weight),
     # open-world because binding and click reach plugin code, as invoke_binding / ui_click do.
     "vam_core_audio_binding": HintEntry(
         "runs a plugin command that changes the user's sound (Volume Up, Toggle Mute) -- a mode "
@@ -405,7 +406,7 @@ TOOL_HINTS: dict[str, HintEntry] = {
     "vam_core_restore": HintEntry("PREVIEW: mints a commit token and changes nothing"),
     "vam_core_restore_commit": HintEntry("rolls the scene back, dropping every later change"),
     # --- VPB tag adapter -------------------------------------------------------------------------
-    # D-080: the VPB tag tools split by RISK -- reads, reversible edits, irreversible deletes.
+    # The VPB tag tools split by RISK -- reads, reversible edits, irreversible deletes.
     "vam_adapter_vpb_tags": _r("VPB's tags, one item's tags, items carrying tags, tag categories"),
     "vam_adapter_vpb_load_stats": _r("VPB's own timings of recent scene loads, from its log"),
     "vam_adapter_vpb_tag_edit": HintEntry(
@@ -432,9 +433,9 @@ def derived_hints(tool: ToolDefinition, published: set[str]) -> tuple[bool, bool
     is_preview = (tool.name + COMMIT_SUFFIX) in published
     third_party = tool.kind is ProviderKind.PLUGIN
     if is_preview and not third_party:
-        # Mints a commit token, previews the effect, changes nothing (audit 01 M4).
+        # Mints a commit token, previews the effect, changes nothing.
         return True, False, False, False
-    # STATE_CHANGING_READS: READ for permission, but they change the screen or write files (P0-5).
+    # STATE_CHANGING_READS: READ for permission, but they change the screen or write files.
     read_only = (
         tool.permission is PermissionClass.READ
         and not third_party
