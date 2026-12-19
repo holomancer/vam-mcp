@@ -1,9 +1,9 @@
-// P7-10: `describe_atom` searches PARAM names, not only storable names.
+// `describe_atom` searches PARAM names, not only storable names.
 //
-// The posing session (2026-10-09) needed five guesses to find `AtomControl.freezePhysics`: a keyword
-// matched storable ids only, so "freeze" found nothing unless you already knew which storable held
-// it. With no `storable` and a `keyword`, the op now also returns every matching {storable, param}
-// pair across the atom -- including url/colour/chooser params, which VaM's own all-names list omits.
+// With no `storable` and a `keyword`, the op returns the matching storable ids and every matching
+// {storable, param} pair across the atom, so "freeze" finds `AtomControl.freezePhysics` without
+// knowing which storable holds it. That includes url/colour/chooser params, which VaM's own
+// all-names list omits.
 using SimpleJSON;
 using Xunit;
 
@@ -58,7 +58,7 @@ namespace VamMcp.Tests
                 Assert.True(HasPair(c["items"], "AtomControl", "freezePhysics"), c.ToString(""));
                 Assert.False(HasPair(c["items"], "AtomControl", "collisionEnabled"));
                 Assert.Equal(1, c["paramMatches"].AsInt);
-                // It runs on VaM's MAIN thread, so its cost is reported, not guessed (review of P7-10).
+                // It runs on VaM's MAIN thread, so its cost is reported, not guessed.
                 Assert.True(c["searchMs"].AsFloat >= 0f && c["searchMs"].Value != "", c.ToString(""));
             }
         }
@@ -66,8 +66,8 @@ namespace VamMcp.Tests
         [Fact]
         public void URL_PARAMS_ARE_SEARCHED_TOO()
         {
-            // VaM's GetAllParamAndActionNames omits url/colour/chooser params (P3-12); a search that
-            // used it alone could never find a texture or decal slot.
+            // VaM's GetAllParamAndActionNames omits url/colour/chooser params; a search that used it
+            // alone could never find a texture or decal slot.
             using (var w = new VamWorld())
             {
                 Stage(w);
@@ -77,7 +77,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void STORABLE_ID_MATCHES_ARE_STILL_RETURNED_AS_BEFORE()
+        public void STORABLE_ID_MATCHES_ARE_RETURNED_AND_COUNTED()
         {
             using (var w = new VamWorld())
             {
@@ -107,9 +107,9 @@ namespace VamMcp.Tests
         [Fact]
         public void A_CATEGORY_ALONE_AT_THE_ATOM_LEVEL_LISTS_THAT_KIND_OF_PARAM()
         {
-            // Review of P7-10: category alone suppressed the storable ids AND skipped the param
-            // search, returning an EMPTY page labelled complete:true -- on the very path the schema
-            // advertises for finding texture/tint/enum params.
+            // A category alone leaves the storable ids out, so it must run the param search:
+            // otherwise the page is EMPTY and labelled complete:true, on the path for finding
+            // texture/tint/enum params.
             using (var w = new VamWorld())
             {
                 Stage(w);
@@ -135,7 +135,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void GEOMETRY_ONLY_MAKES_A_FLOAT_SEARCH_PARTIAL()
+        public void A_URL_SEARCH_OVER_GEOMETRY_IS_EXHAUSTIVE()
         {
             // Morphs are FLOAT params resolved on demand; a url search over geometry is exhaustive,
             // so it must not carry the morph caveat.
@@ -163,8 +163,8 @@ namespace VamMcp.Tests
         [Fact]
         public void A_SEARCH_OVER_GEOMETRY_SAYS_IT_IS_NOT_EXHAUSTIVE()
         {
-            // Morphs resolve on demand and are not all listed (P1-27); a search that silently found
-            // no morph would read as "this morph does not exist".
+            // Morphs resolve on demand and are not all listed; a search that silently found no morph
+            // would read as "this morph does not exist".
             using (var w = new VamWorld())
             {
                 var atom = Stage(w);

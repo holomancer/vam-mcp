@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// P1-14 (b), G-010: the motion DRIVER -- start / tick / stop over a controller or a float param.
-// Spec: docs/superpowers/specs/2026-11-12-motion-driver-design.md. The tick is what FixedUpdate runs; the
-// tests step it by hand on the stub clock (frameCount/60).
+// The motion DRIVER -- start / tick / stop over a controller or a float param. The tick is what
+// FixedUpdate runs; the tests step it by hand on the stub clock (frameCount/60).
 using SimpleJSON;
 using UnityEngine;
 using Xunit;
@@ -52,8 +51,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ANonFiniteOverrideIsOmittedSoAWorkingStatusIsNotAnError()
         {
-            // Review of the deferred-minors batch (M2): physics blowing a position up made maxOverride
-            // Infinity; the hub then refused the whole status -- or a STOP that had worked.
+            // Physics blowing a position up makes maxOverride Infinity; sent as it is, the hub would
+            // refuse the whole status -- or a STOP that had worked.
             using (var w = new VamWorld())
             {
                 FreeControllerV3 hip = StageHip(w);
@@ -112,8 +111,8 @@ namespace VamMcp.Tests
                               "restore", "false"));
                 Tick(w, 45);
                 Assert.Equal("completed", Status(w)["stopReason"].Value);
-                // Deferred minor (review of P1-14 b): completion writes value(seconds) itself -- a ramp
-                // used to end one tick short (~1.4 mm here), hidden by a loose InRange.
+                // Completion writes value(seconds) itself, so the ramp does not end one tick short
+                // (~1.4 mm here).
                 Assert.Equal(0.04f, hip.transform.position.z, 5);
             }
         }
@@ -129,7 +128,7 @@ namespace VamMcp.Tests
                 float held = hip.transform.position.z;
                 JSONNode r = Call(w, Args.Of("mode", "stop"))["content"];
                 Assert.Equal("stopped", r["stopReason"].Value);
-                // Review finding 3: no snap back -- the stop itself writes nothing ...
+                // No snap back -- the stop itself writes nothing ...
                 Assert.Equal(held, hip.transform.position.z, 6);
                 Tick(w, 9);    // ... the restore is EASED: about half-way after half its 0.3 s
                 Assert.InRange(hip.transform.position.z, held * 0.3f, held * 0.7f);
@@ -168,8 +167,8 @@ namespace VamMcp.Tests
                 JSONNode s = Status(w);
                 Assert.False(s["running"].AsBool);
                 Assert.Equal(cause, s["stopReason"].Value);
-                // Review finding 2: a yield never restores -- not out of the user's hand, not into a
-                // loading scene, not with no one in control. The start pose is reported instead.
+                // A yield never restores -- not out of the user's hand, not into a loading scene, not
+                // with no one in control. The start pose is reported instead.
                 Assert.False(s["restored"].AsBool);
                 Assert.Equal(at, hip.transform.position.z, 6);
                 Assert.Equal(1f, s["startPosition"]["y"].AsFloat, 5);
@@ -222,8 +221,8 @@ namespace VamMcp.Tests
         [InlineData("{\"kind\":\"riding\",\"seed\":1,\"minStroke\":0.01,\"maxStroke\":0.02,\"minSpeed\":0.1,\"maxSpeed\":0.2,\"center\":0.02}")]
         public void AProfileThatDoesNotStartAtZeroIsRefusedItWouldJump(string profile)
         {
-            // Review finding 3: value(0) != 0 teleports the target on the first tick -- the stepped
-            // motion this driver exists to prevent.
+            // value(0) != 0 teleports the target on the first tick -- the stepped motion this driver
+            // exists to prevent.
             using (var w = new VamWorld())
             {
                 StageHip(w);
@@ -255,8 +254,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ALeaseReleaseStopsWithoutRestoring()
         {
-            // Review finding 1: the hub stops the driver when its session's lease goes. Another
-            // session may already own the body, so nothing may be written back.
+            // The hub stops the driver when its session's lease goes. Another session may already own
+            // the body, so nothing may be written back.
             using (var w = new VamWorld())
             {
                 FreeControllerV3 hip = StageHip(w);
@@ -307,8 +306,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AParamReplacedUnderTheDriverIsTargetGone()
         {
-            // Review finding 4: Timeline reloaded -- the atom is still on, but the param object the
-            // driver holds is no longer the one VaM serves. Writing it is writing nothing.
+            // Timeline reloaded: the atom is on, but VaM serves a new param object, not the one the
+            // driver holds. Writing the held one is writing nothing.
             using (var w = new VamWorld())
             {
                 var atom = new Atom { uid = "Person", type = "Person" };
@@ -330,7 +329,7 @@ namespace VamMcp.Tests
         [Fact]
         public void AnExceptionInATickStopsTheDriverOnceAndSaysSo()
         {
-            // Review finding 4: an exception every FixedUpdate would flood VaM's log at 72/s.
+            // An exception every FixedUpdate would flood VaM's log at 72/s.
             using (var w = new VamWorld())
             {
                 var atom = new Atom { uid = "Person", type = "Person" };
@@ -357,8 +356,8 @@ namespace VamMcp.Tests
         [Fact]
         public void TheProfileClockStaysEvenAfterHoursOfUptime()
         {
-            // Deferred minor: `fixedTime - start` in float is quantised to ~2 ms after ~4.5 h of uptime,
-            // so a linear ramp's per-tick steps jitter. The driver's clock accumulates per tick instead.
+            // `fixedTime - start` in float is quantised to ~2 ms after ~4.5 h of uptime, so a linear
+            // ramp's per-tick steps would jitter. The driver's clock accumulates per tick instead.
             using (var w = new VamWorld())
             {
                 Time.frameCount = 60 * 60 * 60 * 6;   // ~6 h of frames at 60/s

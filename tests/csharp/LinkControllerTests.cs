@@ -1,9 +1,9 @@
-// P8-03: link_controller -- choose the TARGET of a controller's link.
+// link_controller -- choose the TARGET of a controller's link.
 //
 // The stub's link setters are modelled on VaM's IL (see FreeControllerV3 in VamApiStub.cs):
 // SetLinkToAtom ignores an unknown uid, SetLinkToRigidbodyObject does nothing until an atom is set,
-// and a rigidbody name that does not resolve leaves linkToRB null. Each of those let the reference
-// implementation report a link it never made, so each has a test here.
+// and a rigidbody name that does not resolve leaves linkToRB null. Each of those could make an op
+// report a link VaM never made.
 using System.Collections.Generic;
 using SimpleJSON;
 using UnityEngine;
@@ -242,9 +242,9 @@ namespace VamMcp.Tests
         [Fact]
         public void TheStateChoosersFollowTheLinkAndTheUnlink()
         {
-            // Review C1. SetPositionStateFromString writes only the field; VaM's UI, get_param,
-            // set_param and scene save read the CHOOSER. Left stale, a saved link reloads dead and
-            // a later set_param positionState=On is a silent no-op (the chooser already says On).
+            // SetPositionStateFromString writes only the field; VaM's UI, get_param, set_param and
+            // scene save read the CHOOSER. Left stale, a saved link reloads dead and a later set_param
+            // positionState=On is a silent no-op (the chooser already says On).
             using (var w = new VamWorld())
             {
                 Atom t;
@@ -299,7 +299,7 @@ namespace VamMcp.Tests
         [Fact]
         public void ALinkWhoseStatesNeedNoTargetIsRefused()
         {
-            // Review M3: a joint with On/On states drives nothing, and would report success.
+            // A joint with On/On states drives nothing, and would report success.
             using (var w = new VamWorld())
             {
                 Atom t;
@@ -316,8 +316,8 @@ namespace VamMcp.Tests
         [Fact]
         public void UnlinkLeavesAStateThatIsNotALinkStateAlone()
         {
-            // Review I2. VaM's own unlink resets only a LINK state. Knees and elbows are Off by
-            // default, and a Comply hand is part of the contact recipe -- forcing On moves them.
+            // VaM's own unlink resets only a LINK state. Knees and elbows are Off by default, and a
+            // hand may be on Comply on purpose -- forcing On would move them.
             using (var w = new VamWorld())
             {
                 Atom t;
@@ -336,7 +336,7 @@ namespace VamMcp.Tests
         [Fact]
         public void LookAtLeavesThePositionStateAlone()
         {
-            // Review I2. VaM's SelectLinkState.Rotation touches rotation only.
+            // VaM's SelectLinkState.Rotation touches rotation only.
             using (var w = new VamWorld())
             {
                 Atom t;

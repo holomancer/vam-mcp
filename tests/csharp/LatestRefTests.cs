@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// A '.latest' item address (live repro 2026-11-24, docs/evidence/recovery-latest-repro-2026-11-24.json).
+// A '.latest' item address.
 //
 // A scene that declares "Creator.Pack.latest:/.../item.vam" names an item VaM's catalog only ever
-// holds under its CONCRETE version ("Creator.Pack.3:/..."). VaM's FileManager.GetPackage resolves
-// ".latest" to the group's NewestPackage (IL, 2026-11-24), but the bridge's item resolver compared
-// the address as text, so every '.latest' item was unmatched: content check said missing (even
-// for an item VaM had already worn), repair polled until its budget was gone, and wear reported
-// item_not_found. Live, wearing the concrete .3 uid worked in 0.44 s.
+// holds under its CONCRETE version ("Creator.Pack.3:/..."). Compared as text, every '.latest' item
+// would be unmatched: the content check would say missing (even for an item VaM had already worn),
+// repair would poll until its budget was gone, and wear would report item_not_found.
 using MVR.FileManagement;
 using SimpleJSON;
 using UnityEngine;
@@ -90,9 +88,9 @@ namespace VamMcp.Tests
         [Fact]
         public void A_LATEST_ITEM_WORN_UNDER_AN_OLDER_VERSION_AT_ITS_PATH_IS_PRESENT()
         {
-            // Changed by the perf validation of d60e35bb (it used to say "missing"): VaM's load can
-            // fall back to an older version that has the path, so '.latest' does not mean only the
-            // newest -- calling the worn older item missing sent recovery to wear a second copy.
+            // VaM's load can fall back to an older version that has the path, so '.latest' does not
+            // mean only the newest -- calling the worn older item missing would send recovery to wear
+            // a second copy.
             using (var w = new VamWorld())
             {
                 InstallBoth();
@@ -109,12 +107,8 @@ namespace VamMcp.Tests
         [Fact]
         public void THE_SAME_PATH_IN_ANOTHER_PACKAGE_GROUP_IS_NOT_THE_ITEM()
         {
-            // REPLACES "A_LATEST_ITEM_OF_A_PACKAGE_NOT_INSTALLED_STAYS_UNMATCHED" (review issue 9):
-            // under rule (a) a worn item of the declared package at the declared path is present
-            // whatever FileManager's index says (a worn item implies a registered package), so that
-            // scenario now passes as present. The over-eager resolver it guarded against is this
-            // one: '.latest' widens to the versions of ITS package only, never to another creator's
-            // package holding the same path.
+            // '.latest' widens to the versions of ITS package only, never to another creator's package
+            // holding the same path.
             using (var w = new VamWorld())
             {
                 DAZCharacterSelector geo = w.AddPersonWithGeometry("Person");
@@ -155,14 +149,14 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- review fixes (Opus review of the fix, 2026-11-24) -----------------------------------
+        // --- how VaM resolves '.latest', and who else must ----------------------------------------
 
         [Fact]
         public void A_DISABLED_NEWEST_VERSION_RESOLVES_AS_SCENE_LOAD_DOES_TO_THE_NEWEST_ENABLED()
         {
-            // Review I-1: scene load resolves '.latest' with FileManager.NormalizeID ->
-            // NormalizeCommon -> NewestEnabledPackage (IL), not GetPackage's NewestPackage. With .3
-            // user-disabled (a rollback), VaM wears .2's item; the check must say present.
+            // Scene load resolves '.latest' with FileManager.NormalizeID -> NormalizeCommon ->
+            // NewestEnabledPackage (IL), not GetPackage's NewestPackage. With .3 user-disabled (a
+            // rollback), VaM wears .2's item; the check must say present.
             using (var w = new VamWorld())
             {
                 FileManager.Stub_Install(Group + ".2", "C:/Games/VaMX/AddonPackages/Creator.Pack.2.var", true, 5);
@@ -178,9 +172,9 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void AN_ITEM_REGISTERED_UNDER_THE_LATEST_TEXT_ITSELF_STILL_MATCHES()
+        public void AN_ITEM_REGISTERED_UNDER_THE_LATEST_TEXT_ITSELF_MATCHES()
         {
-            // Review M-5: the exact-identity compare also sees the address as written.
+            // The exact-identity compare also sees the address as written.
             using (var w = new VamWorld())
             {
                 InstallBoth();
@@ -200,7 +194,7 @@ namespace VamMcp.Tests
         [Fact]
         public void THE_CONTENT_STATUS_OP_FINDS_A_LATEST_ITEM()
         {
-            // Review M-6: the second, fuzzy resolver compared the '.latest' text too.
+            // content-status resolves through the same FindDynamicItem as the check and wear.
             using (var w = new VamWorld())
             {
                 InstallBoth();
@@ -229,8 +223,8 @@ namespace VamMcp.Tests
         [Fact]
         public void A_LATEST_MOUNT_AND_A_CONCRETE_ONE_SHARE_THE_PACKAGES_LANE()
         {
-            // Review M-7: the single-flight lane was keyed on the package TEXT, so a '.latest' wear
-            // and a '.3' wear of the same package did not serialise.
+            // The single-flight lane is keyed on the package GROUP, so a '.latest' wear and a '.3'
+            // wear of the same package serialise; keyed on the text they would not.
             using (var w = new VamWorld())
             {
                 w.Bridge.T_ClaimMountLane(Group + ".3");
@@ -243,11 +237,9 @@ namespace VamMcp.Tests
         [Fact]
         public void A_DISABLED_EXPLICIT_VERSION_WORN_AS_ANOTHER_AT_ITS_PATH_IS_PRESENT()
         {
-            // REVERSED by the perf validation of d60e35bb and its review (finding 10): this used to
-            // say "missing" (the 2026-11-24 ruling "an explicit version is never swapped"). VaM's
-            // NormalizeCommon swaps a concrete uid whose package is disabled for the newest enabled
-            // one and wears THAT; calling it missing sent recovery after the disabled version.
-            // Rule (a): worn under any version of the package at the same path is present.
+            // VaM's NormalizeCommon swaps a concrete uid whose package is disabled for the newest
+            // enabled one and wears THAT; calling it missing would send recovery after the disabled
+            // version. Worn under any version of the package at the same path is present.
             using (var w = new VamWorld())
             {
                 FileManager.Stub_Install(Group + ".2", "C:/Games/VaMX/AddonPackages/Creator.Pack.2.var", true, 5);
@@ -265,8 +257,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AN_ENABLED_EXPLICIT_VERSION_WORN_AS_ANOTHER_AT_ITS_PATH_IS_PRESENT()
         {
-            // Rule (a) for a concrete address too: worn is worn, whichever version put it on --
-            // calling it missing is what makes a recovery add a second copy.
+            // The same for a concrete address VaM could use as named: worn is worn, whichever version
+            // put it on -- calling it missing is what would make a recovery add a second copy.
             using (var w = new VamWorld())
             {
                 InstallBoth();
@@ -279,7 +271,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- review of the same-path fix (2026-11-24) ---------------------------------------------
+        // --- several versions with the item at the same path --------------------------------------
 
         static JSONNode WearLatest(VamWorld w, DAZCharacterSelector geo, string item)
         {
@@ -298,9 +290,8 @@ namespace VamMcp.Tests
         [Fact]
         public void A_WORN_OLDER_VERSION_WINS_OVER_AN_UNWORN_NEWER_ONE_AT_THE_SAME_PATH()
         {
-            // Review issue 1: both versions hold the path, the OLDER one is worn. The newest one is
-            // what NormalizeID names, but the item is on the body: present, and a wear adds no
-            // second copy.
+            // Both versions hold the path, the OLDER one is worn. The newest one is what NormalizeID
+            // names, but the item is on the body: present, and a wear adds no second copy.
             using (var w = new VamWorld())
             {
                 InstallBoth();
@@ -345,7 +336,7 @@ namespace VamMcp.Tests
         [Fact]
         public void A_MIN_REF_NEVER_COUNTS_A_VERSION_BELOW_ITS_MINIMUM()
         {
-            // Review issue 4: '.min3' allows 3 and up; a worn v2 at the same path is not it.
+            // '.min3' allows 3 and up; a worn v2 at the same path is not it.
             using (var w = new VamWorld())
             {
                 InstallBoth();

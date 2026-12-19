@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// Spec 2026-11-20 frame-stats, Task 2: the `frames` op's lifecycle and its per-frame tick. Frame time
-// is the wall clock between ticks (Time.realtimeSinceStartup), never deltaTime/unscaledDeltaTime.
+// The `frames` op's lifecycle and its per-frame tick. Frame time is the wall clock between ticks (the
+// bridge's own Stopwatch clock, which a test can stage), never deltaTime/unscaledDeltaTime.
 using SimpleJSON;
 using UnityEngine;
 using Xunit;
@@ -33,7 +33,7 @@ namespace VamMcp.Tests
                 JSONNode r = Frames(w, "mode", "start", "maxSeconds", "10");
                 Assert.True(r["ok"].AsBool, r.ToString(""));
                 Assert.True(r["content"]["started"].AsBool);
-                // Final review: a 500 FPS floor (vsync ignores targetFrameRate; >300 Hz monitors exist).
+                // A 500 FPS floor (vsync ignores targetFrameRate; >300 Hz monitors exist).
                 Assert.Equal(5500, r["content"]["capacity"].AsInt);   // max(300, 500) * 10 * 1.1
                 Assert.Contains("wall clock", r["content"]["meansWhat"].Value);
                 Assert.Equal("precondition_failed", Frames(w, "mode", "start")["category"].Value);
@@ -207,13 +207,13 @@ namespace VamMcp.Tests
             }
         }
 
-        // ---- final review (frames) ----
+        // ---- the frame clock, the buffer's end and the report's cost ----
 
         [Fact]
         public void TheFrameClockIsTheBridgesNotUnitysFloat()
         {
-            // I2: Time.realtimeSinceStartup is a float -- ~1 ms steps after a couple of hours of
-            // uptime. Frame time comes from a double (Stopwatch) clock behind a seam.
+            // Time.realtimeSinceStartup is a float -- ~1 ms steps after a couple of hours of uptime.
+            // Frame time comes from a double (Stopwatch) clock behind a seam.
             using (var w = new VamWorld())
             {
                 w.Bridge.Stub_FramesClock = 10000.0;
@@ -255,7 +255,7 @@ namespace VamMcp.Tests
         [Fact]
         public void StatusWhileRunningCarriesOnlyTheSeriesTail()
         {
-            // Minor: polling status for 20 minutes must not rebuild 1200 points each time.
+            // Polling status through a 20-minute run must not rebuild 1200 points each time.
             using (var w = new VamWorld())
             {
                 Frames(w, "mode", "start", "maxSeconds", "60");
@@ -274,7 +274,8 @@ namespace VamMcp.Tests
         [Fact]
         public void TheFinalReportIsComputedOnce()
         {
-            // Minor: status after the end re-sorted up to 396k frames per call.
+            // A long run holds hundreds of thousands of frames; a status call after the end must not
+            // sort them again.
             using (var w = new VamWorld())
             {
                 Frames(w, "mode", "start");

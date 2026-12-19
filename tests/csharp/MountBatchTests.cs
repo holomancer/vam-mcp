@@ -1,7 +1,6 @@
-// G-037 item 5: mount SEVERAL packages in one call (vamctl live-content-refresh's job), and re-sync
-// the catalogs with none. ONE coroutine, ONE deadline, every package through the same MountCoreCo
-// the single mount uses (G-24), one catalog rebuild at the end (B-08), and every package's entries
-// RE-READ after the last mount: mounts were measured NON-cumulative in July (BACKLOG P3-03), so a
+// Mount SEVERAL packages in one call, and re-sync the catalogs with none. ONE coroutine, ONE deadline,
+// every package through the same MountCoreCo the single mount uses, one catalog rebuild at the end, and
+// every package's entries RE-READ after the last mount: mounts have been seen NOT to be cumulative, so a
 // batch measures its own premise on every call.
 using System.Collections.Generic;
 using MVR.FileManagement;
@@ -83,7 +82,7 @@ namespace VamMcp.Tests
         [Fact]
         public void APackageAnotherMountDroppedIsReportedDroppedNotMounted()
         {
-            // The non-cumulative mounts of July, modelled: registering B unregisters A.
+            // Mounts that are not cumulative, modelled: registering B unregisters A.
             using (var w = new VamWorld())
             {
                 FileManager.Stub_Install(A, Path(A), true, 4);
@@ -165,7 +164,7 @@ namespace VamMcp.Tests
         [Fact]
         public void ABatchNeverRefreshesTheIndex()
         {
-            // B-01: FileManager.Refresh() unregisters everything mounted from outside AddonPackages.
+            // FileManager.Refresh() unregisters everything mounted from outside AddonPackages.
             using (var w = new VamWorld())
             {
                 FileManager.Stub_Install(A, Path(A), true, 4);
@@ -339,12 +338,12 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- review fixes ----------------------------------------------------------------------
+        // --- shares, failures and the order of the steps ---------------------------------------
 
         [Fact]
         public void AStuckPackageGetsItsShareNotTheWholeDeadline()
         {
-            // Review I4: one installed package whose entries never appear used to starve the rest.
+            // One installed package whose entries never appear must not starve the rest.
             using (var w = new VamWorld())
             {
                 FileManager.Stub_Install(A, Path(A), true, 0);
@@ -389,7 +388,7 @@ namespace VamMcp.Tests
         [Fact]
         public void ABatchUsesTheSameMountAsOnePackage()
         {
-            // G-24: each package goes through the single mount's register step (VPB first).
+            // Each package goes through the single mount's register step (VPB first).
             using (var w = new VamWorld())
             {
                 FileManager.Stub_Install(A, Path(A), true, 4);
@@ -404,9 +403,8 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void ABatchMountsBeforeAnyCatalogRead()
+        public void ABatchRebuildsNoCatalogBeforeEveryPackageIsRegistered()
         {
-            // B-06: no catalog is read or rebuilt before every package has been registered.
             using (var w = new VamWorld())
             {
                 FileManager.Stub_Install(A, Path(A), true, 4);
@@ -429,7 +427,7 @@ namespace VamMcp.Tests
         [Fact]
         public void ALatestInABatchMountsTheVersionVaMWouldUse()
         {
-            // Review M6: '.latest' is the newest ENABLED version, as scene load resolves it.
+            // '.latest' is the newest ENABLED version, as scene load resolves it.
             using (var w = new VamWorld())
             {
                 FileManager.Stub_Install("Creator.Alpha.1", Path("Creator.Alpha.1"), true, 4);

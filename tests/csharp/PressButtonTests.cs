@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// P8-10: press a scene UIButton atom. Its authored Trigger runs from onClick on the button its
+// Press a scene UIButton atom. Its authored Trigger runs from onClick on the button its
 // UIButtonTrigger storable is wired to (IL: Init -> button.onClick.AddListener(OnButtonClick)). That is
 // the ONLY button pressed: the atom's hierarchy also holds its edit panel's buttons (Reset, Remove,
-// presets, the trigger's Test buttons) and any child atom's button (review I1-I3).
+// presets, the trigger's Test buttons) and any child atom's button.
 using SimpleJSON;
 using Xunit;
 
@@ -37,7 +37,7 @@ namespace VamMcp.Tests
         [Fact]
         public void TheEditPanelsButtonsAreNeverPressed()
         {
-            // Review I1: with the atom selected, its edit panel's Buttons sit in the same hierarchy.
+            // With the atom selected, its edit panel's Buttons sit in the same hierarchy.
             using (var w = new VamWorld())
             {
                 var b = Stage(w);
@@ -55,7 +55,7 @@ namespace VamMcp.Tests
         [Fact]
         public void AnAtomThatIsNotAUIButtonIsRefusedEvenWithAButtonInside()
         {
-            // Review I2/I3: a parent atom holding a child's button, or a CUA with a uGUI Button.
+            // A parent atom holding a child's button, or a CUA with a uGUI Button.
             using (var w = new VamWorld())
             {
                 var atom = new Atom { uid = "Panel", type = "Empty" };

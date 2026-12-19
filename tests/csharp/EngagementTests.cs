@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// P1-14 (a), G-009: the engagement reading. Spec: docs/superpowers/specs/2026-11-12-engagement-reading-
-// design.md -- ToySerialController's production formula, read from its installed source:
+// The engagement reading, by the formula ToySerialController uses (read from its source):
 //   base = gen1.position - gen1.up * (gen1.height/2 - gen1.radius); up = gen1.up;
 //   L = |base->gen2| + |gen2->gen3a| + |gen3a->gen3bTip|, gen3bTip = gen3b.position + gen3b.right*r;
 //   opening = LabiaTrigger; canal = VaginaTrigger - LabiaTrigger;
@@ -82,7 +81,7 @@ namespace VamMcp.Tests
         [Fact]
         public void A20mmMoveAlongTheAxisChangesDepthBy20mm()
         {
-            // The T0 acceptance shape, offline: a commanded offset reads back as the same change.
+            // A commanded offset reads back as the same change.
             using (var w = new VamWorld())
             {
                 StageMale(w);
@@ -129,7 +128,7 @@ namespace VamMcp.Tests
                 JSONNode c = Read(w)["content"];
                 Assert.Equal("past-tip", c["clamped"].Value);
                 Assert.False(c["engaged"].AsBool);
-                // Review finding 4: a clamped t is NOT a measured depth -- absent, never 0 or L.
+                // A clamped t is NOT a measured depth -- absent, never 0 or L.
                 string wire = c.ToString();
                 Assert.DoesNotContain("\"alongShaft\"", wire);
                 Assert.DoesNotContain("\"depth\"", wire);
@@ -157,7 +156,7 @@ namespace VamMcp.Tests
         [Fact]
         public void AnAtomThatIsOffIsAnErrorNotAStaleReading()
         {
-            // Review finding 5: an OFF atom's colliders and rigidbodies keep their last positions.
+            // An OFF atom's colliders and rigidbodies keep their last positions.
             using (var w = new VamWorld())
             {
                 StageMale(w);
@@ -180,8 +179,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AReceiverTurnedOffMidWindowIsUnreadableTimeNotEngagedTime()
         {
-            // Review finding 1, end to end: engaged for ~0.5 s, then the receiver goes off. The off
-            // time is unreadable -- not charged as engaged -- and the fraction is of the time read.
+            // Engaged for ~0.5 s, then the receiver goes off. The off time is unreadable -- not
+            // charged as engaged -- and the fraction is of the time read.
             using (var w = new VamWorld())
             {
                 StageMale(w);
@@ -211,7 +210,7 @@ namespace VamMcp.Tests
         [InlineData("reversalMin")]
         public void ANonFiniteNumberIsRefusedBeforeAnyWindowStarts(string arg)
         {
-            // Review finding 6: NaN survives `<= 0` and `> max`; seconds=NaN never ends the loop.
+            // NaN passes a `<= 0` and a `> max` check, and a window of seconds=NaN would never end.
             foreach (string bad in new[] { "NaN", "Infinity", "-Infinity" })
             {
                 using (var w = new VamWorld())
@@ -245,7 +244,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void JustPastTheTipButWithinTheRadiusIsStillNotEngaged()
+        public void JustPastTheTipButWithinTheRadiusIsNotEngaged()
         {
             // 5 mm beyond the tip, on the axis: lateral (to the clamped closest point) is 5 mm, under
             // the 12 mm capture radius -- yet the opening is not alongside the shaft, so NOT engaged.
@@ -336,8 +335,8 @@ namespace VamMcp.Tests
                 Assert.True(lad[2]["active"].AsBool);
                 Assert.Equal("DeeperVaginaTrigger", lad[3]["name"].Value);
                 Assert.False(lad[3]["active"].AsBool);
-                // Live 2026-11-12: with collisions off on either atom the ladder stays inactive at any
-                // depth -- the reply must say so, or an all-false ladder reads as "not inside".
+                // With collisions off on either atom the ladder stays inactive at any depth -- the
+                // reply must say so, or an all-false ladder reads as "not inside".
                 Assert.Contains("collisions ON for BOTH", Read(w)["content"]["ladderMeans"].Value);
             }
         }
@@ -400,8 +399,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ACallerNamedLandmarkIsTheOpeningAndIsLabelledCallerChosen()
         {
-            // VaM has no native anal trigger: the caller names a body part (spec), and the reply says
-            // so. One point has no canal, so no canal or angle is invented.
+            // VaM has no native anal trigger: the caller names a body part, and the reply says so.
+            // One point has no canal, so no canal or angle is invented.
             using (var w = new VamWorld())
             {
                 StageMale(w);
@@ -463,8 +462,8 @@ namespace VamMcp.Tests
             Assert.True(VamMcpBridge.T_IsAsyncPending(immediate), immediate.ToString(""));
             System.Collections.IEnumerator routine = w.Bridge.Stub_StartedCoroutines[0];
             for (int i = 0; i < 200000 && routine.MoveNext(); i++) Time.frameCount += 1;
-            // The deferred reply answers the frame that asked for it (Task 9 step 3: the op
-            // registry hands each handler its request id); any other id is a reply the hub drops.
+            // The deferred reply carries the id of the request that asked for it, which the op
+            // registry hands each handler.
             Assert.Equal(1, w.Bridge.ReplyCountFor("win-1"));
             return w.Bridge.LastReply;
         }
@@ -611,9 +610,9 @@ namespace VamMcp.Tests
         [Fact]
         public void ABatchRefusesEngagementInEitherShapeBeforeAnyCoroutineStarts()
         {
-            // D-039: the published route is sample's engagement metric, never a batch member. The wire
-            // op is sync for a single read and ASYNC for mode=window (the `transform` precedent), so
-            // the bridge's independent allow-list keeps it out entirely.
+            // The op is sync for a single read but ASYNC for mode=window, whose deferred reply would
+            // answer over the batch's request id, so the bridge's own allow-list keeps the op out
+            // entirely. The published route is sample's engagement metric.
             using (var w = new VamWorld())
             {
                 StageMale(w);
@@ -639,8 +638,8 @@ namespace VamMcp.Tests
             }
         }
 
-        // ---- D-039: the published route is `sample` with metric=engagement (atom = male, atomB =
-        // receiver), which runs the window. ----
+        // ---- the published route: `sample` with metric=engagement (atom = male, atomB = receiver),
+        // which runs the window ----
 
         static JSONNode RunSampleMetric(VamWorld w, params object[] extra)
         {
@@ -655,7 +654,7 @@ namespace VamMcp.Tests
             if (!VamMcpBridge.T_IsAsyncPending(immediate)) return immediate;
             System.Collections.IEnumerator routine = w.Bridge.Stub_StartedCoroutines[0];
             for (int i = 0; i < 200000 && routine.MoveNext(); i++) Time.frameCount += 1;
-            Assert.Equal(1, w.Bridge.ReplyCountFor("s-1"));   // answers the frame that asked
+            Assert.Equal(1, w.Bridge.ReplyCountFor("s-1"));   // answers the request that asked
             return w.Bridge.LastReply;
         }
 

@@ -1,13 +1,10 @@
-// P4-18: which FRAME is a position delta in? Until `deltaSpace` existed the answer was "world,
-// always", and nothing said so.
+// Which FRAME is a position delta in? `deltaSpace` names it: world (the default), atom or controller.
 //
-// THE REPORTED FAILURE. On a Person at rot (70,180,180) -- face-down with a 180 yaw -- a WORLD +Y
-// "raise the feet" drove the legs BACKWARD over the spine, a hyperextension no hip can reach, and
-// the 180 yaw mirrored left/right so "spread apart" pulled each leg across the other. The pose then
-// fights physics every frame, which is what makes two-body contact impossible to settle.
-//
-// "Move her leg outward" is the ORDINARY instruction, and it is meaningless in world space on a
-// rotated body. So the fix is a named frame, not a boolean: the ambiguity IS the bug.
+// On a Person at rot (70,180,180) -- face-down with a 180 yaw -- a WORLD +Y "raise the feet" drives
+// the legs BACKWARD over the spine, a hyperextension no hip can reach, and the 180 yaw mirrors
+// left/right, so "spread apart" pulls each leg across the other. The pose then fights physics every
+// frame. "Move the leg outward" is an ORDINARY instruction, and only a body frame gives it a meaning
+// on a rotated body. The frame is a name rather than a boolean, so a caller never has to guess.
 //
 // THE STUB DOES REAL ARITHMETIC HERE. Transform.TransformDirection is right*x + up*y + forward*z
 // over a basis the test stages, so a mutation that skips the rotation produces a different vector
@@ -21,7 +18,7 @@ namespace VamMcp.Tests
     public class DeltaSpaceTests
     {
         /// <summary>A Person whose MAIN controller is yawed 180 degrees: right and forward flip, up
-        /// is unchanged. This is the mirroring half of the reported bug.</summary>
+        /// is unchanged, so a world-space offset is mirrored.</summary>
         static Atom StageYawed180(VamWorld w, string uid = "Person")
         {
             var atom = new Atom { uid = uid, type = "Person" };
@@ -69,7 +66,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void WORLDIsTheDEFAULTSoNothingThatWorksTodayChanges()
+        public void WORLDIsTheDEFAULT()
         {
             using (var w = new VamWorld())
             {
@@ -87,8 +84,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ATOMSpaceMIRRORSAnOffsetOnAYawed180Body()
         {
-            // THE REPORTED MIRRORING, fixed. "Move +X (her right)" on a body yawed 180 must become
-            // world -X. Passing +X in world space is what pulled each leg across the other.
+            // "Move +X (the Person's right)" on a body yawed 180 must become world -X. The same +X
+            // taken in world space pulls each leg across the other.
             using (var w = new VamWorld())
             {
                 StageYawed180(w);
@@ -133,10 +130,9 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void AnUNROTATEDBodyGivesTheSameAnswerInEveryFrame()
+        public void AnUNROTATEDBodyGivesTheSameVectorInAtomSpaceAsInWorld()
         {
-            // The sanity check that keeps the feature honest: reframing must be a no-op when there
-            // is nothing to reframe, or every existing caller silently changes behaviour.
+            // Reframing must be a no-op when there is nothing to reframe.
             using (var w = new VamWorld())
             {
                 var atom = new Atom { uid = "Person", type = "Person" };
@@ -158,8 +154,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AnUNKNOWNDeltaSpaceIsREFUSEDRatherThanSilentlyTreatedAsWorld()
         {
-            // Silently falling back to world is exactly the behaviour that caused the bug: the
-            // caller believes they asked for a body frame and gets world anyway.
+            // With a silent fallback to world, the caller believes they asked for a body frame and
+            // gets world anyway.
             using (var w = new VamWorld())
             {
                 StageYawed180(w);
@@ -199,8 +195,8 @@ namespace VamMcp.Tests
         [Fact]
         public void PositionStateOFFIsNamedAsAnIKHINTRatherThanJustNotFree()
         {
-            // Reported as a predictable agent failure: knee and elbow controllers are Off BY
-            // DEFAULT, the write is ignored, held=false is honest -- and the CAUSE is invisible.
+            // Knee and elbow controllers are Off BY DEFAULT and a write to one is ignored. Without
+            // the note the CAUSE is invisible, whatever `held` says.
             using (var w = new VamWorld())
             {
                 var atom = new Atom { uid = "Person", type = "Person" };
@@ -222,17 +218,12 @@ namespace VamMcp.Tests
             }
         }
 
-        // ---- P4-19: a MALFORMED vector must never read as a successful no-op -------------------
+        // ---- a MALFORMED vector must never read as a successful no-op --------------------------
         //
-        // REPORTED AGAINST THE SIBLING BRIDGE, and this server had the SAME TRAP MIRRORED. There,
-        // `dpos` had to be a LIST and an object was ignored; here `TryVec3` reads x/y/z KEYS, so a
-        // LIST is the shape that fails. Either way `TryVec3` returns false, and when no vector
-        // parses the op falls into its READ branch and answers ok=true with the current position --
-        // a caller reads "success" and a position, and concludes the move happened.
-        //
-        // The reporter lost several rounds theorising about spring cancellation and approach-speed
-        // profiles on top of commands that had never executed. ABSENT and PRESENT-BUT-MALFORMED are
-        // different questions and must have different answers.
+        // `TryVec3` reads x/y/z KEYS, so a LIST fails to parse. A call with no parsed vector is a
+        // READ, which answers ok=true with the current position -- and a caller who sent a move would
+        // take that for success. So ABSENT (a read) and PRESENT-BUT-MALFORMED (refused) have
+        // different answers.
 
         [Fact]
         public void AMALFORMEDDeltaIsREFUSEDNotSilentlyReadBack()
@@ -241,7 +232,7 @@ namespace VamMcp.Tests
             {
                 StageYawed180(w);
                 var a = Args.Of("atom", "Person", "controller", "hipControl");
-                var list = new JSONArray();          // the sibling's working shape; wrong here
+                var list = new JSONArray();          // a plausible shape for a vector; wrong here
                 list.Add(new JSONData("0"));
                 list.Add(new JSONData("0"));
                 list.Add(new JSONData("-0.05"));
@@ -279,11 +270,11 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void ANoArgumentCallIsStillAPlainREADRatherThanAnError()
+        public void ACallWithNoVectorIsAPlainREADRatherThanAnError()
         {
-            // The distinction the fix rests on. Omitting every vector is the legitimate READ; only a
-            // vector that is PRESENT and unparseable is an error. Conflating them would break the
-            // read path that `get_transform` is built on.
+            // Omitting every vector is the legitimate READ; only a vector that is PRESENT and
+            // unparseable is an error. Conflating them would break vam_core_get_transform, which is
+            // this op with no vector.
             using (var w = new VamWorld())
             {
                 StageYawed180(w);
@@ -300,10 +291,10 @@ namespace VamMcp.Tests
         [Fact]
         public void AShortfallBetweenCOMMANDEDAndACHIEVEDIsReportedWithAWarning()
         {
-            // Reported: commanded 0.05m gave 100% on the root and 10% on a sprung controller, and
-            // nothing in the reply said so. `held`/drift describe the FINAL position; the fraction
-            // describes how much of the COMMAND survived, which is the number that tells a caller
-            // "this controller will not move incrementally, stop trying".
+            // The same commanded 0.05 m can move the root 100% of the way and a sprung controller
+            // 10%. `held`/drift describe the FINAL position; the fraction describes how much of the
+            // COMMAND survived, which is the number that tells a caller "this controller will not
+            // move incrementally, stop trying".
             using (var w = new VamWorld())
             {
                 var atom = new Atom { uid = "Person", type = "Person" };

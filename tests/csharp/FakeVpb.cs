@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 //
-// VPB-SHAPED FAKES for the user-tag adapter (G-012). The bridge reaches VPB's tag store by
-// reflection, so the risk lives in the BINDING: a member renamed, an overload picked wrongly, an
-// out-parameter mis-declared. Faking the store behind an interface would test none of that, so these
-// types copy the MEMBER SHAPES of the installed VPB.dll 0.32.688 (Cecil probe, 2026-11-11) and the
-// bridge's REAL reflection runs against them:
+// VPB-SHAPED FAKES for the user-tag adapter. The bridge reaches VPB's tag store by reflection, so the
+// risk lives in the BINDING: a member renamed, an overload picked wrongly, an out-parameter
+// mis-declared. Faking the store behind an interface would test none of that, so these types copy the
+// MEMBER SHAPES of VPB.dll 0.32.688 (read from its metadata) and the bridge's REAL reflection runs
+// against them:
 //   VPB.VpbLocalDatabase (internal static class): TryReadAllGalleryUserTagNames(List<string>),
 //     TryLoadGalleryUserTagsForCategory(string, Dictionary<string, HashSet<string>>),
 //     TryGetGalleryUserTagsForRow(string, string, string, HashSet<string>) -- plus a 5-arg overload
@@ -36,7 +36,7 @@ namespace VamMcp.Tests.FakeVpb
         public static int AssignCalls;
         public static List<string> LastAssigned = new List<string>();
 
-        // ---- G-090: tag CATEGORIES (gallery_user_tag_category + gallery_user_tag.category_id) ----
+        // ---- tag CATEGORIES (gallery_user_tag_category + gallery_user_tag.category_id) ----
         /// <summary>id -> (name, color), in insertion order.</summary>
         public static readonly List<KeyValuePair<long, string[]>> Categories =
             new List<KeyValuePair<long, string[]>>();
@@ -59,7 +59,7 @@ namespace VamMcp.Tests.FakeVpb
         public static bool CategoryReadsBroken;
         public static int CategoryCreateCalls, CategoryAssignCalls;
         public static long LastAssignedCategoryId;
-        // ---- D-080: delete ----
+        // ---- delete, rename, recolour and merge ----
         public static int CategoryDeleteCalls;
         /// <summary>Delete returns true but leaves the category row (a lying store).</summary>
         public static bool DeleteKeepsRow;
@@ -179,8 +179,8 @@ namespace VamMcp.Tests.FakeVpb
             foreach (var raw in Store.LastAssigned)
             {
                 // VPB normalises every name: NormalizeGalleryUserTagName = Trim().ToLowerInvariant()
-                // (IL, final review 2026-11-11). The fake must too, or a reply that echoes the
-                // caller's spelling instead of what VPB stored would pass here and lie live.
+                // (IL). The fake must too, or a reply that echoes the caller's spelling instead of
+                // what VPB stored would pass here and be wrong in VaM.
                 string t = raw.Trim().ToLowerInvariant();
                 if (t == Store.SilentlyDrop) continue;
                 Store.Seed(categoryTitle, pkgUid, internalPath, t);
@@ -208,11 +208,10 @@ namespace VamMcp.Tests.FakeVpb
             return !string.IsNullOrEmpty(category) && category.Trim() == "ALL VAR";
         }
 
-        // ---- G-090: tag categories, member shapes from the Cecil probe of VPB.dll 0.32.688
-        // (2026-12-03) and their behaviour from VPB's source
-        // (VpbLocalDatabase.GalleryUserTagCategories.cs): names keep their case and are unique
-        // case-sensitively; create is INSERT OR IGNORE then select-by-name; the batch assign
-        // CREATES a tag row for an unknown name; categoryId < 0 clears.
+        // ---- tag categories: member shapes from VPB.dll 0.32.688's metadata, behaviour from VPB's
+        // source (VpbLocalDatabase.GalleryUserTagCategories.cs): names keep their case and are unique
+        // case-sensitively; create is INSERT OR IGNORE then select-by-name; the batch assign CREATES
+        // a tag row for an unknown name; categoryId < 0 clears.
 
         internal struct GalleryUserTagCategoryInfo
         {
@@ -303,8 +302,8 @@ namespace VamMcp.Tests.FakeVpb
             return true;
         }
 
-        // ---- D-080: VPB's tag admin (VpbLocalDatabase.GalleryUserTags.cs ~1494-1860) and category
-        // rename / recolour, member shapes from the Cecil probe of VPB.dll 0.32.688 (2026-12-03).
+        // ---- VPB's tag admin (VpbLocalDatabase.GalleryUserTags.cs) and category rename / recolour,
+        // member shapes from VPB.dll 0.32.688's metadata.
 
         static string NormTag(string raw)
         {
@@ -416,10 +415,10 @@ namespace VamMcp.Tests.FakeVpb
                 var t = targets[i];
                 bool found = Store.Vocabulary.Contains(t[1]);
                 if (found && t[1] != t[0]) wouldMergeIntoExistingTag = true;
-                // VPB 0.32.688's DEFECT, as shipped (#319 review, IL-confirmed): the prepared
-                // statement is Reset() only when a row was found, so after a FREE target the next
-                // BindText hits SQLITE_MISUSE, throws, and the catch returns false. Any tag with a
-                // "<tag> ..." child whose first target is free is refused by VPB's own preview.
+                // VPB 0.32.688's DEFECT, as shipped (IL): the prepared statement is Reset() only when
+                // a row was found, so after a FREE target the next BindText hits SQLITE_MISUSE,
+                // throws, and the catch returns false. Any tag with a "<tag> ..." child whose first
+                // target is free is refused by VPB's own preview.
                 if (!found && i < targets.Count - 1) return false;
             }
             return true;
@@ -539,8 +538,8 @@ namespace VamMcp.Tests.FakeVpb
         { return VpbLocalDatabase.TryReadGalleryUserTagCategoryAssignments(mapOut); }
     }
 
-    /// <summary>A VPB whose category row struct changed a field's TYPE (Name is no longer a
-    /// string): the binder must say so, not read every name as "".</summary>
+    /// <summary>A VPB whose category row struct has a field of another TYPE (Name is not a string):
+    /// the binder must say so, not read every name as "".</summary>
     internal static class VpbLocalDatabaseRetypedRow
     {
         internal struct GalleryUserTagCategoryInfo
@@ -646,7 +645,7 @@ namespace VamMcp.Tests.FakeVpb
     {
         public int Refreshes;
         public bool Throws;
-        // D-080 (#319 review): the TAG refresh VPB's own rename / merge / purge handlers run first.
+        // The TAG refresh VPB's own rename / merge / purge handlers run first.
         public int TagInvalidations, FileRefreshes;
         public bool LastKeepScroll;
 

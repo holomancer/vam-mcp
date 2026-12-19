@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// G-036 (spec 2026-11-27 frame-trace), Task 1: the trace's row buffer and its CSV. Rows are
-// preallocated (nothing allocated per frame), the path sums are per-row displacement, and the
-// file is written in the INVARIANT culture -- the prototype's current-culture ToString wrote
-// "1,5" on a comma-decimal Windows locale and broke every column.
+// The trace's row buffer and its CSV. Rows are preallocated (nothing allocated per frame), the path
+// sums are per-row displacement, and the file is written in the INVARIANT culture -- a
+// current-culture ToString writes "1,5" on a comma-decimal Windows locale and breaks every column.
 using System;
 using System.Globalization;
 using System.IO;
@@ -160,9 +159,9 @@ namespace VamMcp.Tests
         [Fact]
         public void WriteCsvDoesNotAllocatePerNumber()
         {
-            // The final review measured VaM's Mono "R" formatter: a NumberFormatter clone, strings and
-            // a re-parse per value -- ~0.4 GB of garbage for a 300 s trace on a heap that never
-            // shrinks. 20,000 rows x 19 values here must stay within the writer's own buffers.
+            // VaM's Mono "R" formatter costs a NumberFormatter clone, strings and a re-parse per value
+            // -- ~0.4 GB of garbage for a 300 s trace, on a heap that never shrinks. 20,000 rows x 19
+            // values here must stay within the writer's own buffers.
             var tr = new FrameTrace(20000);
             for (int i = 0; i < 20000; i++)
                 tr.Add(i, i / 90.0, i / 90.0, V(0.123456f * i, 1.5f, -2.25f), new Quaternion(0.1f, 0.2f, 0.3f, 0.9f), true,
@@ -194,7 +193,8 @@ namespace VamMcp.Tests
         public void SummaryGivesPeakAndP90SpeedAndGaps()
         {
             // Twenty rows 0.1 s apart, the source moving 0.01 m per row (0.1 m/s), except one 0.05 m
-            // row (0.5 m/s), and one 0.5 s hole between rows 6 and 7 (a hitch, the ~1 Hz kind). p90 is nearest-rank (FrameStats).
+            // row (0.5 m/s), and one 0.5 s hole between rows 6 and 7 (a hitch). p90 is nearest-rank
+            // (FrameStats).
             var tr = new FrameTrace(32);
             double t = 0;
             float x = 0;

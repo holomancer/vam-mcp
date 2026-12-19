@@ -1,10 +1,9 @@
-// P7-07: apply a WHOLE pose atomically. Executes the shipped bepinex/PoseOps.cs.
+// Apply a WHOLE pose in one call. Executes the shipped bepinex/PoseOps.cs.
 //
-// Why one call (measured live 2026-10-09): writing one controller at a time lets the springs share
-// the mismatch out -- a 15 deg chest lean came out -0.8 deg -- while freeze -> write every target ->
-// unfreeze applied cleanly. These tests pin the sequence the posing session read out of PoseSwap
-// Lite (root first, a frame between, every prior state restored) and that NOTHING is touched until
-// the whole request has been validated.
+// Why one call: writing one controller at a time lets the springs share the mismatch out -- a 15 deg
+// chest lean can come out -0.8 deg -- while freeze -> write every target -> unfreeze applies cleanly.
+// These tests pin the sequence (root first, a frame between, every prior state restored) and that
+// NOTHING is touched until the whole request has been validated.
 using System.Collections;
 using SimpleJSON;
 using UnityEngine;
@@ -82,9 +81,9 @@ namespace VamMcp.Tests
         [Fact]
         public void A_POSE_STATE_REACHES_VAMS_STATE_CHOOSERS_TOO()
         {
-            // P8-09 (from P8-03's review, IL-verified): the string setters write only the field.
-            // VaM's UI, get_param/set_param and scene save read the CHOOSER -- left at "On", a
-            // saved scene keeps the old state and set_param back to "On" is a silent no-op.
+            // VaM's string setters write only the field (IL). Its UI, get_param/set_param and scene
+            // save read the CHOOSER -- left at "On", a saved scene keeps the old state and set_param
+            // back to "On" is a silent no-op.
             using (var w = new VamWorld())
             {
                 var atom = w.AddPerson("Person", "control", "lKneeControl");
@@ -272,7 +271,8 @@ namespace VamMcp.Tests
         [Fact]
         public void SETTLED_NEEDS_A_FULL_SIMULATED_SECOND_OF_QUIET_NOT_THREE_FRAMES()
         {
-            // Live 2026-10-09 (F5): "settled after 0.22 s", then the chest leaned on 10.18 -> 10.79 deg.
+            // Three slow frames are only a moment: a chest can go on leaning (10.18 -> 10.79 deg) after
+            // them.
             using (var w = new VamWorld())
             {
                 var atom = w.AddPerson("Person", "control", "hipControl");
@@ -292,7 +292,7 @@ namespace VamMcp.Tests
         [Fact]
         public void A_SLOW_LINEAR_CREEP_IS_NOT_SETTLED()
         {
-            // 5 cm/s sat under PoseSwap Lite's 0.1 m/s -- "settled" while visibly sliding.
+            // 5 cm/s is a visible slide; a limit on speed alone (0.1 m/s, say) would call it settled.
             using (var w = new VamWorld())
             {
                 var atom = w.AddPerson("Person", "control", "hipControl");
@@ -324,9 +324,9 @@ namespace VamMcp.Tests
         [Fact]
         public void RESTORED_FREEZE_ANIMATION_SAYS_IT_IS_THE_SCENE_AGGREGATE()
         {
-            // Live finding F7 (2026-10-09): restored.freezeAnimation read TRUE while only the
-            // atom's own physics freeze paused the scene -- VaM's aggregate, not the flag pose_apply
-            // set. Correct, and easy to misread as "pose_apply left animation frozen"; so it says so.
+            // In a running VaM restored.freezeAnimation can read TRUE while only the atom's own
+            // physics freeze is on: it is VaM's aggregate, not the flag pose_apply set. Correct, and
+            // easy to misread as "pose_apply left animation frozen"; so the reply says so.
             using (var w = new VamWorld())
             {
                 var atom = w.AddPerson("Person", "control", "hipControl");
@@ -356,9 +356,9 @@ namespace VamMcp.Tests
         [Fact]
         public void A_TURN_ABOUT_A_DIAGONAL_AXIS_IS_SEEN()
         {
-            // Review of the F5 fix: forward and up each see only ~0.71x a turn about an axis lying
-            // between them, so 0.3 deg per window passed a 0.25 deg limit unnoticed. The right axis
-            // sees all of it.
+            // Forward and up each see only ~0.71x a turn about an axis lying between them, so with
+            // those two alone 0.3 deg per window would pass a 0.25 deg limit unnoticed. The right
+            // axis sees all of it.
             using (var w = new VamWorld())
             {
                 var atom = w.AddPerson("Person", "control", "hipControl");
@@ -374,7 +374,7 @@ namespace VamMcp.Tests
         [Fact]
         public void A_NAN_POSITION_IS_NEVER_SETTLED()
         {
-            // Review: NaN compares false against every limit, so an exploded body read as QUIET.
+            // NaN compares false against every limit, so an exploded body could read as QUIET.
             using (var w = new VamWorld())
             {
                 var atom = w.AddPerson("Person", "control", "hipControl");
@@ -393,8 +393,8 @@ namespace VamMcp.Tests
         [Fact]
         public void NOT_SETTLED_SAYS_WHAT_MOVED_NOT_A_REPORTED_VELOCITY()
         {
-            // Review: the verdict quoted the FASTEST REPORTED velocity of any body -- live that is the
-            // phantom finger -- as "still moving". It must state the displacement it measured.
+            // The verdict states the displacement it measured, never the FASTEST REPORTED velocity of
+            // any body: a finger can report a velocity it does not act on.
             using (var w = new VamWorld())
             {
                 var atom = w.AddPerson("Person", "control", "hipControl");
@@ -439,8 +439,8 @@ namespace VamMcp.Tests
         [Fact]
         public void A_REPLACED_BODY_RESTARTS_THE_QUIET_WINDOW()
         {
-            // Review: a replaced rigidbody was re-anchored but judged over what was left of the
-            // window, so it could be called settled on less than a whole window of observation.
+            // A replaced rigidbody judged over what was left of the window could be called settled on
+            // less than a whole window of observation.
             using (var w = new VamWorld())
             {
                 var atom = w.AddPerson("Person", "control", "hipControl");
@@ -459,9 +459,9 @@ namespace VamMcp.Tests
         [Fact]
         public void A_REPORTED_VELOCITY_THAT_MOVES_NOTHING_DOES_NOT_BLOCK_SETTLING()
         {
-            // Live 2026-10-09 (F5 re-check): rIndex2 reported a constant 2.72 deg/s and 7 mm/s, and
-            // zoom shots 10 s apart were identical. Integrating velocity called that "still moving"
-            // forever. Settling is judged on how far each body actually MOVED and TURNED.
+            // In a running VaM rIndex2 can report a constant 2.72 deg/s and 7 mm/s while shots 10 s
+            // apart are identical. Judged by velocity it would be "still moving" forever, so settling
+            // is judged on how far each body actually MOVED and TURNED.
             using (var w = new VamWorld())
             {
                 var atom = w.AddPerson("Person", "control", "hipControl");
@@ -483,8 +483,8 @@ namespace VamMcp.Tests
         [Fact]
         public void NOT_SETTLED_NAMES_THE_BODY_THAT_KEPT_MOVING()
         {
-            // Live 2026-10-09 re-check: "still moving at 2.72 deg/s" with no way to tell WHICH body --
-            // a pose bone, or soft-body jiggle that never stops. The verdict names it.
+            // A caller has to know WHICH body keeps moving: a pose bone, or soft-body jiggle that
+            // never stops. The verdict names it.
             using (var w = new VamWorld())
             {
                 var atom = w.AddPerson("Person", "control", "hipControl");
@@ -624,7 +624,7 @@ namespace VamMcp.Tests
         [Fact]
         public void THE_ROOT_IS_LIFTED_UNTIL_THE_LOWEST_SOLE_SITS_ON_THE_FLOOR()
         {
-            // Live 2026-10-09: two of two pose presets left the feet 5 cm and 19 cm under the floor.
+            // A pose preset can leave the feet under the floor (5 cm and 19 cm in two measured).
             using (var w = new VamWorld())
             {
                 var atom = w.AddPerson("Person", "control", "hipControl");
@@ -647,10 +647,10 @@ namespace VamMcp.Tests
         [Fact]
         public void CONTROLLER_HANDLES_ARE_NOT_SOLES_EVEN_WHEN_THEY_REACH_LOWER()
         {
-            // Live 2026-10-09 (F6): the "foot"/"toe" name rule also matched the controller HANDLE
-            // bodies -- rFootControl, rFootLink, rToeControl... -- whose larger colliders reached
-            // 0.1 m under the floor while the real soles stood on it. The person was lifted ~0.2 m
-            // and "achieved" re-measured the same handles. The handle names here are the observed ones.
+            // A "foot"/"toe" name rule would also match the controller HANDLE bodies -- rFootControl,
+            // rFootLink, rToeControl... -- whose larger colliders reach 0.1 m under the floor while the
+            // real soles stand on it. The Person would be lifted ~0.2 m and "achieved" would re-measure
+            // the same handles. The handle names here are ones a real Person has.
             using (var w = new VamWorld())
             {
                 var atom = w.AddPerson("Person", "control", "hipControl");
@@ -679,8 +679,8 @@ namespace VamMcp.Tests
         [Fact]
         public void EVERY_OBSERVED_FOOT_BODY_IS_A_SOLE_AND_AN_UNKNOWN_NAME_IS_NOT()
         {
-            // The 14 anatomy bodies VaM's Person reported live (2026-10-09). An unlisted name that
-            // merely CONTAINS "foot" is not trusted as a sole: fail closed (unavailable), never lift.
+            // The 14 foot anatomy bodies a VaM Person reports. An unlisted name that merely CONTAINS
+            // "foot" is not trusted as a sole: fail closed (unavailable), never lift.
             string[] observed =
             {
                 "lFoot", "rFoot", "lToe", "rToe", "lBigToe", "rBigToe",
@@ -754,13 +754,12 @@ namespace VamMcp.Tests
         }
     }
 
-    // Code review of P7-07 (2026-10-09): eight Important findings, each an unchecked claim or a path
-    // that leaves the user's atom changed. One test per finding, RED first.
+    // Claims the reply must not make unchecked, and paths that could leave the user's atom changed.
     //
     // KNOWN UNIT-TIER GAP, stated rather than hidden: the stub's Quaternion is a placeholder
     // (Euler/operator*/Angle return constants), so ROTATION targets and the atom frame on a ROTATED
-    // root cannot be verified here. They are LIVE items in BACKLOG P7-07.
-    public class PoseApplyReviewTests
+    // root cannot be verified here, only in a running VaM.
+    public class PoseApplyRestoreAndReportTests
     {
         static float F(JSONNode n)
         {
@@ -801,7 +800,7 @@ namespace VamMcp.Tests
             return w.Bridge.LastReply;
         }
 
-        // ---- #1: the freeze restore must not write a TEMPORARY freeze into the atom's own flag ----
+        // ---- the freeze restore must not write a TEMPORARY freeze into the atom's own flag ----
 
         [Fact]
         public void A_TEMPORARY_FREEZE_IS_NOT_TURNED_INTO_A_PERMANENT_ONE()
@@ -815,12 +814,12 @@ namespace VamMcp.Tests
             }
         }
 
-        // ---- #2: grounding is VERIFIED by re-measuring, never assumed ----
+        // ---- grounding is VERIFIED by re-measuring, never assumed ----
 
         [Fact]
         public void GROUNDING_THAT_DID_NOT_MOVE_THE_FEET_IS_REPORTED_NOT_ACHIEVED()
         {
-            // Field note: moving `control` after a pose may NOT drag an On-posed body.
+            // Moving `control` after a pose may NOT drag an On-posed body.
             using (var w = new VamWorld())
             {
                 var atom = w.AddPerson("Person", "control");
@@ -850,7 +849,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // ---- #3: ONE real-time budget for the whole op, and no overlapping runs ----
+        // ---- ONE real-time budget for the whole op, and no overlapping runs ----
 
         [Fact]
         public void THE_WHOLE_OP_STAYS_INSIDE_ONE_REAL_TIME_BUDGET()
@@ -888,7 +887,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // ---- #4: restores that cannot be skipped, and a reply that reports what it READ BACK ----
+        // ---- restores that cannot be skipped, and a reply that reports what it READ BACK ----
 
         [Fact]
         public void A_THROWING_RESTORE_DOES_NOT_SKIP_THE_OTHERS_AND_A_REPLY_IS_SENT()
@@ -922,7 +921,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // ---- #5: only what was REQUESTED is reported as requested and checked ----
+        // ---- only what was REQUESTED is reported as requested and checked ----
 
         [Fact]
         public void A_STATE_ONLY_TARGET_CLAIMS_NO_POSITION_CHECK()
@@ -952,7 +951,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // ---- #6: the verdict covers the state AFTER collision is back ----
+        // ---- the verdict covers the state AFTER collision is back ----
 
         [Fact]
         public void SETTLING_IS_JUDGED_AGAIN_AFTER_COLLISION_IS_RESTORED()
@@ -966,7 +965,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // ---- minors ----
+        // ---- malformed requests, colliders that are not soles, a stopped simulation ----
 
         [Fact]
         public void A_DUPLICATE_CONTROLLER_IS_REFUSED()
@@ -1089,9 +1088,8 @@ namespace VamMcp.Tests
         [Fact]
         public void A_SNAPSHOT_REPLAY_OF_A_FIXED_CONTROLLERS_UNCHANGED_STATE_IS_ACCEPTED()
         {
-            // P8-09 review #1: pose_snapshot emits the state of EVERY controller, fixed ones too.
-            // Replaying it asks for the state the controller already has -- a no-op VaM itself
-            // would accept -- so it must not refuse the whole pose.
+            // pose_snapshot emits the state of EVERY controller, fixed ones too. Replaying it asks for
+            // the state the controller already has -- a no-op -- so it must not refuse the whole pose.
             using (var w = new VamWorld())
             {
                 var atom = w.AddPerson("Person", "control", "lKneeControl");
@@ -1201,8 +1199,8 @@ namespace VamMcp.Tests
         {
             using (var w = new VamWorld())
             {
-                // 65 DISTINCT controllers: 65 copies of one would trip the duplicate check first and
-                // leave the cap untested (a sweep survivor showed exactly that).
+                // 65 DISTINCT controllers: 65 copies of one would be refused by the duplicate check
+                // even with no cap, and leave the cap untested.
                 var names = new string[65];
                 for (int i = 0; i < names.Length; i++) names[i] = "c" + i + "Control";
                 w.AddPerson("Person", names);

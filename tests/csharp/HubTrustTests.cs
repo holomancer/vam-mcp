@@ -1,8 +1,7 @@
-// P1-33. `build_hub_ack` proves the hub knows the token, over a nonce the PLUGIN minted -- and the
-// plugin never read it. The plugin DIALS OUT to 127.0.0.1:8760, so whoever holds that port receives
-// the connection; an impostor cannot forge the ack, but it does not need to if skipping the ack
-// still gets its requests dispatched. So these test the GATE, not just the comparison: the valid-ack
-// path is one test out of eight, and the rest are the ways a peer fails to prove itself.
+// `build_hub_ack` proves the hub knows the token, over a nonce the PLUGIN minted. The plugin DIALS OUT
+// to 127.0.0.1:8760, so whoever holds that port receives the connection; an impostor cannot forge the
+// ack, but it would not need to if skipping the ack still got its requests dispatched. So these test
+// the GATE, not just the comparison: what a peer that has not proved itself can send, and be sent.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -66,7 +65,7 @@ namespace VamMcp.Tests
             Assert.Equal(VamMcpBridge.FrameAction.Dispatch, trust.Judge(F(FrameType.Request, new JSONClass())));
         }
 
-        // --- and the seven that must NOT -------------------------------------------------------
+        // --- and those that must NOT -----------------------------------------------------------
         [Fact]
         public void An_ABSENT_proof_is_refused()
         {
@@ -152,7 +151,7 @@ namespace VamMcp.Tests
             Assert.True(trust.Verified);
         }
 
-        // --- D-094: the update-only link (1.2 spec C3, F3) ------------------------------------------
+        // --- the update-only link --------------------------------------------------------------------
         //
         // A 1.2+ hub acks a peer that PROVED the token but speaks another protocol with the 1.1 ack
         // plus `updateOnly: true` and `hubVersion`. The bridge may then ask for an update and
@@ -218,7 +217,7 @@ namespace VamMcp.Tests
         [InlineData("malformed")]
         [InlineData("forged")]
         [InlineData("replayed")]
-        public void An_unproven_ack_with_another_protocol_is_dropped_as_before(string how)
+        public void An_unproven_ack_with_another_protocol_is_dropped(string how)
         {
             string proof = how == "absent" ? null
                 : how == "malformed" ? "not-hex-and-far-too-short"
@@ -232,8 +231,8 @@ namespace VamMcp.Tests
             Assert.False(trust.Proven);
             Assert.False(trust.Verified);
             Assert.Null(trust.HubVersion);
-            // As before (1.1): a role=hub ack whose protocol parses and differs is noted as skew
-            // on the reject path, whatever its proof. `updateOnly` changes nothing for it.
+            // A role=hub ack whose protocol parses and differs is noted as skew on the reject path,
+            // whatever its proof, as a 1.1 bridge does. `updateOnly` changes nothing for it.
             Assert.Equal(OtherProtocol, trust.SkewedProtocol);
             using (var w = new VamWorld())
             {
@@ -296,10 +295,10 @@ namespace VamMcp.Tests
             Assert.Null(trust.HubProtocol);
         }
 
-        // --- D-094: heartbeat at once, and keep heartbeating ------------------------------------
+        // --- heartbeat at once, and keep heartbeating -------------------------------------------
         //
         // The hub clears its update-only record only for a peer that sent a frame after the ack
-        // (`VamClient.peer_spoke`): a 1.0-1.1 bridge hangs up on that ack without a word. A 1.2
+        // (`VamClient.peer_spoke`): a 1.0-1.1 bridge hangs up on that ack without a word. A newer
         // bridge that waited for its first read timeout would look like one.
 
         [Fact]
@@ -315,8 +314,8 @@ namespace VamMcp.Tests
             }
         }
 
-        // Round 1: the read loop itself registers the link's trust before the first frame, so a
-        // response Pump writes once the update-only ack is accepted is dropped.
+        // The read loop itself registers the link's trust before the first frame, so a response Pump
+        // writes once the update-only ack is accepted is dropped.
         [Fact]
         public void The_read_loop_hands_its_trust_to_the_send_guard()
         {
@@ -374,7 +373,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- D-094: on the update-only link, only a heartbeat and update_requested go out ---------
+        // --- on the update-only link, only a heartbeat and update_requested go out ----------------
 
         static VamMcpBridge.HubTrust UpdateOnlyLink(VamWorld w, MemoryStream sent)
         {
@@ -414,10 +413,9 @@ namespace VamMcp.Tests
             }
         }
 
-        // Round 1 (review): the guard holds from the moment the update-only ack is ACCEPTED, not
-        // from when the setup screen notes the link a few lines later: Pump on the main thread
-        // could write a leftover response in between. Here the trust has accepted the ack and
-        // nothing has noted it yet.
+        // The guard holds from the moment the update-only ack is ACCEPTED, not from when the setup
+        // screen notes the link a few lines later: Pump on the main thread could write a leftover
+        // response in between. Here the trust has accepted the ack and nothing has noted it yet.
         [Fact]
         public void The_guard_holds_the_moment_the_update_only_ack_is_accepted()
         {
@@ -446,7 +444,7 @@ namespace VamMcp.Tests
                 var next = new MemoryStream();
                 w.Bridge.T_SetStream(next);
                 var trust = Fresh();
-                w.Bridge.T_BeginLink(trust);   // wave B, M1: the next link's own trust
+                w.Bridge.T_BeginLink(trust);   // the next link's own trust
                 w.Bridge.T_HandleHubFrame(trust, F(FrameType.Handshake, Ack(GoodProof())));
                 Assert.True(trust.Verified);
                 w.Bridge.T_Send(Wire.Response("req-2", new JSONClass()));
@@ -454,9 +452,9 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- Task 12 wave B, M1: nothing but the handshake before the hub proves itself --------
-        // Whatever answered the TCP connect has proved nothing until its ack passes. A response
-        // left from the last link (or a late async reply) and a stall report used to go to it.
+        // --- nothing but the handshake before the hub proves itself -----------------------------
+        // Whatever answered the TCP connect has proved nothing until its ack passes, so it gets no
+        // response left from the last link, no late async reply and no stall report.
         static JSONClass Ok()
         {
             var r = new JSONClass();
@@ -472,9 +470,9 @@ namespace VamMcp.Tests
         [Fact]
         public void Before_any_link_only_the_handshake_is_written()
         {
-            // Wave B round 2: the handshake goes by its own path, straight to the connection's
-            // stream (SendHandshake); Send itself writes nothing without a proven link, a
-            // handshake frame included.
+            // The handshake goes by its own path, straight to the connection's stream
+            // (SendHandshake); Send itself writes nothing without a proven link, a handshake frame
+            // included.
             using (var w = new VamWorld())
             {
                 var sent = new MemoryStream();
@@ -507,7 +505,7 @@ namespace VamMcp.Tests
         [Fact]
         public void An_unproven_link_still_gets_the_handshake()
         {
-            // The one frame before the proof, by its own path (wave B round 2).
+            // The one frame before the proof, by its own path.
             using (var w = new VamWorld())
             {
                 var sent = new MemoryStream();
@@ -523,7 +521,7 @@ namespace VamMcp.Tests
         [Fact]
         public void A_proven_link_is_sent_its_responses()
         {
-            // Guards against over-blocking (passes before the fix too).
+            // Guards against over-blocking.
             using (var w = new VamWorld())
             {
                 var sent = new MemoryStream();
@@ -538,10 +536,10 @@ namespace VamMcp.Tests
             }
         }
 
-        // Final review M3: what production does when the link ends -- the stream it was begun
-        // with stays the link's (here a MemoryStream that is not disposed, so a write to it shows
-        // instead of throwing), and the next connection has not begun its link yet. A link that
-        // kept its trust past its end would keep writing to its old socket.
+        // What production does when the link ends: the stream it was begun with stays the link's
+        // (here a MemoryStream that is not disposed, so a write to it shows instead of throwing), and
+        // the next connection has not begun its link yet. A link that kept its trust past its end
+        // would keep writing to its old socket.
         [Fact]
         public void The_link_ending_lets_go_of_the_trust_so_the_gate_closes_again()
         {
@@ -554,7 +552,7 @@ namespace VamMcp.Tests
                 w.Bridge.T_HandleHubFrame(trust, F(FrameType.Handshake, Ack(GoodProof())));
                 w.Bridge.T_Send(Wire.Response("r0", Ok()));
                 long open = old.Length;
-                Assert.True(open > 0);   // the gate was open: the before-state (rule 7)
+                Assert.True(open > 0);   // the gate was open: the before-state
                 w.Bridge.T_EndLink();
                 w.Bridge.T_Send(Wire.Response("r1", Ok()));
                 Assert.Equal(open, old.Length);
@@ -566,9 +564,9 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- Task 12 wave B, M2: a request from an ended link never runs ------------------------
-        // The hub failed every pending call with VamUnavailable when the link ended; an op the
-        // agent was told failed must not then run anyway (and be retried: applied twice).
+        // --- a request from an ended link never runs --------------------------------------------
+        // The hub fails every pending call with VamUnavailable when the link ends; an op the agent
+        // was told failed must not then run anyway (and be retried: applied twice).
         [Fact]
         public void A_request_queued_on_a_link_that_ended_is_dropped_with_it()
         {
@@ -585,10 +583,9 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- Task 12 wave B, M6: what `updateOnly` really accepts ------------------------------
-        // NOT a regression test: it passes before and after. It pins the true behaviour the
-        // comment in ReadAck now states -- VaM's SimpleJSON keeps a JSON true as the text "true",
-        // so the string "true" counts too; the proof checked before it is what makes it safe.
+        // --- what `updateOnly` really accepts --------------------------------------------------
+        // VaM's SimpleJSON keeps a JSON true as the text "true", so the string "true" counts too
+        // (see ReadAck); the proof checked before it is what makes that safe.
         [Fact]
         public void A_proven_ack_with_updateOnly_as_the_string_true_is_update_only()
         {
@@ -599,11 +596,11 @@ namespace VamMcp.Tests
             Assert.True(trust.UpdateOnly);
         }
 
-        // Round 2 (review): the link ends mid-send. RunConnection's `finally` clears the stream,
-        // then the link, and the socket closes only after it, so a Send that read the stream and
-        // the trust apart could see the old stream and no trust, and write a stale response to
-        // the still-open update-only socket. Since wave B round 2 Send reads ONE link (stream with
-        // trust): the update-only link it read judges its own socket.
+        // The link ends mid-send. RunConnection's `finally` clears the stream, then the link, and the
+        // socket closes only after it, so a Send that read the stream and the trust apart could see
+        // the old stream and no trust, and write a stale response to the still-open update-only
+        // socket. Send reads ONE link (stream with trust): the update-only link it read judges its
+        // own socket.
         [Fact]
         public void A_link_ending_mid_send_lets_no_stale_response_through()
         {
@@ -618,9 +615,9 @@ namespace VamMcp.Tests
             }
         }
 
-        // Wave B: which link's guard judges which socket. A new attached link proves itself
-        // mid-send; the old update-only socket must not get the stale response, and neither does
-        // the new link (Send judged by the old link, and writes only to the old link's stream).
+        // Which link's guard judges which socket. A new attached link proves itself mid-send; the old
+        // update-only socket must not get the stale response, and neither does the new link (Send
+        // judged by the old link, and writes only to the old link's stream).
         [Fact]
         public void A_new_link_proving_itself_mid_send_never_opens_the_old_socket()
         {
@@ -645,10 +642,9 @@ namespace VamMcp.Tests
             }
         }
 
-        // Wave B round 2 (M1 residual): an old ATTACHED link, proven, ends between Send's read of
-        // the link and its write, and the next connection stores its stream. That peer has proved
-        // nothing, so the stale response must not reach it: Send writes only to the stream of
-        // the link whose trust it read.
+        // An old ATTACHED link, proven, ends between Send's read of the link and its write, and the
+        // next connection stores its stream. That peer has proved nothing, so the stale response must
+        // not reach it: Send writes only to the stream of the link whose trust it read.
         [Fact]
         public void A_stale_response_never_reaches_the_next_connection_before_it_proves_itself()
         {
@@ -672,9 +668,9 @@ namespace VamMcp.Tests
             }
         }
 
-        // Round 2: the other half of the same race -- a whole Send runs between EndLink's two
-        // writes. Nothing is written. Since wave B's M1 that holds whichever field EndLink clears
-        // first (no trust, no write), so this pins the property, not the order (see EndLink).
+        // The other half of the same race: a whole Send runs between EndLink's two writes. Nothing is
+        // written, whichever field EndLink clears first, so this pins the property, not the order
+        // (see EndLink).
         [Fact]
         public void A_send_mid_teardown_lets_no_stale_response_through()
         {
@@ -692,9 +688,8 @@ namespace VamMcp.Tests
             }
         }
 
-        // Round 1: the guard follows the link's trust, so the link ending must let go of it --
-        // the next link's handshake goes out before that link's first frame is judged. Since
-        // wave B round 2 the handshake goes by its own path, which no old link can block.
+        // The next link's handshake goes out before that link's first frame is judged. It goes by its
+        // own path, which no old link can block.
         [Fact]
         public void The_next_links_handshake_passes_after_an_update_only_link()
         {

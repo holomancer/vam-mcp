@@ -1,14 +1,12 @@
-// P3-08 consumer OUTCOME tools: diagnose_scene / repair_scene.
+// diagnose_scene / repair_scene: is the scene what its file asks for, and can the gaps be closed?
 //
-// These compose machinery that already existed rather than adding a mechanism. `load_scene` has
-// carried the intended-vs-rendered check (VerifySceneContent) and the gap recovery
-// (RecoverMissingContent) since P1-24, but ONLY as a side effect of loading -- so a scene that broke
-// afterwards, or one the user loaded through VaM's own UI, had no way to be checked or fixed. Both
-// ops call the SAME functions, because two copies of that logic would drift.
+// `load_scene` runs the intended-vs-rendered check (VerifySceneContent) and the gap recovery
+// (RecoverMissingContent) only while it loads. These two ops run the SAME functions on demand, for a
+// scene that broke afterwards or one the user loaded through VaM's own UI; two copies of that logic
+// would drift.
 //
-// The acceptance clause is about the CONSUMER'S PROBLEM being fixed, so `repair_scene` re-checks
-// after recovering and reports missingBefore/missingAfter -- verified, not inferred from the
-// recovery having run.
+// What matters is the user's problem being FIXED, so `repair_scene` re-checks after recovering and
+// reports missingBefore/missingAfter -- verified, not inferred from the recovery having run.
 using SimpleJSON;
 using UnityEngine;
 using Xunit;
@@ -43,8 +41,8 @@ namespace VamMcp.Tests
             return sb.ToString();
         }
 
-        /// <summary>Review of perf-followups-2: packages VaM KNOWS whose items never arrive -- a
-        /// not-installed package now fails fast, so a deadline test needs ones that run out of time.</summary>
+        /// <summary>Packages VaM KNOWS whose items never arrive. A package that is not installed
+        /// fails fast, so a deadline test needs ones that run out of time.</summary>
         static void InstallNeverArriving(int n, string version = "1")
         {
             for (int i = 0; i < n; i++)
@@ -124,9 +122,8 @@ namespace VamMcp.Tests
         public void ASTALLEDPluginALONEMakesTheSceneUNHEALTHY()
         {
             // ISOLATES the plugin's contribution. The other stalled-plugin test declares content
-            // that is also missing, so healthy would be false either way -- a mutation removing
-            // plugins from the verdict SURVIVED against it. Here the content is clean, so the
-            // plugin is the ONLY thing that can make the verdict false.
+            // that is also missing, so healthy is false there either way. Here the content is clean,
+            // so the plugin is the ONLY thing that can make the verdict false.
             using (var w = new VamWorld())
             {
                 Atom atom = StagePerson(w);
@@ -170,7 +167,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void DiagnoseIsAQUERYAndMustNotChangeAnything()
+        public void DiagnoseIsAQUERYAndStartsNoRecovery()
         {
             // "Start here when it looks wrong" has to be safe to call.
             using (var w = new VamWorld())
@@ -209,9 +206,8 @@ namespace VamMcp.Tests
         [Fact]
         public void RepairIsNotFIXEDWhileAPluginIsStillStalled()
         {
-            // Live 2026-11-16: a scene listing a plugin from a package that does not exist came back
-            // from repair as fixed=true with the stalled plugin in the same reply -- while diagnose
-            // called it unhealthy. fixed means diagnose would now say healthy.
+            // fixed means diagnose would say healthy now. A verdict on content alone would answer
+            // fixed=true with the stalled plugin in the same reply.
             using (var w = new VamWorld())
             {
                 Atom atom = StagePerson(w);
@@ -288,15 +284,9 @@ namespace VamMcp.Tests
         [Fact]
         public void RepairRECHECKSAndReportsTheBeforeAndAfterCounts()
         {
-            // WHAT THIS COVERS AND WHAT IT DOES NOT, stated plainly. The verify -> report shape is
-            // exercised here with a scene that declares NO content, so `missingBefore` is 0 and the
-            // recovery is correctly skipped.
-            //
-            // THE RECOVERY PATH ITSELF IS LIVE-ONLY, and that is a real limit rather than an
-            // oversight: RecoverMissingContent polls on REAL TIME (mounts take seconds), and the
-            // unit tier advances frames without advancing the clock, so driving it offline spins
-            // until the harness gives up. The live driver is what proves recovery; this proves the
-            // op re-checks and reports rather than inferring.
+            // The report's shape for a scene that declares NO content: `missingBefore` is 0 and the
+            // recovery is skipped. The tests below drive the recovery's deadline, and an after count
+            // that is not 0.
             using (var w = new VamWorld())
             {
                 StagePerson(w);
@@ -318,15 +308,12 @@ namespace VamMcp.Tests
         [Fact]
         public void TheRecoveryHasONEDeadlineForTheWHOLERunNotOnePerItem()
         {
-            // THE DEFECT THIS PINS, measured live TWICE in unrelated scenes (2026-07-31): the
-            // recovery passed `timeout` to EVERY item's MountCoreCo, so N absent items cost
-            // N x timeout. Four items at 240s is about sixteen minutes -- the argument bounded a
-            // STEP, not the OPERATION, and it got worse the more broken the scene was. VaM was
-            // never stuck: VPB logged the load finishing in 15.17s and 44.81s while `load_scene`
-            // never returned.
+            // `timeout` bounds the OPERATION, not a step. Given to every item's MountCoreCo it would
+            // make N absent items cost N x timeout: four items at 240 s is sixteen minutes, and it
+            // gets worse the more broken the scene is.
             //
-            // Asserted BY EFFECT on the FRAME COUNT, because that is what actually went wrong -- a
-            // report-shape assertion would pass just as happily on the broken version.
+            // Asserted BY EFFECT on the FRAME COUNT: an assertion on the report's shape alone would
+            // pass with a budget per item too.
             using (var w = new VamWorld())
             {
                 StagePerson(w);
@@ -360,11 +347,10 @@ namespace VamMcp.Tests
         [InlineData("300")]
         public void TheRepairBudgetIsTheLanesCeilingLessTheMarginNotTheLoadCeiling(string timeout)
         {
-            // Found live 2026-11-20: repair_scene defaulted to (and capped at) the 300 s load
-            // ceiling, but the hub abandons any one op at 180 s, so a repair that used its budget
-            // came back serial_queue_timeout while VaM was still working. The budget is now 160 s
-            // with no timeout AND with a larger one. Asserted by EFFECT on the frame count (60 stub
-            // frames a second): one item that never arrives spends the whole budget.
+            // The hub abandons any one op at 180 s, so a longer repair would come back as a timeout
+            // while VaM was still working. The budget is 160 s with no timeout AND with a larger
+            // one. Asserted by EFFECT on the frame count (60 stub frames a second): one item that
+            // never arrives spends the whole budget.
             using (var w = new VamWorld())
             {
                 StagePerson(w);
@@ -385,11 +371,10 @@ namespace VamMcp.Tests
         [Fact]
         public void TheWholeRepairFitsItsBudgetEvenWhenTheFirstCheckIsSlow()
         {
-            // Review of the budget fix (Important): the recovery's deadline used to start AFTER the
-            // first check, so a slow check (a heavy scene's ReadAllText + parse + verify) plus the
-            // recovery plus the second check ran PAST the budget -- and past the hub's 180 s wait.
-            // The budget now counts from the op's start and keeps a reserve for the second check
-            // and the last item's overrun.
+            // The budget counts from the op's START and keeps a reserve for the second check and the
+            // last item's overrun. Counted from the end of the first check, a slow one (a heavy
+            // scene's ReadAllText + parse + verify) plus the recovery plus the second check would run
+            // PAST the budget -- and past the hub's 180 s wait.
             using (var w = new VamWorld())
             {
                 StagePerson(w);
@@ -438,11 +423,10 @@ namespace VamMcp.Tests
         [Fact]
         public void RepairReportsWhatIsSTILLMissingFromAFRESHCheck()
         {
-            // A mutation hardcoding missingAfter = 0 SURVIVED against the clean-scene test, because
-            // 0 is the right answer there either way. This stages a gap that recovery CANNOT close:
-            // the scene declares a Person with clothing while no Person is live, so
-            // RecoverMissingContent reports "no_person" per item and returns immediately -- no
-            // waiting, which is also what makes it drivable offline. missingAfter must still be 1.
+            // The clean-scene test above cannot catch a hardcoded missingAfter = 0, because 0 is the
+            // right answer there. This stages a gap that recovery CANNOT close: the scene declares a
+            // Person with clothing while no Person is live, so RecoverMissingContent reports
+            // "no_person" per item and returns at once. missingAfter must be 1.
             using (var w = new VamWorld())
             {
                 // Deliberately NO Person atom in the world.
@@ -478,8 +462,8 @@ namespace VamMcp.Tests
         [Fact]
         public void RefreshPackagesRescansONCEAndVerifiesByTheREGISTEREDCOUNT()
         {
-            // P2-07's "single batched refresh". "Refresh() did not throw" is not evidence a rescan
-            // happened, so the op reports the package count either side of it.
+            // One refresh covers any number of new packages. "Refresh() did not throw" is not
+            // evidence a rescan happened, so the op reports the package count either side of it.
             using (var w = new VamWorld())
             {
                 MVR.FileManagement.FileManager.Stub_ScannedPaths.Add("AddonPackages/A.var");
@@ -531,12 +515,12 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- plugins the scene FILE declares (Task 13 note, 2026-11-19; review of eba1268) ---------
+        // --- plugins the scene FILE declares -------------------------------------------------------
         // A plugin whose package is missing DOES get an entry (LateRestoreFromJSON creates every
         // declared slot; SyncPluginUrlInternal only logs "does not exist", IL): it is a 'plugins' row
         // whose reason says its file does not exist. pluginsNotLoaded is a declared plugin with NO
-        // entry now (removed after load, refused by VaM). Slots are compared (VaM restores under the
-        // file's keys); a merge load renames slots, so the same url counts, once per instance.
+        // entry now (removed after load, or refused by VaM). Slots are compared (VaM restores under
+        // the file's keys); a merge load renames slots, so the same url counts, once per instance.
 
         const string PluginUrl = "Creator.Plugin.3:/Custom/Scripts/Creator/Thing.cslist";
 
@@ -650,7 +634,7 @@ namespace VamMcp.Tests
         [Fact]
         public void ASTALLEDPluginWhoseFileIsMissingSaysSo()
         {
-            // Review C1: the missing-package case is HERE, with a reason, not in pluginsNotLoaded.
+            // A plugin whose package is missing is listed HERE, with a reason, not in pluginsNotLoaded.
             using (var w = new VamWorld())
             {
                 Atom atom = StagePerson(w);
@@ -688,7 +672,7 @@ namespace VamMcp.Tests
         [Fact]
         public void ADeclaredSlotIsMatchedByItsSlotEvenWhenTheUrlReadsDifferently()
         {
-            // Review I2: VaM normalises a SELF: url on restore, so the slot must decide.
+            // VaM normalises a SELF: url on restore, so the slot must decide.
             using (var w = new VamWorld())
             {
                 Atom atom = StagePerson(w);
@@ -722,8 +706,8 @@ namespace VamMcp.Tests
         [Fact]
         public void OneRenumberedLiveInstanceAnswersForOnlyOneDeclaredInstance()
         {
-            // Sweep survivor: after a merge load neither declared slot exists; the url fallback
-            // must count each live instance once, or one plugin hides a second that is missing.
+            // After a merge load neither declared slot exists; the url fallback must count each live
+            // instance once, or one plugin hides a second that is missing.
             using (var w = new VamWorld())
             {
                 Atom atom = StagePerson(w);
@@ -740,8 +724,8 @@ namespace VamMcp.Tests
         [Fact]
         public void APersonVaMRenamedOnLoadIsPairedByOrder()
         {
-            // Review I3: VaM can rename a Person on load (BACKLOG P3-30); the content check pairs
-            // Persons by order, and so does this one.
+            // VaM can rename a Person on load; the content check pairs Persons by order, and so does
+            // this one.
             using (var w = new VamWorld())
             {
                 var atom = new Atom { uid = "Girl", type = "Person" };
@@ -793,9 +777,8 @@ namespace VamMcp.Tests
         [Fact]
         public void OneItemThatNeverAppearsCostsItsShareNotTheWholeBudget()
         {
-            // Validation of #266 (2026-11-20, reproduced twice): one item ("mounted but did not
-            // appear") used nearly all of the 120 s, and the other nine were never tried. Each item
-            // now gets at most RecoveryItemBudgetSec of what remains.
+            // One item that never appears could use up the whole budget and leave the rest untried, so
+            // on the first pass each item gets at most RecoveryItemBudgetSec of what remains.
             using (var w = new VamWorld())
             {
                 StagePerson(w);

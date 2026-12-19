@@ -1,7 +1,6 @@
-// Refusal audit phase 6b (#63): "update my saved look 'Mia' with the new hair". save_look refuses
-// an existing name and there was no overwrite and no delete, so the only route was a new name every
-// time. overwrite_look (published only through the hub's two-call flow) replaces it, and the old
-// .vap and its thumbnail are MOVED to Saves/vam_mcp/replaced/<time>/, never deleted.
+// "Update my saved look 'Sample' with the new hair." save_look refuses an existing name.
+// overwrite_look (published only through the hub's two-call flow) replaces it, and the old .vap and its
+// thumbnail are MOVED to Saves/vam_mcp/replaced/<time>/, never deleted.
 using System.IO;
 using SimpleJSON;
 using Xunit;
@@ -10,7 +9,7 @@ namespace VamMcp.Tests
 {
     public class OverwriteLookTests
     {
-        const string Rel = "Custom/Atom/Person/Appearance/Preset_Mia.vap";
+        const string Rel = "Custom/Atom/Person/Appearance/Preset_Sample.vap";
 
         static string Full(VamWorld w, string rel)
         {
@@ -21,11 +20,11 @@ namespace VamMcp.Tests
         {
             Directory.CreateDirectory(Path.GetDirectoryName(Full(w, Rel)));
             File.WriteAllText(Full(w, Rel), "OLD");
-            File.WriteAllText(Full(w, "Custom/Atom/Person/Appearance/Preset_Mia.jpg"), "OLDJPG");
+            File.WriteAllText(Full(w, "Custom/Atom/Person/Appearance/Preset_Sample.jpg"), "OLDJPG");
         }
 
         [Fact]
-        public void SaveLookStillRefusesAndNamesTheOverwriteTool()
+        public void SaveLookRefusesAnExistingNameAndNamesTheOverwriteTool()
         {
             using (var w = new VamWorld())
             {
@@ -33,7 +32,7 @@ namespace VamMcp.Tests
                 spy.WriteTo = Full(w, Rel);
                 OldLook(w);
 
-                JSONNode r = w.Bridge.T_SaveLookOp(Args.Of("atom", "Person", "name", "Mia", "thumbnail", false));
+                JSONNode r = w.Bridge.T_SaveLookOp(Args.Of("atom", "Person", "name", "Sample", "thumbnail", false));
 
                 Assert.False(r["ok"].AsBool);
                 Assert.Contains("vam_core_overwrite_look", r["error"].Value);
@@ -50,7 +49,7 @@ namespace VamMcp.Tests
                 spy.WriteTo = Full(w, Rel);
                 OldLook(w);
 
-                JSONNode r = w.Bridge.T_OverwriteLookOp(Args.Of("atom", "Person", "name", "Mia", "thumbnail", false));
+                JSONNode r = w.Bridge.T_OverwriteLookOp(Args.Of("atom", "Person", "name", "Sample", "thumbnail", false));
 
                 Assert.True(r["ok"].AsBool, r.ToString(""));
                 Assert.NotEqual("OLD", File.ReadAllText(Full(w, Rel)));
@@ -71,25 +70,25 @@ namespace VamMcp.Tests
                 spy.WriteTo = Full(w, Rel);
                 OldLook(w);
 
-                JSONNode r = w.Bridge.T_OverwriteLookOp(Args.Of("atom", "Person", "name", "Mia", "thumbnail", false));
+                JSONNode r = w.Bridge.T_OverwriteLookOp(Args.Of("atom", "Person", "name", "Sample", "thumbnail", false));
 
                 Assert.False(r["ok"].AsBool);
                 Assert.Equal("OLD", File.ReadAllText(Full(w, Rel)));
-                Assert.Equal("OLDJPG", File.ReadAllText(Full(w, "Custom/Atom/Person/Appearance/Preset_Mia.jpg")));
+                Assert.Equal("OLDJPG", File.ReadAllText(Full(w, "Custom/Atom/Person/Appearance/Preset_Sample.jpg")));
             }
         }
 
         [Fact]
         public void WithAThumbnailTheReplyStillSaysWhereTheOldLookWent()
         {
-            // Review of phase 6b, I3: the thumbnail reply is built by the capture coroutine.
+            // The thumbnail reply is built by the capture coroutine, so it must carry movedAside too.
             using (var w = new VamWorld())
             {
                 var spy = SaveLookTests.T_Stage(w);
                 spy.WriteTo = Full(w, Rel);
                 OldLook(w);
 
-                JSONNode immediate = w.Bridge.T_OverwriteLookOp(Args.Of("atom", "Person", "name", "Mia"));
+                JSONNode immediate = w.Bridge.T_OverwriteLookOp(Args.Of("atom", "Person", "name", "Sample"));
                 Assert.True(VamMcpBridge.T_IsAsyncPending(immediate));
                 Coro.RunToCompletion(
                     w.Bridge.Stub_StartedCoroutines[w.Bridge.Stub_StartedCoroutines.Count - 1]);
@@ -103,8 +102,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AFailedThumbnailAfterTheStoreIsASuccessWithoutAPicture()
         {
-            // Review of phase 6b, I3: the preset is already replaced when the capture runs; an error
-            // reply would make the agent overwrite again and push the new look aside too.
+            // The preset is already replaced when the capture runs; an error reply would make the
+            // agent overwrite again and push the new look aside too.
             using (var w = new VamWorld())
             {
                 var spy = SaveLookTests.T_Stage(w);
@@ -113,7 +112,7 @@ namespace VamMcp.Tests
                 try
                 {
                     UnityEngine.Texture2D.Stub_OnReadPixels = () => { throw new System.Exception("GPU lost"); };
-                    w.Bridge.T_OverwriteLookOp(Args.Of("atom", "Person", "name", "Mia"));
+                    w.Bridge.T_OverwriteLookOp(Args.Of("atom", "Person", "name", "Sample"));
                     Coro.RunToCompletion(
                         w.Bridge.Stub_StartedCoroutines[w.Bridge.Stub_StartedCoroutines.Count - 1]);
                 }
@@ -129,8 +128,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AStorableWithoutTheModalFreeStoreLeavesTheOldLookInPlace()
         {
-            // Review of phase 6b, I4: this refusal came AFTER the move aside, so the user's preset
-            // vanished from VaM's browser and sat only in replaced/.
+            // This refusal comes BEFORE the move aside. After it, the user's preset would vanish from
+            // VaM's browser and sit only in replaced/.
             using (var w = new VamWorld())
             {
                 var spy = SaveLookTests.T_Stage(w);
@@ -139,7 +138,7 @@ namespace VamMcp.Tests
                 w.Controller.Stub_Atoms["Person"].Stub_Storables["AppearancePresets"]
                     .Stub_StringParams.Remove("StorePresetWithName");
 
-                JSONNode r = w.Bridge.T_OverwriteLookOp(Args.Of("atom", "Person", "name", "Mia", "thumbnail", false));
+                JSONNode r = w.Bridge.T_OverwriteLookOp(Args.Of("atom", "Person", "name", "Sample", "thumbnail", false));
 
                 Assert.False(r["ok"].AsBool);
                 Assert.Equal("OLD", File.ReadAllText(Full(w, Rel)));
@@ -156,7 +155,7 @@ namespace VamMcp.Tests
                 var spy = SaveLookTests.T_Stage(w);
                 spy.WriteTo = Full(w, Rel);
 
-                JSONNode r = w.Bridge.T_OverwriteLookOp(Args.Of("atom", "Person", "name", "Mia", "thumbnail", false));
+                JSONNode r = w.Bridge.T_OverwriteLookOp(Args.Of("atom", "Person", "name", "Sample", "thumbnail", false));
 
                 Assert.True(r["ok"].AsBool, r.ToString(""));
                 Assert.Null(r["content"]["movedAside"] as JSONData);

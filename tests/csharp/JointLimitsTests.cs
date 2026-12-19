@@ -1,13 +1,12 @@
-// P7-08: joint limits, READ-ONLY. A pose compiler needs VaM's real joint ranges; they live on Unity
+// Joint limits, READ-ONLY. A pose compiler needs VaM's real joint ranges; they live on Unity
 // ConfigurableJoints, not on storables. Traversal as Stopper.Contortionist (Hub 37058, CC BY) does it:
 // the Person's `rescale2/PhysicsModel` subtree, bodies whose names contain "collider" skipped.
 //
-// THE TOPOLOGY (Assembly-CSharp IL, FreeControllerV3.set_followWhenOffRB, verified): a controller's
-// DRIVE joint sits ON the anatomy body itself -- the body's GetComponents<ConfigurableJoint>() holds
-// the joint whose connectedBody is the controller's own kinematic Rigidbody, BESIDE the body's natural
-// joint. So a body can carry two joints, and the first one found may be the drive joint. Each joint is
-// classified; only natural joints are reported as limits (code review of P7-08: an earlier version
-// assumed drive joints lived on the handles and read whichever joint came first).
+// THE TOPOLOGY (Assembly-CSharp IL, FreeControllerV3.set_followWhenOffRB): a controller's DRIVE joint
+// sits ON the anatomy body itself -- the body's GetComponents<ConfigurableJoint>() holds the joint whose
+// connectedBody is the controller's own kinematic Rigidbody, BESIDE the body's natural joint. So a body
+// can carry two joints, and the first one found may be the drive joint. Each joint is classified; only
+// natural joints are reported as limits.
 using SimpleJSON;
 using UnityEngine;
 using Xunit;

@@ -1,9 +1,9 @@
-// P6-07: markers and the pixel probe.
+// Markers and the pixel probe.
 //
-// MARKERS exist because the worst errors so far came from LANDMARKS: two plugins' "orifice" positions
-// 5.8 cm and 9.5 cm apart, each reported confidently. A marker drawn on top of everything, at the
-// point a tool is actually using, makes WHICH point visible in a screenshot. So a marker must never
-// touch physics (no collider), must say whether it really draws on top, and must not outlive its use.
+// MARKERS exist because LANDMARK errors are easy to make: two plugins' idea of the same point can sit
+// centimetres apart, each reported with confidence. A marker drawn on top of everything, at the point a
+// tool is actually using, makes WHICH point visible in a screenshot. So a marker must never touch
+// physics (no collider), must say whether it really draws on top, and must not outlive its use.
 //
 // The PIXEL PROBE answers "is the skin black / is it lit" without a whole image: colours at a few
 // screen points, read from the finished frame -- and a point that is off screen is SAID to be, never
@@ -225,9 +225,9 @@ namespace VamMcp.Tests
             }
         }
 
-        // Final review 2026-11-18: VaM POOLS a removed Person, so its body parts outlive it. A
-        // marker following one kept tracking an atom that was no longer in the scene, and a scene
-        // load left every marker floating over the new scene.
+        // VaM POOLS a removed Person, so its body parts outlive it: a marker following one would keep
+        // tracking an atom that has left the scene, and one left up through a scene load would float
+        // over the new scene.
         [Fact]
         public void RemovingTheAtomDropsTheMarkersThatFollowIt()
         {
@@ -282,8 +282,7 @@ namespace VamMcp.Tests
         [Fact]
         public void ClearWithIDsRemovesOnlyThoseAndNamesTheUnknown()
         {
-            // Task 13 follow-up: 'clear' took no ids, so a check that had to remove its own
-            // marker removed everyone's.
+            // A check that has to remove its own marker must not remove everyone's.
             using (var w = new VamWorld())
             {
                 JSONNode added = w.Bridge.T_MarkersOp(Add(World(0f, 1f, 0f), World(0f, 2f, 0f)));
@@ -329,7 +328,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- review of the follow-up ------------------------------------------------------------
+        // --- clear with ids: what is refused, and what the reply says ---------------------------
 
         static JSONClass ClearWith(string idsJson)
         {
@@ -344,7 +343,7 @@ namespace VamMcp.Tests
         [InlineData("{\"a\":\"m1\"}")]
         public void AMalformedIdsIsRefusedAndClearsNOTHING(string idsJson)
         {
-            // I-1: anything but a list used to fall through to clear-ALL.
+            // Anything but a list must not fall through to clear-ALL.
             using (var w = new VamWorld())
             {
                 w.Bridge.T_MarkersOp(Add(World(0f, 1f, 0f), World(0f, 2f, 0f)));
@@ -359,7 +358,7 @@ namespace VamMcp.Tests
         [Fact]
         public void IdsWithAddAreRefused()
         {
-            // M-4: 'ids' belongs to clear; silently ignoring it hides a caller's mistake.
+            // 'ids' belongs to clear; silently ignoring it hides a caller's mistake.
             using (var w = new VamWorld())
             {
                 JSONClass add = Add(World(0f, 1f, 0f));
@@ -374,7 +373,7 @@ namespace VamMcp.Tests
         [Fact]
         public void AnExpiredOrClearedMarkerIsGONENotUnknown()
         {
-            // M-1: a check clearing its own marker after its ttl must not read as a bad id.
+            // A check clearing its own marker after its ttl must not read as a bad id.
             using (var w = new VamWorld())
             {
                 JSONNode added = w.Bridge.T_MarkersOp(Add(World(0f, 1f, 0f)));
@@ -393,7 +392,7 @@ namespace VamMcp.Tests
         [Fact]
         public void RemainingNeverListsAMarkerPastItsTtl()
         {
-            // M-2: expiry is reaped by the loop; the reply must not wait for it.
+            // Expiry is reaped by the loop; the reply must not wait for it.
             using (var w = new VamWorld())
             {
                 JSONClass add = Add(World(0f, 1f, 0f), World(0f, 2f, 0f));
@@ -408,7 +407,7 @@ namespace VamMcp.Tests
         [Fact]
         public void ClearAllRepliesInTheSameShape()
         {
-            // M-3: one reader for both modes.
+            // One reader works for both: clear-all and clear with ids.
             using (var w = new VamWorld())
             {
                 w.Bridge.T_MarkersOp(Add(World(0f, 1f, 0f)));
@@ -437,7 +436,7 @@ namespace VamMcp.Tests
         [Fact]
         public void MoreIdsThanMarkersCanExistIsRefused()
         {
-            // M-10: the bridge caps 'ids' as the hub does.
+            // The bridge caps 'ids' as the hub does.
             using (var w = new VamWorld())
             {
                 var sb = new System.Text.StringBuilder("[");

@@ -1,11 +1,11 @@
-// P6-04: mesh_delta -- did a morph, a fill, a deformation actually move the VISIBLE SURFACE?
+// mesh_delta -- did a morph, a fill, a deformation actually move the VISIBLE SURFACE?
 //
 // The failure class: a claim made from an AFTER-state alone (a slider moved, so the shape "changed").
 // This measures the TRANSITION: a snapshot of the skinned vertices before, one after, the movement
 // between them -- in a BODY-LOCAL frame, so walking the whole body somewhere else is not mistaken for
 // deformation. VaM's own snapshot path supplies the vertices (DAZCharacterRun.doSnap, as the
-// ExportCurrentCharacterOBJ feature uses); measured live via the sibling exporter, they arrive in
-// the WORLD frame (skinToWorld identity), which is why they are converted with the body frame only.
+// ExportCurrentCharacterOBJ feature uses). In a running VaM they arrive in the WORLD frame
+// (skinToWorld identity), which is why they are converted with the body frame only.
 using System.Collections;
 using SimpleJSON;
 using UnityEngine;
@@ -138,8 +138,8 @@ namespace VamMcp.Tests
         public void ANearBodyPartThatMOVEDStillSelectsItsOwnVertices()
         {
             // The case mesh_delta exists for: the part moved further than the radius. Selecting
-            // by where the part is NOW against where the vertices WERE found nothing and reported
-            // zero movement (live, 2026-11-16: a hand raised 0.2 m, radius 0.1 -> count 0).
+            // by where the part is AFTER against where the vertices were BEFORE would find nothing
+            // and report zero movement.
             using (var w = new VamWorld())
             {
                 Staged s = Stage(w, V(0.52f, 1f, 0f), V(0f, 1f, 0f));
@@ -177,9 +177,9 @@ namespace VamMcp.Tests
         public void EachVertexIsComparedWithThePartAtTheSAMETime()
         {
             // Skin that WAS where the hand lands, then was pushed far away, is near the part at
-            // neither time. Comparing the before-vertex with the part's AFTER position pulled it
-            // in (review, 2026-11-16). Skin the part ends up next to IS in the region by design
-            // (near after), and the schema says so.
+            // neither time. Comparing the before-vertex with the part's AFTER position would pull
+            // it in. Skin the part ends up next to IS in the region by design (near after), and the
+            // schema says so.
             using (var w = new VamWorld())
             {
                 // hand vertex at (0.52,1,0); vertex X sits where the hand will land.
@@ -250,8 +250,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ABEFOREDiesWithItsAtomEvenWhenVaMPoolsTheObject()
         {
-            // VaM POOLS a removed Person (live 2026-11-16): the next add hands back the SAME object
-            // under the same uid, so only the removal event can end the snapshot.
+            // VaM POOLS a removed Person: the next add can hand back the SAME object under the same
+            // uid, so only the removal event can end the snapshot.
             using (var w = new VamWorld())
             {
                 Staged s = Stage(w, V(0f, 1f, 0f), V(0f, 1.5f, 0f));
@@ -302,9 +302,9 @@ namespace VamMcp.Tests
         [Fact]
         public void ABEFOREWhoseAtomIsRemovedWhileItIsTakenIsNotStored()
         {
-            // Final review 2026-11-18: the before was stored after the frames it takes, whatever
-            // happened to the atom in between, so a removed atom left a snapshot its next instance
-            // under the same name would pair with.
+            // The before is stored only after the frames it takes. Stored whatever happened to the
+            // atom in between, a removed atom would leave a snapshot its next instance under the same
+            // name would pair with.
             using (var w = new VamWorld())
             {
                 Staged s = Stage(w, V(0f, 1f, 0f));
@@ -325,8 +325,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ABEFOREWhoseAtomCameBackFromThePoolMidSnapshotIsNotStored()
         {
-            // Review 2026-11-18: VaM pools a removed Person, so the SAME object can be back under
-            // the same uid before the snapshot finishes; an identity check alone passes it.
+            // VaM pools a removed Person, so the SAME object can be back under the same uid before
+            // the snapshot finishes; an identity check alone passes it.
             using (var w = new VamWorld())
             {
                 Staged s = Stage(w, V(0f, 1f, 0f));

@@ -1,7 +1,7 @@
-// G-037 item 3 (bridge half): a LIVE plugin add pins '.latest' to the version VaM would load.
-// VaM's .cslist branch never resolves '.latest' for the .cs files inside it (CS2001 on vanilla VaM;
-// VPB 0.32.688 rescues it per file, so "it works" was VPB). The pin is VaM's own resolution, the one a
-// scene load uses (FileManager.NormalizeID: the group's newest ENABLED version), and it is REPORTED.
+// A LIVE plugin add pins '.latest' to the version VaM would load. VaM's .cslist branch never resolves
+// '.latest' for the .cs files inside it (CS2001 on vanilla VaM; VPB rescues it per file). The pin is
+// VaM's own resolution, the one a scene load uses (FileManager.NormalizeID: the group's newest ENABLED
+// version), and it is REPORTED.
 using MVR.FileManagement;
 using SimpleJSON;
 using Xunit;
@@ -105,24 +105,24 @@ namespace VamMcp.Tests
         [Fact]
         public void AddPluginReportsTheRealStorableIds()
         {
-            // P-03: a config aimed at a guessed 'plugin#0_<Class>' silently did not apply once (the
-            // real id was plugin#0_ClockwiseSilver.Kiss). The reply names the minted ids.
+            // A config aimed at a guessed 'plugin#0_<Class>' silently does not apply when the real id
+            // has a namespace (plugin#0_SomeCreator.Kiss). The reply names the minted ids.
             using (var w = new VamWorld())
             {
                 MVRPluginManager pm = Host(w);
                 pm.Stub_ScriptControllersOnCreate = 1;
-                pm.Stub_ScriptStoreIdOnCreate = "plugin#0_ClockwiseSilver.Kiss";
+                pm.Stub_ScriptStoreIdOnCreate = "plugin#0_SomeCreator.Kiss";
 
                 JSONNode r = Add(w, "Creator.Thing.3:/Custom/Scripts/Kiss.cs");
 
-                Assert.Equal("plugin#0_ClockwiseSilver.Kiss", r["content"]["storables"][0].Value);
+                Assert.Equal("plugin#0_SomeCreator.Kiss", r["content"]["storables"][0].Value);
             }
         }
 
         [Fact]
         public void AnAddThatNeverCompilesNamesTheConfirmPrompt()
         {
-            // P-05: VaM can be waiting for the user to confirm a package's plugin; the timeout says so.
+            // VaM can be waiting for the user to confirm a package's plugin; the timeout says so.
             using (var w = new VamWorld())
             {
                 MVRPluginManager pm = Host(w);

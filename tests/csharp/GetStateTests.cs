@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// P1-10 (audit 02 I3a, 08; D-039 "prefer a mode over a new tool"): ONE read for VaM's session state.
-// Before it, several ops had no "get" half: game_mode set the mode but nothing read it except a UI
-// call's modal block; scene_stop/play froze without a read; ui_activate/ui_close opened panels with
-// no way to ask which are open; the selection could not be read at all. Every value here is read
-// from VaM's own members (probe_api-verified), nothing is inferred.
+// `get_state`: ONE read for VaM's session state -- the "get" half of the ops that set the mode, freeze
+// the scene, open and close panels, and select. Every value is read from VaM's own members; nothing is
+// inferred.
 using SimpleJSON;
 using UnityEngine;
 using Xunit;
@@ -27,13 +25,13 @@ namespace VamMcp.Tests
         {
             using (var w = new VamWorld())
             {
-                w.Controller.LoadedSceneName = "Saves/scene/GothTrad.json";
+                w.Controller.LoadedSceneName = "Saves/scene/MyScene.json";
                 w.Controller.gameMode = SuperController.GameMode.Edit;
 
                 JSONNode s = State(w);
 
                 Assert.Equal("edit", s["gameMode"].Value);
-                Assert.Equal("Saves/scene/GothTrad.json", s["scene"].Value);
+                Assert.Equal("Saves/scene/MyScene.json", s["scene"].Value);
                 Assert.False(s["loading"].AsBool);
                 Assert.Equal(w.Controller.freezeAnimation, s["frozen"].AsBool);
             }
@@ -44,13 +42,13 @@ namespace VamMcp.Tests
         {
             using (var w = new VamWorld())
             {
-                var atom = w.AddPerson("Goth", "headControl");
+                var atom = w.AddPerson("Person", "headControl");
                 w.Controller.Stub_SelectedAtom = atom;
                 w.Controller.Stub_SelectedController = VamWorld.Ctrl(atom, "headControl");
 
                 JSONNode s = State(w);
 
-                Assert.Equal("Goth", s["selection"]["atom"].Value);
+                Assert.Equal("Person", s["selection"]["atom"].Value);
                 Assert.Equal("headControl", s["selection"]["controller"].Value);
             }
         }
@@ -69,8 +67,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ItListsOnlyThePluginPanelsThatAreActuallyOnScreen()
         {
-            // The "get" half of ui_activate / ui_close. Staged like UiPanelTests: a session plugin
-            // whose customUI is open, and a scene plugin whose customUI is closed.
+            // Two plugins: a session plugin whose customUI is open, and a scene plugin whose customUI
+            // is closed.
             using (var w = new VamWorld())
             {
                 StagePanel(w, "", "SessionPluginManager", "plugin#0_Open", true);

@@ -1,14 +1,11 @@
-// P3-20 outfit workflow: SEE what is worn, and STRIP it.
+// The outfit workflow: SEE what is worn (worn_items), and STRIP it (remove_all_worn).
 //
-// The creator review's point was that `wear_item` is the right primitive but the JOB is "give her
-// this outfit", which needed two things the surface did not have: a way to see what is ALREADY on
-// (describe_atom was never built for it -- a Person has 288 storables and the worn set is not one
-// of them), and a way to take it all off.
+// `wear_item` puts one item on, but the JOB is "give this Person that outfit", which also needs a way
+// to see what is ALREADY on and a way to take it all off.
 //
-// The MATERIAL half of that review is already answered by the generic surface: set_param reaches
-// JSONStorableColor and JSONStorableUrl, so Specular/Subsurface, the gloss/alpha floats and texture
-// swaps work today. What was missing was DISCOVERABILITY -- knowing which storable ids to aim at --
-// which is why worn_items hands back materialStorables using the SAME helper wear_item uses.
+// Recolouring is set_param's job: it reaches colour, url and float params. What a caller cannot guess
+// is which storable ids to aim at, which is why worn_items hands back materialStorables using the SAME
+// helper wear_item uses.
 using SimpleJSON;
 using Xunit;
 
@@ -27,9 +24,9 @@ namespace VamMcp.Tests
 
         /// <summary>
         /// Register VaM's per-item toggle for everything staged, so the op reads the LIVE CATALOG
-        /// view -- the one that agreed with the render across five live runs while `di.active` did
-        /// not. Without this the tests would only ever reach the objectFlag fallback and the path
-        /// that actually runs against real VaM would be untested.
+        /// view -- in a running VaM the one that agrees with the render when `di.active` does not.
+        /// Without this the tests would only ever reach the objectFlag fallback and the path that
+        /// actually runs against real VaM would be untested.
         /// </summary>
         static void Toggles(DAZCharacterSelector dcs)
         {
@@ -86,8 +83,8 @@ namespace VamMcp.Tests
         [Fact]
         public void WornItemsHandsBackTheRECOLOURTargetsForEachItem()
         {
-            // The discoverability gap the review actually named: an agent cannot recolour what it
-            // cannot address, and the storable id varies per creator so it cannot be guessed.
+            // An agent cannot recolour what it cannot address, and the storable id varies per creator
+            // so it cannot be guessed.
             using (var w = new VamWorld())
             {
                 DAZCharacterSelector dcs = StageWardrobe(w, "Person");
@@ -147,12 +144,11 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void TheCATALOGOverridesAStale_di_active_AndTheRowSaysSo()
+        public void TheCATALOGOverridesAStale_di_active()
         {
-            // The regression this op was built to avoid. Live, `di.active` reported an item worn
-            // against 45 changed pixels in a million while the live bool-param view agreed with the
-            // render every time. So when the two disagree the catalog wins -- and the row still
-            // reports objectActive, because a disagreement silently resolved is a fact destroyed.
+            // In a running VaM `di.active` can say an item is worn when the render shows nothing (45
+            // changed pixels in a million), while the live bool-param view agrees with the render. So
+            // when the two disagree the catalog wins, and an item it says is off is not listed.
             using (var w = new VamWorld())
             {
                 DAZCharacterSelector dcs = StageWardrobe(w, "Person");
@@ -246,8 +242,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ANONREALItemSurvivesTheDefaultStripAndIsTakenByIncludeNonReal()
         {
-            // The whole reason the op calls RemoveAllRealClothing by default: an outfit change
-            // should take off the OUTFIT, not whatever else the character model counts as clothing.
+            // Why the op calls RemoveAllRealClothing by default: an outfit change should take off the
+            // OUTFIT, not whatever else the character model counts as clothing.
             using (var w = new VamWorld())
             {
                 DAZCharacterSelector dcs = StageWardrobe(w, "Person");
@@ -319,10 +315,9 @@ namespace VamMcp.Tests
         [Fact]
         public void ARowREPORTSAnObjectFlagThatDISAGREESWithTheCatalogRatherThanHidingIt()
         {
-            // The other direction of the divergence: the catalog says worn, the item's own flag
-            // says otherwise. The row is listed (the catalog decides) but objectActive must still
-            // report what the flag actually said -- a disagreement resolved out of sight is a fact
-            // destroyed, and it is the signal that would tell someone the two views had drifted.
+            // The other direction: the catalog says worn, the item's own flag says otherwise. The row
+            // is listed (the catalog decides) but objectActive must report what the flag actually
+            // said, so a caller can see that the two views disagree.
             using (var w = new VamWorld())
             {
                 DAZCharacterSelector dcs = StageWardrobe(w, "Person");

@@ -1,4 +1,4 @@
-// P3-13 find_morphs: a BOUNDED search over the Person's own morph banks.
+// find_morphs: a BOUNDED search over the Person's own morph banks.
 //
 // The two properties worth the most here are not "does it filter". They are:
 //   * it reports the name SET_PARAM actually wants, so a result round-trips; and
@@ -11,7 +11,7 @@ namespace VamMcp.Tests
 {
     public class FindMorphsTests
     {
-        static DAZCharacterSelector Person(VamWorld w, string uid = "Mia")
+        static DAZCharacterSelector Person(VamWorld w, string uid = "Person")
         {
             DAZCharacterSelector geo = w.AddPersonWithGeometry(uid);
             geo.Stub_AddMorph(1, "Custom/Brow.vmi", "Brow Height", "Morph/Face");
@@ -31,7 +31,7 @@ namespace VamMcp.Tests
             using (var w = new VamWorld())
             {
                 Person(w);
-                JSONNode c = Run(w, Args.Of("atom", "Mia", "keyword", "cheek"))["content"];
+                JSONNode c = Run(w, Args.Of("atom", "Person", "keyword", "cheek"))["content"];
                 Assert.Equal(1, c["returned"].AsInt);
                 Assert.Equal("Cheek Depth", c["morphs"][0]["displayName"].Value);
             }
@@ -40,14 +40,14 @@ namespace VamMcp.Tests
         [Fact]
         public void EXACTMatchesTheWholeNameNotASubstring()
         {
-            // P8-06: "Brow Height" by substring also returns "Brow Height Left/Right" and pages of
-            // others -- results are NOT ordered matches-first. exact answers the question asked.
+            // "Brow Height" by substring also returns "Brow Height Left/Right" -- in the banks' own
+            // order, not best match first. `exact` returns the one that was named.
             using (var w = new VamWorld())
             {
                 DAZCharacterSelector geo = Person(w);
                 geo.Stub_AddMorph(1, "Custom/BrowL.vmi", "Brow Height Left", "Morph/Face");
 
-                JSONNode c = Run(w, Args.Of("atom", "Mia", "keyword", "BROW height", "exact", "true"))
+                JSONNode c = Run(w, Args.Of("atom", "Person", "keyword", "BROW height", "exact", "true"))
                     ["content"];
 
                 Assert.Equal(1, c["matched"].AsInt);
@@ -62,7 +62,7 @@ namespace VamMcp.Tests
             using (var w = new VamWorld())
             {
                 Person(w);
-                JSONNode c = Run(w, Args.Of("atom", "Mia", "keyword", "Custom/Thigh.vmi", "exact", "true"))
+                JSONNode c = Run(w, Args.Of("atom", "Person", "keyword", "Custom/Thigh.vmi", "exact", "true"))
                     ["content"];
                 Assert.Equal("Thigh Width", c["morphs"][0]["displayName"].Value);
                 Assert.True(c["unique"].AsBool);
@@ -77,7 +77,7 @@ namespace VamMcp.Tests
                 DAZCharacterSelector geo = Person(w);
                 geo.Stub_AddMorph(2, "Pkg.A.1:/Custom/Brow.vmi", "Brow Height", "Morph/Face");
 
-                JSONNode c = Run(w, Args.Of("atom", "Mia", "keyword", "Brow Height", "exact", "true"))
+                JSONNode c = Run(w, Args.Of("atom", "Person", "keyword", "Brow Height", "exact", "true"))
                     ["content"];
 
                 Assert.Equal(2, c["matched"].AsInt);
@@ -88,8 +88,8 @@ namespace VamMcp.Tests
         [Fact]
         public void EXACTFindsAMorphVaMHasNotActivatedYet()
         {
-            // Review C1/I3: a demand-loaded package morph is in no list the walk sees. VaM's own
-            // per-bank lookup finds (and activates) it -- by name or by uid.
+            // A demand-loaded package morph is in no list the walk sees. VaM's own per-bank lookup
+            // finds (and activates) it -- by name or by uid.
             using (var w = new VamWorld())
             {
                 DAZCharacterSelector geo = Person(w);
@@ -101,7 +101,7 @@ namespace VamMcp.Tests
                     resolvedRegionName = "Morph/Face", min = -1f, max = 1f, packageUid = "Pkg.B.1",
                 });
 
-                JSONNode c = Run(w, Args.Of("atom", "Mia", "keyword",
+                JSONNode c = Run(w, Args.Of("atom", "Person", "keyword",
                     "Pkg.B.1:/Custom/Atom/Person/Morphs/female/Lips.vmi", "exact", "true"))["content"];
 
                 Assert.Equal(1, c["matched"].AsInt);
@@ -115,7 +115,7 @@ namespace VamMcp.Tests
         [Fact]
         public void EXACTByDisplayNameAlsoReachesAMorphVaMHasNotActivated()
         {
-            // P8-11 review I3: VaM's display-name index holds unactivated morphs too (IL).
+            // VaM's display-name index holds unactivated morphs too (IL).
             using (var w = new VamWorld())
             {
                 DAZCharacterSelector geo = Person(w);
@@ -127,7 +127,7 @@ namespace VamMcp.Tests
                     resolvedRegionName = "Morph/Face", min = -1f, max = 1f, packageUid = "Pkg.B.1",
                 });
 
-                JSONNode c = Run(w, Args.Of("atom", "Mia", "keyword", "Brow Two", "exact", "true"))
+                JSONNode c = Run(w, Args.Of("atom", "Person", "keyword", "Brow Two", "exact", "true"))
                     ["content"];
 
                 Assert.Equal(1, c["matched"].AsInt);
@@ -142,7 +142,7 @@ namespace VamMcp.Tests
             using (var w = new VamWorld())
             {
                 Person(w);
-                JSONNode c = Run(w, Args.Of("atom", "Mia", "keyword", "cheek"))["content"];
+                JSONNode c = Run(w, Args.Of("atom", "Person", "keyword", "cheek"))["content"];
                 Assert.Equal("", c["unique"].Value);   // only an exact search can say "the one"
             }
         }
@@ -150,16 +150,16 @@ namespace VamMcp.Tests
         [Fact]
         public void ItReportsTheNameSetParamWants_NotTheDisplayName()
         {
-            // THE ACCEPTANCE for this task is that a returned name round-trips through set_param.
-            // A display name is NOT reliably that name, so the op reports the registered storable's
-            // OWN name -- which makes the round trip a fact rather than a hope.
+            // A returned name must round-trip through set_param. A display name is NOT reliably that
+            // name, so the op reports the registered param's OWN name -- which makes the round trip a
+            // fact rather than a hope.
             using (var w = new VamWorld())
             {
                 DAZCharacterSelector geo = Person(w);
                 DAZMorph m = geo.Stub_AddMorph(1, "Custom/Odd.vmi", "Odd One", "Morph/Face");
                 m.jsonFloat.name = "morph_odd_one";   // VaM's registered name differs
 
-                JSONNode c = Run(w, Args.Of("atom", "Mia", "keyword", "odd"))["content"];
+                JSONNode c = Run(w, Args.Of("atom", "Person", "keyword", "odd"))["content"];
                 Assert.Equal("morph_odd_one", c["morphs"][0]["paramName"].Value);
                 Assert.True(c["morphs"][0]["settable"].AsBool);
             }
@@ -171,10 +171,10 @@ namespace VamMcp.Tests
             // Handing back a plausible-looking name that will not resolve is worse than saying so.
             using (var w = new VamWorld())
             {
-                DAZCharacterSelector geo = w.AddPersonWithGeometry("Mia");
+                DAZCharacterSelector geo = w.AddPersonWithGeometry("Person");
                 geo.Stub_AddMorph(1, "Custom/Ghost.vmi", "Ghost Morph", "Morph/Face", false);
 
-                JSONNode c = Run(w, Args.Of("atom", "Mia", "keyword", "ghost"))["content"];
+                JSONNode c = Run(w, Args.Of("atom", "Person", "keyword", "ghost"))["content"];
                 Assert.False(c["morphs"][0]["settable"].AsBool);
                 Assert.Equal("", c["morphs"][0]["paramName"].Value);
             }
@@ -187,13 +187,13 @@ namespace VamMcp.Tests
             // first would silently hide most of a Person's morphs.
             using (var w = new VamWorld())
             {
-                DAZCharacterSelector geo = w.AddPersonWithGeometry("Mia");
+                DAZCharacterSelector geo = w.AddPersonWithGeometry("Person");
                 geo.Stub_AddMorph(1, "u1", "Alpha One", "R");
                 geo.Stub_AddMorph(2, "u2", "Alpha Two", "R");
                 geo.Stub_AddMorph(3, "u3", "Alpha Three", "R");
                 geo.Stub_AddMorph(4, "u4", "Alpha Four", "R");
 
-                JSONNode c = Run(w, Args.Of("atom", "Mia", "keyword", "alpha"))["content"];
+                JSONNode c = Run(w, Args.Of("atom", "Person", "keyword", "alpha"))["content"];
                 Assert.Equal(4, c["returned"].AsInt);
             }
         }
@@ -203,11 +203,11 @@ namespace VamMcp.Tests
         {
             using (var w = new VamWorld())
             {
-                DAZCharacterSelector geo = w.AddPersonWithGeometry("Mia");
+                DAZCharacterSelector geo = w.AddPersonWithGeometry("Person");
                 geo.Stub_AddMorph(1, "same-uid", "Shared Morph", "R");
                 geo.Stub_AddMorph(2, "same-uid", "Shared Morph", "R");
 
-                JSONNode c = Run(w, Args.Of("atom", "Mia", "keyword", "shared"))["content"];
+                JSONNode c = Run(w, Args.Of("atom", "Person", "keyword", "shared"))["content"];
                 Assert.Equal(1, c["returned"].AsInt);
             }
         }
@@ -218,7 +218,7 @@ namespace VamMcp.Tests
             using (var w = new VamWorld())
             {
                 Person(w);
-                JSONNode c = Run(w, Args.Of("atom", "Mia", "region", "legs"))["content"];
+                JSONNode c = Run(w, Args.Of("atom", "Person", "region", "legs"))["content"];
                 Assert.Equal(1, c["returned"].AsInt);
                 Assert.Equal("Thigh Width", c["morphs"][0]["displayName"].Value);
             }
@@ -228,15 +228,15 @@ namespace VamMcp.Tests
         public void ItReportsThePreCapMatchCount()
         {
             // Without it a full page is indistinguishable from a truncated one, and an agent cannot
-            // tell "narrow your search" from "that is everything" -- the same contract
-            // find_content keeps. P1-27 settled that ~10k morphs must never be dumped.
+            // tell "narrow your search" from "that is everything". A Person has ~10k morphs, so the
+            // page is always capped.
             using (var w = new VamWorld())
             {
-                DAZCharacterSelector geo = w.AddPersonWithGeometry("Mia");
+                DAZCharacterSelector geo = w.AddPersonWithGeometry("Person");
                 for (int i = 0; i < 40; i++)
                     geo.Stub_AddMorph(1, "u" + i, "Wide Morph " + i, "R");
 
-                JSONNode c = Run(w, Args.Of("atom", "Mia", "keyword", "wide", "limit", 10))["content"];
+                JSONNode c = Run(w, Args.Of("atom", "Person", "keyword", "wide", "limit", 10))["content"];
                 Assert.Equal(10, c["returned"].AsInt);
                 Assert.Equal(40, c["matched"].AsInt);
                 Assert.True(c["capped"].AsBool);
@@ -248,10 +248,10 @@ namespace VamMcp.Tests
         {
             using (var w = new VamWorld())
             {
-                DAZCharacterSelector geo = w.AddPersonWithGeometry("Mia");
+                DAZCharacterSelector geo = w.AddPersonWithGeometry("Person");
                 for (int i = 0; i < 300; i++) geo.Stub_AddMorph(1, "u" + i, "M" + i, "R");
 
-                JSONNode c = Run(w, Args.Of("atom", "Mia", "limit", 9999))["content"];
+                JSONNode c = Run(w, Args.Of("atom", "Person", "limit", 9999))["content"];
                 Assert.True(c["returned"].AsInt <= 100, "cap was not enforced");
                 Assert.Equal(300, c["matched"].AsInt);
             }
@@ -262,12 +262,12 @@ namespace VamMcp.Tests
         {
             using (var w = new VamWorld())
             {
-                DAZCharacterSelector geo = w.AddPersonWithGeometry("Mia");
+                DAZCharacterSelector geo = w.AddPersonWithGeometry("Person");
                 geo.Stub_AddMorph(1, "u1", "Resting", "R");
                 DAZMorph applied = geo.Stub_AddMorph(1, "u2", "Applied", "R");
                 applied.jsonFloat.val = 0.8f;
 
-                JSONNode c = Run(w, Args.Of("atom", "Mia", "activeOnly", true))["content"];
+                JSONNode c = Run(w, Args.Of("atom", "Person", "activeOnly", true))["content"];
                 Assert.Equal(1, c["returned"].AsInt);
                 Assert.Equal("Applied", c["morphs"][0]["displayName"].Value);
             }
@@ -280,11 +280,11 @@ namespace VamMcp.Tests
             // thousands of untouched morphs as active and make activeOnly useless.
             using (var w = new VamWorld())
             {
-                DAZCharacterSelector geo = w.AddPersonWithGeometry("Mia");
+                DAZCharacterSelector geo = w.AddPersonWithGeometry("Person");
                 DAZMorph m = geo.Stub_AddMorph(1, "u1", "Residue", "R");
                 m.jsonFloat.val = 0.00001f;
 
-                JSONNode c = Run(w, Args.Of("atom", "Mia", "activeOnly", true))["content"];
+                JSONNode c = Run(w, Args.Of("atom", "Person", "activeOnly", true))["content"];
                 Assert.Equal(0, c["returned"].AsInt);
             }
         }
@@ -297,14 +297,14 @@ namespace VamMcp.Tests
             // why the op is live rather than a reuse of content_index.
             using (var w = new VamWorld())
             {
-                DAZCharacterSelector geo = w.AddPersonWithGeometry("Mia");
+                DAZCharacterSelector geo = w.AddPersonWithGeometry("Person");
                 geo.Stub_AddMorph(1, "u1", "Builtin Morph", "R");
                 DAZMorph packaged = geo.Stub_AddMorph(1, "u2", "Packaged Morph", "R");
                 packaged.packageUid = "Creator.Pack.1";
 
-                JSONNode c = Run(w, Args.Of("atom", "Mia", "keyword", "builtin"))["content"];
+                JSONNode c = Run(w, Args.Of("atom", "Person", "keyword", "builtin"))["content"];
                 Assert.True(c["morphs"][0]["builtIn"].AsBool);
-                JSONNode p = Run(w, Args.Of("atom", "Mia", "keyword", "packaged"))["content"];
+                JSONNode p = Run(w, Args.Of("atom", "Person", "keyword", "packaged"))["content"];
                 Assert.False(p["morphs"][0]["builtIn"].AsBool);
                 Assert.Equal("Creator.Pack.1", p["morphs"][0]["package"].Value);
             }
@@ -329,9 +329,9 @@ namespace VamMcp.Tests
             }
         }
 
-        // ---- P1-13 (d), G-008: `offset` pages through every match --------------------------------
-        // G-008 needed EVERY morph's poseControl flag once (~5,400 morphs) and the 100 cap with no
-        // offset made that impossible without hand-picked queries that could not prove coverage.
+        // ---- `offset` pages through every match ---------------------------------------------------
+        // A caller that needs a fact about EVERY morph (each one's poseControl flag, say) pages past
+        // the 100 cap; hand-picked queries could not prove they covered them all.
 
         static DAZCharacterSelector EightMorphs(VamWorld w)
         {
@@ -352,7 +352,7 @@ namespace VamMcp.Tests
                 int offset = 0, pages = 0;
                 while (true)
                 {
-                    JSONNode c = Run(w, Args.Of("atom", "Mia", "limit", "3",
+                    JSONNode c = Run(w, Args.Of("atom", "Person", "limit", "3",
                                                 "offset", offset.ToString()))["content"];
                     Assert.Equal(8, c["matched"].AsInt);   // the total, whatever page this is
                     for (int i = 0; i < c["morphs"].Count; i++) seen.Add(c["morphs"][i]["uid"].Value);
@@ -374,7 +374,7 @@ namespace VamMcp.Tests
             using (var w = new VamWorld())
             {
                 EightMorphs(w);
-                JSONNode c = Run(w, Args.Of("atom", "Mia", "limit", "3", "offset", "6"))["content"];
+                JSONNode c = Run(w, Args.Of("atom", "Person", "limit", "3", "offset", "6"))["content"];
                 Assert.Equal(2, c["returned"].AsInt);
                 Assert.False(c["capped"].AsBool);
                 Assert.True(c["nextOffset"] == null || c["nextOffset"].Value == "");
@@ -388,7 +388,7 @@ namespace VamMcp.Tests
             using (var w = new VamWorld())
             {
                 EightMorphs(w);
-                JSONNode c = Run(w, Args.Of("atom", "Mia", "limit", "3"))["content"];
+                JSONNode c = Run(w, Args.Of("atom", "Person", "limit", "3"))["content"];
                 Assert.True(c["capped"].AsBool);
                 Assert.Equal(3, c["nextOffset"].AsInt);
             }
@@ -400,7 +400,7 @@ namespace VamMcp.Tests
             using (var w = new VamWorld())
             {
                 EightMorphs(w);
-                JSONNode c = Run(w, Args.Of("atom", "Mia", "offset", "50"))["content"];
+                JSONNode c = Run(w, Args.Of("atom", "Person", "offset", "50"))["content"];
                 Assert.Equal(0, c["returned"].AsInt);
                 Assert.Equal(8, c["matched"].AsInt);
                 Assert.False(c["capped"].AsBool);
@@ -413,7 +413,7 @@ namespace VamMcp.Tests
             using (var w = new VamWorld())
             {
                 EightMorphs(w);
-                JSONNode r = Run(w, Args.Of("atom", "Mia", "offset", "-1"));
+                JSONNode r = Run(w, Args.Of("atom", "Person", "offset", "-1"));
                 Assert.Equal("bad_request", r["category"].Value);
             }
         }

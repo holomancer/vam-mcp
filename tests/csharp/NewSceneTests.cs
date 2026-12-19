@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// P1-7 (c) (audit 03 rank 6): "start a new scene" as `load_scene {new: true}` -- VaM's own NewScene().
+// "Start a new scene" as `load_scene {new: true}` -- VaM's own NewScene().
 //
-// NOT A FILE TO POINT AT, measured: NewScene (IL) loads an EMBEDDED scene (newJSONEmbedScene) when one
-// is set, else savesDir + newSceneName, else newSceneAltName; on the live rig the newSceneName file
-// does not exist. So the op calls VaM's NewScene() itself rather than guessing a path -- and as a
-// MODE of load_scene (D-039) it inherits the two-call gate and P1-12's auto-checkpoint, because it
-// throws away the open scene exactly as a load does.
+// NOT A FILE TO POINT AT: NewScene (IL) loads an EMBEDDED scene (newJSONEmbedScene) when one is set,
+// else savesDir + newSceneName, else newSceneAltName, and the newSceneName file need not exist. So the
+// op calls VaM's NewScene() itself rather than guessing a path -- and as a MODE of load_scene it
+// inherits the hub's two-call gate and automatic checkpoint, because it throws away the open scene
+// exactly as a load does.
 //
 // NewScene ends by clearing the loaded name, so "ready" cannot wait for a committed name: it relies
 // on the same `_loadPending` + onSceneLoaded gate a no-name launch uses. There is no file to verify
@@ -78,7 +78,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void NeitherAScenePathNorNewIsStillRefused()
+        public void NeitherAScenePathNorNewIsRefused()
         {
             using (var w = new VamWorld())
             {

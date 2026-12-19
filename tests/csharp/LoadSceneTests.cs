@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// P1-24 (first clause): load_scene must not report success while VaM is still loading.
+// load_scene must not report success while VaM is still loading.
 //
-// `SuperController.Load` STARTS a load; it does not finish one. The op used to return
-// {loaded: scene} the instant Load was called, so an agent that immediately asked for the atom
-// list got the PREVIOUS scene, or a half-built one, with nothing in the reply hinting at it. VaM
-// loads run tens of seconds with multi-second freezes, so this is not a narrow race.
+// `SuperController.Load` STARTS a load; it does not finish one. A reply sent the instant Load was
+// called would let an agent that then asked for the atom list get the PREVIOUS scene, or a half-built
+// one, with nothing in the reply hinting at it. VaM loads run tens of seconds with multi-second
+// freezes, so this is not a narrow race.
 //
-// These drive the settle gate through the stub's now-settable engine state. The content
-// verify-and-recover half of P1-24 is NOT covered here and the task stays open for it.
+// These drive the settle gate, the refusals, the time budgets and the last-load record through the
+// stub's settable engine state.
 using MVR.FileManagement;
 using SimpleJSON;
 using Xunit;
@@ -46,7 +46,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void ItWaitsForTheSceneToCOMMITBeforeReportingReady()
+        public void ACOMMITTEDSceneIsReportedReadyWithItsName()
         {
             using (var w = new VamWorld())
             {
@@ -63,9 +63,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AnUNCOMMITTEDSceneIsReportedNotReadyRatherThanAsSuccess()
         {
-            // The defect, in the shape an agent would meet it: a scene launched by PATH has no name
-            // until it commits, and the old op returned {loaded} regardless. Claiming success here
-            // is what sent callers to a half-built scene.
+            // A scene launched by PATH has no name until it commits. Claiming success here would send
+            // the caller to a half-built scene.
             using (var w = new VamWorld())
             {
                 SuperController.singleton.isLoading = false;
@@ -97,7 +96,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void ATimeoutIsOkFALSE_NotAnError()
+        public void ATimeoutIsReadyFALSE_NotAnError()
         {
             // The load may genuinely still be running, so an error verdict would assert something
             // untrue. Report what was OBSERVED -- the same stance mount_package takes.
@@ -126,7 +125,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void TheLoadItselfIsStillCALLED()
+        public void TheLoadItselfIsCALLED()
         {
             // Waiting is worthless if the op forgot to start the load. Asserted on the stub's
             // recorded call, not on the reply, because the reply would look identical either way.
@@ -143,9 +142,9 @@ namespace VamMcp.Tests
         [Fact]
         public void ALoadWhileAnotherIsRunningIsRefusedNotReportedAsItsOwn()
         {
-            // Review 2026-11-18 (IL): LoadInternal returns at once while a load runs ("Already
-            // loading file ... Can't load another until complete"), so the op used to wait out
-            // the OTHER load and report it as this one.
+            // LoadInternal returns at once while a load runs ("Already loading file ... Can't load
+            // another until complete", IL), so the op would wait out the OTHER load and report it as
+            // this one.
             using (var w = new VamWorld())
             {
                 Commit(w, "Saves/scene/A.json");
@@ -164,15 +163,15 @@ namespace VamMcp.Tests
         [Fact]
         public void ASceneThatDoesNotExistIsRefusedAndNothingIsLoaded()
         {
-            // Task eval 2026-11-18 (T12): an agent passed the bare name "GothTrad". VaM's Load fails
-            // silently on a path it cannot find, the previous scene stays up with its name, and the
-            // op reported {loaded: GothTrad, ready: true} for a reload that never happened.
+            // VaM's Load fails silently on a path it cannot find (a bare scene name, say): the previous
+            // scene stays up with its name, so an op that waited would report ready: true for a reload
+            // that never happened.
             using (var w = new VamWorld())
             {
-                Commit(w, "Saves/scene/GothTrad.json");
-                FileManager.Stub_Files.Remove("GothTrad");
+                Commit(w, "Saves/scene/MyScene.json");
+                FileManager.Stub_Files.Remove("MyScene");
 
-                JSONNode r = Dispatch(w, "GothTrad");
+                JSONNode r = Dispatch(w, "MyScene");
 
                 Assert.False(VamMcpBridge.T_IsAsyncPending(r), r.ToString(""));
                 Assert.False(r["ok"].AsBool);
@@ -182,7 +181,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- 2026-11-20 scene-load progress (G-029): the ceiling, recoverySec, the last-load record --
+        // --- the wait's ceiling, recoverySec, the last-load record ------------------------------------
 
         static JSONNode LastLoad(VamWorld w)
         {
@@ -195,8 +194,8 @@ namespace VamMcp.Tests
         [Fact]
         public void TheSceneLoadTimeoutDefaultsToTheCeilingAndClampsToIt()
         {
-            // A 13-min TGC load must not be "done" at the old 300s cap: the scene-load ops wait up
-            // to their own ceiling. An explicit timeout still bounds the wait.
+            // A heavy scene can take ~13 min to load, so the scene-load ops wait up to a ceiling of
+            // their own. An explicit timeout bounds the wait.
             Assert.Equal(3600f, VamMcpBridge.T_SceneLoadTimeout(new JSONClass()));
             Assert.Equal(5f, VamMcpBridge.T_SceneLoadTimeout(Args.Of("timeout", "5")));
             Assert.Equal(3600f, VamMcpBridge.T_SceneLoadTimeout(Args.Of("timeout", "99999")));
@@ -278,7 +277,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- final review (2026-11-20): a coroutine that throws or never starts is recorded ------
+        // --- a coroutine that throws or never starts is recorded ---------------------------------
 
         static System.Collections.IEnumerator ThrowsAfterAFrame()
         {
@@ -289,8 +288,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ALoadCoroutineThatThrowsMidWayIsAnsweredAndRecordedFailed()
         {
-            // Review I3: an exception after Load() used to end the coroutine with no reply, leaving
-            // the hub's load "in flight" (every write waiting) for up to two hours.
+            // An exception after Load() that ended the coroutine with no reply would leave the hub's
+            // load in flight, with every write waiting.
             using (var w = new VamWorld())
             {
                 Coro.RunToCompletion(w.Bridge.T_GuardLoad(ThrowsAfterAFrame(), "g-1"));
@@ -305,7 +304,7 @@ namespace VamMcp.Tests
         [Fact]
         public void ALoadCoroutineThatCannotStartIsRecordedFailed()
         {
-            // Review M11: the op answered "could not be started" but the record stayed "loading".
+            // The op answers "could not be started", and the record must say failed too, not "loading".
             using (var w = new VamWorld())
             {
                 Commit(w, "MyScene");
@@ -317,10 +316,9 @@ namespace VamMcp.Tests
             }
         }
 
-        // ---- B follow-up (perf validation 2026-11-20): the ceiling is for the COMMIT wait only ----
-        // BoobieBeachBounce: VaM finished loading in 148 s, but the recovery pass (one dependency,
-        // MR.FireworksV1.latest, that never resolves) ran on the same `timeout` -- now the 3600 s
-        // ceiling -- and held the load, and every write behind it, for up to an hour.
+        // ---- the ceiling is for the COMMIT wait only ----
+        // VaM can finish loading in a couple of minutes and one dependency then never resolve. On the
+        // 3600 s ceiling the recovery would hold the load, and every write behind it, for up to an hour.
 
         [Fact]
         public void UidSettleAndRecoveryHaveTheirOwnSmallBudgets()
@@ -343,7 +341,7 @@ namespace VamMcp.Tests
                 w.Controller.Stub_Atoms["Person"] = atom;
                 // Known packages whose items never arrive (not a fast "not installed"). Installed
                 // under a CONCRETE version, as real packages are: the scene's '.latest' resolves to
-                // it the way VaM's GetPackage does (the stub used to match ".latest" as a uid).
+                // it as it does in VaM.
                 for (int k = 0; k < 10; k++)
                     FileManager.Stub_Install("Absent.Pack" + k + ".1",
                         "C:/Games/VaMX/AllPackages/Absent.Pack" + k + ".1.var", true, 0);
@@ -398,8 +396,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AnAtomSetThatNeverSettlesEndsWithinTheUidBudgetAndSaysSo()
         {
-            // Review Minor 3: the uid half of the budget fix, by effect -- the atom set keeps
-            // changing, so only the 60 s budget ends the check (it ran on the 3600 s ceiling).
+            // The atom set keeps changing, so only the 60 s budget ends the check, not the 3600 s
+            // ceiling.
             using (var w = new VamWorld())
             {
                 Commit(w, "Busy");
@@ -433,8 +431,8 @@ namespace VamMcp.Tests
         [Fact]
         public void RepairKeepsTheCallersRecoveryBudget()
         {
-            // Review Important 1: repair_scene is not a scene load (no hub write-hold, the caller
-            // bounds it, default 160 s); the 120 s load cap must not apply to it.
+            // repair_scene is not a scene load (no hub write-hold, the caller bounds it, default
+            // 160 s); the 120 s load cap must not apply to it.
             using (var w = new VamWorld())
             {
                 var atom = new Atom { uid = "Person", type = "Person" };
@@ -460,7 +458,7 @@ namespace VamMcp.Tests
         [Fact]
         public void TheSkippedRecoveryDetailPointsAtRepairNotALongerTimeout()
         {
-            // Review Minor 2: a longer load timeout no longer extends recovery past its budget.
+            // A longer load timeout does not extend recovery past its budget.
             Assert.DoesNotContain("retry with a longer timeout", VamMcpBridge.T_SkippedDeadlineDetail);
             Assert.Contains("vam_core_repair_scene", VamMcpBridge.T_SkippedDeadlineDetail);
         }
@@ -468,8 +466,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ALoadThatDidNotRecoverSaysWhy()
         {
-            // Validation of #266: a load-time A/B passes recover:false; its reply must say recovery was
-            // not run (recoverySec 0 is otherwise ambiguous with "nothing was missing").
+            // With recover:false the reply must say recovery was not run (recoverySec 0 is otherwise
+            // ambiguous with "nothing was missing").
             using (var w = new VamWorld())
             {
                 Commit(w, "MyScene");

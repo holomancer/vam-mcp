@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// P1-14 (b), G-010: the motion driver's profile math, pure. Spec: docs/superpowers/specs/2026-11-12-motion-
-// driver-design.md "Profiles". Values are checkable by hand; riding is checked by its PROPERTIES (seeded,
-// bounded, zero velocity at every reversal, peak speed bounded) since its numbers are random by design.
+// The motion driver's profile math, pure. Values are checkable by hand; riding is checked by its
+// PROPERTIES (seeded, bounded, zero velocity at every reversal, peak speed bounded) since its numbers
+// are random by design.
 using System;
 using SimpleJSON;
 using Xunit;
@@ -143,8 +143,8 @@ namespace VamMcp.Tests
         [InlineData("abc")]
         public void ARidingSeedMustBeANonNegativeIntegerThatFitsAnInt(string seed)
         {
-            // Deferred minor: parsed as a float and cast, 7.9 == 7, -7 == 7 (Random takes Abs) and
-            // anything past 2^31 overflowed.
+            // Parsed as a float and cast, 7.9 would equal 7, -7 would equal 7 (Random takes Abs) and
+            // anything past 2^31 would overflow.
             Assert.Contains("seed", Refused(Riding.Replace("\"seed\":7", "\"seed\":\"" + seed + "\"")));
         }
 

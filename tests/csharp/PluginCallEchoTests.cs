@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// D-073: the plugin-call ABI REQUIRES the callId echo. One plugin hosts many tools behind one
-// result slot, so a result that does not echo THIS call's id may be an earlier call's answer still
-// sitting there. It used to be accepted (as `correlated:false`) for an "older ABI" no plugin ever
-// shipped; now it is refused like a mismatched echo, and nothing of the slot reaches the hub.
+// The plugin-call ABI REQUIRES the callId echo. One plugin hosts many tools behind one result slot, so
+// a result that does not echo THIS call's id may be an earlier call's answer still sitting there. A
+// missing echo is refused like a mismatched one, and nothing of the slot reaches the hub.
 using SimpleJSON;
 using UnityEngine;
 using Xunit;
@@ -76,8 +75,8 @@ namespace VamMcp.Tests
             }
         }
 
-        // Review of #306: the echoed id comes from the slot too, at any length, and is the
-        // plugin's text. The refusal names neither it nor anything else the slot held.
+        // The echoed id comes from the slot too, at any length, and is the plugin's text. The refusal
+        // names neither it nor anything else the slot held.
         [Fact]
         public void A_mismatch_refusal_does_not_repeat_the_echoed_id()
         {

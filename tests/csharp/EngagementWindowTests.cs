@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// P1-14 (a) window mode: the ANALYSIS of a run of engagement readings, as a pure class, so every
-// rule is checkable with hand-staged timestamps. Spec: docs/superpowers/specs/2026-11-12-engagement-
-// reading-design.md "Window mode": % engaged, pull-outs WITH HYSTERESIS (a single-frame flicker is
-// not a pull-out), min/max depth, depth at each direction reversal, per-stage time on the ladder.
+// Window mode: the ANALYSIS of a run of engagement readings, as a pure class, so every rule is
+// checkable with hand-staged timestamps. It reports the engaged fraction, pull-outs WITH HYSTERESIS
+// (a drop-out shorter than the debounce is a flicker), min/max depth, the depth at each direction
+// reversal, and the time each ladder trigger was active.
 using SimpleJSON;
 using Xunit;
 
@@ -20,8 +20,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ANonFiniteDepthIsOmittedNotSentAsNaN()
         {
-            // Review of the deferred-minors batch (M2): JSON cannot carry NaN or Infinity, the hub's
-            // self-check refuses them, and a working call came back as an error. Absent, never 0.
+            // JSON cannot carry NaN or Infinity and the hub's self-check refuses them, so one such
+            // value would turn a working call into an error. Absent, never 0.
             var w = W();
             w.Add(0.0f, true, float.PositiveInfinity, null);
             w.Add(1.0f, true, float.PositiveInfinity, null);
@@ -34,8 +34,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AReportIsASnapshotThatChangesNothing()
         {
-            // Deferred minor (review of P1-14 b): Report credited time and moved the clock, so a report
-            // for an EARLIER time than the last reading rewound it and the next reading double-counted.
+            // If Report credited time and moved the clock, a report for an EARLIER time than the last
+            // reading would rewind it and the next reading would count that time twice.
             var w = W();
             w.Add(0.0f, true, 0.05f, null);
             w.Add(1.0f, true, 0.05f, null);
@@ -93,7 +93,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void AnOutJustShortOfTheDebounceIsStillAFlicker()
+        public void AnOutJustShortOfTheDebounceIsAFlicker()
         {
             // Out from 0.55, back at 0.65: 0.10 s out (the same time the report charges) < 0.15 s.
             var w = W();
@@ -193,8 +193,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AFlickerMidStrokeDoesNotLoseTheReversal()
         {
-            // Review finding 3: one disengaged reading at the peak (a flicker, not a pull-out) must not
-            // restart the stroke -- the deepest point is still the stroke's reversal.
+            // One disengaged reading at the peak (a flicker, not a pull-out) must not restart the
+            // stroke: its deepest engaged point is the reversal.
             var w = W();
             float[] d = { 0.02f, 0.05f, 0.08f };
             for (int i = 0; i < d.Length; i++) w.Add(i * 0.05f, true, d[i], null);
@@ -211,8 +211,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ASparseDropOutIsChargedByItsIntervalNotItsReadingCount()
         {
-            // Review finding 2: at 2 Hz one 'out' reading stands for 0.5 s -- the time the report
-            // charges as not engaged -- so it is a pull-out (and the return an entry), not a flicker.
+            // At 2 Hz one 'out' reading stands for 0.5 s -- the time the report charges as not
+            // engaged -- so it is a pull-out (and the return an entry), not a flicker.
             var w = W();
             w.Add(0.0f, true, 0.05f, null);
             w.Add(0.5f, false, 0.05f, null);
@@ -271,8 +271,8 @@ namespace VamMcp.Tests
         [Fact]
         public void UnreadableTimeIsNotCreditedToTheLastStateAndIsReported()
         {
-            // Review finding 1: engaged until 1 s, landmarks gone from 2 s to the end. The gap must not
-            // be charged as engaged; the fractions are of the time that WAS read.
+            // Engaged readings until 1 s, landmarks gone from 2 s to the end. The gap must not be
+            // charged as engaged; the fractions are of the time that WAS read.
             var w = W(ladder: new[] { "LabiaTrigger" });
             w.Add(0.0f, true, 0.05f, new[] { true });
             w.Add(1.0f, true, 0.05f, new[] { true });

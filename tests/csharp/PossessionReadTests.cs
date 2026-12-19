@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// G-028 (Possession Manager session, 2026-11-14): nothing in the MCP could read a controller's
-// possession or link target, so "does a pose load end VaM's possession, or only cut the link?" was
-// unanswerable MCP-only (it took ClaudeBridge reflection). Two reads:
-//  * get_transform reports the controller's own `possessed` and its link target ("atom:rigidbody",
-//    "" for none) -- the same `linkTo` form link_controller reads back;
-//  * get_state reports VaM's possession SLOTS (head, both hands, both Leap hands, trackers 1-8):
+// Reading possession and link targets, so a question like "does a pose load end VaM's possession, or
+// only cut the link?" can be answered. Two reads:
+//  * `transform` reports the controller's own `possessed` and its link target ("atom:rigidbody", "" for
+//    none) -- the same `linkTo` form link_controller reads back;
+//  * `get_state` reports VaM's possession SLOTS (head, both hands, both Leap hands, trackers 1-8):
 //    which controller each holds. VaM keeps them in private SuperController fields (IL of
-//    ClearPossess, 2026-11-14), read by name; a field this VaM build lacks reads "unavailable".
+//    ClearPossess), read by name; a field this VaM build lacks reads "unavailable".
 using SimpleJSON;
 using UnityEngine;
 using Xunit;
@@ -35,11 +34,11 @@ namespace VamMcp.Tests
         {
             using (var w = new VamWorld())
             {
-                var atom = w.AddPerson("Goth", "headControl", "hipControl");
+                var atom = w.AddPerson("Person", "headControl", "hipControl");
                 VamWorld.Ctrl(atom, "headControl").possessed = true;
 
-                Assert.True(Read(w, "Goth", "headControl")["content"]["possessed"].AsBool);
-                JSONNode hip = Read(w, "Goth", "hipControl")["content"];
+                Assert.True(Read(w, "Person", "headControl")["content"]["possessed"].AsBool);
+                JSONNode hip = Read(w, "Person", "hipControl")["content"];
                 Assert.Equal("false", hip["possessed"].Value);   // present, and false
             }
         }
@@ -49,13 +48,13 @@ namespace VamMcp.Tests
         {
             using (var w = new VamWorld())
             {
-                var goth = w.AddPerson("Goth", "hipControl");
+                var person = w.AddPerson("Person", "hipControl");
                 var guy = w.AddPerson("Guy", "control");
                 var hip = new Rigidbody { name = "hip" };
                 guy.linkableRigidbodies = new[] { new Rigidbody { name = "chest" }, hip };
-                VamWorld.Ctrl(goth, "hipControl").linkToRB = hip;
+                VamWorld.Ctrl(person, "hipControl").linkToRB = hip;
 
-                Assert.Equal("Guy:hip", Read(w, "Goth", "hipControl")["content"]["linkTo"].Value);
+                Assert.Equal("Guy:hip", Read(w, "Person", "hipControl")["content"]["linkTo"].Value);
             }
         }
 
@@ -64,8 +63,8 @@ namespace VamMcp.Tests
         {
             using (var w = new VamWorld())
             {
-                w.AddPerson("Goth", "hipControl");
-                JSONClass c = (JSONClass)Read(w, "Goth", "hipControl")["content"];
+                w.AddPerson("Person", "hipControl");
+                JSONClass c = (JSONClass)Read(w, "Person", "hipControl")["content"];
                 Assert.True(c.HasKey("linkTo"));
                 Assert.Equal("", c["linkTo"].Value);
             }
@@ -76,10 +75,10 @@ namespace VamMcp.Tests
         {
             using (var w = new VamWorld())
             {
-                var goth = w.AddPerson("Goth", "hipControl");
-                VamWorld.Ctrl(goth, "hipControl").linkToRB = new Rigidbody { name = "Stray" };
+                var person = w.AddPerson("Person", "hipControl");
+                VamWorld.Ctrl(person, "hipControl").linkToRB = new Rigidbody { name = "Stray" };
 
-                Assert.Equal("Stray", Read(w, "Goth", "hipControl")["content"]["linkTo"].Value);
+                Assert.Equal("Stray", Read(w, "Person", "hipControl")["content"]["linkTo"].Value);
             }
         }
 
@@ -88,14 +87,14 @@ namespace VamMcp.Tests
         {
             using (var w = new VamWorld())
             {
-                var goth = w.AddPerson("Goth", "headControl", "rHandControl");
-                w.Controller.Stub_SetPossessionSlot("headPossessedController", VamWorld.Ctrl(goth, "headControl"));
-                w.Controller.Stub_SetPossessionSlot("tracker3PossessedController", VamWorld.Ctrl(goth, "rHandControl"));
+                var person = w.AddPerson("Person", "headControl", "rHandControl");
+                w.Controller.Stub_SetPossessionSlot("headPossessedController", VamWorld.Ctrl(person, "headControl"));
+                w.Controller.Stub_SetPossessionSlot("tracker3PossessedController", VamWorld.Ctrl(person, "rHandControl"));
 
                 JSONNode slots = State(w)["possession"];
 
-                Assert.Equal("Goth:headControl", slots["head"].Value);
-                Assert.Equal("Goth:rHandControl", slots["tracker3"].Value);
+                Assert.Equal("Person:headControl", slots["head"].Value);
+                Assert.Equal("Person:rHandControl", slots["tracker3"].Value);
                 Assert.Equal("", slots["leftHand"].Value);
                 Assert.Equal("", slots["rightHand"].Value);
                 // Every slot is present, so an empty one reads "nothing", never "unknown".
@@ -105,7 +104,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // ------------------------------------------------------------ review of 492c70a
+        // --- every slot, and a slot that cannot be read ------------------------------------------
 
         static readonly string[] AllSlots = { "head", "leftHand", "rightHand", "leapLeftHand",
             "leapRightHand", "tracker1", "tracker2", "tracker3", "tracker4", "tracker5", "tracker6",

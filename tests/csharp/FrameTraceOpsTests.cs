@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// G-036 (spec 2026-11-27 frame-trace), Task 2: `frames start {trace: {source, target, path}}`.
-// Endpoints resolve through VaM's own RigidbodyNameToRigidbody first (the lookup Possession
-// Manager's links use), then Atom:controller, then an atom's main controller. A row is taken at END
-// OF FRAME (after LateUpdate and SteamVR's before-render pose update), and the CSV is written when
-// the run ends, whatever ended it.
+// `frames` mode=start with `trace: {source, target, path}`. Endpoints resolve through VaM's own
+// RigidbodyNameToRigidbody first, then Atom:controller, then an atom's main controller. A row is
+// taken at END OF FRAME (after LateUpdate and SteamVR's before-render pose update), and the CSV is
+// written when the run ends, whatever ended it.
 using System.Collections;
 using System.IO;
 using SimpleJSON;
@@ -137,7 +136,7 @@ namespace VamMcp.Tests
                     Start(w, "Person:hip", "Person:hip", "Saves/vam_mcp/traces/x.json")["category"].Value);
                 Assert.Equal("permission_denied",
                     Start(w, "Person:hip", "Person:hip", "Saves/vam_mcp/traces/../x.csv")["category"].Value);
-                Assert.Equal("permission_denied",   // lesson G-21: a shared prefix is not the folder
+                Assert.Equal("permission_denied",   // a shared prefix is not the folder
                     Start(w, "Person:hip", "Person:hip", "Saves/vam_mcp/traces_evil/x.csv")["category"].Value);
                 Assert.Equal("permission_denied",
                     Start(w, "Person:hip", "Person:hip", "Saves_evil/vam_mcp/traces/x.csv")["category"].Value);
@@ -210,8 +209,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AnEndpointThatNeverMovedIsNamed()
         {
-            // Archived ledger, "log every plausible handle and report which one MOVED": a trace of
-            // the handle while the body moved (or of a still device) must say so, not pass as a lag.
+            // A trace of the handle while the body moved (or of a still device) must say so, not pass
+            // as a lag.
             using (var w = new VamWorld())
             {
                 Stage st = Build(w);
@@ -326,7 +325,7 @@ namespace VamMcp.Tests
         [InlineData("lease-released")]
         [InlineData("error")]
         [InlineData("capacity")]
-        public void SelfStopsWriteToo(string cause)
+        public void ARunWritesItsFileWhateverEndedIt(string cause)
         {
             using (var w = new VamWorld())
             {
@@ -421,7 +420,7 @@ namespace VamMcp.Tests
         [Fact]
         public void TimestampsStayDistinctAfterTenHours()
         {
-            // Lesson T-03: a float clock steps ~2 ms after 10 h of uptime; the trace's is a double.
+            // A float clock steps by 2 ms or more after 10 h of uptime; the trace's is a double.
             using (var w = new VamWorld())
             {
                 Build(w);
@@ -443,7 +442,8 @@ namespace VamMcp.Tests
         [Fact]
         public void SimTimeIsRecordedBesideWallTime()
         {
-            // Lesson T-04: an unfocused VaM simulates ~0.42 s per real second; st shows it.
+            // An unfocused VaM can simulate less than a second per real second (~0.42 s measured); the
+            // `st` column shows it.
             using (var w = new VamWorld())
             {
                 Build(w);
@@ -463,8 +463,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AStaleLoopFromTheLastRunTakesNoRow()
         {
-            // Final review I2: a stop and a start drained in the same Pump leave the OLD coroutine
-            // waiting on its yield; when it resumes it must end, not take rows for the new run.
+            // A stop and a start drained in the same Pump leave the OLD coroutine waiting on its
+            // yield; when it resumes it must end, not take rows for the new run.
             using (var w = new VamWorld())
             {
                 Build(w);
@@ -482,7 +482,7 @@ namespace VamMcp.Tests
         [Fact]
         public void TheLostEndpointIsNamed()
         {
-            // Lesson T-08: say which endpoint went away, not only that the run stopped.
+            // Say which endpoint went away, not only that the run stopped.
             using (var w = new VamWorld())
             {
                 Stage st = Build(w);
@@ -498,7 +498,7 @@ namespace VamMcp.Tests
         [Fact]
         public void TheCapIsReported()
         {
-            // Lesson T-05: the prototype stopped silently at its cap.
+            // A trace that stops at its cap must say so, or it reads as a complete one.
             using (var w = new VamWorld())
             {
                 Application.targetFrameRate = 0;
@@ -517,9 +517,9 @@ namespace VamMcp.Tests
         [Fact]
         public void TheTargetsLinkIsReportedAtStartAndEnd()
         {
-            // Lesson T-10: a link that was never made must not pass as a direct link in a
-            // link-vs-Embody comparison. The trace reports, at start and at end, what the target
-            // controller is linked to and whether that is the traced source.
+            // A link that was never made must not pass as one when a linked controller's lag is
+            // compared with a plugin-driven one's. The trace reports, at start and at end, what the
+            // target controller is linked to and whether that is the traced source.
             using (var w = new VamWorld())
             {
                 Stage st = Build(w);
@@ -553,7 +553,7 @@ namespace VamMcp.Tests
         [Fact]
         public void TheFinalReportCarriesRangesSpeedsAndGaps()
         {
-            // Lessons T-15 / T-16: ranges, peak and p90 speed, and hitch holes -- not just means.
+            // Ranges, peak and p90 speed, and hitch holes -- not just means.
             using (var w = new VamWorld())
             {
                 Stage st = Build(w);
