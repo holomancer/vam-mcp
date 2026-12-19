@@ -1,16 +1,13 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-005 / D-010: ONE hub per user, N Claude sessions attached to it.
+"""ONE hub per user, N Claude sessions attached to it.
 
-THE FAILURE THIS EXISTS FOR (2026-10-08). `.mcp.json` is a PROJECT server, so every Claude session
-opened in the project folder launched its own `python -m vam_mcp`, and each one bound the VaM-facing
-port itself. Five sessions were open; the first (a Blender session that never touched VaM) won the
-port, and every other session's server died at startup with `OSError 10048`. The client showed only
-"Connection closed", so the sessions that NEEDED VaM silently had no tools, and the "MCP first"
-drive policy quietly became "vamctl only" everywhere. VaM dials exactly one hub, so N hubs could
-never all be useful anyway.
+WHY: an MCP server configured as a PROJECT server is launched by every Claude session opened in
+the project folder, and each one would bind the VaM-facing port itself. The first wins the port,
+and every other session's server dies at startup with `OSError 10048`; the client shows only
+"Connection closed", so the sessions that NEED VaM silently have no tools. VaM dials exactly one
+hub, so N hubs could never all be useful anyway.
 
-D-010 had already decided the shape -- a standalone daemon, every client a thin proxy that never
-spawns its own hub -- and it was never built. This is that shape:
+The shape is a standalone daemon, every client a thin proxy that never spawns its own hub:
 
   * the DAEMON (`vam-mcp hub serve`) owns the VaM port and the whole hub (`runtime.running_hub`),
     and accepts MCP sessions on an authenticated loopback endpoint. Each attached session is its own
@@ -19,7 +16,7 @@ spawns its own hub -- and it was never built. This is that shape:
   * the PROXY (`python -m vam_mcp`, unchanged in `.mcp.json`) attaches to that daemon --
     spawning it, detached, when none is running -- and pumps the client's stdio through.
 
-LIFECYCLE (D-010's one open detail, decided here): whoever needs a hub and finds none starts one.
+LIFECYCLE: whoever needs a hub and finds none starts one.
 It lives while any session is attached, plus a LINGER after the last one leaves, so a Claude restart
 does not cost VaM its link. Then it exits, so a hub nobody uses does not hold the port forever --
 the leaked-listener failure the old stdio hub's docstring warns about.
@@ -103,7 +100,7 @@ MAX_ATTACH_LINE = 4096
 MAX_MESSAGE_BYTES = 64 * 1024 * 1024
 
 ATTACH_KEY = "vam_mcp_attach"
-#: D-096 (G6): the attach hello's key for a ONE-SHOT attach, a `vam-mcp call` (or `plugin call`)
+#: The attach hello's key for a ONE-SHOT attach, a `vam-mcp call` (or `plugin call`)
 #: connection, whose detach ends only a lease it took itself (`LeaseGate.unbind`). Sent only as
 #: JSON true and only by such a proxy, so every other hello is unchanged; a hub that does not know
 #: the key ignores it, and that hub releases as before.
@@ -114,22 +111,22 @@ ONE_SHOT_KEY = "one_shot"
 #: environment of a daemon it starts.
 ENV_ONE_SHOT = "VAM_LEASE_ONE_SHOT"
 CONTROL_KEY = "vam_mcp_control"
-#: D-091: the control command for a restart that also waits until no AI app is attached: an
+#: The control command for a restart that also waits until no AI app is attached: an
 #: auto-update to another attach protocol, which an attached app cannot follow. Not a 1.0
 #: command, so a 1.0 hub answers it "unknown request" and the request fails closed (never a plain
 #: restart).
 RESTART_DETACHED = "restart_detached"
 #: The attach protocol: what an attach hello carries under ATTACH_KEY, and what the daemon writes
-#: in its state file (update-channel spec 7.2). Raise it whenever a proxy and a daemon of different
+#: in its state file. Raise it whenever a proxy and a daemon of different
 #: versions could no longer work together. After an update the daemon restarts into the new
 #: version, but each AI app's proxy keeps the code it started with: a proxy and a daemon whose
 #: numbers differ say "restart your AI app to finish the update" instead of failing.
 #: THE RELEASE THAT RAISES IT must also fix the proxy's AttachRefused message and its retry: an AI
-#: app started while an auto-update's detached restart waits (`RESTART_DETACHED`, D-091) meets the
+#: app started while an auto-update's detached restart waits (`RESTART_DETACHED`) meets the
 #: OLD daemon, is refused, and is told to restart itself, which cannot help while another app stays
 #: attached; and `_reattach` treats AttachRefused as terminal, so it never tries the new daemon
 #: once the restart happens. It should say the hub restarts once the other apps disconnect, and
-#: retry until then (PR A final review, minor 3).
+#: retry until then.
 ATTACH_PROTOCOL = 1
 #: The words every attach-protocol mismatch ends with.
 RESTART_APP = "restart your AI app to finish the update"
@@ -140,12 +137,12 @@ ERR_RESTART_APP = -31004
 REATTACH_ID_PREFIX = "vam-mcp-proxy-reattach-"
 
 #: The proxy's own JSON-RPC error codes, APPLICATION codes outside JSON-RPC's reserved
-#: -32768..-32000. They were -32000, which 2026-07-28 calls the "legacy" sub-range that "new
-#: implementations SHOULD NOT use" (audit 01 I8 step 2). Two codes, because a client must treat
+#: -32768..-32000. The -32000 sub-range is the "legacy" one that new
+#: implementations should not use. Two codes, because a client must treat
 #: them differently: one was never sent (safe to retry), the other's outcome is unknown.
 ERR_REATTACHING_NOT_SENT = -31001
 ERR_LOST_IN_FLIGHT = -31002
-#: From a STOPPING hub (2026-11-14): this request arrived after the stop began and was NOT run. The
+#: From a STOPPING hub: this request arrived after the stop began and was NOT run. The
 #: proxy resends it to the replacement hub without showing the client; any other client sees the
 #: truth ("not run -- retry").
 ERR_HUB_STOPPING_NOT_RUN = -31003
@@ -211,10 +208,10 @@ def live_claims(env: Mapping[str, str] | None, vam_port: int) -> list[int]:
 
 
 def sweep_dead_claims(env: Mapping[str, str] | None, vam_port: int) -> None:
-    """Remove the claim files for `vam_port` whose process is gone (G-082).
+    """Remove the claim files for `vam_port` whose process is gone.
 
     A daemon deletes its own claim when it exits, but one that was killed or crashed never does,
-    and they piled up (about 100 since October, seen 2026-12-02). Every hub calls this at start.
+    and they pile up. Every hub calls this at start.
     Only THIS port's claims, and never a live PID's: a claim is how a racing daemon is waited
     for. A file another hub removes first, or one that is open, is left as it is: the next start
     tries again, and `live_claims` already ignores a dead one.
@@ -248,10 +245,10 @@ def config_fingerprint(env: Mapping[str, str] | None = None) -> str:
 
     The state-dir variable is excluded: it is how the daemon was FOUND, so it always matches. A
     blank value or a host's `${...}` placeholder counts as unset, because that is what it means: a
-    Claude Desktop extension passes one for a setting the user left blank (P3-3 review M4).
+    Claude Desktop extension passes one for a setting the user left blank.
 
-    The two update switches and `VAM_MCP_FILE_KEYS` are excluded too (spec A6, D-090): the hub
-    re-reads the switches while it runs, so a different value no longer needs a restart to take
+    The two update switches and `VAM_MCP_FILE_KEYS` are excluded too: the hub
+    re-reads the switches while it runs, so a different value needs no restart to take
     effect.
     That changes the digest for an install that sets either switch, so a 1.0-1.1 proxy meeting this
     hub (or this proxy meeting a 1.0-1.1 hub) can see a mismatch. A mismatch has only ever printed
@@ -264,7 +261,7 @@ def config_fingerprint(env: Mapping[str, str] | None = None) -> str:
 
     ignored = (
         # Where the hub was found, and where its config file is: neither defines the hub (the
-        # file's VALUES are merged into the variables and counted there, D-049).
+        # file's VALUES are merged into the variables and counted there).
         ENV_STATE_DIR,
         "VAM_MCP_CONFIG",
         # Read live, not fixed at the start (A6), and the marker that says where from (F1).
@@ -292,9 +289,9 @@ class HubState:
     token: str
     started: float
     fingerprint: str
-    #: The vam-mcp version the daemon runs, and the attach protocol it speaks (update-channel
-    #: spec 7.2): after an update, a proxy started before it can tell it is talking to another
-    #: version, and say so, instead of failing with "Connection closed".
+    #: The vam-mcp version the daemon runs, and the attach protocol it speaks: after an update,
+    #: a proxy started before it can tell it is talking to another version, and say so, instead
+    #: of failing with "Connection closed".
     version: str
     attach: int
 
@@ -323,7 +320,7 @@ def read_state(path: Path) -> HubState | None:
     daemon is really there.
 
     FOR A SESSION. A stop or restart reads :func:`read_control_target` instead, which needs only
-    what a control request needs (G-081, D-076). The eight keys here are the 1.0 file
+    what a control request needs. The eight keys here are the 1.0 file
     (`tests/fixtures/hub_control/state-1.0.json`); a key a later version adds must be read with a
     default, so a newer proxy still reads the file an older hub wrote, and unknown keys are ignored.
     """
@@ -348,7 +345,7 @@ def read_state(path: Path) -> HubState | None:
 
 @dataclass(frozen=True)
 class ControlTarget:
-    """What a stop or restart needs from the state file, and nothing more (G-081, D-076)."""
+    """What a stop or restart needs from the state file, and nothing more."""
 
     pid: int
     client_port: int
@@ -362,7 +359,7 @@ def _plain_int(value: object) -> bool:
 def read_control_target(path: Path) -> ControlTarget | None:
     """The daemon a control request goes to, or None when the file names none.
 
-    G-081: a newer vam-mcp must always be able to stop and restart an older running hub, so this
+    A newer vam-mcp must always be able to stop and restart an older running hub, so this
     reads only `pid`, `client_port` and `token`, and never looks at `version`, `attach` or any key
     added since. Those decide whether a SESSION may attach (`try_attach` refuses another attach
     protocol with "restart your AI app"); a stop or restart is how that mismatch gets fixed, so it
@@ -391,7 +388,7 @@ def clear_state(path: Path, pid: int) -> None:
 
 
 # --------------------------------------------------------------------------------------------------
-# Versions: a daemon and a proxy that differ after an update (update-channel spec 7.2)
+# Versions: a daemon and a proxy that differ after an update
 # --------------------------------------------------------------------------------------------------
 
 
@@ -441,8 +438,8 @@ def hello_mismatch(offered: object) -> str:
 def lease_blocks_restart(lease: Any) -> bool:
     """Is the VaM lease validly held (an agent's or the human's), so a restart must wait?
 
-    No lease file configured means nothing is gated: no. A lease that cannot be read is not free
-    (D-067): yes. Blocking file reads: call it in a worker thread.
+    No lease file configured means nothing is gated: no. A lease that cannot be read is not
+    free: yes. Blocking file reads: call it in a worker thread.
     """
     if lease is None:
         return False
@@ -521,7 +518,7 @@ def is_address_in_use(exc: BaseException) -> bool:
 
 
 def port_in_use_reason(port: int, owner: PortOwner | None, log: Path | None = None) -> str:
-    """THE ONE READABLE LINE (G-005 ask (b)). Names the cause and the owning process."""
+    """THE ONE READABLE LINE. Names the cause and the owning process."""
     who = owner.describe() if owner is not None else "another process (owner unknown)"
     line = (
         f"VaM MCP: VaM port {port} is held by {who}, which is not a shared VaM MCP hub -- "
@@ -555,9 +552,9 @@ def hub_was_up_before(
     env: Mapping[str, str] | None, port: int, owner: PortOwner, began: float
 ) -> bool:
     """Whether the shared hub holding `port` was already ADVERTISED (its attach file written) more
-    than UP_BEFORE_MARGIN_S before `began`, this daemon's start: then losing to it is no start race
-    (G-038d review minor 1). A proxy also spawns when an attach to a running hub fails, and
-    `hub serve` by hand can meet one.
+    than UP_BEFORE_MARGIN_S before `began`, this daemon's start: then losing to it is no start
+    race. A proxy also spawns when an attach to a running hub fails, and `hub serve` by hand can
+    meet one.
     """
     state = read_state(state_path(env, port))
     return (
@@ -565,7 +562,7 @@ def hub_was_up_before(
     )
 
 
-#: G-038d re-review: how long before this daemon's `run_daemon` began a hub must have advertised to
+#: How long before this daemon's `run_daemon` began a hub must have advertised to
 #: count as ALREADY RUNNING rather than a race winner. `began` comes after interpreter start and
 #: the imports (~1.6 s measured), and a winner spawned a moment earlier can advertise inside that
 #: window. The proxy's own SPAWN_WAIT_S, so a cold or scanned start still counts as a race.
@@ -591,7 +588,7 @@ def already_running_reason(port: int, owner: PortOwner) -> str:
 
 def settings_mismatch_note() -> str:
     """A proxy's line when the hub it attached to was started with other VAM_MCP_* settings.
-    Names this install's own stop command (the release zip has no `vam-mcp`; review of #310)."""
+    Names this install's own stop command (the release zip has no `vam-mcp`)."""
     return (
         "VaM MCP: attached to a hub started with DIFFERENT VAM_MCP_* settings than this "
         "session's; the hub's (the first session's) are in effect. Stop it with "
@@ -635,19 +632,19 @@ def _send_line(writer: asyncio.StreamWriter, doc: Mapping[str, Any]) -> None:
 
 
 class StopGate:
-    """The hub's stop, as every session stream sees it (2026-11-14).
+    """The hub's stop, as every session stream sees it.
 
     Once `stopping` is set, a new request is answered ERR_HUB_STOPPING_NOT_RUN instead of being
     run, and `drain()` waits -- boundedly -- for the requests already running to answer, so a stop
     loses only a call that outlives the drain. An open-ended stream (OPEN_ENDED_METHODS) is never
-    counted: it is not running, it is listening (G-043).
+    counted: it is not running, it is listening.
     """
 
     def __init__(self) -> None:
         self.stopping = asyncio.Event()
         self.in_flight = 0
         #: Every call ever begun (never goes down): a restart compares it across its lease read,
-        #: so a call that began and ended while the lease was read is not missed (G-072).
+        #: so a call that began and ended while the lease was read is not missed.
         self.begun = 0
         self._idle = asyncio.Event()
         self._idle.set()
@@ -671,7 +668,7 @@ class StopGate:
         return True
 
 
-#: G-043 (D-065): requests that stay open BY DESIGN, answered only when their stream ends. A
+#: Requests that stay open BY DESIGN, answered only when their stream ends. A
 #: 2026-07-28 client keeps one `subscriptions/listen` open for its connection's life, so counting
 #: it as a running call made every stop wait out DRAIN_S and warn once per session. It is not
 #: waited for: the hang-up ends it, the proxy answers it "lost", and the client re-listens on the
@@ -711,7 +708,7 @@ async def serve_mcp_over_stream(
     """
     in_send, in_recv = anyio.create_memory_object_stream[SessionMessage | Exception](0)
     out_send, out_recv = anyio.create_memory_object_stream[SessionMessage](0)
-    #: Review of 7509494, I2: the requests THIS stream counted as running, by id. A global
+    #: The requests THIS stream counted as running, by id. A global
     #: begin/end leaked whenever a request was never answered -- the SDK never answers a request
     #: the client CANCELLED (Esc on a tool call) -- and every later stop then waited DRAIN_S.
     running: set[str] = set()
@@ -731,7 +728,7 @@ async def serve_mcp_over_stream(
                 if not line:
                     return
                 if not line.endswith(b"\n"):
-                    # Review M5: a final line cut short by EOF. Its sender may have seen the write
+                    # A final line cut short by EOF. Its sender may have seen the write
                     # fail and will resend it: running this copy too could run it twice.
                     return
                 if gate is not None:
@@ -751,14 +748,14 @@ async def serve_mcp_over_stream(
                             await writer.drain()
                         continue
                 try:
-                    # SDK 2.x: JSONRPCMessage is a plain Union now, not a RootModel (audit 07).
+                    # SDK 2.x: JSONRPCMessage is a plain Union now, not a RootModel.
                     message = types.jsonrpc_message_adapter.validate_json(line, by_name=False)
                 except Exception as exc:  # noqa: BLE001 - same contract as stdio_server
                     await in_send.send(exc)
                     continue
                 if gate is not None:
                     # Counted only once VALID (an invalid one is never answered as running), and
-                    # only a CALL: an open-ended stream is never "still running" (G-043).
+                    # only a CALL: an open-ended stream is never "still running".
                     if (
                         isinstance(message, types.JSONRPCRequest)
                         and message.method not in OPEN_ENDED_METHODS
@@ -824,7 +821,7 @@ class _Sessions:
         #: sessions attached hung forever, because Server.wait_closed() (Python 3.12+) waits for
         #: every open connection and nothing ever closed them.
         self.writers: set[asyncio.StreamWriter] = set()
-        #: Spec 2026-11-20 (perf review): a running VaM monitor HOLDS the hub up while its VaM runs,
+        #: A running VaM monitor HOLDS the hub up while its VaM runs,
         #: so a long heavy load stays guarded after the session that started it is gone. Counted for
         #: the idle exit like a session, but never reported to VaM as an AI session.
         self.holds = 0
@@ -902,9 +899,9 @@ class _Sessions:
 
 #: How often a waiting restart looks again at running calls and the lease.
 RESTART_POLL_S = 0.5
-#: How often a detached restart (D-091) looks again while attached AI apps are ALL that hold it:
-#: that can last hours, so the lease file is not read twice a second meanwhile (the review of
-#: Task 5). A detach is then seen within this, not within :data:`RESTART_POLL_S`.
+#: How often a detached restart looks again while attached AI apps are ALL that hold it:
+#: that can last hours, so the lease file is not read twice a second meanwhile. A detach is then
+#: seen within this, not within :data:`RESTART_POLL_S`.
 RESTART_ATTACHED_POLL_S = 3.0
 
 
@@ -919,20 +916,20 @@ async def restart_when_idle(
 ) -> None:
     """Stop this daemon once no call is running and no VaM lease is validly held (an agent's or
     the human's), so its sessions' proxies start the version `current.json` names now
-    (update-channel spec 7.2; a proxy holds its calls across the restart, D-046).
+    (a proxy holds its calls across the restart).
 
     The last check and the stop happen in one step of the event loop, so no call can start in
     between; one that arrives after is answered "NOT run" and resent to the new daemon.
 
-    G-072: the lease is read in a worker thread, and a call can begin, take the lease implicitly
+    The lease is read in a worker thread, and a call can begin, take the lease implicitly
     and end while it runs, so the read says "free" for a lease that is held. So the read is taken
     only while no call runs, and trusted only if no call began during it (`StopGate.begun`). A
     lease another process writes (`vam-mcp lease human on` in a terminal) after the read's sample
     lands after the decision: it is a file, and the new daemon honours it.
 
     ``until_detached`` (read each look: the newest request says): also wait until no AI session
-    is attached. `current.json` then names a version of another attach protocol (an auto-update,
-    re-review of Task 4); an app attached at the restart could not follow it. Checked in the same
+    is attached. `current.json` then names a version of another attach protocol (an auto-update);
+    an app attached at the restart could not follow it. Checked in the same
     step as the stop, so one attaching during the lease read is seen. While attached apps are all
     that hold it, it looks again every ``attached_poll_s`` instead of every ``poll_s``.
     """
@@ -947,7 +944,7 @@ async def restart_when_idle(
             await asyncio.sleep(poll_s)
             continue
         # Read while an app is attached too, so the log can say when an attached app is the ONLY
-        # thing it waits for (Task 5, controller ruling 2).
+        # thing it waits for.
         held = await asyncio.to_thread(lease_blocks_restart, lease)
         if not held and gate.in_flight == 0 and gate.begun == begun and not attached():
             gate.stopping.set()
@@ -972,7 +969,7 @@ async def restart_when_idle(
 
 
 def _wire_monitor(router: Any, sessions: _Sessions) -> None:
-    """Spec 2026-11-20 (perf review): the launch-time VaM monitor runs in THIS hub and holds it up
+    """The launch-time VaM monitor runs in THIS hub and holds it up
     while its VaM runs; built here so it gets the hold, and resumed from the lease at start (a hub
     that restarted mid-run). A failure never stops the hub from serving."""
     try:
@@ -982,7 +979,7 @@ def _wire_monitor(router: Any, sessions: _Sessions) -> None:
 
 
 def sessions_for(link: VamLink, linger: float) -> _Sessions:
-    """The daemon's session counter, reporting the live count to VaM through `link` (spec 9b)."""
+    """The daemon's session counter, reporting the live count to VaM through `link`."""
     return _Sessions(linger, on_change=link.set_ai_sessions)
 
 
@@ -1006,7 +1003,7 @@ async def run_daemon(
     marker = starting_marker(source, vam_port, os.getpid())
     marker.parent.mkdir(parents=True, exist_ok=True)
     marker.write_text(str(os.getpid()), encoding="utf-8")
-    sweep_dead_claims(source, vam_port)  # G-082: killed or crashed daemons' leftovers
+    sweep_dead_claims(source, vam_port)  # killed or crashed daemons' leftovers
     started = False
 
     async def serve_once() -> None:
@@ -1018,12 +1015,12 @@ async def run_daemon(
             )
 
     try:
-        # A SIMULTANEOUS START CAN LEAVE NO WINNER (root-caused on Linux CI 2026-10-09 with
-        # in-daemon instrumentation): two daemons started in the same millisecond both BIND the VaM
-        # port -- SO_REUSEADDR, asyncio's POSIX default, permits that while neither listens -- then
-        # call listen() concurrently and BOTH get EADDRINUSE. Retrying after a RANDOM delay breaks
-        # the tie: one wins, and the other's retry then meets a real listener. A port that stays
-        # held still fails after BIND_ATTEMPTS, with the same readable reason. Startup only: once
+        # A SIMULTANEOUS START CAN LEAVE NO WINNER (seen on Linux CI): two daemons started in the
+        # same millisecond both BIND the VaM port -- SO_REUSEADDR, asyncio's POSIX default,
+        # permits that while neither listens -- then call listen() concurrently and BOTH get
+        # EADDRINUSE. Retrying after a RANDOM delay breaks the tie: one wins, and the other's
+        # retry then meets a real listener. A port that stays held still fails after
+        # BIND_ATTEMPTS, with the same readable reason. Startup only: once
         # the hub is up, an error is not a start race.
         for attempt in range(1, BIND_ATTEMPTS + 1):
             try:
@@ -1061,7 +1058,7 @@ async def _serve_sessions(
     sessions = sessions_for(running.link, linger)
     router = running.hub.router
     _wire_monitor(router, sessions)
-    # 2026-11-14: one gate for every session stream -- the stop is the hub's, not a session's.
+    # One gate for every session stream -- the stop is the hub's, not a session's.
     stop_gate = StopGate()
     #: The one waiting restart, once asked for (a second request joins it).
     restarting: list[asyncio.Future[None]] = []
@@ -1071,13 +1068,13 @@ async def _serve_sessions(
 
     def restart_pending() -> bool:
         """A restart is asked for, not done yet, and waits for the AI apps to disconnect: what
-        `vam_health` says in `auto_update.restart_pending` (Task 5, controller ruling 2)."""
+        `vam_health` says in `auto_update.restart_pending`."""
         return bool(restarting) and not restarting[0].done() and until_detached[0]
 
     router.restart_pending = restart_pending
 
     def restart_asked() -> bool:
-        """A restart is asked for and not done yet (G8, D-098): `update.how` then says the hub
+        """A restart is asked for and not done yet: `update.how` then says the hub
         restarts by itself once idle."""
         return bool(restarting) and not restarting[0].done()
 
@@ -1115,7 +1112,7 @@ async def _serve_sessions(
             sessions.changed.set()
             return
         if hello.get(CONTROL_KEY) in ("restart", RESTART_DETACHED):
-            # Update-channel spec 7.2: restart into the version current.json names, once idle.
+            # Restart into the version current.json names, once idle.
             until_detached[0] = hello.get(CONTROL_KEY) == RESTART_DETACHED
             if until_detached[0]:
                 logger.info(
@@ -1154,8 +1151,8 @@ async def _serve_sessions(
                 await writer.drain()
             writer.close()
             return
-        # P6-09: which CLAUDE session this proxy speaks for -- the id the VaM lease is keyed on, and
-        # the same one that session's vamctl computes. Required (D4): refused with its reason
+        # Which CLAUDE session this proxy speaks for -- the id the VaM lease is keyed on.
+        # Required: refused with its reason
         # before a session is opened, so nothing runs without one.
         bound = requester_from_hello(hello)
         if isinstance(bound, str):
@@ -1171,12 +1168,12 @@ async def _serve_sessions(
         logger.info("%s attached (%d active)", principal, sessions.active)
         gate = router.lease
         if gate is not None:
-            # D-096: a `vam-mcp call` attach ends on its detach only a lease it took itself.
+            # A `vam-mcp call` attach ends on its detach only a lease it took itself.
             gate.bind(principal, bound, one_shot=one_shot_from_hello(hello))
         try:
             _send_line(writer, {"attached": True, "principal": principal, "pid": os.getpid()})
             await writer.drain()
-            # P0-4: this connection hears tools/list_changed from the hub's real change sources.
+            # This connection hears tools/list_changed from the hub's real change sources.
             list_changed = running.hub.notifier.attach()
             server = build_gated_server(
                 router, principal=principal, client_id=principal, list_changed=list_changed
@@ -1195,7 +1192,7 @@ async def _serve_sessions(
                 running.hub.notifier.detach(list_changed)
             if gate is not None:
                 # Releases the session's lease if this was its last proxy (a one-shot call: only
-                # one it took itself, D-096).
+                # one it took itself).
                 gate.unbind(principal)
             sessions.close(writer)
             logger.info("%s detached (%d active)", principal, sessions.active)
@@ -1229,20 +1226,20 @@ async def _serve_sessions(
     supplied = file_keys(env) & known_variables()  # a name no setting has is not repeated
     if supplied:
         # Names only, never a value (one may be a token). The update switches among them are
-        # re-read from the file while the hub runs (spec A6); the rest held from the start.
+        # re-read from the file while the hub runs; the rest held from the start.
         logger.info("settings the config file supplied: %s", ", ".join(sorted(supplied)))
     if on_ready is not None:
         on_ready(state)
     try:
         await sessions.wait_until_idle_too_long()
-        # G-043: name the cause. "no sessions for 120s (or stop requested)" with six attached read
+        # Name the cause. "no sessions for 120s (or stop requested)" with six attached read
         # like an idle exit; it was always a `hub stop`.
         if sessions.stop.is_set():
             logger.info("stop requested: shutting down")
         else:
             logger.info("no sessions for %.0fs: shutting down", linger)
     finally:
-        # 2026-11-14: stop TAKING calls before hanging up. From here a new request is answered
+        # Stop TAKING calls before hanging up. From here a new request is answered
         # "NOT run" (a proxy resends it to the next hub), every attached session is told to stop
         # writing, and the calls already running get DRAIN_S to answer. Only a call that outlives
         # the drain is lost "outcome unknown" -- it may have happened, so nothing resends it.
@@ -1258,7 +1255,7 @@ async def _serve_sessions(
         await asyncio.sleep(STOP_SETTLE_S)
         clear_state(path, state.pid)
         client_server.close()
-        # G-022: the sessions about to be hung up on are ALIVE and will reattach to a fresh hub;
+        # The sessions about to be hung up on are ALIVE and will reattach to a fresh hub;
         # their leases must survive that, so mark the gate before any of them detaches.
         if router.lease is not None:
             router.lease.hub_closing()
@@ -1267,7 +1264,7 @@ async def _serve_sessions(
         sessions.close_all()
         with contextlib.suppress(Exception):
             await asyncio.wait_for(client_server.wait_closed(), timeout=SHUTDOWN_GRACE_S)
-        # The monitor's limits stay in the lease: the next hub resumes them (spec 2026-11-20).
+        # The monitor's limits stay in the lease: the next hub resumes them.
         with contextlib.suppress(Exception):
             await router.detach_monitor()
 
@@ -1282,16 +1279,16 @@ class AttachFailed(RuntimeError):
 
 
 class AttachRefused(AttachFailed):
-    """The running hub REFUSED this session (D4: its identity), with its reason. Starting another
+    """The running hub REFUSED this session (its identity), with its reason. Starting another
     hub cannot help -- it would lose the port -- so nothing is spawned and the reason is shown."""
 
 
 def attach_hello(
     *, identity: tuple[str, int], token: str, conversation: str = "", one_shot: bool = False
 ) -> dict[str, Any]:
-    """A proxy's attach request: the token and the Claude session it speaks for (D4: required).
-    `conversation` (G-019): the Claude conversation id, sent only when there is one. `one_shot`
-    (D-096): the proxy of a `vam-mcp call`, sent only then."""
+    """A proxy's attach request: the token and the Claude session it speaks for (required).
+    `conversation`: the Claude conversation id, sent only when there is one. `one_shot`:
+    the proxy of a `vam-mcp call`, sent only then."""
     hello: dict[str, Any] = {ATTACH_KEY: ATTACH_PROTOCOL, "token": token}
     hello["session"], hello["session_pid"] = identity
     if conversation:
@@ -1302,14 +1299,14 @@ def attach_hello(
 
 
 def one_shot_from_hello(hello: dict[str, Any]) -> bool:
-    """Is this attach a one-shot `vam-mcp call` (D-096)? Only JSON true says so; anything else
+    """Is this attach a one-shot `vam-mcp call`? Only JSON true says so; anything else
     is a proxy, which releases its session's lease on its last detach as always."""
     return hello.get(ONE_SHOT_KEY) is True
 
 
 def requester_from_hello(hello: dict[str, Any]) -> Requester | str:
-    """The lease requester an attach hello speaks for, or why it speaks for none (D4): the reason
-    the hub refuses the attach with. A malformed conversation id is dropped, not trusted (G-019).
+    """The lease requester an attach hello speaks for, or why it speaks for none: the reason
+    the hub refuses the attach with. A malformed conversation id is dropped, not trusted.
     The reasons never echo the values: they are the peer's, of any size."""
     session, pid = hello.get("session"), hello.get("session_pid")
     refused = identity_refusal(session, pid)
@@ -1372,7 +1369,7 @@ def ping_hub(state: HubState, *, timeout: float = 3.0) -> str:
 
     Sends the token with no attach key: the daemon checks the token first and answers "unknown
     request" without opening a session, so nothing is logged and the idle timer is untouched
-    (`vam-mcp doctor` review I3). Returns "alive", "refused" (wrong token) or "no answer".
+    (`vam-mcp doctor`). Returns "alive", "refused" (wrong token) or "no answer".
     """
     try:
         with socket.create_connection((LOOPBACK, state.client_port), timeout=timeout) as sock:
@@ -1403,8 +1400,8 @@ def _control(env: Mapping[str, str] | None, port: int | None, command: str) -> d
     """Send a control request to the recorded daemon; its reply, or {} when none answered.
 
     The request and its replies are the 1.0 ones (`tests/fixtures/hub_control/control-1.0.json`)
-    and stay readable by later versions (D-076); so does the state file, read through
-    :func:`read_control_target` whatever its `version` or `attach` say (G-081)."""
+    and stay readable by later versions; so does the state file, read through
+    :func:`read_control_target` whatever its `version` or `attach` say."""
     source = os.environ if env is None else env
     vam_port = port if port is not None else port_from_env(source)
     state = read_control_target(state_path(source, vam_port))
@@ -1453,7 +1450,7 @@ def spawn_daemon(env: Mapping[str, str], log: Path) -> subprocess.Popen[bytes]:
     # same as one a hand-started hub wrote (that handler is UTF-8); an operator's own choice stays.
     child_env = {"PYTHONIOENCODING": "utf-8", **env}
     # Through boot.py in a release bundle, so the daemon runs the version current.json names now:
-    # `-m vam_mcp` skipped it, and a bundled hub could not start at all (update-channel spec 5.1).
+    # `-m vam_mcp` skipped it, and a bundled hub could not start at all.
     return spawn_detached([*self_command(), "hub", "serve"], child_env, log)
 
 
@@ -1468,7 +1465,7 @@ _FILE_ATTRIBUTE_NORMAL = 0x80
 def open_append_only(path: Path) -> int:
     """A descriptor whose EVERY write lands at the end of `path`, in whichever process holds it.
 
-    G-038a. `open(path, "ab")` is not that on Windows: "append" there is the C runtime seeking to
+    `open(path, "ab")` is not that on Windows: "append" there is the C runtime seeking to
     the end before each write, in the process that opened it. A CHILD handed the handle writes at
     the handle's own position, so two hubs spawned before either wrote each wrote from the old end
     of the file and the later one overwrote the earlier one's lines. A handle opened with
@@ -1516,13 +1513,13 @@ def spawn_detached(argv: list[str], env: Mapping[str, str], log: Path) -> subpro
         "close_fds": True,
         # Not the spawner's folder: a Claude Desktop extension starts us inside its own install
         # folder, and on Windows a process's cwd cannot be removed, so an extension update would
-        # fail while the shared hub lived on (P3-3 review I4). The state dir outlives every client.
+        # fail while the shared hub lived on. The state dir outlives every client.
         "cwd": str(log.parent),
     }
     try:
         # A HIDDEN console, not none: with DETACHED_PROCESS the daemon had no console, so the venv
         # launcher's child interpreter -- and every icacls/netstat/tasklist it ran -- each opened a
-        # new visible window (user report, 2026-10-09). Children inherit a hidden one.
+        # new visible window. Children inherit a hidden one.
         hidden = CREATE_NO_WINDOW
         new_group = 0x00000200  # CREATE_NEW_PROCESS_GROUP
         breakaway = 0x01000000  # CREATE_BREAKAWAY_FROM_JOB
@@ -1553,9 +1550,9 @@ def connect_or_spawn(
     vam_port = port_from_env(env)
     path = state_path(env, vam_port)
     log = log_path(env, vam_port)
-    # P6-09: the CLAUDE session this proxy serves, so the hub keys the VaM lease on it.
+    # The CLAUDE session this proxy serves, so the hub keys the VaM lease on it.
     identity = session_identity(env)
-    # D4: an identity every hub refuses is refused HERE, before a hub is looked for or started --
+    # An identity every hub refuses is refused HERE, before a hub is looked for or started --
     # a daemon spawned for it would refuse the hello and then idle out its linger for nothing.
     refused = identity_refusal(*identity)
     if refused is not None:
@@ -1563,8 +1560,8 @@ def connect_or_spawn(
             f"VaM MCP: this session cannot attach: {refused} (its id comes from {ENV_SESSION} "
             "when that is set)"
         )
-    conversation = conversation_id(env)  # G-019
-    one_shot = env.get(ENV_ONE_SHOT) == "1"  # D-096: the proxy of a `vam-mcp call`
+    conversation = conversation_id(env)
+    one_shot = env.get(ENV_ONE_SHOT) == "1"  # the proxy of a `vam-mcp call`
     attach = functools.partial(
         try_attach, identity=identity, conversation=conversation, one_shot=one_shot
     )
@@ -1608,7 +1605,7 @@ def connect_or_spawn(
 
 
 #: How long shutdown waits for closed sessions to finish before giving up on them.
-SHUTDOWN_GRACE_S = NET_SHUTDOWN_GRACE_S  # one grace for both servers (review Minor 9)
+SHUTDOWN_GRACE_S = NET_SHUTDOWN_GRACE_S  # one grace for both servers
 #: How long a stopping hub waits for calls already running to answer before hanging up. Short: a
 #: stop must stay prompt, and a call that outlives it is reported "outcome unknown", never lost.
 DRAIN_S = 5.0
@@ -1636,7 +1633,7 @@ def _explain_exit(env: Mapping[str, str], vam_port: int, code: int, log: Path) -
     if code == EXIT_PORT_HELD:
         owner = port_owner(vam_port)
         if owner is not None and holder_is_shared_hub(env, vam_port, owner):
-            return held_by_hub_reason(vam_port, owner, log)  # G-038d: never "stop that process"
+            return held_by_hub_reason(vam_port, owner, log)  # never "stop that process"
         return port_in_use_reason(vam_port, owner, log)
     return f"VaM MCP: the hub daemon exited with code {code}. Hub log: {log} -- {_log_tail(log)}"
 
@@ -1648,8 +1645,8 @@ _MISSING = object()
 REATTACH_HANDSHAKE_S = 30.0
 #: The first wait between failed reattach attempts; it doubles each time, up to 8 s.
 REATTACH_BACKOFF_S = 0.5
-#: How long a call that could not be sent waits for the replacement link (2026-11-14). A restart
-#: measured 0.3-2.3 s; past this the call is answered "NOT sent -- retry" as before.
+#: How long a call that could not be sent waits for the replacement link. A restart
+#: measured 0.3-2.3 s; past this the call is answered "NOT sent -- retry".
 REATTACH_HOLD_S = 30.0
 
 
@@ -1671,7 +1668,7 @@ class Proxy:
     A replacement daemon is a new MCP server that has never seen this client's `initialize`, so the
     proxy records it and REPLAYS it (swallowing the duplicate response) before resuming.
 
-    D-046 (2026-11-14): a hub restart should be invisible. A call never written to any link is HELD
+    A hub restart should be invisible. A call never written to any link is HELD
     for the replacement, and one a stopping hub answered "NOT run" is resent to it -- neither can
     have run, so this is safe for any tool. A call that was RUNNING when the link dropped gets an
     explicit "outcome UNKNOWN" error and is never resent: it may have happened, and leaving the
@@ -1698,7 +1695,7 @@ class Proxy:
         self._reader: IO[bytes] | None = None
         self._initialize: dict[str, Any] | None = None
         #: An `initialize` sent but not yet answered. It becomes `_initialize` -- the one replayed
-        #: to a replacement daemon -- only once its response SUCCEEDS (review of 9d5d78b, I1).
+        #: to a replacement daemon -- only once its response SUCCEEDS.
         self._pending_initialize: dict[str, Any] | None = None
         self._initialized: bytes | None = None
         self._outstanding: dict[str, Any] = {}
@@ -1714,12 +1711,12 @@ class Proxy:
         #: Signalled whenever the link changes (installed, dropped, draining) or the proxy ends,
         #: for a call held in _stdin_loop. Shares _sock_lock.
         self._link_changed = threading.Condition(self._sock_lock)
-        #: Review M4: both threads touch `_outstanding`; one lock, and each failure path answers
+        #: Both threads touch `_outstanding`; one lock, and each failure path answers
         #: an id only if IT removed it, so a request never gets two contradictory errors.
         self._outstanding_lock = threading.Lock()
         self._done = threading.Event()
         self._reattaches = 0
-        #: Review I2: the reattach budget is refilled only once a new link has carried a REAL
+        #: The reattach budget is refilled only once a new link has carried a REAL
         #: message from its hub -- not merely answered the handshake -- so a hub that crash-loops
         #: right after the handshake still exhausts the budget instead of being respawned forever.
         self._link_proven = True
@@ -1760,7 +1757,7 @@ class Proxy:
                 self._unsent.add(key)
 
     def _forward(self, line: bytes) -> None:
-        """One line from the client. Only REQUESTS are held through a reattach (review M2): a
+        """One line from the client. Only REQUESTS are held through a reattach: a
         notification -- a cancel above all -- belongs to the hub where its call is running, so it
         goes to the current link even while it drains, and is dropped if there is none."""
         if self._degraded is not None:
@@ -1816,7 +1813,7 @@ class Proxy:
                     self._link_changed.wait(min(left, 0.25))
                 else:
                     return False
-            # Review M1: a replacement can itself be dead already (back-to-back restarts): keep
+            # A replacement can itself be dead already (back-to-back restarts): keep
             # holding for the next one until the deadline, not just one try.
             again = self._send(line)
             if again is None:
@@ -1913,7 +1910,7 @@ class Proxy:
                 time.sleep(min(REATTACH_BACKOFF_S * 2 ** (self._reattaches - 1), 8.0))
                 continue
             if self._done.is_set():
-                # Review M4: the client left WHILE we reattached. Nothing to serve: installing this
+                # The client left WHILE we reattached. Nothing to serve: installing this
                 # link would leave the proxy blocked on it and the hub never idle.
                 with contextlib.suppress(OSError):
                     sock.close()
@@ -1924,7 +1921,7 @@ class Proxy:
                 sock.settimeout(REATTACH_HANDSHAKE_S)
             except OSError as exc:
                 # A link already dead when it was handed over: a failed attempt, like one that dies
-                # in the handshake below. Escaping here killed the proxy thread (CI 2026-12-01).
+                # in the handshake below. Escaping here killed the proxy thread.
                 print(str(exc), file=sys.stderr, flush=True)
                 with contextlib.suppress(OSError):
                     reader.close()
@@ -1950,9 +1947,9 @@ class Proxy:
                         reader.close()
                     sock.close()
                     continue
-            # 2026-11-14: calls the stopping hub did NOT run, on the new link before any new call
+            # Calls the stopping hub did NOT run, on the new link before any new call
             # (the stdin thread cannot write here until the link is installed). OUTSIDE the replay
-            # branch (review C1): a client that never sent `initialize` has calls to resend too.
+            # branch: a client that never sent `initialize` has calls to resend too.
             try:
                 self._write_resend(sock)
             except OSError:
@@ -1966,15 +1963,15 @@ class Proxy:
                 self._reader = reader
                 self._draining = False
                 self._link_changed.notify_all()
-            # 2026-11-13: the budget is per LOSS (it counted a proxy's whole life, so a long-lived
-            # session gave up on its 4th hub restart ever). It is refilled in _socket_loop once this
-            # link carries a real message (review I2), not here.
+            # The budget is per LOSS (counting a proxy's whole life would make a long-lived
+            # session give up after a few hub restarts). It is refilled in _socket_loop once this
+            # link carries a real message, not here.
             self._link_proven = False
             # The replacement's tool list can differ (VaM attached or not, plugins registered).
             # Only a client that spoke the initialize handshake is told this way. A 2026-07-28
             # client sent no initialize; it hears list changes on a `subscriptions/listen` stream,
             # which it re-establishes after a restart (its in-flight listen was failed above), so a
-            # notification here would be unsolicited (audit 01 I8 step 2).
+            # notification here would be unsolicited.
             if self._initialize is not None:
                 self._emit_doc({"jsonrpc": "2.0", "method": "notifications/tools/list_changed"})
             return True
@@ -2020,10 +2017,11 @@ class Proxy:
                         self._requests.pop(key, None)
                     self._settle_initialize(doc)
                 self._emit(line)
-            # 2026-11-13: drop the dead link BEFORE reattaching. While `_sock` still pointed at
-            # it, a request "sent" during the reattach went into a socket the makefile reader kept
-            # open at the OS level, was never tracked, and the client waited out its 30-minute
-            # timeout. With no socket, _send fails and the request is answered "NOT sent" at once.
+            # Drop the dead link BEFORE reattaching. While `_sock` still pointed at
+            # it, a request "sent" during the reattach would go into a socket the makefile reader
+            # keeps open at the OS level, never tracked, and the client would wait out its
+            # 30-minute timeout. With no socket, _send fails and the request is answered
+            # "NOT sent" at once.
             with self._sock_lock:
                 self._sock = None
                 self._reader = None
@@ -2053,7 +2051,7 @@ class Proxy:
 
     def _write_resend(self, sock: socket.socket) -> None:
         """Send every NOT-run call to the new link. If the link fails partway, the calls already
-        written may have run THERE (review I1): they leave the resend list and are answered
+        written may have run THERE: they leave the resend list and are answered
         "outcome unknown", so no later attempt can run them twice. The unwritten ones stay."""
         written: list[bytes] = []
         try:
@@ -2249,18 +2247,18 @@ def _same_file(stream: Any, path: Path) -> bool:
 
 
 def _reopen_std_appending(log: Path) -> str | None:
-    """G-038a residual: make this process's stdout/stderr APPEND to `log`, whoever opened them.
+    """Make this process's stdout/stderr APPEND to `log`, whoever opened them.
 
     A daemon's stdout/stderr is the handle its SPAWNER opened, and a session proxy outlives an
-    upgrade by days: live on 2026-11-28 a daemon running #291's code wrote through a pre-#291
-    proxy's positioned `open(log, "ab")` handle, and a race loser's line overwrote the winner's.
+    upgrade by days: an older proxy hands its daemon a positioned `open(log, "ab")` handle, and a
+    race loser's line can then overwrite the winner's.
     So each of fds 1 and 2 that is the log gets an :func:`open_append_only` descriptor ``dup2``-ed
     over it. ``sys.stdout``/``sys.stderr`` and logging keep writing to those fds, so C-level writes
     and tracebacks append too, as does any child that inherits the std handles (on Windows ``dup2``
     onto 0-2 also sets them). When that fails it returns the WARNING to log (None on success), for
     the caller to log once the hub-log handler exists: the daemon then keeps the handle it was given
     (or, if one fd was already swapped, both work), because dropping it would lose every line, and
-    an overwrite in a start race is the lesser harm (D-063).
+    an overwrite in a start race is the lesser harm.
     """
     streams = ((1, sys.stdout), (2, sys.stderr))
     targets = [(fd, stream) for fd, stream in streams if _same_file(stream, log)]
@@ -2275,7 +2273,7 @@ def _reopen_std_appending(log: Path) -> str | None:
         finally:
             os.close(fresh)
     except OSError as exc:
-        # Review minor 2: this runs before serve_daemon_main's try, so an escape here (a full disk
+        # This runs before serve_daemon_main's try, so an escape here (a full disk
         # on the flush, EMFILE on dup2) would kill the hub over its log.
         return (
             f"could not re-open the hub log {log} to append ({exc}); keeping the handle this hub "
@@ -2285,7 +2283,7 @@ def _reopen_std_appending(log: Path) -> str | None:
 
 
 def _attach_hub_log(env: Mapping[str, str] | None) -> logging.Handler | None:
-    """G-038b: a hub started BY HAND also logs to the shared hub log.
+    """A hub started BY HAND also logs to the shared hub log.
 
     A hub started with `Start-Process ... hub serve` logged only to its own stderr, which nobody
     reads, so the next investigation found no lines. A daemon `spawn_daemon` started already writes
@@ -2296,7 +2294,7 @@ def _attach_hub_log(env: Mapping[str, str] | None) -> logging.Handler | None:
     """
     source = os.environ if env is None else env
     log = log_path(source, port_from_env(source))
-    failed = _reopen_std_appending(log)  # whichever of stdout/stderr is the log (review minor 3)
+    failed = _reopen_std_appending(log)  # whichever of stdout/stderr is the log
     handler: logging.Handler | None = None
     if not _same_file(sys.stderr, log):
         try:
@@ -2315,7 +2313,7 @@ def _attach_hub_log(env: Mapping[str, str] | None) -> logging.Handler | None:
             handler.setFormatter(logging.Formatter(_LOG_FORMAT))
             logging.getLogger().addHandler(handler)
     if failed is not None:
-        # Only now, so it reaches the hub log even when only STDOUT is the log (re-review minor 1).
+        # Only now, so it reaches the hub log even when only STDOUT is the log.
         logger.warning("%s", failed)
     return handler
 
@@ -2327,7 +2325,7 @@ def serve_daemon_main(env: Mapping[str, str] | None = None) -> int:
     try:
         asyncio.run(run_daemon(env=env))
     except HubStartRaceLost as exc:
-        # G-038d: losing a start race to a shared hub is the system working, not an error. Same
+        # Losing a start race to a shared hub is the system working, not an error. Same
         # exit code, which every proxy (old and new) answers by attaching to the winner.
         logger.info("%s", exc)
         return EXIT_PORT_HELD
@@ -2335,7 +2333,7 @@ def serve_daemon_main(env: Mapping[str, str] | None = None) -> int:
         logger.warning("%s", exc)  # no race: a hub was up, and a session may not reach it
         return EXIT_PORT_HELD
     except HubAlreadyHeld as exc:
-        # Through logging, so a hand-started hub's reason reaches the hub log too (G-038b).
+        # Through logging, so a hand-started hub's reason reaches the hub log too.
         logger.error("%s", exc)
         return EXIT_PORT_HELD
     except KeyboardInterrupt:

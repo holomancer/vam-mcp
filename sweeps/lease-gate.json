@@ -126,7 +126,7 @@
     {
       "name": "status names a stand-in identity for a principal with no binding",
       "file": "src/vam_mcp/lease_gate.py",
-      "find": "            view[\"you\"] = self.identity_of(principal)  # None: no binding (it left, D5)\n",
+      "find": "            view[\"you\"] = self.identity_of(principal)  # None: no binding (it left)\n",
       "replace": "            view[\"you\"] = self.identity_of(principal) or f\"hub:{principal}\"\n",
       "within": "status"
     },
@@ -140,7 +140,7 @@
     {
       "name": "D-096: a one-shot call's detach ends a lease it did not take",
       "file": "src/vam_mcp/lease_gate.py",
-      "find": "            if one_shot and hold is None:\n                return  # D-096: a call that took nothing ends nothing\n",
+      "find": "            if one_shot and hold is None:\n                return  # a call that took nothing ends nothing\n",
       "replace": "",
       "within": "unbind"
     },

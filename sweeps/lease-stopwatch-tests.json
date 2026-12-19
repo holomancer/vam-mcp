@@ -44,15 +44,15 @@
     {
       "name": "touch waits the full lock timeout",
       "file": "src/vam_mcp/lease_gate.py",
-      "find": "                lock_timeout=BEST_EFFORT_TIMEOUT_S,  # re-review M3: awaited before every READ\n",
+      "find": "                lock_timeout=BEST_EFFORT_TIMEOUT_S,  # awaited before every READ\n",
       "replace": "",
       "within": "touch"
     },
     {
       "name": "touch waits the full replace timeout",
       "file": "src/vam_mcp/lease_gate.py",
-      "find": "                lock_timeout=BEST_EFFORT_TIMEOUT_S,  # re-review M3: awaited before every READ\n                replace_timeout=BEST_EFFORT_TIMEOUT_S,\n",
-      "replace": "                lock_timeout=BEST_EFFORT_TIMEOUT_S,  # re-review M3: awaited before every READ\n",
+      "find": "                lock_timeout=BEST_EFFORT_TIMEOUT_S,  # awaited before every READ\n                replace_timeout=BEST_EFFORT_TIMEOUT_S,\n",
+      "replace": "                lock_timeout=BEST_EFFORT_TIMEOUT_S,  # awaited before every READ\n",
       "within": "touch"
     },
     {

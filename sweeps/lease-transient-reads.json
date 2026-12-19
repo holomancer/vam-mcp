@@ -479,7 +479,7 @@
     {
       "name": "a heartbeat touch waits the full lock timeout",
       "file": "src/vam_mcp/lease_gate.py",
-      "find": "                lock_timeout=BEST_EFFORT_TIMEOUT_S,  # re-review M3: awaited before every READ\n",
+      "find": "                lock_timeout=BEST_EFFORT_TIMEOUT_S,  # awaited before every READ\n",
       "replace": "",
       "within": "touch"
     },
@@ -507,8 +507,8 @@
     {
       "name": "a never-bound principal's unbind releases a session",
       "file": "src/vam_mcp/lease_gate.py",
-      "find": "            if gone is None:\n                return  # never bound (D4): it acted as no session, so it holds nothing\n            if one_shot and hold is None:\n                return  # D-096: a call that took nothing ends nothing\n            session = gone.session\n",
-      "replace": "            if one_shot and hold is None:\n                return  # D-096: a call that took nothing ends nothing\n            session = gone.session if gone is not None else \"hub:x\"\n",
+      "find": "            if gone is None:\n                return  # never bound: it acted as no session, so it holds nothing\n            if one_shot and hold is None:\n                return  # a call that took nothing ends nothing\n            session = gone.session\n",
+      "replace": "            if one_shot and hold is None:\n                return  # a call that took nothing ends nothing\n            session = gone.session if gone is not None else \"hub:x\"\n",
       "within": "unbind"
     },
     {
@@ -521,7 +521,7 @@
     {
       "name": "a give-back's blocked replace escapes (replacing the close's result)",
       "file": "src/vam_mcp/lease_gate.py",
-      "find": "        except (LeaseError, OSError) as exc:  # OSError: a replace a reader held (final review m4)\n",
+      "find": "        except (LeaseError, OSError) as exc:  # OSError: a replace a reader held\n",
       "replace": "        except LeaseError as exc:\n",
       "within": "give_back"
     },
@@ -535,8 +535,8 @@
     {
       "name": "a touch waits the full replace window",
       "file": "src/vam_mcp/lease_gate.py",
-      "find": "                lock_timeout=BEST_EFFORT_TIMEOUT_S,  # re-review M3: awaited before every READ\n                replace_timeout=BEST_EFFORT_TIMEOUT_S,\n",
-      "replace": "                lock_timeout=BEST_EFFORT_TIMEOUT_S,  # re-review M3: awaited before every READ\n",
+      "find": "                lock_timeout=BEST_EFFORT_TIMEOUT_S,  # awaited before every READ\n                replace_timeout=BEST_EFFORT_TIMEOUT_S,\n",
+      "replace": "                lock_timeout=BEST_EFFORT_TIMEOUT_S,  # awaited before every READ\n",
       "within": "touch"
     },
     {
