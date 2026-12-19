@@ -1,29 +1,27 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// vam-mcp: `ui file` -- the TYPED FileBrowser adapter (design:
-// docs/superpowers/specs/2026-08-20-vam-ui-control-design.md, "File dialogs use a typed adapter,
-// and never scrape rows").
+// vam-mcp: `ui file` -- the TYPED FileBrowser adapter: file dialogs are driven through the
+// FileBrowser's own methods, and rows are never scraped.
 //
 // WHY A SEPARATE FILE, AND A SEPARATE MECHANISM FROM WIDGET TRAVERSAL (UiOps.cs): every other `ui`
-// mode addresses a `UIDynamic*` widget found by `Resources.FindObjectsOfTypeAll` and read/pressed
-// through its own live control. `uFileBrowser.FileBrowser` cannot be driven that way at all --
-// verified real via probe_api.ps1 -Type uFileBrowser.FileBrowser: it exposes `GotoDirectory(...)`,
-// `CurrentPath`, `SelectedPath`, `SelectButtonClicked()` and `OnFileClick(...)`, but NO listing API,
-// and its rows live in a VIRTUALISED `filesScrollRect` -- only the currently-visible ones exist as
-// GameObjects at all. Scraping them the way `ui tree` scrapes an ordinary panel would return a
-// FRACTION of the files and report it as the whole list -- the exact silent-truncation failure this
-// project has already been bitten by once (the morph-list cap). So the division is fixed on
-// purpose: CHOOSING a file is the content index's job (`vam_find_content`, which is complete and
+// mode addresses a widget (a plugin's `UIDynamic*` component or one of VaM's own plain controls)
+// found by `Resources.FindObjectsOfTypeAll` and read/pressed through its own live control.
+// `uFileBrowser.FileBrowser` cannot be driven that way at all: it exposes
+// `GotoDirectory(...)`, `CurrentPath`, `SelectedPath`, `SelectButtonClicked()` and
+// `OnFileClick(...)`, but NO listing API, and its rows live in a VIRTUALISED `filesScrollRect` --
+// only the currently-visible ones exist as GameObjects at all. Scraping them the way `ui tree`
+// scrapes an ordinary panel would return a FRACTION of the files and report it as the whole list
+// (the same silent truncation as a capped morph list). So the division is fixed on purpose:
+// CHOOSING a file is the content index's job (`vam_find_content`, which is complete and
 // unvirtualised); this adapter only DRIVES the dialog -- navigate to a directory, then confirm.
 //
-// DO NOT enumerate rows here. DO NOT add a listing action. If a future change wants one, that is
-// the trap this file exists to name.
+// DO NOT enumerate rows here. DO NOT add a listing action.
 //
-// G-023 (2026-11-13) CORRECTS ONE PREMISE ABOVE, and adds `cancel`, `name` and `pick`. The ON-SCREEN
-// rows are paged, but VaM itself keeps a COMPLETE per-directory list: UpdateFileList's IL builds a
-// FileButton for EVERY cached file (inactive until displayed) and keeps them in the private
-// `cachedFiles`. So `pick` can click ONE NAMED FILE through VaM's own OnFileClick without scraping
-// rows. It is still not a listing action: it takes a name and clicks that file, and only a refusal
-// ("no file named X") names what is there, with the total, so nothing is silently truncated.
+// `pick` clicks one named file. The ON-SCREEN rows are paged, but VaM itself keeps a
+// COMPLETE per-directory list: UpdateFileList's IL builds a FileButton for EVERY cached file
+// (inactive until displayed) and keeps them in the private `cachedFiles`. So `pick` can click ONE
+// NAMED FILE through VaM's own OnFileClick without scraping rows. It is still not a listing
+// action: it takes a name and clicks that file, and only a refusal ("no file named X") names what
+// is there, with the total, so nothing is silently truncated.
 //
 // Keep ASCII, Mono-2.0/.NET-3.5, C#5.
 using System;
@@ -37,23 +35,22 @@ namespace VamMcp
     {
         /// <summary>
         /// `ui file`: `goto` (navigate), `select` (confirm the dialog and report the chosen path),
-        /// `state` (read `CurrentPath`/`SelectedPath` without acting). Every action first asks
-        /// whether a browser is even open -- REFUSED, not a silent no-op that reports `ok: true`,
-        /// which is the exact failure this whole design is organised against (see the design spec's
-        /// "Modals": silent input-swallowing is how UI automation appears to work while doing
-        /// nothing).
+        /// `state` (read `CurrentPath`/`SelectedPath` without acting), and `cancel`, `name`, `pick`
+        /// and `shortcut`. Every action first asks whether a browser is even open -- REFUSED, not a
+        /// silent no-op that reports `ok: true`: silent input-swallowing is how UI automation
+        /// appears to work while doing nothing.
         /// </summary>
         JSONNode UiFile(JSONNode args)
         {
             uFileBrowser.FileBrowser fb = ActiveFileBrowser();
             if (fb == null)
             {
-                // THE REFUSAL NOW CARRIES ITS OWN DIAGNOSIS. A refusal that cannot say WHICH link is missing is the
-                // thing this project keeps auditing out, and it cost real time here: the file lane
-                // failed live four times and each diagnosis was a guess, because the only reply
-                // available was "nothing is open" with no way to ask why.
+                // The refusal carries its own diagnosis: one that cannot say WHICH link is missing
+                // leaves only guesses about why nothing was detected.
                 //
-                // The chain is: SuperController -> fileBrowserUI -> its `window` child -> active.
+                // The chain: SuperController -> fileBrowserUI -> its `window` child -> active,
+                // reported link by link. VaM's other browsers are reported as null, closed or
+                // open, but only once fileBrowserUI exists.
                 // Reporting each link turns "it did not work" into "link N is the broken one".
                 return Err("precondition_failed",
                     "no file browser is open -- vam_core_ui_file drives VaM's own file dialog and "
@@ -79,19 +76,8 @@ namespace VamMcp
             }
         }
 
-        /// <summary>
-        /// The one open <see cref="uFileBrowser.FileBrowser"/>, or null. Reuses the SAME "is a
-        /// browser open" test <see cref="UiModalBlock"/> already reports on every `ui` reply
-        /// (`SuperController.fileBrowserUI`, checked for `activeInHierarchy`) rather than a second
-        /// detector built from its own `Resources.FindObjectsOfTypeAll` sweep that could disagree
-        /// with it -- there is exactly one file dialog VaM can have open at a time, and
-        /// `SuperController` already tracks it.
-        /// </summary>
-        /// <summary>Every link in the "is a dialog open" chain, reported separately.
-        ///
-        /// Built after the file lane failed live FOUR times with four different explanations, each
-        /// a guess, because the reply could only say "nothing is open". A diagnostic that names the
-        /// broken link would have ended it on the first run.</summary>
+        /// <summary>Every link in the "is a dialog open" chain, reported separately, so a refusal
+        /// can name the broken link instead of only saying nothing is open.</summary>
         static JSONClass UiFileDiagnostics()
         {
             var d = new JSONClass();
@@ -117,7 +103,8 @@ namespace VamMcp
             d["overlayActiveInHierarchy"].AsBool = fb.overlay != null
                 && fb.overlay.activeInHierarchy;
             d["currentPath"] = fb.CurrentPath ?? "";
-            // G-023 review: the chain above is fileBrowserUI's; the other four are checked too.
+            // The chain above is fileBrowserUI's; the browsers are reported too, as null, closed
+            // or open (only reached once fileBrowserUI exists: it returns above when it is null).
             var others = new JSONClass();
             foreach (string field in FileBrowserFields)
             {
@@ -140,10 +127,10 @@ namespace VamMcp
             return d;
         }
 
-        /// <summary>G-023 review: VaM has FIVE FileBrowser instances (probe_api.ps1 -Type
-        /// SuperController), and reading only fileBrowserUI missed most of the dialogs plugins
-        /// open: GetMediaPathDialog (Embody's "Load Profile...") drives mediaFileBrowserUI, and
-        /// GetDirectoryPathDialog drives directoryBrowserUI. Names are the real field names.
+        /// <summary>VaM has FIVE FileBrowser instances (SuperController fields), and reading only
+        /// fileBrowserUI would miss most of the dialogs plugins open: GetMediaPathDialog drives
+        /// mediaFileBrowserUI, and GetDirectoryPathDialog drives directoryBrowserUI. Names are the
+        /// real field names.
         /// </summary>
         static readonly string[] FileBrowserFields =
         {
@@ -176,6 +163,10 @@ namespace VamMcp
             return null;
         }
 
+        /// <summary>The open <see cref="uFileBrowser.FileBrowser"/>, or null: the first of VaM's file
+        /// browsers (FileBrowserFields) whose window is active. It is the SAME "is a browser open"
+        /// test <see cref="UiModalBlock"/> reports on every `ui` reply, so the two cannot
+        /// disagree.</summary>
         static uFileBrowser.FileBrowser ActiveFileBrowser()
         {
             string field = ActiveFileBrowserName();
@@ -186,18 +177,16 @@ namespace VamMcp
         {
             if (fb == null) return false;
 
-            // TEST THE `window`, NOT THE COMPONENT'S OWN GameObject.
+            // Test the `window`, not the component's own GameObject.
             //
-            // MEASURED 2026-08-21, after two live runs failed to see a dialog that may well have
-            // been open the whole time. `FileBrowser.ShowInternal(bool)`'s IL ends with
-            // `overlay.SetActive(...)` then `window.SetActive(...)`, and NEVER touches the
-            // FileBrowser component's own gameObject. So the thing we were checking is not the
-            // thing `Show()` changes: it reflects whatever the object happened to be, and a
-            // genuinely open dialog could read as closed.
+            // `FileBrowser.ShowInternal(bool)`'s IL ends with `overlay.SetActive(...)` then
+            // `window.SetActive(...)`, and never touches the FileBrowser component's own
+            // gameObject. So that object's state does not follow `Show()`, and a genuinely open
+            // dialog could read as closed.
             //
             // `Hide()` deactivates the same two objects, so `window` is the honest signal in both
-            // directions. `overlay` is not required -- VaM leaves it null in some configurations,
-            // per its own `op_Implicit` null-guard before setting it in ShowInternal.
+            // directions. `overlay` is not required: VaM leaves it null in some configurations
+            // (ShowInternal null-guards it).
             var window = fb.window;
             return window != null && window.activeInHierarchy;
         }
@@ -208,30 +197,25 @@ namespace VamMcp
             if (string.IsNullOrEmpty(path))
                 return Err("bad_request", "mode 'goto' requires 'path'");
 
-            // Real signature confirmed via probe_api.ps1 (Cecil, not guessed):
-            // GotoDirectory(String,String,Boolean,Boolean) -- (path, packageFilter, useFlatten,
+            // GotoDirectory(String,String,Boolean,Boolean) is (path, packageFilter, useFlatten,
             // includeRegularDirsInFlatten). null/false/false is VaM's own plain-directory
             // navigation; the package-filter/flatten parameters exist for the Hub-package browse
-            // mode, which 'ui file goto' never sets.
+            // mode, which this `goto` never sets.
             fb.GotoDirectory(path, null, false, false);
 
-            // VERIFY BY EFFECT, not the absence of a thrown exception. Per the real IL
-            // (dump_method_il.ps1 -Type uFileBrowser.FileBrowser -Method GotoDirectory), a path
-            // VaM's FileManager does not recognise LOGS AN ERROR AND SILENTLY RESETS CurrentPath to
-            // empty rather than throwing or refusing the call -- the exact "silently clamped value
-            // returned as fact" shape UiSetSlider's clamp note already guards against, one call
-            // away from becoming a caller believing it is looking at directory X while VaM is still
-            // sitting wherever it was before.
+            // Verify by effect, not by the absence of a thrown exception. Per VaM's IL
+            // (uFileBrowser.FileBrowser.GotoDirectory), a path VaM's FileManager does not
+            // recognise LOGS AN ERROR AND SILENTLY RESETS CurrentPath to empty rather than
+            // throwing or refusing the call -- a silently clamped value returned as fact, which
+            // would leave a caller believing it is looking at directory X when the dialog is at
+            // none.
             //
-            // FINAL REVIEW I5: THAT IS NOT THE ONLY WAY THIS READ-BACK CAN DISAGREE, and the old
-            // refusal text named only the one. The SAME IL dump's very FIRST instructions are
-            // `ldfld gotoDirectoryHandler / brfalse.s / callvirt GotoDirectoryHandler::Invoke / ret`
-            // -- when a plugin has registered a handler, VaM DELEGATES AND RETURNS WITHOUT EVER
-            // WRITING `currentPath`. So the read-back below compares against the PRE-CALL path and
-            // reports a mismatch even on a navigation that succeeded inside the hook. This is the
-            // same hook class as the `showHandler` early-return that made the live `goto` check
-            // FAIL, so the refusal now names it as a possibility rather than asserting the one cause
-            // it cannot actually distinguish.
+            // That is not the only way this read-back can disagree. When a plugin has registered a
+            // `gotoDirectoryHandler`, GotoDirectory's IL delegates to it and returns WITHOUT
+            // WRITING `currentPath`. So the read-back below sees the PRE-CALL path and reports a
+            // mismatch even on a navigation that succeeded inside the hook. The refusal therefore
+            // names both possibilities rather than asserting the one cause it cannot actually
+            // distinguish.
             string actual = fb.CurrentPath ?? "";
             bool navigated = actual == path;
 
@@ -239,7 +223,8 @@ namespace VamMcp
             {
                 // AN ERROR, not a soft note: unlike a slider clamp (still lands somewhere inside the
                 // valid range, so the requested INTENT partially succeeded), "go to X" that did not
-                // go to X did not partially succeed at all -- the browser is still wherever it was.
+                // go to X did not partially succeed at all: the call did not land where asked, as
+                // far as this read-back can tell.
                 // This is the same "the call was accepted, VaM declined the effect" shape
                 // NoEffectErr already treats as readback_mismatch for a chooser/colour param that
                 // silently ignores an out-of-list value, so it gets the same category: a caller (or
@@ -271,7 +256,7 @@ namespace VamMcp
         }
 
         /// <summary>
-        /// `select`: DESTRUCTIVE BY THE ACTION ITSELF, not by a label check. Task 6's
+        /// `select`: DESTRUCTIVE BY THE ACTION ITSELF, not by a label check.
         /// <see cref="UiLooksDestructive"/> matches a widget's LABEL against a word list
         /// (delete/remove/overwrite/...), which works for an ordinary button because the author
         /// wrote the word. A file dialog's own confirm control carries no such guarantee -- the same
@@ -279,8 +264,7 @@ namespace VamMcp
         /// "Open" depending on who opened the dialog and why, and a SAVE dialog's confirm OVERWRITES
         /// whatever is at `SelectedPath`. A label check would miss exactly the case that matters
         /// most (a plain "Select" on a save dialog), so this gates the ACTION unconditionally
-        /// instead, reusing the SAME `_TruthyOr(args["confirm"], false)` check Task 6 already built
-        /// rather than a second, possibly-drifting copy of it.
+        /// instead, with the same `confirm` check the destructive buttons use.
         /// </summary>
         JSONNode UiFileSelect(JSONNode args, uFileBrowser.FileBrowser fb)
         {
@@ -294,7 +278,7 @@ namespace VamMcp
             string selected = fb.SelectedPath ?? "";
             string current = fb.CurrentPath ?? "";
 
-            // G-023: A SAVE DIALOG CONFIRMS THE TYPED NAME, NOT THE SELECTION. SelectButtonClicked's
+            // A SAVE DIALOG CONFIRMS THE TYPED NAME, NOT THE SELECTION. SelectButtonClicked's
             // IL checks `!selectOnClick && fileEntryField != null` FIRST: then a non-empty name field
             // means `currentPath + slash + text`, an empty one on a directory dialog means
             // `currentPath`, and an empty one otherwise means NOTHING HAPPENS -- even when a file is
@@ -333,15 +317,14 @@ namespace VamMcp
                 return Ok(typedContent);
             }
 
-            // FINAL REVIEW I6. `ok: true, selectedPath: ""` was a NO-OP REPORTED AS SUCCESS on the
-            // one irreversible call in this whole surface. Per the real IL
-            // (`dump_method_il.ps1 -Type uFileBrowser.FileBrowser -Method get_SelectedPath`),
-            // SelectedPath is the CURRENTLY SELECTED FileEntry's fullPath, or null when nothing is
-            // selected -- so an empty one means the caller confirmed a dialog with no chosen file
-            // and this op has no idea what, if anything, VaM did with it. Refused BEFORE the click.
+            // Nothing selected is refused BEFORE the click, because the call is irreversible. Per
+            // VaM's IL (FileBrowser.get_SelectedPath), SelectedPath is the CURRENTLY SELECTED
+            // FileEntry's fullPath, or null when nothing is selected -- so an empty one means the
+            // caller is confirming a dialog with no chosen file, and this op could not say what, if
+            // anything, VaM did with it.
             //
-            // G-023: the typed-name branch this comment used to call unreachable is handled
-            // ABOVE (UiFileTakesTypedName); from here on it is VaM's selection branch only.
+            // The typed-name branch is handled ABOVE (UiFileTakesTypedName); from here on it is
+            // VaM's selection branch only.
             if (selected.Length == 0)
                 return Err("precondition_failed",
                     "mode 'select' has nothing selected -- the dialog's SelectedPath is "
@@ -350,53 +333,39 @@ namespace VamMcp
                     + "file goto' its directory, then 'ui file pick' it by name); nothing was "
                     + "clicked.");
 
-            // FINAL REVIEW C1 -- THE WRITE THIS SURFACE WAS SCOPED BY NOTHING.
-            // The hub added `vam_core_ui_file` to `_PATH_SCOPED`, but `_scope_path` short-circuits
-            // on a MISSING `path` key, and `select` takes no `path` -- so the scope check never ran
-            // on the one call that WRITES. A dialog already sitting outside Saves (a plugin opened
-            // it there, or a human navigated there) could be confirmed straight through, with
-            // `WriteScope` never invoked anywhere in the sequence. This was the only path-bearing
-            // writer in the repo with no bridge-side guard; `save_scene`, `overwrite_scene` and
-            // `restore` all call `ResolveUnderSaves` here. Now so does this.
+            // SCOPE. This is the SOLE gate, not defence in depth. `select` and a `pick` that
+            // confirms (below) take no `path`, so the hub's path scope never runs for them, and
+            // they can WRITE: a dialog already sitting outside Saves (a plugin opened it there,
+            // or someone navigated there) could otherwise be confirmed straight through.
+            // `save_scene` and `overwrite_scene` are scoped twice: by the hub, then by
+            // `ResolveUnderSaves` in the bridge.
             //
-            // BOTH paths are checked, not just SelectedPath, because the IL shows BOTH can become
-            // the write target: the selected entry's own fullPath in the ordinary branch, and
-            // `currentPath + slash + <typed name>` in the save-with-a-typed-filename branch. Since
-            // refusal audit phase 3 the hub lets `goto` open any folder in the install, but holds a
-            // goto INTO Saves to its WriteScope (no hub folder, no excluded tree, no junction out),
-            // so a dialog the agent navigated into Saves is somewhere a typed save may go without a
-            // `target`. This is the check positioned where `SelectedPath`/`CurrentPath` are readable.
+            // BOTH paths are checked, not just SelectedPath, because either can become the write
+            // target: the selected entry's own fullPath in the ordinary branch, and
+            // `currentPath + slash + <typed name>` in the typed-name branch above. The hub lets
+            // `goto` open any folder in the install, but holds a goto INTO Saves to its write scope
+            // (not the hub's own folder, not an excluded tree, not out through a junction), so a
+            // dialog the agent navigated into Saves is somewhere a typed save may go without a
+            // `target`.
             //
-            // P4-27 ITEM 5 -- FOR `select`, THIS IS THE SOLE GATE, NOT DEFENCE IN DEPTH. Every other
-            // path-bearing writer in this repo (`save_scene`, `overwrite_scene`, `restore`) is
-            // scoped TWICE: the hub's Python `WriteScope` (which uses
-            // `Path.resolve()`, and DOES follow symlinks/junctions) runs first as the outer layer,
-            // and `ResolveUnderSaves` here is the inner, lexical-only backstop for the case the hub
-            // is bypassed entirely. `select` has no hub-side scope to compose with -- C1 above is
-            // exactly why: it carries no `path` key, so the hub's `_scope_path` check never even
-            // runs for this call. So `ResolveUnderSaves`'s own documented limit (it is
-            // `Path.GetFullPath`-based, does NOT resolve symlinks or directory junctions -- see its
-            // definition in CaptureOps.cs) is not backstopped by anything else here: a junction
-            // planted under `Saves/` pointing OUTSIDE it (e.g. `Saves\evil_link -> C:\Windows`) would
-            // pass this check and be followed by the OS at the moment `SelectButtonClicked()` writes
-            // or overwrites through it. NOT FIXED HERE: .NET 3.5 has no realpath equivalent, and
-            // hand-rolling reparse-point resolution to close this one path is exactly how a WORSE bug
-            // gets introduced while closing a narrower one -- see this method's own header comment on
-            // the project's wrap-don't-reimplement rule. CHECKED FOR A HELPER TO WRAP: VaM's own
-            // `MVR.FileManagement.FileManager.GetFullPath(string)` looked promising by name but its
-            // IL (dump_method_il.ps1 -Type MVR.FileManagement.FileManager -Method GetFullPath) is a
-            // regex strip of a `file:///` prefix followed by a bare `System.IO.Path.GetFullPath` call
-            // -- the SAME lexical-only mechanism as here, not a filesystem-aware resolver. No helper
-            // that actually follows reparse points was found on this type. If one turns up on another
-            // `MVR.FileManagement` type later, that is the thing to wrap, not a hand-rolled walk.
-            // G-025: confirming an EXISTING file inside a package is a READ (VaM cannot write in a
+            // KNOWN LIMIT: the checks here are lexical (`Path.GetFullPath`). They do not resolve
+            // symlinks or directory junctions, so a junction under `Saves/` pointing outside it
+            // would pass and be followed by the OS when `SelectButtonClicked()` writes through it
+            // (the hub's goto check follows links, but it does not cover a dialog that a plugin or
+            // a person moved).
+            // .NET 3.5 has no realpath equivalent, and hand-rolling reparse-point resolution risks
+            // a worse bug than the one it closes. VaM's own `FileManager.GetFullPath` is no help:
+            // its IL strips a `file:///` prefix and calls `System.IO.Path.GetFullPath`, the same
+            // lexical mechanism. If a helper that follows links turns up on another
+            // `MVR.FileManagement` type, wrap that rather than hand-rolling a walk.
+            // Confirming an EXISTING file inside a package is a READ (VaM cannot write in a
             // .var), so a package address passes here -- unlike the typed target above.
             JSONNode selErr = UiFileScopeError(args, "SelectedPath", "selectedPath", selected,
                 false, false);
             if (selErr != null) return selErr;
-            // A dialog can legitimately sit at "" before any navigation. G-025 review I1: this is
-            // the SELECTION branch (the typed-name branch returned above), so a dialog sitting
-            // inside a package -- where `shortcut` leaves it -- is a read here.
+            // A dialog can legitimately sit at "" before any navigation. This is the SELECTION
+            // branch (the typed-name branch returned above), so a dialog sitting inside a package
+            // -- where `shortcut` leaves it -- is a read here.
             if (current.Length > 0)
             {
                 selErr = UiFileScopeError(args, "CurrentPath", "currentPath", current, false, true);
@@ -409,18 +378,18 @@ namespace VamMcp
             content["selectedPath"] = selected;
             content["targetPath"] = selected;
             content["currentPath"] = current;
-            // FINAL REVIEW I6, second half: report what actually happened. VaM's own
-            // `SelectButtonClicked` calls `Hide()` on the branches where `_keepOpen` is false, so a
-            // dialog that is STILL open afterwards means the click did not complete the flow the
-            // caller expected -- which is worth knowing on an irreversible call. Read through the
-            // SAME `ActiveFileBrowser()` test every other check in this file uses, so it cannot
-            // disagree with the `modal.fileBrowserOpen` AttachModal puts on this very reply.
+            // Report what actually happened. VaM's own `SelectButtonClicked` calls `Hide()` on the
+            // branches where `_keepOpen` is false, so a dialog that is STILL open afterwards means
+            // the click did not complete the flow the caller expected -- which is worth knowing on
+            // an irreversible call. Read through the SAME `ActiveFileBrowser()` test every other
+            // check in this file uses, so it cannot disagree with the `modal.fileBrowserOpen`
+            // AttachModal puts on this very reply.
             content["browserClosed"] = BoolNode(ActiveFileBrowser() == null);
             return Ok(content);
         }
 
         /// <summary>Why confirming `path` (the dialog's `which`) may not go ahead, or null: the
-        /// one scope rule for select and a confirming pick (refusal audit phase 3, D-053, #25).
+        /// one scope rule for select and a confirming pick.
         /// Inside Saves, or a package's file (a read: VaM cannot write in a .var), it goes ahead.
         /// Elsewhere in the install it goes ahead when the caller names the file as `target`:
         /// the user's client shows that argument in its prompt, so the person sees which file a
@@ -434,8 +403,7 @@ namespace VamMcp
         {
             string full = ResolveUnderVamRoot(path);
             // Saves/vam_mcp is the hub's own folder (checkpoints that restore loads, install records
-            // that uninstall acts on): not "inside Saves" for a dialog, and never a save target
-            // (review of phase 3, I1).
+            // that uninstall acts on): not "inside Saves" for a dialog, and never a save target.
             bool hubOwned = full != null && InHubFolder(full);
             if (!hubOwned && ResolveUnderSaves(path) != null) return null;
             if (!writes && IsPackageAddress(path, directory)) return null;
@@ -444,7 +412,7 @@ namespace VamMcp
                 return UiFileOutOfScope(which, key, path, writes);
             if (directory) return null;
             string target = args["target"] != null ? (args["target"].Value ?? "") : "";
-            // The prompt must show the file, not a path that only resolves to it (review minor 4).
+            // The prompt must show the file, not a path that only resolves to it.
             bool climbs = false;
             foreach (string seg in target.Replace('\\', '/').Split('/'))
                 if (seg.Trim().TrimEnd('.').Length == 0 && seg.IndexOf('.') >= 0) climbs = true;
@@ -499,14 +467,14 @@ namespace VamMcp
         }
 
         // ---------------------------------------------------------------------------------------
-        // G-023: cancel / name / pick
+        // cancel / name / pick
         // ---------------------------------------------------------------------------------------
 
         /// <summary>VaM's own complete per-directory file list (private; see the header and
         /// source_lint's allowlist entry). Null on a build without it -- `pick` then refuses.
         /// </summary>
         static readonly FieldInfo CachedFilesField = typeof(uFileBrowser.FileBrowser).GetField("cachedFiles", BindingFlags.Instance | BindingFlags.NonPublic);
-        //: G-023 review #6: the rows the dialog actually SHOWS (IL: SyncDisplayed adds each shown row,
+        //: the rows the dialog actually SHOWS (IL: SyncDisplayed adds each shown row,
         //: HideButton removes one; paging adds only the current page). Private, like cachedFiles.
         static readonly FieldInfo DisplayedFilesField = typeof(uFileBrowser.FileBrowser).GetField("displayedFileButtons", BindingFlags.Instance | BindingFlags.NonPublic);
 
@@ -518,7 +486,7 @@ namespace VamMcp
         }
 
         /// <summary>Where a save dialog writes: `currentPath + slash + text` in VaM's IL. VaM's
-        /// private `slash` is Path.DirectorySeparatorChar (set in Awake, G-023 review), so this is
+        /// private `slash` is Path.DirectorySeparatorChar (set in Awake), so this is
         /// the exact string the opener receives.</summary>
         static string UiFileTypedTarget(uFileBrowser.FileBrowser fb)
         {
@@ -609,14 +577,13 @@ namespace VamMcp
         }
 
         /// <summary>A dialog path in ONE form: '/' separators, no trailing '/', and a package
-        /// folder as "Creator.Package.Version:/...". G-025 reopened (live, 2026-11-15): after a
-        /// package shortcut VaM's CurrentPath reads "AddonPackages/X.var:/Saves/..." while its file
-        /// buttons carry "X:/Saves/..." -- the same folder in VaM's two package forms. Only a
-        /// .var directly in AddonPackages/ or AllPackages/ (IsPackageHead's exact rule) whose
-        /// name is itself a valid package id is rewritten -- never "C.var" into drive "C:"
-        /// (review I2). AddonPackages/X.var and AllPackages/X.var are deliberately one folder:
-        /// the same package id. The ':/' is found BEFORE the trailing '/' is trimmed, so a
-        /// package ROOT ("X.var:/") is rewritten too (review I1).</summary>
+        /// folder as "Creator.Package.Version:/...". After a package shortcut VaM's CurrentPath
+        /// reads "AddonPackages/X.var:/Saves/..." while its file buttons carry "X:/Saves/..." --
+        /// the same folder in VaM's two package forms. Only a .var directly in AddonPackages/ or
+        /// AllPackages/ (IsPackageHead's exact rule) whose name is itself a valid package id is
+        /// rewritten -- never "C.var" into drive "C:". AddonPackages/X.var and AllPackages/X.var
+        /// are deliberately one folder: the same package id. The ':/' is found BEFORE the trailing
+        /// '/' is trimmed, so a package ROOT ("X.var:/") is rewritten too.</summary>
         static string UiFileCanonical(string path)
         {
             string p = (path ?? "").Replace('\\', '/');
@@ -652,7 +619,7 @@ namespace VamMcp
         }
 
         /// <summary>A file's path relative to `current` with '/' separators ("sub/A.json"), or its
-        /// bare name when it is not beneath `current`. Review M7: in flatten mode two subfolders
+        /// bare name when it is not beneath `current`. In flatten mode two subfolders
         /// can hold files of the same name, and this is what tells them apart.</summary>
         static string UiFileRelativeTo(string fullPath, string current)
         {
@@ -682,7 +649,7 @@ namespace VamMcp
                     "mode 'pick' cannot read VaM's file list (FileBrowser.cachedFiles is "
                     + "missing or empty-typed on this VaM build); nothing was clicked.");
 
-            // G-023 review #6: only rows the dialog SHOWS can be picked -- what a human could
+            // Only rows the dialog SHOWS can be picked -- what a human could
             // click. cachedFiles also holds hidden, filtered-out and other-page files.
             var displayed = DisplayedFilesField == null
                 ? null
@@ -693,7 +660,7 @@ namespace VamMcp
                     + "(FileBrowser.displayedFileButtons is missing on this VaM build); nothing was "
                     + "clicked.");
 
-            // The file NAME first: exact case, then (#12, Windows names are case-insensitive) any
+            // The file NAME first: exact case, then (Windows names are case-insensitive) any
             // case; the displayed label only if no file name matched, so a label VaM shortened
             // (hideExtension) can still be used when it is unambiguous.
             var byName = new List<uFileBrowser.FileButton>();
@@ -702,7 +669,7 @@ namespace VamMcp
             var names = new List<string>();
             bool hiddenMatch = false;
             string currentDir = fb.CurrentPath ?? "";
-            // Review M7: a name with a folder in it is a path RELATIVE to the current folder.
+            // A name with a folder in it is a path RELATIVE to the current folder.
             bool byRelative = name.IndexOf('/') >= 0 || name.IndexOf('\\') >= 0;
             string wanted = name.Replace('\\', '/');
             foreach (var info in files)
@@ -758,7 +725,7 @@ namespace VamMcp
             string dir = cut < 0 ? "" : path.Substring(0, cut);
             // VaM rebuilds the list synchronously in GotoDirectory (IL), so the list and
             // CurrentPath disagree only when a third-party gotoDirectoryHandler took the navigation
-            // over. G-023 review #7: flatten mode lists files from SUBFOLDERS of the current
+            // over. Flatten mode lists files from SUBFOLDERS of the current
             // directory, so those pass; anything else outside it is refused.
             if (!UiFileDirIsUnder(dir, current))
                 return Err("precondition_failed",
@@ -780,7 +747,7 @@ namespace VamMcp
                         + "with confirm: true to proceed; nothing was clicked.");
                 // The picked file's OWN path is the target. CurrentPath needs no second check here:
                 // the guard above already made this file's folder the current one or beneath it.
-                // G-025: an existing file inside a package is a READ; see IsPackageAddress.
+                // An existing file inside a package is a READ; see IsPackageAddress.
                 JSONNode pickErr = UiFileScopeError(args, "picked file", "pickedPath", path, false,
                     false);
                 if (pickErr != null) return pickErr;
@@ -794,7 +761,7 @@ namespace VamMcp
             content["pickedPath"] = path;
             content["selectedPath"] = selectedAfter;
             content["currentPath"] = current;
-            // G-023 review: READ BACK, not copied from selectOnClick. VaM's confirm hides the
+            // READ BACK, not copied from selectOnClick. VaM's confirm hides the
             // dialog (or, with keepOpen, leaves this file selected); SelectFile can also return at
             // once (a file on a folder-picking dialog), and then nothing was confirmed.
             bool confirmed = confirms && (closed || selectedAfter == path);
@@ -816,11 +783,11 @@ namespace VamMcp
             return Ok(content);
         }
 
-        /// <summary>G-025: the dialog's shortcut buttons a human could press right now -- active
+        /// <summary>The dialog's PACKAGE shortcut buttons a human could press right now -- active
         /// ones only (a creator filter or search hides the rest).</summary>
         static List<uFileBrowser.ShortCutButton> OnScreenShortCuts(uFileBrowser.FileBrowser fb)
         {
-            // G-025 review I3: PACKAGE shortcuts only. A favourite FOLDER could take the dialog
+            // PACKAGE shortcuts only. A favourite FOLDER could take the dialog
             // somewhere the hub's junction-aware scope never validated, and a later typed save would
             // land there; a package folder is read-only. Other folders: `goto` (hub-scoped).
             var found = new List<uFileBrowser.ShortCutButton>();
@@ -829,11 +796,11 @@ namespace VamMcp
             return found;
         }
 
-        /// <summary>G-025: press one of the dialog's own SHORTCUT buttons (a package, a favourite),
+        /// <summary>Press one of the dialog's own PACKAGE shortcut buttons,
         /// found on screen by its text or package, through VaM's ShortCutButton.OnClick -- the same
         /// call a click makes (IL: OnShortCutClick(id) -> GotoDirectory(DeterminePathToGoTo(fullPath),
-        /// packageFilter, flatten, ...)). This is how a dialog gets INTO a package: `goto` refuses
-        /// a package address. Read back like `goto`: by where the dialog now is.</summary>
+        /// packageFilter, flatten, ...)). This is how a dialog gets INTO a package: the hub refuses
+        /// a package address for `goto`. Read back like `goto`: by where the dialog now is.</summary>
         JSONNode UiFileShortcut(JSONNode args, uFileBrowser.FileBrowser fb)
         {
             string name = args["shortcut"].Value;
@@ -902,7 +869,7 @@ namespace VamMcp
             return Ok(content);
         }
 
-        /// <summary>G-025: a VaM PACKAGE address, and ONLY VaM's two forms (review I2):
+        /// <summary>A VaM PACKAGE address, and ONLY VaM's two forms:
         /// "Creator.Package.Version:/inner" (Version digits or "latest", every segment non-empty, no
         /// whitespace) or "AddonPackages|AllPackages/&lt;name&gt;.var:/inner" (one segment). The inner
         /// path is RELATIVE, has no ':' and no '..', and starts at a package content root ("Saves" or
@@ -961,12 +928,12 @@ namespace VamMcp
             content["browser"] = ActiveFileBrowserName() ?? "";
             content["currentPath"] = fb.CurrentPath ?? "";
             content["selectedPath"] = fb.SelectedPath ?? "";
-            // G-023 review: enough to know what `select` will do BEFORE confirming. VaM's Save
+            // Enough to know what `select` will do BEFORE confirming. VaM's Save
             // Scene dialog prefills a name, and select writes it.
             content["selectOnClick"] = BoolNode(fb.selectOnClick);
             content["selectDirectory"] = BoolNode(fb.selectDirectory);
             content["canCancel"] = BoolNode(fb.canCancel);
-            // G-025: the dialog's shortcut buttons on screen (packages, favourites), for `shortcut`.
+            // The dialog's package shortcut buttons on screen, for `shortcut`.
             var shortcuts = new JSONArray();
             foreach (var b in OnScreenShortCuts(fb))
             {
