@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Hub-side VaM and system memory readings (spec 2026-11-20 vam-memory-watchdog-logs, Task 1).
+"""Hub-side VaM and system memory readings.
 
-The readings come from the OPERATING SYSTEM, not the bridge, so they work while VaM is hung -- the
-G-029 heavy load paged for ~8 min with every bridge call timing out. The effects are injected
-(`MemoryOps`), so every rule here runs with no VaM and on any OS.
+The readings come from the OPERATING SYSTEM, not the bridge, so they work while VaM is hung: a heavy
+scene load can page for minutes with every bridge call timing out. The effects are injected
+(`MemoryOps`), so the rules here run with no VaM; one test reads this process through the real ones.
 """
 
 from __future__ import annotations
@@ -163,8 +163,8 @@ class _Clock:
 
 
 async def test_slow_readings_never_stretch_the_window() -> None:
-    # Review M13: each reading takes 0.6 s; at 1 Hz the wait between them is the REST of the
-    # second, so 3 readings still span 2 s, not 2 x (0.6 + 1) s.
+    # Each reading takes 0.6 s; at 1 Hz the wait between them is the REST of the second, so 3
+    # readings still span 2 s, not 2 x (0.6 + 1) s.
     clock = _Clock(per_reading=0.6)
 
     def proc(_pid: int) -> dict[str, int]:
@@ -186,7 +186,7 @@ async def test_slow_readings_never_stretch_the_window() -> None:
 
 
 async def test_sample_keeps_each_vams_peaks_apart() -> None:
-    # Review M20: two VaMs -- a peak per process, never one figure mixing both.
+    # Two VaMs: a peak per process, never one figure mixing both.
     def proc(pid: int) -> dict[str, int]:
         return {**PROC, "privateBytes": pid * 2**30}
 
@@ -227,7 +227,7 @@ async def test_sample_is_cancellable() -> None:
 
 
 def test_real_ops_read_this_process() -> None:
-    # Review M12: the private WinDLL bindings with their argtypes/restypes return real figures.
+    # The private WinDLL bindings, with their argtypes and restypes, return real figures.
     import os
 
     ops = vam_memory.real_memory_ops()

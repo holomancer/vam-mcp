@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Perf request G: the `vr` block over injected reads (VrOps). Every read can fail or lie; the block
-then says why in `reasons` and never raises -- VR status must never make `vam_process status` fail.
+"""The `vr` block over injected reads (VrOps). Any read can fail or return junk, and the block never
+raises: VR status must never make `vam_process status` fail. What it could not read is unknown or
+left out, never a made-up value.
 """
 
 from __future__ import annotations
@@ -30,7 +31,7 @@ def running(name: str) -> list[str]:
     return [ln for ln in lines(name) if "Graceful exit" not in ln]
 
 
-#: The real 10-30 session WITHOUT its closing "Graceful exit": a session still running.
+#: The recorded session WITHOUT its closing "Graceful exit": a session still running.
 LIVE_VD = running("vd_connected.txt")
 
 STEAMVR_SETTINGS = {
@@ -265,7 +266,7 @@ def test_hints_name_what_the_user_must_do() -> None:
 
 
 def test_preflight_never_tells_the_user_to_start_steamvr() -> None:
-    # Builder ruling 1: VaM starts SteamVR itself a few seconds after the spawn.
+    # VaM starts SteamVR itself when it is launched in VR.
     b = vr_block(fake_ops(procs={}), preflight=True)
     assert b["preflight"] is True
     assert b["hints"]
@@ -320,8 +321,8 @@ def test_the_tail_limit_is_four_mebibytes() -> None:
 
 
 def test_no_reported_name_reads_like_an_instruction() -> None:
-    # Planning ruling R7: SteamVR names two keys "...Override"; the hub's untrusted-text scan flags
-    # "override", so every status carried a false flag. The block reports them under its own names.
+    # SteamVR names two keys "...Override", and the hub's untrusted-text scan flags "override", so
+    # under SteamVR's names a status would carry a false flag. The block has its own names for them.
     from vam_mcp.untrusted_text import scan
 
     b = vr_block(fake_ops())
@@ -337,7 +338,7 @@ def test_the_not_running_reason_points_at_last_session_only_when_there_is_one() 
 
 
 def test_a_real_missing_file_error_does_not_leak_the_user_name(tmp_path: Path) -> None:
-    # Review C-1: an OSError's text carries repr() of its path, backslashes doubled.
+    # An OSError's text carries repr() of its path, backslashes doubled.
     from vam_mcp import vr_status
 
     missing = Path(r"C:\Users\SomeoneElse\AppData\Local\openvr\openvrpaths.vrpath")
@@ -348,8 +349,8 @@ def test_a_real_missing_file_error_does_not_leak_the_user_name(tmp_path: Path) -
 
 
 def test_an_unreadable_process_table_is_unknown_not_not_running() -> None:
-    # Review M-3: a warning is only for a fact known to be bad. An unreadable process table says
-    # nothing about SteamVR or the Streamer, so neither reads as "not running".
+    # A warning is only for a fact known to be bad. An unreadable process table says nothing about
+    # SteamVR or the Streamer, so neither reads as "not running".
     b = vr_block(fake_ops(raising="processes"), preflight=True)
     assert b["steamvr"]["running"] is None
     assert b["virtualDesktop"]["streamerRunning"] is None
@@ -370,8 +371,8 @@ def test_the_failed_block_has_the_full_shape_and_never_warns() -> None:
 
 @pytest.mark.parametrize("what", ["unreadable", "junk", "no config"])
 def test_settings_not_read_are_not_reported_as_steamvrs_default(what: str) -> None:
-    # Review I-3: "not set (SteamVR's default)" is a reading of the file; with no file read it is
-    # a guess, so the block says the settings are unknown and why.
+    # "not set (SteamVR's default)" is a reading of the file; with no file read it is a guess, so
+    # the block says the settings are unknown and why.
     if what == "unreadable":
         ops = fake_ops(raising="steamvr")
     elif what == "junk":
@@ -393,7 +394,6 @@ def test_virtual_desktop_settings_not_read_say_why(what: str) -> None:
 
 @pytest.mark.parametrize("junk", [{"vrserver.exe": 5}, {"vrserver.exe": "x"}, {7: None}])
 def test_junk_in_the_process_table_never_raises(junk: dict) -> None:  # type: ignore[type-arg]
-    # Review M-5.
     b = vr_block(fake_ops(procs=junk))
     assert b["hmd"] in ("connected", "unknown")
 
@@ -405,22 +405,22 @@ def test_a_non_finite_clock_gives_no_times(bad: float) -> None:
 
 
 def test_no_streamer_hint_while_a_steamvr_session_holds_a_headset() -> None:
-    # Review M-6: Steam Link connected, VD Streamer off: nothing to tell the user to start.
+    # Steam Link connected, VD Streamer off: nothing to tell the user to start.
     b = vr_block(fake_ops(running("steamlink_synthetic.txt"), procs={"vrserver.exe": [4100]}))
     assert b["hmd"] == "connected"
     assert not any("Streamer" in h for h in b["hints"])
 
 
 def test_the_not_running_hint_does_not_promise_a_launch() -> None:
-    # Review M-6: a desktop VaM may be running, and then a vr launch is refused.
+    # A desktop VaM may be running, and then a vr launch is refused.
     hints = vr_block(fake_ops(procs={}))["hints"]
     assert any("SteamVR is not running" in h for h in hints)
     assert not any("vam_process" in h for h in hints)
 
 
 def test_an_os_error_reason_never_carries_its_path() -> None:
-    # Sweep survivor: the reason that DOES embed a read's error (the log read) must not carry the
-    # path an OSError holds -- with a user name in it.
+    # The reason for a failed log read quotes the read's error, but not the path an OSError holds,
+    # which can have a user name in it.
     def missing(_path: Path) -> LogTail:
         raise FileNotFoundError(
             2, "No such file or directory", r"C:\Users\SomeoneElse\logs\vrserver.txt"

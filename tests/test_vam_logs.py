@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-084: read the last run's VaM log files with VaM closed (or crashed), read-only.
+"""Read the last run's VaM log files with VaM closed (or crashed), read-only.
 
-Every test builds a FAKE VaM root and a FAKE LocalLow folder under tmp_path. The crafted lines copy
-the SHAPE of lines seen in real logs on the owner's PC (Unity 2018.1.9f2's native crash block,
-Unity's managed exception lines, BepInEx's disk-log levels), with neutral placeholder names.
+The files are FAKE ones under tmp_path: a VaM root and a LocalLow folder. The crafted lines copy
+the SHAPE of real log lines (Unity 2018.1.9f2's native crash block, Unity's managed exception
+lines, BepInEx's disk-log levels), with neutral placeholder names.
 """
 
 from __future__ import annotations
@@ -173,7 +173,7 @@ def test_nothing_found_at_all_is_a_result_not_an_error(roots: tuple[Path, Path])
 
 
 def test_newer_unity_player_log_names_are_read_too(roots: tuple[Path, Path]) -> None:
-    # Unity 2018.3+ writes Player.log and keeps Player-prev.log; this VaM build (2018.1.9f2) writes
+    # Unity 2018.3+ writes Player.log and keeps Player-prev.log; VaM's Unity (2018.1.9f2) writes
     # output_log.txt. Whichever exists is read.
     root, local_low = roots
     _write(_player(local_low, "Player.log"), ["new"])
@@ -237,9 +237,9 @@ def test_no_local_low_folder_says_so(roots: tuple[Path, Path]) -> None:
 def test_a_player_folder_that_denies_traversal_loses_only_its_own_files(
     roots: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # #313 review, minor 1: LocalLow\<company> can deny traversal, and on 3.11/3.12 Path.exists()
-    # then RAISES PermissionError instead of answering False. The whole call failed with it, and
-    # the other files were lost. Each such file is listed in `missing` instead.
+    # LocalLow\<company> can deny traversal, and on 3.11/3.12 Path.exists() then RAISES
+    # PermissionError instead of answering False. That must not fail the whole call and lose the
+    # other files: each file that cannot be asked about is listed in `missing`.
     root, local_low = roots
     _write(_launch(root), ["still here"])
     folder = local_low / "MeshedVR"
@@ -342,8 +342,8 @@ def test_the_line_the_byte_cap_cuts_is_dropped_never_shown_half(
 def test_a_cut_that_lands_on_a_line_start_keeps_that_whole_line(
     roots: tuple[Path, Path], crlf: bool
 ) -> None:
-    # #313 review, minor 2: the first line read was always dropped as "the part line", even when
-    # the cut fell exactly where a line starts and that line was whole.
+    # When the cut falls exactly where a line starts, the first line read is whole, so it is not
+    # dropped as a part line.
     root, local_low = roots
     lines = [f"line {i:04d} " + "z" * 20 for i in range(100)]
     per_line = 32 if crlf else 31
@@ -377,11 +377,10 @@ def test_a_file_that_grows_while_read_is_read_only_to_its_size_then(
 def test_line_numbers_count_line_breaks_as_select_string_and_an_editor_do(
     roots: tuple[Path, Path],
 ) -> None:
-    # G-085, found live: VaM's own logs hold LONE \r breaks (3 in a launch log, 5 in each crash
-    # log here) among CRLFs, and counting \n only put the first NullReferenceException at 1508
-    # where Select-String and an editor say 1511. A line break is \r\n, \n or a lone \r (what
-    # .NET's ReadLine counts); the other str.splitlines() separators -- \x0b, \x0c, \x1c-\x1e,
-    # NEL, U+2028/9 -- are NOT breaks, and stay inside the line.
+    # VaM's own logs hold a few LONE \r breaks among their CRLFs, so counting \n only would give the
+    # lines after one a lower number than Select-String and an editor do. A line break is \r\n, \n
+    # or a lone \r (what .NET's ReadLine counts); the other str.splitlines() separators -- \x0b,
+    # \x0c, \x1c-\x1e, NEL, U+2028/9 -- are NOT breaks, and stay inside the line.
     root, local_low = roots
     path = _launch(root)
     path.parent.mkdir(parents=True)
@@ -460,7 +459,7 @@ def test_crash_markers_are_a_separate_list_with_line_numbers(roots: tuple[Path, 
 
 
 def test_a_utf8_bom_never_hides_a_marker_on_line_one(roots: tuple[Path, Path]) -> None:
-    # #313 review, minor 3: a BOM before line 1 of a whole file defeated the line-start match.
+    # A marker matches at the start of a line, and a BOM before line 1 must not defeat that.
     root, local_low = roots
     path = _launch(root)
     path.parent.mkdir(parents=True)
@@ -597,7 +596,7 @@ def test_the_default_local_low_is_the_users_profile_folder(
     assert vam_logs.default_local_low() == tmp_path / "someone" / "AppData" / "LocalLow"
 
 
-# --- the total output budget (#313 review, minor 4) ---
+# --- the total output budget ---
 
 
 def test_the_output_budget_is_pinned() -> None:
@@ -605,9 +604,9 @@ def test_the_output_budget_is_pinned() -> None:
 
 
 def _worst_case(root: Path, local_low: Path, *, markers: bool = True) -> list[Path]:
-    """Every source there, each at the line cap with lines past the prose cap, every line a marker
-    (or none, with `markers` False), and a crash block at the end: the most a single call could
-    have returned."""
+    """All six files there, each with more lines than one call returns, every long line past the
+    prose cap and a marker (or not one, with `markers` False), and a crash block at the end: as
+    much as a single call can find."""
     long_line = ("NullReferenceException: " if markers else "ordinary: ") + "x" * 1100
     body = [long_line] * 600 + CRASH_BLOCK
     paths = [
@@ -636,7 +635,7 @@ def test_the_worst_case_stays_under_the_budget_and_keeps_every_crash_marker(
     out = vam_logs.read_logs(root, local_low, limit=500)
     assert len(out["files"]) == 6
     assert _text_chars(out) <= 64_000
-    # The whole reply, keys and file headers included, stays well inside a 25,000-token response.
+    # The whole reply, keys and file headers included, stays inside a 25,000-token response.
     assert len(json.dumps(out)) <= 72_000
     for f in out["files"]:
         crashes = [m["text"] for m in f["markers"] if m["kind"] == "crash"]
@@ -646,9 +645,9 @@ def test_the_worst_case_stays_under_the_budget_and_keeps_every_crash_marker(
 
 
 def test_the_budget_counts_what_is_sent_for_cjk_and_emoji(roots: tuple[Path, Path]) -> None:
-    # #315 review (Important): server.py sends json.dumps with ensure_ascii, so a CJK character
-    # travels as a 6-character escape and an emoji as 12. Counting Python characters let a log of
-    # them through at up to twelve times the budget.
+    # server.py sends json.dumps with ensure_ascii, so a CJK character travels as a 6-character
+    # escape and an emoji as 12. Counting Python characters would let a log of them through at up
+    # to twelve times the budget.
     root, local_low = roots
     wide = chr(0x4E2D) + chr(0x1F600)
     body = ["NullReferenceException: " + wide * 550] * 600 + CRASH_BLOCK
@@ -665,9 +664,9 @@ def test_the_budget_counts_what_is_sent_for_cjk_and_emoji(roots: tuple[Path, Pat
 
 
 def test_the_budget_holds_after_the_scan(roots: tuple[Path, Path]) -> None:
-    # #315 re-review, I1: the router scans the reply and attaches an `untrusted` row for every
-    # flagged or altered line. A log whose every line says "you are" and carries a zero-width
-    # space must still fit as SENT: json.dumps of the scanned reply.
+    # The router scans the reply and attaches an `untrusted` row for every flagged or altered line.
+    # A log full of lines that say "you are" and carry a zero-width space must still fit as SENT:
+    # json.dumps of the scanned reply.
     from vam_mcp.untrusted_text import attach, scan
 
     root, local_low = roots
@@ -718,9 +717,9 @@ def test_an_ordinary_read_is_not_truncated(roots: tuple[Path, Path]) -> None:
 def test_after_a_crash_the_newest_files_tail_outlives_the_non_crash_markers(
     roots: tuple[Path, Path],
 ) -> None:
-    # The dev session's order (#313 follow-up): older files' lines, then markers other than crash
-    # markers, then the NEWEST file's lines from the top, crash markers last. After a crash the
-    # newest file's tail is what matters most, so even when every line is a marker it survives.
+    # The order of the cuts: older files' lines, then markers other than crash markers, then the
+    # NEWEST file's lines from the top, crash markers last. After a crash the newest file's tail is
+    # what matters most, so it survives even when the markers alone overflow the budget.
     root, local_low = roots
     _worst_case(root, local_low)  # every line a marker: markers alone overflow the budget
     out = vam_logs.read_logs(root, local_low, limit=500)

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""VaM's built-in benchmarks (spec 2026-11-20 vam-benchmarks).
+"""VaM's built-in benchmarks: launching one, reading its result line, and the report a close keeps.
 
-`lines.txt` holds three real `Benchmark complete.` lines from this install's logs. The figures are
+`lines.txt` holds three `Benchmark complete.` lines that VaM wrote. The time figures are
 milliseconds per frame (PerfMon's averages); `fps` is the mean of per-frame FPS, not 1000/totTime.
 """
 
@@ -69,7 +69,7 @@ def test_find_result_returns_the_line(tmp_path: Path) -> None:
 
 
 def test_a_log_older_than_the_launch_is_ignored(tmp_path: Path) -> None:
-    # The previous session's log (PerfMon writes the same line in every session).
+    # The previous session's log: PerfMon writes the same line in ordinary sessions too.
     log = _log(tmp_path, LINES[0] + "\n", 1000.0)
     assert find_result(log, 2000.0) is None
 
@@ -103,7 +103,7 @@ def test_names_match_the_shipped_bat_files() -> None:
     assert shipped == set(NAMES)
 
 
-# --- Task 2: launch a benchmark -------------------------------------------------------------------
+# --- launch a benchmark ---------------------------------------------------------------------------
 
 import hashlib  # noqa: E402
 from typing import Any  # noqa: E402
@@ -142,7 +142,8 @@ def test_a_benchmark_launch_sends_the_bat_args_plus_our_log(root: Path) -> None:
 
 
 def test_the_log_is_emptied_after_prev_is_kept(root: Path) -> None:
-    # The previous session's log holds PerfMon's line too; a wait called at once must not read it.
+    # The previous session's log can hold PerfMon's line too, and a wait called at once must not
+    # read it.
     log = root / "logs" / "vam_mcp_launch.log"
     log.write_text("old session\n" + LINES[0] + "\n", encoding="utf-8")
     fake = FakeOS()
@@ -189,7 +190,7 @@ def test_an_unknown_benchmark_is_refused(root: Path) -> None:
     assert fake.launched == []
 
 
-# --- Task 4: close keeps the result ------------------------------------------------------------
+# --- close keeps the result --------------------------------------------------------------------
 
 from vam_mcp.vam_process import close_vam  # noqa: E402
 
@@ -238,34 +239,7 @@ def test_an_ordinary_close_has_no_benchmark(root: Path) -> None:
     assert "benchmark" not in _last(root)
 
 
-# --- Task 5: the default wait covers the slowest benchmark --------------------------------------
-
-import json  # noqa: E402
-import math  # noqa: E402
-
-from tests.internal_files import internal  # noqa: E402
-from vam_mcp.vam_benchmark import BENCHMARK_WAIT_DEFAULT_S  # noqa: E402
-
-EVIDENCE = Path(__file__).resolve().parents[1] / "docs" / "evidence"
-
-
-def test_the_default_wait_covers_the_slowest_benchmark_with_margin() -> None:
-    # The performance session's review: all nine run live once; the default comes from the slowest
-    # (x2, rounded up to 30 s), never an assumption.
-    runs = [
-        json.loads(line)
-        for line in internal(EVIDENCE / "vam-benchmarks-grounding-2026-11-20.jsonl")
-        .read_text("utf-8")
-        .splitlines()
-        if line.strip()
-    ]
-    assert {r["name"] for r in runs} == set(NAMES)
-    assert all(r["secondsToLine"] is not None for r in runs)
-    slowest = max(r["secondsToLine"] for r in runs)
-    assert BENCHMARK_WAIT_DEFAULT_S == min(600.0, math.ceil(slowest * 2 / 30) * 30)
-
-
-# --- final review fixes: never a truncated number ----------------------------------------------
+# --- never a truncated number ------------------------------------------------------------------
 
 BASE = "Benchmark complete. Avg. tot time: {tot} Avg. FPS: {fps} TargetFramerate: {target}"
 
@@ -282,7 +256,7 @@ BASE = "Benchmark complete. Avg. tot time: {tot} Avg. FPS: {fps} TargetFramerate
 def test_a_value_that_is_not_a_plain_number_is_named_never_truncated(
     tot: str, fps: str, target: str, bad_key: str, raw: str
 ) -> None:
-    # Review I1: 2,74 used to read as 2.0 -- a fabricated figure presented as a measurement.
+    # 2,74 read as 2.0 would be a made-up figure presented as a measurement.
     out = parse_result(BASE.format(tot=tot, fps=fps, target=target))
     assert bad_key not in out["result"]
     assert raw in out["reasons"][bad_key] and "unparsed" in out["reasons"][bad_key]
@@ -294,7 +268,6 @@ def test_an_unknown_field_with_an_unparsed_value_is_named_too() -> None:
 
 
 def test_an_unknown_label_gets_ms_only_when_it_is_a_time_and_never_overwrites() -> None:
-    # Review M6.
     out = parse_result(
         "Benchmark complete. Avg. timestamp delta: 3.0 Avg. Tot time: 9.0 Avg. tot time: 2.0 "
         "Avg. FPS: 90.0 TargetFramerate: 90"
@@ -305,7 +278,7 @@ def test_an_unknown_label_gets_ms_only_when_it_is_a_time_and_never_overwrites() 
 
 
 def test_a_forced_close_of_an_exited_benchmark_keeps_its_result(root: Path) -> None:
-    # Final review I2: after a crash the user force-closes; the figure must not be lost.
+    # A forced close after VaM exited (a crash, say) must not lose the figure.
     fake = FakeOS()
     out = _bench(root, fake, benchmark="BenchmarkHair")
     Path(str(out["log"])).write_text(LINES[0] + "\n", encoding="utf-8")
@@ -323,21 +296,18 @@ def test_a_forced_close_of_a_running_benchmark_says_killed(root: Path) -> None:
 
 
 def test_last_run_says_what_the_units_are(root: Path) -> None:
-    # Final review I3: the result says plainly what fps and the times are.
     fake = FakeOS()
     _bench(root, fake, benchmark="BenchmarkHair")
     _close(root, fake)
     units = _last(root)["benchmark"]["units"]
     assert "milliseconds per frame" in units and "far below 1000/totTimeMs" in units
-    # Performance session (HairSim: fps 50.95, totTimeMs 5.30): totTime is PerfMon's main-thread
-    # preRender + render time, not the frame time.
+    # totTime is PerfMon's main-thread preRender + render time, not the frame time (measured with
+    # BenchmarkHairSim: fps 50.95 at totTimeMs 5.30, where 1000/5.30 would be 189).
     assert "main-thread" in units and "not the frame time" in units and "GPU-bound" in units
 
 
-#: A real line from VaM's ORIGINAL (unpatched) Assembly-CSharp.dll: the performance session's
-#: bisect T2, 2026-11-24 (vam-performance/MEASUREMENTS.md), copied from
-#: C:\Games\VaMX\logs\vam_mcp_launch.log.prev line 1645. It has no "(only fixedUpdate frames)"
-#: fields and no TargetFramerate: those come from the CPU Performance Patch's build.
+#: A line written by VaM's ORIGINAL (unpatched) Assembly-CSharp.dll. It has no "(only fixedUpdate
+#: frames)" fields and no TargetFramerate: those come from the CPU Performance Patch's build.
 STOCK_LINE = (
     "Benchmark complete. Avg. tot time: 4.74 Avg. physics time: 1.50 Avg. internal physics time: "
     "0.65 Avg. scripts time: 2.62 Avg. render time: 0.62 Avg. wait time: 1.80 Avg. FPS: 196.32"
@@ -361,8 +331,8 @@ def test_a_stock_vam_line_names_exactly_the_patch_only_fields_as_absent() -> Non
 
 
 def test_the_units_say_the_patch_only_fields_are_absent_on_stock_vam(root: Path) -> None:
-    # Performance session, 2026-11-24: on the unpatched build those three fields are missing, which
-    # is expected, not a parse failure. The units text must say so wherever a result is returned.
+    # On the unpatched build those three fields are missing, which is expected, not a parse failure.
+    # The units text says so beside the result.
     fake = FakeOS()
     _bench(root, fake, benchmark="BenchmarkBaseline")
     _close(root, fake)

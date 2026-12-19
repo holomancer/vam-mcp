@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The VPB tag tools, merged (pre-launch spec 6b, Task 10 step 10), then split by RISK (D-080).
+"""The VPB tag tools: three published tools split by RISK, over one wire op per mode.
 
 ``vam_adapter_vpb_tags`` reads, ``vam_adapter_vpb_tag_edit`` holds every change another call
 undoes, ``vam_adapter_vpb_tag_delete`` every change none does (DESTRUCTIVE, client-gated). Every
@@ -38,7 +38,7 @@ EDIT = P + "tag_edit"
 DELETE = P + "tag_delete"
 ITEM = "A.B.1:/Saves/scene/x.json"
 
-#: merged tool -> mode -> (wire op, a valid call's arguments, minus mode). D-080's naming table.
+#: merged tool -> mode -> (wire op, a valid call's arguments, minus mode).
 CALLS: dict[str, dict[str, tuple[str, dict[str, Any]]]] = {
     TAGS: {
         "list_tags": (P + "list_tags", {}),
@@ -74,7 +74,7 @@ CALLS: dict[str, dict[str, tuple[str, dict[str, Any]]]] = {
         "merge_tags": (P + "merge_tags", {"tags": ["t"], "into": "u"}),
     },
 }
-OLD = [wire for modes in CALLS.values() for wire, _a in modes.values()]
+WIRE_OPS = [wire for modes in CALLS.values() for wire, _a in modes.values()]
 
 T0 = datetime(2026, 11, 17, 23, 0, 0, tzinfo=UTC)
 ME = Requester("claude:101", 101, label="this session")
@@ -95,7 +95,7 @@ class Rig:
             return VamResponse(ok=True, content={"vpb": {"tags": {"available": "true"}}})
 
         self.transport.on_call("ping", ping)
-        for wire in OLD:
+        for wire in WIRE_OPS:
 
             async def handler(args: dict[str, Any], wire: str = wire) -> VamResponse:
                 self.sent.append((wire, dict(args)))
@@ -158,8 +158,8 @@ def test_three_tools_split_by_risk_with_their_modes() -> None:
 
 
 def test_the_naming_rule_holds_for_every_mode() -> None:
-    # D-080: every mode is <verb>_<object> from ONE verb list, and a mode whose object is a tag
-    # category says `tag_category` -- `category` alone is the gallery tab (an argument).
+    # Every mode is <verb>_<object> from ONE verb list, and a mode whose object is a tag category
+    # says `tag_category` -- `category` alone is the gallery tab (an argument).
     verbs = {"list", "get", "find", "add", "remove", "create", "rename", "set", "clear", "delete"}
     verbs |= {"merge"}
     for tool, modes in CALLS.items():
@@ -167,10 +167,10 @@ def test_the_naming_rule_holds_for_every_mode() -> None:
             verb, _, obj = mode.partition("_")
             assert verb in verbs and obj, (tool, mode)
             assert "category" not in obj or "tag_category" in obj, (tool, mode)
-    # The old names are gone (pre-release, D-069): each is refused as an unknown mode.
-    gone = {"list", "item", "find", "categories", "add", "remove", "create_category"}
-    gone |= {"set_category", "clear_category"}
-    assert not gone & {m for modes in CALLS.values() for m in modes}
+    # A name with no object, or with a bare `category`, is not a mode.
+    unclear = {"list", "item", "find", "categories", "add", "remove", "create_category"}
+    unclear |= {"set_category", "clear_category"}
+    assert not unclear & {m for modes in CALLS.values() for m in modes}
 
 
 @pytest.mark.parametrize(("tool", "mode"), [(t, m) for t, modes in CALLS.items() for m in modes])
@@ -225,7 +225,7 @@ async def test_each_mode_checks_its_own_arguments_before_vam(
 
 @pytest.mark.parametrize("tool", list(CALLS))
 async def test_a_missing_or_unknown_mode_names_the_valid_ones(rig: Any, tool: str) -> None:
-    for args in ({}, {"mode": "nope"}, {"mode": "list"}):  # `list` is a retired name
+    for args in ({}, {"mode": "nope"}, {"mode": "list"}):  # `list` names no object
         with pytest.raises(HubToolError) as err:
             await rig.router.route("session-1", "c", tool, args)
         assert err.value.category == "bad_request"
@@ -233,12 +233,12 @@ async def test_a_missing_or_unknown_mode_names_the_valid_ones(rig: Any, tool: st
     assert rig.sent == []
 
 
-@pytest.mark.parametrize("old", OLD)
-async def test_a_wire_op_is_not_a_tool_name(rig: Any, old: str) -> None:
-    for name, args in ((old, {}), ("vam_invoke", {"name": old, "arguments": {}})):
+@pytest.mark.parametrize("wire", WIRE_OPS)
+async def test_a_wire_op_is_not_a_tool_name(rig: Any, wire: str) -> None:
+    for name, args in ((wire, {}), ("vam_invoke", {"name": wire, "arguments": {}})):
         with pytest.raises(HubToolError) as err:
             await rig.router.route_scanned("session-1", "c", name, args)
-        assert str(err.value) == unpublished_refusal(old)
+        assert str(err.value) == unpublished_refusal(wire)
         assert err.value.category == "not_found"
     assert rig.sent == []
 
@@ -256,7 +256,7 @@ async def test_only_the_writing_tools_need_the_lease(rig: Any) -> None:
 
 
 async def test_a_bridge_error_names_the_merged_tool_and_mode(tmp_path: Path) -> None:
-    # D-073: the bridge names no tool; the hub names the merged tool and the mode asked.
+    # The bridge's error names no tool; the hub names the merged tool and the mode asked.
     r = Rig(tmp_path, refuse="'match' is 'all' or 'any'")
     router = await r.start()
     try:
@@ -267,12 +267,12 @@ async def test_a_bridge_error_names_the_merged_tool_and_mode(tmp_path: Path) -> 
         await r.queue.aclose()
 
 
-def test_each_merged_tool_has_hints_and_the_old_ones_are_gone() -> None:
+def test_each_merged_tool_has_hints_and_no_wire_op_has() -> None:
     assert TAGS in TOOL_HINTS and EDIT in TOOL_HINTS and DELETE in TOOL_HINTS
     # read-only is DERIVED from the READ class (the entry only says why); the edit is idempotent.
     assert TOOL_HINTS[TAGS].reason.startswith("reads only")
     assert TOOL_HINTS[EDIT].idempotent is True
-    assert not set(OLD) & set(TOOL_HINTS)
+    assert not set(WIRE_OPS) & set(TOOL_HINTS)
 
 
 def test_the_descriptions_say_what_each_tool_holds() -> None:
@@ -287,7 +287,7 @@ def test_the_descriptions_say_what_each_tool_holds() -> None:
     # tag_edit: everything undone by another mode; a new name is removed by tag_delete; a rename
     # that would merge is refused.
     assert "undoes" in edit and "vam_adapter_vpb_tag_delete" in edit and "refused" in edit
-    # tag_delete: the client asks; each mode returns what rebuilds it.
+    # tag_delete: it says the client asks first, and that each mode returns what rebuilds it.
     assert "asks you first" in delete and "rebuilds" in delete
     for mode in ("delete_tag", "delete_tag_category", "merge_tags"):
         assert mode in delete, mode
@@ -326,8 +326,8 @@ async def test_a_category_name_read_from_vpb_reaches_the_model_through_the_scan(
 async def test_with_vpb_ABSENT_a_vpb_tool_says_it_needs_vpb_and_no_lease_is_taken(
     tmp_path: Path,
 ) -> None:
-    # Review of step 10 (I-2): calling a tool that is not published just now queued the caller for
-    # the lease (unknown = write) or TOOK the lease.
+    # As an unknown name it would count as a write, and the call would queue for the lease or TAKE
+    # it. So the refusal comes before the lease.
     r = Rig(tmp_path)
 
     async def no_vpb(_args: dict[str, Any]) -> VamResponse:
@@ -364,7 +364,7 @@ async def test_a_batch_carries_no_vpb_op_and_says_what_it_carries(rig: Any, name
     assert rig.sent == []
 
 
-# ------------------------------------------- D-080: the irreversible tool, gated by its own name
+# -------------------------------------------------- the irreversible tool, gated by its own name
 def test_tag_delete_is_client_gated_so_its_own_name_carries_the_permission() -> None:
     from vam_mcp.router import CLIENT_GATED_TOOLS, GRANT_TOOLS
     from vam_mcp.vpb_adapter import TAG_DELETE_TOOL, merged_names
@@ -376,13 +376,13 @@ def test_tag_delete_is_client_gated_so_its_own_name_carries_the_permission() -> 
     assert DELETE in merged_names()
 
 
-def test_the_careful_profile_asks_only_for_tag_delete() -> None:
+def test_the_careful_profile_asks_for_tag_delete_and_allows_edits_and_reads() -> None:
     from scripts.permission_profiles import ALWAYS_ASK, profiles, published_tools, rule
 
     made = profiles(published_tools())
     careful = made["careful"]["permissions"]
     assert rule(DELETE) in careful["ask"] and rule(DELETE) not in careful["allow"]
-    # D-080: every tag_edit mode is undone by another now, so careful allows it.
+    # Another mode undoes each tag_edit mode, so careful allows it.
     assert rule(EDIT) in careful["allow"] and EDIT not in ALWAYS_ASK
     assert rule(TAGS) in careful["allow"]
     development = made["development"]["permissions"]

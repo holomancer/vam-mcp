@@ -130,7 +130,7 @@ async def test_the_preview_refuses_what_the_save_refuses(extra: dict[str, Any]) 
         await queue.aclose()
 
 
-async def test_a_framing_that_cannot_see_her_head_writes_nothing_and_keeps_the_token() -> None:
+async def test_a_framing_that_cannot_see_the_head_writes_nothing_and_keeps_the_token() -> None:
     disp, queue, _t, order = _make(head_visible=False)
     try:
         args = {**LOOK, "frame": True, "liftLighting": False}

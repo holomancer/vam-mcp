@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Perf request G (spec 2026-11-20 vr-status): which software fed a VR session, from SteamVR's own
-log, its settings and the process table -- never a guess, never a serial or a user name.
+"""Which software fed a VR session, read from SteamVR's own log -- never a guess, never a serial or
+a user name. (test_vr_block.py adds the settings and the process table.)
 
-The fixtures under tests/fixtures/vr are excerpts of two REAL sessions on the author's PC (built by
+The fixtures under tests/fixtures/vr are excerpts of REAL SteamVR logs (built by
 scripts/make_vr_fixtures.py, serial and user replaced) plus synthetic ones headed `# synthetic`.
 """
 
@@ -37,8 +37,8 @@ def test_a_virtual_desktop_session_is_connected_through_virtual_desktop() -> Non
 
 
 def test_devices_are_counted_by_driver_not_classified_by_serial_suffix() -> None:
-    # Planning ruling R1: SteamVR logs no class line per device, so the HMD is excluded and the
-    # rest are counted by the driver that added them; VD's hand-skeleton shims are counted apart.
+    # SteamVR logs no class line per device, so the HMD is excluded and the rest are counted by the
+    # driver that added them; VD's hand-skeleton shims are counted apart.
     v = parse_vrserver_log(lines("vd_connected.txt"))
     assert v.other_devices == {"oculus": 2, "VirtualDesktop": 2}
     assert v.hand_shims == 2
@@ -74,8 +74,8 @@ def test_no_headset_is_not_found_with_no_streamer() -> None:
 
 
 def test_only_the_last_startup_block_counts() -> None:
-    # Builder ruling 3: vrserver.previous.txt holds three startups (two failed on 10-17, one
-    # connected on 10-30).
+    # One log file can hold several startups. This one has three: two on Oct 17 that found no
+    # headset, and one on Oct 30 that connected.
     v = parse_vrserver_log(lines("three_startups.txt"))
     assert v.startup_pid == 17236
     assert v.hmd == "connected"
@@ -153,7 +153,7 @@ def test_no_serial_survives_in_the_evidence() -> None:
 
 
 def test_a_serial_in_a_line_no_rule_expects_is_still_masked() -> None:
-    # Review focus 2: masking uses every serial the session revealed, not only the lines it parsed.
+    # A known serial is masked wherever it stands, not only in the lines the parser reads.
     serials = {FAKE}
     assert mask(f"oculus: Initialized Oculus device {FAKE}", serials) == (
         "oculus: Initialized Oculus device <serial>"
@@ -191,7 +191,7 @@ def test_no_fixture_holds_a_real_looking_user_path() -> None:
         assert not re.search(r"\\Users\\(?!someone\\)", f.read_text(encoding="utf-8"))
 
 
-# --- review C-1 / I-1: the user name in every form a path takes --------------------------------
+# --- the user name in every form a path takes, and which event wins -----------------------------
 
 
 @pytest.mark.parametrize(
@@ -215,8 +215,8 @@ def test_the_user_name_is_masked_in_every_path_form(raw: str, want: str) -> None
 
 
 def test_a_no_headset_line_after_the_headset_wins() -> None:
-    # Review I-4: the last presence event wins in BOTH directions (the spec: "the last event
-    # wins"), so a later "No connected devices found" is not hidden by an earlier active HMD.
+    # The last presence event wins in BOTH directions, so a later "No connected devices found" is
+    # not hidden by an earlier active HMD.
     later = lines("fail_then_connect.txt") + [
         "Sat Nov 21 2026 21:05:00.000 [Info] - No connected devices found. "
         "Returning best error VRInitError_Init_HmdNotFound"
@@ -226,7 +226,7 @@ def test_a_no_headset_line_after_the_headset_wins() -> None:
 
 
 def test_a_steam_link_headset_is_steam_link_even_with_virtual_desktop_loaded() -> None:
-    # Review M-1: the VD Streamer can run while the user connected through Steam Link.
+    # The VD Streamer can run while the user connected through Steam Link.
     both = lines("steamlink_synthetic.txt")
     both.insert(
         2, "Sat Nov 21 2026 20:00:00.500 [Info] - VirtualDesktop: Loaded Virtual Desktop runtime"
@@ -235,7 +235,7 @@ def test_a_steam_link_headset_is_steam_link_even_with_virtual_desktop_loaded() -
 
 
 def test_a_new_active_headset_clears_an_older_standby() -> None:
-    # Review M-2: a standby from before a re-activation is not the new headset's.
+    # A standby from before a re-activation is not the new headset's.
     asleep = [
         ln for ln in lines("vd_connected.txt") if "23:53:17.446" not in ln and "Graceful" not in ln
     ]
@@ -247,7 +247,7 @@ def test_a_new_active_headset_clears_an_older_standby() -> None:
 
 
 def test_evidence_lines_are_cleaned_and_capped() -> None:
-    # Review M-10: log text is untrusted; a chosen line is stripped of control characters and cut.
+    # Log text is untrusted; a chosen line is stripped of control characters and cut.
     hostile = [
         "Sat Nov 21 2026 22:00:00.100 [Info] - vrserver 2.18.4 startup with PID=9, config=x",
         "Sat Nov 21 2026 22:00:01.000 [Info] - No connected devices found.\x1b[31m" + "y" * 5000,

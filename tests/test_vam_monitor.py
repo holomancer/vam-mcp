@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The launch-time monitor: records a run, and with limits stops it (spec 2026-11-20, Task 3).
+"""The launch-time monitor: records a run, and with limits stops it.
 
 Started through `vam_process launch {monitor: {...}}`, persisted in the lease's `vam` block, run by
-the hub. Every rule here runs against injected memory and process effects and a real (tmp)
-lease file. Each tick runs in a worker thread (review I4), so the waits here poll on time.
+the hub. Every rule here runs against injected memory and process effects and a real (tmp) lease
+file. Each tick runs in a worker thread, so the waits here poll on time.
 """
 
 from __future__ import annotations
@@ -57,11 +57,11 @@ class Rig:
         self.releases = 0
         self.exit_after_reads: int | None = None
         self.terminate_raises = False
-        #: The read count at each stop attempt, taken in the tick's thread -- a test that read
-        #: `self.reads` after seeing the stop raced the ticks still running (a flake under load).
+        #: The read count at each stop attempt, taken in the tick's thread: a test that reads
+        #: `self.reads` after seeing the stop races the ticks still running.
         self.reads_at_stop: list[int] = []
-        #: Called (in the tick's thread) after reading N, so a test changes the world at an exact
-        #: point between ticks instead of racing them.
+        #: Called (in the tick's thread) during reading N, so a test changes the world at an exact
+        #: reading instead of racing the ticks.
         self.after_read: Callable[[int], None] | None = None
         #: Called (in the trip's thread) as each log is copied -- the window between the two
         #: lease-locked checks of a trip.
@@ -93,7 +93,7 @@ class Rig:
                 return None
             return {
                 "privateBytes": int(v * GIB),
-                "peakPrivateBytes": int(v * GIB) + 1,  # the OS's own peak, kept apart (M4)
+                "peakPrivateBytes": int(v * GIB) + 1,  # the OS's own peak, kept apart
                 "workingSetBytes": int(v * GIB),
                 "peakWorkingSetBytes": int(v * GIB),
                 "pageFaults": 1,
@@ -163,9 +163,9 @@ class Rig:
         )
 
     def doc(self) -> dict[str, Any]:
-        """The lease, read STRICTLY: an unreadable read raises `LeaseError` (G-042). The lenient
-        `read_doc` turned a read that met a tick's write into an empty doc, so a poll indexing
-        `["vam"]["monitor"]` raised KeyError on timing alone."""
+        """The lease, read STRICTLY, as the monitor reads it: an unreadable or a corrupt file
+        raises `LeaseError`. `read_doc` answers a corrupt file with an empty doc, which a poll
+        indexing `["vam"]["monitor"]` would meet as a KeyError."""
         return lease.read_doc_strict(self.lease_file)
 
 
@@ -175,8 +175,8 @@ async def _yield(_s: float) -> None:
 
 async def _until(cond: Callable[[], bool], seconds: float = 30.0) -> None:
     """Poll `cond` on time. An unreadable lease (`LeaseError`: a read that met a tick's write) is
-    "not yet" (G-042); anything else `cond` raises, such as a KeyError from a READABLE doc
-    without the key, fails at once."""
+    "not yet"; anything else `cond` raises, such as a KeyError from a READABLE doc without the key,
+    fails at once."""
     deadline = time.monotonic() + seconds
     unreadable = 0
     last: lease.LeaseError | None = None
@@ -215,7 +215,7 @@ async def test_record_only_monitor_keeps_the_curve_and_never_stops(tmp_path: Pat
     state = _state(m)
     assert state["active"] is True and state["limits"] == {}
     assert state["peak"]["privateBytes"] == 40 * GIB
-    assert "resumed" not in state  # a launch started it (review M5)
+    assert "resumed" not in state  # a launch started it
     await m.stop()
     assert rig.fake.terminated == []
     assert _state(m)["active"] is False
@@ -224,8 +224,8 @@ async def test_record_only_monitor_keeps_the_curve_and_never_stops(tmp_path: Pat
 async def test_resume_uses_a_doc_its_caller_already_read_and_reads_nothing_itself(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # G-045 review M1: the router reads the lease in a worker thread after a launch, because a
-    # read can wait out the replace window and resume has to run on the event loop.
+    # The router reads the lease in a worker thread after a launch, because a read can wait out the
+    # replace window and resume has to run on the event loop.
     from tests.lease_reads import unreadable_here
 
     rig = Rig(tmp_path, [10, 20, 30, 40])
@@ -245,7 +245,7 @@ async def test_it_records_past_600_seconds_with_a_capped_curve_and_exact_peaks(
     await _run_reads(m, rig, 900)
     state = _state(m)
     assert state["readings"] >= 900
-    assert state["peak"]["privateBytes"] == 9 * GIB  # the peak was 500 readings ago
+    assert state["peak"]["privateBytes"] == 9 * GIB  # the peak was at reading 401
     assert len(state["curve"]) == 600
 
 
@@ -259,8 +259,8 @@ async def test_two_readings_over_do_not_trip_three_do(tmp_path: Path) -> None:
 
 
 async def test_each_limit_keeps_its_own_streak(tmp_path: Path) -> None:
-    # Review M2: private over on readings 1,3,5 and available under on 2,4,6 is "some limit over"
-    # on every reading -- but no ONE limit was over three times in a row, so nothing trips.
+    # Private over on readings 1,3,5 and available under on 2,4,6 is "some limit over" on every
+    # reading -- but no ONE limit was over three times in a row, so nothing trips.
     rig = Rig(tmp_path, [30, 5] * 10, maxPrivateGiB=28.0, minAvailableGiB=2.0)
     rig.available = [10, 1] * 10
     m = rig.monitor()
@@ -302,7 +302,7 @@ async def test_a_trip_keeps_logs_first_then_stops_then_records_last_run(tmp_path
     assert m.resume()
     await _until(lambda: "lastRun" in rig.doc())
     assert rig.events.index("copy vam_mcp_launch.log") < rig.events.index("terminate")
-    # Review I3: the copy ran with the lease UNLOCKED.
+    # The copy ran with the lease UNLOCKED.
     assert "locked True" not in rig.events and "locked False" in rig.events
     doc = rig.doc()
     assert doc["vam"]["pid"] is None
@@ -312,9 +312,9 @@ async def test_a_trip_keeps_logs_first_then_stops_then_records_last_run(tmp_path
     folder = Path(last["logs"]["folder"])
     assert folder.name.startswith("watchdog-")
     assert last["monitor"]["peakPrivateBytes"] == 30 * GIB
-    # Review M4: the OS's own peak is reported apart from the sampled one.
+    # The OS's own peak is reported apart from the sampled one.
     assert last["monitor"]["osPeakPrivateBytes"] == 30 * GIB + 1
-    # Review I5: the whole curve rides in the kept folder.
+    # The whole curve rides in the kept folder.
     kept = json.loads((folder / "monitor.json").read_text(encoding="utf-8"))
     assert kept["limits"] == {"maxPrivateGiB": 28.0} and len(kept["curve"]) >= TRIP_STREAK
     await _until(lambda: rig.releases == 1)
@@ -324,8 +324,8 @@ async def test_a_trip_keeps_logs_first_then_stops_then_records_last_run(tmp_path
 async def test_a_stop_that_does_not_take_is_reported_and_retried_on_a_backoff(
     tmp_path: Path,
 ) -> None:
-    # Review I2: an elevated VaM survives the kill. The monitor says so, keeps watching, copies the
-    # logs ONCE, and tries again only after STOP_RETRY_READINGS more readings.
+    # An elevated VaM survives the kill. The monitor says so, keeps watching, copies the logs ONCE,
+    # and tries again only after STOP_RETRY_READINGS more readings.
     rig = Rig(tmp_path, [30.0] * 200, maxPrivateGiB=28.0)
     rig.fake.kill_fails = True
     m = rig.monitor()
@@ -344,7 +344,7 @@ async def test_a_stop_that_does_not_take_is_reported_and_retried_on_a_backoff(
 
 
 async def test_a_stop_that_raises_is_recorded_not_fatal(tmp_path: Path) -> None:
-    # Review C1: taskkill timing out raises; the monitor records it and keeps going.
+    # taskkill timing out raises; the monitor records it and keeps going.
     rig = Rig(tmp_path, [30.0] * 100, maxPrivateGiB=28.0)
     rig.terminate_raises = True
     m = rig.monitor()
@@ -358,15 +358,15 @@ async def test_a_stop_that_raises_is_recorded_not_fatal(tmp_path: Path) -> None:
 
 
 async def test_an_unreadable_lease_is_retried_never_read_as_closed(tmp_path: Path) -> None:
-    # Review C1 + I1: a lease the monitor cannot make sense of must neither kill the monitor nor
-    # be mistaken for "the record is gone". Here a CORRUPT file, which the strict read refuses (the
-    # lenient read_doc would call it free); a read that meets a replace is retried first (G-045).
+    # A lease the monitor cannot make sense of must neither kill the monitor nor be mistaken for
+    # "the record is gone". Here it is a CORRUPT file, which the strict read refuses (read_doc would
+    # call it free). A read that meets a replace is different: the reader itself tries it again.
     rig = Rig(tmp_path, [1.0] * 500)
     m = rig.monitor()
     assert m.resume()
     await _until(lambda: rig.reads >= 2)
-    # Under the lock, as every real writer does (G-042 review): a tick's `_persist` replaces the
-    # file under it, so neither can meet that replace, nor can it overwrite the broken file.
+    # Under the lock, as the product's writers do: a tick's `_persist` replaces the file under it
+    # too, so this read and write cannot meet that replace.
     with lease.locked(rig.lease_file):
         good = rig.lease_file.read_text(encoding="utf-8")
         rig.lease_file.write_text("{ not json", encoding="utf-8")
@@ -424,8 +424,8 @@ async def test_no_stop_under_a_human_lease_lapsed_included_then_trips_after_rele
     assert rig.fake.terminated == []
     assert "trippedUnderHumanLease" in _state(m)
     assert not any(e.startswith("copy") for e in rig.events)  # no logs kept for a held VaM
-    # Under the lock, as every real writer does: the monitor's tick thread writes the same
-    # file, and two unlocked writers collide on its shared `.tmp` (seen as a PermissionError).
+    # Under the lock, as the product's writers do: the monitor's tick thread writes the same file,
+    # and two unlocked writers can collide on its shared `.tmp` (a PermissionError).
     with lease.locked(rig.lease_file):
         doc = rig.doc()
         doc["holder"] = None  # the user lets go
@@ -531,8 +531,8 @@ async def test_a_replaced_record_ends_the_old_monitor(tmp_path: Path) -> None:
 
 
 async def test_a_close_made_elsewhere_gets_the_monitors_figures(tmp_path: Path) -> None:
-    # Review M19: the CLI (or another hub) closed VaM and wrote lastRun without this monitor's
-    # figures; the monitor adds them as it ends.
+    # The CLI (or another hub) closed VaM and wrote lastRun without this monitor's figures; the
+    # monitor adds them as it ends.
     rig = Rig(tmp_path, [7.0] * 50)
     m = rig.monitor()
     assert m.resume()
@@ -547,8 +547,7 @@ async def test_a_close_made_elsewhere_gets_the_monitors_figures(tmp_path: Path) 
 
 
 async def test_a_new_run_is_never_touched_by_the_old_runs_task(tmp_path: Path) -> None:
-    # Review M1: resuming onto a new run cancels the old task; its cleanup must not mark the NEW
-    # run inactive (they used to share one state dict).
+    # Resuming onto a new run cancels the old task; its cleanup must not mark the NEW run inactive.
     rig = Rig(tmp_path, [1.0] * 500)
     m = rig.monitor()
     assert m.resume()
@@ -577,13 +576,11 @@ async def test_it_holds_the_hub_while_running_and_releases_after(tmp_path: Path)
 
 
 async def test_a_tick_never_blocks_the_event_loop(tmp_path: Path) -> None:
-    # Review I4: a reading that stalls (memory pressure) must not freeze every session's calls.
-    # G-074: this used to sleep 50 ms and then expect the reading to have stalled. How soon the
-    # tick's worker thread first runs is the OS scheduler's business: under CPU contention it was
-    # 141-219 ms in 10 of 40 runs (15-31 ms otherwise), and the test failed. So it now waits for
-    # the stall, bounded, and proves the point by ORDER, not by a clock: the event loop sees the
-    # reading stalled while that reading is still waiting. A tick run on the loop itself could
-    # only be seen once the reading had returned.
+    # A reading that stalls (memory pressure) must not freeze every session's calls. How soon the
+    # tick's worker thread first runs is the OS scheduler's business, and it varies with the load on
+    # the machine. So the test waits for the stall, bounded, and proves the point by ORDER, not by a
+    # clock: the event loop sees the reading stalled while that reading is still waiting. A tick run
+    # on the loop itself could only be seen once the reading had returned.
     rig = Rig(tmp_path, [1.0] * 50)
     base = rig.memory()
     gate = threading.Event()
@@ -631,7 +628,7 @@ async def test_resume_restarts_from_the_lease_and_reports_the_gap(tmp_path: Path
     state = _state(m)
     assert state["resumed"] is True and state["resumedAfter"] > 0
     assert "at least" in state["resumedNote"]
-    # Review I6: every persisted summary name maps back to where it lives.
+    # Each persisted figure comes back under the summary name it was saved by.
     summary = m.summary()
     assert summary is not None
     assert summary["peakPrivateBytes"] >= 3 * GIB
@@ -662,8 +659,8 @@ async def test_progress_is_persisted_for_a_restarted_hub(tmp_path: Path) -> None
 async def test_a_poll_that_meets_a_replace_waits_instead_of_failing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # G-042 (seen once under load): the poll read the lease while a tick's `_persist` replaced it,
-    # the lenient reader turned the failed read into an empty doc, and `["monitor"]` raised.
+    # A poll can read the lease while a tick's `_persist` replaces it. That read fails, and it has
+    # to be tried again, not fail the test.
     rig = Rig(tmp_path, [2.0] * 50)
     m = rig.monitor()
     assert m.resume()  # reads the lease on this thread: arm the fault after it
@@ -674,8 +671,8 @@ async def test_a_poll_that_meets_a_replace_waits_instead_of_failing(
 
 
 async def test_a_poll_of_a_readable_doc_without_the_key_fails_at_once(tmp_path: Path) -> None:
-    # The other half of G-042: only an UNREADABLE read is "not yet". A writer that published the
-    # doc without `vam.monitor` would be a product bug, and the poll must say so, not wait it out.
+    # Only an UNREADABLE read is "not yet". A writer that published the doc without `vam.monitor`
+    # would be a product bug, and the poll must say so, not wait it out.
     rig = Rig(tmp_path, [1.0])
     doc = rig.doc()
     doc["vam"].pop("monitor")
@@ -689,8 +686,8 @@ async def test_a_poll_of_a_lease_that_stays_unreadable_fails_and_says_why(
 ) -> None:
     # "Not yet" is bounded: a lease that never reads still fails, naming the read that failed.
     rig = Rig(tmp_path, [1.0])
-    # G-045 review n8: since then each read waits out the replace window first (1 s on Windows);
-    # a short one keeps this poll a 0.2 s poll.
+    # Each read waits out the replace window first (READ_TIMEOUT_S, 1 s); a short one keeps this
+    # poll a 0.2 s poll.
     monkeypatch.setattr(lease, "READ_TIMEOUT_S", 0.01)
     unreadable_here(monkeypatch, rig.lease_file, reads=1_000_000)
     with pytest.raises(
@@ -762,8 +759,8 @@ async def test_a_pid_reused_between_the_reading_and_the_stop_is_not_killed(tmp_p
 
 
 async def test_stop_returns_only_after_the_tick_in_its_thread_finished(tmp_path: Path) -> None:
-    # Found by a full-suite race (2026-11-20): stop() cancelled the task while a tick kept running
-    # in its worker thread and wrote the lease after stop() had returned.
+    # Cancelling the task does not end a tick that runs in its worker thread. stop() waits for it,
+    # or the tick could write the lease after stop() had returned.
     rig = Rig(tmp_path, [1.0] * 50)
     base = rig.memory()
     gate = threading.Event()

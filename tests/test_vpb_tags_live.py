@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The G-090 live instrument: ``scripts/vpb_tags_live.py <db> --categories`` reads VPB's tag
-categories READ-ONLY and prints counts and a hash, never a name (the user's vocabulary stays out of
-logs). The hash must move when a tag changes category and come back when it is put back -- that is
-what the live check of set_category / clear_category leans on."""
+"""``scripts/vpb_tags_live.py <db> --categories`` reads VPB's tag categories READ-ONLY and prints
+counts and a hash, never a name (the user's vocabulary stays out of logs). The hash must move when a
+tag changes category and come back when it is put back -- that is what a live check of
+set_tag_category / clear_tag_category leans on."""
 
 from __future__ import annotations
 

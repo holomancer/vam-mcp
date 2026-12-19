@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-049 / D-072: vam-mcp runs on Windows only, and says so cleanly anywhere else.
+"""vam-mcp runs on Windows only, and says so cleanly anywhere else.
 
 The two real ways in are the `vam-mcp` console script (`vam_mcp.runtime:main`) and `python -m
 vam_mcp` (which the hub daemon is spawned with too). Each is started here in a child interpreter

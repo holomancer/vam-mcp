@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""VPB's own per-load timings, read from its log (spec 2026-11-20 scene-load-progress, Task 6).
+"""VPB's own per-load timings, read from its log.
 
 An OPT-IN read in the VPB adapter (`vam_adapter_vpb_load_stats`): core never parses VPB's log.
-`two-loads.txt` holds the lines VPB 0.32.688 wrote for two MacGruber Benchmark loads on this PC,
+`two-loads.txt` holds the lines VPB 0.32.688 wrote for two loads of MacGruber's Benchmark scene,
 verbatim, with unrelated lines interleaved; `profile-line.txt` is the per-phase line built from
 VPB's emit code (VamSceneLoadPhaseProfiler.Emit), which VPB writes only with ProfileScenePhases on.
 """
@@ -109,8 +109,8 @@ def test_a_load_without_a_start_line_is_grouped_by_scene() -> None:
 
 
 def test_a_parenthetical_annotates_the_field_before_it() -> None:
-    # Found live (2026-11-20): "(37.2%)" and "(last:47)" landed in `unparsed`, cut off from the
-    # figure they qualify.
+    # "(37.2%)" and "(last:47)" qualify the figure before them; in `unparsed` they would be cut off
+    # from it.
     settle = parse(TWO)[0]["settle"]
     assert settle["busy"]["value"] == 16 and settle["busy"]["percent"] == 37.2
     assert settle["atoms"] == {"text": "4->47", "from": 4, "to": 47, "last": 47}
@@ -134,7 +134,7 @@ def test_the_prefix_column_does_not_matter() -> None:
 
 def test_raw_is_capped_per_load() -> None:
     perf = next(ln for ln in TWO.splitlines() if "interval=scene_end" in ln)
-    # Scene-less lines attach to the current load (a repeated scene line is a new load, M6).
+    # Scene-less lines attach to the current load (a repeated scene line is a new load).
     many = TWO.splitlines()[0] + "\n" + "\n".join([perf] * 40)
     assert len(parse(many)[0]["raw"]) == 20
 
@@ -205,8 +205,8 @@ def test_raw_lines_are_scanned_as_untrusted_log_prose() -> None:
 async def test_the_router_serves_it_hub_side_with_no_lease(
     tmp_path: Path, via_invoke: bool
 ) -> None:
-    """G-050: `vam_invoke {name: <it>}` reaches it exactly as a direct call does; it used to send
-    the name to the bridge ('unknown VaM tool'), because only the direct path special-cased it."""
+    """`vam_invoke {name: <it>}` reaches it exactly as a direct call does. The hub serves it itself;
+    sent to the bridge, the name would be an unknown VaM tool."""
     from tests.test_vam_process_tool import ME, OTHER, FakeOS  # noqa: F401 - the shared rig parts
     from vam_mcp.core_tools import CoreDispatcher
     from vam_mcp.lease import Requester
@@ -255,11 +255,11 @@ async def test_the_router_serves_it_hub_side_with_no_lease(
         await queue.aclose()
 
 
-# --- final review fixes -------------------------------------------------------------------------
+# --- edge cases in the log ----------------------------------------------------------------------
 
 
 def test_nan_and_infinity_stay_text_never_a_non_json_number() -> None:
-    # Review M5: json.dumps would emit NaN/Infinity, which is not JSON.
+    # json.dumps would emit NaN/Infinity, which is not JSON.
     import json
 
     start = TWO.splitlines()[0]
@@ -273,7 +273,7 @@ def test_nan_and_infinity_stay_text_never_a_non_json_number() -> None:
 
 
 def test_a_line_of_another_scene_does_not_split_a_load() -> None:
-    # Review M6: A start, a B-tagged line, then A's TOTAL -> A's TOTAL joins A, not a third load.
+    # A start, a B-tagged line, then A's TOTAL -> A's TOTAL joins A, not a third load.
     lines = TWO.splitlines()
     second = [i for i, ln in enumerate(lines) if "scene load started" in ln][1]
     first = lines[:second]
@@ -290,13 +290,13 @@ def test_two_start_less_loads_of_one_scene_stay_apart() -> None:
 
 
 def test_the_scan_row_names_vpbs_own_log_and_is_not_hub_authored() -> None:
-    # Review M7: every key but `reasons` comes from the log.
+    # The log's text is VPB's, not the hub's own.
     row = row_for(vpb_adapter.LOAD_STATS_TOOL)
     assert "BepInEx/VPB/logs" in row.source and row.hub_authored is False
 
 
 def test_a_missing_perf_line_is_named_like_the_others() -> None:
-    # Validation: ClaudeTest had no `[VB] PERF interval=scene_end` line and nothing said so.
+    # A load can have no `[VB] PERF interval=scene_end` line, and the reply says so.
     lines = [line for line in TWO.splitlines() if "[VB] PERF interval=scene_end" not in line]
     first = parse("\n".join(lines))[0]
     assert "perf" not in first
@@ -304,7 +304,7 @@ def test_a_missing_perf_line_is_named_like_the_others() -> None:
 
 
 def test_a_parenthetical_never_overwrites_the_fields_own_keys() -> None:
-    # Review Minor 7: `(value:3)` must not replace the value; a signed number stays a number.
+    # `(value:3)` must not replace the value; a signed number stays a number.
     from vam_mcp.vpb_load_stats import _kv
 
     out = _kv(["busy:16 (value:3) last:2 (last:-47)"])
@@ -313,7 +313,7 @@ def test_a_parenthetical_never_overwrites_the_fields_own_keys() -> None:
 
 
 def test_a_parenthetical_after_a_stray_token_is_not_attached_across_it() -> None:
-    # Sweep survivor: a stray token closes the previous field, so "(37.2%)" after it is unparsed.
+    # A stray token closes the previous field, so "(37.2%)" after it is unparsed.
     from vam_mcp.vpb_load_stats import _kv
 
     out = _kv(["busy:16 stray (37.2%)"])

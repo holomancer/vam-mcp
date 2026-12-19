@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Audit 2026-11-12, P0-6 (02 Architecture): every wire op the hub sends exists in the plugin's
-dispatch, and every op the plugin dispatches is one the hub sends -- or is DECLARED internal here,
-with the reason.
+"""Every wire op the hub sends exists in the plugin's dispatch, and every op the plugin dispatches
+is one the hub sends -- or is DECLARED internal here, with the reason.
 
 Both directions are derived, never restated (keep drift guards symmetric):
 - the PLUGIN side is read from the bridge's op registry in `bepinex/OpRegistry.cs` and the VPB
@@ -10,8 +9,7 @@ Both directions are derived, never restated (keep drift guards symmetric):
   literal op name passed to `transport.call(...)` or assigned to `wire_tool`.
 
 A hub op the plugin lacks is a tool that can only ever answer "unknown tool" in a live VaM (the
-unit tier's mock answers anything). A plugin op the hub never sends is untested surface: the 02
-review found three (`camera_fx`, removed in P0-15, and the two fixtures declared below).
+unit tier's mock answers anything). A plugin op the hub never sends is code no agent can reach.
 """
 
 from __future__ import annotations
@@ -33,8 +31,8 @@ DECLARED_INTERNAL: dict[str, str] = {
         "single reading, and it is off the batch allow-list"
     ),
     "package_status": (
-        "read-only diagnostic (does VaM resolve this package?) used by the live install check; "
-        "candidate for get_state"
+        "read-only diagnostic (does VaM resolve this package?) for live-test drivers; no tool "
+        "sends it"
     ),
     "unregister_package": (
         "Test fixture for the dropped-package path; refused unless armed in the plugin's "
@@ -66,7 +64,7 @@ def test_every_plugin_op_is_sent_by_the_hub_or_declared_internal() -> None:
     )
 
 
-def test_a_declared_internal_op_still_exists_and_is_still_unsent() -> None:
+def test_a_declared_internal_op_exists_and_is_unsent() -> None:
     # The allow-list must not rot: an entry for a deleted op, or for one the hub now sends, is a
     # stale exemption that would hide the next real gap.
     plugin, hub = plugin_ops(), hub_ops()
@@ -76,11 +74,9 @@ def test_a_declared_internal_op_still_exists_and_is_still_unsent() -> None:
 
 
 def test_the_batchable_reader_ignores_names_that_stand_only_in_comments() -> None:
-    # The old BatchableTools list explained in comments why `engagement` and `transform` were NOT
-    # on it, and a reader that harvested every quoted name counted both (#199). The reader now
-    # takes the op registry's batch flags (OpRegistry.cs), where a comment can never count;
-    # OpRegistryTests pins the bridge side.
+    # A reader that harvested every quoted name would also count an op that a comment names. This
+    # one takes the op registry's batch flags (OpRegistry.cs); OpRegistryTests pins the bridge side.
     ops = batchable_ops()
     assert "transform" not in ops and "engagement" not in ops and "batch" not in ops
     assert {"ping", "get_param", "set_param", "list_body_parts", "joint_limits"} <= set(ops)
-    assert len(ops) == len(set(ops)) == 20  # + last_load (2026-11-20, a read)
+    assert len(ops) == len(set(ops)) == 20

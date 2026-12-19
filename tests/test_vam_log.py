@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""VaM's in-app Message Log and Error Log, readable by agents (owner, 2026-11-12; audit 03 rank 5).
+"""VaM's in-app Message Log and Error Log, readable by agents.
 
 The bridge op reads the two strings VaM's own panels display. Here: the published tool is a pure
 READ, its arguments are the ones the bridge honours, and a call reaches the wire op unchanged.
@@ -41,7 +41,7 @@ def test_the_schema_bounds_its_arguments() -> None:
 
 
 def test_the_description_names_the_reload_use() -> None:
-    # The motivating case: a plugin reload whose compile error only the Error Log shows.
+    # After a plugin reload, its compile error shows in the Error Log: the text must point there.
     text = _definition().description.lower()
     assert "error log" in text and "reload" in text
 

@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Kept run logs and the launch record (spec 2026-11-20 vam-memory-watchdog-logs, Task 2).
+"""Kept run logs, the launch record, and the last run's report.
 
-VaM truncates its -logFile and BepInEx overwrites LogOutput.log on every launch, so the logs that
-explain a run (a heavy load, a crash, a benchmark) are gone by the next one. `close {keepLogs}`
-copies them -- COPIES only -- into Saves/vam_mcp/runs/<label>-<UTC>/, also when VaM already exited.
+VaM truncates its -logFile and BepInEx overwrites LogOutput.log on every launch, and a launch keeps
+only one older copy of the -logFile, so the logs that explain a run (a heavy load, a crash, a
+benchmark) do not last. `close {keepLogs}` copies them -- COPIES only -- into
+Saves/vam_mcp/runs/<label>-<UTC>/, also when VaM already exited.
 """
 
 from __future__ import annotations
@@ -108,8 +109,8 @@ def test_keep_logs_label_rule(root: Path, label: str) -> None:
 
 def test_keep_logs_copies_the_three_logs_into_a_labelled_utc_folder(root: Path) -> None:
     _file(root / "BepInEx/VPB/logs/VPB-a.log", "vpb", LAUNCHED_AT + 5)
-    out = _keep(root, "tgc-baseline")
-    folder = root / "Saves" / "vam_mcp" / "runs" / "tgc-baseline-20270115T080000Z"
+    out = _keep(root, "loft-baseline")
+    folder = root / "Saves" / "vam_mcp" / "runs" / "loft-baseline-20270115T080000Z"
     assert Path(out["folder"]) == folder
     assert (folder / "vam-vam_mcp_launch.log").read_text(encoding="utf-8") == "vam log\n"
     assert (folder / "bepinex-LogOutput.log").read_text(encoding="utf-8") == "bepinex log\n"
@@ -122,7 +123,7 @@ def test_keep_logs_copies_the_three_logs_into_a_labelled_utc_folder(root: Path) 
 
 
 def test_two_logs_with_one_name_cannot_overwrite_each_other(root: Path) -> None:
-    # Review M9: a -logFile called LogOutput.log must not clobber BepInEx's copy.
+    # A -logFile called LogOutput.log must not clobber BepInEx's copy.
     log = root / "logs" / "LogOutput.log"
     log.write_text("the launch log\n", encoding="utf-8")
     out = _keep(root, "r", record={**_record(root), "log": str(log)})
@@ -135,7 +136,7 @@ def test_two_logs_with_one_name_cannot_overwrite_each_other(root: Path) -> None:
 def test_a_recorded_log_path_is_revalidated_before_it_is_copied(
     root: Path, tmp_path: Path, where: str
 ) -> None:
-    # Review M9: the lease is a shared file; a path in it is not trusted to be the launch's log.
+    # The lease is a shared file; a path in it is not trusted to be the launch's log.
     if where == "outside":
         secret = _file(tmp_path / "elsewhere" / "secret.log", "not VaM's", LAUNCHED_AT)
     else:
@@ -169,7 +170,7 @@ def test_logs_from_before_the_launch_are_never_kept(root: Path, tmp_path: Path) 
 def test_keep_logs_copies_the_newest_crash_folder_after_launch_under_crash(
     root: Path, tmp_path: Path
 ) -> None:
-    # Review M10: Unity writes them under the user's TEMP folder, wherever that is.
+    # Unity writes crash folders under the user's TEMP folder, wherever that is.
     temp = tmp_path / "Temp"
     crashes = temp / "MeshedVR/VaM/Crashes"
     _file(crashes / "Crash_2026-01-01_000000000/error.log", "before", LAUNCHED_AT - 100)
@@ -194,7 +195,7 @@ def _crash(temp: Path, files: dict[str, bytes]) -> Path:
 def test_the_crash_copy_stops_at_its_cap_and_says_so(
     root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Review M10: a huge dump (or a planted one) must not make the copy unbounded.
+    # A huge dump (or a planted one) must not make the copy unbounded.
     monkeypatch.setattr(vam_process, "CRASH_COPY_CAP", 10)
     _crash(tmp_path / "Temp", {"a_error.log": b"12345678", "b_crash.dmp": b"x" * 64})
     out = _keep(root, "r", tmp_path / "Temp")
@@ -205,7 +206,7 @@ def test_the_crash_copy_stops_at_its_cap_and_says_so(
 
 
 def test_the_crash_copy_never_follows_a_link(root: Path, tmp_path: Path) -> None:
-    # Review M10: a junction or symlink inside the crash folder could point at anything.
+    # A junction or symlink inside the crash folder could point at anything.
     target = tmp_path / "private"
     _file(target / "secret.txt", "not a crash", LAUNCHED_AT)
     folder = _crash(tmp_path / "Temp", {"error.log": b"crash"})
@@ -227,7 +228,7 @@ def test_the_crash_copy_never_follows_a_link(root: Path, tmp_path: Path) -> None
 
 
 def test_a_folder_that_cannot_be_made_is_an_error_not_a_raise(root: Path) -> None:
-    # Review M11: keeping evidence must never trap VaM open.
+    # Keeping evidence must never trap VaM open.
     runs = root / "Saves" / "vam_mcp" / "runs"
     runs.parent.mkdir(parents=True)
     runs.write_text("a file where the folder should be", encoding="utf-8")
@@ -265,7 +266,7 @@ def _launch_with(root: Path, fake: FakeOS, **kw: Any) -> dict[str, Any]:
 
 
 def test_launch_clears_the_last_runs_report(root: Path) -> None:
-    # Review M17: lastRun describes the run before this one only until the next launch.
+    # lastRun is the report of the run that ended last; a new launch clears it.
     doc = lease.empty_doc()
     doc["lastRun"] = {"closedUtc": "2027-01-01T00:00:00Z", "pid": 1}
     _write(root, doc)
@@ -327,7 +328,7 @@ def test_close_keeps_logs_before_it_terminates(root: Path) -> None:
 
 
 def test_close_copies_the_logs_with_the_lease_unlocked(root: Path) -> None:
-    # Review I3: a long copy under memory pressure must not hold the lease lock (stale at 10 s).
+    # A long copy under memory pressure must not hold the lease lock, which goes stale at 10 s.
     _write(root, lease.empty_doc())
     fake = FakeOS()
     _launch_with(root, fake)
@@ -337,7 +338,7 @@ def test_close_copies_the_logs_with_the_lease_unlocked(root: Path) -> None:
 
 
 def test_a_record_that_changes_during_the_copy_closes_nothing(root: Path) -> None:
-    # Review I3: the copy runs unlocked, so the close re-checks the record it planned against.
+    # The copy runs unlocked, so the close re-checks the record it planned against.
     _write(root, lease.empty_doc())
     fake = FakeOS()
     launched = _launch_with(root, fake)
@@ -376,7 +377,7 @@ def test_a_record_that_changes_during_the_copy_closes_nothing(root: Path) -> Non
 
 
 def test_a_kill_that_fails_names_the_kept_logs(root: Path) -> None:
-    # Review M11: the logs were kept; the reply must say where even though the close failed.
+    # The logs were kept; the error must say where even though the close failed.
     _write(root, lease.empty_doc())
     fake = FakeOS(kill_fails=True)
     _launch_with(root, fake)
@@ -385,8 +386,8 @@ def test_a_kill_that_fails_names_the_kept_logs(root: Path) -> None:
 
 
 def test_a_forced_close_reports_the_vam_it_closed_not_a_stale_record(root: Path) -> None:
-    # Review M8: the lease records an older VaM; the user's own is the one force closes. lastRun
-    # is OF that one -- no launcher, and none of the old run's monitor figures.
+    # The lease records an older VaM; the user's own is the one force closes. lastRun is OF that
+    # one -- no launcher, and none of the old run's monitor figures.
     doc = lease.empty_doc()
     doc["vam"] = {"pid": 4000, "launched_by": "claude:old", "started": 1}
     _write(root, doc)
@@ -430,7 +431,7 @@ def test_close_writes_last_run_and_status_reports_it(root: Path) -> None:
     assert last["monitor"] == summary
     assert last["logs"]["folder"].endswith(tuple(f"{c}" for c in "0123456789Z"))
     assert last["vamWasRunning"] is True
-    # Review I5: the full curve rides in the kept folder, the summary in the lease.
+    # The full curve rides in the kept folder, the summary in the lease.
     kept = json.loads((Path(last["logs"]["folder"]) / "monitor.json").read_text(encoding="utf-8"))
     assert kept == detail and "monitor.json" in last["logs"]["copied"]
 

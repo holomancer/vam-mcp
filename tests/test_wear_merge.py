@@ -1,8 +1,8 @@
-"""vam_core_wear (pre-launch spec 6b, Task 10 step 7): put on, take off, or strip everything.
+"""vam_core_wear: put one item on, take it off, or strip everything.
 
 One merged tool over wear_item (mode item: one item on or off) and remove_all_worn (mode
 remove_all: every clothing and/or hair item). Both change what a Person wears and share their
-hints. Every mode must send the bridge exactly the frame its old tool sent, take the lease, be
+hints. Every mode must send the bridge exactly the frame its member sends, take the lease, be
 refused by a batch, and keep each member's own arguments to its mode.
 """
 
@@ -23,7 +23,7 @@ C = "vam_core_"
 WEAR = C + "wear"
 ITEM = "Probe.Pack.1:/Custom/Clothing/Female/Probe/probe.vam"
 
-#: mode -> (old tool, its wire op, a valid call's arguments, minus mode)
+#: mode -> (member, its wire op, a valid call's arguments, minus mode)
 CALLS: dict[str, tuple[str, str, dict[str, Any]]] = {
     "item": (
         C + "wear_item",
@@ -44,7 +44,7 @@ def _hub() -> tuple[Any, MockVamTransport]:
     async def ok(_args: dict[str, Any]) -> VamResponse:
         return VamResponse(ok=True, content={"worn": "false", "wornAfter": "0"})
 
-    for _old, op, _a in CALLS.values():
+    for _member, op, _a in CALLS.values():
         t.on_call(op, ok)
     return build_hub(t, env={}), t
 
@@ -56,7 +56,7 @@ def _frames(t: MockVamTransport, op: str) -> list[Any]:
 def test_wear_is_published_with_item_and_remove_all_and_its_members_are_not() -> None:
     defs = {d.name: d for d in hub_tool_definitions()}
     assert WEAR in defs
-    assert not {old for old, _op, _a in CALLS.values()} & set(defs)
+    assert not {member for member, _op, _a in CALLS.values()} & set(defs)
     schema = defs[WEAR].input_schema
     assert schema["properties"]["mode"]["enum"] == list(CALLS)
     assert schema["required"] == ["mode", "atom"]
@@ -67,16 +67,16 @@ def test_wear_is_published_with_item_and_remove_all_and_its_members_are_not() ->
 
 
 def test_the_merge_is_declared() -> None:
-    assert dict(MERGES[WEAR].modes) == {m: old for m, (old, _op, _a) in CALLS.items()}
+    assert dict(MERGES[WEAR].modes) == {m: member for m, (member, _op, _a) in CALLS.items()}
 
 
 @pytest.mark.parametrize("mode", list(CALLS))
-async def test_each_mode_sends_the_bridge_exactly_the_frame_its_old_tool_sent(mode: str) -> None:
-    old, op, args = CALLS[mode]
+async def test_each_mode_sends_the_bridge_exactly_the_frame_its_member_sends(mode: str) -> None:
+    member, op, args = CALLS[mode]
     hub, t = _hub()
     await hub.router.route_scanned("p", "c", WEAR, {"mode": mode, **args})
     hub2, t2 = _hub()
-    await hub2.dispatcher.dispatch("p", "c", old, dict(args))
+    await hub2.dispatcher.dispatch("p", "c", member, dict(args))
     assert _frames(t, op) and _frames(t, op) == _frames(t2, op)
 
 
@@ -91,7 +91,7 @@ async def test_each_mode_sends_the_bridge_exactly_the_frame_its_old_tool_sent(mo
 async def test_an_argument_of_the_other_mode_is_refused_before_vam(
     mode: str, extra: dict[str, Any]
 ) -> None:
-    _old, _op, args = CALLS[mode]
+    _member, _op, args = CALLS[mode]
     hub, t = _hub()
     with pytest.raises(HubToolError) as err:
         await hub.router.route_scanned("p", "c", WEAR, {"mode": mode, **args, **extra})
@@ -101,29 +101,29 @@ async def test_an_argument_of_the_other_mode_is_refused_before_vam(
 
 async def test_kind_both_is_refused_for_one_item() -> None:
     # One enum on the published surface, but mode item's own schema takes clothing|hair only.
-    _old, _op, args = CALLS["item"]
+    _member, _op, args = CALLS["item"]
     hub, t = _hub()
     with pytest.raises(HubToolError) as err:
         await hub.router.route_scanned("p", "c", WEAR, {"mode": "item", **args, "kind": "both"})
-    # Review of step 7 (M-5): the refusal itself, not a substring an unrelated refusal also has.
+    # The refusal itself, not a substring an unrelated refusal also has.
     assert err.value.category == "bad_request"
     assert "kind: 'both' is not one of" in str(err.value) and t.sent_frames == []
 
 
-@pytest.mark.parametrize("old", sorted({old for old, _op, _a in CALLS.values()}))
-async def test_a_members_own_name_is_refused(old: str) -> None:
+@pytest.mark.parametrize("member", sorted({member for member, _op, _a in CALLS.values()}))
+async def test_a_members_own_name_is_refused(member: str) -> None:
     hub, t = _hub()
     with pytest.raises(HubToolError) as err:
-        await hub.router.route_scanned("p", "c", old, {"atom": "Person", "item": ITEM})
-    assert str(err.value) == unpublished_refusal(old)
+        await hub.router.route_scanned("p", "c", member, {"atom": "Person", "item": ITEM})
+    assert str(err.value) == unpublished_refusal(member)
     assert t.sent_frames == []
 
 
 async def test_both_modes_take_the_lease_directly_and_through_vam_invoke() -> None:
     hub, _t = _hub()
     needs = hub.router._needs_lease
-    for mode, (old, _op, args) in CALLS.items():
-        assert needs(old, args) is True, mode
+    for mode, (member, _op, args) in CALLS.items():
+        assert needs(member, args) is True, mode
         assert needs(WEAR, {"mode": mode, **args}) is True, mode
         assert needs("vam_invoke", {"name": WEAR, "arguments": {"mode": mode, **args}}) is True
 
@@ -143,7 +143,7 @@ async def test_a_bridge_refusal_names_the_merged_tool_and_mode() -> None:
         ("item", "wear_item requires a full addressed 'item' path like X"),
         ("remove_all", "remove_all_worn: atom 'Person' has no 'geometry' storable."),
     ):
-        _old, op, args = CALLS[mode]
+        _member, op, args = CALLS[mode]
         t = MockVamTransport()
 
         async def refuse(_args: dict[str, Any], message: str = message) -> VamResponse:
@@ -156,19 +156,18 @@ async def test_a_bridge_refusal_names_the_merged_tool_and_mode() -> None:
         assert str(err.value).startswith(f"{WEAR} (mode '{mode}')"), str(err.value)
 
 
-def test_the_description_keeps_what_each_old_tool_promised() -> None:
+def test_the_description_says_what_each_mode_promises() -> None:
     text = {d.name: d for d in hub_tool_definitions()}[WEAR].description
     first = text.split(". ", 1)[0].lower()
     assert "wear" in first and "all" in first
     # item: mounts the package itself, worn only after the MESH loaded, recolour targets.
     assert "do NOT mount" in text and "MESH" in text and "subStorables" in text
-    # Review of step 7: the REPLY's worn means the mesh loaded (M-1), not when to pass worn; a
-    # load timeout is worth retrying (M-2).
+    # The REPLY's worn means the mesh loaded, not when to pass worn; a load timeout is worth
+    # retrying.
     assert "reply worn=true means the MESH loaded" in text and "load_timeout is retryable" in text
     # remove_all: material tuning is lost (checkpoint first), LOCKED items stay (stillWorn).
     assert "vam_core_checkpoint" in text and "stillWorn" in text
-    # Review of step 7 (I-1): remove_all takes the HAIR too unless told otherwise -- the old
-    # "Pass kind to strip clothing but keep hair" is the sentence that stops it.
+    # remove_all takes the HAIR too unless told otherwise, so the text says how to keep it.
     assert "kind defaults to both" in text and "kind:'clothing' to keep hair" in text
 
 
@@ -177,8 +176,8 @@ def test_find_content_points_at_the_merged_tool() -> None:
     assert "wear_item" not in text and WEAR in text
 
 
-def test_the_careful_page_names_no_retired_tool() -> None:
-    # Review of step 7 (M-3): the reason read "... as remove_all_worn does".
+def test_the_careful_page_names_no_unpublished_member() -> None:
+    # A user cannot call a member or set a rule on it, so the page's reason for wear names none.
     from scripts import permission_profiles as pp
 
     reasons = dict(pp.ask_reasons(pp.published_tools()))
@@ -186,8 +185,8 @@ def test_the_careful_page_names_no_retired_tool() -> None:
 
 
 def test_the_recording_refuses_kind_both_for_mode_item() -> None:
-    # Review of step 7 (M-4): the one call the single published enum lets through a strict
-    # client -- refused by the member's schema, now recorded like any other case.
+    # The one call the single published enum lets through a strict client: the member's schema
+    # refuses it, and the recording holds that like any other case.
     import json
     from pathlib import Path
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Cross-tier wire fixtures (pre-launch spec section 8), the hub's half.
+"""Cross-tier wire fixtures, the hub's half.
 
 `scripts/wire_fixtures.py --record` writes what the hub sends to the bridge for every published tool
 (one probe per mode) and every hub-side sender; `tests/csharp/WireFixtureTests.cs` replays those
@@ -71,8 +71,9 @@ def _probe_id(value: Any) -> str | None:
 def test_an_audio_import_is_sent_when_TEMP_is_a_short_name(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # CI 2026-12-01: the runner's TEMP is C:/Users/RUNNER~1/..., and the hub refused the probe's
-    # sound file for that name, so it sent no frame at all.
+    # %TEMP% is an 8.3 short name for a long Windows user name (a GitHub runner's is
+    # C:/Users/RUNNER~1/...). If the hub refused the probe's sound file for that name, it would send
+    # no frame at all.
     temp = tmp_path / "RUNNER~1"
     temp.mkdir()
     monkeypatch.setattr(tempfile, "tempdir", str(temp))
@@ -200,14 +201,14 @@ def test_the_bridges_app_plugin_stall_names_the_provider_discovery_made() -> Non
         "callable": "true",
     }
     (prov,) = diff_manifests([row]).providers.values()
-    # The wire cannot know the hub's id (spec section 10: named from the GUID); the hub joins the
-    # stall on the host, which must be byte-identical to the key discovery recorded.
+    # The wire cannot know the id the hub gave the provider; the hub joins the stall on the host,
+    # which must be byte-identical to the key discovery recorded.
     assert payload["host"] == prov.host_key
 
 
 def test_a_reply_with_control_characters_decodes_here() -> None:
-    # Final review (UI gaps) I1: VaM's SimpleJSON writes C0 control characters raw and Python's
-    # json is strict, so one plugin Text holding \x01 used to drop the shared link.
+    # VaM's SimpleJSON writes most C0 control characters raw and Python's json is strict, so one
+    # plugin Text holding \x01 would drop the shared link. The bridge escapes them.
     doc = json.loads((WIRE / "codec" / "control_chars.json").read_text(encoding="utf-8"))
     frames = FrameReader().feed(bytes.fromhex(doc["frame"]))
     assert len(frames) == 1 and frames[0].type is FrameType.RESPONSE

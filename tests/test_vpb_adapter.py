@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-012: the VPB user-tag adapter, hub side.
+"""The VPB user-tag adapter, hub side.
 
 The tools APPEAR only when the bridge says VPB's tag store bound (ping's ``vpb.tags.available``),
 they are FIRST-PARTY (ADAPTER kind, assigned by the hub, never by the wire), and they DISAPPEAR when
-a later connection says the store is gone. A mutator still needs the lease like any other write.
+a later connection says the store is gone. A mutator needs the lease like any other write.
 """
 
 from __future__ import annotations
@@ -30,14 +30,14 @@ from vam_mcp.transport import VamResponse, VamUnavailable
 from vam_mcp.trust import TrustStore
 from vam_mcp.vpb_adapter import PROVIDER_ID, detect, sync_vpb_adapter, tool_declarations
 
-#: The published tools: by RISK since D-080 (reads, reversible edits, irreversible deletes).
+#: The published tools, split by RISK (reads, reversible edits, irreversible deletes).
 TOOLS = {
     "tags": PermissionClass.READ,
     "tag_edit": PermissionClass.MUTATE,
-    "load_stats": PermissionClass.READ,  # 2026-11-20: VPB's own scene-load timings (hub-side)
-    "tag_delete": PermissionClass.DESTRUCTIVE,  # D-080: client-gated
+    "load_stats": PermissionClass.READ,  # VPB's own scene-load timings (hub-side)
+    "tag_delete": PermissionClass.DESTRUCTIVE,  # client-gated
 }
-#: The wire ops the bridge still dispatches on, one per old tool.
+#: Some of the wire ops the tools' modes are sent as.
 WIRE_OPS = ["list_tags", "get_item_tags", "find_tagged", "add_item_tags", "remove_item_tags"]
 
 
@@ -69,7 +69,7 @@ class TestDetect:
         assert detect({"vpb": {"present": "true"}}).available is False
 
 
-def test_declarations_are_two_with_exact_names_and_classes() -> None:
+def test_declarations_have_exact_names_and_classes() -> None:
     decls = {d.local_name: d.declared_permission for d in tool_declarations()}
     assert decls == TOOLS
     for d in tool_declarations():
@@ -168,7 +168,7 @@ class TestRouting:
         yield self
         await queue.aclose()
 
-    async def test_tag_item_routes_to_its_wire_op_and_needs_the_lease(self, rig: Any) -> None:
+    async def test_an_edit_needs_the_lease_and_a_read_routes_to_its_wire_op(self, rig: Any) -> None:
         assert acquire(rig.lease_path, OTHER, now=lambda: T0, alive=_alive).granted
         with pytest.raises(HubToolError) as err:
             await rig.router.route(
@@ -179,9 +179,9 @@ class TestRouting:
             )
         assert err.value.category == LEASE_HELD
         assert rig.calls == []
-        # A READ needs no lease, and reaches the wire op named after the tool.
+        # A READ needs no lease, and reaches its mode's wire op.
         await rig.router.route("session-1", "c", "vam_adapter_vpb_tags", {"mode": "list_tags"})
-        assert rig.calls == ["vam_adapter_vpb_list_tags"]  # the mode's old wire op
+        assert rig.calls == ["vam_adapter_vpb_list_tags"]
 
 
 async def test_vpb_tools_are_published_only_after_sync() -> None:
@@ -203,10 +203,10 @@ def test_the_category_argument_says_a_tag_shows_only_in_its_own_tab() -> None:
     assert "only in" in text and "EVERYTHING" in text and "'All'" in text
 
 
-def test_tag_item_says_a_new_name_stays_until_tag_delete_removes_it() -> None:
-    # Final review: VPB adds every new name to the user's tag LIST, and untag removes only the
-    # assignment. Since D-080 vam_adapter_vpb_tag_delete (mode delete_tag) removes a name, so the
-    # agent is told, BEFORE it writes, that a new name stays until that tool removes it.
+def test_tag_edit_says_a_new_name_stays_until_tag_delete_removes_it() -> None:
+    # VPB adds every new name to the user's tag LIST, and mode remove_tags removes only the
+    # assignment. Only vam_adapter_vpb_tag_delete removes a name, so the agent is told, BEFORE it
+    # writes, that a new name stays until that tool removes it.
     (tag,) = [d for d in tool_declarations() if d.local_name == "tag_edit"]
     text = tag.description.lower()
     assert "a new name stays" in text and "vam_adapter_vpb_tag_delete" in text
