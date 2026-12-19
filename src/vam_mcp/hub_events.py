@@ -1,13 +1,11 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """The ONE place a VaM->hub event is folded into hub state (registry + trust together).
 
-Why this exists rather than calling ``registry.apply_event`` directly: a withdrawal has to update
-TWO stores, and a caller that remembers only the registry leaves a trust grant alive for a provider
-that no longer exists. That is inert on its own, but it is stored fuel -- if a provider id
-is ever reused or an identity bug lets one host resolve to another's id, the stale grant is what
-turns a mistake into a silent authorization. Splitting the update across call sites is exactly how
-one of them ends up forgotten, so the composed operation gets a name and the parts are not the
-intended entry point.
+Why this exists rather than calling ``registry.apply_event`` directly: some events change TWO
+stores. A stall, and the withdrawal of a plugin known only by its slot, must also drop the trust
+grant; a caller that updates only the registry leaves that grant for whatever takes the slot next.
+(An identified plugin keeps its grant when it withdraws.) One named operation means no call site
+can forget half of it.
 
 ASCII-only.
 """
@@ -38,7 +36,8 @@ def apply_hub_event(
 
     A provider that STALLS loses its opt-in: the plugin froze the user's game, so re-enabling it
     must be a fresh human decision rather than something that resumes by itself on the next sweep.
-    The grant purged is its SUBJECT's (its package), so no other host of that package keeps it.
+    The grant purged is its SUBJECT's (one script of a package), so no other host running that
+    script keeps it.
 
     A provider that merely WITHDRAWS keeps it. A scene change is a withdrawal on the next sweep, so
     purging would erase the user's opt-in on most scene changes. The risk is a stale grant

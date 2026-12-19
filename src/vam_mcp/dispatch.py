@@ -48,15 +48,12 @@ def translate_event(frame: Frame) -> VamEvent:
     payload = frame.payload
     kind = payload.get("event")
     if kind == "plugin_stall":
-        # The in-VaM side reports the HOST (scope/atom/storable) and never a provider id --
-        # the id is hub-derived by design, and a plugin must not be able to name one. DERIVE it here
-        # with the same function discovery uses, from the SEPARATE fields (not by re-parsing the
-        # joined `host` string, which would be a second place to get field boundaries wrong).
-        #
-        # This derivation is load-bearing: without it provider_id is "" forever, the registry lookup
-        # misses, and BOTH the tool withdrawal and the trust purge silently no-op while the in-VaM
-        # side refuses every call. Tests must build this event from the wire fields, not with an id
-        # already set, a shape the wire can never produce.
+        # The in-VaM side reports the HOST (scope/atom/storable) and never a provider id: the id is
+        # hub-derived by design, and a plugin must not be able to name one. `apply_hub_event` finds
+        # the provider by the `host` key; the id derived here is only its fallback, and matches a
+        # provider known by its slot alone. It is built from the SEPARATE fields, not by re-parsing
+        # `host`, which would be a second place to get field boundaries wrong. Tests must build this
+        # event from the wire fields: an id already set is a shape the wire can never produce.
         scope = str(payload.get("scope") or "")
         atom = str(payload.get("atom") or "")
         storable = str(payload.get("storable") or "")

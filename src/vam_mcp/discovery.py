@@ -7,8 +7,9 @@ content**. Every relayed manifest goes through the same fail-closed pipeline:
 
 ``parse_manifest`` (caps, control-char strip, injection quarantine, permission fails closed to
 ``destructive``) -> ``registry.apply_event`` (which **forces PLUGIN kind** -- a manifest cannot
-express trust) -> and, at call time, the trust opt-in gate (off by default, keyed to the .var
-content hash); the user's MCP client asks before each plugin tool (all are destructive).
+express trust) -> and, at call time, the trust opt-in gate (off by default; an approval names one
+script of one package, whatever its version, and lapses when its declared tools change); the
+user's MCP client asks before each plugin tool (all are destructive).
 
 A provider that **withdraws** (its manifest disappears between sweeps) is unregistered; one that
 **re-advertises** replaces its previous declaration. A malformed manifest is SKIPPED with a reason,
@@ -36,8 +37,8 @@ from vam_mcp.registry import DEFAULT_RESERVED_ADAPTER_IDS
 from vam_mcp.transport import PluginManifestRegistered, ProviderUnregistered, VamEvent
 from vam_mcp.trust import declarations_content_hash
 
-#: A provider id must be safe to embed in a namespaced tool name: derived from the atom +
-#: storable, never taken from manifest-controlled text.
+#: A provider id must be safe to embed in a namespaced tool name. It comes from what VaM reports
+#: (the package and script, or the host slot), never from manifest-controlled text.
 _ID_SAFE = re.compile(r"[^a-z0-9-]+")
 #: Readable prefix budget; the digest that follows is what actually guarantees uniqueness.
 _HINT_LEN = 32
@@ -65,7 +66,7 @@ _LOCAL_URL = re.compile(r"^(Custom/[ !-9;-~]*)$")
 #: VaM names a plugin script's storable `plugin#<N>_<Class>`; the CLASS identifies the script
 #: within its url (a .cslist can register several), and the `#N` slot is dropped (re-ordering a
 #: scene's plugins renumbers it).
-#: The class may be NAMESPACED (`plugin#1_VamMcpExample.VamMcpExampleTool`, found live): dotted
+#: The class may be NAMESPACED (`plugin#1_VamMcpExample.VamMcpExampleTool`): dotted
 #: ASCII identifiers, no empty segment.
 _STORE_CLASS = re.compile(r"^plugin#\d+_([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)$")
 
@@ -100,7 +101,7 @@ def parse_plugin_url(url: str) -> PluginOrigin | None:
     ``SELF:/...`` is deliberately refused: it means "the package that contains the scene", so every
     package's own scripts would share one subject, and one grant would cover unrelated packages. A
     path that leaves ``Custom/`` (``..``) is refused too. Refusing falls back to the HOST-derived
-    identity, which is the pre-E-2 behaviour, never to a guess.
+    identity, never to a guess.
     """
     match = _PACKAGE_URL.match(url)
     if match is not None:
@@ -236,7 +237,7 @@ def derive_provider_id(atom: str, storable: str, scope: str = "atom") -> str:
     The sanitized form alone is **many-to-one** (``"A!"`` and ``"A?"`` both reduce to ``"a"``; an
     all-punctuation or non-Latin uid reduces to nothing), and a collision would let one plugin
     silently HIJACK another's tool names. So the id carries a short digest of the RAW input, which
-    makes it injective: different hosts cannot produce the same id.
+    so different hosts do not share an id in practice.
     The readable prefix is kept only as a human hint.
 
     EVERY field is length-prefixed, ``scope`` included. Composing the scope by string concatenation
@@ -260,7 +261,7 @@ def _truthy(raw: Any) -> bool:
 
 
 #: A plugin id: readable up to _ID_HINT characters; longer (or reserved) takes a digest of the
-#: IDENTITY, so the longest id is 41 characters, as before, and `plugin check`'s advice holds.
+#: IDENTITY, so the longest id is 41 characters, and `plugin check`'s advice holds.
 _ID_HINT = 32
 _DISPLAY_UNSAFE = re.compile(r"[^A-Za-z0-9_.\- ]")
 _DISPLAY_MAX = 40

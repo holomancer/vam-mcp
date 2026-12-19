@@ -53,13 +53,13 @@ class D011Category(StrEnum):
     NOT_FOUND = "not_found"
     PRECONDITION_FAILED = "precondition_failed"
     NOT_BATCHABLE = "not_batchable"
-    #: `ui click`/`ui set`: a ref that no longer resolves (the panel was
+    #: e.g. `ui click`/`ui set`: a ref that no longer resolves (the panel was
     #: rebuilt) or resolves to an object whose label no longer matches the one recorded when the
     #: ref was read (VaM recycled the GameObject to show a different row in a virtualised list).
     #: NOT retriable on the SAME ref -- the fix is re-reading the tree for a fresh one, not
     #: resending the identical request.
     STALE_REF = "stale_ref"
-    #: `ui click`: the widget's label reads like it destroys something
+    #: e.g. `ui click`: the widget's label reads like it destroys something
     #: (delete/remove/overwrite/save/reset/clear/erase, case-insensitive substring match) and the
     #: caller did not pass `confirm: true`. A LABEL HEURISTIC, not a guarantee -- a badly-named
     #: destructive control evades it -- but it catches the overwhelmingly common case. NOT
@@ -95,8 +95,8 @@ class OpClass(StrEnum):
 #: the op differs.
 #:
 #: We deliberately do NOT match it item-for-item: `merge`/`set-morph`/`open-plugin-ui` are ops we do
-#: not publish, and `save` is not a hub tool here. What matters is that every op we DO share is at
-#: least as generous as theirs. `checkpoint` and `restore` are published and SLOW-class here.
+#: not publish, and its `save` is our `save_scene`/`save_look`, which this set does not name. What
+#: matters is that every op whose name we share is SLOW here, `checkpoint` and `restore` included.
 SIBLING_MEASURED_SLOW_OPS: frozenset[str] = frozenset(
     {
         "screenshot",

@@ -7,34 +7,37 @@ puts a ``.var`` where VaM can see it.
 
 THE MECHANICS, AND WHY EACH IS THE WAY IT IS:
 
-* **`vamhubconsent` must be a COOKIE IN A SESSION, not a header.** A bare
-  ``Cookie:`` header gets DROPPED -- ``urllib`` re-sends explicit headers on a redirect but the Hub
-  bounces the download through one, and the consent gate then rejects it. A cookie JAR survives the
-  redirect because the cookie is re-derived per request from the jar, which is why this module
-  builds an opener around :class:`http.cookiejar.CookieJar` rather than passing a header.
+* **`vamhubconsent` is a COOKIE IN A JAR, not a header.** The Hub bounces every download through a
+  redirect to its CDN. The jar works the cookie out again for each request, so the Hub always gets
+  it and the CDN never does; ``urllib`` would re-send an explicit ``Cookie:`` header to whatever
+  host the redirect names. That is why this module builds an opener around
+  :class:`http.cookiejar.CookieJar`.
 * **Size is verified against the API's own `file_size`**, which is the only provenance the Hub
   publishes (no hash field of any kind). This is a TRUNCATION check, not tamper-detection, and
   `install_guard` says so in its own docstring.
 * **The download follows the Hub's redirect to whatever CDN it names**. The
   Hub 303s EVERY package to `rsc.cdn77.org`; refusing that would block the entire lane. Each hop
-  must still be HTTPS, and the payload must be the declared size AND a real package. When the API
+  must still be HTTPS, and the payload must be a real package of the declared size (an exact older
+  version, whose size the API does not declare, is checked by its archive instead: see
+  :func:`_exact_version_decision`). When the API
   itself declares an address on that exact CDN host (some older files), it is the first hop.
 
 ONE THING ADOPTED FROM **VPM**, the ecosystem's own package manager (github.com/gicstin/VPM,
 `Services/PackageDownloader.cs`), which follows the same redirect with `AllowAutoRedirect = true`
 and no host check at all: it validates the download STRUCTURALLY -- a readable zip containing
-`meta.json` -- where we validated only SIZE. Each check alone has a gap; together a substituted
-payload must be both a real `.var` and the exact declared length. We do both, plus VPM's
+`meta.json` -- which complements the size check. Each check alone has a gap; together a substituted
+payload must be both a real `.var` and the exact declared length (except an exact version, see
+above). We do both, plus VPM's
 content-type check that catches an HTML error page served with HTTP 200.
 
 TWO FURTHER THINGS THIS MODULE DOES:
 
 * **The bytes go through the guard BEFORE they reach `AddonPackages`.** Downloading to the live
   content directory and checking afterwards would mean a refused install had already been installed.
-* **The final write is ATOMIC** (temp file in the same directory, then ``os.replace``). A partial
-  download must never appear at a ``.var`` path, because VaM scans that directory on a timer and a
-  truncated archive is exactly the "package is installed but broken" state that is hardest to
-  diagnose.
+* **The final write is ATOMIC and never replaces a file** (temp file in the same directory, then
+  ``os.rename``, which on Windows refuses an existing target). A partial download must never appear
+  at a ``.var`` path: VaM would pick it up at its next package scan, and a truncated archive is the
+  "package is installed but broken" state that is hardest to diagnose.
 
 WHAT THIS MODULE DOES NOT DO: refresh VaM's package index. That is the bridge's `refresh_packages`
 op, called ONCE after the write -- a single batched refresh. Keeping the
@@ -160,7 +163,7 @@ class InstallOutcome:
     note: str = ""
     #: The same file was already in place, byte for byte: nothing was written (never overwrite).
     already_installed: bool = False
-    #: replace:true moved a DIFFERENT old file here ; "" otherwise.
+    #: replace:true moved a DIFFERENT old file here; "" otherwise.
     moved_aside: str = ""
 
 
@@ -192,7 +195,7 @@ def require_https_host(url: str, hosts: Sequence[str], *, fail: Callable[[str], 
 
 
 def _check_https(url: str) -> None:
-    """Refuse anything that is not HTTPS to the Hub's own host.
+    """Refuse anything that is not HTTPS to the Hub's own host (or a subdomain of it).
 
     THE INITIAL URL ONLY. TLS to hub.virtamate.com is what makes the Hub's answer -- including the
     CDN it names in a redirect -- attributable to the Hub at all, so a plain-HTTP or off-host URL
@@ -252,7 +255,8 @@ def _check_redirect_target(url: str) -> None:
     WHAT STILL HOLDS, and why this is not a hole:
       * the INITIAL url must be HTTPS to the Hub itself (`_check_https`);
       * every hop must be HTTPS, so the bytes are never fetched in the clear;
-      * the payload must match the API's DECLARED SIZE (`install_guard`);
+      * the payload must match the API's DECLARED SIZE (`install_guard`) or, for an exact version
+        whose own size the API does not give, pass :func:`_exact_version_decision`;
       * and it must actually BE a VaM package (:func:`verify_var_payload`).
     The residual, stated rather than buried: a compromised Hub could redirect anywhere, and with no
     published hash the size and structure checks are what remain.
@@ -266,10 +270,11 @@ def _check_redirect_target(url: str) -> None:
 def verify_var_payload(data: bytes) -> None:
     """Refuse anything that is not a readable ZIP containing ``meta.json``.
 
-    ADOPTED FROM VPM, which validates STRUCTURE where we validated SIZE -- it opens the download and
-    requires a `meta.json` entry. Each check alone has a gap: size passes on any blob of the right
-    length, structure passes on any valid package. TOGETHER a substituted payload has to be both a
-    real `.var` AND the exact declared length, which is meaningfully harder than either.
+    ADOPTED FROM VPM, which validates STRUCTURE: it opens the download and requires a `meta.json`
+    entry. That complements the size check. Each check alone has a gap: size passes on any blob of
+    the right length, structure passes on any valid package. TOGETHER a substituted payload has to
+    be both a real `.var` AND the exact declared length (except an exact version, see
+    :func:`_exact_version_decision`), which is meaningfully harder than either.
 
     This matters because it is the one integrity check that does not depend
     on WHERE the bytes came from.
@@ -379,9 +384,8 @@ def _consent_jar() -> CookieJar:
 def consent_opener() -> Opener:
     """A urllib opener carrying the `vamhubconsent` cookie in a JAR.
 
-    A JAR rather than a header, because the Hub bounces the download through a redirect and a
-    bare ``Cookie:`` header is dropped across it. The jar re-derives the
-    cookie per request, so it survives.
+    A JAR rather than a header: the jar sends the cookie to the Hub on every request and never to
+    the CDN a download redirects to, where ``urllib`` would re-send a plain header.
     """
     jar = _consent_jar()
 
@@ -888,8 +892,9 @@ def _write_all(fd: int, data: bytes) -> None:
 
 
 #: What a refused or impossible Hub download is reported as. The Hub itself refuses to serve a
-#: paid package nobody bought (and a removed one); vam-mcp does not classify
-#: licences, it says plainly that the Hub would not serve it.
+#: paid package nobody bought (and a removed one). The requested package's licence is not checked
+#: here, so the message names both causes. (Dependencies the Hub marks as paid are skipped
+#: before any download.)
 def _would_not_serve(key: str, why: str) -> HubInstallError:
     return HubInstallError(
         f"the Hub would not serve {key!r} ({why}); it may be paid and not bought, or removed. "
@@ -1079,7 +1084,7 @@ MAX_UNPACKED_BYTES = 16 * 1024 * 1024 * 1024
 #: MEASURED on 12,039 installed packages (central directories only): median 1.13,
 #: p99 19.8, p99.9 26.0, max 36.7 (a scene pack of animation JSON); a single entry reached 687,
 #: so the bound is on the whole archive, not per entry. Deflate's own ceiling is about 1030, the
-#: shape of a bomb: without this bound, a 16 MB one asked the CRC pass for 16 GiB, about 27 s of
+#: shape of a bomb: without this bound, a 16 MB one could ask the CRC pass for 16 GiB, about 27 s of
 #: inflating at the 611 MiB/s measured for `testzip`. 100 keeps 2.7x headroom over the most
 #: compressible real package and ties the work to the bytes actually downloaded: at most 100
 #: inflated per byte, about 0.16 s per downloaded MB.
@@ -1164,8 +1169,8 @@ def _exact_version_decision(
     """A size mismatch on an EXACT version is checked against the archive itself.
 
     MEASURED: `findPackages` declares the package's CURRENT file size for every version
-    (115031 for Stopper.AlternativeFuta.24, .27 and .latest alike; .27's own file is 115027 bytes,
-    its MD5 the Hub's attachment hash). So for an exact older version the declared size is another
+    (one package declares 115031 for versions .24, .27 and .latest alike, while .27's own file is
+    115027 bytes). So for an exact older version the declared size is another
     file's, and no API answer carries that version's own. The guard is not dropped: it is replaced
     by a stronger one on the bytes -- every entry's CRC (which a truncated or damaged transfer
     fails) and a meta.json naming the requested creator and package. The VERSION rests on the
@@ -1265,7 +1270,7 @@ def install_package(
 
     target, already, moved = _place_var(addon_dir, filename, data, replace=replace)
     if ledger is not None and not already:
-        # INSTALLED, NOT ENABLED: a fresh package is inert until the user says otherwise.
+        # A record only: it gates nothing. The package is live once VaM refreshes.
         ledger.record_installed(package.key)
     return InstallOutcome(
         package,
@@ -1335,9 +1340,9 @@ def _check_share_path(text: str) -> None:
 def source_is_folder(path: Path) -> bool:
     """Is the caller's ``file`` a folder? False when nothing is there (the lane says so).
 
-    Not ``Path.is_dir``: it hides some errors and raises others, so an unreachable share
-    (WinError 53 or 67) read as "not a folder" and then cost the lanes more lookups, while WinError
-    64 escaped as an unhandled error (seen in CI on Python 3.11). Any error but "no such file or
+    Not ``Path.is_dir``, which hides some errors and raises others: an unreachable share
+    (WinError 53 or 67) would read as "not a folder" and cost the lanes more lookups, and WinError
+    64 would escape as an unhandled error. Any error but "no such file or
     folder" is raised here, for the caller to refuse by name.
     """
     try:
@@ -1363,7 +1368,7 @@ def check_local_path(raw: str, *, network: bool = False, offer_network: bool = T
     (audio_import), so its refusal says to copy the file instead.
 
     A FOLDER on the way may be an 8.3 name: %TEMP% is one whenever the Windows user name is over 8
-    characters or holds a space (``C:\\Users\\RUNNER~1\\...``, as on CI). The drive and link
+    characters or holds a space (``C:\\Users\\RUNNER~1\\...``). The drive and link
     checks read the component itself, so a short name hides nothing from them; the form check reads
     its SPELLING, so it runs again on the long one, or a folder refused by its long name
     (``odd folder.``) would be admitted by its short one. The last name stays

@@ -61,8 +61,8 @@ class GoldenBaseline:
         """Is this baseline a golden FOR THIS COMPOSITION?
 
         A stored baseline is addressed by PATH, so nothing stops one composition's golden being
-        loaded by another. A consumer that does not check
-        would compare against a golden captured by a different driver.
+        loaded by another. A consumer that does not check would compare against another
+        composition's golden.
 
         Fails CLOSED on an empty label or scene -- a baseline that cannot say what it is of cannot
         certify anything, and treating "unknown" as "matches" is how a false alarm gets blessed.
@@ -84,11 +84,11 @@ def derive_golden_tolerance(
     * **a floor of exactly zero, with no attestation that the instrument works.**
 
     THE ZERO CASE IS GENUINELY AMBIGUOUS, and both readings occur on real runs.
-    Every capture identical is the signature of a BLIND instrument -- a sampler that read two black
-    columns of every frame produced exactly this, and its "0.0 diff" looked like good news until
-    the images were looked at. But a FROZEN INANIMATE subject also produces byte-identical captures,
-    and there the zero is the strongest possible result: the render is exactly
-    reproducible, so the honest band is zero-width -- any difference at all is a regression.
+    Every capture identical is the signature of a BLIND instrument -- a sampler that reads only
+    black columns produces exactly this, and its "0.0 diff" looks like good news. But a FROZEN
+    INANIMATE subject also produces byte-identical captures, and there the zero is the strongest
+    possible result: the render is exactly reproducible, so the honest band is zero-width -- any
+    difference at all is a regression.
 
     The pixels alone cannot separate those. Only the caller knows whether the capture was
     established as lit and framed, so `instrument_verified` is that attestation, and it defaults to

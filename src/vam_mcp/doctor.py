@@ -152,7 +152,7 @@ def _settings(env: Mapping[str, str]) -> Check:
 
 
 def _unknown_settings(env: Mapping[str, str]) -> Check:
-    """`VAM_MCP_*` variables set here that no setting reads (pre-release cleanup A, D8). Someone who
+    """`VAM_MCP_*` variables set here that no setting reads. Someone who
     still sets a retired one, such as VAM_MCP_BLOCK_AUDIO_OUTPUT, believes it does something: this
     is where they are told. Names only, never values (a value may be a token). Never fatal."""
     from vam_mcp import operator_config

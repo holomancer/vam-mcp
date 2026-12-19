@@ -84,9 +84,9 @@ DEFAULT_LIMIT = 20
 MAX_LIMIT = 100
 #: Most characters one reply carries AS SENT (`reply_size`: server.py escapes non-ASCII, so a CJK
 #: character counts 6 and an emoji 12). Claude Code caps a tool response at 25,000
-#: tokens; Hub prose runs about 4 characters a token, so
-#: 48,000 is about 12,000 tokens with room for the rest of the reply. 100 search rows measured
-#: under it; page text is cut to `maxChars` (at most this).
+#: tokens; Hub prose runs about 4 characters a token, so 48,000 is about 12,000 tokens with room
+#: for the rest of the reply. 100 search rows measured under it; page text is cut to
+#: `maxChars` (at most this).
 OUTPUT_BUDGET_CHARS = 48_000
 #: Room kept for the bookkeeping keys a fitted reply gains AFTER its last size check (`truncated`,
 #: `returned`, `entriesOmitted`, the `*Omitted` counts: about 150 characters at most).
@@ -101,8 +101,8 @@ MAX_DEPENDENCIES = 100
 MAX_TAGS = 50
 MAX_FILES = 50
 MAX_PACKAGES = 20
-#: The most a short field may take AS SENT: a title
-#: or tagline, and any other name, version, label, filename or tag. Real ones measured far under.
+#: The most a short field may take AS SENT: a title or tagline, and any other name, version,
+#: label, filename or tag. Real ones measured far under.
 TITLE_CHARS = 400
 FIELD_CHARS = 200
 MAX_PAGE = 1000
@@ -514,7 +514,7 @@ def to_text(fragment: str) -> str:
     text, chrome dropped."""
     fragment = _smilies(_DROP.sub("", fragment))
     # Entities are decoded ONCE, below, with the rest: decoding the title
-    # here too turned "&amp;lt;" into "<", which the tag strip then ate.
+    # here too would turn "&amp;lt;" into "<", which the tag strip would then eat.
     fragment = _SPOILER_BUTTON.sub(
         lambda m: "\n[" + re.sub(r"\s+", " ", _TAG.sub(" ", m.group(1))).strip() + "]\n", fragment
     )
