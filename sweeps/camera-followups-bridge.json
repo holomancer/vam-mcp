@@ -550,8 +550,8 @@
     {
       "name": "an early reset still moves",
       "file": "bepinex/ViewSetCaptureOps.cs",
-      "find": "                    if (_viewSetAbort)\n                    {\n                        // Review minor 9",
-      "replace": "                    if (false)\n                    {\n                        // Review minor 9",
+      "find": "                    if (_viewSetAbort)\n                    {\n                        // A reset during",
+      "replace": "                    if (false)\n                    {\n                        // A reset during",
       "within": "ViewSetCaptureCo"
     }
   ]

@@ -1,17 +1,16 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// G-033: frame an atom BY NAME -- spec docs/superpowers/specs/2026-11-27-camera-framing-design.md.
+// Frame an atom BY NAME.
 //
-// Live 2026-11-27, a frame on the `head` and foot body parts put the CROWN on the top edge with the
-// hair cut off, at scale 1 and at 4.5x: the `head` body part sits at the JAW, and nothing added
-// headroom. The sibling engine (ClaudeBridge CameraOps.cs, proven live) framed a Person from her
-// name, with headroom; this is that capability, on ANATOMY rather than on control handles:
+// A frame on the `head` and foot body parts alone would put the CROWN on the top edge with the
+// hair cut off: the `head` body part sits at the JAW, so the fit adds headroom. This frames a
+// Person from its name, on ANATOMY rather than on control handles:
 //
 //  * KEY POINTS ARE BODY PARTS. `linkableRigidbodies` also lists the handles' own kinematic bodies
-//    (`control` at the floor, a held `lHandControl` 7 cm or a metre off the hand -- live fixture
-//    live-shapes-posing-2026-11-16.json), so every name ending in "control" is left out.
+//    (`control` at the floor, a held `lHandControl` 7 cm or a metre off the hand), so every name
+//    ending in "control" is left out.
 //  * HEADROOM is one more point, above the head ALONG neck -> head (so it follows a body that leans
-//    or lies down), 0.24 m at scale 1 -- the reference engine's live-proven thumbnail headroom --
-//    times the subject's OWN scale (VaM's `rescaleObject.scale`), never the viewer's worldScale.
+//    or lies down), 0.24 m at scale 1, times the subject's OWN scale (VaM's `rescaleObject.scale`),
+//    never the viewer's worldScale.
 //  * THE FIT IS IN THE CAMERA PLANE and recentres the aim on the box, so the headroom actually
 //    lands above the head instead of being split around a fixed aim point.
 //
@@ -29,8 +28,8 @@ namespace VamMcp
         internal const float SubjectFitFloorM = 0.12f;    // the smallest half-extent a shot fits, at scale 1
         internal const float PartFocusFloorM = 0.16f;     // a one-part (hand-sized) crop, at scale 1
 
-        // Shot sizes, each the parts that BOUND the shot (film conventions, as in the reference
-        // engine's ShotSets, on body parts). `full` is every body part. Missing parts are skipped.
+        // Shot sizes, each the parts that BOUND the shot (film conventions, on body parts). `full` is
+        // every body part. Missing parts are skipped.
         static readonly string[] FaceParts = { "head", "neck" };
         static readonly string[] ChestParts = { "head", "neck", "chest", "lShldr", "rShldr" };
         static readonly string[] WaistParts =
@@ -67,9 +66,9 @@ namespace VamMcp
             public bool HasHip;
             public Vector3 Hip;
             public float FloorHalf;
-            // F5: the atoms a GROUP shot frames together (null for one subject).
+            // The atoms a GROUP shot frames together (null for one subject).
             public List<Atom> Group;
-            // F6: rule of thirds -- the head part on the upper third; lead room toward LeadFront.
+            // Rule of thirds -- the head part on the upper third; lead room toward LeadFront.
             public bool HasHead;
             public Vector3 Head;
             public bool Thirds;
@@ -79,11 +78,11 @@ namespace VamMcp
         }
 
         /// <summary>
-        /// Part 2, live finding L3: the headroom is a CROWN estimate, and the fit's margin already adds
-        /// room in proportion to the shot -- so a fixed 0.24 m (the calibrated full-body value) was
-        /// more than the whole head on a face shot (hair top ~23% down the frame, live). 0.75 on a
-        /// face is 0.18 m, the measured crown height at scale 1: the margin is then the room above
-        /// the hair (about 10% of the frame).
+        /// The headroom is a CROWN estimate, and the fit's margin already adds room in proportion to
+        /// the shot -- so a fixed 0.24 m (the full-body value) is more than the whole head on a face
+        /// shot (hair top ~23% down the frame, measured live). 0.75 on a face is 0.18 m, the measured
+        /// crown height at scale 1: the margin is then the room above the hair (about 10% of the
+        /// frame).
         /// </summary>
         internal static float HeadroomShotFactor(string shot)
         {
@@ -124,7 +123,7 @@ namespace VamMcp
             {
                 Rigidbody rb = bodies[i];
                 if (rb == null || string.IsNullOrEmpty(rb.name) || IsHandleBody(rb.name)) continue;
-                // An INACTIVE body has no physics and reads (0,0,0): live finding F4 (a female's
+                // An INACTIVE body has no physics and reads (0,0,0) (seen on a female's
                 // Gen2/Gen3). One such point would frame the world origin.
                 if (rb.gameObject == null || !rb.gameObject.activeInHierarchy) continue;
                 if (parts.ContainsKey(rb.name)) continue;
@@ -143,9 +142,9 @@ namespace VamMcp
         }
 
         /// <summary>Resolve what a subject shot frames. Null on success, else the refusal.</summary>
-        /// <remarks>`crown` (part 2, the reference's lesson "crown framing only on frame/portrait"):
-        /// the headroom point is added only where the shot is FITTED (frame, view-set); an orbit or a
-        /// place keeps its caller's distance, and a crown point there only raised the aim.</remarks>
+        /// <remarks>`crown`: the headroom point is added only where the shot is FITTED (frame,
+        /// view-set); an orbit or a place keeps its caller's distance, and a crown point there would
+        /// only raise the aim.</remarks>
         JSONNode ResolveSubjectShot(JSONNode args, Atom subject, bool crown, out SubjectShot shot)
         {
             shot = new SubjectShot();
@@ -212,7 +211,7 @@ namespace VamMcp
         // The arguments that choose key points FROM the subject.
         static readonly string[] SubjectChoosers = { "shot", "topFrac", "controller", "bodyPart" };
 
-        // Part 2: the move-only arguments get and reset refuse too (a silent drop would mislead).
+        // The move-only arguments get and reset refuse too (a silent drop would mislead).
         static readonly string[] MoveOnly =
             { "thirds", "dof", "aperture", "viewer", "sceneCamera", "avoid" };
 
@@ -239,7 +238,7 @@ namespace VamMcp
         }
 
         /// <summary>
-        /// G-033 ruling 1: `subject` is the atom the view is about. On a move it joins `subjects`
+        /// `subject` is the atom the view is about. On a move it joins `subjects`
         /// (its own colliders never block it) and, with no keyPoints, its body parts become them.
         /// Null on success (shot null when no subject shot applies), else the refusal. Nothing
         /// moves before this has run.
@@ -259,7 +258,7 @@ namespace VamMcp
                 if (keyPointsGiven)
                     return Err("bad_request", "'" + k + "' chooses key points from the "
                         + "subject, and keyPoints were given too; drop keyPoints");
-                // F5: a shot (or its topFrac cut) frames a GROUP; one part of one body needs one.
+                // A shot (or its topFrac cut) frames a GROUP; one part of one body needs one.
                 bool groupOk = k == "shot" || k == "topFrac";
                 if (!hasSubject && !(hasGroup && groupOk))
                     return Err("bad_request", "'" + k + "' chooses key points from the "
@@ -280,7 +279,7 @@ namespace VamMcp
         }
 
         /// <summary>
-        /// F5: frame every atom in `subjects` together -- the union of each one's shot parts, named
+        /// Frame every atom in `subjects` together -- the union of each one's shot parts, named
         /// "uid:part", each head with its own "uid:headroom". The largest scale sets the fit floor and
         /// is reported; there is no single hip, so a topFrac cut centres on the kept box. Within a
         /// group frame an unknown uid is not_found: it is framed, not merely skipped as an occluder.
@@ -321,7 +320,7 @@ namespace VamMcp
             return null;
         }
 
-        // G-033 ruling 6: frame ONE part -- a controller at the body it drives, or a body part. No
+        // Frame ONE part -- a controller at the body it drives, or a body part. No
         // headroom (a hand has no crown); the fit's floor is a hand-sized crop.
         static JSONNode ResolvePartFocus(JSONNode args, Atom subject, Dictionary<string, Vector3> parts,
                                          bool byController, bool byPart, SubjectShot shot)
@@ -362,9 +361,9 @@ namespace VamMcp
         }
 
         /// <summary>
-        /// Part 2, live finding L2: where a controller focus aims -- the body part
-        /// vam_core_list_body_parts names for it, so the frame and the list agree. Live, a hand
-        /// controller's followWhenOffRB sat 9.4 cm off the listed `lHand`; IL (set_followWhenOffRB
+        /// Where a controller focus aims -- the body part
+        /// vam_core_list_body_parts names for it, so the frame and the list agree. A hand
+        /// controller's followWhenOffRB was measured 9.4 cm off the listed `lHand`; IL (set_followWhenOffRB
         /// keeps the Joint whose connectedBody is the controller's kinematicRB) says it is a body the
         /// controller drives, just not the one the list names. In order: the part named by the
         /// controller without its "Control" suffix; the driven body when it IS a listed part; the
@@ -404,9 +403,9 @@ namespace VamMcp
         }
 
         /// <summary>
-        /// G-033 ruling 7: the world yaw of the subject's FRONT, from its shoulder line (right =
-        /// rShldr - lShldr, flattened; front = right x up -- the reference engine's live-verified
-        /// formula, on the shoulder BODIES instead of their handles). False, with yaw 0, when there
+        /// The world yaw of the subject's FRONT, from its shoulder line (right =
+        /// rShldr - lShldr, flattened; front = right x up, on the shoulder BODIES instead of their
+        /// handles). False, with yaw 0, when there
         /// is no usable shoulder line: the caller falls back to world yaw and says so.
         /// </summary>
         static bool SubjectFacingYaw(Atom subject, out float yawDeg)
@@ -505,7 +504,7 @@ namespace VamMcp
 
         // Place a subject shot fitted at `yaw`: the report carries the fit (fitDistance, the aim as
         // subjectFitLookAt, croppedParts), so an autoSearch reports the yaw it picked.
-        // G-033 F3: `fixedDist` (not NaN) places at that distance instead of the fitted one; the aim
+        // `fixedDist` (not NaN) places at that distance instead of the fitted one; the aim
         // is still the fitted box, and the report then has no fitDistance.
         JSONClass PlaceSubjectShot(SubjectShot s, float yaw, float pitch, float fov, float margin,
                                    float topFrac, float radius, List<Atom> subjects,
@@ -548,7 +547,7 @@ namespace VamMcp
         /// Fit a subject shot in the camera plane: the box of the points (top fraction kept when
         /// topFrac &lt; 1, measured down from the top), the aim recentred on it, and the distance at
         /// which its larger half-extent, with margin, fills the vertical fov. `kept` gets the indices
-        /// of the points inside the kept band. Returns whether F6's lead room moved the aim.
+        /// of the points inside the kept band. Returns whether the thirds lead room moved the aim.
         /// </summary>
         static bool SubjectFit(SubjectShot s, float yawDeg, float pitchDeg, float vFovDeg, float margin,
                                float topFrac, out Vector3 lookAt, out float dist, List<int> kept)
@@ -597,10 +596,10 @@ namespace VamMcp
             bool lead = false;
             if (s.Thirds && s.HasHead)
             {
-                // F6 (part 2 ruling): the HEAD on the upper third line (+half/3 above the aim), the
+                // The HEAD on the upper third line (+half/3 above the aim), the
                 // frame grown when needed so the box top -- the headroom point -- stays inside the
-                // margin (at most half/margin above the aim). The designed "0.34 x half below the
-                // box centre" put that point out of the frame at margin 1.25.
+                // margin (at most half/margin above the aim). Placing it 0.34 x half below the
+                // box centre would put that point out of the frame at margin 1.25.
                 float uHead = Vector3.Dot(s.Head - c, up);
                 float room = 1f / margin - 1f / 3f;
                 if (room > 1e-3f) half = Mathf.Max(half, (maxU - uHead) / room);
@@ -608,7 +607,7 @@ namespace VamMcp
                 // Parts the shift pushes below the frame are not scored (as a topFrac cut).
                 for (int k = kept.Count - 1; k >= 0; k--)
                     if (Vector3.Dot(pts[kept[k]] - c, up) < cU - half - 1e-4f) kept.RemoveAt(k);
-                // Lead room: aim toward the side she faces, so she sits on the far third.
+                // Lead room: aim toward the side the Person faces, so they sit on the far third.
                 if (s.HasLeadFront)
                 {
                     float side = Vector3.Dot(s.LeadFront, right);
@@ -626,10 +625,10 @@ namespace VamMcp
             return lead;
         }
 
-        internal const float LeadRoomMinAcross = 0.2f;   // her front must cross the view this much
-        internal const float LeadRoomShare = 0.30f;      // of the half-width, toward where she faces
+        internal const float LeadRoomMinAcross = 0.2f;   // the front must cross the view this much
+        internal const float LeadRoomShare = 0.30f;      // of the half-width, toward where it faces
 
-        /// <summary>F6: `thirds` composes a frame / view-set subject shot with a head. Null, else
+        /// <summary>`thirds` composes a frame / view-set subject shot with a head. Null, else
         /// the refusal; on success the shot carries what the fit needs.</summary>
         static JSONNode ResolveThirds(JSONNode args, string mode, bool lookAtGiven, SubjectShot shot,
                                       string facing, bool facingFallback, float facingYaw, float aspect)
@@ -641,7 +640,7 @@ namespace VamMcp
             if (lookAtGiven)
                 return Err("bad_request", "thirds moves the aim, so it cannot take a lookAt; "
                     + "drop lookAt");
-            // Review I1: the composition is solved for the FITTED frame; a fixed distance renders
+            // The composition is solved for the FITTED frame; a fixed distance renders
             // another one, where the head would no longer sit on the third.
             if (Given(args, "distance"))
                 return Err("bad_request", "thirds composes the fitted frame, and 'distance' "
