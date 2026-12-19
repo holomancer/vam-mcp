@@ -2,7 +2,7 @@
 """The sampling family of live smoke checks.
 
 The fake answers in shapes recorded from a live run
-(tests/fixtures/smoke/live-shapes-sampling-2026-11-16.json). vam_core_motion drives the smoke Cube's
+(tests/fixtures/smoke/live-shapes-sampling.json). vam_core_motion drives the smoke Cube's
 `scale` as a sine of known amplitude, so each sampling tool is judged against a value whose
 behaviour is KNOWN. The fake keeps a virtual clock: every call spends its `seconds`, the drive ends
 when its own seconds run out, and the stopped drive restores the value a few polls later -- so a
@@ -35,7 +35,7 @@ sys.modules["live_smoke_sampling"] = smoke
 _spec.loader.exec_module(smoke)
 
 SHAPES = json.loads(
-    (ROOT / "tests" / "fixtures" / "smoke" / "live-shapes-sampling-2026-11-16.json").read_text(
+    (ROOT / "tests" / "fixtures" / "smoke" / "live-shapes-sampling.json").read_text(
         encoding="utf-8"
     )
 )
@@ -296,8 +296,8 @@ def test_the_sampling_check_PASSES_against_a_working_vam_and_puts_scale_back() -
     assert vam.scale == 1.0 and not vam.driven()
 
 
-def test_the_fixture_is_the_grounding_run() -> None:
-    assert "GROUNDING" in SHAPES["_about"]
+def test_the_fixture_is_the_probe_run() -> None:
+    assert "probe run" in SHAPES["_about"]
     assert SHAPES["vam_core_sample#still"]["range"] == 0.0
     assert SHAPES["vam_core_wait_until#met"]["met"] is True
     assert SHAPES["vam_core_wait_until#unmet"]["timedOut"] is True

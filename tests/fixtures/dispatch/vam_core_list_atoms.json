@@ -121,17 +121,6 @@
        },
        {
         "hidden": "false",
-        "id": "Her",
-        "on": "true",
-        "position": {
-         "x": 0.0,
-         "y": 0.0,
-         "z": 0.0
-        },
-        "type": "Person"
-       },
-       {
-        "hidden": "false",
         "id": "Man",
         "on": "true",
         "position": {
@@ -144,6 +133,17 @@
        {
         "hidden": "false",
         "id": "Person",
+        "on": "true",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": 0.0
+        },
+        "type": "Person"
+       },
+       {
+        "hidden": "false",
+        "id": "Woman",
         "on": "true",
         "position": {
          "x": 0.0,
@@ -219,17 +219,6 @@
        },
        {
         "hidden": "false",
-        "id": "Her",
-        "on": "true",
-        "position": {
-         "x": 0.0,
-         "y": 0.0,
-         "z": 0.0
-        },
-        "type": "Person"
-       },
-       {
-        "hidden": "false",
         "id": "Man",
         "on": "true",
         "position": {
@@ -242,6 +231,17 @@
        {
         "hidden": "false",
         "id": "Person",
+        "on": "true",
+        "position": {
+         "x": 0.0,
+         "y": 0.0,
+         "z": 0.0
+        },
+        "type": "Person"
+       },
+       {
+        "hidden": "false",
+        "id": "Woman",
         "on": "true",
         "position": {
          "x": 0.0,

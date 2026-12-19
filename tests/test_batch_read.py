@@ -76,9 +76,9 @@ async def test_several_DIFFERENT_reads_travel_as_ONE_frame() -> None:
             "p",
             "c",
             [
-                {"tool": "vam_core_list_body_parts", "arguments": {"atom": "Fairy"}},
-                {"tool": "vam_core_list_body_parts", "arguments": {"atom": "Giant"}},
-                {"tool": "vam_core_find_morphs", "arguments": {"atom": "Fairy", "keyword": "gape"}},
+                {"tool": "vam_core_list_body_parts", "arguments": {"atom": "Woman"}},
+                {"tool": "vam_core_list_body_parts", "arguments": {"atom": "Man"}},
+                {"tool": "vam_core_find_morphs", "arguments": {"atom": "Woman", "keyword": "jaw"}},
             ],
         )
     finally:

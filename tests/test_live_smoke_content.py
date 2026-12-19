@@ -2,7 +2,7 @@
 """The content family of live smoke checks.
 
 The fake answers in shapes recorded from a live run
-(tests/fixtures/smoke/live-shapes-content-2026-11-16.json). It keeps REAL files on disk, because the
+(tests/fixtures/smoke/live-shapes-content.json). It keeps REAL files on disk, because the
 checks are judged by them: the chosen clothing item must be inside its package's .var, and a saved
 look is a .vap file. Worn-ness is judged by the Person's own `clothing:<uid>` toggle on the geometry
 storable (get_param), which, as live, exists only once the item is catalogued, and by worn_items; a
@@ -60,9 +60,7 @@ MORPHS: list[dict[str, Any]] = [
 ]
 PRESET = f"Custom/Atom/Person/Appearance/Preset_vam_mcp_smoke_{STAMP}.vap"
 SHAPES = json.loads(
-    (ROOT / "tests" / "fixtures" / "smoke" / "live-shapes-content-2026-11-16.json").read_text(
-        encoding="utf-8"
-    )
+    (ROOT / "tests" / "fixtures" / "smoke" / "live-shapes-content.json").read_text(encoding="utf-8")
 )
 
 

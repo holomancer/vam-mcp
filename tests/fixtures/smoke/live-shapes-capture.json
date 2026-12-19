@@ -1,5 +1,5 @@
 {
-  "_about": "Capture-tool replies as the live smoke HARNESS parsed them (scripts/smoke_probe.py), 2026-11-16, VaM's New scene. Camera placed at (1.5,1,3) looking at L=(1.5,1,1.5), an empty spot (renders pure black); a 0.3 m #FF00FF marker at L reads rgb [1,0,1] (0..1 floats) at L's projection and at the screen centre; cleared, black again. zoom_shot aimed at EMPTY space is refused (all black); aimed at the smoke Person's head it writes the file and leaves the user's camera exactly where it was. mesh_delta#after_near is with the near-region fix (before OR after within radius) deployed.",
+  "_about": "Capture-tool replies as the live smoke harness parsed them (scripts/smoke_probe.py), in VaM's New scene. Camera placed at (1.5,1,3) looking at L=(1.5,1,1.5), an empty spot (renders pure black); a 0.3 m #FF00FF marker at L reads rgb [1,0,1] (0..1 floats) at L's projection and at the screen centre; cleared, black again. zoom_shot aimed at EMPTY space is refused (all black); aimed at the smoke Person's head it writes the file and leaves the user's camera exactly where it was. mesh_delta#after_near counts a vertex that was within the radius before OR after the move. A key such as vam_core_zoom_shot names a member of a merged tool (src/vam_mcp/tools/merges.py).",
   "vam_core_camera#get": {
     "position": {
       "x": "0.1499486",

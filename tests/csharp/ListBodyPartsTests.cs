@@ -71,19 +71,19 @@ namespace VamMcp.Tests
         [Fact]
         public void NEARSaysHowFarOnePersonsPartIsFromAPointOnAnother()
         {
-            // The positions measured in that two-person scene, where the handles were 2mm apart.
+            // Positions measured in a live two-person scene, where the handles were 2mm apart.
             using (var w = new VamWorld())
             {
-                StagePerson(w, "Fairy", Body("pelvis", 0.324f, 4.958f, 0.174f));
-                StagePerson(w, "Giant", Body("penisTip", 0.032f, 4.397f, -0.290f));
+                StagePerson(w, "Woman", Body("pelvis", 0.324f, 4.958f, 0.174f));
+                StagePerson(w, "Man", Body("penisTip", 0.032f, 4.397f, -0.290f));
 
-                JSONNode fairy = w.Bridge.T_ListBodyPartsOp(Args.Of("atom", "Fairy"))["content"];
-                // Which of the Giant's parts is nearest the Fairy's pelvis? The contact query.
-                JSONNode giant = w.Bridge.T_ListBodyPartsOp(
-                    ArgsWithNear("Giant", 0.324f, 4.958f, 0.174f))["content"];
+                JSONNode woman = w.Bridge.T_ListBodyPartsOp(Args.Of("atom", "Woman"))["content"];
+                // Which of the Man's parts is nearest the Woman's pelvis? The contact query.
+                JSONNode man = w.Bridge.T_ListBodyPartsOp(
+                    ArgsWithNear("Man", 0.324f, 4.958f, 0.174f))["content"];
 
-                Assert.Equal("pelvis", fairy["parts"][0]["name"].Value);
-                JSONNode tip = giant["parts"][0];
+                Assert.Equal("pelvis", woman["parts"][0]["name"].Value);
+                JSONNode tip = man["parts"][0];
                 Assert.Equal("penisTip", tip["name"].Value);
                 // ~784mm, and REPORTED: the number an agent needs and the handles cannot give.
                 float d = float.Parse(tip["distance"].Value, System.Globalization.CultureInfo.InvariantCulture);

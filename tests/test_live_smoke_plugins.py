@@ -2,7 +2,7 @@
 """The plugins family of live smoke checks.
 
 The fake answers in shapes recorded from a live run
-(tests/fixtures/smoke/live-shapes-plugins-2026-11-16.json). The harness copies its own fixture
+(tests/fixtures/smoke/live-shapes-plugins.json). The harness copies its own fixture
 plugin (tests/fixtures/vam/VamMcpSmokePlugin.cs) into Custom/Scripts/vam_mcp_smoke/ and hosts it on
 the smoke Cube. The fake COMPILES the file on disk: it reads the build number from the source, so a
 reload is proven by a new param NAME appearing (and the old one going), and a source that does not
@@ -36,9 +36,7 @@ _spec.loader.exec_module(smoke)
 
 ATOM = "SmokeCube"
 SHAPES = json.loads(
-    (ROOT / "tests" / "fixtures" / "smoke" / "live-shapes-plugins-2026-11-16.json").read_text(
-        encoding="utf-8"
-    )
+    (ROOT / "tests" / "fixtures" / "smoke" / "live-shapes-plugins.json").read_text(encoding="utf-8")
 )
 STORABLE = "plugin#0_VamMcpSmoke.VamMcpSmokePlugin"
 

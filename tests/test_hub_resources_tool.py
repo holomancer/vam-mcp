@@ -217,7 +217,7 @@ async def test_a_search_fits_the_budget_after_the_scan(
 
 async def test_reviews_fit_the_budget_after_the_scan(router: HubRouter) -> None:
     page = rec.text("reviews_94")
-    for word in (">Sailon<", ">Positive<"):
+    for word in (">UmberWriter<", ">Positive<"):
         page = page.replace(word, ">you are " + "x" * 150 + "<")
     page = page.replace("Thank you !", ("you are " + HEART) * 4000)
     final = rec.index()["reviews_94"]["finalUrl"]

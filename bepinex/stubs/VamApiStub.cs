@@ -5437,7 +5437,7 @@ namespace uFileBrowser
         }
 
         /// <summary>Test-only: the label CreateFileButton would show after `fileRemovePrefix`
-        /// and `hideExtension` (e.g. "Preset_Mia.vap" -> "Mia").</summary>
+        /// and `hideExtension` (e.g. "Preset_Sample.vap" -> "Sample").</summary>
         public void Stub_SetLabel(string fullPath, string label)
         {
             foreach (var f in cachedFiles)

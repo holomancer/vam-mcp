@@ -67,12 +67,12 @@ async def test_the_arguments_reach_the_wire_tool_unchanged() -> None:
     near = {"x": 0.324, "y": 4.958, "z": 0.174}
     res = await _run(
         disp.dispatch(
-            "p", "c", "vam_core_list_body_parts", {"atom": "Giant", "near": near, "limit": 5}
+            "p", "c", "vam_core_list_body_parts", {"atom": "Man", "near": near, "limit": 5}
         ),
         queue,
     )
     assert res.ok
-    assert calls == [{"atom": "Giant", "near": near, "limit": 5}]
+    assert calls == [{"atom": "Man", "near": near, "limit": 5}]
 
 
 def test_an_undeclared_argument_is_rejected() -> None:

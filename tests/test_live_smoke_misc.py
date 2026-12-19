@@ -2,7 +2,7 @@
 """The misc family of live smoke checks.
 
 The audio_info reply is the one recorded from a live run
-(tests/fixtures/smoke/live-shapes-misc-2026-11-16.json). Each tool is judged by a reader other than
+(tests/fixtures/smoke/live-shapes-misc.json). Each tool is judged by a reader other than
 its own reply:
 - vam_log by a unique line the smoke plugin writes to VaM's logs, which VaM's log FILE shows too;
 - audio_info by a head-audio pitch set through set_param (nothing is ever played);
@@ -35,9 +35,7 @@ sys.modules["live_smoke_misc"] = smoke
 _spec.loader.exec_module(smoke)
 
 SHAPES = json.loads(
-    (ROOT / "tests" / "fixtures" / "smoke" / "live-shapes-misc-2026-11-16.json").read_text(
-        encoding="utf-8"
-    )
+    (ROOT / "tests" / "fixtures" / "smoke" / "live-shapes-misc.json").read_text(encoding="utf-8")
 )
 CUBE = "SmokeCube"
 PERSON = "SmokePerson"

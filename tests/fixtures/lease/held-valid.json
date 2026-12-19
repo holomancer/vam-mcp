@@ -5,8 +5,8 @@
     "session": "claude:holder",
     "pid": 0,
     "kind": "agent",
-    "label": "scene-builder: pose batch",
-    "via": "vamctl",
+    "label": "pose batch",
+    "via": "vam-mcp",
     "acquired_utc": "NOW",
     "heartbeat_utc": "NOW"
   },

@@ -2,7 +2,7 @@
 """The ui family of live smoke checks.
 
 The fake answers in shapes recorded from a live run
-(tests/fixtures/smoke/live-shapes-ui-2026-11-16.json). The harness installs the repo's UI fixture
+(tests/fixtures/smoke/live-shapes-ui.json). The harness installs the repo's UI fixture
 plugin (tests/fixtures/vam/VamMcpUiFixture.cs) into Custom/Scripts/vam_mcp_smoke_ui/ and hosts it on
 the smoke Cube at ATOM scope (session-scope panels stay hidden on a profile with BrowserAssist). The
 checks judge by an independent reader where there is one: the panel by get_state.openPanels, a click
@@ -36,9 +36,7 @@ _spec.loader.exec_module(smoke)
 
 ATOM = "SmokeCube"
 SHAPES = json.loads(
-    (ROOT / "tests" / "fixtures" / "smoke" / "live-shapes-ui-2026-11-16.json").read_text(
-        encoding="utf-8"
-    )
+    (ROOT / "tests" / "fixtures" / "smoke" / "live-shapes-ui.json").read_text(encoding="utf-8")
 )
 STORABLE = "plugin#0_VamMcpUiFixture.VamMcpUiFixture"
 LABELS = ["Open Scene Browser", "TestText", "TestSlider", "TestToggle", "PingAction", "Close"]

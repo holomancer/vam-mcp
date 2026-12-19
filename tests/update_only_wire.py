@@ -6,7 +6,7 @@ single-use nonce. Its promise is that a peer that fails any of those sees EXACTL
 it: the same refusal reason, the same log line, no ack, the connection closed.
 `tests/fixtures/update_only/refusals-1.1.json` holds what 1.1 did for each case, captured with
 this driver from code whose `auth.py`, `net.py` and `link_diagnosis.py` were byte-identical to
-the 1.1.0 release (615cdcb0); `tests/test_update_link.py` replays the same frozen frames against
+the 1.1.0 release; `tests/test_update_link.py` replays the same frozen frames against
 the code as it is now and compares.
 
 Everything a peer can observe is recorded per case: the bytes it received before the hub hung up

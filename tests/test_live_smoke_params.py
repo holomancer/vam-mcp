@@ -2,7 +2,7 @@
 """The params family of live smoke checks.
 
 The fake answers in the shapes recorded from a live run
-(tests/fixtures/smoke/live-shapes-2026-11-16.json): get_param gives the BARE value (the harness
+(tests/fixtures/smoke/live-shapes-params.json): get_param gives the BARE value (the harness
 parses the tool result's text, so it arrives as a number), and storable_json get gives {"storable",
 "json"} with string values. set_param's shape is the dispatch fixture's instead, an object {value,
 before, undo}: the recording holds a bare value, which set_param does not answer, and a judge
@@ -31,9 +31,7 @@ sys.modules["live_smoke_params"] = smoke
 _spec.loader.exec_module(smoke)
 
 SHAPES = json.loads(
-    (ROOT / "tests" / "fixtures" / "smoke" / "live-shapes-2026-11-16.json").read_text(
-        encoding="utf-8"
-    )
+    (ROOT / "tests" / "fixtures" / "smoke" / "live-shapes-params.json").read_text(encoding="utf-8")
 )
 #: What set_param answers: an object, from the dispatch fixture.
 SET_PARAM_REPLY: dict[str, Any] = json.loads(

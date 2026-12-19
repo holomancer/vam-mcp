@@ -1,5 +1,5 @@
 {
-  "_why": "Refusal audit phase 4 (#49): one label list both the hub (_ui_audio_state_match) and the bridge (UiAudioStateMatch) must classify identically. A label maps to the pattern it matches, or null.",
+  "_why": "One label list that both the hub (_ui_audio_state_match) and the bridge (UiAudioStateMatch) must classify identically. A label maps to the pattern it matches, or null.",
   "labels": {
     "Mute": "mute",
     "Unmute All": "mute",

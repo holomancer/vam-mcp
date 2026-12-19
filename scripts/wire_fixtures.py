@@ -344,7 +344,7 @@ MORE_PROBES: dict[str, list[tuple[str, dict[str, Any]]]] = {
             {
                 "mode": "sample",
                 "atom": "Man",
-                "atomB": "Her",
+                "atomB": "Woman",
                 "metric": "engagement",
                 "opening": "vagina",
                 "seconds": 0.2,

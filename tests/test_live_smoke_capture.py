@@ -2,7 +2,7 @@
 """The capture family of live smoke checks.
 
 The fake answers in the shapes recorded from a live run
-(tests/fixtures/smoke/live-shapes-capture-2026-11-16.json). The camera, markers and pixel_probe are
+(tests/fixtures/smoke/live-shapes-capture.json). The camera, markers and pixel_probe are
 judged against each other through the RENDERED frame and camera get: a placed camera must go where
 it was sent, show a magenta marker at the point it looks at (and not beside it), black once the
 marker is cleared, and reset must put the user's view back exactly. zoom_shot is judged by the file
@@ -37,9 +37,7 @@ sys.modules["live_smoke_capture"] = smoke
 _spec.loader.exec_module(smoke)
 
 SHAPES = json.loads(
-    (ROOT / "tests" / "fixtures" / "smoke" / "live-shapes-capture-2026-11-16.json").read_text(
-        encoding="utf-8"
-    )
+    (ROOT / "tests" / "fixtures" / "smoke" / "live-shapes-capture.json").read_text(encoding="utf-8")
 )
 Vec = tuple[float, float, float]
 #: The user's own view (position, forward), as camera get read it live.

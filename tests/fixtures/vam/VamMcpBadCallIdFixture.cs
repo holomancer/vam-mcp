@@ -1,7 +1,7 @@
 // TEST FIXTURE -- deliberately HOSTILE plugin. NOT an example; never copy this as a template.
 //
-// P2-14 and D-073: a result whose callId echo is MISSING or WRONG is REFUSED. A guard proven only
-// on its passing path is unproven -- so this fixture always echoes a WRONG id.
+// The bridge refuses a plugin result whose callId echo is MISSING or WRONG. To exercise that
+// refusal live, this fixture always echoes a WRONG id.
 //
 // Expected live behaviour: the bridge refuses the result with a provider_error naming the
 // mismatch, and the agent never sees the fabricated content as if it were an answer.

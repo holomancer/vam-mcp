@@ -1,7 +1,7 @@
-// TEST FIXTURE for P2-11 -- and, unlike the other fixtures here, this one is WELL-BEHAVED. It is
-// the reference shape for multi-frame work: return "pending" IMMEDIATELY, finish the job across
-// later Update() frames, then write a terminal result. It never blocks the main thread, so it is
-// the correct answer to the constraint the hang fixture demonstrates the wrong side of.
+// TEST FIXTURE for a "pending" result -- and, unlike the hostile fixtures here, WELL-BEHAVED. It
+// is the reference shape for multi-frame work: return "pending" IMMEDIATELY, finish the job across
+// later Update() frames, then write a terminal result. It never blocks the main thread, which is
+// what the hang fixture does wrong on purpose.
 //
 // Expected live behaviour: the hub re-READS vamMcpResult (poll=true, so vamMcpInvoke fires exactly
 // ONCE -- the invoke count below proves it) until this writes the "ok" body, then returns that.

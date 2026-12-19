@@ -1,5 +1,5 @@
 {
-  "about": "The update-only subset (1.2 spec F4): what a hub and a bridge on DIFFERENT wire protocols must still say to each other, forever. NEVER EDIT (D-094): see README.md.",
+  "about": "The update-only subset: what a hub and a bridge on DIFFERENT wire protocols must still say to each other, forever. NEVER EDIT: see README.md.",
   "handshake": {
     "about": "A proven handshake from a bridge on protocol 2, in the bridge's own encoding.",
     "token": "update-only-fixture-token",

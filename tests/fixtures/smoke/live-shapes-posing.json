@@ -1,5 +1,5 @@
 {
-  "_about": "Posing-tool replies as the live smoke HARNESS parsed them (scripts/smoke_probe.py), 2026-11-16, VaM's New scene loaded (physics running), a stock Person 'SmokePerson' added at (-2,0,1). Long lists are TRIMMED to representative rows (the live counts are kept in 'count'/'total'). pose_snapshot#frozen was read with no scene loaded: autoSimulation off, so the bodies had NOT followed the root -- every body 2.236 m from its target. vam_core_pose_snapshot was read with physics RUNNING, after posing lHandControl (trimmed to 3 controllers).",
+  "_about": "Posing-tool replies as the live smoke harness parsed them (scripts/smoke_probe.py), with VaM's New scene loaded (physics running), a stock Person 'SmokePerson' added at (-2,0,1). Long lists are TRIMMED to representative rows (the live counts are kept in 'count'/'total'). pose_snapshot#frozen was read with no scene loaded: autoSimulation off, so the bodies had NOT followed the root -- every body 2.236 m from its target. vam_core_pose_snapshot was read with physics RUNNING, after posing lHandControl (trimmed to 3 controllers).",
   "vam_core_pose_snapshot#frozen": {
     "atom": "SmokePerson",
     "physicsFrozen": "false",

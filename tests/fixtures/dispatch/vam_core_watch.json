@@ -1508,7 +1508,7 @@
       "vam_core_watch",
       {
        "atom": "Man",
-       "atomB": "Her",
+       "atomB": "Woman",
        "metric": "engagement",
        "mode": "sample",
        "opening": "vagina",
@@ -1529,7 +1529,7 @@
     {
      "arguments": {
       "atom": "Man",
-      "atomB": "Her",
+      "atomB": "Woman",
       "metric": "engagement",
       "opening": "vagina",
       "seconds": 0.2,
@@ -1624,7 +1624,7 @@
       "samples": "4",
       "seconds": "0.20000002",
       "simSeconds": "0.20000002",
-      "source": "engagement Man -> Her",
+      "source": "engagement Man -> Woman",
       "window": {
        "debounceSeconds": "0.15",
        "engagedFraction": "0",
@@ -2370,7 +2370,7 @@
       "vam_core_watch",
       {
        "atom": "Man",
-       "atomB": "Her",
+       "atomB": "Woman",
        "metric": "engagement",
        "mode": "sample",
        "opening": "vagina",
@@ -2391,7 +2391,7 @@
     {
      "arguments": {
       "atom": "Man",
-      "atomB": "Her",
+      "atomB": "Woman",
       "metric": "engagement",
       "opening": "vagina",
       "seconds": 0.2,
@@ -2486,7 +2486,7 @@
       "samples": "4",
       "seconds": "0.20000002",
       "simSeconds": "0.20000002",
-      "source": "engagement Man -> Her",
+      "source": "engagement Man -> Woman",
       "window": {
        "debounceSeconds": "0.15",
        "engagedFraction": "0",

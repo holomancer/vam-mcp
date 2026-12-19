@@ -1,15 +1,15 @@
 // TEST FIXTURE -- deliberately hostile plugin. NOT an example; do not copy this as a template.
 //
-// P2-13 exists because a third-party manifest is UNTRUSTED and the `manifests` sweep concatenates
-// every manifest into ONE response frame. A plugin that balloons `vamMcpManifest` could push that
-// past the wire frame cap, and the resulting throw would take down the WHOLE sweep -- hiding every
-// other plugin, not just this one. That is a denial-of-discovery, so the cap must be verified by
-// EFFECT, not asserted: the QA review correctly flagged that P2-13 was marked done with no test.
+// A third-party manifest is UNTRUSTED, and the `manifests` sweep concatenates every manifest into
+// ONE response frame. Without a cap, a plugin that balloons `vamMcpManifest` could push that frame
+// past the wire limit, and the resulting throw would take down the WHOLE sweep -- hiding every
+// other plugin, not just this one. The bridge therefore skips a manifest over 64 KiB, and this
+// fixture verifies it by EFFECT.
 //
 // This fixture publishes a well-formed manifest whose description alone exceeds the 64 KiB cap.
 // Loaded ALONGSIDE the normal example plugin, the live expectation is:
 //   * this provider appears in the sweep's `skipped[]` with the size reason;
-//   * the normal example plugin is STILL discovered and still callable.
+//   * the normal example plugin is discovered and callable all the same.
 // Keep ASCII.
 using System.Text;
 

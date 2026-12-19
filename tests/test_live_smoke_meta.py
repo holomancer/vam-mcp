@@ -2,7 +2,7 @@
 """The meta family of live smoke checks.
 
 The fake answers in the shapes recorded from a live run
-(tests/fixtures/smoke/live-shapes-meta-2026-11-16.json), except where a comment below says the reply
+(tests/fixtures/smoke/live-shapes-meta.json), except where a comment below says the reply
 has another shape. Each meta tool is judged by something other than the hub's own reply: the lease
 file on disk, the protocol's tools/list, the trust file, the OS process list (tasklist), and
 storable_json for a write made through vam_invoke. Each check must FAIL when the tool's reply
@@ -32,9 +32,7 @@ _spec.loader.exec_module(smoke)
 
 VR_CLOSED: dict[str, Any] = {"hmd": "unknown", "streamer": "unknown", "steamvr": {"running": False}}
 SHAPES = json.loads(
-    (ROOT / "tests" / "fixtures" / "smoke" / "live-shapes-meta-2026-11-16.json").read_text(
-        encoding="utf-8"
-    )
+    (ROOT / "tests" / "fixtures" / "smoke" / "live-shapes-meta.json").read_text(encoding="utf-8")
 )
 SUBJECT = (
     "local:Custom/Scripts/vam-mcp-livetest/VamMcpExampleTool.cs#VamMcpExample.VamMcpExampleTool"

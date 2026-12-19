@@ -427,7 +427,7 @@ class TestIdentity:
     def test_the_CONVERSATION_is_Claude_Codes_session_id_when_it_is_sane(self) -> None:
         # It outlives the claude PROCESS (`--resume` keeps it), so a launch record can name it.
         # Anything odd counts as absent: it ends up in a shared file and in messages.
-        sid = "f7a6f66d-d052-4627-9dbb-0d14c22b9a4c"
+        sid = "00000000-1111-4222-8333-444444444444"
         assert conversation_id({"CLAUDE_CODE_SESSION_ID": sid}) == sid
         assert conversation_id({"CLAUDE_CODE_SESSION_ID": f"  {sid}\n"}) == sid
         assert conversation_id({"CLAUDE_CODE_SESSION_ID": "x" * 128}) == "x" * 128

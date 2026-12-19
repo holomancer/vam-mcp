@@ -1,5 +1,5 @@
 {
-  "_about": "Scene-tool replies, 2026-11-16, VaM's New scene (grounding: scripts/smoke_probe.py for the reads and single calls; the two-call commits via an MCP client, whose dict replies match the harness's). A loaded scene listing a plugin from a package that does not exist is diagnosed unhealthy with that plugin listed; repair then reports fixed=false (after PR #189).",
+  "_about": "Scene-tool replies recorded live in VaM's New scene (scripts/smoke_probe.py for the reads and single calls; the two-call commits via an MCP client, whose dict replies match the harness's). A loaded scene listing a plugin from a package that does not exist is diagnosed unhealthy with that plugin listed; repair then reports fixed=false. A key such as vam_core_save_scene names a member of a merged tool (src/vam_mcp/tools/merges.py).",
   "vam_core_save_scene": {
     "scene": "Saves/vam_mcp_smoke/probe-scene.json",
     "bytes": "114750",

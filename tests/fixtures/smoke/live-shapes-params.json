@@ -1,5 +1,5 @@
 {
-  "_what": "Replies as the SMOKE HARNESS sees them (it parses the JSON text of the tool result), captured live 2026-11-16 on a stock Cube 'SmokeCube'. Note: get_param/set_param text is the BARE value; an MCP client that shows structured content may display {\"result\": value} for the same call. The params-family fakes answer in the harness shapes. SUPERSEDED for set_param: since G-034 (#288) set_param answers an object {value, before, undo}; tests/fixtures/dispatch/vam_core_set_param.json probe:default has its shape (G-044).",
+  "_what": "Replies as the smoke harness sees them (it parses the JSON text of the tool result), recorded live on a stock Cube 'SmokeCube'. get_param's text is the BARE value; an MCP client that shows structured content may display {\"result\": value} for the same call. The params-family fakes answer in these shapes, except for set_param: the bare vam_core_set_param value below is not what the tool answers. It answers an object {value, before, undo}; tests/fixtures/dispatch/vam_core_set_param.json, case probe:default, has that shape.",
   "vam_core_get_param": 1.5,
   "vam_core_set_param": 1.5,
   "vam_core_storable_json#get": {

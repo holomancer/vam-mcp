@@ -33,8 +33,8 @@ FIXTURES = ROOT / "tests" / "fixtures" / "smoke"
 #: ran at ~0.86 of the wall clock. On the wall clock `t` their 1 Hz sine has a period of 1.157 s and
 #: 1.176 s; on `st` both are 1.000 s.
 LIVE_RUNS = {
-    "trace-slow-sim-2026-11-28-run1.csv": {"wall": 1.1572, "speed": 0.8652, "sim": 4.0833},
-    "trace-slow-sim-2026-11-28-run2.csv": {"wall": 1.1763, "speed": 0.8512, "sim": 3.9444},
+    "trace-slow-sim-run1.csv": {"wall": 1.1572, "speed": 0.8652, "sim": 4.0833},
+    "trace-slow-sim-run2.csv": {"wall": 1.1763, "speed": 0.8512, "sim": 3.9444},
 }
 
 
@@ -254,7 +254,7 @@ class TraceVaM:
                 return False, {"running": False, "stopReason": "stopped"}
             if self.motion_stopped:
                 return False, {"running": False, "restored": True}
-            # The live status shape (live-shapes-posing-2026-11-16.json): `elapsed` is the
+            # The live status shape (live-shapes-posing.json): `elapsed` is the
             # driver's own SIMULATED seconds, a poll every TRACE_POLL_S wall seconds.
             self.motion_polls += 1
             unreadable = (
@@ -319,7 +319,7 @@ class TraceVaM:
         trace: dict[str, Any] = {"written": written, "absolutePath": str(self.file)}
         if "trace_lost" in self.faults:
             trace["lost"] = "SmokeCube:object"  # FrameTraceOps: an endpoint went (trace-gone)
-        # FrameOps' stop reply (live-shapes-sampling-2026-11-16.json): the harness's stop says
+        # FrameOps' stop reply (live-shapes-sampling.json): the harness's stop says
         # "stopped"; a run that ended itself says why (max-seconds, capacity, trace-gone, ...).
         # "trace_lost" keeps "stopped": an endpoint that went as the harness stopped the run.
         ended_itself = self_stopped or "trace_self_stopped" in self.faults

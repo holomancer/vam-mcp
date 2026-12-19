@@ -386,13 +386,13 @@ namespace VamMcp.Tests
             Cap(man, "AutoColliderGen3aHard", new Vector3(0, 0.10f, 0), 0.04f, 0.011f);
             Cap(man, "AutoColliderGen3bHard", new Vector3(0, 0.13f, 0), 0.02f, 0.01f);
             w.Controller.Stub_Atoms["Man"] = man;
-            var her = new Atom { uid = "Her", type = "Person" };
-            her.rigidbodies = new[]
+            var woman = new Atom { uid = "Woman", type = "Person" };
+            woman.rigidbodies = new[]
             {
                 new Rigidbody { name = "LabiaTrigger", position = new Vector3(0, 0.14f, 0) },
                 new Rigidbody { name = "VaginaTrigger", position = new Vector3(0, 0.12f, 0) },
             };
-            w.Controller.Stub_Atoms["Her"] = her;
+            w.Controller.Stub_Atoms["Woman"] = woman;
         }
 
         static void Cap(Atom atom, string name, Vector3 pos, float height, float radius)

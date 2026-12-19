@@ -74,7 +74,7 @@ async def _dispatch(tool: str, args: dict[str, object]) -> list[dict[str, object
 async def test_the_metric_and_its_arguments_reach_the_sample_wire_op() -> None:
     args: dict[str, object] = {
         "atom": "Man",
-        "atomB": "Her",
+        "atomB": "Woman",
         "metric": "engagement",
         "landmark": "LGlute",
         "captureRadius": 0.02,
@@ -102,7 +102,7 @@ async def test_the_metric_and_its_arguments_reach_the_sample_wire_op() -> None:
 async def test_a_non_finite_sampler_number_is_refused_at_the_hub(arg: str, bad: float) -> None:
     # vam_invoke skips the MCP schema, and a NaN window length would never end the bridge's loop.
     # The bridge refuses it too; the hub refuses it before the queue.
-    args: dict[str, object] = {"atom": "Man", "atomB": "Her", "metric": "engagement", arg: bad}
+    args: dict[str, object] = {"atom": "Man", "atomB": "Woman", "metric": "engagement", arg: bad}
     tool = SAMPLE if arg != "settleWindow" else "vam_core_wait_until_stable"
     if tool != SAMPLE:
         args = {"atom": "Man", "bodyPartA": "a", "bodyPartB": "b", "tolerance": 0.001, arg: bad}
@@ -114,5 +114,5 @@ async def test_a_wait_tool_refuses_a_smuggled_metric() -> None:
     with pytest.raises(CoreToolError, match="metric"):
         await _dispatch(
             "vam_core_wait_until_stable",
-            {"atom": "Man", "atomB": "Her", "metric": "engagement", "tolerance": 0.001},
+            {"atom": "Man", "atomB": "Woman", "metric": "engagement", "tolerance": 0.001},
         )

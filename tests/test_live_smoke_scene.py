@@ -2,7 +2,7 @@
 """The scene family of live smoke checks.
 
 The fake answers in shapes recorded from a live run
-(tests/fixtures/smoke/live-shapes-scene-2026-11-16.json) and keeps REAL files on disk, because the
+(tests/fixtures/smoke/live-shapes-scene.json) and keeps REAL files on disk, because the
 scene checks are judged by them. These checks replace the open scene, so the user's scene is saved
 FIRST (a timestamped copy that is never deleted), the family works on VaM's New scene plus a Cube,
 and the last check loads the user's copy back whenever anything was replaced. A mistake here could
@@ -34,9 +34,7 @@ sys.modules["live_smoke_scene"] = smoke
 _spec.loader.exec_module(smoke)
 
 SHAPES = json.loads(
-    (ROOT / "tests" / "fixtures" / "smoke" / "live-shapes-scene-2026-11-16.json").read_text(
-        encoding="utf-8"
-    )
+    (ROOT / "tests" / "fixtures" / "smoke" / "live-shapes-scene.json").read_text(encoding="utf-8")
 )
 Vec = tuple[float, float, float]
 USER_ATOMS: dict[str, Vec] = {"CoreControl": (0.0, 0.0, 1.5), "Person": (0.0, 0.0, 0.0)}
