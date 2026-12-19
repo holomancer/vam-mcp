@@ -1,16 +1,16 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Always-present hub meta-tools: discovery, generic dispatch, health (P1-15, sec 5/16, NFR-6).
+"""Always-present hub meta-tools: discovery, generic dispatch, health.
 
 These are the small, always-listed entry points that keep the tool *list* tiny while the full
-provider catalog stays reachable (progressive disclosure, sec 16):
+provider catalog stays reachable (progressive disclosure):
 
 * :func:`list_capabilities` - the discoverable per-provider summary (the drill-down entry point).
 * :func:`list_tools` - a filtered tool listing (by provider and/or keyword), not a bulk dump.
 * :func:`invoke` - generic dispatch to ANY published tool. It resolves the TARGET tool's floored
   permission and hands THAT to the guardrail, never ``vam_invoke``'s own class - so a default-
-  ``destructive`` plugin tool can't be laundered down to ``mutate`` (Security NEW-3, sec 5).
+  ``destructive`` plugin tool can't be laundered down to ``mutate``.
 * :func:`refresh_tools` - re-snapshot the catalog (helps a client that missed ``list_changed``).
-* :func:`health` - the always-present status fallback (NFR-6): VaM connected? providers? queue
+* :func:`health` - the always-present status fallback: VaM connected? providers? queue
   depth? a capability level derived TRUTHFULLY from the live catalog, never a static claim.
 
 Pure hub logic over the ``ProviderRegistry`` + ``VamTransport``; testable with the mock transport.
@@ -32,8 +32,8 @@ from vam_mcp.transport import VamResponse, VamTransport
 
 #: The guardrail hook ``invoke`` MUST be given. It is called with the tool name + the resolved
 #: floored permission and MUST **raise synchronously** to block the call (a policy deny). It is
-#: REQUIRED (no default) so a caller can never silently dispatch ungated (review MAJOR-1), and must
-#: be synchronous - an awaitable is rejected rather than left un-awaited (review MAJOR-2).
+#: REQUIRED (no default) so a caller can never silently dispatch ungated, and must
+#: be synchronous - an awaitable is rejected rather than left un-awaited.
 AuthorizeHook = Callable[[str, PermissionClass], None]
 
 
@@ -73,18 +73,16 @@ class ToolInfo:
 
 @dataclass(frozen=True)
 class Health:
-    """The always-present status snapshot (NFR-6)."""
+    """The always-present status snapshot."""
 
     vam_connected: bool
     provider_count: int
     tool_count: int
     capability_level: CapabilityLevel
     queue_depth: int | None = None
-    #: : P4-14: WHY the link is down and what to do about it. Empty while connected -- there is
-    #: nothing
-    #: : to explain, and install advice shown to someone whose link works is noise. `link_cause` is
-    #: the
-    #: machine-readable half so a client can branch without parsing prose.
+    #: WHY the link is down and what to do about it. Empty while connected -- there is nothing
+    #: to explain, and install advice shown to someone whose link works is noise. `link_cause` is
+    #: the machine-readable half so a client can branch without parsing prose.
     link_cause: str = ""
     link_action: str = ""
 
@@ -166,7 +164,7 @@ async def invoke(
     ``authorize`` (REQUIRED - the gate fails closed) is called with the tool name and the RESOLVED
     floored permission BEFORE the transport call, so the guardrail sees the target's class
     (``destructive`` for a plugin tool), never ``vam_invoke``'s own weaker one. It must RAISE to
-    block; a returned awaitable is rejected (an async gate would otherwise never run - MAJOR-2).
+    block; a returned awaitable is rejected (an async gate would otherwise never run).
     """
     target = _resolve(registry, name)
     permission = invoke_target_permission(target)

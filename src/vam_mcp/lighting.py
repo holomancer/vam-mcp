@@ -1,20 +1,18 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P3-10 lighting: the rig recipe, as pure geometry.
+"""Lighting: the rig recipe, as pure geometry.
 
 WHY THIS EXISTS AS A TOOL AT ALL. A VaM Person is lit almost only by REAL-TIME lights. A CUA
 environment's baked lightmaps light the ROOM but not the dynamic Person, so with low or zero scene
-GI the Person renders a BLACK SILHOUETTE while every API call reports success. That was root-caused
-and bisected in the sibling project (GI=0 with no lights -> silhouette; the same scene plus this rig
-alone -> fully lit), and it is not knowledge an agent can be expected to have.
+GI the Person renders a BLACK SILHOUETTE while every API call reports success. The same scene plus
+this rig alone is fully lit. It is not knowledge an agent can be expected to have.
 
-The two facts an agent would otherwise get wrong, both carried from that work:
+The two facts an agent would otherwise get wrong:
 
 * ``renderType = ForcePixel`` is LOAD-BEARING. Without it a key light silently downgrades to
   vertex lighting (or off) whenever Unity's pixel-light budget is exceeded -- so the rig "works"
   on one machine and produces a dark Person on another, with nothing in any response to say why.
-* Lights are placed STATICALLY IN THE WORLD, not parented to the Person. A teardown of 158 real
-  installed scenes found world-placed ``InvisibleLight`` atoms in 97% of them; parenting to the
-  Person is a ~4% minority technique.
+* Lights are placed STATICALLY IN THE WORLD, not parented to the Person. Published scenes usually
+  place ``InvisibleLight`` atoms in the world; parenting to the Person is unusual.
 
 This module is deliberately pure -- offsets, angles and parameter lists, no I/O -- so the geometry
 is unit-testable without VaM. The dispatcher turns a plan into add_atom + set_param + set_transform
@@ -34,7 +32,7 @@ _RigEntry = tuple[
     str, tuple[float, float, float], str, float, float, float, float, tuple[float, float, float]
 ]
 
-#: Live-validated in the sibling: this exact rig took a Person from black silhouette to fully lit
+#: This exact rig takes a Person from black silhouette to fully lit
 #: with scene GI at zero, so the lighting is coming from these three and nothing else.
 #:
 #: The TINTS are the conventional warm-key / cool-fill split -- a warm key reads as sunlight or a
@@ -127,7 +125,7 @@ def light_plan(
         }
         if ltype == "Spot":
             params["spotAngle"] = spot_angle
-        # P3-12 made this reachable. Sent as hex because that is what set_param's colour branch
+        # Sent as hex because that is what set_param's colour branch
         # takes; VaM stores HSV and converts back, so the round trip is lossy only in the 8-bit
         # quantisation, which is invisible at these low saturations.
         params["color"] = hex_tint(hsv)

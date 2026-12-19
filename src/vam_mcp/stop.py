@@ -1,13 +1,15 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Two-level stop control: an agent-clearable pause and a human-only hard stop (P1-11, D-005).
+"""Two-level stop control: an agent-clearable pause and a human-only hard stop.
 
 VaM safety has two distinct stop levels:
 
-* **agent pause** - the agent's own ``live-stop``/``live-resume``; the agent may pause and later
+* **agent pause** - the agent's own ``agent_pause``/``agent_resume``; the agent may pause and later
   resume its own work.
-* **human hard stop** - the operator's out-of-band STOP (the prototype's F9). It preempts the serial
-  queue, and the security-critical invariant is that an **agent ``resume`` can NEVER clear it** -
-  only a human clears it (out-of-band). A stop that the agent could lift is not a stop.
+* **human hard stop** - an out-of-band STOP. It preempts the serial queue, and the
+  security-critical invariant is that an **agent ``resume`` can NEVER clear it** - only a human
+  clears it (out-of-band). A stop that the agent could lift is not a stop.
+
+The hub exposes neither control: no tool or command calls them.
 
 This module is the pure state machine; :class:`~vam_mcp.op_queue.SerialOpQueue` wires it to actual
 queue preemption (cancel in-flight + fail queued + reject new submits while stopped).

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Serial op-queue: one VaM lane, fairness, admission, timeout eviction (P1-14, NFR-3/4, sec 9a).
+"""Serial op-queue: one VaM lane, fairness, admission, timeout eviction.
 
 VaM has a single main thread, so every op runs on ONE serial lane. N concurrent MCP clients share
 it, so the queue must (a) serialize execution, (b) stay FAIR so a greedy client cannot starve
@@ -10,14 +10,15 @@ others, and (c) bound its own memory + a client's share via admission control.
   floods the lane is interleaved with everyone else, never served back-to-back). LIMIT: with strict
   class priority and no aging, aggregate read pressure ACROSS clients (each under its own cap) can
   still defer a mutate unboundedly - the per-client cap bounds a SINGLE client's share, not the
-  cross-client total. Accepted for P1; add mutate-aging if a live load test shows starvation.
+  cross-client total. Accepted; add mutate-aging if a live load test shows starvation.
 * **admission** - over the global ``max_depth`` -> ``queue_full``; over a client's cap ->
-  ``rate_limited`` (both retriable, with ``retry_after``); never unbounded growth (NFR-4c).
+  ``rate_limited`` (both retriable, with ``retry_after``); never unbounded growth.
 * **eviction** - each op runs under its per-class timeout tier; a hung op is evicted (the waiter is
   freed with ``serial_queue_timeout``) so it cannot DoS the lane. This assumes ``work`` coroutines
   are cancellation-cooperative (one that swallows ``CancelledError`` holds the lane until it ends).
-  NB: eviction frees the WAITER; a synchronous handler that truly freezes VaM's main thread is the
-  live ``unrecoverable_hang`` case handled by the P1-06 liveness watchdog, not here.
+  NB: eviction frees the WAITER; a synchronous handler that truly freezes VaM's main thread stays
+  frozen: nothing here can end that. For a plugin call, the bridge's stall watchdog reports which
+  plugin it was.
 
 Cancelling a ``submit`` after the op has been dispatched cancels the *waiter* but does NOT abort the
 side effect - ``work`` runs to completion and its result is discarded, so for a non-idempotent
@@ -54,7 +55,7 @@ Work = Callable[[], Awaitable[Any]]
 
 
 class OpQueueError(RuntimeError):
-    """An op was refused (admission) or evicted (timeout). ``category`` is the D-011 reason."""
+    """An op was refused (admission) or evicted (timeout). ``category`` is the refusal reason."""
 
     def __init__(self, category: D011Category, *, retry_after: float | None = None) -> None:
         super().__init__(category.value)
@@ -112,7 +113,7 @@ class SerialOpQueue:
             self._worker.add_done_callback(self._on_worker_done)
 
     def _on_worker_done(self, task: asyncio.Task[None]) -> None:
-        # Supervision (F2): if the worker ever exits while the queue is still open, it silently
+        # Supervision: if the worker ever exits while the queue is still open, it silently
         # stops draining and every outstanding + future submit would hang. Close the lane and fail
         # everything pending (in-flight + queued) so callers get a typed error, not a deadlock.
         if self._closed:
@@ -155,12 +156,12 @@ class SerialOpQueue:
         self._wake.set()
         return await waiter.future
 
-    # --- stop control (P1-11) -------------------------------------------------------------------
+    # --- stop control -------------------------------------------------------------------
 
     def hard_stop(self) -> None:
         """Human hard stop: preempt the lane - cancel the in-flight op + fail all queued, and refuse
 
-        new submits until a human clears it. An agent ``agent_resume`` can NEVER lift this (D-005).
+        new submits until a human clears it. An agent ``agent_resume`` can NEVER lift this.
         """
         self._stop.human_stop()
         self._preempt(D011Category.HARD_STOP_ACTIVE)
@@ -176,7 +177,7 @@ class SerialOpQueue:
         self._preempt(D011Category.HARD_STOP_ACTIVE)
 
     def agent_resume(self) -> bool:
-        """Clear an agent pause. Returns False (and changes nothing) while human-stopped (D-005)."""
+        """Clear an agent pause. Returns False (and changes nothing) while human-stopped."""
         resumed = self._stop.agent_resume()
         if resumed:
             self._wake.set()
@@ -194,7 +195,7 @@ class SerialOpQueue:
         self._closed = True
         self._cancel_category = D011Category.VAM_NOT_CONNECTED
         if self._current is not None and not self._current.done():
-            self._current.cancel()  # release the in-flight caller (F1)
+            self._current.cancel()  # release the in-flight caller
         self._wake.set()  # wake an idle worker so it re-checks _closed and exits on its own
         if self._worker is not None:
             with suppress(asyncio.CancelledError):
@@ -234,7 +235,7 @@ class SerialOpQueue:
             if current is not None and current.cancelling() > 0:
                 raise
             # If _current was cancelled BEFORE _invoke's body ran, its finally never resolved the
-            # future - do it here so the caller is never left hanging (review MAJOR #3).
+            # future - do it here so the caller is never left hanging.
             if not waiter.future.done():
                 self._reject(waiter, OpQueueError(self._cancel_category))
         finally:

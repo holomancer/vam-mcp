@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The concrete loopback socket layer for the VaM link (P1-05, final slice).
+"""The concrete loopback socket layer for the VaM link.
 
-D-017: **VaM dials out** to the hub (a Mono-2.0/.NET-3.5 plugin has no ``ClientWebSocket``), so the
+**VaM dials out** to the hub (a Mono-2.0/.NET-3.5 plugin has no ``ClientWebSocket``), so the
 hub *listens* and VaM connects in. A dropped link therefore reconnects by VaM re-dialling: the
 accept server fires the handler again with a fresh :class:`~vam_mcp.client.VamClient`. There is no
 client-side reconnect loop here — the hub keeps the listener up and re-accepts.
@@ -52,7 +52,7 @@ DEFAULT_HANDSHAKE_TIMEOUT = 10.0
 
 VamHandler = Callable[[VamClient], Awaitable[None]]
 
-#: G-030: turns a refused handshake into a sentence about WHICH token it proved (see
+#: Turns a refused handshake into a sentence about WHICH token it proved (see
 #: `link_diagnosis.explain_refused_proof`); "" when there is nothing to say.
 RefusalExplainer = Callable[[Mapping[str, object]], str]
 
@@ -84,7 +84,7 @@ class HandshakeRejected(RuntimeError):
     ) -> None:
         super().__init__(message)
         self.peer_protocol = peer_protocol
-        #: The handshake the VERIFIER refused, so the hub can say which token it proved (G-030).
+        #: The handshake the VERIFIER refused, so the hub can say which token it proved.
         #: None for a refusal before there was one (timeout, closed, malformed, wrong frame).
         self.payload = payload
 
@@ -133,15 +133,15 @@ class _ReplayChannel:
         self._inner.close()
 
 
-#: 1.1's reason for a peer that went away before its handshake was done: at EOF, and since wave A
-#: round 4 on a reset too (as `client.py` already treats one).
+#: 1.1's reason for a peer that went away before its handshake was done: at EOF, and on a
+#: reset too (as `client.py` treats one).
 CLOSED_BEFORE_HANDSHAKE = "channel closed before handshake"
 
 
 @dataclass(frozen=True)
 class _Accepted:
-    """A handshake the hub acked: the bytes read past it, and whether the link is update-only
-    (D-094), with the plain protocol word the peer named (`auth.plain_protocol`)."""
+    """A handshake the hub acked: the bytes read past it, and whether the link is update-only,
+    with the plain protocol word the peer named (`auth.plain_protocol`)."""
 
     leftover: bytes
     update_only: bool = False
@@ -156,14 +156,14 @@ async def _perform_handshake(
     timeout: float,
     update_only: bool = False,
 ) -> _Accepted:
-    """Read + verify the plugin's FIRST frame (D-017 pin (c)); send the mutual ack; return leftover.
+    """Read + verify the plugin's FIRST frame; send the mutual ack; return leftover.
 
     The hub acts on NOTHING until this completes: an absent/malformed/non-handshake first frame or a
     failed auth raises :class:`HandshakeRejected` and the caller drops the link before any dispatch.
     On success the hub replies with a HANDSHAKE ack proving token knowledge over the plugin's nonce
     (mutual auth), and any bytes already read past the handshake frame are returned for replay.
 
-    ``update_only`` (1.2 spec C, D-094): whether this listener offers the update-only link. A peer
+    ``update_only``: whether this listener offers the update-only link. A peer
     the verifier finds proven on another protocol then gets the update-only ack (`updateOnly`,
     `hubVersion`); without the offer it is refused exactly as 1.1 refused it.
     """
@@ -181,7 +181,7 @@ async def _perform_handshake(
             raise HandshakeRejected("handshake timed out") from exc
         except OSError as exc:
             # A reset (VaM crashing mid-dial, a port scan) is the peer going away, as EOF is; never
-            # the backstop's "a vam-mcp bug" (wave A, round 4). After TimeoutError: it is an
+            # the backstop's "a vam-mcp bug". After TimeoutError: it is an
             # OSError too, and keeps its own reason.
             raise HandshakeRejected(CLOSED_BEFORE_HANDSHAKE) from exc
         if not data:
@@ -201,15 +201,15 @@ async def _perform_handshake(
     if not result.ok:
         raise HandshakeRejected(
             result.reason or "handshake rejected",
-            # Raw here: `_note_refusal` renders it before it is kept or logged (wave A, I1).
+            # Raw here: `_note_refusal` renders it before it is kept or logged.
             peer_protocol=claimed if isinstance(claimed, str) else "",
             # The proof fields only: a hostile peer can put a plaintext `token` in the frame, and
-            # it must not ride along on an exception a future log line could print (D6).
+            # it must not ride along on an exception a future log line could print.
             payload={k: first.payload[k] for k in _PROOF_FIELDS if k in first.payload},
         )
 
     # Prove the hub knows the token over the plugin's nonce (mutual). An accepted frame always has
-    # one: the proof is the only credential (D6). Refused, never acked, should a verifier say so.
+    # one: the proof is the only credential. Refused, never acked, should a verifier say so.
     client_nonce = first.payload.get("nonce")
     if not isinstance(client_nonce, str):
         raise HandshakeRejected("no valid credential (proof required)")
@@ -228,7 +228,7 @@ async def _perform_handshake(
     try:
         await channel.send(encode_frame(Frame(type=FrameType.HANDSHAKE, payload=ack)))
     except OSError as exc:
-        # Gone before it heard the ack: the handshake never completed (wave A, round 4).
+        # Gone before it heard the ack: the handshake never completed.
         raise HandshakeRejected(CLOSED_BEFORE_HANDSHAKE) from exc
     return _Accepted(
         b"".join(encode_frame(f) for f in extras) + reader.pending_bytes(),
@@ -250,15 +250,15 @@ def _explain(explainer: RefusalExplainer | None, payload: Mapping[str, object] |
 
 
 #: What health says about a dial-in the hub itself failed to handle before its handshake was
-#: accepted (wave A, round 3). Never empty: a refusal with no detail gets the TOKEN advice, which
+#: accepted. Never empty: a refusal with no detail gets the TOKEN advice, which
 #: would send the user chasing a token for a hub bug.
 HUB_FAULT_DETAIL = "the hub failed while handling this dial-in (a vam-mcp bug); see the hub log"
 
 
 class _FaultLog:
     """Hub faults on a link whose peer proved the token: each cause (the exception's class and
-    where it was raised) is logged at ERROR, with its traceback, once per window. VaM redials
-    every few seconds, so a line per dial would bury the hub log (wave A, round 3)."""
+    where it was raised) is logged at ERROR, with its traceback, once per window. VaM keeps
+    redialling, so a line per dial would bury the hub log."""
 
     def __init__(
         self,
@@ -291,11 +291,11 @@ class _FaultLog:
 _HUB_FAULTS = _FaultLog()
 
 #: Frames kept per traceback in a hub fault's ERROR, the last ones (where it broke). A
-#: RecursionError between two functions has about a thousand (wave A, round 5).
+#: RecursionError between two functions has about a thousand.
 HUB_FAULT_FRAMES_KEPT = 50
 
 #: Frames kept in the WARNING for a dial-in the hub failed to handle before its handshake was
-#: accepted: a refusal line, logged for peers that proved nothing (wave A, rounds 3 and 6).
+#: accepted: a refusal line, logged for peers that proved nothing.
 REFUSAL_FRAMES_KEPT = 20
 
 #: What a traceback prints for an exception whose `str()` itself raises; ours says the same.
@@ -304,7 +304,7 @@ UNPRINTABLE_EXCEPTION = "<exception str() failed>"
 
 def _capped_frames(tb: TracebackType | None, keep: int) -> str:
     """A traceback's frames as `traceback.format_tb` gives them, the last ``keep``, with one line
-    saying how many earlier ones were left out. The one capping path (wave A, round 6)."""
+    saying how many earlier ones were left out. The one capping path."""
     frames = traceback.format_tb(tb)
     dropped = len(frames) - keep
     kept = "".join(frames[-keep:])
@@ -315,7 +315,7 @@ def _capped_frames(tb: TracebackType | None, keep: int) -> str:
 
 def _exception_text(exc: BaseException) -> str:
     """An exception's text as one bounded line. Never raises: a `__str__` that does would carry
-    the fault out of the backstop, to asyncio's unthrottled log on every redial (round 6)."""
+    the fault out of the backstop, to asyncio's unthrottled log on every redial."""
     try:
         return one_line(exc, REFUSAL_REASON_MAX_LEN)
     except Exception:  # noqa: BLE001 - any failure to print is printed as such
@@ -323,7 +323,7 @@ def _exception_text(exc: BaseException) -> str:
 
 
 def _hub_fault_trace(exc: BaseException) -> str:
-    """A hub fault as a traceback reads, made safe for the log (wave A, rounds 4-5): capped frames;
+    """A hub fault as a traceback reads, made safe for the log: capped frames;
     the exception's text as one bounded line; and one level of its chain (the cause, else the
     context, unless `from None` hid it) by class name and frames only, never its text, which may
     carry what the peer sent."""
@@ -357,26 +357,26 @@ def _note_refusal(
     *,
     trace: str = "",
 ) -> None:
-    """Record a refusal, and log it unless it repeats one logged less than the window ago (G-030:
-    the plugin redials every 30 s, and one WARNING per dial buried the one that mattered).
+    """Record a refusal, and log it unless it repeats one logged less than the window ago (the
+    plugin redials every 30 s, and one WARNING per dial would bury the one that mattered).
     `generation` is REFUSALS' when the refusal began: see `RefusalLog.record`."""
-    # One line, bounded: a peer can shape part of some reasons (security wave A, round 2).
+    # One line, bounded: a peer can shape part of some reasons.
     reason = one_line(str(exc), REFUSAL_REASON_MAX_LEN)
     if generation is not None and generation != REFUSALS.generation:
         # A dial-in authenticated while this one was being explained: it no longer describes the
         # link. Dropped, with a trace for whoever is debugging two dialers at once.
         logger.debug("not recording a VaM refusal overtaken by a success: %s", reason)
         return
-    # The peer's protocol as the hub may say it, whoever built `exc` (wave A, I1).
+    # The peer's protocol as the hub may say it, whoever built `exc`.
     shown = shown_protocol(exc.peer_protocol)
     since = REFUSALS.record(reason, shown, detail, generation=generation)
     if since is None:
         return
     claimed = shown or "none"
-    # G-038c: the explanation is a sentence with its own full stop, and both lines below punctuate
+    # The explanation is a sentence with its own full stop, and both lines below punctuate
     # after it ("retry.. While", "retry.; 3 refused"). One stop goes; the words never do.
     explained = f" -- {detail.removesuffix('.')}" if detail else ""
-    # The stack frames of a hub fault (round 3), on lines of their own after the 1.1 line.
+    # The stack frames of a hub fault, on lines of their own after the 1.1 line.
     frames = f"\n{trace}" if trace else ""
     if since == 0:
         logger.warning(
@@ -402,7 +402,7 @@ def _note_refusal(
         )
 
 
-#: What the refusal log keeps for an update-only link (D-094): never a refusal reason 1.1 gave.
+#: What the refusal log keeps for an update-only link: never a refusal reason 1.1 gave.
 UPDATE_ONLY_LINK = "update-only link"
 
 
@@ -444,27 +444,26 @@ async def serve_vam(
 ) -> asyncio.Server:
     """Listen for VaM's outbound dial; run ``handler`` with a fresh ``VamClient`` per connection.
 
-    Loopback-only by default (D-005: 127.0.0.1). ``port=0`` binds an ephemeral port (read it back
+    Loopback-only by default (127.0.0.1). ``port=0`` binds an ephemeral port (read it back
     off the returned server's ``sockets``). Each accepted connection is a (re)connect: ``handler``
     owns the session for its lifetime; the client is always closed on return. Returns the started
     ``asyncio`` server — the caller controls its lifetime (close it + ``wait_closed``).
 
     Note: ``Server.close`` + ``wait_closed`` stops the *listener* but does not cancel in-flight
-    connection handlers (standard asyncio), so a graceful drain needs handler-side cooperation —
-    tracked for the P1-06 hub supervisor along with the event-queue bound (a stalled ``events``
-    consumer buffers unboundedly here).
+    connection handlers (standard asyncio), so use ``close_vam_server``, which hangs them up.
+    A client's event queue has no bound: a stalled ``events`` consumer buffers without limit.
 
-    When ``verifier`` is given (P1-07), the plugin's FIRST frame must be a valid handshake before
+    When ``verifier`` is given, the plugin's FIRST frame must be a valid handshake before
     the session starts: a failed/absent handshake drops the link and ``handler`` is never entered
     (an unauthenticated dial-in reaches no dispatch). Without a ``verifier`` the accept path is
     unchanged (the transport-only tests and the pre-auth dev window).
 
-    ``explain_refusal`` (G-030) is asked about each handshake the verifier refuses; what it says
+    ``explain_refusal`` is asked about each handshake the verifier refuses; what it says
     goes into the log line and the refusal record. A refusal is logged once per cause, then at most
     every `REFUSAL_LOG_REPEAT_S` with a count, and the first authenticated dial-in after refusals
     says how many there were.
 
-    ``update_only`` (1.2 spec C, D-094) offers the update-only link: a peer that proves the token,
+    ``update_only`` offers the update-only link: a peer that proves the token,
     freshly, with an unused nonce, on ANOTHER wire protocol is acked as update-only and its
     connection goes to ``update_only`` instead of ``handler``, with a client that sends it no op
     and hears nothing from it but `update_requested`. It is recorded for health and never clears a
@@ -479,14 +478,14 @@ async def serve_vam(
         try:
             await _serve_connection(reader, writer, progress)
         except Exception as exc:  # noqa: BLE001 - one dial must never take a traceback per dial
-            # The backstop (security wave A, rounds 2-3): the link is closed whatever broke.
+            # The backstop: the link is closed whatever broke.
             if progress.accepted:
                 # The peer proved the token: what broke is the hub's own bug. Not a refusal (no
-                # record, no counters, no token advice); an ERROR with the whole traceback, once
-                # per cause per window.
+                # record, no counters, no token advice); an ERROR with its traceback (frames
+                # capped), once per cause per window.
                 if _HUB_FAULTS.should_log(exc):
                     # Frames capped, text one line, the chain by class and frames only: even a
-                    # proven peer starts no line of its own (wave A, rounds 4-5).
+                    # proven peer starts no line of its own.
                     logger.error(
                         "the hub failed while serving a VaM link (a vam-mcp bug); while it "
                         "repeats, this is logged again at most every %d min\n%s",
@@ -526,9 +525,9 @@ async def serve_vam(
                     update_only=update_only is not None,
                 )
             except HandshakeRejected as exc:
-                # RECORD IT. Logging alone is what produced the reported failure: the hub told its
-                # log it had refused this connection and told the CALLER it was "waiting for VaM",
-                # sending them to start a game that was already running and dialling every 30s.
+                # RECORD IT. Logging alone is not enough: the caller would be told it was "waiting
+                # for VaM", sending them to start a game that is already running and dialling every
+                # 30s.
                 # In a worker thread: the explainer reads files and may detect the install, and
                 # this loop serves every attached session.
                 generation = REFUSALS.generation
@@ -566,10 +565,10 @@ async def serve_vam(
         finally:
             await client.aclose()
             if noted is not None:
-                # Round 1 (D-094): a VaM that spoke on its update-only link and left is not linked
+                # A VaM that spoke on its update-only link and left is not linked
                 # any more, so health stops naming it. One that hung up without a word (a 1.0-1.1
                 # bridge rejecting the ack, to redial in 30 s) leaves it: the mismatch stands.
-                # Either way the link is no longer live, so a later refusal is newer (wave A, M3).
+                # Either way the link is no longer live, so a later refusal is newer.
                 REFUSALS.end_update_only(noted, forget=client.peer_spoke)
 
     server = await asyncio.start_server(_on_connect, host, port)
@@ -582,11 +581,11 @@ async def close_vam_server(server: asyncio.Server, *, grace: float = SHUTDOWN_GR
 
     `server.close()` alone stops only the listener. Since Python 3.12, `wait_closed()` then waits
     for every open connection -- and the VaM link never closes on its own, because the plugin
-    holds it for as long as VaM runs. Found live 2026-11-13: an idle hub logged "shutting down"
-    and stayed alive holding VaM's link, so VaM never dialled the hub that replaced it. Hanging up
+    holds it for as long as VaM runs. Without a hang-up an idle hub would log "shutting down"
+    and stay alive holding VaM's link, so VaM would never dial the hub that replaced it. Hanging up
     is also right for VaM: its plugin redials, and reaches whichever hub is current.
 
-    Never raises and never hangs past ``grace``: a shutdown that can wedge is the bug this fixes.
+    Never raises and never hangs past ``grace``: a shutdown that can wedge is a bug.
     """
     server.close()
     open_writers = _OPEN_CONNECTIONS.get(server, set())

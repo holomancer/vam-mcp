@@ -1,37 +1,35 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P4-03: persist the trust store, so an opt-in is not silently lost on every restart.
+"""Persist the trust store, so an opt-in is not silently lost on every restart.
 
-THE GAP THIS CLOSES. `DECISIONS.md` D-005/D-007 say a plugin opt-in is "persisted... tied to the
-signed `.var` identity", and `trust.py` says "the daemon persists it" -- but nothing did. Trust was
-in-memory only, so every hub restart quietly put the human-approval gate back up. That is not a
-fail-safe inconvenience: a user re-prompted daily for a decision they already made learns to click
-through, which erodes the one control standing between them and the first malicious plugin call.
+Trust held only in memory would put the human-approval gate back up on every hub restart. That is
+not a fail-safe inconvenience: a user re-prompted daily for a decision they already made learns to
+click through, which erodes the one control standing between them and the first malicious plugin
+call.
 
-WHY A SEPARATE MODULE, and it is the same reasoning `operator_config.py` records. `trust.py`'s
-docstring promises "Pure logic + in-memory store", exactly as `policy.py` promises "no I/O". Reading
-and writing a file is I/O, so a loader living there would break a property that module advertises
-and that its tests rely on. The state crosses the boundary through `TrustStore.snapshot` /
-`TrustStore.restore`, which stay pure.
+WHY A SEPARATE MODULE. `trust.py`'s docstring promises "Pure logic + in-memory store", exactly as
+`policy.py` promises "no I/O". Reading and writing a file is I/O, so a loader living there would
+break a property that module advertises and that its tests rely on. The state crosses the boundary
+through `TrustStore.snapshot` / `TrustStore.restore`, which stay pure.
 
-FAILURE DIRECTION, decided deliberately and NOT the same in both directions:
+FAILURE DIRECTION, deliberately NOT the same in both directions:
 
   * a MISSING file is normal -- first run -- and yields an EMPTY store, not an error;
   * a file that exists but cannot be read as written FAILS LOUD, matching `operator_config`. It is
     tempting to swallow the error and start empty, since an empty store grants nothing and is
     therefore "safe". That is the wrong call: starting empty after a corrupt read looks identical to
     a first run, so a user whose grants silently vanished would simply re-approve everything --
-    which is the very habit this task exists to prevent. Worse, the same silence would hide a
+    which is the very habit persistence exists to prevent. Worse, the same silence would hide a
     TAMPERED file. Loud, and let the caller decide.
 
   * `restore` is WHOLESALE, so a half-parsed file can never leave a partially-trusted store. Either
     every entry loads or none does.
 
-WHAT IS PERSISTED, and what deliberately is NOT. The opt-ins and the P2-12 injection flags are
-saved. The flags matter as much as the grants: `opt_in` REFUSES without an explicit acknowledgement
-when a provider's tools tripped the flag, so a reload that dropped the flags would silently turn a
-required acknowledgement into no acknowledgement -- a weakening, not a reset. The P2-10 stall
-quarantine is NOT here: it is session-scoped by design in `trust.py`, and making it durable is a
-behaviour change that should be argued on its own, not smuggled in under "persistence".
+WHAT IS PERSISTED, and what deliberately is NOT. The opt-ins, the injection flags and the approved
+tools (``approvedTools``) are saved. The flags matter as much as the grants: `opt_in` REFUSES
+without an explicit acknowledgement when a provider's tools tripped the flag, so a reload that
+dropped the flags would silently turn a required acknowledgement into no acknowledgement -- a
+weakening, not a reset. The stall quarantine is NOT here: it is session-scoped by design in
+`trust.py`, and making it durable would be a behaviour change of its own.
 """
 
 from __future__ import annotations
@@ -52,9 +50,8 @@ from vam_mcp.trust import TrustError, TrustStore
 #: chooses which grants get loaded.
 ENV_TRUST_FILE = "VAM_MCP_TRUST_FILE"
 
-#: Phase 5 E-2: the hub's list of discovered, un-granted plugins -- what `vam-mcp trust pending`
-#: prints -- written beside the trust file. The hub's only route for the hash to reach a human used
-#: to be its daemon log.
+#: The hub's list of discovered, un-granted plugins -- what `vam-mcp trust pending` prints --
+#: written beside the trust file, so the hash can reach a human other than through the daemon log.
 PENDING_FILE_NAME = "trust-pending.json"
 
 #: Bumped only if the on-disk shape changes incompatibly. An unknown version FAILS rather than being
@@ -76,10 +73,10 @@ TRUST_LOCK_STALE_SEC = 30.0
 
 @contextlib.contextmanager
 def trust_file_lock(path: str | os.PathLike[str], *, timeout: float = 2.0) -> Iterator[None]:
-    """Hold `<trust file>.lock` around a read-modify-write (review of E-1/E-2, I5).
+    """Hold `<trust file>.lock` around a read-modify-write.
 
-    Two processes write the trust file: the hub (a stall's revocation, injection flags) and the
-    human's CLI (grants). Without a lock, either could load, the other save, and the first save
+    Two processes write the trust file: the hub (approvals, revocations, injection flags) and the
+    human's CLI. Without a lock, either could load, the other save, and the first save
     over it -- silently losing a grant, or writing a revoked one back. An O_EXCL lock file works the
     same on Windows and POSIX; a stale one (its writer died) is broken after
     ``TRUST_LOCK_STALE_SEC``.
@@ -126,8 +123,8 @@ def save_trust(store: TrustStore, path: str | os.PathLike[str]) -> None:
     target = Path(path)
     payload = {"version": TRUST_FILE_VERSION, **store.snapshot()}
     target.parent.mkdir(parents=True, exist_ok=True)
-    # A temp name of its OWN: the hub and the CLI used one shared `trust.json.tmp`, so two writers
-    # could clobber each other's half-written temp (review of E-1/E-2, I5).
+    # A temp name of its OWN: with one shared `trust.json.tmp`, two writers could clobber each
+    # other's half-written temp.
     tmp = target.with_name(f"{target.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp")
     with open(tmp, "w", encoding="utf-8") as handle:
         json.dump(payload, handle, indent=2, sort_keys=True)
@@ -176,9 +173,8 @@ def load_trust(path: str | os.PathLike[str]) -> TrustStore:
 def resolve_trust_path(env: Mapping[str, str] | None = None) -> Path:
     """The trust file the HUMAN channel uses: the operator's, else `<state dir>/trust.json`.
 
-    Phase 5 E-2: with no default, persistence was off unless `VAM_MCP_TRUST_FILE` was set (and
-    `configure` never set it), so the CLI refused and every grant vanished on restart. The default
-    sits beside the hub's attach file and log. Used by the PRODUCTION entry points (`running_hub`,
+    The default sits beside the hub's attach file and log, so persistence works without
+    `VAM_MCP_TRUST_FILE`. Used by the PRODUCTION entry points (`running_hub`,
     the CLI) -- `build_hub` itself still takes only an explicit path, so a test that builds a hub
     can never land on a real user's file by accident.
     """
@@ -203,8 +199,8 @@ def write_pending(path: str | os.PathLike[str], entries: list[dict[str, Any]]) -
 def trust_path_from_env(env: dict[str, str] | None = None) -> Path | None:
     """The operator's configured trust-file path, or None when they have not set one.
 
-    None means "do not persist", which keeps today's in-memory behaviour available rather than
-    forcing a file on an operator who has not asked for one.
+    None means "do not persist", which keeps trust in memory only rather than forcing a file on
+    an operator who has not asked for one.
     """
     source = os.environ if env is None else env
     value = (source.get(ENV_TRUST_FILE) or "").strip()

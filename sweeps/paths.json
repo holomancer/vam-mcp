@@ -96,8 +96,8 @@
     {
       "name": "a content read may escape the install root",
       "file": "src/vam_mcp/paths.py",
-      "find": "        if not target.startswith(root + os.sep):\n            # Refusal audit phase 2 (#26, KEEP)",
-      "replace": "        if False:\n            # Refusal audit phase 2 (#26, KEEP)",
+      "find": "        if not target.startswith(root + os.sep):\n            # VaM itself refuses a preset",
+      "replace": "        if False:\n            # VaM itself refuses a preset",
       "within": "validate"
     },
     {
