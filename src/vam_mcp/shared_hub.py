@@ -18,8 +18,7 @@ The shape is a standalone daemon, every client a thin proxy that never runs a hu
 
 LIFECYCLE: whoever needs a hub and finds none starts one.
 It lives while any session is attached, plus a LINGER after the last one leaves, so a Claude restart
-does not cost VaM its link. Then it exits, so a hub nobody uses does not hold the port forever --
-the leaked-listener failure the old stdio hub's docstring warns about.
+does not cost VaM its link. Then it exits, so a hub nobody uses does not hold the port forever.
 
 WHEN THE PORT IS HELD BY SOMETHING ELSE (a `vam-mcp hub stdio` hub in another session, or an
 unrelated program) the proxy does NOT crash into "Connection closed". It serves a DEGRADED MCP
@@ -1585,8 +1584,8 @@ def connect_or_spawn(
             # It exited. If it LOST a start race, the winner may still be coming up: wait on a
             # CONDITION -- some live daemon claims this port -- not on a guessed delay. A fixed
             # grace is wrong: a winner that takes longer to advertise would have the shared hub
-            # itself reported as a foreign process. With no live
-            # claim, a short grace remains (EXIT_GRACE_S says for what).
+            # itself reported as a foreign process. With no live claim, a short grace remains
+            # (EXIT_GRACE_S says for what).
             grace_until = time.monotonic() + EXIT_GRACE_S
             while time.monotonic() < deadline:
                 state = read_state(path)

@@ -255,8 +255,8 @@ def session_identity(
 #: would refresh, and release, the user's hold as its own.
 RESERVED_SESSION = "human"
 
-#: The widest pid an identity may carry: a Windows process id is a DWORD. A
-#: wider one would make `pid_alive` raise in every session's check of that holder.
+#: The widest pid an identity may carry: a Windows process id is a DWORD. A wider
+#: one would make `pid_alive` raise in every session's check of that holder.
 MAX_PID = 0xFFFFFFFF
 
 

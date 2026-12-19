@@ -288,6 +288,9 @@ def test_the_allow_table_gives_a_reason_for_every_entry() -> None:
         "G-code and D-pad",
         "version 1.2.0a1",
         "Specification 9",
+        "as Configuration Manager (F1) does",
+        "press (F12) to open it",
+        "Phase 1: at least one frame, until the panel shows",
     ],
 )
 def test_new_label_rules_leave_look_alikes_alone(tmp_path: Path, line: str) -> None:
