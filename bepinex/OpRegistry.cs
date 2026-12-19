@@ -3,8 +3,8 @@
 // wire name, whether it may travel inside a `batch`, and the handler that runs it. Dispatch and
 // BatchOp both read this table; there is no second list to keep in step with it.
 //
-// Moved from the `switch` in VamMcpBridge.Dispatch and the BatchableTools allow-list by
-// scripts/extract_op_registry.py. The handlers are unchanged: each entry calls exactly what its
+// Moved from the `switch` in VamMcpBridge.Dispatch and the BatchableTools allow-list.
+// The handlers are unchanged: each entry calls exactly what its
 // `case` returned. The allow-list's comments sit on the entries they explain, reworded to fit.
 using System;
 using System.Collections.Generic;

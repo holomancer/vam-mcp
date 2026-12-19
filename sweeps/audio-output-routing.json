@@ -401,8 +401,8 @@
     {
       "name": "the skipped-audio note names no mode",
       "file": "src/vam_mcp/core_tools.py",
-      "find": "                f\"{AUDIO_OUTPUT_TOOL} (mode 'param'), the one tool your client can gate on its own \"",
-      "replace": "                f\"{AUDIO_OUTPUT_TOOL}, the one tool your client can gate on its own \"",
+      "find": "                f\"{AUDIO_OUTPUT_TOOL} (mode 'param'), the one tool the user's client can \"",
+      "replace": "                f\"{AUDIO_OUTPUT_TOOL}, the one tool the user's client can \"",
       "within": "dispatch"
     }
   ]

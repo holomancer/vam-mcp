@@ -9,6 +9,7 @@ for internal ids, private record names and process labels.
 from __future__ import annotations
 
 import ast
+import re
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -43,9 +44,10 @@ def test_the_server_instructions_name_no_internal_reference() -> None:
     assert _hits(ss._instructions()) == []
 
 
-def test_the_instructions_say_why_audio_output_has_its_own_tool() -> None:
+def test_the_instructions_pin_the_audio_rule_and_who_gates_it() -> None:
     text = ss._instructions()
-    assert "vam_core_audio_output" in text and "your client" in text
+    assert "change ONLY through vam_core_audio_output" in text
+    assert "the user's MCP client can gate on its own" in text
 
 
 def _message_strings() -> Iterator[tuple[str, int, str]]:
@@ -72,4 +74,19 @@ def test_no_message_string_in_the_hub_names_an_internal_reference() -> None:
     bad = [
         f"{name}:{line}: {hit}" for name, line, text in _message_strings() for hit in _hits(text)
     ]
+    assert not bad, "\n".join(bad)
+
+
+_CS_STRING = re.compile(r'@?"(?:[^"\\]|\\.)*"')
+
+
+def test_no_string_in_the_bridge_names_an_internal_reference() -> None:
+    root = Path(__file__).resolve().parents[1] / "bepinex"
+    bad: list[str] = []
+    for path in sorted(root.glob("*.cs")):
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if line.lstrip().startswith("//"):
+                continue
+            for match in _CS_STRING.finditer(line):
+                bad.extend(f"{path.name}:{number}: {hit}" for hit in _hits(match.group(0)))
     assert not bad, "\n".join(bad)

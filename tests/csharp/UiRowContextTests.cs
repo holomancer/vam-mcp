@@ -87,6 +87,24 @@ namespace VamMcp.Tests
         }
 
         [Fact]
+        public void AnAudioRowDropdownRefusalSaysWhyOnlyTheAudioToolMayChangeIt()
+        {
+            using (var w = new VamWorld())
+            {
+                Transform row = Host();
+                LabelButton(row, "Volume");
+                UIDynamicPopup p = EmptyPopup(row, "", "Low", "High");
+
+                JSONNode reply = Ui(w, Args.Of("mode", "set", "ref", w.Bridge.T_RefOf(p),
+                    "label", "", "row", "Volume #1", "value", "High", "blockAudioOutput", "true"));
+
+                Assert.Equal("permission_denied", reply["category"].Value);
+                Assert.Contains("vam_core_audio_output (mode 'ui'), so the user's client can "
+                    + "gate it.", reply["error"].Value);
+            }
+        }
+
+        [Fact]
         public void AnEmptyUnlabelledDropdownIsSetByItsRow()
         {
             using (var w = new VamWorld())

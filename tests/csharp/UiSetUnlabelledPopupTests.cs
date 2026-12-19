@@ -196,6 +196,22 @@ namespace VamMcp.Tests
         }
 
         [Fact]
+        public void AnUnlabelledAudioDropdownRefusalSaysWhyOnlyTheAudioToolMayChangeIt()
+        {
+            using (var w = new VamWorld())
+            {
+                var p = StagePopup("Muted", "Muted", "Normal");
+                string r = w.Bridge.T_RefOf(p);
+
+                JSONNode reply = Act(w, Set(r, "Muted", "Normal", "blockAudioOutput", "true"));
+
+                Assert.Equal("permission_denied", reply["category"].Value);
+                Assert.Contains("vam_core_audio_output (mode 'ui', the same arguments), so the "
+                    + "user's client can gate it.", reply["error"].Value);
+            }
+        }
+
+        [Fact]
         public void AnAudioControlRecognisedOnlyByAnUNTOUCHEDChoiceIsRefused()
         {
             // Neither the current value nor the new choice names anything; a third choice does.

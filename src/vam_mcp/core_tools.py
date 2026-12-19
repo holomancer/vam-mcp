@@ -2679,8 +2679,8 @@ class CoreDispatcher:
             content["skippedAudioOutput"] = skipped_audio
             content["skippedAudioOutputNote"] = (
                 "audio OUTPUT state (mute/volume/device) was left as it was: set it with "
-                f"{AUDIO_OUTPUT_TOOL} (mode 'param'), the one tool your client can gate on its own "
-                "and so can ask you first"
+                f"{AUDIO_OUTPUT_TOOL} (mode 'param'), the one tool the user's client can "
+                "gate, so it can ask them first"
             )
             resp = VamResponse(
                 ok=resp.ok, content=content, error=resp.error, category=resp.category
@@ -5209,8 +5209,9 @@ class CoreDispatcher:
             return _deny(
                 D011Category.PERMISSION_DENIED,
                 f"vam_core_storable_json: a trigger action here targets {receiver}.{name}, audio "
-                f"OUTPUT state, which only {AUDIO_OUTPUT_TOOL} (mode 'trigger') may write, "
-                "because a trigger would change it when fired. Nothing was changed.",
+                f"OUTPUT state: a trigger would change it when fired, and only {AUDIO_OUTPUT_TOOL} "
+                "(mode 'trigger') may write it, so the user's client can gate it. "
+                "Nothing was changed.",
             )
         for key, value in payload.items():
             if key == "id":

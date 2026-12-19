@@ -193,8 +193,8 @@ namespace VamMcp.Tests
             // Review I1: an entry running ANOTHER op's handler (content-status -> FindMorphsOp,
             // package_status <-> unregister_package) passed every other test. Each handler refuses
             // empty arguments in its own words, so the reply names who answered. Recorded from the
-            // registry right after the move, which re-ran byte for byte from the old switch
-            // (scripts/extract_op_registry.py); re-record with VAM_OP_EMPTY_RECORD=1.
+            // registry right after the move, which re-ran byte for byte from the old switch;
+            // re-record with VAM_OP_EMPTY_RECORD=1.
             string file = System.IO.Path.Combine(
                 RepoRoot(), "tests", "fixtures", "bridge-empty-argument-replies.json");
             JSONClass got = EmptyArgumentReplies();

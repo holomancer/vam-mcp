@@ -71,7 +71,7 @@ _RESERVED = ("example.com", "example.org", "example.net", "test", "invalid", "lo
 _PATTERN_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
         "internal-id",
-        re.compile(r"\bD-\d{3}\b|\bG-?\d{3}\b|\bP\d-\d{1,2}[a-z]?\b|\bRA-\d\b|\bPM\d+[a-z]?\b"),
+        re.compile(r"\bD-\d{3}\b|\bG-?\d{3}\b|\bP\d-\d{1,2}[a-z]?\b|\bRA-\d\b|\bPM-?\d+[a-z]?\b"),
     ),
     (
         "internal-record",
@@ -83,8 +83,9 @@ _PATTERN_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
         "process-label",
         re.compile(
-            r"user ruling|owner ruling|\(owner[,)]|owner \(20\d\d|\bReview [A-Z]\b|\bre-review\b"
-            r"|\bpersonas?\b|\bwave \d|(1\.\d|pre-launch) spec\b|\bspec (section )?[A-Z]?\d"
+            r"user ruling|owner ruling|\(owner[,)]|owner \(20\d\d|\bReview [A-Z]\b"
+            r"|\b[Rr]eview [A-Z]-?\d+\b|\bre-review\b|\bpersonas?\b|\bwave \d"
+            r"|(1\.\d|pre-launch) spec\b|\bspec (section )?[A-Z]?\d"
         ),
     ),
 )

@@ -184,7 +184,8 @@ BANNED: list[tuple[re.Pattern[str], str]] = [
     # ASSIGNMENT to an audio field, which is what actually changes output state.
     (
         _AUDIO_MUTATOR,
-        "VaM audio playback/queue mutator -- this project never makes sound",
+        "VaM audio playback/queue mutator -- the bridge never changes sound output "
+        "through this API",
     ),
     (
         re.compile(r"\.\s*(mute|volume|pitch)\s*=[^=]"),
