@@ -213,9 +213,9 @@ def initialization_options(server: Server[Any]) -> InitializationOptions:
 
     The SDK default declares ``tools.listChanged = false``, and a client honours
     ``notifications/tools/list_changed`` only when the server said its list can change. With the
-    default, every such notification was ignored: plugin tools registered mid-session
+    default, every such notification would be ignored: plugin tools registered mid-session
     (list_changed.py) and a reattached proxy's refresh after the daemon was replaced, so a session
-    kept a stale catalogue and never saw tools shipped since it connected.
+    would keep a stale catalogue and never see tools shipped since it connected.
     """
     return server.create_initialization_options(NotificationOptions(tools_changed=True))
 
@@ -230,8 +230,8 @@ async def _with_progress(
     """Await ``call``, reporting elapsed time as progress every ``interval`` while it is open.
 
     A scene load can take minutes, `vam_lease acquire` waits up to 120 s, and
-    plugin polling, waits and installs hold a call open too -- and the hub said nothing meanwhile,
-    so a slow call looked like a hung one. One heartbeat here covers every one of them, rather than
+    plugin polling, waits and installs hold a call open too -- and without a heartbeat a slow call
+    looks like a hung one. One heartbeat here covers every one of them, rather than
     instrumenting each op. The SDK sends nothing when the client supplied no progress token, so a
     client that did not ask pays one sleeping task. Elapsed time strictly increases (the spec's
     MUST), and the ticker is cancelled before the result is returned, so nothing follows it (the
@@ -387,8 +387,8 @@ def _published_tool(router: Any, name: str) -> Any:
 
 
 def _published_output_schema(router: Any, name: str) -> dict[str, Any]:
-    """The outputSchema this tool is PUBLISHED with (the one the SDK enforces), so the coercion and
-    the enforcement read the same schema."""
+    """The outputSchema this tool is PUBLISHED with (the one the client enforces), so the
+    coercion and the enforcement read the same schema."""
     tool = _published_tool(router, name)
     return _output_schema(tool) if tool is not None else OBJECT_OUTPUT_SCHEMA
 
@@ -470,7 +470,7 @@ def build_gated_server(
 ) -> Server[Any]:
     """Build an MCP ``Server`` that routes every call through the SAFETY-GATED :class:`HubRouter`.
 
-    Unlike :func:`build_server` (the pre-safety skeleton that calls the transport directly), this
+    Unlike :func:`build_server` (which calls the transport directly, with no gates), this
     dispatches each tool to its gated ``CoreDispatcher`` path; a guardrail denial (``HubToolError``)
     surfaces to the client as a tool error. ``principal``/``client_id`` identify the session (the
     daemon builds one server per attached proxy, so identity rides in this closure -- never in the
@@ -493,7 +493,7 @@ def build_gated_server(
         # Third-party tools stay INVISIBLE until opted in (see HubRouter.is_tool_visible):
         # a manifest description is attacker text, and listing it is already exposure.
         # router.published_tools is ALSO what vam_list_tools and vam_health count.
-        # Annotations: without them the spec defaults made every tool, reads
+        # Annotations: without them the spec's defaults make every tool, reads
         # included, look destructive and open-world to the client.
         published = router.published_tools()
         names = {t.name for t in published}
@@ -609,10 +609,10 @@ def build_gated_server(
                     is_error=True,
                 )
         elif typed:
-            # The SDK does NOT check a returned CallToolResult against outputSchema
-            # -- the CLIENT does, and raises a protocol error the agent never sees as a result. So
-            # the hub checks its own output and turns a mismatch (a declared number the bridge sent
-            # as "NaN") into a categorised, readable error instead.
+            # The SDK does NOT check a returned CallToolResult against outputSchema -- the CLIENT
+            # does, and raises a protocol error the agent never sees as a result. So the hub
+            # checks its own output and turns a mismatch (a declared number the bridge sent as
+            # "NaN") into a categorised, readable error instead.
             mismatch = _schema_mismatch(structured, schema)
             if mismatch is not None:
                 # Never erase the data, and say whether the op already WROTE --

@@ -12,7 +12,8 @@ must reach the right safety-composed path in :class:`~vam_mcp.core_tools.CoreDis
 * anything else (a namespaced plugin/adapter tool) -> the generic ``invoke`` (trust opt-in +
   flooring + audio-gating);
 * the always-present meta-tools (``vam_list_capabilities`` / ``vam_list_tools`` / ``vam_health`` /
-  ``vam_invoke``) -> the pure discovery helpers (``vam_invoke`` forwards to ``invoke``).
+  ``vam_invoke``) -> the pure discovery helpers (``vam_invoke`` re-enters the router for a hub
+  tool, and uses ``invoke`` for the rest).
 
 Every gated path returns a typed ``VamResponse``; a denial is raised as :class:`HubToolError` so the
 MCP layer surfaces it as a tool error (never a silent ok). ``principal`` is the authenticated
@@ -200,7 +201,8 @@ LIGHT_RIG_TOOL = "vam_core_add_light_rig"
 UNDO_TOOL = "vam_core_undo"
 #: Hub-handled (the hub copies the file, then sends the bridge op).
 AUDIO_IMPORT_TOOL = "vam_core_audio_import"
-#: ONE call (not a two-call irreversible pair); the hub runs it, there is no wire op.
+#: ONE call, not a preview/commit pair: it adds a file (undone by deleting it) and leaves the
+#: open scene alone. The hub runs it; there is no wire op.
 INSTALL_TOOL = "vam_core_install_package"
 BATCH_READ_TOOL = "vam_core_batch_read"
 
@@ -385,8 +387,9 @@ UPDATE_TOOL = "vam_mcp_update"
 #: Search and read the VaM Hub website (`hub_resources`). Never touches VaM.
 HUB_RESOURCES_TOOL = hub_resources.TOOL
 
-#: Approving a plugin by asking the agent. Neither touches VaM, so
-#: neither waits on another session's lease.
+#: Listing, approving and revoking plugins by asking the agent. None of it changes the scene
+#: (`clear_quarantine` only resets the bridge's own quarantine list), so neither tool waits on
+#: another session's lease.
 PLUGIN_LIST_TOOL = "vam_trust_list"
 PLUGIN_TRUST_TOOL = "vam_trust_plugin"
 
@@ -413,10 +416,10 @@ class HubRouter:
     dispatcher: CoreDispatcher
     registry: ProviderRegistry
     #: Called with the current connected state to explain a DOWN link. Injected because the
-    #: answer is filesystem evidence about the VaM install, which the router has no business knowing
-    #: : about; unset means `vam_health` reports the old bare `vam_connected: false` (the transport-
-    #: only
-    #: tests), so wiring it is the app's job and its absence degrades rather than breaks.
+    #: answer is filesystem evidence about the VaM install, which the router has no business
+    #: knowing about; unset means `vam_health` reports only a bare `vam_connected: false` (the
+    #: transport-only tests), so wiring it is the app's job and its absence degrades rather than
+    #: breaks.
     link_diagnosis: Callable[[bool], LinkDiagnosis] | None = None
     #: The VaM lease (see docs/lease/). None = no enforcement at all (tests, and any
     #: router built without one); a gate whose file location is unknown enforces nothing but SAYS
@@ -426,10 +429,10 @@ class HubRouter:
     #: (`update_check.health_info`, wired by the runtime). None: `versions` carries the hub's own
     #: version and the protocol, and there is no `update` (tests, and any router built without one).
     update_info: Callable[[], Mapping[str, Any]] | None = None
-    #: Is a restart into another attach protocol waiting for
-    #: every AI app to disconnect (`shared_hub.RESTART_DETACHED`)? Set by the shared hub's daemon,
-    #: which owns that restart, and read by the runtime's `update_info`. None: no daemon (tests,
-    #: an in-process hub), so nothing is pending.
+    #: Is a restart into another attach protocol waiting for every AI app to disconnect
+    #: (`shared_hub.RESTART_DETACHED`)? Set by the shared hub's daemon, which owns that restart,
+    #: and read by the runtime's `update_info`. None: no daemon (tests, an in-process hub), so
+    #: nothing is pending.
     restart_pending: Callable[[], bool] | None = None
     #: Has the shared hub taken a restart request it has not
     #: carried out yet (it restarts into the switched version once idle)? Set by the daemon, read
@@ -443,8 +446,6 @@ class HubRouter:
     #: Wired by the runtime; None (tests, the wire probes, any router built without one) refuses
     #: the tool, so nothing but the running hub ever reaches the network.
     hub_reader: ReadOpener | None = None
-    #: Built on first use and reused: a cold scan of a large library takes about a minute,
-    #: so rebuilding it per call would make discovery unusable.
     #: Process effects for `vam_process` (None = the real ones). Injected by tests.
     process_ops: ProcessOps | None = None
     #: Hub-side memory effects for `vam_process memory` and the monitor (None =
@@ -464,9 +465,8 @@ class HubRouter:
     #: The LocalLow folder Unity writes a player log under; None = the user's own. Injected
     #: by tests, so a test never reads this PC's real player log.
     local_low_dir: Path | None = None
-    #: The shared hub's idle HOLD factory: a running monitor and an in-flight scene
-    #: load each keep the hub up with it. None = nothing to
-    #: hold (tests, a stdio hub).
+    #: The shared hub's idle HOLD factory: a running monitor and an in-flight scene load each
+    #: keep the hub up with it. None = nothing to hold (tests, a stdio hub).
     hub_hold: Callable[[], Callable[[], None]] | None = None
     #: How long `vam_process status` waits for the bridge's `last_load` while a load is in flight:
     #: VaM may be paging, and a status read must answer regardless.
@@ -486,6 +486,8 @@ class HubRouter:
     #: Lists, approves and revokes third-party plugins. Wired by
     #: build_hub; None (a router built without a trust store) refuses both tools.
     plugin_trust: PluginTrust | None = None
+    #: Built on first use and reused: a cold scan of a large library takes about a minute,
+    #: so rebuilding it per call would make discovery unusable.
     _content_library: ContentLibrary | None = field(default=None, repr=False)
     #: The Claude session (or principal) whose `vam_core_motion start` is running, if
     #: any.
@@ -515,7 +517,7 @@ class HubRouter:
         return (self.hub_hold or (lambda: lambda: None))()
 
     def _load_end_reading(self) -> dict[str, Any] | None:
-        """One project-A reading of VaM and the system (its OS peaks included), for a scene
+        """One memory reading of VaM and the system (its OS peaks included), for a scene
         load's end and its progress, or None when the reading fails. Blocking: call it in a
         worker thread."""
         memory = self.memory_ops if self.memory_ops is not None else real_memory_ops()
@@ -666,7 +668,7 @@ class HubRouter:
     def _session_key(self, principal: str) -> str | None:
         """The session id the LEASE acts as for `principal`, or None when it has no binding (its
         session's last connection closed). The release hook fires with that id, so
-        a motion or frames owner keyed by the bare principal was never matched. Read it BEFORE a
+        a motion or frames owner keyed by the bare principal would never match. Read it BEFORE a
         call's awaits: after them the principal may have left."""
         if self.lease is not None:
             return self.lease.identity_of(principal)
@@ -753,9 +755,6 @@ class HubRouter:
         ``manifest.parse_manifest`` already quarantines imperative text for. Off-by-default has to
         mean invisible, not merely uncallable, or the opt-in gates the call while the description
         has already been read.
-
-        (It also makes the shipped author docs true: ``examples/README.md`` has always said a tool
-        appears "once a human has opted your package in", while the code listed it immediately.)
         """
         if tool.kind is not ProviderKind.PLUGIN:
             return True  # first-party is always visible
@@ -764,8 +763,9 @@ class HubRouter:
             return False  # no trust store configured => nothing third-party is trusted
         hash_fn = self.dispatcher.provider_content_hash
         content_hash = hash_fn(tool.provider_id) if hash_fn is not None else ""
-        # A grant names the provider's SUBJECT (its package), so one grant covers every host of
-        # it; the hash binds the declared tools, not the version.
+        # A grant names the provider's SUBJECT (one script of one package, not the whole
+        # package), so one grant covers every host that script runs on; the hash binds the
+        # declared tools, not the version, so an update that changes no tool keeps its approval.
         return trust.is_opted_in(self.registry.subject_of(tool.provider_id), content_hash)
 
     def visible_tools(self) -> list[ToolDefinition]:
@@ -775,7 +775,7 @@ class HubRouter:
         """EXACTLY what ``tools/list`` publishes: the always-present hub surface + opted-in
         registry tools. The one source for tools/list, vam_list_tools and vam_health's counts --
         the core tools live in hub_tool_definitions, NOT the registry, so a
-        registry-only listing read 0 tools on a real hub."""
+        registry-only listing would show none of them."""
         always = hub_tool_definitions()
         names = {d.name for d in always}
         return [*always, *(self._titled(t) for t in self.visible_tools() if t.name not in names)]
@@ -859,8 +859,9 @@ class HubRouter:
 
     def _refuse_untrusted(self, name: str) -> None:
         """SECURITY. A plugin tool the user has not approved gets its trust denial before
-        the lease: `_needs_lease` fails closed for it, so with another session holding the lease
-        the caller was told lease_held (and retried), and with it free the call took it."""
+        the lease: `_needs_lease` fails closed for it, so without this the caller would be told
+        lease_held (and retry) while another session holds the lease, and would take the lease
+        when it is free."""
         if name in _hub_tool_names():
             return
         denied = self.dispatcher.trust_denial(name)
@@ -886,10 +887,10 @@ class HubRouter:
         """SECURITY. The names vam_invoke never runs, whatever the arguments. Asked twice: before
         the lease (`_check_invoke_target`), and again in the branch that executes, so that no path
         into that branch can run one."""
-        # A tool that exists so a CLIENT can gate one decision by its
-        # NAME (Claude Code gates by name only) is not reachable by another name, or a deny on
-        # it would be walked around through vam_invoke. First: its arguments never matter -- nor
-        # whether it is bound right now (VPB's tag delete is one): a gated name is never invoked.
+        # A tool that exists so a CLIENT can gate one decision by its NAME (Claude Code gates by
+        # name only) is not reachable by another name, or a deny on it would be walked around
+        # through vam_invoke. First: its arguments never matter -- nor whether it is bound right
+        # now (VPB's tag delete is one): a gated name is never invoked.
         if target in CLIENT_GATED_TOOLS:
             raise HubToolError(
                 f"vam_invoke: {target} must be called directly, by its own name, so your MCP "
@@ -1422,13 +1423,14 @@ class HubRouter:
                 # real one. It warns, it never refuses.
                 wants_vr = arguments.get("vr") is True
                 preflight = self._vr_block(preflight=True) if wants_vr else None
-                # The last moment a staged plugin update can go in before
-                # this VaM loads the old one. Same rule as always (VaM closed, under the lease);
-                # it never stops the launch.
+                # The last moment a staged plugin update can go in before this VaM loads the old
+                # one. Same rule as always (VaM closed, under the lease); it never stops the
+                # launch.
                 update = apply_quietly(
                     root, lease_file=lease_file, requester=who, ops=ops, alive=gate.alive
                 )
-                # The conversation and claude pid, so a replaced process can close it.
+                # Recorded so the same conversation can still close this VaM after its claude
+                # process is replaced.
                 launched = launch_vam(
                     root,
                     lease_file,
@@ -1648,7 +1650,7 @@ class HubRouter:
         return out
 
     def _vam_reading(self, pid: int) -> dict[str, Any] | None:
-        """One project-A reading of `pid` and the system (blocking: call it in a thread)."""
+        """One memory reading of `pid` and the system (blocking: call it in a thread)."""
         memory = self.memory_ops if self.memory_ops is not None else real_memory_ops()
         ops = self.process_ops if self.process_ops is not None else real_process_ops()
         try:
@@ -1665,8 +1667,8 @@ class HubRouter:
         nothing, so it needs no lease (READ_MODES)."""
         # A load this hub is tracking is waited on ITSELF, not by polling a VaM that is busy
         # loading; its outcome comes back with the answer. Decided BEFORE anything is awaited: a
-        # load that ends during the lease read below is still this wait's, or its outcome was
-        # dropped.
+        # load that ends during the lease read below is still this wait's; deciding later would
+        # drop its outcome.
         tracker = self.dispatcher.scene_load
         waited_load = tracker is not None and (
             tracker.in_flight() is not None or tracker.undelivered() is not None
@@ -1791,7 +1793,7 @@ class HubRouter:
 
     async def _clear_quarantine(self, name: str) -> dict[str, Any]:
         """Clear every plugin the bridge quarantined for blocking
-        VaM's main thread -- what a VaM restart did, minus the restart. The client asks first
+        VaM's main thread -- as a VaM restart does, without the restart. The client asks first
         (vam_trust_plugin is gated by its name, and vam_invoke refuses it)."""
         try:
             reply = await self.dispatcher.transport.call("plugin_unquarantine", {}, timeout=5.0)
@@ -1898,7 +1900,7 @@ class HubRouter:
             # (`_refuse_invoke_target`). Here it fails closed, never classed by what it carries.
             if isinstance(target, str) and target != "vam_invoke":
                 # The target's OWN arguments: with none, a per-mode read through invoke (motion
-                # status, storable_json get) was classified as its fail-closed write.
+                # status, storable_json get) would be classified as its fail-closed write.
                 return self._needs_lease(target, inner if isinstance(inner, Mapping) else {})
             return True
         if name in _merges.MERGES:
@@ -2047,11 +2049,10 @@ class HubRouter:
             and arguments.get("mode") == "stop"
             and (owner is None or owner != self._motion_owner)
         ):
-            # A stop RESTORES the start state, which is
-            # a positional write. From anyone but the session that started the run -- including
-            # when no starter is known, or the caller has no session left -- it is sent with
-            # the bridge's no-restore reason, the same one the lease-release stop uses: the body
-            # stays where it is, in whoever's scene.
+            # A stop RESTORES the start state, which is a positional write. From anyone but the
+            # session that started the run -- including when no starter is known, or the caller
+            # has no session left -- it is sent with the bridge's no-restore reason, the same one
+            # the lease-release stop uses: the body stays where it is, in whoever's scene.
             self._motion_owner = None
             stopped = await self.dispatcher.transport.call(
                 "motion", {"mode": "stop", "reason": "lease-released"}, timeout=5.0
@@ -2099,7 +2100,7 @@ class HubRouter:
                     self._motion_owner = owner
                     # Wired HERE, not only in __post_init__: production attaches the gate AFTER the
                     # router is built (runtime.attach_coordination), so a construction-time hook
-                    # never existed live. Idempotent.
+                    # would never be attached. Idempotent.
                     if self.lease is not None:
                         self.lease.on_release = self._on_lease_released
                     self._stop_if_released_meanwhile(caller)
@@ -2272,7 +2273,7 @@ class HubRouter:
         the door did not route (a plugin's or an adapter's tool): named here, as that tool. Every
         other refusal is named at the door, `_route_scanned_resolved`."""
         if not resp.ok:
-            # The op's diagnostic travels WITH the error. Raising the message alone is what made
+            # The op's diagnostic travels WITH the error. Raising the message alone would make
             # "see availableTypes" a dead end.
             error = HubToolError(resp.error or "failed", resp.category, details=resp.content)
             if called is not None:
@@ -2639,10 +2640,10 @@ _META_TOOL_SCHEMAS: dict[str, dict[str, Any]] = {
 }
 
 
-#: Real descriptions for the meta-tools that need one. The generic "Hub meta-tool: X" is fine for
-#: vam_health, but discovery IS the agent-facing contract -- it is the only way to turn "I want
-#: heels" into an argument another tool will accept, so it has to say what it returns and that it
-#: works with the game closed. Kept within budget_check.py's per-tool description budget.
+#: Every meta-tool's description. Discovery IS the agent-facing contract -- it is the only way to
+#: turn "I want heels" into an argument another tool will accept -- so each says what the tool
+#: returns, and the content tools say they work with the game closed. Kept within
+#: budget_check.py's per-tool description budget.
 _META_TOOL_DESCRIPTIONS: dict[str, str] = {
     # Launch and close through MCP, so a closed VaM is not a dead end.
     "vam_process": (
@@ -2698,7 +2699,6 @@ _META_TOOL_DESCRIPTIONS: dict[str, str] = {
         "(package, files, dependencies). Every reply has the Hub page url (images, videos). "
         "Reads only; needs VaM's Enable Hub on. Install: vam_core_install_package."
     ),
-    # Descriptions that say what the tool returns, not a generic "Hub meta-tool: X".
     "vam_health": (
         "CALL FIRST to see whether VaM is connected (and if not, the ONE cause and what to do), "
         "who holds the lease, live fps/physics speed, how many tools are published, the versions, "
@@ -2760,8 +2760,9 @@ def _hub_validators() -> dict[str, Draft202012Validator]:
     and one per merged tool's MEMBER: a merged tool's schema is the union of its modes', so the
     member's own schema is what checks a resolved call's arguments.
 
-    FIRST-PARTY ONLY. A plugin's schema comes from an untrusted manifest, and compiling it would
-    hand a stranger's `pattern` regexes to the hub's event loop; plugin calls keep the ABI checks.
+    FIRST-PARTY ONLY. A plugin's schema comes from an untrusted manifest, and compiling it as
+    declared would hand a stranger's `pattern` regexes to the hub's event loop; a plugin's
+    arguments are checked against a regex-free rebuild instead (`_check_plugin_arguments`).
     """
     found = _records()
     members = {m: found[m].definition for m in _merges.member_names()}
@@ -2833,9 +2834,10 @@ def _check_plugin_arguments(tool: ToolDefinition, arguments: Mapping[str, Any]) 
 def _check_hub_arguments(name: str, arguments: Mapping[str, Any]) -> None:
     """Refuse a call whose arguments break the tool's published schema.
 
-    The MCP SDK checked types on a direct `tools/call` only, and SDK 2.x drops even that; the
-    hub's `validate_args` checks presence and non-empty strings, not types or enums. So a wrong
-    type travelled to the bridge. Refused before the lease or VaM is touched, as `bad_request`.
+    SDK 1.x checked types on a direct `tools/call` only, and SDK 2.x checks none; the hub's
+    `validate_args` checks presence and non-empty strings, not types or enums. Without this check
+    a wrong type would reach the bridge. Refused before the lease or VaM is touched, as
+    `bad_request`.
     """
     error = hub_argument_error(name, arguments)
     if error is not None:
