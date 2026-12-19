@@ -6,16 +6,22 @@
 //
 // What it declares, per assembly the plugin references (the base class library too, from VaM's own
 // Mono mscorlib/System/System.Core, so even interface order matches):
-//   - every type the plugin names, its nesting parents and its whole base chain;
-//   - every member the plugin names (MemberRef), on the type that DECLARES it, and beside a method
-//     every other visible overload of its name, so a call has the same overloads to choose from as
-//     against the real type (except overloads that use a pointer, which the plugin cannot call; a
-//     constructor brings no overloads with it);
+//   - every type the plugin names and every type these declarations mention, each with its nesting
+//     parents and its whole base chain;
+//   - every member the plugin names (a MemberRef or a named attribute argument), on the type that
+//     DECLARES it, and beside a method every other visible overload of its name, so a call has the
+//     same overloads to choose from as against the real type (except overloads that use a pointer,
+//     which the plugin cannot call; a constructor or an indexer brings no overloads with it);
+//   - the other half of a paired operator (== and !=), which C# requires;
 //   - every visible constant of a declared type (the plugin inlines constants, so they make no
 //     MemberRef) and every value of a declared enum;
-//   - the virtual a plugin type overrides, and every member of an interface a plugin type
-//     implements;
-//   - those of a declared type's interfaces that are declared too, implemented explicitly.
+//   - every visible instance field of a declared struct, and one placeholder for each of its other
+//     instance fields (none in the primitive types);
+//   - the virtual a plugin type or a declared member overrides;
+//   - those of a declared type's public interfaces that are declared too, implemented explicitly;
+//   - every member of an interface that a plugin type implements or a declared type lists;
+//   - the core types and members the compiler needs whether or not the plugin names them;
+//   - one extra constructor in each non-static class, for the stand-ins derived from it to chain to.
 // Visibility, static/virtual/override, struct/class/interface/enum/delegate, generic parameters and
 // constraints, ref/out/params, optional defaults and the assembly version are copied, because each
 // one changes the IL or the signature the compiler emits against it.
@@ -457,7 +463,8 @@ static class StubGen
                     break;
             }
         }
-        // Nothing to add for the base class's constructor: Ctors gives every class one to chain to.
+        // The base class's constructor needs nothing here (this block has no effect): Ctors gives every
+        // non-static class one to chain to.
         if (!t.IsInterface && !t.IsValueType && t.BaseType != null)
         {
             TypeDefinition b = SafeResolve(t.BaseType);
@@ -495,7 +502,7 @@ static class StubGen
             return t.BaseType != null && t.BaseType.FullName == "System.MulticastDelegate";
         }
 
-        /// <summary>The interfaces a declaration lists: the visible ones that are declared too.
+        /// <summary>The interfaces a declaration lists: the public ones that are declared too.
         /// Others are left out (nothing the plugin does needs them).</summary>
         public static List<InterfaceImplementation> InterfacesOf(TypeDefinition t, Dictionary<TypeDefinition, Need> need)
         {
