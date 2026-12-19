@@ -18,6 +18,10 @@ STRIPPED BEFORE IT IS STORED (the repo is public, and a Hub page's sidebar lists
 * the 18+ consent wall is a minimal STAND-IN (:data:`GATE_STAND_IN`), not the Hub's page: the
   test needs only "not a XenForo page".
 
+In the committed recordings the names of most people and resources, the tag lines of those
+resources, and people's member ids and links were replaced with made-up ones afterwards. This script
+does not do that: a new recording brings the real ones back.
+
 `tests/test_record_hub_fixtures.py` checks the committed fixtures are stripped and masked.
 
 Each stored body is gzipped beside an index (`index.json`: name -> address, status, the address it

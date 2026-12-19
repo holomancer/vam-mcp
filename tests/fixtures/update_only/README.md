@@ -14,7 +14,7 @@ change the code, not the fixture. The same rule holds for `tests/fixtures/hub_co
   `auth.py`, `net.py` and `link_diagnosis.py` are byte-identical to the 1.1.0 release.
   `proven: true` marks the one frame that a hub from 1.2 on answers differently (an update-only
   link instead of a refusal). `tests/test_update_link.py` replays every frame.
-- `subset.json`: the update-only subset, each frame built by hand: a proven
-  handshake from a protocol-2 bridge in the bridge's own encoding, the hub's update-only ack (its
-  `hubVersion` masked, as tests never pin a release), the protocol-equal ack, the four
-  `update_requested` frames, and the status heartbeat with every update field.
+- `subset.json`: the update-only subset, each frame built by hand: a proven handshake from a
+  protocol-2 bridge in the bridge's own encoding, the hub's update-only ack (its `hubVersion`
+  masked, as tests never pin a release), the protocol-equal ack, the four `update_requested`
+  frames, and the status heartbeat with every update field.

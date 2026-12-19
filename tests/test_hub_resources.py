@@ -499,11 +499,10 @@ def test_a_cjk_overview_fits_as_sent(max_chars: int | None) -> None:
 
 
 def test_cjk_reviews_share_max_chars_as_sent() -> None:
-    page = (
-        rec.text("reviews_94")
-        .replace("Thank you !", _wide(5_000))
-        .replace(">UmberWriter<", ">" + _wide(500) + "<")
-    )
+    page = rec.text("reviews_94")
+    for words, wide in (("Thank you !", _wide(5_000)), (">UmberWriter<", f">{_wide(500)}<")):
+        assert words in page
+        page = page.replace(words, wide)
     out = read({"mode": "reviews", "resource": "94"}, _with("reviews_94", page))
     assert sum(serialised_chars(i["text"]) - 2 for i in out["items"]) <= 12_000
     assert out["truncated"]["entries"] > 0

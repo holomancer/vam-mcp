@@ -1,8 +1,9 @@
 // TEST FIXTURE -- deliberately HOSTILE plugin. NOT an example; never copy this as a template.
 //
 // The bridge's stall watchdog DETECTS and ATTRIBUTES a plugin that blocks VaM's main thread while
-// it happens, and QUARANTINES it so it cannot be called again. Verifying that by EFFECT needs a
-// plugin that genuinely wedges the main thread -- so this one does, on purpose.
+// it happens, and QUARANTINES it, so it is not called again until the user clears the quarantine or
+// VaM restarts. Verifying that by EFFECT needs a plugin that genuinely wedges the main thread -- so
+// this one does, on purpose.
 //
 // WHAT RUNNING THIS DOES: VaM freezes solid for HangSeconds. No rendering, no physics, no input.
 // That is the phenomenon under test, not a malfunction. The bridge's CONNECTION thread is a

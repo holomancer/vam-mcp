@@ -1,5 +1,5 @@
 {
- "_about": "Replies recorded live with scripts/smoke_probe.py in VaM's New scene with a Person and a Cube",
+ "_about": "Replies recorded live with scripts/smoke_probe.py in VaM's New scene with a Person and a Cube; the plugin and method named in the vam_log error line are made up",
  "notes": [
   "audio_info: set_param HeadAudioSource pitch 1.25 -> audio_info sources[0].pitch '1.25'",
   "vam_log: a plugin action's SuperController.LogMessage(t) -> messages [t]; LogError(t) -> errors ['!> ' + t]; both in VaM's -logFile; counts are strings",

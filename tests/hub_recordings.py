@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Replay the recorded Hub answers (`tests/fixtures/hub_read/`) with no network.
 
-`scripts/record_hub_fixtures.py` recorded them read-only through the production read opener. The
-names of most people and resources in them were then replaced with made-up ones; ids, counts, dates
-and page structure are as recorded.
+`scripts/record_hub_fixtures.py` recorded them read-only through the production read opener.
+Afterwards these parts were replaced with made-up ones: the names of most people and resources, the
+tag lines of those resources, and people's member ids and their avatar, invite, video and Patreon
+links. Resource and review ids, counts, dates and page structure are as recorded.
 
 A `Replay` answers a request only with the recording made for that exact address (its query
 parameters in any order), and fails the test on any other, so a test also proves what the code

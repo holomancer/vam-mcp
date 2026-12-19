@@ -24,7 +24,7 @@
     "url": "https://hub.virtamate.com/citizenx/api.php?source=VaM&action=getResourceDetail&resource_id=99999999"
   },
   "overview_94": {
-    "bytes": 2827,
+    "bytes": 2825,
     "finalUrl": "https://hub.virtamate.com/resources/timeline.94/",
     "recorded": "2026-12-03",
     "status": 200,
