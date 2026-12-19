@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 //
-// P3-25: the delayed-fire unregister TEST FIXTURE.
+// The delayed-fire unregister TEST FIXTURE.
 //
-// It exists to stage the one thing four live sessions never produced spontaneously -- a package
-// dropping out of VaM's catalog WHILE `wear_item` is mid-hold -- so the retry that rescues P3-06's
-// flakiest failure can finally be exercised end to end.
+// It exists to stage something that rarely happens by itself -- a package dropping out of VaM's
+// catalog WHILE `wear_item` is mid-hold -- so `wear_item`'s retry can be exercised end to end.
 //
 // What matters here is not "does it call UnregisterPackage". It is:
 //   * OFF BY DEFAULT, because it breaks VaM's package index on purpose;
@@ -41,8 +40,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ItIsREFUSEDUnlessTheOperatorArmedIt()
         {
-            // The default matters more than the feature. An agent must not be able to break VaM's
-            // package index, and `freeze` set the precedent for a bridge-only, gated op.
+            // The default matters more than the feature: an agent must not be able to break VaM's
+            // package index.
             using (var w = new VamWorld())
             {
                 FileManager.Stub_Install(Pkg, AddonPath, true, 5);
@@ -132,12 +131,10 @@ namespace VamMcp.Tests
         [Fact]
         public void AnUnregisterThatDidNotTAKEIsReportedNotAssumed()
         {
-            // The op re-reads the index after unregistering rather than trusting the call. Without
-            // this the "still-registered" branch was unreachable and a mutation that replaced the
-            // read-back with a hardcoded "unregistered" SURVIVED -- the check existed but nothing
-            // could enter it. Real causes: VaM holding another reference, or a VPB hook
-            // re-registering. A drop that silently did not happen is worse than one that never ran,
-            // because the test it stages would then prove nothing.
+            // The op re-reads the index after unregistering rather than trusting the call, and the
+            // stub can make the call do nothing, as when a VPB hook registers the package again. A
+            // drop that silently did not happen is worse than one that never ran, because the test it
+            // stages would then prove nothing.
             using (var w = new VamWorld())
             {
                 w.Bridge.AllowUnregisterPackage = true;
@@ -154,11 +151,10 @@ namespace VamMcp.Tests
         [Fact]
         public void TheDropREBUILDSThePersonCatalogsOrItStagesNOTHING()
         {
-            // THE LESSON FROM 8 LIVE TRIALS THAT STAGED NOTHING. Unregistering alone moved
-            // FileManager's INDEX, but wear_item's hold watches the PERSON'S CATALOG, so an
-            // already-applied item stayed active and `droppedAfterApply` was false every time. The
-            // rebuild is what makes the index change visible to the layer under test; without it
-            // this fixture is an elaborate no-op.
+            // Unregistering alone changes FileManager's INDEX, but wear_item's hold watches the
+            // PERSON'S CATALOG, so an already-applied item stays active and `droppedAfterApply` stays
+            // false. The rebuild is what makes the index change visible to the layer under test;
+            // without it this fixture is an elaborate no-op.
             using (var w = new VamWorld())
             {
                 w.Bridge.AllowUnregisterPackage = true;
@@ -180,8 +176,7 @@ namespace VamMcp.Tests
         {
             // A fixture that rebuilds every Person in the scene does more than the test asked and
             // makes the result harder to attribute -- if a second Person's item also vanished, was
-            // that the staged drop or the fixture's own side effect? A mutation deleting the filter
-            // killed no test until this existed.
+            // that the staged drop or the fixture's own side effect?
             using (var w = new VamWorld())
             {
                 w.Bridge.AllowUnregisterPackage = true;

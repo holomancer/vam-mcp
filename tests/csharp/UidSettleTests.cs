@@ -1,14 +1,12 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// P3-31: `load_scene` must not return while atom uids are still settling.
+// `load_scene` must not return while atom uids are still settling.
 //
-// MEASURED FIRST, not theorised (docs/evidence/p3-30-uid-timing-2026-07-28.json): on a COLD
-// instance VaM renames the scene's Person atom about a second AFTER the settle gate passes --
-// `Person` -> `Girl` -- with the atom COUNT unchanged at 18 throughout. So it is a rename, and an
-// agent resolving a uid the moment load_scene returns holds a handle that dies.
+// On a COLD instance VaM can rename a scene's Person atom about a second AFTER the commit gate
+// passes (`Person` -> `Girl`), with the atom COUNT unchanged. So it is a rename, and an agent
+// resolving a uid at that moment would hold a handle that dies.
 //
-// THE FIXTURE HAS TO BE ABLE TO STAGE THE RENAME or these tests would prove nothing, so the
-// coroutine is stepped BY HAND (MoveNext) and the atom registry is mutated between steps -- the
-// same shape as the live sequence.
+// THE TESTS HAVE TO BE ABLE TO STAGE THE RENAME or they would prove nothing, so the coroutine is
+// stepped BY HAND (MoveNext) and the atom registry is changed between steps.
 using System.Collections;
 using MVR.FileManagement;
 using SimpleJSON;
@@ -58,10 +56,10 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void ARenameMIDLOADIsWaitedOutAndTheFinalUidIsTheONEReported()
+        public void ARenameMIDLOADIsWaitedOutAndReadsAsStable()
         {
-            // THE ACTUAL BUG, reproduced: the atom is renamed while the load is still running, and
-            // the op must not return until the set has stopped changing.
+            // The atom is renamed while the load is still running, and the op must not return until
+            // the set has stopped changing.
             using (var w = new VamWorld())
             {
                 w.AddPersonWithGeometry("Person");
@@ -73,7 +71,7 @@ namespace VamMcp.Tests
                 {
                     frames++;
                     Time.frameCount++;
-                    // Rename once the gate has had time to pass -- exactly the live ordering.
+                    // Rename once the commit gate has had time to pass, as VaM does.
                     if (!renamed && frames > 40)
                     {
                         Rename(w, "Person", "Girl");
@@ -85,7 +83,7 @@ namespace VamMcp.Tests
                 Assert.True(renamed, "the fixture never staged the rename; the test proves nothing");
                 JSONNode content = w.Bridge.LastReply["content"];
                 Assert.True(content["uidStable"].AsBool);
-                // It waited PAST the rename: more than the two samples a never-changing set needs.
+                // It sampled more than twice, so the set was compared more than once.
                 Assert.True(content["uidSamples"].AsInt > 2,
                     "expected extra samples after the rename, got " + content["uidSamples"].AsInt);
                 Assert.True(w.Controller.Stub_Atoms.ContainsKey("Girl"));
@@ -111,11 +109,9 @@ namespace VamMcp.Tests
         [Fact]
         public void ReORDERINGTheSameAtomsIsNOTAChange()
         {
-            // A mutation removing the sort SURVIVED twice: first because nothing produced the same
-            // set in a different order, then because removing and re-adding a Dictionary key reuses
-            // the slot and does not reorder anything. The FIXTURE was what could not stage the
-            // condition, so the stub gained an explicit order-reversal rather than the assertion
-            // being weakened. Real VaM promises no GetAtoms() order.
+            // Real VaM promises no GetAtoms() order, so the uids are sorted before they are compared.
+            // The stub reverses its order explicitly, because removing and re-adding a Dictionary key
+            // reuses the slot and reorders nothing.
             using (var w = new VamWorld())
             {
                 w.AddPersonWithGeometry("Alpha");
@@ -146,7 +142,7 @@ namespace VamMcp.Tests
                 {
                     frames++;
                     Time.frameCount++;
-                    // Rename on every step, so the set NEVER settles within the budget.
+                    // Rename more often than the set is sampled, so it NEVER settles within the budget.
                     if (frames % 25 == 0)
                     {
                         Rename(w, n == 0 ? "Person" : "P" + n, "P" + (n + 1));

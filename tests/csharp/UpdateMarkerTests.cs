@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// Update channel (spec 7.2): the bridge says which build of it loaded, once per start, in
+// The loaded marker: the bridge says which build of it loaded, once per start, in
 // `<VaM>/vam-mcp/loaded.json`. The hub reads it for `vam_health.versions.plugin_running` and to tell
 // "VaM started but the installed plugin did not load".
 using System;
@@ -75,9 +75,9 @@ namespace VamMcp.Tests
         [Fact]
         public void THE_MARKER_IS_REPLACED_WHOLE_NEVER_REWRITTEN_IN_PLACE()
         {
-            // Review M1: a truncate-then-write lets the hub read an empty marker with a fresh
-            // mtime. A whole-file replace never shows a reader half a file. A hard link tells
-            // the two apart: a rewrite in place shows through it, a replace does not.
+            // A truncate-then-write would let the hub read an empty marker with a fresh mtime. A
+            // whole-file replace never shows a reader half a file. A hard link tells the two
+            // apart: a rewrite in place shows through it, a replace does not.
             using (var w = new VamWorld())
             {
                 string dir = Path.GetDirectoryName(MarkerPath(w));

@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// Audit 2026-11-12, P0-7 (04 C1): VaM's own SECURITY switches are human-only. These are the
-// UserPreferences toggles behind "Enable Plugins", "Always allow plugins downloaded from Hub",
-// "Allow non-whitelisted domains", the Hub and the web browser (and their Alt copies in other
-// panels). An agent that could flip "Enable Plugins" or "allow non-whitelisted domains" through the
-// generic UI tools could switch off the very protections the user relies on. The bridge refuses any
-// ui click/set whose control IS one of them, compared by reference to VaM's own fields -- so a label
-// or translation change cannot dodge it. P1-6 widens the UI lane to plain Toggles; it must route
-// them through the same check (that is why P1-6 is blocked on this item in the plan).
+// VaM's own SECURITY switches are the user's alone to change, in VaM's preferences. They are the
+// UserPreferences toggles behind "Enable Plugins", plugin network access, "Always allow plugins
+// downloaded from Hub", "Allow non-whitelisted domains", the Hub and the web browser (and their Alt
+// copies in other panels). An agent that could flip one through the generic UI tools could switch
+// off the very protections the user relies on.
+//
+// The bridge refuses any ui click/set whose control IS one of them. The public toggles are compared
+// by reference to VaM's own fields, so a label or translation change cannot dodge that; a toggle
+// under the Security tab is refused by place, and the network-access ones by name as well.
 using SimpleJSON;
 using UnityEngine;
 using Xunit;
@@ -46,14 +47,15 @@ namespace VamMcp.Tests
 
                 Assert.False(reply["ok"].AsBool, reply.ToString(""));
                 Assert.Equal("permission_denied", reply["category"].Value);
-                Assert.Contains("vam_core_security_pref", reply["error"].Value);  // refusal audit 6c
+                Assert.Contains("vam_core_security_pref", reply["error"].Value);  // the tool that reads it
                 Assert.True(prefs.enablePluginsToggle.isOn);   // untouched
             }
         }
 
-        // VaM's plugin network-access toggles are PRIVATE fields of UserPreferences (Cecil), and the
-        // bridge no longer reaches them by reflection: it recognises them by name, through public
-        // Unity API only. Each test below is one of the ways a name can show on the control.
+        // VaM's plugin network-access toggles are PRIVATE fields of UserPreferences, so there is no
+        // public handle to compare by reference, and reflection is not used: the bridge recognises
+        // them by name, through public Unity API only. The next three tests, and two further down,
+        // are the ways a name can show on the control.
 
         [Fact]
         public void VaMsNetworkAccessToggleIsRefusedByItsLabel()
@@ -113,7 +115,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // Names from a live dump of VaM's Preferences > Security tab (vam_core_ui_tree, 2026-12-08).
+        // The object names are those of VaM's own Preferences > Security tab.
         static UnityEngine.UI.Toggle InSecurityTab(string goName, string parentName = "Panel",
                                                    string tabName = "TabSecurity#13")
         {
@@ -320,9 +322,9 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void AnOrdinaryToggleIsStillSettableWithSecurityPrefsPresent()
+        public void AnOrdinaryToggleIsSettableWithSecurityPrefsPresent()
         {
-            // The before-state for the cases above: the guard must deny by IDENTITY, not by type.
+            // The guard must deny VaM's own switches, not every toggle.
             using (var w = new VamWorld())
             {
                 var prefs = new UserPreferences();

@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// G-026 (Possession Manager session, 2026-11-14, hit twice): an UNLABELLED dropdown whose value is
-// EMPTY could be neither set nor opened. G-021 lets an unlabelled dropdown stand in its current
-// value for the missing label, but "" == "" proves nothing, so it was refused -- and PM's editor
-// rows are exactly that: a "Tracker 3" label button, then the atom and controller dropdowns, both
-// unlabelled and both empty until chosen.
+// Setting and opening an UNLABELLED dropdown whose value may be EMPTY. An unlabelled dropdown can be
+// identified by its current value, but "" == "" proves nothing. An editor row is often exactly that:
+// a "Tracker 3" label button, then the atom and controller dropdowns, both unlabelled and both empty
+// until chosen.
 //
-// The fix: an unlabelled widget is identified by its ROW -- the nearest preceding labelled sibling
-// under the same parent, plus its position among the unlabelled widgets after it ("Tracker 3 #2").
+// So an unlabelled dropdown is identified by its ROW -- the nearest preceding labelled sibling under
+// the same parent, plus its position among the unlabelled widgets after it ("Tracker 3 #2").
 // `ui tree` reports it; `ui set` / `ui click open` re-check it. A recycled row carries a different
 // label, so the re-check catches it even when every value is empty.
 using SimpleJSON;
@@ -52,13 +51,13 @@ namespace VamMcp.Tests
             return p;
         }
 
-        /// <summary>PM's device row: "Tracker 3", the atom dropdown, the controller dropdown.</summary>
+        /// <summary>A device row: "Tracker 3", the atom dropdown, the controller dropdown.</summary>
         static void TrackerRow(out UIDynamicButton label, out UIDynamicPopup atom,
                                out UIDynamicPopup ctrl)
         {
             Transform row = Host();
             label = LabelButton(row, "Tracker 3");
-            atom = EmptyPopup(row, "", "Mia", "Guy");
+            atom = EmptyPopup(row, "", "Person", "Person#2");
             ctrl = EmptyPopup(row, "", "hipControl", "pelvisControl");
         }
 
@@ -181,7 +180,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void WithNoLabelledSiblingBeforeItThereIsNoRowAndAnEmptyDropdownStaysRefused()
+        public void WithNoLabelledSiblingBeforeItThereIsNoRowAndAnEmptyDropdownIsRefused()
         {
             using (var w = new VamWorld())
             {
@@ -208,7 +207,7 @@ namespace VamMcp.Tests
                 TrackerRow(out label, out atom, out ctrl);
 
                 JSONNode reply = Ui(w, Args.Of("mode", "set", "ref", w.Bridge.T_RefOf(atom),
-                    "label", "", "row", "Tracker 3 #1", "current", "Mia", "value", "Guy"));
+                    "label", "", "row", "Tracker 3 #1", "current", "Person", "value", "Person#2"));
 
                 Assert.False(reply["ok"].AsBool);
                 Assert.Equal("stale_ref", reply["category"].Value);
@@ -217,7 +216,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void AnEmptyCurrentWithoutARowIsStillRefused()
+        public void AnEmptyCurrentWithoutARowIsRefused()
         {
             using (var w = new VamWorld())
             {
@@ -225,14 +224,14 @@ namespace VamMcp.Tests
                 TrackerRow(out label, out atom, out ctrl);
 
                 JSONNode reply = Ui(w, Args.Of("mode", "set", "ref", w.Bridge.T_RefOf(atom),
-                    "label", "", "current", "", "value", "Mia"));
+                    "label", "", "current", "", "value", "Person"));
 
                 Assert.False(reply["ok"].AsBool);
                 Assert.Equal("", atom.popup.currentValue);
             }
         }
 
-        // ---------------------------------------------------------------- review of 4daec0d
+        // ---------------------------------------------------------------- the guards, given a row
 
         static JSONNode SetByRow(VamWorld w, Component c, string row, string value, params string[] extra)
         {
@@ -243,7 +242,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void I1_TheAudioBlockReadsTheRowTheOnlyNameTheControlHas()
+        public void TheAudioBlockReadsTheRowTheOnlyNameTheControlHas()
         {
             using (var w = new VamWorld())
             {
@@ -260,7 +259,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void I2_ANonEmptyDropdownStillNeedsItsCurrentValueAlongsideTheRow()
+        public void ANonEmptyDropdownNeedsItsCurrentValueAlongsideTheRow()
         {
             // Row + value is strictly stronger than row alone: a pooled popup rebound in place under
             // an unchanged anchor keeps its row but not its value.
@@ -268,22 +267,22 @@ namespace VamMcp.Tests
             {
                 Transform row = Host();
                 LabelButton(row, "Your body");
-                var p = EmptyPopup(row, "", "Mia", "Guy");
-                p.popup.currentValue = "Mia";
+                var p = EmptyPopup(row, "", "Person", "Person#2");
+                p.popup.currentValue = "Person";
 
-                JSONNode refused = SetByRow(w, p, "Your body #1", "Guy");
+                JSONNode refused = SetByRow(w, p, "Your body #1", "Person#2");
                 Assert.False(refused["ok"].AsBool);
                 Assert.Contains("current", refused["error"].Value);
-                Assert.Equal("Mia", p.popup.currentValue);
+                Assert.Equal("Person", p.popup.currentValue);
 
-                JSONNode ok = SetByRow(w, p, "Your body #1", "Guy", "current", "Mia");
+                JSONNode ok = SetByRow(w, p, "Your body #1", "Person#2", "current", "Person");
                 Assert.True(ok["ok"].AsBool, ok.ToString(""));
-                Assert.Equal("Guy", p.popup.currentValue);
+                Assert.Equal("Person#2", p.popup.currentValue);
             }
         }
 
         [Fact]
-        public void M2_SpacersAndInactiveSiblingsDoNotShiftThePosition()
+        public void SpacersAndInactiveSiblingsDoNotShiftThePosition()
         {
             // #N must count only what the tree LISTS: a base-UIDynamic spacer (CreateSpacer) and an
             // inactive widget are not listed, so they must not move the number.
@@ -303,7 +302,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void M3_ATextFieldIsNeverTheAnchorItsTextIsContentNotALabel()
+        public void ATextFieldIsNeverTheAnchorItsTextIsContentNotALabel()
         {
             // A live status line would change the row every frame and leave every dropdown below it
             // permanently stale.
@@ -321,7 +320,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void M5_OnlyDropdownsAreGivenARowSinceOnlyThemCanUseIt()
+        public void AnUnlabelledToggleIsGivenNoRowSinceOnlyDropdownsCanUseOne()
         {
             using (var w = new VamWorld())
             {
@@ -336,7 +335,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void M6_AStaleRefWithARowSaysStale()
+        public void AStaleRefWithARowSaysStale()
         {
             using (var w = new VamWorld())
             {
@@ -372,7 +371,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void TheDestructiveCheckStillReadsTheChoiceAfterARowReCheck()
+        public void TheDestructiveCheckReadsTheChoiceAfterARowReCheck()
         {
             using (var w = new VamWorld())
             {
@@ -387,7 +386,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void AGreyedOutDropdownIsStillRefusedAfterARowReCheck()
+        public void AGreyedOutDropdownIsRefusedAfterARowReCheck()
         {
             using (var w = new VamWorld())
             {

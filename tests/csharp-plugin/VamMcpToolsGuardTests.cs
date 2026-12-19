@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// The review of Task 12 (opus, 2026-11-18): each finding of the helper library, as a test.
+// The helper library's guards: what it refuses at Register() and in a call, and what it reports
+// when a job or a result goes wrong.
 using System;
 using System.Collections.Generic;
 using SimpleJSON;
@@ -7,7 +8,7 @@ using VamMcpToolkit;
 
 namespace McpToolsSample.Tests
 {
-    public class VamMcpToolsReviewTests
+    public class VamMcpToolsGuardTests
     {
         static Host NewHost()
         {
@@ -48,7 +49,7 @@ namespace McpToolsSample.Tests
         [InlineData("-Infinity")]
         public void A_non_finite_number_is_refused(string value)
         {
-            // I-3: float.TryParse accepts these; a NaN position passes any "too far" guard.
+            // float.TryParse accepts these; a NaN position passes any "too far" guard.
             var host = NewHost();
             NumberTool(host);
             var r = Call(host, "{\"tool\":\"n\",\"callId\":\"c\",\"f\":\"" + value + "\"}");
@@ -59,7 +60,7 @@ namespace McpToolsSample.Tests
         [Fact]
         public void An_integral_float_is_an_integer()
         {
-            // I-3: the hub's schema check accepts 3.0 as an integer, and json.dumps writes "3.0".
+            // The hub's schema check accepts 3.0 as an integer, and json.dumps writes "3.0".
             var host = NewHost();
             NumberTool(host);
             var r = Call(host, "{\"tool\":\"n\",\"callId\":\"c\",\"i\":\"3.0\"}");
@@ -70,8 +71,8 @@ namespace McpToolsSample.Tests
         [Fact]
         public void The_arguments_are_consumed_so_a_trigger_cannot_replay_the_last_call()
         {
-            // I-4: vamMcpInvoke is an ordinary action; a scene trigger firing it again must not
-            // re-run the previous call with its old arguments.
+            // vamMcpInvoke is an ordinary action; a scene trigger firing it again must not re-run
+            // the previous call with its old arguments.
             var host = NewHost();
             int runs = 0;
             var tools = new VamMcpTools(host);
@@ -93,7 +94,7 @@ namespace McpToolsSample.Tests
         [Fact]
         public void A_job_that_never_finishes_times_out_and_frees_the_slot()
         {
-            // I-1: the hub stops waiting after its own budget; the slot must not stay busy for ever.
+            // The hub stops waiting after its own budget; the slot must not stay busy for ever.
             var host = NewHost();
             var tools = new VamMcpTools(host);
             tools.Tool("hang").Description("d").Job(delegate { return new Never(); });
@@ -110,7 +111,7 @@ namespace McpToolsSample.Tests
         [Fact]
         public void A_running_job_rewrites_pending_each_tick_so_its_slot_recovers()
         {
-            // Review M-1: another writer may overwrite the single result slot mid-job.
+            // Another writer may overwrite the single result slot mid-job.
             var host = NewHost();
             var tools = new VamMcpTools(host);
             tools.Tool("slow").Description("d").Job(delegate { return new VamMcpToolsTests.Frames(5); });
@@ -126,8 +127,8 @@ namespace McpToolsSample.Tests
         [Fact]
         public void Content_text_with_control_characters_is_valid_json()
         {
-            // Review M-4: VaM's SimpleJSON escapes only \\ " \n \r \t \b \f, so the library
-            // serialises the result itself.
+            // VaM's SimpleJSON escapes only \\ " \n \r \t \b \f, so the library serialises the
+            // result itself.
             var host = NewHost();
             var tools = new VamMcpTools(host);
             tools.Tool("ctl").Description("d").Handler(delegate
@@ -172,7 +173,7 @@ namespace McpToolsSample.Tests
         [Fact]
         public void A_job_result_that_cannot_be_written_becomes_an_error_not_pending_forever()
         {
-            // I-2: a result that failed to serialise escaped Tick and left "pending" in the slot.
+            // A result that fails to serialise must not escape Tick and leave "pending" in the slot.
             var host = NewHost();
             var tools = new VamMcpTools(host);
             tools.Tool("bad").Description("d").Job(delegate { return new UnwritableJob(); });
@@ -188,7 +189,7 @@ namespace McpToolsSample.Tests
         [Fact]
         public void A_handler_result_that_cannot_be_written_says_the_tool_ran()
         {
-            // I-2: never "check the arguments, then try again" after a destructive tool ACTED.
+            // Never "check the arguments, then try again" after a destructive tool ACTED.
             var host = NewHost();
             var tools = new VamMcpTools(host);
             tools.Tool("acted").Description("d").Handler(delegate
@@ -222,8 +223,8 @@ namespace McpToolsSample.Tests
         [InlineData(7)]
         public void An_argument_type_that_is_not_an_ArgType_is_refused_at_Register(int type)
         {
-            // Review of the live fix (M-5): with int constants instead of an enum, a stray number
-            // compiles, and it used to be published and checked silently as a string.
+            // ArgType holds int constants, not an enum, so a stray number compiles. Without this
+            // check it would be published and checked as a string.
             var tools = new VamMcpTools(NewHost());
             tools.Tool("t").Description("d").Arg("a", type, false, "x")
                 .Handler(delegate { return VamMcpTools.Ok(null); });
@@ -249,8 +250,8 @@ namespace McpToolsSample.Tests
         [InlineData("{\"a\":01}")]
         public void An_output_schema_that_is_not_one_strict_JSON_object_is_refused(string schema)
         {
-            // Review M-3: the text is spliced into the manifest raw; a bad one would make the hub
-            // reject the whole plugin, so it is refused here, loudly.
+            // The text is spliced into the manifest raw; a bad one would make the hub reject the
+            // whole plugin, so it is refused here, loudly.
             var tools = new VamMcpTools(NewHost());
             tools.Tool("t").Description("d").Output(schema).Handler(delegate { return VamMcpTools.Ok(null); });
             Assert.Throws<InvalidOperationException>(delegate { tools.Register(); });
@@ -312,7 +313,6 @@ namespace McpToolsSample.Tests
         [Fact]
         public void After_Dispose_a_tick_does_nothing_and_the_library_cannot_be_reused()
         {
-            // Review M-6.
             var host = NewHost();
             var tools = new VamMcpTools(host);
             tools.Tool("slow").Description("d").Job(delegate { return new VamMcpToolsTests.Frames(2); });
@@ -327,8 +327,8 @@ namespace McpToolsSample.Tests
         [Fact]
         public void A_library_disposed_before_Register_cannot_be_used_either()
         {
-            // Sweep plugin-side: with Register() done, the "after Register" guard hid the disposed
-            // one. Disposed BEFORE Register, only the disposed guard can refuse.
+            // After Register(), the "added after Register()" guard refuses a new tool too. Disposed
+            // BEFORE Register(), only the disposed guard can refuse.
             var tools = new VamMcpTools(NewHost());
             tools.Dispose();
             Assert.Throws<InvalidOperationException>(delegate { tools.Tool("x"); });
@@ -351,7 +351,7 @@ namespace McpToolsSample.Tests
         [Fact]
         public void A_Keybindings_command_that_fails_is_logged()
         {
-            // Review M-5: an Error result was silently dropped.
+            // No agent reads a command's result, so an Error goes to VaM's error log.
             var host = NewHost();
             SuperController.Stub_LoggedErrors.Clear();
             var tools = new VamMcpTools(host);
@@ -367,7 +367,7 @@ namespace McpToolsSample.Tests
         [Fact]
         public void The_manifest_is_readable_by_the_author()
         {
-            // I-5: the hub refuses an agent's read of vamMcpManifest; the author gets it here.
+            // The hub refuses an agent's read of vamMcpManifest; the author gets it here.
             var host = NewHost();
             var tools = new VamMcpTools(host);
             tools.Tool("t").Description("d").Handler(delegate { return VamMcpTools.Ok(null); });

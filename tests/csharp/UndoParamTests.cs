@@ -1,4 +1,4 @@
-// G-034 (spec 2026-11-28-undo-design.md), Task 1: the bridge half of a param undo.
+// The bridge half of a param undo.
 //
 // A flagged set_param (`undoRecord`) reports the value it REPLACED, read in the same main-thread
 // step as the write, plus the scene and atom epochs. A revert carries guards the bridge checks in
@@ -12,7 +12,7 @@ namespace VamMcp.Tests
 {
     public class UndoParamTests
     {
-        const string Uid = "Mia";
+        const string Uid = "Person";
 
         static Atom Stage(VamWorld w, JSONStorable st, string id = "thing", string uid = Uid)
         {
@@ -136,7 +136,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AColourSetsExactlyFromTheHsvObjectGetReturns()
         {
-            // U-07: get returns {h,s,v,rgb}; set took only hex or r,g,b (8-bit, lossy).
+            // get_param returns {h,s,v,rgb}. Sent back whole, h/s/v are set as they are: going
+            // through the 8-bit `rgb` would lose precision.
             using (var w = new VamWorld())
             {
                 var st = new JSONStorable();
@@ -270,8 +271,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ANewAtomObjectUnderTheSameUidIsANewAtomEpoch()
         {
-            // Review I1: a removal count alone is 0 for a NEW object that takes a freed uid (a Cube
-            // re-added, an atom renamed onto it), the same 0 the original had.
+            // A removal count alone is 0 for a NEW object that takes a freed uid (a Cube re-added, an
+            // atom renamed onto it), the same 0 the original had. So the epoch names the object too.
             using (var w = new VamWorld())
             {
                 w.Bridge.T_ObserveFrame();
@@ -299,7 +300,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AStaleRefusalNamesTheCurrentEpochs()
         {
-            // Review m3: the hub drops EVERY entry not under the current scene, not only the top's.
+            // The hub drops EVERY entry not recorded under the current epoch, not only the one it
+            // tried, so the refusal has to say what the current epoch is.
             using (var w = new VamWorld())
             {
                 w.Bridge.T_ObserveFrame();
@@ -319,10 +321,10 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void PingNoLongerAdvertisesTheUndoGuards()
+        public void PingDoesNotAdvertiseTheUndoGuards()
         {
-            // D-073: the hub stopped asking (pre-release cleanup A, D3): the plugin and the hub ship
-            // together, so the plugin checks the guards it is sent. Nothing reads the flag.
+            // The hub does not ask whether the plugin checks undo guards: it sends them, and a revert
+            // counts only when the reply says `undoGuarded`. So a flag in ping would have no reader.
             using (var w = new VamWorld())
             {
                 var p = new JSONClass();
@@ -435,7 +437,7 @@ namespace VamMcp.Tests
         [Fact]
         public void AnExpectedValueAtZeroMatchesZero()
         {
-            // G-10: an absolute comparison, never an "approximately" that misbehaves at 0.
+            // The tolerance has an absolute floor (1e-4), so it does not shrink to nothing at 0.
             using (var w = new VamWorld())
             {
                 StageFloat(w, 0f);
@@ -544,7 +546,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- range restore (U-06) -------------------------------------------------------------------
+        // --- range restore --------------------------------------------------------------------------
 
         [Fact]
         public void ARevertOfAWideningPutsTheRangeBack()

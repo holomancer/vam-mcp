@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// The "MCP Tools Sample" reference plugin (pre-launch Task 12), driven through its ABI storables the
-// way the vam-mcp bridge drives it.
+// The "MCP Tools Sample" reference plugin, driven through its ABI storables the way the vam-mcp
+// bridge drives it.
 using System;
 using System.Collections.Generic;
 using System.IO;

@@ -1,8 +1,7 @@
-// `ui file` -- the TYPED FileBrowser adapter. FileBrowser has NO listing API and its rows are
-// VIRTUALISED (only the visible ones exist as objects at all), so this drives the dialog by
-// NAVIGATING and CONFIRMING rather than scraping rows -- choosing a file is the content index's
-// job. Every test here proves one of the two things the design is organised around: a call into a
-// CLOSED dialog is refused, never a silent no-op; and `select` (which can OVERWRITE) is gated
+// `ui file` -- the TYPED FileBrowser adapter. FileBrowser has NO listing API and shows its rows a
+// page at a time, so this drives the dialog by NAVIGATING and CONFIRMING rather than scraping rows
+// -- choosing a file is the content index's job. Two rules matter most here: a call into a CLOSED
+// dialog is refused, never a silent no-op; and `select` (which can OVERWRITE) is gated
 // unconditionally, not by trusting the dialog's own button label.
 using System.Collections.Generic;
 using SimpleJSON;
@@ -20,8 +19,7 @@ namespace VamMcp.Tests
         [Fact]
         public void GotoDrivesVaMsOwnDirectoryNavigationRatherThanClickingRows()
         {
-            // FileBrowser has NO listing API and its rows are VIRTUALISED -- only visible ones exist
-            // as objects. Scraping them would return a fraction of the files and report it as the
+            // Scraping the rows on screen would return a fraction of the files and report it as the
             // whole list. Choosing a file is the content index's job; this only drives the dialog.
             using (var w = new VamWorld())
             {
@@ -65,8 +63,7 @@ namespace VamMcp.Tests
         [Fact]
         public void FileOpsAreREFUSEDWhenNoBrowserIsOpen()
         {
-            // Otherwise the call silently does nothing and reports success -- the failure this
-            // whole design is organised against.
+            // Otherwise the call would silently do nothing and report success.
             using (var w = new VamWorld())
             {
                 JSONNode r = Act(w, Args.Of("mode", "goto", "path", "Saves/scene"));
@@ -80,12 +77,10 @@ namespace VamMcp.Tests
         [Fact]
         public void FileOpsAreREFUSEDWhenTheBrowserWasOpenedThenClosed()
         {
-            // `gameObject.activeInHierarchy` is the real criterion (the design spec's own
-            // definition of "open"), not merely "a FileBrowser instance has ever been created" --
-            // VaM reuses the SAME instance across opens/closes, so a stale, closed one must be
-            // refused exactly like never having had one at all. Distinct from
-            // FileOpsAreREFUSEDWhenNoBrowserIsOpen, where the instance is null outright: this one
-            // exercises the OTHER half of ActiveFileBrowser's guard.
+            // The criterion is whether the dialog's `window` is active, not whether a FileBrowser
+            // instance exists: VaM reuses the SAME instance across opens and closes, so a closed one
+            // must be refused exactly like having none at all. In
+            // FileOpsAreREFUSEDWhenNoBrowserIsOpen the instance is null outright.
             using (var w = new VamWorld())
             {
                 w.Controller.Stub_ShowFileBrowser(true);
@@ -102,10 +97,9 @@ namespace VamMcp.Tests
         public void SelectIsREFUSEDWithoutConfirmBecauseTheDialogsOwnButtonLabelCannotBeTrusted()
         {
             // `select` is destructive by the ACTION it is (a save dialog's confirm OVERWRITES),
-            // not by a label check -- the same SelectButtonClicked() call sits behind a button that
-            // could be labelled "Select"/"Load"/"Open", none of which Task 6's word list would
-            // catch. So this reuses the SAME `_TruthyOr(confirm, false)` gate unconditionally,
-            // rather than trying (and failing) to read the button's text.
+            // not by a label check -- the same SelectButtonClicked() call can sit behind a button
+            // labelled "Select" or "Open", which the destructive word list does not catch. So the
+            // SAME `_TruthyOr(confirm, false)` gate applies unconditionally.
             using (var w = new VamWorld())
             {
                 var fb = w.Controller.Stub_ShowFileBrowser(true);
@@ -135,47 +129,41 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- FINAL REVIEW C1/I6: the WRITE was scoped by nothing, and verified by nothing ---------
-
-        // Refusal audit phase 3 (D-053, #25): a dialog VaM opened reads and writes inside its own
-        // folder, so a confirm anywhere in the install goes ahead -- outside Saves only when the
+        // --- where a confirm may read and write ---------------------------------------------------
+        // A confirm inside Saves goes ahead. Elsewhere in the install it goes ahead only when the
         // caller names the file as 'target', which the user's client shows in its prompt. A save
-        // that would write outside Saves and Custom, and anything outside the install, stays
-        // refused.
+        // that would write outside Saves and Custom, and anything outside the install, is refused.
         [Fact]
         public void SelectOutsideSavesNeedsTheTargetNamedSoTheClientShowsIt()
         {
-            // CRITICAL C1. The hub added `vam_core_ui_file` to `_PATH_SCOPED`, but `_scope_path`
-            // short-circuits on a MISSING `path` key and `select` takes NO path -- so the scope
-            // check never ran on the one call that WRITES. A dialog already sitting outside Saves
-            // (a plugin opened it there, or a human navigated there) could be confirmed straight
-            // through, and on a SAVE dialog that OVERWRITES, with WriteScope never invoked anywhere
-            // in the sequence. This was the only path-bearing writer in the repo with no
-            // bridge-side guard; save_scene/overwrite_scene/restore all call ResolveUnderSaves.
+            // This check is the only one there is: `select` takes NO path, so the hub's path scope
+            // has nothing to judge on a call that can WRITE. A dialog already sitting outside Saves
+            // (a plugin opened it there, or a human navigated there) would otherwise be confirmed
+            // straight through, and on a SAVE dialog that OVERWRITES.
             using (var w = new VamWorld())
             {
                 var fb = w.Controller.Stub_ShowFileBrowser(true);
-                fb.Stub_SetSelectedPath("Custom/Atom/Person/Appearance/Mia.vap");
+                fb.Stub_SetSelectedPath("Custom/Atom/Person/Appearance/Sample.vap");
 
                 JSONNode r = Act(w, Args.Of("mode", "select", "confirm", true));
 
                 Assert.False(r["ok"].AsBool);
                 Assert.Equal("confirm_required", r["category"].Value);
-                Assert.Contains("Custom/Atom/Person/Appearance/Mia.vap", r["error"].Value);
+                Assert.Contains("Custom/Atom/Person/Appearance/Sample.vap", r["error"].Value);
                 Assert.Equal(0, fb.Stub_SelectClickedCount);   // refused BEFORE the click
             }
         }
 
         [Theory]
-        [InlineData("Custom/Atom/Person/Appearance/Mia.vap")]
-        [InlineData("custom\\atom\\person\\appearance\\mia.vap")]
+        [InlineData("Custom/Atom/Person/Appearance/Sample.vap")]
+        [InlineData("custom\\atom\\person\\appearance\\sample.vap")]
         public void SelectOutsideSavesGoesAheadWithTheTargetNamed(string target)
         {
             using (var w = new VamWorld())
             {
                 var fb = w.Controller.Stub_ShowFileBrowser(true);
                 fb.GotoDirectory("Custom/Atom/Person/Appearance", null, false, false);
-                fb.Stub_SetSelectedPath("Custom/Atom/Person/Appearance/Mia.vap");
+                fb.Stub_SetSelectedPath("Custom/Atom/Person/Appearance/Sample.vap");
 
                 JSONNode r = Act(w, Args.Of("mode", "select", "confirm", true,
                                             "target", target));
@@ -188,7 +176,7 @@ namespace VamMcp.Tests
         [Fact]
         public void ALoadOutsideSavesAndCustomGoesAheadWithTheTargetNamed()
         {
-            // Review minor 8: a read is not confined to Saves or Custom -- only a write is.
+            // A read is not confined to Saves or Custom -- only a write is.
             using (var w = new VamWorld())
             {
                 var fb = w.Controller.Stub_ShowFileBrowser(true);
@@ -205,7 +193,7 @@ namespace VamMcp.Tests
         [Fact]
         public void AFileInTheHubsOwnFolderNeedsTheTargetNamed()
         {
-            // Review I1: Saves/vam_mcp is not "inside Saves" for a dialog.
+            // Saves/vam_mcp, the hub's own folder, does not count as "inside Saves" for a dialog.
             using (var w = new VamWorld())
             {
                 var fb = w.Controller.Stub_ShowFileBrowser(true);
@@ -221,14 +209,14 @@ namespace VamMcp.Tests
         [Fact]
         public void ATargetThatClimbsWithDotDotIsNotAccepted()
         {
-            // Review minor 4: the prompt must show the file, not a path that only resolves to it.
+            // The prompt must show the file, not a path that only resolves to it.
             using (var w = new VamWorld())
             {
                 var fb = w.Controller.Stub_ShowFileBrowser(true);
-                fb.Stub_SetSelectedPath("Custom/Atom/Person/Appearance/Mia.vap");
+                fb.Stub_SetSelectedPath("Custom/Atom/Person/Appearance/Sample.vap");
 
                 JSONNode r = Act(w, Args.Of("mode", "select", "confirm", true,
-                    "target", "Saves/x/../../Custom/Atom/Person/Appearance/Mia.vap"));
+                    "target", "Saves/x/../../Custom/Atom/Person/Appearance/Sample.vap"));
 
                 Assert.Equal("confirm_required", r["category"].Value);
                 Assert.Equal(0, fb.Stub_SelectClickedCount);
@@ -238,11 +226,11 @@ namespace VamMcp.Tests
         [Fact]
         public void TheRefusalOnTheSelectionBranchSaysItMayAlsoOverwrite()
         {
-            // Review minor 3: a plugin's save dialog can select on click.
+            // A plugin's save dialog can select on click, so this branch can overwrite too.
             using (var w = new VamWorld())
             {
                 var fb = w.Controller.Stub_ShowFileBrowser(true);
-                fb.Stub_SetSelectedPath("Custom/Atom/Person/Appearance/Mia.vap");
+                fb.Stub_SetSelectedPath("Custom/Atom/Person/Appearance/Sample.vap");
 
                 JSONNode r = Act(w, Args.Of("mode", "select", "confirm", true));
 
@@ -256,7 +244,7 @@ namespace VamMcp.Tests
             using (var w = new VamWorld())
             {
                 var fb = w.Controller.Stub_ShowFileBrowser(true);
-                fb.Stub_SetSelectedPath("Custom/Atom/Person/Appearance/Mia.vap");
+                fb.Stub_SetSelectedPath("Custom/Atom/Person/Appearance/Sample.vap");
 
                 JSONNode r = Act(w, Args.Of("mode", "select", "confirm", true,
                                             "target", "Custom/Atom/Person/Appearance/Other.vap"));
@@ -285,11 +273,9 @@ namespace VamMcp.Tests
         [Fact]
         public void SelectIsREFUSEDWhenTheDIRECTORYIsOutsideScopeEvenIfTheSelectedFileIsNot()
         {
-            // The SECOND write target, read off the real IL (dump_method_il.ps1 -Type
-            // uFileBrowser.FileBrowser -Method SelectButtonClicked): one branch builds its path as
-            // `currentPath + slash + fileEntryField.text` -- a save dialog where a name was TYPED --
-            // so CurrentPath governs where that lands, not SelectedPath. Scoping only SelectedPath
-            // would leave that branch unconfined.
+            // The directory can be the write target too: one branch of SelectButtonClicked's IL
+            // builds its path as `currentPath + slash + fileEntryField.text` -- a save dialog where
+            // a name was TYPED. So CurrentPath is checked on every confirm, not only SelectedPath.
             using (var w = new VamWorld())
             {
                 var fb = w.Controller.Stub_ShowFileBrowser(true);
@@ -306,10 +292,10 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void SelectStillPROCEEDSForAPathInsideSavesSoTheScopeIsNotABlanketBlock()
+        public void SelectPROCEEDSForAPathInsideSavesSoTheScopeIsNotABlanketBlock()
         {
-            // THE MUTANT THIS EXISTS TO KILL: "refuse every select". The two tests above pass
-            // against that mutant. This one pins that an in-scope confirm still fires.
+            // The refusals above would all pass if every select were refused. An in-scope confirm
+            // must fire.
             using (var w = new VamWorld())
             {
                 var fb = w.Controller.Stub_ShowFileBrowser(true);
@@ -326,11 +312,9 @@ namespace VamMcp.Tests
         [Fact]
         public void SelectWithNOTHINGSelectedIsREFUSEDRatherThanReportedAsASuccessfulNoOp()
         {
-            // IMPORTANT I6. `select` returned ok:true unconditionally, so with nothing selected it
-            // answered `ok: true, selectedPath: ""` -- a no-op reported as success on the one
-            // irreversible call in this surface. Per the real IL for get_SelectedPath, an empty
-            // reading means no FileEntry is selected at all, so this op has no idea what confirming
-            // would do.
+            // SelectedPath is null when no file is selected (get_SelectedPath's IL), and
+            // SelectButtonClicked then does nothing. `ok: true, selectedPath: ""` would report that
+            // no-op as a success.
             using (var w = new VamWorld())
             {
                 var fb = w.Controller.Stub_ShowFileBrowser(true);
@@ -348,10 +332,10 @@ namespace VamMcp.Tests
         [Fact]
         public void SelectREPORTSWhetherTheDialogActuallyClosedAfterTheClick()
         {
-            // I6, second half. VaM's own SelectButtonClicked calls Hide() on the branches where
-            // _keepOpen is false, so a dialog still open afterwards means the click did not
-            // complete the flow the caller expected -- worth knowing on an irreversible call. Both
-            // outcomes are asserted, because a hardcoded `true` would satisfy either one alone.
+            // VaM's own SelectButtonClicked calls Hide() when _keepOpen is false, so a dialog still
+            // open afterwards means the click did not complete the flow the caller expected -- worth
+            // knowing on an irreversible call. Both outcomes are asserted, because a hardcoded value
+            // would satisfy one of them.
             using (var w = new VamWorld())
             {
                 var fb = w.Controller.Stub_ShowFileBrowser(true);
@@ -384,14 +368,12 @@ namespace VamMcp.Tests
         [Fact]
         public void GotoThroughAPluginHOOKEDHandlerSaysItCannotConfirmEitherWay()
         {
-            // IMPORTANT I5. `GotoDirectory`'s FIRST IL branch is
+            // `GotoDirectory`'s FIRST IL branch is
             // `ldfld gotoDirectoryHandler / brfalse / callvirt Invoke / ret` -- when a plugin has
-            // registered a handler, VaM delegates and RETURNS WITHOUT WRITING currentPath. Our
-            // read-back then compares against the PRE-CALL path and reports readback_mismatch even
-            // on a navigation that succeeded inside the hook. The old refusal text asserted the ONE
-            // cause it cannot actually distinguish (an unrecognised path resetting CurrentPath); it
-            // now names both. Same hook class as the showHandler early-return that made the live
-            // `goto` check FAIL.
+            // registered a handler, VaM delegates and RETURNS WITHOUT WRITING currentPath. The
+            // read-back then sees the PRE-CALL path and reports readback_mismatch even on a
+            // navigation that succeeded inside the hook. An unrecognised path is the other cause,
+            // and the two cannot be told apart, so the refusal names both.
             using (var w = new VamWorld())
             {
                 var fb = w.Controller.Stub_ShowFileBrowser(true);
@@ -416,10 +398,9 @@ namespace VamMcp.Tests
         [Fact]
         public void StateReportsCurrentAndSelectedPathWithoutActing()
         {
-            // THE MUTANT THIS EXISTS TO KILL: `state` routed through `goto`/`select` instead of
-            // just reading. Stub_GotoDirectoryCalls/Stub_SelectClickedCount after the ONE staged
-            // GotoDirectory call is what tells "read-only" and "acted" apart -- the reported paths
-            // alone would pass even if `state` had (wrongly) re-confirmed the dialog.
+            // `state` only reads. Stub_GotoDirectoryCalls/Stub_SelectClickedCount after the ONE
+            // staged GotoDirectory call is what tells "read-only" and "acted" apart -- the reported
+            // paths alone would pass even if `state` had (wrongly) re-confirmed the dialog.
             using (var w = new VamWorld())
             {
                 var fb = w.Controller.Stub_ShowFileBrowser(true);
@@ -466,7 +447,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void TheModalBlockStillRidesOnAFileReplyLikeEveryOtherMode()
+        public void TheModalBlockRidesOnAFileReplyLikeEveryOtherMode()
         {
             // `AttachModal` wraps every `ui` mode's result, not just tree/activate -- a caller
             // reading `ui file`'s reply must see the same `modal` block it would from any other
@@ -484,21 +465,11 @@ namespace VamMcp.Tests
         [Fact]
         public void AnOpenDialogIsDetectedByItsWINDOWNotByTheComponentsOwnGameObject()
         {
-            // THE BUG THIS PINS, and it cost two live runs and a 17-plugin bisect.
-            //
             // `FileBrowser.ShowInternal(bool)`'s IL ends with `overlay.SetActive(...)` then
-            // `window.SetActive(...)`. It NEVER touches the FileBrowser component's own
-            // gameObject -- but that is exactly what `ActiveFileBrowser` used to test. The check
-            // therefore reflected whatever that object happened to be rather than whether a dialog
-            // was up, and a genuinely open dialog could read as closed.
+            // `window.SetActive(...)`. It NEVER touches the FileBrowser component's own gameObject,
+            // so reading that object would let a genuinely open dialog read as closed.
             //
-            // It hid offline because the stub modelled "open" by activating the component's
-            // gameObject -- the one thing VaM does not do -- so every unit test agreed with a
-            // detector that was reading the wrong object. Two live runs then blamed a third-party
-            // `showHandler` hook, which a Cecil scan later showed has no writers anywhere.
-            //
-            // This test stages the split explicitly: window UP, component object DOWN. It fails
-            // against the old detector and passes against the new one.
+            // This stages the split explicitly: window UP, component object DOWN.
             using (var w = new VamWorld())
             {
                 var fb = w.Controller.Stub_ShowFileBrowser(true);
@@ -513,12 +484,11 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void AClosedDialogIsStillClosedEvenWhenTheComponentsGameObjectIsActive()
+        public void AClosedDialogIsClosedEvenWhenTheComponentsGameObjectIsActive()
         {
-            // The other half, and the reason the fix is not simply "check a different flag": the
-            // component's gameObject DEFAULTS to active in the stub (and is routinely active in
-            // VaM), so a detector that read it would call a closed dialog open. Only `window`
-            // distinguishes the two states.
+            // The other half: the component's gameObject can be active while the dialog is closed,
+            // so reading it would call a closed dialog open. Only `window` distinguishes the two
+            // states.
             using (var w = new VamWorld())
             {
                 var fb = w.Controller.Stub_ShowFileBrowser(false);

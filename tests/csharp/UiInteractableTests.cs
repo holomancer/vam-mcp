@@ -1,16 +1,12 @@
-// P4-27 item 4: `UiInteractable` (UiOps.cs) deliberately does NOT read Popup's `topButton` or
-// ColorPicker's four `Slider`s, even though both fields are real (probe_api.ps1 -Type UIPopup /
-// HSVColorPicker) and reachable two hops in. The reason is stated in UiInteractable's own comment:
-// whether VaM's own UI code actually GREYS a popup by disabling `topButton` is a runtime fact about
-// VaM's construction code that neither a type probe nor an IL read can show, and VaM is closed for
-// this whole task -- so reading the member because it EXISTS, without evidence for what disabling it
-// MEANS, would be exactly the "an API call is not evidence" mistake this project keeps naming as its
-// own root cause, one layer up.
+// `UiInteractable` (UiOps.cs) deliberately does NOT read Popup's `topButton` or ColorPicker's four
+// `Slider`s, although both are real fields reachable two hops in. Whether VaM GREYS a popup by
+// disabling `topButton` is a runtime fact about VaM's construction code, and it is not verified;
+// reading a member because it EXISTS, without evidence for what disabling it MEANS, is a guess.
 //
-// THIS FILE PINS THAT DECISION so a future edit cannot silently "improve" it into a guess: staging
-// the underlying Unity control as disabled must NOT flip either `ui tree`'s reported `interactable`
-// field or `ui set`'s guard 3 (the SAME UiInteractable call backs both, so they cannot disagree with
-// each other by construction -- these tests prove that stays true for the two-hop types too).
+// THIS FILE PINS THAT CHOICE: a disabled inner control must NOT flip either `ui tree`'s reported
+// `interactable` field or `ui set`'s guard 3 (the SAME UiInteractable call backs both). Two callers
+// do read `topButton` themselves: opening a dropdown's list, because a human opens it through that
+// button, and setting an UNLABELLED dropdown (UiPopupOpenTests, UiSetUnlabelledPopupTests).
 using SimpleJSON;
 using UnityEngine;
 using Xunit;
@@ -49,9 +45,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ASetOnAPopupWithADisabledTopButtonIsNOTRefusedForInteractability()
         {
-            // Consistency half: `ui tree` and `ui set`'s guard 3 share one function by construction,
-            // but this proves it BEHAVIOURALLY too -- the write must go through (via the widget
-            // route, since no owner is staged), not be refused with "is not interactable right now".
+            // The same choice seen from `ui set`: the write must go through (via the widget route,
+            // since no owner is staged), not be refused with "is not interactable right now".
             using (var w = new VamWorld())
             {
                 var p = new UIDynamicPopup();

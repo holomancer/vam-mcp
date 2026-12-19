@@ -1,7 +1,7 @@
-<!-- C# UNIT tier for the PLUGIN side (pre-launch Task 12): the helper library authors copy
-     (VamMcpTools.cs) and the "MCP Tools Sample" plugin, run on the same stubs the bridge's tier uses.
-     The REAL sources are compiled, never a copy. That the code also compiles under VaM's own C#5
-     compiler against the real DLLs is the job of scripts/build_plugin.py in its check mode, not this one's.
+<!-- C# UNIT tier for the PLUGIN side: the helper library authors copy (VamMcpTools.cs) and the
+     "MCP Tools Sample" plugin, run on the same stubs the bridge's tier uses. The REAL sources are
+     compiled, never a copy. That the code also compiles as C# 5 against VaM's real DLLs is the job
+     of scripts/build_plugin.py in its check mode, not this one's.
      Run: dotnet test tests/csharp-plugin/McpToolsSample.Tests.csproj -->
 <Project Sdk="Microsoft.NET.Sdk">
 

@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// P1-6 (a) (audit 03 rank 3, 02 I3b; G-015's sequel): VaM's OWN plain UnityEngine.UI.Toggles --
-// preferences, the main-menu side tabs (a ToggleGroup), panel switches -- are not UIDynamic, so the
-// UI tools could not see them (G-015 reached only plain Buttons). They are now listed and settable,
-// with the same label/recycle/destructive guards -- and THROUGH the P0-7 security deny, which this
-// widening is exactly what made necessary: a plain toggle that IS one of VaM's security switches is
-// refused by reference. A Toggle owned by a UIDynamicToggle stays covered by that row only.
+// VaM's OWN plain UnityEngine.UI.Toggles -- preferences, the main-menu side tabs, panel switches --
+// are not UIDynamic. They are listed and settable with the same label/recycle/destructive guards as
+// a plugin's toggles, and they go through the security deny (UiSecurityDenyTests): a plain toggle
+// that IS one of VaM's security switches is refused. A Toggle owned by a UIDynamicToggle is covered
+// by that row only.
 using SimpleJSON;
 using UnityEngine;
 using UnityEngine.UI;
@@ -73,8 +72,7 @@ namespace VamMcp.Tests
         [Fact]
         public void APlainSecurityToggleIsRefusedByReference()
         {
-            // The case P0-7's deny was built for: VaM's own "Enable Plugins" switch, on screen as a
-            // plain toggle once P1-6 lets the tools see plain toggles at all.
+            // VaM's own "Enable Plugins" switch is on screen as a plain toggle.
             using (var w = new VamWorld())
             {
                 var prefs = new UserPreferences();

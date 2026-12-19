@@ -6,9 +6,9 @@
 // scripts/stub_freshness.py (which needs the real DLLs and therefore runs locally), so the stub
 // cannot drift into fiction.
 //
-// The local tier (scripts/build_plugin.py --check) still compiles against the REAL assemblies with
-// VaM's own csc -- strictly stronger evidence, and the only tier that catches C#5-only violations.
-// This stub tier adds per-push syntax/type coverage on a runner that has no VaM. Keep ASCII.
+// The local tier (scripts/build_plugin.py --check) compiles against the REAL assemblies, VaM's own
+// .NET 3.5 base library included -- strictly stronger evidence. This stub tier adds per-pull-request
+// syntax/type coverage on a runner that has no VaM. Keep ASCII.
 using System;
 using System.Collections;
 using System.Collections.Generic;

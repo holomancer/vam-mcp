@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// Update channel (spec 7.4.2): ONE line in VaM's message log per new version per state, worded by
-// the bridge. The hub sends only a version-shaped `latestRelease` and a fixed `updateState` on the
-// status heartbeat; the bridge ignores anything else, never repeats a line after a reconnect or a
-// VaM restart (it remembers what it said in <VaM>/vam-mcp/announced.json), and allocates nothing
-// per frame.
+// What a person in VaM reads about an update: ONE line in VaM's message log per new version per
+// state, and the update panel with its controls. The BRIDGE words all of it. The hub's status
+// heartbeat carries only a version-shaped `latestRelease`, words from fixed lists and switches; the
+// bridge ignores anything else, so a version number is the only outside text ever shown. The line
+// is not repeated after a reconnect or a VaM restart (<VaM>/vam-mcp/announced.json remembers the
+// last one said), and a frame with nothing new allocates nothing.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -27,7 +28,7 @@ namespace VamMcp.Tests
             ack["role"] = "hub";
             ack["protocol"] = "1";
             ack["proof"] = VamMcpBridge.ProveToken(Token, OurNonce);
-            b.T_BeginLink(trust);   // what the read loop does before the first frame (wave B, M1)
+            b.T_BeginLink(trust);   // what the read loop does before the first frame
             b.T_HandleHubFrame(trust, F(FrameType.Handshake, ack));
             Assert.True(trust.Verified);
             return trust;
@@ -66,8 +67,8 @@ namespace VamMcp.Tests
                 string line = Logged()[0];
                 Assert.Contains("VaM MCP " + Newer + " is available", line);
                 Assert.Contains("ask your AI app to update VaM MCP", line);
-                // Review of #310, I2: the release zip ships no `vam-mcp` command, so the line
-                // names the agent tool and spells the bundle's own command from the VaM folder.
+                // The release zip ships no `vam-mcp` command, so the line names the agent tool and
+                // spells the zip's own command, run from the VaM folder.
                 Assert.Contains("vam_mcp_update", line);
                 Assert.Contains(@"vam-mcp\python\python.exe vam-mcp\boot.py update --apply", line);
                 Assert.Contains("VaM closed", line);
@@ -78,8 +79,8 @@ namespace VamMcp.Tests
         [Fact]
         public void THE_COMMAND_FROM_THE_VAM_FOLDER_NAMES_NO_UVX_INSTALL()
         {
-            // 1.2.0 review: uvx puts no `vam-mcp` command on PATH (and VaM MCP is not on PyPI),
-            // so the alternative is named for a pip install only, as the hub's own advice does.
+            // uvx puts no `vam-mcp` command on PATH (and VaM MCP is not on PyPI), so the
+            // alternative is named for a pip install only.
             string text = UpdateText.RunFromVaMFolder("update --apply");
             Assert.DoesNotContain("uvx", text);
             Assert.EndsWith("(or `vam-mcp update --apply` if you installed VaM MCP with pip)", text);
@@ -99,8 +100,8 @@ namespace VamMcp.Tests
                 var trust = Verified(w.Bridge);
                 w.Bridge.T_HandleHubFrame(trust, frames[0]);
                 w.Bridge.T_ObserveUpdateNotice();
-                // The fixture's release, said only while it is newer than this bridge: once
-                // this bridge IS that release the line is dropped (no version-pinned tests).
+                // The fixture's release is said only while it is newer than this bridge: once this
+                // bridge IS that release the line is dropped, and the test must hold then too.
                 SaidIfAboutAnotherBuild(frames[0].Payload);
             }
         }
@@ -126,11 +127,8 @@ namespace VamMcp.Tests
         [Fact]
         public void A_1_2_HEARTBEAT_WITH_THE_UPDATE_CONTROLS_keeps_the_link_the_count_and_the_news()
         {
-            // 1.2 spec B2: the hub's heartbeat gains autoUpdate, updateCheck, updateControls and
-            // updateResult. This test and the "restarting" one below were the proof that the 1.1
-            // reader ignores them: UpdateNotice.cs was unchanged from the 1.1.0 release (615cdcb0)
-            // until Task 8, and both passed against it at 43bba90f. Now they pin that the 1.2
-            // reader still keeps the link, the count and the news from the same frame.
+            // A 1.2 hub's heartbeat also carries autoUpdate, updateCheck, updateControls and
+            // updateResult. The link, the AI-app count and the news are read from the same frame.
             string path = Path.Combine(WireFixturesDir(), "hub-status.json");
             byte[] bytes = FromHex(JSON.Parse(File.ReadAllText(path))["heartbeatControls"].Value);
             List<Frame> frames = new FrameReader().Feed(bytes, bytes.Length);
@@ -151,8 +149,8 @@ namespace VamMcp.Tests
         [Fact]
         public void A_HUB_WAITING_TO_RESTART_keeps_the_link_and_is_worded()
         {
-            // D-092: updateState "restarting" is additive (the 1.1 reader logged nothing for it,
-            // proven at 43bba90f). The 1.2 reader keeps the link and the count, and says it once.
+            // updateState "restarting": the hub has the release and waits to restart into it. The
+            // bridge keeps the link and the count, and says it once.
             string path = Path.Combine(WireFixturesDir(), "hub-status.json");
             byte[] bytes = FromHex(JSON.Parse(File.ReadAllText(path))["heartbeatRestarting"].Value);
             List<Frame> frames = new FrameReader().Feed(bytes, bytes.Length);
@@ -252,7 +250,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void TWENTY_CHARACTERS_IS_STILL_A_VERSION()
+        public void TWENTY_CHARACTERS_IS_A_VERSION()
         {
             using (var w = new VamWorld())
             {
@@ -276,9 +274,8 @@ namespace VamMcp.Tests
             }
         }
 
-        // Review I3: the hub's news can be a minute old, and an attach used to re-send it. A
-        // bridge that already IS the version must not be told to install or restart for it, nor
-        // that it failed to load.
+        // The hub's news can be a minute old. A bridge that already IS the version must not tell
+        // the person to install it or to restart for it, nor that it failed to load.
         [Theory]
         [InlineData(VamMcpBridge.PluginVersion, "available")]
         [InlineData(VamMcpBridge.PluginVersion, "staged")]
@@ -296,7 +293,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void A_FAILED_LOAD_OF_AN_OLDER_VERSION_IS_STILL_SAID()
+        public void A_FAILED_LOAD_OF_AN_OLDER_VERSION_IS_SAID()
         {
             // "failed" is about the version VaM did NOT load; only this bridge's own version is
             // proof it loaded.
@@ -428,8 +425,8 @@ namespace VamMcp.Tests
         [Fact]
         public void A_FRAME_WITH_NOTHING_NEW_ALLOCATES_NOTHING()
         {
-            // OnGUI and Update run every frame with GC held off by the CPU patch: the steady state
-            // must not allocate.
+            // Update runs every frame and OnGUI several times a frame, so garbage made there would
+            // pile up: the steady state must not allocate.
             using (var w = new VamWorld())
             {
                 Hear(w, News(Newer, "available"));
@@ -450,13 +447,13 @@ namespace VamMcp.Tests
             }
         }
 
-        // === 1.2 spec B: the update controls ==================================================
+        // === the update controls ===============================================================
         //
         // A 1.2 hub's heartbeat says it answers a press (`updateControls: 1`), the two switches
         // as it applies them, and the answer to the last press (`updateResult`). Only then does
         // the bridge draw controls, and only then does a press send `update_requested`.
 
-        //: Newer than this bridge whatever it is released as (no version-pinned tests).
+        //: Newer than this bridge whatever it is released as, so a release never edits these tests.
         const string Newer = "99.0.0";
         const string Newest = "99.1.0";
 
@@ -479,7 +476,7 @@ namespace VamMcp.Tests
         /// panel's conditions, as they are in VaM.</summary>
         static VamMcpBridge.HubTrust Idle(VamWorld w, MemoryStream sent, JSONClass first)
         {
-            w.Bridge.T_SetStream(sent);   // the connection first, then its link (M3)
+            w.Bridge.T_SetStream(sent);   // the connection first, then its link
             var trust = Verified(w.Bridge);
             w.Bridge.T_HandleHubFrame(trust, F(FrameType.Heartbeat, first));
             w.Bridge.T_ObserveSetupAt(0);
@@ -583,7 +580,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void A_1_1_heartbeat_still_parses()
+        public void A_1_1_heartbeat_parses()
         {
             // A 1.0-1.1 hub's frame (heartbeatUpdate): the count and the news, no controls.
             string path = Path.Combine(WireFixturesDir(), "hub-status.json");
@@ -605,8 +602,8 @@ namespace VamMcp.Tests
         [Fact]
         public void Log_line_names_the_update_button()
         {
-            // Spec B4: with the controls, the line for "available" names the setup screen's
-            // Update button. From a hub without them it does not: there is no such button.
+            // With the controls, the line for "available" names the setup screen's Update now
+            // button. From a hub without them it does not: there is no such button.
             using (var w = new VamWorld())
             {
                 Logged().Clear();
@@ -630,8 +627,8 @@ namespace VamMcp.Tests
         [Fact]
         public void Restarting_is_said_even_at_this_bridges_own_version_and_Update_asks_for_it()
         {
-            // D-092: the hub has the release and waits to restart into it. The plugin may already
-            // BE that version while the hub is not, so the own-build filter must not drop it.
+            // The hub has the release and waits to restart into it. The plugin may already BE that
+            // version while the hub is not, so the own-build filter must not drop it.
             using (var w = new VamWorld())
             {
                 Logged().Clear();
@@ -640,8 +637,8 @@ namespace VamMcp.Tests
                 // (The other line is the setup screen's own "No AI app is connected".)
                 string line = UpdateText.For(UpdateText.Restarting, VamMcpBridge.PluginVersion, true);
                 Assert.Single(Logged().FindAll(l => l == line));
-                // Review minor 4: a press asks for the restart, which still waits until nothing
-                // uses the hub; never "now".
+                // A press asks for the restart, which waits until nothing uses the hub; the line
+                // must not promise it "now".
                 Assert.Contains("restart as soon as nothing is using it", line);
                 Assert.DoesNotContain("now,", line);
                 Draw(w);
@@ -670,9 +667,9 @@ namespace VamMcp.Tests
             }
         }
 
-        // Final review M5: a press sent into a link that then ends was never read by the hub, so
-        // no heartbeat answers it there. The press ends with its link, not with whatever
-        // heartbeat comes next (or PressAnswerMs).
+        // A press sent into a link that then ends may never be read by the hub, and no heartbeat
+        // answers it on that link. The press ends with its link, not with whatever heartbeat comes
+        // next (or PressAnswerMs).
         [Fact]
         public void A_press_on_a_link_that_ends_does_not_keep_Update_disabled()
         {
@@ -683,16 +680,16 @@ namespace VamMcp.Tests
                 Click(w, UpdateText.UpdateNowLabel);
                 Assert.Single(Sent(sent));
                 Draw(w);
-                Assert.True(w.Bridge.T_GuiUpdateBusy);   // the before-state (rule 7)
+                Assert.True(w.Bridge.T_GuiUpdateBusy);   // the before-state
                 w.Bridge.T_EndLink();
                 Draw(w);
                 Assert.False(w.Bridge.T_GuiUpdateBusy);
             }
         }
 
-        // Final review M5: a press reads the controls of one link; if that link ends and a new
-        // 1.1 link (no controls offered) proves itself before the write, the press must not reach
-        // the new link. It goes only to the link whose heartbeat offered the controls.
+        // A press reads the controls of one link; if that link ends and a new link to a 1.1 hub (no
+        // controls offered) proves itself before the write, the press must not reach the new link.
+        // It goes only to the link whose heartbeat offered the controls.
         [Fact]
         public void A_press_never_reaches_a_link_proven_after_its_controls_were_read()
         {
@@ -736,8 +733,8 @@ namespace VamMcp.Tests
                 Assert.Single(Sent(sent));
                 GUILayout.Stub_Click = null;
 
-                // D-092: any heartbeat after the press is the answer, even one that changes
-                // nothing (a repeated word, or a cleared result).
+                // Any heartbeat after the press is the answer, even one that changes nothing (a
+                // repeated word, or a cleared result).
                 Beat(w, trust, Controls(Newer, "available"));
                 Draw(w);
                 Assert.Contains(UpdateText.UpdateNowLabel, GUILayout.Stub_Buttons);
@@ -756,10 +753,10 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void An_answer_that_arrives_while_the_press_is_still_being_written_still_counts()
+        public void An_answer_that_arrives_while_the_press_is_being_written_counts()
         {
-            // A local hub answers in microseconds: its heartbeat can be read on the connection
-            // thread before the press's own write returns. The press is noted before it is sent.
+            // A hub on this machine can answer before the press's own write returns, its heartbeat
+            // read on the connection thread. So the heartbeat count is read before the press is sent.
             using (var w = new VamWorld())
             {
                 var hub = new AnsweringStream();
@@ -981,8 +978,8 @@ namespace VamMcp.Tests
         [Fact]
         public void The_announced_record_stays_readable_by_a_1_1_bridge()
         {
-            // The 1.1 reader reads `version` and `state` and nothing else; Not now and the panel's
-            // own memory are new keys beside them, written whole like before.
+            // A 1.1 bridge reads `version` and `state` and nothing else; Not now and the panel's
+            // own memory are keys beside them, and the file is replaced whole.
             using (var w = new VamWorld())
             {
                 var trust = Idle(w, new MemoryStream(), Controls(Newer, "available"));
@@ -1044,9 +1041,9 @@ namespace VamMcp.Tests
         [Fact]
         public void Update_comes_back_when_no_heartbeat_answers_within_two_minutes()
         {
-            // Task 8 review: a hub that drops a press (or a heartbeat lost on the way) must not
-            // leave Update disabled for the rest of the session. The bridge's own clock
-            // (_clockMs), so the wait is bounded without a second time source.
+            // A hub that drops a press (or a heartbeat lost on the way) must not leave Update
+            // disabled for the rest of the session. The wait is measured on the bridge's own clock
+            // (_clockMs).
             using (var w = new VamWorld())
             {
                 var sent = new MemoryStream();
@@ -1056,7 +1053,7 @@ namespace VamMcp.Tests
                 w.Bridge.T_SetClock(delegate { return pressedAt + VamMcpBridge.PressAnswerMs - 1; });
                 Draw(w);
                 Assert.DoesNotContain(UpdateText.UpdateNowLabel, GUILayout.Stub_Buttons);
-                Assert.Equal(120000, VamMcpBridge.PressAnswerMs);   // the literal: evidence rule 2
+                Assert.Equal(120000, VamMcpBridge.PressAnswerMs);   // two minutes, as a literal
                 w.Bridge.T_SetClock(delegate { return pressedAt + VamMcpBridge.PressAnswerMs; });
                 Draw(w);
                 Assert.Contains(UpdateText.UpdateNowLabel, GUILayout.Stub_Buttons);
@@ -1087,8 +1084,8 @@ namespace VamMcp.Tests
         [Fact]
         public void A_press_with_no_open_link_sends_nothing_and_leaves_Update_enabled()
         {
-            // Task 8 review: Send writes nothing when there is no stream, and Update used to be
-            // disabled anyway, waiting for an answer to a press nobody heard.
+            // With no stream nothing is written, so Update must not be disabled, waiting for an
+            // answer to a press nobody heard.
             using (var w = new VamWorld())
             {
                 Idle(w, new MemoryStream(), Controls(Newer, "available"));
@@ -1105,7 +1102,7 @@ namespace VamMcp.Tests
         /// Update pressed and waiting or not.</summary>
         public static IEnumerable<object[]> PanelFrames()
         {
-            // wire.UPDATE_RESULTS, written out (evidence rule 2), and no answer at all.
+            // wire.UPDATE_RESULTS, written out, and no answer at all.
             string[] results = { "checked", "up_to_date", "busy", "rate_limited", "failed",
                 "env_override", "saved", "hub_first", "started", null };
             foreach (string state in new[] { "available", "staged", "applied", "failed", "restarting" })
@@ -1174,8 +1171,8 @@ namespace VamMcp.Tests
         [Fact]
         public void Restarting_never_says_the_restart_happens_now()
         {
-            // Review minor 4: Update now re-asks for the restart; the hub still waits until no
-            // call, lease or (for a detached restart) AI app uses it. The words say exactly that.
+            // Update now asks again for the restart; the hub waits until no call, lease or (for a
+            // detached restart) AI app uses it. The words must promise no more than that.
             string panel = UpdateText.Short(UpdateText.Restarting, Newer);
             Assert.Contains(UpdateText.UpdateNowLabel + " asks it to restart as soon as nothing is using it.", panel);
             Assert.DoesNotContain("restart now", panel);
@@ -1190,8 +1187,8 @@ namespace VamMcp.Tests
         [Fact]
         public void Not_now_never_hides_a_failed_update()
         {
-            // Review minor 6: "failed" says how to put the previous version back, so a Not now
-            // given to that version's earlier news never keeps it shut. It can be closed itself.
+            // "failed" is how a person learns that the previous version can be put back, so a Not
+            // now given to that version's earlier news never keeps it shut. It can be closed itself.
             using (var w = new VamWorld())
             {
                 var sent = new MemoryStream();
@@ -1261,8 +1258,8 @@ namespace VamMcp.Tests
         [Fact]
         public void A_version_the_person_rolled_back_from_never_opens_the_panel_by_itself()
         {
-            // Review minor 7: after a rollback the compact panel opened by itself, offering the
-            // version just left. The hub marks it; the setup screen still offers it.
+            // After a rollback the compact panel must not open by itself to offer the version just
+            // left. The hub marks that version; the setup screen offers it all the same.
             using (var w = new VamWorld())
             {
                 var sent = new MemoryStream();

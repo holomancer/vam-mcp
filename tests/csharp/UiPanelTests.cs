@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// G-013 follow-up (user, 2026-11-11): "MCP should be able to close panels and navigate within them as
-// well as open them." VaM's own model, read from IL: MVRPluginManager.CreateScriptController wires
-// the plugin list's "Open Custom UI" button to MVRScriptController.OpenUI() and the panel's Close
-// button to CloseUI(); each is a bare SetActive on that ONE panel, and neither closes any other. A
-// human only ever has one open because the open panel covers the list -- so `activate` must close
-// the others itself, or the panel it opened can sit UNDER an older one (seen live: activeInHierarchy
-// true, invisible).
+// Opening and closing plugin panels. VaM's own model, read from IL:
+// MVRPluginManager.CreateScriptController wires the plugin list's "Open Custom UI" button to
+// MVRScriptController.OpenUI() and the panel's Close button to CloseUI(); each is a bare SetActive
+// on that ONE panel, and neither closes any other. A human has one open at a time because the open
+// panel covers the list -- so `activate` must close the others itself, or the panel it opens can sit
+// UNDER one that was already open (activeInHierarchy true, invisible).
 using System.Collections.Generic;
 using SimpleJSON;
 using UnityEngine;
@@ -69,7 +68,7 @@ namespace VamMcp.Tests
         [Fact]
         public void ActivateCLOSESAnOtherOpenPanelInTheSameScopeSoTheTargetIsNotHiddenUnderIt()
         {
-            // The live defect: Possession Manager's panel, left open, was drawn over the requested one.
+            // A panel left open can be drawn over the requested one.
             using (var w = new VamWorld())
             {
                 var older = Session(w, "plugin#14_PM", true);

@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// G-021 loose end (Possession Manager session, 2026-11-13): `ui_set` refused PM's unlabelled "Embody
-// profile" dropdown, so choosing a profile needed vam_core_set_param. `ui_click` already accepts an
-// unlabelled DROPDOWN identified by its current value (G-021); `ui_set` now does the same, with the
-// current value in `current` (its `value` is the NEW choice).
+// `ui set` on a DROPDOWN with no label. Like `ui click`, it accepts one identified by its current
+// value, given in `current` (`value` is the NEW choice), or by its row (UiRowContextTests).
 //
-// The label-keyed guards have no label to read, so they read the CHOICE instead: choosing
-// "Delete all" from an unlabelled dropdown needs confirm, and an output-state audio choice is
-// refused while the operator blocks audio output -- exactly as a dropdown LABELLED that way would be.
+// The destructive and audio guards have no label to read, so they read the CHOICE instead: choosing
+// "Delete all" from an unlabelled dropdown needs confirm, and with `blockAudioOutput` (which the hub
+// always sends) a dropdown whose choices or current value name output state is refused. Output state
+// changes only through vam_core_audio_output.
 using SimpleJSON;
 using UnityEngine;
 using Xunit;
@@ -63,9 +62,8 @@ namespace VamMcp.Tests
         [Fact]
         public void TheRecheckPathScansTheUIOnceNotTwice()
         {
-            // G-021 review #8: the value re-check resolved the ref with a full widget scan, then
-            // Guard 1 scanned again for the same object (and Guard 2 compared its label with
-            // itself). An unlabelled set now costs the same scans as a labelled one.
+            // Resolving a ref is a full widget scan, so the value re-check and guard 1 share one: an
+            // unlabelled set costs the same scans as a labelled one.
             using (var w = new VamWorld())
             {
                 var labelled = new UIDynamicPopup { label = "Mode" };
@@ -105,7 +103,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void WithoutCurrentAnUnlabelledDropdownIsStillRefused()
+        public void WithoutCurrentAnUnlabelledDropdownIsRefused()
         {
             using (var w = new VamWorld())
             {
@@ -120,7 +118,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void AnUnlabelledNonDropdownIsStillRefusedEvenWithCurrent()
+        public void AnUnlabelledNonDropdownIsRefusedEvenWithCurrent()
         {
             using (var w = new VamWorld())
             {
@@ -169,14 +167,14 @@ namespace VamMcp.Tests
 
                 Assert.Equal("confirm_required", reply["category"].Value);
                 Assert.Equal("k", p.popup.currentValue);
-                // Review M5 (#120): the refusal names the choice the way the list shows it.
+                // The refusal names the choice the way the list shows it.
                 Assert.Contains("x (\"Erase everything\")", reply["error"].Value);
             }
         }
 
-        // Review I1: a LABELLED "Volume" dropdown is refused whichever way it moves. Unlabelled, the
-        // choices are what say what the control IS, so the audio guard reads all of them (and the
-        // current value): moving "Muted" -> "Normal" UN-mutes, though "Normal" names nothing.
+        // A LABELLED "Volume" dropdown is refused whichever way it moves. Unlabelled, the choices are
+        // what say what the control IS, so the audio guard reads all of them (and the current value):
+        // moving "Muted" -> "Normal" UN-mutes, though "Normal" names nothing.
         [Theory]
         [InlineData("Muted", "Normal", "Muted", "Normal")]
         [InlineData("Speakers (Realtek)", "Headphones", "Speakers (Realtek)", "Headphones")]
@@ -230,7 +228,8 @@ namespace VamMcp.Tests
         [Fact]
         public void TheAudioUiModeSetsADropdownRecognisedOnlyByAChoice()
         {
-            // Review of phase 4b, I3: the dropdown ui_set refuses must have a mode that takes it.
+            // The dropdown an ordinary `ui set` refuses must have a mode of vam_core_audio_output
+            // that takes it.
             using (var w = new VamWorld())
             {
                 var p = StagePopup("Normal", "Normal", "Loud", "Muted");
@@ -292,10 +291,10 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void TheSameAudioControlIsSettableWhenTheOperatorDoesNotBlockAudio()
+        public void TheSameAudioControlIsSettableWithoutTheAudioFlag()
         {
-            // The bridge guards only when the hub sends blockAudioOutput (it always does, D-048);
-            // a direct caller without the flag gets no audio guard.
+            // The bridge guards only when the caller sends blockAudioOutput. The hub always does; a
+            // direct caller without the flag gets no audio guard.
             using (var w = new VamWorld())
             {
                 var p = StagePopup("Muted", "Muted", "Normal");
@@ -311,7 +310,7 @@ namespace VamMcp.Tests
         [Fact]
         public void AGreyedOutUnlabelledDropdownIsRefused()
         {
-            // Review M4: a human cannot open a dropdown whose topButton is disabled.
+            // A human cannot open a dropdown whose topButton is disabled.
             using (var w = new VamWorld())
             {
                 var p = StagePopup("A", "A", "B");
@@ -342,7 +341,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void AnAudioOutputChoiceIsRefusedWhileTheOperatorBlocksAudioOutput()
+        public void AnAudioOutputChoiceIsRefusedWithTheAudioFlagEvenWhenConfirmed()
         {
             using (var w = new VamWorld())
             {

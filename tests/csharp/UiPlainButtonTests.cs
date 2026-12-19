@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// G-015 (2026-11-11, live): VaM's own chrome -- each plugin's "Open Custom UI...", Reload, Remove,
-// Select File, Add Plugin, a panel's Close, the menu tabs, the Play/Edit toggles -- is plain
-// UnityEngine.UI.Button, not UIDynamic, so `ui tree` never listed it and nothing could press it.
-// These tests hold plain buttons to EVERY guard a UIDynamic button already meets: the recycled-ref
-// label check, interactable, modal, destructive confirm and the audio-output block.
+// VaM's own buttons -- each plugin's "Open Custom UI...", Reload, Remove, Select File, Add Plugin,
+// a panel's Close -- are plain UnityEngine.UI.Button, not UIDynamic. `ui tree` lists them and
+// `ui click` presses them, under the guards a UIDynamic button meets: the recycled-ref label check,
+// interactable, destructive confirm and the audio-output block are tested here.
 using SimpleJSON;
 using UnityEngine;
 using UnityEngine.UI;
@@ -149,7 +148,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void TheAudioBlockAppliesToPlainButtonsWhenTheHubSaysItIsOn()
+        public void TheAudioBlockAppliesToPlainButtonsWhenTheHubSendsTheFlag()
         {
             using (var w = new VamWorld())
             {
@@ -199,8 +198,8 @@ namespace VamMcp.Tests
         }
 
         // --- context: WHICH plugin an identical-looking row button acts on ------------------------
-        // Live 2026-11-12: the session plugin list showed 24 rows, each "Open Custom UI...", with
-        // nothing in the tree saying which plugin each opened.
+        // Every row of a plugin list has the same "Open Custom UI..." button, so the label alone does
+        // not say which plugin a button opens.
 
         [Fact]
         public void AnOpenCustomUiButtonCarriesItsPluginAsContext()
@@ -282,9 +281,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AClickThatSwitchesTheScreenReportsWhatAppearedAndDisappeared()
         {
-            // Live (Possession Manager, 2026-11-11): a "Cancel" that switched the plugin's screen
-            // reported observedChange "none" because only params were compared. A UI change IS an
-            // observed change.
+            // A "Cancel" that switches the plugin's screen may move no param at all. A UI change IS
+            // an observed change, so the reply must not say "none".
             using (var w = new VamWorld())
             {
                 var cancel = StagePlain("Cancel");
@@ -328,9 +326,10 @@ namespace VamMcp.Tests
             }
         }
 
-        // ---- UI gaps (c), 2026-11-20: a plain row's place (`hierarchy`) and its atom (`hostAtom`) ----
-        // MacGruber's Benchmark and a hidden Hub panel both show a "Back" button; the rows were
-        // identical. `hierarchy` = own GameObject name, up to 4 named ancestors, then the root canvas.
+        // ---- a plain row's place (`hierarchy`) and its atom (`hostAtom`) ----
+        // Two panels can each have a "Back" button, and nothing else in the rows tells them apart.
+        // `hierarchy` reads root canvas first, then up to 4 named ancestors, then the widget's own
+        // GameObject name.
 
         internal static GameObject Go(string name, GameObject parent, bool canvas = false)
         {
@@ -411,7 +410,7 @@ namespace VamMcp.Tests
                 var b = PlainAt(Go("Leaf", f), "Go");
                 JSONNode row = RowByRef(Ui(w, Args.Of("mode", "tree")), w.Bridge.T_RefOf(b));
                 // Own name, then four NAMED ancestors (the unnamed one is skipped), then the canvas;
-                // the named ancestors left out between them are marked "..." (final review I2).
+                // the named ancestors left out between them are marked "...".
                 Assert.Equal("Root/.../C/D/E/F/Leaf", row["hierarchy"].Value);
             }
         }
@@ -447,8 +446,8 @@ namespace VamMcp.Tests
         [Fact]
         public void TheAtomFilterMatchesAPlainRowsHostAtom()
         {
-            // Found in validation 2026-11-20: `atom: "BenchmarkCtrl"` returned 0 rows while the
-            // plain rows said hostAtom "BenchmarkCtrl" -- the filter only knew plugin owners.
+            // A plain row names its atom as `hostAtom`, so filtering by that atom must find it, not
+            // only the widgets of plugins the atom owns.
             using (var w = new VamWorld())
             {
                 var atomGo = Go("Benchmark", null);
@@ -515,8 +514,8 @@ namespace VamMcp.Tests
         [Fact]
         public void TheHierarchyFilterFindsADeepPlainButtonOfThePanelItNames()
         {
-            // Sweep survivor (final review I2): the filter matches EVERY named ancestor, for plain
-            // widgets as for Texts -- a Back button five levels under "Results" is in that panel.
+            // The filter matches EVERY named ancestor, for plain widgets as for Texts -- a Back
+            // button five levels under "Results" is in that panel.
             using (var w = new VamWorld())
             {
                 var results = Go("Results", Go("Canvas", null, canvas: true));

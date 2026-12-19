@@ -7,12 +7,11 @@
 // found by `Resources.FindObjectsOfTypeAll` and read/pressed through its own live control.
 // `uFileBrowser.FileBrowser` cannot be driven that way at all: it exposes
 // `GotoDirectory(...)`, `CurrentPath`, `SelectedPath`, `SelectButtonClicked()` and
-// `OnFileClick(...)`, but NO listing API, and its rows live in a VIRTUALISED `filesScrollRect` --
-// only the currently-visible ones exist as GameObjects at all. Scraping them the way `ui tree`
-// scrapes an ordinary panel would return a FRACTION of the files and report it as the whole list
-// (the same silent truncation as a capped morph list). So the division is fixed on purpose:
-// CHOOSING a file is the content index's job (`vam_find_content`, which is complete and
-// unvirtualised); this adapter only DRIVES the dialog -- navigate to a directory, then confirm.
+// `OnFileClick(...)`, but NO listing API, and it shows its rows a page at a time. Scraping them the
+// way `ui tree` scrapes an ordinary panel would return a FRACTION of the files and report it as the
+// whole list (the same silent truncation as a capped morph list). So the division is fixed on
+// purpose: CHOOSING a file is the content index's job (`vam_find_content`, which is complete); this
+// adapter only DRIVES the dialog -- navigate to a directory, then confirm.
 //
 // DO NOT enumerate rows here. DO NOT add a listing action.
 //
@@ -317,11 +316,9 @@ namespace VamMcp
                 return Ok(typedContent);
             }
 
-            // Nothing selected is refused BEFORE the click, because the call is irreversible. Per
-            // VaM's IL (FileBrowser.get_SelectedPath), SelectedPath is the CURRENTLY SELECTED
-            // FileEntry's fullPath, or null when nothing is selected -- so an empty one means the
-            // caller is confirming a dialog with no chosen file, and this op could not say what, if
-            // anything, VaM did with it.
+            // Nothing selected is refused BEFORE the click. Per VaM's IL, get_SelectedPath is the
+            // CURRENTLY SELECTED FileButton's fullPath, or null when nothing is selected, and
+            // SelectButtonClicked then does nothing -- so ok:true would report a no-op as a success.
             //
             // The typed-name branch is handled ABOVE (UiFileTakesTypedName); from here on it is
             // VaM's selection branch only.

@@ -1,10 +1,10 @@
 <!-- C# UNIT tier for the in-VaM plugin (the third tier, alongside the two compile-only ones).
      bepinex/PluginCompileCheck.csproj proves the sources TYPE-CHECK; scripts/build_plugin.py proves
-     they compile under VaM's own C#5 csc. Neither EXECUTES a line. This project runs the parts whose
-     correctness cannot be read off the source: path scoping, VaM's quoted-string booleans, argument
-     clamping, and above all the deferred-reply contract (exactly one response per request id, on
-     every exit path), which is load-bearing: a breach means a hub request that hangs until it times
-     out with no diagnosis.
+     they compile as C# 5 against VaM's real DLLs. Neither EXECUTES a line. This project runs the
+     parts whose correctness cannot be read off the source: path scoping, VaM's quoted-string
+     booleans, argument clamping, and above all the deferred-reply contract (exactly one response
+     per request id, on every exit path), which is load-bearing: a breach means a hub request that
+     hangs until it times out with no diagnosis.
 
      Unity is never loaded. The same stubs/VamApiStub.cs the compile tier uses supplies the API
      shapes, and coroutines are stepped BY HAND via MoveNext(), which makes frame timing explicit and

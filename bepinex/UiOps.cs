@@ -784,7 +784,8 @@ namespace VamMcp
         /// <summary>The target plugin's `customUI` Transform, found the same way a widget's owner is
         /// found in reverse: walk every plugin panel currently reachable and return the one whose
         /// storable IS the one resolved from the atom. Null if the storable exists but is not wired
-        /// into any <see cref="MVRPluginManager"/>'s plugin list (not a plugin, or not yet compiled).</summary>
+        /// into any <see cref="MVRPluginManager"/>'s plugin list (it is one of VaM's own, not a
+        /// plugin).</summary>
         static Transform ResolveAtomPluginCustomUI(Atom atom, JSONStorable storable)
         {
             foreach (var candidate in CollectWidgetOwnerCandidates())

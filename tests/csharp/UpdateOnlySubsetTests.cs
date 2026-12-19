@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// D-094 / 1.2 spec F4: the update-only subset, the bridge's half. tests/fixtures/update_only/
-// subset.json holds what a hub and a bridge on DIFFERENT wire protocols must still say to each
-// other, for every future version: the bridge's handshake, the hub's two acks, the four
-// `update_requested` frames and the status heartbeat. NEVER EDITED (see its README): a change that
-// fails here is a compatibility break that needs a decision of its own, not a new recording.
+// The update-only subset, the bridge's half. tests/fixtures/update_only/subset.json holds what a
+// hub and a bridge on DIFFERENT wire protocols must still say to each other, for every future
+// version: the bridge's handshake, the hub's two acks, the four `update_requested` frames and the
+// status heartbeat. NEVER EDITED (see its README): a change that fails here is a compatibility
+// break that needs a decision of its own, not a new recording.
 //
 // The fixture's bridge speaks protocol 2 and its hub protocol 1. This bridge speaks one protocol,
 // so the tests play the fixture's bridge through HubTrust's protocol argument and
@@ -78,7 +78,7 @@ namespace VamMcp.Tests
 
             JSONClass built = VamMcpBridge.BuildHandshake(h["token"].Value, nonce, ts, "2");
             Assert.Equal(h["frame"].Value, ToHex(Wire.Encode(new Frame(FrameType.Handshake, null, built))));
-            // And the one this bridge sends differs only in its protocol word.
+            // With no protocol given, as the plugin calls it, the handshake names this bridge's own.
             JSONClass ours = VamMcpBridge.BuildHandshake(h["token"].Value, nonce, ts);
             Assert.Equal(VamMcpBridge.T_ProtocolVersion, ours["protocol"].Value);
         }
@@ -110,7 +110,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void The_protocol_equal_ack_is_the_1_1_link_and_skew_to_a_bridge_on_another()
+        public void The_protocol_equal_ack_verifies_an_equal_bridge_and_is_skew_to_one_on_another()
         {
             JSONNode a = Subset()["ackProtocolEqual"];
             var equal = new VamMcpBridge.HubTrust(a["token"].Value, a["clientNonce"].Value, "1");

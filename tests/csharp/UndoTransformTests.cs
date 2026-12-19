@@ -1,10 +1,10 @@
-// G-034 (spec 2026-11-28-undo-design.md), Task 2: the bridge half of a transform undo.
+// The bridge half of a transform undo.
 //
 // A flagged MOVE reports the absolute pose it replaced (position + Euler rotation, even for a
-// delta: U-04) and the epochs. A revert's guards -- the same scene, the same atom object, and the
-// pose the change left (0.02 m, 2 degrees per axis) -- are checked BEFORE the coroutine starts, so
-// a refused revert moves nothing. (Rotations are a live item: the stub's Quaternion is a
-// placeholder, so only the position half and the Euler comparison are unit-testable.)
+// delta) and the epochs. A revert's guards -- the same scene, the same atom object, and the pose
+// the change left (0.02 m, 2 degrees per axis) -- are checked BEFORE the coroutine starts, so a
+// refused revert moves nothing. (The stub's Quaternion is a placeholder, so only the position half
+// and the Euler comparison are unit-testable; rotations need a running VaM.)
 using SimpleJSON;
 using UnityEngine;
 using Xunit;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// UI gaps (b), 2026-11-20: `ui tree {includeText: true}` lists plain UnityEngine.UI.Text, read-only.
-// MacGruber's Benchmark shows its results and warnings as plain Text, so they could only be read
-// from screenshots. A Text that IS a listed widget's caption is not repeated (by identity).
+// `ui tree {includeText: true}` lists plain UnityEngine.UI.Text, read-only. Some plugins show their
+// results and warnings that way (MacGruber's Benchmark does), and nothing but a screenshot would
+// show them otherwise. A Text that IS a listed widget's caption is not repeated.
 using SimpleJSON;
 using UnityEngine;
 using UnityEngine.UI;
@@ -45,7 +45,7 @@ namespace VamMcp.Tests
                 TextAt("FPS.AVG", grid, "45.23");
 
                 Assert.Equal(0, TextRows(Ui(w, "mode", "tree")));
-                // P3-40: "0" (and "no") is OFF -- AsBool would have read it as true.
+                // "0" (and "no") is OFF -- AsBool would read it as true.
                 Assert.Equal(0, TextRows(Ui(w, "mode", "tree", "includeText", "0")));
                 Assert.Equal(0, TextRows(Ui(w, "mode", "tree", "includeText", "no")));
 
@@ -119,8 +119,8 @@ namespace VamMcp.Tests
                 JSONNode tree = Ui(w, "mode", "tree", "includeText", "true");
 
                 Assert.Equal(0, TextRows(tree));
-                // Counted apart from widgets (final review M5): a closed panel's Texts must not
-                // swell the widgets' count.
+                // Counted apart from widgets: a closed panel's Texts must not swell the widgets'
+                // count.
                 Assert.Equal(0, tree["content"]["inactiveSkipped"].AsInt);
                 Assert.Equal(2, tree["content"]["inactiveTextsSkipped"].AsInt);
                 // Without includeText the Texts are not scanned, so not counted either.
@@ -198,7 +198,7 @@ namespace VamMcp.Tests
         [Fact]
         public void RichTextIsKeptInText()
         {
-            // MacGruber marks each deviation from the official setup in red: that IS the verdict.
+            // A plugin can give its verdict by colour alone, so the tags must reach the caller.
             using (var w = new VamWorld())
             {
                 TextAt("Mode", UiPlainButtonTests.Go("Canvas", null, canvas: true),
@@ -329,13 +329,13 @@ namespace VamMcp.Tests
             }
         }
 
-        // ---- final review (UI gaps) ----
+        // ---- deep panels, big grids, several roots, long texts ----
 
         [Fact]
         public void TheHierarchyFilterFindsADeepRowOfThePanelItNames()
         {
-            // I2: the row shows a capped hierarchy, but the FILTER matches the full named ancestry,
-            // so a Text five levels below "Results" is still in the Results panel.
+            // The row shows a capped hierarchy, but the FILTER matches the full named ancestry, so a
+            // Text five levels below "Results" is found by that panel's name.
             using (var w = new VamWorld())
             {
                 var results = UiPlainButtonTests.Go("Results", UiPlainButtonTests.Go("Canvas", null, canvas: true));
@@ -354,8 +354,9 @@ namespace VamMcp.Tests
         [Fact]
         public void ABigGridDoesNotScanItsSiblingsOncePerRow()
         {
-            // M3: each row's own segment counted every sibling's name -- O(N^2) native calls on the
-            // main thread for an N-row grid. Names are counted once per parent per call.
+            // A row's own segment needs its siblings' names. Reading them per row would be O(N^2)
+            // native calls on the main thread for an N-row grid, so names are counted once per parent
+            // per call.
             using (var w = new VamWorld())
             {
                 var grid = UiPlainButtonTests.Go("Grid", UiPlainButtonTests.Go("Canvas", null, canvas: true));
@@ -374,8 +375,8 @@ namespace VamMcp.Tests
         [Fact]
         public void TwoRootsWithTheSameSiblingIndexAreNotInterleaved()
         {
-            // M4: a root's sibling index is unique only within its scene (DontDestroyOnLoad roots
-            // share index 0 with the main scene's), so roots are told apart by identity too.
+            // A root's sibling index is unique only within its scene (a DontDestroyOnLoad root can
+            // share an index with one of the main scene's), so roots are told apart by identity too.
             using (var w = new VamWorld())
             {
                 var a = UiPlainButtonTests.Go("A", null, canvas: true);
@@ -397,8 +398,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ALongTextIsCutOnTheBridgeAndSaysSo()
         {
-            // M6: the hub cuts prose at 1024; the bridge sent it whole, so a keyword could match text
-            // the agent never sees, and a log panel spent the frame budget.
+            // The hub cuts prose at 1024 characters, so the bridge cuts there too and does not send
+            // what nobody sees. A keyword can match past the cut, and the row then says so.
             using (var w = new VamWorld())
             {
                 var canvas = UiPlainButtonTests.Go("Canvas", null, canvas: true);
