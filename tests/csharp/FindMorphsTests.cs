@@ -228,8 +228,8 @@ namespace VamMcp.Tests
         public void ItReportsThePreCapMatchCount()
         {
             // Without it a full page is indistinguishable from a truncated one, and an agent cannot
-            // tell "narrow your search" from "that is everything". A Person has ~10k morphs, so the
-            // page is always capped.
+            // tell "narrow your search" from "that is everything". A Person has ~10k morphs, and a page
+            // never holds more than 100.
             using (var w = new VamWorld())
             {
                 DAZCharacterSelector geo = w.AddPersonWithGeometry("Person");

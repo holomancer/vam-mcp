@@ -219,7 +219,7 @@ namespace VamMcp.Tests
                 w.Bridge.Stub_FramesClock = 10000.0;
                 Frames(w, "mode", "start");
                 w.Bridge.T_FramesTick();
-                w.Bridge.Stub_FramesClock += 0.0031;   // 3.1 ms -- below a float's step at 10000 s
+                w.Bridge.Stub_FramesClock += 0.0031;   // a float steps ~0.98 ms here and would read 2.93
                 w.Bridge.T_FramesTick();
                 Assert.Equal(3.1f, Frames(w, "mode", "status")["content"]["window"]["maxMs"].AsFloat, 2);
             }

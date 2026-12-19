@@ -591,8 +591,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ANullControllerOrScriptIsSKIPPEDRatherThanThrowingTheWholeListing()
         {
-            // A half-initialised controller is real: VaM creates the controller before the script
-            // finishes compiling. One bad entry must not cost the caller the OTHER plugins' ids.
+            // The listing skips a null controller, or one without a script: one bad entry must not
+            // cost the caller the OTHER plugins' ids.
             using (var w = new VamWorld())
             {
                 MVRPluginManager pm = StageHost(w, "Person", "Person");

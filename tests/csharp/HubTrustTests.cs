@@ -596,11 +596,9 @@ namespace VamMcp.Tests
             Assert.True(trust.UpdateOnly);
         }
 
-        // The link ends mid-send. RunConnection's `finally` clears the stream, then the link, and the
-        // socket closes only after it, so a Send that read the stream and the trust apart could see
-        // the old stream and no trust, and write a stale response to the still-open update-only
-        // socket. Send reads ONE link (stream with trust): the update-only link it read judges its
-        // own socket.
+        // The link ends between Send's read of it and its write. The socket closes only after
+        // RunConnection's `finally`, so the update-only socket is open at that moment. Send reads ONE
+        // link (stream with trust), so the update-only link it read judges the response and refuses it.
         [Fact]
         public void A_link_ending_mid_send_lets_no_stale_response_through()
         {

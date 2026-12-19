@@ -3,7 +3,8 @@
 // Why one call: writing one controller at a time lets the springs share the mismatch out -- a 15 deg
 // chest lean can come out -0.8 deg -- while freeze -> write every target -> unfreeze applies cleanly.
 // These tests pin the sequence (root first, a frame between, every prior state restored) and that
-// NOTHING is touched until the whole request has been validated.
+// NOTHING is touched until every name, vector, state and limit has been checked (a param's value is
+// judged when it is written).
 using System.Collections;
 using SimpleJSON;
 using UnityEngine;
@@ -184,8 +185,9 @@ namespace VamMcp.Tests
         [Fact]
         public void ANIMATION_ALREADY_FROZEN_IS_LEFT_ALONE()
         {
-            // freezeAnimation is an AGGREGATE (flag || loading || !autoSimulation; IL), so its prior
-            // VALUE cannot be written back -- a freeze that came from loading would stick forever.
+            // freezeAnimation is an AGGREGATE (flag || loading || resetSimulation || !autoSimulation;
+            // IL), so its prior VALUE cannot be written back -- a freeze that came from loading would
+            // stick forever.
             using (var w = new VamWorld())
             {
                 w.AddPerson("Person", "control", "hipControl");

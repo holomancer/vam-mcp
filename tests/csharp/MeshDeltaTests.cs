@@ -343,8 +343,9 @@ namespace VamMcp.Tests
         [Fact]
         public void ABEFOREWhoseAtomWasReplacedByAnotherOfTheSameNameIsNotStored()
         {
-            // A scene load mid-snapshot replaces the atoms without an atom-removed event for each;
-            // a new Person under the old uid must not inherit the old one's snapshot.
+            // Another Person holds the uid when the snapshot finishes, and no atom-removed event is
+            // staged for the old one, so only the check that the uid still names the SAME atom can
+            // refuse. The new Person must not inherit the old one's snapshot.
             using (var w = new VamWorld())
             {
                 Stage(w, V(0f, 1f, 0f));

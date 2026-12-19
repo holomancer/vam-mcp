@@ -21,7 +21,7 @@ namespace VamMcp.Tests
             var payload = new JSONClass();
             payload["tool"] = "load_scene";
             // A short timeout on the never-ready cases: the point is the VERDICT, not the wall
-            // clock, and the default 300s is a hang bound rather than an expectation.
+            // clock. The default (3600 s) bounds a load that never commits.
             payload["arguments"] = scene == null ? new JSONClass() : Args.Of("path", scene, "timeout", "1.0");
             return w.Bridge.T_Dispatch(payload, id);
         }
@@ -163,9 +163,9 @@ namespace VamMcp.Tests
         [Fact]
         public void ASceneThatDoesNotExistIsRefusedAndNothingIsLoaded()
         {
-            // VaM's Load fails silently on a path it cannot find (a bare scene name, say): the previous
-            // scene stays up with its name, so an op that waited would report ready: true for a reload
-            // that never happened.
+            // On a path it cannot find (a bare scene name, say) VaM's Load only logs "json file ... is
+            // missing" and returns (IL): the previous scene stays up with its name, so an op that waited
+            // would report ready: true for a reload that never happened.
             using (var w = new VamWorld())
             {
                 Commit(w, "Saves/scene/MyScene.json");

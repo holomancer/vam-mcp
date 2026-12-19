@@ -7,9 +7,10 @@
 // inherits the hub's two-call gate and automatic checkpoint, because it throws away the open scene
 // exactly as a load does.
 //
-// NewScene ends by clearing the loaded name, so "ready" cannot wait for a committed name: it relies
-// on the same `_loadPending` + onSceneLoaded gate a no-name launch uses. There is no file to verify
-// content against, so content verification and recovery are skipped and SAID.
+// When NewScene loads a file it ends by clearing the loaded name (IL; an embedded scene sets its own),
+// so "ready" cannot wait for a committed name: it relies on the same `_loadPending` + onSceneLoaded
+// gate a no-name launch uses. The caller named no file to verify content against, so content
+// verification and recovery are skipped and SAID.
 using SimpleJSON;
 using Xunit;
 

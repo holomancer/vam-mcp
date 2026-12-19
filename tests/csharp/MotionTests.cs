@@ -112,7 +112,7 @@ namespace VamMcp.Tests
                 Tick(w, 45);
                 Assert.Equal("completed", Status(w)["stopReason"].Value);
                 // Completion writes value(seconds) itself, so the ramp does not end one tick short
-                // (~1.4 mm here).
+                // (~1.3 mm here).
                 Assert.Equal(0.04f, hip.transform.position.z, 5);
             }
         }
@@ -531,15 +531,15 @@ namespace VamMcp.Tests
                 Cap(man, "AutoColliderGen3aHard", new Vector3(0, 0.10f, 0), 0.04f, 0.011f);
                 Cap(man, "AutoColliderGen3bHard", new Vector3(0, 0.13f, 0), 0.02f, 0.01f);
                 w.Controller.Stub_Atoms["Man"] = man;
-                var her = new Atom { uid = "Her", type = "Person" };
-                her.rigidbodies = new[]
+                var woman = new Atom { uid = "Woman", type = "Person" };
+                woman.rigidbodies = new[]
                 {
                     new Rigidbody { name = "LabiaTrigger", position = new Vector3(0, 0.05f, 0) },
                     new Rigidbody { name = "VaginaTrigger", position = new Vector3(0, 0.02f, 0) },
                 };
-                w.Controller.Stub_Atoms["Her"] = her;
+                w.Controller.Stub_Atoms["Woman"] = woman;
                 JSONClass a = Start(Sine, 1f);
-                a["engagement"] = JSON.Parse("{\"male\":\"Man\",\"receiver\":\"Her\"}");
+                a["engagement"] = JSON.Parse("{\"male\":\"Man\",\"receiver\":\"Woman\"}");
                 Assert.True(Call(w, a)["ok"].AsBool);
                 Tick(w, 30);
                 JSONNode eng = Status(w)["engagement"];
@@ -555,7 +555,7 @@ namespace VamMcp.Tests
             {
                 StageHip(w);
                 JSONClass a = Start(Sine, 1f);
-                a["engagement"] = JSON.Parse("{\"male\":\"Nobody\",\"receiver\":\"Her\"}");
+                a["engagement"] = JSON.Parse("{\"male\":\"Nobody\",\"receiver\":\"Woman\"}");
                 Assert.Equal("not_found", Call(w, a)["category"].Value);
                 Assert.True(Status(w)["noDriver"].AsBool);
             }
