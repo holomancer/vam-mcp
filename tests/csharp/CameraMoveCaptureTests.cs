@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// `path` on place / orbit / frame captures the placed view INSIDE the call, through the view-set
-// capture lane with one row. A separate screenshot would need auto_reset=false: two calls, with the
-// user's view left moved in between.
+// `path` on a single move (place, orbit, frame, pov or scene-camera) captures the placed view
+// INSIDE the call, through the view-set capture lane with one row. A separate screenshot would need
+// auto_reset=false: two calls, with the user's view left moved in between.
 using System.IO;
 using SimpleJSON;
 using UnityEngine;

@@ -83,7 +83,7 @@ namespace VamMcp.Tests
 
         // A yaw sweep cannot clear an overhead blocker; the failed search says what to try.
         [Fact]
-        public void A_failed_view_set_search_says_to_change_pitch_or_distance()
+        public void A_failed_view_set_search_says_to_change_the_pitch()
         {
             using (var w = new VamWorld())
             {

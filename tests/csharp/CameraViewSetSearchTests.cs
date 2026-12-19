@@ -190,7 +190,7 @@ namespace VamMcp.Tests
         [InlineData("NaN")]
         [InlineData("abc")]
         [InlineData("1001")]
-        public void A_distance_not_above_0_and_at_most_1000_is_refused(string d)
+        public void A_distance_that_is_0_or_less_over_1000_or_no_number_is_refused(string d)
         {
             using (var w = new VamWorld())
             {

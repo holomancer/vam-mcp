@@ -78,7 +78,10 @@ namespace VamMcp.Tests
                 foreach (var kv in Bound(w))
                 {
                     Assert.False(string.IsNullOrEmpty(kv.Value.Description), kv.Key + " has no description");
-                    Assert.False(Regex.IsMatch(kv.Value.Description, @"\bP\d+-\d+\b"),
+                    // A short label of capitals, a hyphen and a number tells a user nothing, and so
+                    // does one with three digits and no hyphen. A key name such as F1 is fine.
+                    Assert.False(Regex.IsMatch(kv.Value.Description,
+                            @"\b[A-Z]{1,3}(\d*-\d+|\d{3,})[a-z]?\b"),
                         kv.Key + ": " + kv.Value.Description);
                 }
             }

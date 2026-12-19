@@ -203,8 +203,9 @@ namespace VamMcp.Tests
         [Fact]
         public void RecoveryWILLNOTUnregisterAPackageItCannotPutBack()
         {
-            // Measured live: after an unregister whose re-register failed, the package stayed
-            // unmountable for the rest of the session. Refusing to start is the only safe option.
+            // Recovery unregisters the package and registers it again from its .var. If that file
+            // cannot be read, it must refuse before the unregister, so the package stays
+            // registered.
             using (var w = new VamWorld())
             {
                 VarPackage vp = FileManager.Stub_Install(Pkg, OnDemandPath, true, 0);
@@ -1061,10 +1062,10 @@ namespace VamMcp.Tests
         [Fact]
         public void APackageThatWasUNREGISTEREDIsStillRecoverableFromTheRememberedPath()
         {
-            // The recovery needs the .var path, and two of its three sources vanish together: once
-            // a package is unregistered, GetPackage gives null AND VPB returns null (it reports
-            // null for a package it considers already known). With only those, the item would be
-            // unwearable for the rest of the session.
+            // The recovery needs the .var path, and two of its three sources can be missing at
+            // once: an unregistered package has no registration to read it from, and VPB may give
+            // no path (it may not be installed, or may return none at that moment). With only those
+            // two, the package could not be put back.
             //
             // Remembering the path VaM itself reported earlier survives the unregistration. This
             // invents no filesystem search: the only path here is one VaM handed over.

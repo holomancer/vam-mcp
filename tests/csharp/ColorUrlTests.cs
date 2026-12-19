@@ -129,9 +129,10 @@ namespace VamMcp.Tests
         // ------------------------------------------------ a url param is never a WEB address
         // The install-root check alone would let one through. Mono's Path.GetFullPath keeps a
         // mid-path colon (seen live), so "<root>\zz:\x.png" looks inside the install, and VaM would
-        // store the raw value. "https://..." has the same shape, so set_param could point a
-        // WebBrowser or ImagePanel url at the network, which no tool may do. The test runtime keeps
-        // the colon too, so this reproduces here.
+        // store the raw value. "https://..." has the same shape, so set_param could send a
+        // WebBrowser or ImagePanel to the network. The tool for a web page is vam_core_browser,
+        // which the user's client can gate by name. The test runtime keeps the colon too, so this
+        // reproduces here.
 
         [Theory]
         [InlineData("https://example.invalid/x.png")]

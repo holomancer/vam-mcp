@@ -292,10 +292,10 @@ namespace VamMcp.Tests
         public void AnAUDIOOutputStateCommandIsRefusedAndNOTFired()
         {
             // Audio output state (mute, volume, a device) changes only through
-            // vam_core_audio_output, the one tool the user's client gates for it. So the hub sends
-            // blockAudioOutput with every vam_core_invoke_binding call, and the bridge refuses a
-            // command whose name reads as one of those. A binding is an opaque delegate with no
-            // value to read back, so no such command can be shown to be harmless.
+            // vam_core_audio_output, so that the user's client can gate that one tool. The hub
+            // therefore sends blockAudioOutput with every vam_core_invoke_binding call, and the
+            // bridge refuses a command whose name reads as one of those. A binding is an opaque
+            // delegate with no value to read back, so no such command can be shown to be harmless.
             using (var w = new VamWorld())
             {
                 Atom atom = StageAtom(w, "Person");
@@ -316,7 +316,8 @@ namespace VamMcp.Tests
         public void WithoutBlockAudioOutputAnAudioCommandFIRES()
         {
             // The guard is the hub's to ask for. It leaves the flag out only for
-            // vam_core_audio_output, which the user's client has already gated.
+            // vam_core_audio_output, the one tool for output state, which the user's client can
+            // gate.
             using (var w = new VamWorld())
             {
                 Atom atom = StageAtom(w, "Person");

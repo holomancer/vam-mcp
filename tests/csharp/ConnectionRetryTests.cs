@@ -172,9 +172,10 @@ namespace VamMcp.Tests
         public void IT_IS_NOT_DRAWN_ONCE_CONNECTED_which_is_what_keeps_it_OUT_OF_SCREENSHOTS()
         {
             // A CORRECTNESS requirement, not restraint. Our own OnGUI overlay is NOT hidden by the
-            // capture path's `includeUi=false` (that only hides VaM's own HUD), so an always-on
-            // label would be burned into every screenshot taken through the bridge. While the link
-            // is down nothing can be asking for one, because the request would come over that link.
+            // capture path's `includeUi=false` (that only hides VaM's own HUD), so a label on
+            // screen while a frame is read would be burned into the screenshot. While the link is
+            // down nothing can be asking for one, because the request would come over that link.
+            // OnGUI also draws nothing while a capture runs, which the next test covers.
             using (var w = new VamWorld())
             {
                 GUI.Stub_Reset();

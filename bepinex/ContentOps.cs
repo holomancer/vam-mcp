@@ -280,12 +280,12 @@ namespace VamMcp
 
         // uid -> the .var path VaM itself last reported for it.
         //
-        // WHY THIS EXISTS. The recovery can only re-register a package
-        // if it knows the file to register, and its other two sources are the still-registered
-        // VarPackage and whatever VPB returned. Both vanish together. Once a package is
-        // unregistered, `GetPackage` gives null AND VPB returns null (it reports null for a package
-        // it considers already known), so the recovery would fail with "no .var path known" and the
-        // item could never be worn again for the rest of the session.
+        // WHY THIS EXISTS. The recovery can only re-register a package if it knows the file to
+        // register, and its other two sources are the still-registered VarPackage and whatever VPB
+        // returned. Both can be missing at once: for an unregistered package `GetPackage` gives
+        // null, and VPB may give no path (it may not be installed, or may return none at that
+        // moment). The recovery would then fail with "no .var path known", and the package could
+        // not be put back.
         //
         // Remembering the path the moment VaM hands it to us costs nothing and survives the
         // unregistration. It invents no filesystem search: the only paths in here are ones VaM
@@ -640,10 +640,10 @@ namespace VamMcp
                 return 0;
             }
 
-            // DO NOT UNREGISTER WHAT WE CANNOT PUT BACK. Measured live: after an unregister whose
-            // re-register later failed, the package became unmountable for the rest of the session
-            // -- VPB stops handing back a path for a uid it considers already known, so a retry has
-            // nothing to register FROM. Unregistering is only safe once the file is known to exist.
+            // DO NOT UNREGISTER WHAT WE CANNOT PUT BACK. After an unregister whose re-register
+            // fails, the package can stay unmountable for the rest of the session (seen live), and
+            // VPB may give no path to bring it back. Unregistering is only safe once the file is
+            // known to exist.
             bool onDisk;
             try { onDisk = FileManager.FileExists(path, false, false); }
             catch (Exception) { onDisk = false; }
