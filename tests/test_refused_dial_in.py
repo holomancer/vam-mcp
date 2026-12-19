@@ -101,7 +101,7 @@ def test_a_refusal_OUTRANKS_the_token_comparison_it_could_contradict(tmp_path: P
 
 
 async def test_the_SERVER_actually_records_what_it_refuses() -> None:
-    """THE WIRING, which is the half that goes untested.
+    """THE WIRING, which the tests above do not cover.
 
     Every test above hands `diagnose_link` a record. None of them proves the hub ever MAKES one, and
     if a refusal were only logged, the hub would know and the caller would be told the opposite. So

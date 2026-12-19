@@ -216,7 +216,7 @@ class TestIndex:
         return str(addon), str(other)
 
     def test_it_reports_whether_a_package_needs_MOUNTING(self, tmp_path: Path) -> None:
-        # The bit that decides whether a wear works or silently drops.
+        # Whether the package must be mounted before its content is addressable.
         addon, other = self._two_stores(tmp_path)
         make_var(Path(addon) / "Enabled.Pack.1.var", {CLOTHING_VAM: "x"}, meta={})
         make_var(Path(other) / "Disabled.Pack.1.var", {HAIR_VAM: "x"}, meta={})

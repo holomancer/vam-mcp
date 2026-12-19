@@ -4,7 +4,8 @@
 `scripts/live_smoke.py` checks declare the tools they exercise with `@covers(...)`. A tool that
 must never be driven by a smoke run (it would act on the user's own lease, VR headset, audio or
 installs) carries a reason in `NO_SMOKE`. `PENDING` is where a tool without a check would be listed,
-by family, so a gap is visible rather than silent; `PENDING_CEILING` limits how many may be.
+by family, so a gap is visible rather than silent. `PENDING_CEILING` limits how many may be, and
+scripts/release_check.py fails while any is.
 """
 
 from __future__ import annotations

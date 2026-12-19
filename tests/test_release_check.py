@@ -21,7 +21,7 @@ MIT = "// SPDX-License-Identifier: MIT\n"
 PY_OURS = "# SPDX-License-Identifier: LicenseRef-vam-mcp-1.0\n"
 #: A header that names another licence, so not a valid one here. Built in two parts so a
 #: search-and-replace over the tree can't rewrite it into a valid one.
-OLD = "// SPDX-License-Identifier: " + "AGPL-3.0-or-later\n"
+OTHER_LICENCE = "// SPDX-License-Identifier: " + "AGPL-3.0-or-later\n"
 
 
 @pytest.fixture
@@ -119,10 +119,10 @@ class TestSpdxHeaders:
 
     def test_an_AGPL_header_fails(self, rc: ModuleType, tmp_path: Path) -> None:
         self._good_tree(tmp_path)
-        _write(tmp_path, "bepinex/Old.cs", OLD)
+        _write(tmp_path, "bepinex/Other.cs", OTHER_LICENCE)
         result = rc.check_spdx_headers()
         assert not result.ok
-        assert "Old.cs" in result.detail
+        assert "Other.cs" in result.detail
 
     def test_a_missing_sample_helper_fails(self, rc: ModuleType, tmp_path: Path) -> None:
         # A glob that matches nothing must not read as "all carry the MIT header".

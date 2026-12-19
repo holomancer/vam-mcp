@@ -53,7 +53,7 @@ def _hub() -> tuple[Any, MockVamTransport]:
     async def ok(args: dict[str, Any]) -> VamResponse:
         return VamResponse(ok=True, content={"saved": "true", "path": args.get("path", "")})
 
-    for _old, op, _a in CALLS.values():
+    for _member, op, _a in CALLS.values():
         t.on_call(op, ok)
     return build_hub(t, env={}, write_scope=WriteScope(_ROOT)), t
 
@@ -65,7 +65,7 @@ def _frames(t: MockVamTransport, op: str) -> list[Any]:
 def test_save_is_published_with_scene_and_look_and_its_members_are_not() -> None:
     defs = {d.name: d for d in hub_tool_definitions()}
     assert SAVE in defs
-    assert not {old for old, _op, _a in CALLS.values()} & set(defs)
+    assert not {member for member, _op, _a in CALLS.values()} & set(defs)
     schema = defs[SAVE].input_schema
     assert schema["properties"]["mode"]["enum"] == list(CALLS)
     assert schema["required"] == ["mode"]
@@ -75,16 +75,16 @@ def test_save_is_published_with_scene_and_look_and_its_members_are_not() -> None
 
 
 def test_the_merge_is_declared() -> None:
-    assert dict(MERGES[SAVE].modes) == {m: old for m, (old, _op, _a) in CALLS.items()}
+    assert dict(MERGES[SAVE].modes) == {m: member for m, (member, _op, _a) in CALLS.items()}
 
 
 @pytest.mark.parametrize("mode", list(CALLS))
 async def test_each_mode_sends_the_bridge_exactly_the_frame_its_member_tool_sent(mode: str) -> None:
-    old, op, args = CALLS[mode]
+    member, op, args = CALLS[mode]
     hub, t = _hub()
     await hub.router.route_scanned("p", "c", SAVE, {"mode": mode, **args})
     hub2, t2 = _hub()
-    await hub2.dispatcher.dispatch("p", "c", old, dict(args))
+    await hub2.dispatcher.dispatch("p", "c", member, dict(args))
     assert _frames(t, op) and _frames(t, op) == _frames(t2, op)
 
 
@@ -94,7 +94,7 @@ async def test_each_mode_sends_the_bridge_exactly_the_frame_its_member_tool_sent
 async def test_an_argument_of_the_other_mode_is_refused_before_vam(
     mode: str, extra: dict[str, Any]
 ) -> None:
-    _old, _op, args = CALLS[mode]
+    _member, _op, args = CALLS[mode]
     hub, t = _hub()
     with pytest.raises(HubToolError) as err:
         await hub.router.route_scanned("p", "c", SAVE, {"mode": mode, **args, **extra})
@@ -112,12 +112,12 @@ async def test_mode_scene_keeps_its_path_scoping() -> None:
     assert t.sent_frames == []
 
 
-@pytest.mark.parametrize("old", sorted({old for old, _op, _a in CALLS.values()}))
-async def test_a_members_own_name_is_refused(old: str) -> None:
+@pytest.mark.parametrize("member", sorted({member for member, _op, _a in CALLS.values()}))
+async def test_a_members_own_name_is_refused(member: str) -> None:
     hub, t = _hub()
     with pytest.raises(HubToolError) as err:
-        await hub.router.route_scanned("p", "c", old, {"name": "X", "path": "Saves/x.json"})
-    assert str(err.value) == unpublished_refusal(old)
+        await hub.router.route_scanned("p", "c", member, {"name": "X", "path": "Saves/x.json"})
+    assert str(err.value) == unpublished_refusal(member)
     assert t.sent_frames == []
 
 
@@ -125,20 +125,20 @@ async def test_each_mode_classifies_for_the_lease_as_its_member_tool_did() -> No
     # Both are state-changing reads: they write a file another session would see.
     hub, _t = _hub()
     needs = hub.router._needs_lease
-    for mode, (old, _op, args) in CALLS.items():
-        assert needs(old, args) is True, mode
+    for mode, (member, _op, args) in CALLS.items():
+        assert needs(member, args) is True, mode
         assert needs(SAVE, {"mode": mode, **args}) is True, mode
         assert needs("vam_invoke", {"name": SAVE, "arguments": {"mode": mode, **args}}) is True
 
 
 @pytest.mark.parametrize("mode", list(CALLS))
 async def test_a_batch_refuses_save_naming_the_merged_tool(mode: str) -> None:
-    old, _op, args = CALLS[mode]
+    member, _op, args = CALLS[mode]
     hub, _t = _hub()
     ops = [{"tool": SAVE, "arguments": {"mode": mode, **args}}]
     with pytest.raises((HubToolError, CoreToolError)) as err:
         await hub.router.route_scanned("p", "c", C + "batch_read", {"ops": ops})
-    assert SAVE in str(err.value) and old not in str(err.value)
+    assert SAVE in str(err.value) and member not in str(err.value)
 
 
 async def test_a_bridge_refusal_names_the_merged_tool_and_mode() -> None:
@@ -146,7 +146,7 @@ async def test_a_bridge_refusal_names_the_merged_tool_and_mode() -> None:
         ("scene", "save_scene: refusing to overwrite an existing file"),
         ("look", "save_look: a preset with that name already exists"),
     ):
-        _old, op, args = CALLS[mode]
+        _member, op, args = CALLS[mode]
         t = MockVamTransport()
 
         async def refuse(_args: dict[str, Any], message: str = message) -> VamResponse:

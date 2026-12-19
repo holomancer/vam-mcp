@@ -168,8 +168,8 @@ async def test_overwrite_PREVIEW_refuses_an_out_of_scope_path_and_mints_NO_token
 
 async def test_overwrite_COMMIT_re_runs_the_scope_check(tmp_path: Path) -> None:
     # Checked at preview AND at commit. The token binds the arguments, so the PATH cannot have
-    # changed -- but the scope can be reconfigured between the two calls, and the check that runs
-    # immediately before the write is the one that governs.
+    # changed, but the check that runs immediately before the write is the one that governs, so the
+    # commit must not rely on the preview's.
     #
     # The SAME dispatcher previews and commits, and only its scope changes in between. With a
     # second dispatcher the refusal could come from a token store that never issued the token; here
@@ -186,7 +186,8 @@ async def test_overwrite_COMMIT_re_runs_the_scope_check(tmp_path: Path) -> None:
         assert prev.ok and isinstance(prev.content, dict)
         token = str(prev.content["commit_token"])
 
-        # The operator narrows the scope between the two calls.
+        # Nothing in the hub changes the scope between the two calls. The test does, so that only
+        # the commit's own check can refuse.
         narrower = Path(str(tmp_path)) / "elsewhere"
         (narrower / "Saves").mkdir(parents=True)
         disp.write_scope = WriteScope(vam_root=narrower)

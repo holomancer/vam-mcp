@@ -4,8 +4,9 @@ The link only queues events; `pump_events` reads that queue. If nothing did, the
 never learn that a provider exists and no plugin tool would ever be published, while the hub looked
 healthy the whole time.
 
-Persisting matters because an event can record injection flags in the trust store. They have to
-outlive the process, so that the gate on opting a plugin in sees them after a hub restart too.
+Persisting matters because an event can change the trust store: a manifest can record injection
+flags, and a stall takes the plugin's opt-in away. Both have to outlive the process, so that a hub
+restart neither forgets a flag nor gives a stalled plugin its opt-in back.
 """
 
 from __future__ import annotations

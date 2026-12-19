@@ -1975,8 +1975,10 @@ class HubRouter:
         for item in items:
             pkg = index.packages.get(item.package)
             row = item.as_dict()
-            # The bit that decides whether a wear works or silently drops. Reported per HIT rather
-            # than per package so a caller never has to make a second call to find it out.
+            # True when the hit's package is not addressable until it is mounted. vam_core_wear
+            # mounts it itself (one the user disabled needs enable:true); vam_core_apply_preset does
+            # not. Reported per HIT rather than per package so a caller never has to make a second
+            # call to find it out.
             row["needsMount"] = pkg is not None and not pkg.addressable
             rows.append(row)
         return {

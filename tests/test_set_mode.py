@@ -46,7 +46,7 @@ def _hub() -> tuple[Any, MockVamTransport]:
 def test_set_mode_is_published_with_four_modes_and_no_other_argument() -> None:
     defs = {d.name: d for d in hub_tool_definitions()}
     assert SET_MODE in defs
-    assert not {old for old, _a in CALLS.values()} & set(defs)
+    assert not {member for member, _a in CALLS.values()} & set(defs)
     schema = defs[SET_MODE].input_schema
     assert schema["properties"]["mode"]["enum"] == list(CALLS)
     # game_mode's own `mode` is FIXED per mode, so the published schema has nothing else.
@@ -56,17 +56,17 @@ def test_set_mode_is_published_with_four_modes_and_no_other_argument() -> None:
 
 def test_the_merge_is_declared_with_its_fixed_arguments() -> None:
     merge = MERGES[SET_MODE]
-    assert dict(merge.modes) == {m: old for m, (old, _a) in CALLS.items()}
+    assert dict(merge.modes) == {m: member for m, (member, _a) in CALLS.items()}
     assert merge.fixed == {"play_mode": {"mode": "play"}, "edit_mode": {"mode": "edit"}}
 
 
 @pytest.mark.parametrize("mode", list(CALLS))
 async def test_each_mode_sends_the_bridge_exactly_the_frame_its_member_tool_sent(mode: str) -> None:
-    old, args = CALLS[mode]
+    member, args = CALLS[mode]
     hub, t = _hub()
     await hub.router.route_scanned("p", "c", SET_MODE, {"mode": mode})
     hub2, t2 = _hub()
-    await hub2.dispatcher.dispatch("p", "c", old, dict(args))
+    await hub2.dispatcher.dispatch("p", "c", member, dict(args))
     assert t.sent_frames[-1] == t2.sent_frames[-1]
 
 
@@ -83,12 +83,12 @@ async def test_an_extra_argument_is_refused_before_vam() -> None:
     assert t.sent_frames == []
 
 
-@pytest.mark.parametrize("old", sorted({old for old, _a in CALLS.values()}))
-async def test_a_members_own_name_is_refused(old: str) -> None:
+@pytest.mark.parametrize("member", sorted({member for member, _a in CALLS.values()}))
+async def test_a_members_own_name_is_refused(member: str) -> None:
     hub, t = _hub()
     with pytest.raises(HubToolError) as err:
-        await hub.router.route_scanned("p", "c", old, {})
-    assert str(err.value) == unpublished_refusal(old)
+        await hub.router.route_scanned("p", "c", member, {})
+    assert str(err.value) == unpublished_refusal(member)
     assert t.sent_frames == []
 
 
@@ -96,8 +96,8 @@ async def test_every_mode_needs_the_lease_freeze_included() -> None:
     hub, _t = _hub()
     needs = hub.router._needs_lease
     for mode in CALLS:
-        old, args = CALLS[mode]
-        assert needs(old, args) is True, mode
+        member, args = CALLS[mode]
+        assert needs(member, args) is True, mode
         assert needs("vam_invoke", {"name": SET_MODE, "arguments": {"mode": mode}}) is True, mode
 
 

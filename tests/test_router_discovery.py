@@ -5,7 +5,7 @@ test_content_index.py covers the index. They are the wiring claims:
 
   * it works with VaM CLOSED (no transport call at all),
   * the scan root comes from the write scope and NEVER from a tool argument,
-  * a hit carries the needsMount bit, which is what decides whether a wear works,
+  * a hit carries the needsMount bit, which says whether its package has to be mounted first,
   * the published description tells an agent this tool is where a package uid comes from.
 """
 
@@ -112,8 +112,9 @@ class TestFindContent:
 
     @pytest.mark.asyncio
     async def test_it_reports_needsMount_per_hit(self, router: HubRouter) -> None:
-        # The bit that decides whether a wear works or silently drops. Per hit, so a caller never
-        # needs a second call to learn it.
+        # True when the hit's package is not addressable until it is mounted. vam_core_wear mounts
+        # it itself (one the user disabled needs enable:true); vam_core_apply_preset does not. Per
+        # hit, so a caller never needs a second call to learn it.
         clothing = await call(router, "vam_find_content", {"kind": "clothing"})
         hair = await call(router, "vam_find_content", {"kind": "hair"})
         assert clothing["items"][0]["needsMount"] is False  # AddonPackages
