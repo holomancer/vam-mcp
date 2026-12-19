@@ -75,7 +75,7 @@ namespace VamMcp
                 || Mathf.Abs(c.aperture - _dofLeftAperture) > 1e-4f;
         }
 
-        /// <summary>Focus the depth of field `focus` metres-distance from the camera. Writes the
+        /// <summary>Focus the depth of field on the world point `focus`. Writes the
         /// component only: focalTransform cleared (it overrides focalLength), focalLength, aperture.
         /// </summary>
         void ApplyDof(JSONClass rep, Vector3 focus, string focusName, float aperture)
@@ -89,7 +89,8 @@ namespace VamMcp
                 : Vector3.Dot(focus - cam.transform.position, cam.transform.forward);
             if (c == null || !c.enabled || !Finite(d) || d <= 0f)
             {
-                // Checked before the move; a component that went away since is said, not hidden.
+                // Checked before the move. Also here: a focus point level with or behind the
+                // camera, or a component that went away since; said, not hidden.
                 info["applied"].AsBool = false;
                 rep["dof"] = info;
                 return;

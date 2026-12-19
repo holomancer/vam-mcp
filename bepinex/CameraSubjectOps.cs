@@ -143,8 +143,8 @@ namespace VamMcp
 
         /// <summary>Resolve what a subject shot frames. Null on success, else the refusal.</summary>
         /// <remarks>`crown`: the headroom point is added only where the shot is FITTED (frame,
-        /// view-set); an orbit or a place keeps its caller's distance, and a crown point there only
-        /// raised the aim.</remarks>
+        /// view-set); an orbit or a place keeps its caller's distance, and a crown point there would
+        /// only raise the aim.</remarks>
         JSONNode ResolveSubjectShot(JSONNode args, Atom subject, bool crown, out SubjectShot shot)
         {
             shot = new SubjectShot();

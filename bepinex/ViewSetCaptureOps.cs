@@ -244,7 +244,7 @@ namespace VamMcp
                 reply => ViewSetCaptureCo(reply, s, target, null, 0f));
         }
 
-        /// <summary>`path` on place / orbit / frame -- the move runs inside the capture
+        /// <summary>`path` on any move but view-set -- the move runs inside the capture
         /// lane as one row and its frame is written at `path` (no strip, no suffix).</summary>
         JSONNode BeginMoveCapture(JSONNode args, string requestId, List<Atom> ignore, float fov,
                                   Func<float, JSONNode> move)
@@ -461,7 +461,7 @@ namespace VamMcp
                 {
                     vs["aborted"].AsBool = true;
                     vs["captured"].AsBool = false;
-                    // The finally restores the rig offset and UI first, then the view.
+                    // The finally restores the rig offset, then the view, then the UI.
                     vs["viewRestored"].AsBool = true;
                     reply.Send(Err("indeterminate", "mode 'view-set': stopped by a reset before "
                         + "every angle was captured; the user's view is restored", vs));

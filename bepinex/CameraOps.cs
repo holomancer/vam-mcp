@@ -6,15 +6,17 @@
 //    rides a rig that re-syncs and carries worldScale + a monitor offset. Setting the rig and
 //    CONVERGING on the achieved camera position by READ-BACK absorbs both with no hard-coded metric
 //    formula. We report the residual drift so a regression is visible instead of silent.
-//  * OCCLUSION IS A SPHERECAST FROM CAMERA TOWARD THE FOCUS, and the subject's own colliders must be
-//    SKIPPED -- resolved via GetComponentInParent<Atom>(), not by comparing rigidbodies, because a
-//    Person is many bodies and a rigidbody match misses most of them.
+//  * OCCLUSION IS A SPHERECAST FROM THE FOCUS OUT TO THE CAMERA (a spring-arm), and the
+//    subject's own colliders must be SKIPPED -- resolved via GetComponentInParent<Atom>(), not by
+//    comparing rigidbodies, because a Person is many bodies and a rigidbody match misses most of
+//    them.
 //  * VISIBILITY IS THE GROUND TRUTH, not the placement: WorldToViewportPoint (in frame, in front)
-//    PLUS a Linecast (clear line of sight). A camera can be perfectly placed and still see nothing.
+//    PLUS a raycast along the line of sight (which looks past ignored atoms). A camera can be
+//    perfectly placed and still see nothing.
 //  * EVERY VECTOR IS FINITE-GUARDED before it touches the rig. A NaN written into navigationRig
 //    corrupts the user's view and survives the op.
 //
-// Mono-2.0/.NET-3.5 safe; zero per-frame allocation on the cast paths. Keep ASCII.
+// Mono-2.0/.NET-3.5 safe; zero per-frame allocation on the cast paths in the normal case. Keep ASCII.
 using System;
 using System.Collections.Generic;
 using SimpleJSON;
@@ -243,7 +245,7 @@ namespace VamMcp
         // DIFFERENT position than the one whose visibility was just certified.
         //
         // The whole offset is one local-X translation on a public Transform, so the fix needs no
-        // preference write (a Tier-0 target) and no forced UI state: both measuring and capturing pin
+        // preference write and no forced UI state: both measuring and capturing pin
         // the rig to the SAME canonical position -- x = 0, VaM's own un-offset viewpoint -- and restore
         // the user's value afterwards. Because the canonical state is identical in both ops, they agree
         // without persisting anything between calls.
@@ -292,9 +294,9 @@ namespace VamMcp
         /// SUBJECT-RELATIVE IS THE USEFUL FORM, and it is why this reports more than a position.
         /// A world pose does not reproduce across scenes, and it does not survive the subject being
         /// RESCALED (a scale-4.94 Person breaks any framing that assumes ~1.7m). So when `subject` is
-        /// azimuth/elevation/distance about that subject, plus `distanceInHeights` -- the distance
-        /// expressed in multiples of the subject's own measured height, which is the term that makes
-        /// an angle reproducible on a body of a different size.
+        /// given, the pose is ALSO reported as azimuth/elevation/distance about that subject, plus
+        /// `distanceInHeights` -- the distance expressed in multiples of the subject's own measured
+        /// height, which is the term that makes an angle reproducible on a body of a different size.
         ///
         /// The height is MEASURED from the subject's body parts rather than assumed, for the same
         /// reason: assuming 1.7m is the bug this is meant to avoid.
@@ -373,8 +375,8 @@ namespace VamMcp
         /// <summary>Centre and HEIGHT of a subject, measured from its body parts.</summary>
         /// <remarks>
         /// Measured rather than assumed: a Person at scale 4.94 is ~8m tall, and every framing rule
-        /// keyed to ~1.7m produces nonsense on one. Falls back to the main controller when the atom
-        /// has no linkable bodies (a prop), reporting failure rather than inventing a height.
+        /// keyed to ~1.7m produces nonsense on one. Returns false when the atom
+        /// has no linkable bodies, rather than inventing a height.
         /// </remarks>
         static bool SubjectExtent(Atom subject, out Vector3 centre, out float height)
         {
@@ -701,6 +703,9 @@ namespace VamMcp
 
         const float AdjustedEpsilonM = 1e-4f;   // placed vs requested (never Approximately)
 
+        // The height band within which one atom must span both the camera's and the aim's column.
+        const float CeilingSpanM = 0.3f;
+
         // A ceiling over the camera. Never a subject's collider, nor a Person's (a
         // person is never a ceiling). Two cases, each where only it can be seen (a probe
         // that took the first surface above the aim lowered a camera under a counter it stood over):
@@ -713,8 +718,6 @@ namespace VamMcp
         //      between the aim and the camera already stops the spring-arm.
         // Only a camera standing above the aim is probed. Returns the height of the lowest such
         // surface.
-        const float CeilingSpanM = 0.3f;
-
         bool CeilingOver(Vector3 cam, Vector3 aim, float radius, List<Atom> subjects,
                          out float ceilingY, out string atom, out string collider)
         {
@@ -824,12 +827,7 @@ namespace VamMcp
             return true;
         }
 
-        // Yaw sweep for a CLEAR angle, with the properties that make it safe rather than merely
-        // clever: SEED with the original result so a
-        // search can never downgrade a shot, break immediately on a fully-clear angle, keep only
-        // STRICTLY-better partials otherwise, and RE-PLACE the winner at the end so the camera
-        // actually matches the report returned (a report describing a pose the camera is not in
-        // would be worse than no search at all).
+        // The yaw offsets the sweep tries, in order, from the seed's yaw.
         static readonly float[] SearchSteps =
             { 30f, -30f, 60f, -60f, 90f, -90f, 120f, -120f, 150f, -150f, 180f };
 
@@ -841,7 +839,12 @@ namespace VamMcp
                                                                 focus, radius, subjects, keys, names));
         }
 
-        // The search itself, over HOW a yaw is placed: a fixed orbit above, or a subject
+        // Yaw sweep for a CLEAR angle, with the properties that make it safe rather than merely
+        // clever: SEED with the original result so a search can never downgrade a shot, break
+        // immediately on a fully-clear angle, keep only STRICTLY-better partials otherwise, and
+        // RE-PLACE the winner at the end so the camera actually matches the report returned (a
+        // report describing a pose the camera is not in would be worse than no search at all).
+        // The search is over HOW a yaw is placed: a fixed orbit above, or a subject
         // shot refitted at each candidate yaw, whose aim and kept points depend on the yaw.
         JSONClass AutoSearchYaw(float yaw, JSONClass seed, Func<float, JSONClass> placeAt)
         {
@@ -1162,10 +1165,9 @@ namespace VamMcp
             content["placed"] = VecNode(finalPos);
             // The drift is measured at the canonical rig, and the user's view then gets VaM's HUD
             // offset back (an offset along the navigation rig's local X, which need not be the
-            // camera's right). Both are said: 'achieved' is the live camera, 'achievedCanonical' the
-            // canonical position
-            // (screenshots and view-set captures render from it; a zoom shot renders from the live
-            // view), 'hudOffsetMeters' the distance between them.
+            // camera's right). Both are said: 'achieved' is the live camera, 'achievedCanonical'
+            // the canonical position (screenshots and view-set captures render from it; a zoom
+            // shot renders from the live view), 'hudOffsetMeters' the distance between them.
             content["achieved"] = VecNode(camComp.transform.position);
             content["achievedCanonical"] = VecNode(forCapture);
             content["hudOffsetMeters"].AsFloat = Vector3.Distance(camComp.transform.position, forCapture);
@@ -1225,8 +1227,8 @@ namespace VamMcp
             // A view-set capture places the camera over several frames. Any other
             // move in between would be saved under the next angle's label and then overridden, so
             // it is refused; a `reset` -- which the hub sends when it stops waiting (timeout, hard
-            // stop) -- STOPS the capture, which then restores the view once its own rig and UI
-            // restore has run. Reading the pose is harmless and allowed.
+            // stop) -- STOPS the capture, which restores the rig offset, then the view, then
+            // the UI. Reading the pose is harmless and allowed.
             if (_viewSetCapturing && mode != "get")
             {
                 if (mode != "reset")
@@ -1289,7 +1291,8 @@ namespace VamMcp
             // Frame and view-set fit with the lens the camera WILL render through: the one this
             // call sets, else the current one (never an assumed 40).
             float fitFov = float.IsNaN(fovReq) ? camT.fieldOfView : fovReq;
-            // `path` captures the angles of a view-set; on place / orbit / frame it
+            // `path` captures the angles of a view-set; on any other move (place, orbit, frame,
+            // pov, scene-camera) it
             // captures the placed view, inside the call (get / reset refuse it above).
             bool capture = Supplied(args["path"]) && args["path"].Value != "";
 
@@ -1537,7 +1540,8 @@ namespace VamMcp
                     return Err("indeterminate", "computed position was not finite; refused");
                 }
 
-                // Only orbit can auto-search: sweeping yaw is meaningless without a subject to orbit.
+                // Only orbit and frame search here (view-set searches per angle): sweeping yaw needs
+                // something to circle.
                 if ((mode == "orbit" || mode == "frame") && autoSearch && !rep["allVisible"].AsBool)
                 {
                     if (subjectFit)

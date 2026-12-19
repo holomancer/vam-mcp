@@ -403,7 +403,7 @@ namespace VamMcp
         // taking the .vap path as its argument. That the underlying METHOD is non-public does not
         // matter: the ACTION is public, discoverable by name, and typed. So this is a wrap of VaM's
         // own call with NO reflection -- the caller still chooses a FILE and a named storable, never
-        // a method, which is the Tier-0 property that mattered.
+        // a method, so a call cannot choose what code runs.
         //
         // NEVER the *Dialog() twins: they open a MODAL that never completes over a synchronous
         // bridge call AND survives a scene reload, so the only way out is restarting VaM.
@@ -414,10 +414,9 @@ namespace VamMcp
         //
         // EVERY ID BELOW WAS ENUMERATED FROM A LIVE PERSON, not guessed from VaM's naming
         // convention (a guess gets one wrong: the plugin store is `PluginPresets`, not the
-        // `PluginManagerPresets` that appears in scene JSON, a different storable). Discovery
-        // reported all sixteen the Person actually had, including plugin-contributed ones like
-        // `HeatUpSkirtSimPreset` -- which is why `storable` accepts an arbitrary id and why omitting
-        // `path` lists them: no fixed map can cover storables a third-party plugin adds.
+        // `PluginManagerPresets` that appears in scene JSON, a different storable). A Person also
+        // lists stores that a third-party plugin added, which is why `storable` accepts an
+        // arbitrary id and why omitting `path` lists them: no fixed map can cover them.
         static string PresetStorableForKind(string kind)
         {
             switch (kind)
@@ -442,7 +441,8 @@ namespace VamMcp
         /// <summary>A file-path action runs with its path checked like a url param -- a file inside
         /// the VaM install or a package address, never a web address or a file elsewhere. That gives
         /// a plugin's own file action ("load animation from file") a route:
-        /// apply_preset and load_scene call only VaM's LoadPresetWithPath and LoadSceneWithPath.
+        /// apply_preset and load_scene drive VaM's own preset and scene loaders, not a plugin's
+        /// action.
         /// The callback returns void, so `invoked` says VaM took the call, not what it did.</summary>
         JSONNode InvokeFilePathAction(JSONNode args, JSONStorable storable, string action,
                                       string kind, JSONClass content)
@@ -503,8 +503,9 @@ namespace VamMcp
         // VaM HAS FIVE ACTION REGISTRIES, NOT ONE. `JSONStorable.IsAction / CallAction` covers
         // exactly one of them; probing the type finds `RegisterAction`, `RegisterStringChooserAction`,
         // `RegisterAudioClipAction`, `RegisterSceneFilePathAction` and `RegisterPresetFilePathAction`,
-        // each with its own Is*/Get*Names/Call pair. A tool built on the first alone would have
-        // reported "no such action" for names that plainly exist in VaM's own UI.
+        // each with its own Is* and Get*Names. Only plain and string-chooser actions also have a
+        // Call* method; the other three run through the action's callback. A tool built on the
+        // first alone would have reported "no such action" for names that plainly exist in VaM's own UI.
         //
         // AUDIO CLIP actions PLAY SOUND and are invoked like any other control -- see
         // InvokeAudioClipAction.
@@ -513,6 +514,7 @@ namespace VamMcp
         // checked like a url param (InvokeFilePathAction): inside the VaM install or a package
         // address. VaM's own LoadScene and MergeLoadScene are the exception: they are refused
         // there, with a pointer to load_scene.
+
         /// <summary>
         /// Play a clip through one of VaM's AUDIO-CLIP actions (an AudioSource's PlayNow,
         /// PlayNext, ... or a plugin's own).
@@ -522,7 +524,7 @@ namespace VamMcp
         /// of it, and no server switch sits in front of it.
         ///
         /// VaM's OWN CALL: JSONStorable has no CallAudioClipAction (probe), so it is
-        /// GetAudioClipAction(name).actionCallback(clip) -- the ONE reviewed call site source_lint
+        /// GetAudioClipAction(name).actionCallback(clip) -- the one call in the one file source_lint
         /// allows (audio_info stays read-only by the same lint). The clip is resolved by uid from
         /// the scene's library (URLAudioClipManager) or VaM's built-in one
         /// (EmbeddedAudioClipManager); a uid in both is ambiguous and refused, not guessed.
@@ -701,10 +703,9 @@ namespace VamMcp
             else
             {
                 // Unreachable today -- every kind CollectActionKinds can produce is handled above.
-                // It exists because the alternative was an `else` that assumed stringChooser: if a
-                // refusal above were ever removed, an AUDIO action would have fallen into that
-                // branch and been played through the wrong registry. A new VaM registry should
-                // land here and be refused, not guessed at.
+                // It exists because a bare `else` that assumed stringChooser would play an audio
+                // action through the wrong registry if its own branch above were ever removed. A
+                // new VaM registry should land here and be refused, not guessed at.
                 return Err("bad_request",
                     "'" + action + "' has an action kind this op does not handle ("
                     + kind + "). Refusing rather than guessing which registry to call.", content);
@@ -1014,7 +1015,7 @@ namespace VamMcp
         //
         // THE CALLER NEVER NAMES A DIRECTORY, and that is a security property rather than a
         // convenience. VaM itself tells us where presets for this atom + kind live: the storable's
-        // "loadPresetWithPathUrl" JSONStorableUrl is constructed with `pm.GetStoreFolderPath(true)`
+        // `presetBrowsePath` url param is constructed with `pm.GetStoreFolderPath(true)`
         // as its suggestedPath and `pm.storeName + "_"` as its fileRemovePrefix (both public, both
         // read straight off VaM). So the whole path is VaM's except the leaf NAME, which is
         // sanitised. A tool that took a path would need its own scope apparatus and would let a
@@ -1330,10 +1331,11 @@ namespace VamMcp
             // exactly one file beside the .vap it just created -- the same reasoning that lets the
             // .vap itself be written there.
             //
-            // FRAMING REMAINS THE AGENT'S JOB: this captures the CURRENT view rather than
-            // composing one, so an agent that wants a crown-headroom, hip-centred, upper-thigh
-            // framing sets the camera up first and then calls save_look. Baking one fixed framing
-            // in here would duplicate the camera ops and produce a worse picture.
+            // FRAMING IS NOT DONE HERE: this captures the CURRENT view rather than composing one,
+            // so an agent that wants a crown-headroom, hip-centred, upper-thigh framing sets the
+            // camera up first and then calls save_look (the hub can do that itself when the look
+            // is saved with frame:true). Baking one fixed framing in here would duplicate the
+            // camera ops and produce a worse picture.
             string thumbRel = ChangeExtensionTo(rel, ".jpg");
             content["thumbnailPath"] = thumbRel;
             if (!_TruthyOr(args["thumbnail"], true))
