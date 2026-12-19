@@ -2865,6 +2865,20 @@ public class JSONStorableStringChooser
         set { _val = value; }
     }
 
+    // Real: F String defaultVal. What SetValToDefault, and a scene file that leaves the param out,
+    // put back. It need not be one of the choices.
+    public string defaultVal;
+
+    /// <summary>What the owner's popupOpenCallback does: usually, fill the list.</summary>
+    public System.Action Stub_OnPopupOpen;
+
+    // Real: M Void PopupOpen(). Runs popupOpenCallback when there is one -- what VaM's popup calls
+    // when a person opens the list.
+    public void PopupOpen()
+    {
+        if (Stub_OnPopupOpen != null) Stub_OnPopupOpen();
+    }
+
     string _val;
 }
 
@@ -3189,9 +3203,7 @@ public class JSONStorable : UnityEngine.MonoBehaviour
     public readonly Dictionary<string, JSONStorableStringChooser> Stub_ChooserParams =
         new Dictionary<string, JSONStorableStringChooser>();
 
-    /// <summary>A chooser's listed values. Separate from the param so a test can stage the two
-    /// DIFFERENT chooser failures set_param reports: the value that did not stay is not in the
-    /// list, or it IS in the list.</summary>
+    /// <summary>A chooser's listed values. No entry is a chooser with no list.</summary>
     public readonly Dictionary<string, List<string>> Stub_ChooserChoices =
         new Dictionary<string, List<string>>();
 
@@ -3210,14 +3222,9 @@ public class JSONStorable : UnityEngine.MonoBehaviour
     public void SetStringChooserParamValue(string paramName, string value)
     {
         JSONStorableStringChooser ch = GetStringChooserJSONParam(paramName);
-        // VaM itself stores any string and checks no list (InternalSetVal's IL). This stub refuses a
-        // value outside Stub_ChooserChoices, to stage a chooser that puts the old value back: the
-        // disagreement the op's read-back checks for.
-        if (ch == null) return;
-        List<string> choices;
-        if (Stub_ChooserChoices.TryGetValue(paramName, out choices)
-            && choices != null && !choices.Contains(value)) return;
-        ch.val = value;
+        // As VaM does: any string is stored, with no look at the choices (InternalSetVal's IL). A
+        // chooser whose callback puts another value back is staged with Stub_Transform.
+        if (ch != null) ch.val = value;
     }
 
     public List<string> GetStringChooserJSONParamChoices(string paramName)

@@ -3276,7 +3276,7 @@
        "type": "string"
       },
       "current": {
-       "description": "(mode ui) For a dropdown the tree lists with label \"\": its CURRENT value from the tree, re-checked in place of the missing label. With no label, the destructive check reads your choice, and the audio check reads every choice of the control.",
+       "description": "(mode ui) For a dropdown the tree lists with label \"\": its CURRENT value from the tree, re-checked in place of the missing label. With no label, the audio check reads every choice of the control.",
        "type": "string"
       },
       "json": {
@@ -8213,7 +8213,7 @@
      "additionalProperties": false,
      "properties": {
       "confirm": {
-       "description": "Required (true) when the label reads destructive (delete/remove/overwrite/save/reset/clear/erase/quit/exit/new scene/new empty/load, case-insensitive substring; 'preset' is not 'reset'; a CLICK on 'Load ...' ending in an ellipsis opens a picker, so it passes and reports pickerOpened). Refused with confirm_required otherwise, and nothing fires.",
+       "description": "Required (true) when the label, or the dropdown choice being set, reads destructive (delete/remove/overwrite/save/reset/clear/erase/quit/exit/new scene/new empty/load, case-insensitive substring; 'preset' is not 'reset'; a CLICK on 'Load ...' ending in an ellipsis opens a picker, so it passes and reports pickerOpened). Refused with confirm_required otherwise, and nothing fires.",
        "type": "boolean"
       },
       "context": {
@@ -8535,11 +8535,11 @@
      "additionalProperties": false,
      "properties": {
       "confirm": {
-       "description": "Required (true) when the label reads destructive (delete/remove/overwrite/save/reset/clear/erase/quit/exit/new scene/new empty/load, case-insensitive substring; 'preset' is not 'reset'; a CLICK on 'Load ...' ending in an ellipsis opens a picker, so it passes and reports pickerOpened). Refused with confirm_required otherwise, and nothing fires.",
+       "description": "Required (true) when the label, or the dropdown choice being set, reads destructive (delete/remove/overwrite/save/reset/clear/erase/quit/exit/new scene/new empty/load, case-insensitive substring; 'preset' is not 'reset'; a CLICK on 'Load ...' ending in an ellipsis opens a picker, so it passes and reports pickerOpened). Refused with confirm_required otherwise, and nothing fires.",
        "type": "boolean"
       },
       "current": {
-       "description": "For a dropdown the tree lists with label \"\": its CURRENT value from the tree, re-checked in place of the missing label. With no label, the destructive check reads your choice, and the audio check reads every choice of the control.",
+       "description": "For a dropdown the tree lists with label \"\": its CURRENT value from the tree, re-checked in place of the missing label. With no label, the audio check reads every choice of the control.",
        "type": "string"
       },
       "label": {

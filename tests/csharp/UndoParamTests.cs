@@ -114,6 +114,35 @@ namespace VamMcp.Tests
         }
 
         [Fact]
+        public void ARevertPutsBackAChooserValueThatIsNotOneOfItsChoices()
+        {
+            // A scene file can leave a chooser on a value its list no longer has (an atom that is
+            // gone). An ordinary set to such a value is refused, but a revert restores what was there.
+            using (var w = new VamWorld())
+            {
+                var st = new JSONStorable();
+                st.Stub_ChooserParams["target"] = new JSONStorableStringChooser { val = "Gone" };
+                st.Stub_ChooserChoices["target"] =
+                    new System.Collections.Generic.List<string> { "None", "Cube" };
+                Stage(w, st);
+                JSONNode c = Set(w, SetArgs("thing", "target", "Cube"))["content"];
+                Assert.Equal("Gone", c["before"].Value);
+
+                Assert.Equal("bad_request",
+                    Set(w, SetArgs("thing", "target", "Gone"))["category"].Value);
+
+                JSONClass revert = SetArgs("thing", "target", "Gone", record: false);
+                revert["undoExpectSceneEpoch"] = c["undoSceneEpoch"].Value;
+                revert["undoExpectAtomEpoch"] = c["undoAtomEpoch"].Value;
+                revert["undoExpectValue"] = "Cube";
+                JSONNode r = Set(w, revert);
+
+                Assert.True(Ok(r), r.ToString());
+                Assert.Equal("Gone", st.Stub_ChooserParams["target"].val);
+            }
+        }
+
+        [Fact]
         public void AFlaggedColourSetReportsTheHsvItReplaced()
         {
             using (var w = new VamWorld())

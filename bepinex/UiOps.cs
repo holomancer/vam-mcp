@@ -2488,8 +2488,8 @@ namespace VamMcp
         /// GUARANTEE: a badly-named destructive control (whatever the author called it) evades it
         /// exactly like any string match would. It still catches the overwhelmingly common case,
         /// where a destructive control's own label says so -- see <see cref="UiClick"/>'s guard 5.
-        /// It reads the text it is given: a label, or for `ui set` on an unlabelled dropdown the
-        /// option chosen or its row (see UiSet).
+        /// It reads the text it is given: a label, or for `ui set` on a dropdown also the option
+        /// chosen or its row (see UiSet).
         /// </summary>
         static bool UiLooksDestructive(string label, bool opensPicker = false)
         {
@@ -2798,9 +2798,8 @@ namespace VamMcp
             JSONNode valueArg = args["value"];
 
             // What each kind of dropdown is checked on.
-            //   Destructive words (`confirm`): a LABELLED dropdown by its label only -- the option
-            //   chosen is not read. An UNLABELLED one by the option chosen (raw value and the text
-            //   the list shows for it) and by its `row`.
+            //   Destructive words (`confirm`): the option chosen (raw value and the text the list
+            //   shows for it), and what names the dropdown: its label, or its `row` without one.
             //   Audio words (only when `blockAudioOutput` is sent): the hub reads a labelled
             //   dropdown's label and chosen value, an unlabelled one's value, `current` and `row`.
             //   The bridge reads a labelled one's label only; an unlabelled one's chosen option,
@@ -2849,11 +2848,16 @@ namespace VamMcp
                             + "confirm: true to proceed (its value was NOT changed)");
                 }
             }
+            // "Action" says nothing; choosing "Delete all" in it is what acts.
+            else if ((widget is UIDynamicPopup || widget is UIPopup)
+                     && !UiLooksDestructive(expectedLabel))
+                guardText = PopupChoiceText(widget, valueArg.Value ?? "");
 
             // Guard 5, shared with click: a slider labelled "Reset pose" is exactly as
             // destructive as a button by the same name. Checked ONCE here, before the per-type
             // dispatch below, rather than duplicated into every branch. `guardText` is the label,
-            // or for an unlabelled dropdown the option chosen (its row was checked above).
+            // or for a dropdown the option chosen (unless its label is already destructive; an
+            // unlabelled one's row was checked above).
             if (UiLooksDestructive(guardText) && !_TruthyOr(args["confirm"], false))
                 return Err("confirm_required",
                     "'" + guardText + "' looks destructive -- resend with confirm: true "
@@ -2999,9 +3003,10 @@ namespace VamMcp
         /// <summary>Popup: the owner's
         /// <see cref="JSONStorableStringChooser"/> matching the widget's label, if one resolves, is
         /// set via VaM's own <c>SetStringChooserParamValue</c> (wrapping VaM rather than reimplementing
-        /// its popup) and verified by read-back (<see cref="NoEffectErr"/>): VaM stores any string,
-        /// but the param's own callback can put another value back, which `set_param` checks for
-        /// too. Otherwise the widget's own <see cref="UIPopup.currentValue"/> is written
+        /// its popup). As in `set_param`, a value that is not one of its choices is refused before
+        /// the write (<see cref="ChooserChoiceRefusal"/>), and the write is verified by read-back
+        /// (<see cref="NoEffectErr"/>), since the param's own callback can put another value back.
+        /// Otherwise the widget's own <see cref="UIPopup.currentValue"/> is written
         /// directly.</summary>
         JSONNode UiSetPopup(string refId, string label, UIDynamicPopup popup, JSONNode valueArg)
         {
@@ -3016,6 +3021,8 @@ namespace VamMcp
             var content = UiSetContentBase(refId, label);
             if (chooser != null)
             {
+                JSONNode refusal = ChooserChoiceRefusal(ownerStorable, label, chooser, want);
+                if (refusal != null) return refusal;
                 ownerStorable.SetStringChooserParamValue(label, want);
                 if (chooser.val != want) return NoEffectErr(label, want, chooser.val ?? "");
                 content["value"] = StrNode(chooser.val);

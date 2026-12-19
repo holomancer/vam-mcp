@@ -1473,6 +1473,139 @@ namespace VamMcp.Tests
             }
         }
 
+        /// <summary>A labelled dropdown backed by a chooser with these choices, on its first.</summary>
+        static UIDynamicPopup StageChooserPopup(VamWorld w, string label,
+            out JSONStorableStringChooser chooser, params string[] choices)
+        {
+            var atom = new Atom { uid = "Person", type = "Person" };
+            var st = new JSONStorable();
+            st.Stub_SetStoreId("plugin#0_Thing");
+            chooser = new JSONStorableStringChooser { val = choices[0] };
+            st.Stub_ChooserParams[label] = chooser;
+            st.Stub_ChooserChoices[label] = new System.Collections.Generic.List<string>(choices);
+            atom.Stub_Storables["plugin#0_Thing"] = st;
+            w.Controller.Stub_Atoms["Person"] = atom;
+
+            var p = new UIDynamicPopup();
+            p.label = label;
+            p.popup = new UIPopup { popupValues = choices };
+            p.gameObject.Stub_ActiveInHierarchy = true;
+            Resources.Stub_Objects.Add(p);
+            w.Bridge.T_SetWidgetOwner(p, atom, st);
+            return p;
+        }
+
+        [Fact]
+        public void APopupsChooserIsNotWrittenWithAValueOutsideItsChoices()
+        {
+            // VaM's chooser would store the string and read it back, so only a check made before the
+            // write can tell it from a real choice.
+            using (var w = new VamWorld())
+            {
+                JSONStorableStringChooser chooser;
+                UIDynamicPopup p = StageChooserPopup(w, "Mode", out chooser, "Slow", "Fast");
+                string r = w.Bridge.T_RefOf(p);
+
+                JSONNode reply = Act(w, Args.Of("mode", "set", "ref", r,
+                                                "label", "Mode", "value", "Banana"));
+
+                Assert.False(reply["ok"].AsBool);
+                Assert.Equal("bad_request", reply["category"].Value);
+                Assert.Contains("Slow, Fast", reply["error"].Value);
+                Assert.Equal("Slow", chooser.val);
+            }
+        }
+
+        [Fact]
+        public void ADestructiveLookingCHOICEOfALabelledPopupNeedsConfirm()
+        {
+            // "Action" says nothing; "Delete all" does, and choosing it is what acts.
+            using (var w = new VamWorld())
+            {
+                JSONStorableStringChooser chooser;
+                UIDynamicPopup p = StageChooserPopup(w, "Action", out chooser, "Keep", "Delete all");
+                string r = w.Bridge.T_RefOf(p);
+
+                JSONNode refused = Act(w, Args.Of("mode", "set", "ref", r,
+                                                  "label", "Action", "value", "Delete all"));
+                Assert.Equal("confirm_required", refused["category"].Value);
+                Assert.Contains("Delete all", refused["error"].Value);
+                Assert.Equal("Keep", chooser.val);
+
+                JSONNode confirmed = Act(w, Args.Of("mode", "set", "ref", r, "label", "Action",
+                                                    "value", "Delete all", "confirm", "true"));
+                Assert.True(confirmed["ok"].AsBool, confirmed.ToString(""));
+                Assert.Equal("Delete all", chooser.val);
+            }
+        }
+
+        [Fact]
+        public void ALabelledPlainPopupsChoiceIsReadAsTheListSHOWSIt()
+        {
+            // The raw value can be an id while the list shows words: the guard reads both.
+            using (var w = new VamWorld())
+            {
+                var p = new UIPopup { popupValues = new[] { "k", "x" } };
+                p.displayPopupValues = new[] { "Keep", "Erase everything" };
+                p.labelText = new UnityEngine.UI.Text { text = "Action" };
+                p.currentValue = "k";
+                p.gameObject.Stub_ActiveInHierarchy = true;
+                Resources.Stub_Objects.Add(p);
+                string r = w.Bridge.T_RefOf(p);
+
+                JSONNode reply = Act(w, Args.Of("mode", "set", "ref", r,
+                                                "label", "Action", "value", "x"));
+
+                Assert.Equal("confirm_required", reply["category"].Value);
+                Assert.Contains("Erase everything", reply["error"].Value);
+                Assert.Equal("k", p.currentValue);
+            }
+        }
+
+        [Fact]
+        public void ADestructiveLABELStillNeedsConfirmWhateverTheChoice()
+        {
+            using (var w = new VamWorld())
+            {
+                JSONStorableStringChooser chooser;
+                UIDynamicPopup p = StageChooserPopup(w, "Reset mode", out chooser, "Slow", "Fast");
+                string r = w.Bridge.T_RefOf(p);
+
+                JSONNode reply = Act(w, Args.Of("mode", "set", "ref", r,
+                                                "label", "Reset mode", "value", "Fast"));
+
+                Assert.Equal("confirm_required", reply["category"].Value);
+                Assert.Equal("Slow", chooser.val);
+            }
+        }
+
+        [Fact]
+        public void TextTypedIntoALabelledFieldIsNotReadAsAChoice()
+        {
+            // Only a dropdown's value is an action somebody named; a field's is the caller's own text.
+            using (var w = new VamWorld())
+            {
+                var atom = new Atom { uid = "Person", type = "Person" };
+                var st = new JSONStorable();
+                st.Stub_SetStoreId("plugin#0_Thing");
+                var text = new JSONStorableString { val = "" };
+                st.Stub_StringParams["Note"] = text;
+                atom.Stub_Storables["plugin#0_Thing"] = st;
+                w.Controller.Stub_Atoms["Person"] = atom;
+                var f = new UIDynamicTextField { text = "Note" };
+                f.gameObject.Stub_ActiveInHierarchy = true;
+                Resources.Stub_Objects.Add(f);
+                w.Bridge.T_SetWidgetOwner(f, atom, st);
+                string r = w.Bridge.T_RefOf(f);
+
+                JSONNode reply = Act(w, Args.Of("mode", "set", "ref", r,
+                                                "label", "Note", "value", "delete this later"));
+
+                Assert.True(reply["ok"].AsBool, reply.ToString(""));
+                Assert.Equal("delete this later", text.val);
+            }
+        }
+
         [Fact]
         public void APopupWithNoBackingChooserGoesThroughTheWidgetAndReportsThatRoute()
         {

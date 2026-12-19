@@ -1,7 +1,7 @@
 {
   "sdk": "10.0.302",
   "sources": {
-    "Assembly-CSharp.cs": "9199fbdfad672cc993a2aba73e0c562d79adec020f37ef79961339d2045dbcb6",
+    "Assembly-CSharp.cs": "4f03caf804b322171d45f664c1c55c4fb3ff53c88852ebeae6895936bda1bfdf",
     "BepInEx.cs": "b3fe67f948fce4b5a3c3a9fa2800a527c8798bc8565248025bfff0bf654a23b9",
     "System.Core.cs": "44d74d4ad6998d38710e89c3fcffeff91e8d6e5127cf0e2ac9d265454d5a527d",
     "System.cs": "95364de69b7d0d87abf2d121bfb03b153f7016a174b4279178a25ea7de6bcb41",

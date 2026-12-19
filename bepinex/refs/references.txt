@@ -108,6 +108,7 @@ memberref field [mscorlib]System.String [Assembly-CSharp]DAZMorph::packageUid
 memberref field [mscorlib]System.String [Assembly-CSharp]JSONStorableAction::name
 memberref field [mscorlib]System.String [Assembly-CSharp]JSONStorableParam::altName
 memberref field [mscorlib]System.String [Assembly-CSharp]JSONStorableParam::name
+memberref field [mscorlib]System.String [Assembly-CSharp]JSONStorableStringChooser::defaultVal
 memberref field [mscorlib]System.String [Assembly-CSharp]JSONStorableUrl::fileRemovePrefix
 memberref field [mscorlib]System.String [Assembly-CSharp]MVRPlugin::uid
 memberref field [mscorlib]System.String [Assembly-CSharp]SelectTarget::selectionName
@@ -634,6 +635,7 @@ memberref method instance [mscorlib]System.Void [Assembly-CSharp]JSONStorableFlo
 memberref method instance [mscorlib]System.Void [Assembly-CSharp]JSONStorableString/SetStringCallback::.ctor([mscorlib]System.Object,valuetype [mscorlib]System.IntPtr)
 memberref method instance [mscorlib]System.Void [Assembly-CSharp]JSONStorableString/SetStringCallback::Invoke([mscorlib]System.String)
 memberref method instance [mscorlib]System.Void [Assembly-CSharp]JSONStorableString::set_val([mscorlib]System.String)
+memberref method instance [mscorlib]System.Void [Assembly-CSharp]JSONStorableStringChooser::PopupOpen()
 memberref method instance [mscorlib]System.Void [Assembly-CSharp]JSONStorableStringChooser::set_valNoCallback([mscorlib]System.String)
 memberref method instance [mscorlib]System.Void [Assembly-CSharp]MVR.FileManagement.VarPackage::set_Enabled(valuetype [mscorlib]System.Boolean)
 memberref method instance [mscorlib]System.Void [Assembly-CSharp]MVR.FileManagement.VarPackage::set_forceRefresh(valuetype [mscorlib]System.Boolean)

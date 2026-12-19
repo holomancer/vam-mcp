@@ -8,8 +8,9 @@
 // clamp or a normalisation -- still a success, because the write landed), and after!=want with
 // after==before is NO EFFECT, a failure, reported as `readback_mismatch` (except a constrained
 // float clamped at the bound it already held, see SetParamRangeTests). A value that is not one of a
-// chooser's choices is the caller's mistake and a `bad_request`. Neither is `item_missing`, a
-// retriable category that says the PARAM is missing.
+// chooser's choices is the caller's mistake and a `bad_request`, checked BEFORE the write: VaM's
+// chooser stores any string, so its read-back would agree. Neither is `item_missing`, a retriable
+// category that says the PARAM is missing.
 using SimpleJSON;
 using Xunit;
 
@@ -298,6 +299,128 @@ namespace VamMcp.Tests
                 Assert.Equal("bad_request", r["category"].Value);
                 Assert.Equal(2, r["choices"].Count);
                 Assert.Equal("Spot", r["current"].Value);
+                Assert.Equal("Spot", st.Stub_ChooserParams["type"].val);
+            }
+        }
+
+        [Fact]
+        public void A_LIST_FILLED_WHEN_IT_IS_OPENED_is_READ_AS_OPENING_IT_WOULD()
+        {
+            // Many choosers (an atom list, a file list) are only brought up to date when a person
+            // opens them. A value that is valid by then must not be refused from the stale list.
+            using (var w = new VamWorld())
+            {
+                JSONStorable st = Storable(w);
+                var ch = new JSONStorableStringChooser { val = "None" };
+                st.Stub_ChooserParams["target"] = ch;
+                st.Stub_ChooserChoices["target"] =
+                    new System.Collections.Generic.List<string> { "None" };
+                ch.Stub_OnPopupOpen = delegate
+                {
+                    st.Stub_ChooserChoices["target"] =
+                        new System.Collections.Generic.List<string> { "None", "Cube" };
+                };
+
+                JSONNode r = Set(w, "target", "Cube");
+                Assert.True(VamMcpBridge.T_Truthy(r["ok"]), r.ToString());
+                Assert.Equal("Cube", ch.val);
+
+                JSONNode refused = Set(w, "target", "Sphere");
+                Assert.Equal("bad_request", refused["category"].Value);
+                Assert.Equal(2, refused["choices"].Count);
+                Assert.Equal("Cube", ch.val);
+            }
+        }
+
+        [Fact]
+        public void A_LIST_THAT_FAILS_TO_OPEN_is_STILL_A_BAD_REQUEST()
+        {
+            // Filling the list runs a plugin's own code, which can throw.
+            using (var w = new VamWorld())
+            {
+                JSONStorable st = Storable(w);
+                var ch = new JSONStorableStringChooser { val = "Spot" };
+                ch.Stub_OnPopupOpen = delegate { throw new System.InvalidOperationException("x"); };
+                st.Stub_ChooserParams["type"] = ch;
+                st.Stub_ChooserChoices["type"] =
+                    new System.Collections.Generic.List<string> { "Spot", "Point" };
+
+                Assert.Equal("bad_request", Set(w, "type", "Banana")["category"].Value);
+                Assert.Equal("Spot", ch.val);
+            }
+        }
+
+        [Fact]
+        public void A_LISTED_VALUE_is_SET_WITHOUT_OPENING_THE_LIST()
+        {
+            using (var w = new VamWorld())
+            {
+                JSONStorable st = Storable(w);
+                bool opened = false;
+                var ch = new JSONStorableStringChooser { val = "Spot" };
+                ch.Stub_OnPopupOpen = delegate { opened = true; };
+                st.Stub_ChooserParams["type"] = ch;
+                st.Stub_ChooserChoices["type"] =
+                    new System.Collections.Generic.List<string> { "Spot", "Point" };
+
+                Assert.True(VamMcpBridge.T_Truthy(Set(w, "type", "Point")["ok"]));
+                Assert.False(opened);
+            }
+        }
+
+        [Theory]
+        [InlineData("Auto", "Auto")]
+        [InlineData("", null)]
+        public void THE_DEFAULT_is_ACCEPTED_THOUGH_IT_IS_NOT_LISTED(string want, string defaultVal)
+        {
+            // VaM's own reset puts the default back, and a plugin often leaves it out of the list
+            // (an empty one above all).
+            using (var w = new VamWorld())
+            {
+                JSONStorable st = Storable(w);
+                var ch = new JSONStorableStringChooser { val = "Spot", defaultVal = defaultVal };
+                st.Stub_ChooserParams["type"] = ch;
+                st.Stub_ChooserChoices["type"] =
+                    new System.Collections.Generic.List<string> { "Spot", "Point" };
+
+                JSONNode r = Set(w, "type", want);
+
+                Assert.True(VamMcpBridge.T_Truthy(r["ok"]), r.ToString());
+                Assert.Equal(want, ch.val);
+            }
+        }
+
+        [Fact]
+        public void THE_VALUE_IT_ALREADY_HOLDS_is_ACCEPTED_THOUGH_IT_IS_NOT_LISTED()
+        {
+            using (var w = new VamWorld())
+            {
+                JSONStorable st = Storable(w);
+                st.Stub_ChooserParams["target"] = new JSONStorableStringChooser { val = "Gone" };
+                st.Stub_ChooserChoices["target"] =
+                    new System.Collections.Generic.List<string> { "None" };
+
+                Assert.True(VamMcpBridge.T_Truthy(Set(w, "target", "Gone")["ok"]));
+            }
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void A_CHOOSER_WITH_NO_LIST_TAKES_ANY_VALUE(bool emptyList)
+        {
+            // Nothing to check against: the plugin may read any text here.
+            using (var w = new VamWorld())
+            {
+                JSONStorable st = Storable(w);
+                st.Stub_ChooserParams["preset"] = new JSONStorableStringChooser { val = "" };
+                if (emptyList)
+                    st.Stub_ChooserChoices["preset"] = new System.Collections.Generic.List<string>();
+
+                JSONNode r = Set(w, "preset", "Mine");
+
+                Assert.True(VamMcpBridge.T_Truthy(r["ok"]), r.ToString());
+                Assert.Equal("Mine", r["content"].Value);
             }
         }
 
@@ -322,7 +445,10 @@ namespace VamMcp.Tests
 
                 Assert.False(VamMcpBridge.T_Truthy(r["ok"]));
                 Assert.Equal("readback_mismatch", r["category"].Value);
-                Assert.Contains("lists 'Point'", r["error"].Value);
+                Assert.Contains("'Point'", r["error"].Value);
+                Assert.Contains("still reads 'Spot'", r["error"].Value);
+                Assert.Equal(2, r["choices"].Count);
+                Assert.Equal("Spot", r["current"].Value);
             }
         }
 

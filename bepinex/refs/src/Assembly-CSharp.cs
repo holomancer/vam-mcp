@@ -331,9 +331,11 @@ public class JSONStorableString : global::JSONStorableParam
 }
 public class JSONStorableStringChooser : global::JSONStorableParam
 {
+    public global::System.String defaultVal;
     protected JSONStorableStringChooser(global::System.DBNull stand_in0, global::System.DBNull stand_in1, global::System.DBNull stand_in2) : base(null, null, null) { }
     public virtual global::System.String val { get { throw null; } set { } }
     public global::System.String valNoCallback { get { throw null; } set { } }
+    public void PopupOpen() { throw null; }
 }
 public class JSONStorableTriggerHandler : global::JSONStorable
 {
