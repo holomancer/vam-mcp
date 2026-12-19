@@ -1,17 +1,20 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Reloading-vs-down discriminant for the VaM link (P1-19, D-010 heartbeat).
+"""Reloading-vs-down discriminant for the VaM link.
+
+A standalone state machine the hub does not use: today every dropped link clears the plugin
+catalog (``ProviderRegistry.apply_event``).
 
 A dropped link is ambiguous: VaM restarts/reloads constantly (a scene load is ~60s), and a crash
 gives no TCP FIN, so "no heartbeat" alone cannot tell a RELOAD from a DEATH. Clearing the catalog on
 every blip would churn ``tools/list_changed`` for every connected client several times a session;
 never clearing would leave a dead VaM advertising tools forever.
 
-So the link has three states and a **grace window**:
+So it gives the link three states and a **grace window**:
 
 * ``UP`` -- connected and within the heartbeat window;
 * ``UNAVAILABLE`` -- the link dropped (or heartbeats lapsed) but we are inside ``grace_ttl``: the
   providers are **RETAINED, marked unavailable**. A reconnect inside the window restores ``UP`` with
-  **no catalog churn** (the P1-19 acceptance: a ~60s restart re-registers without a full clear);
+  **no catalog churn** (a ~60s restart re-registers without a full clear);
 * ``DOWN`` -- the grace window lapsed: sweep and **hard-clear** the catalog (one churn, correctly).
 
 Pure + clock-injected (the caller passes ``now`` from a monotonic source), so the state machine is
@@ -30,7 +33,7 @@ from enum import StrEnum
 #: scene load/restart is ~60s (measured), so 90s leaves headroom without stranding a dead link.
 DEFAULT_GRACE_TTL = 90.0
 #: No frame within this window while nominally connected == the link is silent (a crash sends no
-#: FIN, D-017), so heartbeat silence promotes UP -> UNAVAILABLE and starts the grace window.
+#: FIN), so heartbeat silence promotes UP -> UNAVAILABLE and starts the grace window.
 DEFAULT_HEARTBEAT_TIMEOUT = 15.0
 
 

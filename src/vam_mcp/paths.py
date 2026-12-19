@@ -1,22 +1,23 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-r"""Path/scope gating for agent writes - Windows-hardened (P1-09, D-005 sec 12 / sec 15.1 R-B).
+r"""Path/scope gating for agent writes - Windows-hardened.
 
-Every agent-initiated write must land inside the one writable scope (``<vam_root>/Saves``) and
-nowhere else. ``os.path.realpath`` alone is insufficient on Windows (Security NEW-6), so
+A path an agent names for a save or a capture must land inside the one writable scope
+(``<vam_root>/Saves``). The installers write elsewhere and have their own checks (``hub_install``,
+``legacy_install``). ``os.path.realpath`` alone is insufficient on Windows, so
 ``WriteScope.validate`` rejects the dangerous *forms* lexically first - UNC / ``\\?\`` device paths,
 alternate data streams (``file:stream``), 8.3 short names (``PROGRA~1``), drive-relative (``C:foo``)
 and explicit ``..`` - then resolves (collapsing ``..`` and following any symlink) and prefix-checks
 against the writable root with case-insensitive matching. A symlink or junction that points out of
-the scope fails the post-resolve prefix check. Two hard exclusions on top (R-B): the
-``AddonPackages`` and ``BepInEx`` trees are never writable (a session-plugin/autoload write =
-persistence), and the bridge/token/audit store is relocated OUT of ``Saves/`` via ``hub_store_dir``
-so the agent can neither tamper with the token nor delete the audit log.
+the scope fails the post-resolve prefix check. Two exclusions on top: ``WriteScope`` refuses any
+path with an ``AddonPackages`` or ``BepInEx`` segment (a session-plugin or autoload write =
+persistence), and the bridge info file, which carries the link token, is placed OUTSIDE ``Saves/``
+via ``hub_store_dir`` so the agent cannot overwrite the token.
 
 Pure validation - no file I/O of its own (only ``resolve`` touches the fs to canonicalize). The
 actual write must still refuse to write through a link at the I/O boundary, to close the
-validate->write TOCTOU (SPEC NEW-6): the writers create with ``O_CREAT | O_EXCL``, which fails on
-any existing path, a link or junction included (``hub_install._write_new_file``). Windows only
-(D-072).
+validate->write TOCTOU: the hub's own writers create with ``O_CREAT | O_EXCL``, which fails on
+any existing path, a link or junction included (``hub_install._write_new_file``); a save or
+capture that passed ``WriteScope`` is written by the bridge. Windows only.
 """
 
 from __future__ import annotations
@@ -27,13 +28,13 @@ import stat
 from dataclasses import dataclass
 from pathlib import Path
 
-#: Path segments that are NEVER agent-writable, even under a misconfigured root (R-B). Lowercased;
+#: Path segments ``WriteScope`` refuses, even under a misconfigured root. Lowercased;
 #: matched against every segment of the resolved path as defense-in-depth behind the scope check.
-#: R-B also names the Scripts-autoload paths, but under the real Saves-only scope those live under
-#: ``vam_root/Custom`` (outside Saves), already blocked by ``_check_scope``; the exact autoload
-#: segment is confirmed in the P1-06 live pass (over-excluding "scripts" would false-deny a folder).
+#: The Scripts-autoload paths are not listed: under the Saves-only scope they live under
+#: ``vam_root/Custom`` (outside Saves), already blocked by ``_check_scope``, and excluding "scripts"
+#: would wrongly deny a folder.
 DEFAULT_EXCLUDED_DIRS: tuple[str, ...] = ("addonpackages", "bepinex")
-#: The hub's own folder under the writable root (final security review M3). An agent-chosen write
+#: The hub's own folder under the writable root. An agent-chosen write
 #: there could replace a checkpoint the next restore trusts or plant an install record a later
 #: uninstall acts on, so only the hub's own writers may name it (``validate(..., hub_owned=True)``).
 HUB_OWNED_SUBDIR = "vam_mcp"
@@ -43,8 +44,8 @@ HUB_OWNED_SUBDIR = "vam_mcp"
 #: off-filesystem. The stem is the part before the first dot, so ``CON.json`` maps to ``CON`` too.
 #: Every name Windows opens as a DEVICE rather than a file (Microsoft, "Naming Files, Paths, and
 #: Namespaces"; the same set as Python's `ntpath.isreserved`): the console pair CONIN$/CONOUT$ and
-#: the superscript COM/LPT digits too (P3-4 sweep: a write to `Saves/COM<sup1>.png` reached a
-#: device). Escaped, because the source stays ASCII.
+#: the superscript COM/LPT digits too (a write to `Saves/COM<sup1>.png` would reach a
+#: device).
 _SUPERSCRIPT_DIGITS = "¹²³"
 _RESERVED_DOS_NAMES: frozenset[str] = frozenset(
     {"con", "prn", "aux", "nul", "conin$", "conout$"}
@@ -80,9 +81,9 @@ def is_link(path: Path) -> bool:
     does not exist is not one; a path that cannot be read raises OSError, for the caller to judge.
 
     Read from the reparse tag, never `Path.is_junction` or `os.path.isjunction`: those exist only
-    from Python 3.12, and a check that is quietly skipped on 3.11 let audio_import follow a junction
-    there (CI, 2026-12-01). Both checks stay: S_ISLNK answers for a symlink (its tag does too, a
-    second guard), the tag alone for a junction (a junction is not S_ISLNK).
+    from Python 3.12, and a check that is quietly skipped on 3.11 would let audio_import follow a
+    junction there. Both checks stay: S_ISLNK answers for a symlink (its tag does too, a second
+    guard), the tag alone for a junction (a junction is not S_ISLNK).
     """
     try:
         st = os.lstat(path)
@@ -107,11 +108,11 @@ def is_package_ref(raw: str) -> bool:
 def _is_package_ref(raw: str) -> bool:
     r"""Is ``raw`` a package ref rather than a Windows absolute path?
 
-    **The separator alone is not enough, and assuming it was let a path escape.** ``C:/Users/x``
+    **The separator alone is not enough: a path could escape.** ``C:/Users/x``
     CONTAINS ``:/``, so a bare ``PACKAGE_REF_SEP in raw`` test parses it as a ref to a package named
     ``C`` -- which then skips the install-root check entirely, because a package ref is resolved
-    inside the package index and needs no filesystem confinement. Caught by the first test written
-    against it (a read of ``C:/Users/someone/.ssh/id_rsa`` was accepted).
+    inside the package index and needs no filesystem confinement. A read of
+    ``C:/Users/someone/.ssh/id_rsa`` would be accepted.
 
     A drive letter is exactly one alphabetic character; a VaM package uid is
     ``Creator.Package.version`` and never is. That single-character test is the whole discriminator,
@@ -151,7 +152,7 @@ def _reject_dangerous_form(raw: str, *, short_folders: bool = False) -> None:
     for index, seg in enumerate(segments):
         if seg == "..":
             raise PathScopeError(f"parent traversal not allowed: {raw!r}")
-        # Second review, MINOR 3: Windows strips a name's trailing dots and spaces, so `vam_mcp.`
+        # Windows strips a name's trailing dots and spaces, so `vam_mcp.`
         # opens `vam_mcp` -- past every name check made on the string (the hub-owned folder, the
         # hard exclusions) while that folder does not exist yet. A drive (`C:`) is not a name.
         if seg.endswith((".", " ")) and not _DRIVE_RE.fullmatch(seg):
@@ -199,27 +200,26 @@ def _resolve_against(vam_root: Path, raw: str) -> Path:
 
 
 def hub_store_dir(vam_root: Path) -> Path:
-    """Where bridge-info / token / audit live - a sibling of ``Saves/``, OUTSIDE the scope (R-B).
+    """Where ``bridge_info.json``, which carries the link token, lives: a sibling of ``Saves/``,
+    OUTSIDE the scope.
 
-    The prototype put these under ``Saves/claude_bridge/``, letting the agent tamper with the token
-    or delete the audit log. Relocating them here means ``WriteScope.validate`` structurally refuses
-    any agent write to them (they are not under the writable root).
+    Under ``Saves/`` an agent could overwrite the token. Placed here, ``WriteScope.validate``
+    structurally refuses any agent write to it (it is not under the writable root).
     """
     return (vam_root / "claude_mcp").resolve()
 
 
 @dataclass(frozen=True)
 class ContentScope:
-    """Confinement for a path naming CONTENT VaM should READ (P3-05's preset path).
+    """Confinement for a path naming CONTENT VaM should READ (the preset path).
 
-    **WriteScope is the wrong gate for this, and that is the whole reason this type exists.** P3-05
-    originally specified "scope the non-package shape through WriteScope", which was written before
-    anyone checked where presets live. Two independent reasons it cannot work:
+    **WriteScope is the wrong gate for this, and that is the whole reason this type exists.**
+    Two independent reasons it cannot serve a read:
 
     * ``WriteScope`` admits only ``<vam_root>/Saves``, but appearance presets live in
-      ``<vam_root>/Custom/Atom/Person/Appearance`` -- verified on the real install, which holds a
-      ``.vap`` there and none under ``Saves``. Scoping a preset read through the write scope would
-      deny the STANDARD location and leave the tool able to load almost nothing.
+      ``<vam_root>/Custom/Atom/Person/Appearance``, not under ``Saves``. Scoping a preset read
+      through the write scope would deny the STANDARD location and leave the tool able to load
+      almost nothing.
     * ``_reject_dangerous_lexical`` rejects any colon after a drive letter as an alternate data
       stream, so every ``Creator.Pack.1:/...`` package ref would be refused as malformed.
 
@@ -261,8 +261,8 @@ class ContentScope:
         root = os.path.normcase(str(self.vam_root.resolve()))
         target = os.path.normcase(str(resolved))
         if not target.startswith(root + os.sep):
-            # Refusal audit phase 2 (#26, KEEP): VaM itself refuses a preset from outside its
-            # folder ("non-secure path", live probe 2026-11-18); D-053 rule 3 names the route.
+            # VaM itself refuses a preset from outside its folder ("non-secure path"), so the
+            # hint names the route that works.
             hint = self.outside_hint or (
                 "VaM itself refuses "
                 "a preset from outside its folder; copy the file into the install (for a look, "
@@ -296,7 +296,7 @@ class WriteScope:
 
         Raises :class:`PathScopeError` on any dangerous form, scope escape, or hard-excluded target.
         ``hub_owned=True`` admits the hub's own folder (``Saves/vam_mcp``) and is for the hub's OWN
-        writers and readers only, never a path an agent chose (final security review M3).
+        writers and readers only, never a path an agent chose.
         """
         raw = str(candidate).strip()
         if not raw:

@@ -1,12 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P4-14: why is the link down, and what does the user DO about it?
+"""Why is the link down, and what does the user DO about it?
 
 This is a TWO-COMPONENT product -- a Python hub and an in-VaM BepInEx plugin -- and the halves ship
-through different channels, so "installed one and not the other" is a state real users reach. Before
-this module the hub's answer was `vam_connected: false` with no hint field, and any tool call raised
-`cannot call 'X': VaM not connected`. Neither says WHY or what to do next. P4-01's own
-note predicted exactly this: "a reader could start the hub and watch it sit at connected:false
-forever". It was fixed in the README and never in the product.
+through different channels, so "installed one and not the other" is a state real users reach. On its
+own, `vam_connected: false` and `cannot call 'X': VaM not connected` say neither WHY nor what to
+do next; this module supplies both.
 
 THE POINT IS EVIDENCE, NOT A CHATTIER MESSAGE. Everything here is decided by LOOKING: is there a
 VaM install, is BepInEx there, is the plugin DLL in its plugins directory, does the plugin's config
@@ -56,16 +54,16 @@ class LinkCause(StrEnum):
     NO_TOKEN = "no_token"  # plugin present, never configured
     TOKEN_MISMATCH = "token_mismatch"  # both configured, with DIFFERENT secrets
     WAITING_FOR_VAM = "waiting_for_vam"  # everything installed: VaM is simply not running yet
-    #: VaM DIALLED and THIS HUB rejected it. The only cause here that is OBSERVED rather than
-    #: inferred, which is why it outranks every check below -- see `diagnose_link`.
+    #: VaM DIALLED and THIS HUB rejected it. OBSERVED rather than inferred (as
+    #: UPDATE_ONLY is), which is why it outranks every check below -- see `diagnose_link`.
     REFUSED_HANDSHAKE = "refused_handshake"
-    #: 1.2 spec C (D-094): VaM proved the token on ANOTHER wire protocol, and this hub gave it the
+    #: VaM proved the token on ANOTHER wire protocol, and this hub gave it the
     #: update-only link: VaM can take updates, nothing else. Observed, like a refusal.
     UPDATE_ONLY = "update_only"
 
 
-#: The action for each cause. Written as an INSTRUCTION, not a description of the problem: the whole
-#: complaint about the old behaviour was that it named a state and left the user to infer a fix.
+#: The action for each cause. Written as an INSTRUCTION, not a description of the problem: naming a
+#: state and leaving the user to infer a fix is not an answer.
 #: `{configure}` is the configure command THIS install has (:func:`action_for` fills it in): the
 #: release bundle has no `vam-mcp` command.
 _ACTIONS: dict[LinkCause, str] = {
@@ -104,9 +102,9 @@ def action_for(cause: LinkCause) -> str:
     return _ACTIONS[cause].format(configure=command_line("configure"))
 
 
-#: G-030: how long a REPEATED refusal (same reason and detail) stays out of the hub log. The plugin
-#: retries every 30 s for as long as VaM runs, and on 2026-11-16 that wrote 100 identical WARNING
-#: lines in 50 minutes. One line per cause, then one every ten minutes with a count, says the same.
+#: How long a REPEATED refusal (same reason and detail) stays out of the hub log. The plugin
+#: retries every 30 s for as long as VaM runs, which would write an identical WARNING line each
+#: time. One line per cause, then one every ten minutes with a count, says the same.
 REFUSAL_LOG_REPEAT_S = 600.0
 
 #: How many distinct causes the throttle remembers. A local dialer controls part of some reasons
@@ -117,7 +115,7 @@ REFUSAL_CAUSES_KEPT = 64
 #: shorter; a peer can shape part of some (a malformed frame's), so they are bounded too.
 REFUSAL_REASON_MAX_LEN = 400
 
-#: How many protocol words an update-only link keeps a cause of its own for (wave A, M4).
+#: How many protocol words an update-only link keeps a cause of its own for.
 #: A real hub sees one or two bridge builds; past this, the words share one cause.
 UPDATE_ONLY_WORDS_KEPT = 4
 #: The cause every later word shares. Not a plain word, so no peer's word is ever it.
@@ -139,7 +137,7 @@ class RefusalLog:
     itself stays a PURE function taking the record as an argument, so the diagnosis is testable
     without touching this at all.
 
-    It also decides which refusals reach the LOG (G-030), per cause: `record` says whether this one
+    It also decides which refusals reach the LOG, per cause: `record` says whether this one
     should be logged, and `clear` how many were refused before the link came up. Only the event
     loop touches it (net._serve_connection), so it needs no lock.
     """
@@ -151,7 +149,7 @@ class RefusalLog:
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self._last: RefusalRecord | None = None
-        #: The update-only link that is open now (wave A, M3). While it lasts health names it,
+        #: The update-only link that is open now. While it lasts health names it,
         #: as it says "connected" for an attached VaM: a refusal of some other dial-in meanwhile
         #: (a process without the token) is recorded and logged, but does not replace it.
         self._live: RefusalRecord | None = None
@@ -164,7 +162,7 @@ class RefusalLog:
         self._since_success = 0
         #: Bumped by every `clear()` and every update-only link. A refusal explained in a worker
         #: thread passes the generation it started in, so one that finishes after a later dial-in
-        #: authenticated, or was linked for updates (D-094), is dropped.
+        #: authenticated, or was linked for updates, is dropped.
         self.generation = 0
 
     def record(
@@ -185,7 +183,7 @@ class RefusalLog:
         A `generation` older than the current one means a dial-in authenticated while this refusal
         was being explained: the refusal no longer describes the link, so it is dropped (None).
 
-        ``update_only`` (D-094): not a refusal but an update-only link (VaM proved the token on
+        ``update_only``: not a refusal but an update-only link (VaM proved the token on
         another protocol). Kept and throttled the same way, so health names it and a bridge that
         redials every 30 s is logged once; not counted among the refusals a success reports. Its
         cause includes the protocol the peer named, so one that changes protocol is said again,
@@ -222,8 +220,8 @@ class RefusalLog:
     def _update_only_word(self, peer_protocol: str) -> str:
         """An update-only cause's protocol part. Only the first `UPDATE_ONLY_WORDS_KEPT` words get
         a cause of their own; every later one shares `OTHER_UPDATE_ONLY_WORDS`. A token holder
-        that changed word on every dial was a new cause each time: one WARNING per dial, and the
-        64-entry table emptied of every real cause (wave A, M4)."""
+        that changed word on every dial would be a new cause each time: one WARNING per dial, and
+        the 64-entry table emptied of every real cause."""
         # A refusal's cause has no protocol part, so the causes that have one are update-only's.
         own = {c[2] for c in self._causes if c[2] and c[2] != OTHER_UPDATE_ONLY_WORDS}
         if peer_protocol in own or len(own) < UPDATE_ONLY_WORDS_KEPT:
@@ -243,8 +241,8 @@ class RefusalLog:
 
     def end_update_only(self, record: RefusalRecord, *, forget: bool = True) -> None:
         """The update-only session ``record`` describes has ended: it no longer wins over a later
-        refusal (wave A, M3). With ``forget`` it is also forgotten, so health stops naming a link
-        that is gone (D-094, Round 1); without (a 1.0-1.1 bridge that hung up without a word, to
+        refusal. With ``forget`` it is also forgotten, so health stops naming a link
+        that is gone; without (a 1.0-1.1 bridge that hung up without a word, to
         redial) health keeps naming it until something newer is recorded. Only if it is still
         THE record: a newer session's, or a refusal since, is the newer observation and stays."""
         if self._live is record:
@@ -265,7 +263,7 @@ REFUSALS = RefusalLog()
 class EffectiveToken:
     """The token this hub verifies handshakes with. Without VAM_MCP_TOKEN the hub mints
     one at start (runtime.run_hub), which the environment does not hold -- so the diagnosis
-    must be told it, or a stale provisioned token reads as "start VaM" (Task 13 review)."""
+    must be told it, or a stale provisioned token reads as "start VaM"."""
 
     def __init__(self) -> None:
         self.value = ""
@@ -277,24 +275,22 @@ HUB_TOKEN = EffectiveToken()
 
 def _protocols_match(refusal: RefusalRecord, hub_protocol: str) -> bool:
     """True unless the peer NAMED a version and it differs from ours. An absent claim is not a
-    mismatch -- reporting one would put the reader back on the version theory that was already
-    wrong once."""
+    mismatch -- reporting one would send the reader after a version problem that is not there."""
     return not (refusal.peer_protocol and hub_protocol and refusal.peer_protocol != hub_protocol)
 
 
 def _refusal_action(refusal: RefusalRecord, hub_protocol: str) -> str:
     """What to DO about a refusal, with the hub's own reason in it.
 
-    Saying only "refused" would repeat the original complaint one level down: a state named, and
-    the diagnosis left to the reader.
+    Saying only "refused" names a state and leaves the diagnosis to the reader.
     """
     from vam_mcp.auth import shown_protocol
     from vam_mcp.untrusted_text import one_line
 
-    # One line, bounded, whatever the record holds (security wave A, round 2).
+    # One line, bounded, whatever the record holds.
     detail = one_line(refusal.reason, REFUSAL_REASON_MAX_LEN) or "no reason recorded"
     versions = ""
-    # Rendered here too, whatever the record holds: never a peer's raw text (wave A, I1).
+    # Rendered here too, whatever the record holds: never a peer's raw text.
     claimed = shown_protocol(refusal.peer_protocol)
     if claimed or hub_protocol:
         versions = (
@@ -307,7 +303,7 @@ def _refusal_action(refusal: RefusalRecord, hub_protocol: str) -> str:
             "checkout as this hub, then restart VaM."
         )
     elif refusal.detail:
-        # G-030: the hub checked the proof against the files the plugin reads, and the detail says
+        # The hub checked the proof against the files the plugin reads, and the detail says
         # what that found AND what to do about it. The generic advice below could contradict it
         # (a restart does not help a plugin that never reads the carrier).
         fix = f" {refusal.detail}"
@@ -322,7 +318,7 @@ def _refusal_action(refusal: RefusalRecord, hub_protocol: str) -> str:
 
 
 def _update_only_action(record: RefusalRecord, hub_protocol: str) -> str:
-    """What health says about an update-only link (D-094): the two protocols, that VaM can still
+    """What health says about an update-only link: the two protocols, that VaM can still
     take updates, and how. The peer's protocol goes through the verifier's own gate
     (`auth.plain_protocol`) again here, so no other text a peer sent is ever printed."""
     from vam_mcp.auth import plain_protocol
@@ -341,8 +337,8 @@ def _update_only_action(record: RefusalRecord, hub_protocol: str) -> str:
 class RefusalRecord:
     """A dial-in THIS HUB rejected: the reason it gave, and the protocol the peer claimed.
 
-    The hub already knew all of this and threw it away -- it logged the rejection and then reported
-    "waiting for VaM" to the caller. Keeping it is the whole fix.
+    Without this record the rejection would only be logged, and the caller would be told "waiting
+    for VaM". Keeping it is what lets the diagnosis say what happened.
     """
 
     reason: str
@@ -350,10 +346,10 @@ class RefusalRecord:
     #: can print BOTH numbers: a reader should be able to check the version theory rather than
     #: test it by rebuilding.
     peer_protocol: str = ""
-    #: G-030: what the hub could tell about a refused PROOF -- which token source it matches
+    #: What the hub could tell about a refused PROOF -- which token source it matches
     #: (`explain_refused_proof`). Empty when there was nothing to say.
     detail: str = ""
-    #: 1.2 spec C (D-094): not a refusal -- VaM proved the token on another wire protocol and got
+    #: Not a refusal -- VaM proved the token on another wire protocol and got
     #: the update-only link (`peer_protocol` is the protocol it named).
     update_only: bool = False
 
@@ -404,7 +400,7 @@ def _provisioned_token(vam_root: Path) -> str | None:
     """The token the hub provisioned for the plugin (claude_mcp/bridge_info.json), or None.
 
     The plugin PREFERS this one over its config token (VamMcpBridge.HandshakeToken), so the
-    diagnosis must too (Task 13 follow-up: reading only the config, it told a working install to
+    diagnosis must too (reading only the config would tell a working install to
     run `vam-mcp configure`). An unreadable or malformed file is "no provisioned token", as it is
     to the plugin.
     """
@@ -463,13 +459,12 @@ def proves_token(payload: Mapping[str, object], token: str | None) -> bool:
 def explain_refused_proof(
     payload: Mapping[str, object], *, hub_token: str, vam_root: Path | None
 ) -> str:
-    """G-030: WHICH token did the plugin prove, and what to do about it? For the log and vam_health.
+    """WHICH token did the plugin prove, and what to do about it? For the log and vam_health.
 
     "proof verification failed" says only that the token was wrong. The plugin reads its token from
     two files -- the carrier, else its BepInEx config -- and the hub can read both and check the
     proof against each, so it can name the file instead of leaving "which token, from where?" to a
-    two-day investigation (2026-11-16: a test fixture had put an older hub's token back into the
-    carrier). Names FILES only: never a token, not even a fingerprint of one.
+    long investigation. Names FILES only: never a token, not even a fingerprint of one.
 
     Returns "" when there is nothing to say: no install known, no usable proof, or a proof that IS
     this hub's (a protocol or role refusal, where the token is not the story).
@@ -551,10 +546,10 @@ def diagnose_link(
 
     AN OBSERVATION BEATS AN INFERENCE. Everything below ``last_refusal`` is deduced from files on
     disk, and those deductions can be wrong (the token check reads the token the plugin will send:
-    the provisioned one, else its config's -- it once read the config alone).
+    the provisioned one, else its config's).
     A refusal is not deduced: this hub either rejected a handshake or it did not. So it is checked
-    first, and it is why the reported "waiting for VaM, go start VaM" could be said to someone
-    whose VaM was running and being turned away every thirty seconds.
+    first, so "waiting for VaM, go start VaM" is never said to someone whose VaM is running and
+    being turned away every thirty seconds.
     """
     if connected:
         return LinkDiagnosis(LinkCause.CONNECTED, "", ())
@@ -617,7 +612,7 @@ def diagnose_link(
         cause = LinkCause.TOKEN_MISMATCH
         if provisioned is not None:
             # `vam-mcp configure` rewrites the plugin's CONFIG, never this file, which the
-            # plugin reads first: advising it would loop (Task 13 review).
+            # plugin reads first: advising it would loop.
             from vam_mcp.auth import BRIDGE_INFO_NAME
             from vam_mcp.paths import hub_store_dir
 

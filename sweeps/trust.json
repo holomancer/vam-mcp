@@ -272,8 +272,8 @@
     {
       "name": "opt-out washes out the injection flags",
       "file": "src/vam_mcp/trust.py",
-      "find": "        # The injection flags STAY (P3-4 sweep)",
-      "replace": "        self._flagged.pop(provider_id, None)\n        # The injection flags STAY (P3-4 sweep)",
+      "find": "        # The injection flags STAY:",
+      "replace": "        self._flagged.pop(provider_id, None)\n        # The injection flags STAY:",
       "within": "opt_out"
     }
   ]

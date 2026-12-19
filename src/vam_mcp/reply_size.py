@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""How big a reply is AS SENT, for every budget that bounds one (#315 review, Important).
+"""How big a reply is AS SENT, for every budget that bounds one.
 
 server.py sends a tool result as ``json.dumps(...)`` with the default ``ensure_ascii=True``, so a
 character outside ASCII travels as an escape: a CJK ideograph as 6 characters (``\\u4e2d``), an

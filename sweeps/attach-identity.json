@@ -757,8 +757,8 @@
     {
       "name": "a new update-only session loses the started of an apply still running",
       "file": "src/vam_mcp/link.py",
-      "find": "        if self._update_only_result != \"started\" and not self._update_only_kept:\n            # Round 2: a newer session",
-      "replace": "        if not self._update_only_kept:\n            # Round 2: a newer session",
+      "find": "        if self._update_only_result != \"started\" and not self._update_only_kept:\n            # A newer session",
+      "replace": "        if not self._update_only_kept:\n            # A newer session",
       "within": "open_update_only"
     },
     {
@@ -918,8 +918,8 @@
     {
       "name": "a silent update-only end leaves the link live",
       "file": "src/vam_mcp/net.py",
-      "find": "            if noted is not None:\n                # Round 1 (D-094)",
-      "replace": "            if noted is not None and client.peer_spoke:\n                # Round 1 (D-094)",
+      "find": "            if noted is not None:\n                # A VaM that spoke",
+      "replace": "            if noted is not None and client.peer_spoke:\n                # A VaM that spoke",
       "within": "_serve_connection"
     },
     {

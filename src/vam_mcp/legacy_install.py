@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Install older VaM content: ``.vac`` scene bundles and loose ``Custom/``/``Saves/`` archives.
 
-Pre-launch spec section 5. Before ``.var`` packages (VaM 1.19) content was shared as a ``.vac`` (a
+Before ``.var`` packages (VaM 1.19) content was shared as a ``.vac`` (a
 zip VaM's "Save Scene Legacy Package" writes: one scene ``.json`` at the top and every file it uses
 stored flat beside it) or as a loose archive meant to be dropped onto the VaM folder. Both still
 turn up on the Hub and on disk.
@@ -55,7 +55,7 @@ from vam_mcp.paths import (
 )
 from vam_mcp.private_files import MAX_UNPACKED_BYTES, PrivateFiles
 
-#: Zip-bomb caps (spec section 5).
+#: Zip-bomb caps.
 MAX_ENTRIES = 20_000
 #: The archive's central directory (its index) is refused above this, before it is parsed: the
 #: index alone can hold millions of tiny records, each costing memory to parse.
@@ -140,7 +140,7 @@ class LegacyOutcome:
     skipped: list[str]
     vars: list[str]
     record: str
-    #: replace:true (refusal audit phase 5b, #33): where each replaced old file now is.
+    #: replace:true: where each replaced old file now is.
     moved_aside: list[str] = field(default_factory=list)
 
 
@@ -189,7 +189,7 @@ def read_source(
     source: Path, *, vam_root: Path, private: PrivateFiles | None = None
 ) -> Iterator[list[ArchiveEntry]]:
     """The entries of a zip archive (``.vac``/``.zip``) or a folder, readable inside the block.
-    Refused if it is, or holds, one of vam-mcp's own private files (D-071)."""
+    Refused if it is, or holds, one of vam-mcp's own private files."""
     if private is None:
         private = PrivateFiles(vam_root, LegacyInstallError)
     private.check(source)
@@ -280,7 +280,7 @@ def _read_folder(root: Path, private: PrivateFiles) -> list[ArchiveEntry]:
                     stack.append(path)
                 elif item.is_file(follow_symlinks=False):
                     what = f"{rel!r} in that source"
-                    # G-058 (M1): the folder itself was checked, so a plain file in it cannot be
+                    # The folder itself was checked, so a plain file in it cannot be
                     # a private file: only another name for one can (a hard link). The full check
                     # costs ~0.7 ms, so it runs for those alone, before anything is placed; the
                     # open-time check still runs on every file. A count of 0 (unknown) is checked.
@@ -431,7 +431,7 @@ def _add_loose(plan: InstallPlan, parts: list[str], entry: ArchiveEntry) -> None
 
 def check_into(into: str) -> list[str]:
     """The folder an ``into`` install writes to, as path segments: a folder UNDER ``Custom/`` or
-    ``Saves/`` (refusal audit phase 5b, #35), never vam-mcp's own ``Saves/vam_mcp``."""
+    ``Saves/``, never vam-mcp's own ``Saves/vam_mcp``."""
     raw = into.strip().replace("\\", "/").rstrip("/")
     rule = "'into' is a folder under Custom/ or Saves/, e.g. 'Custom/Atom/Person/Appearance/Mine'"
     if not raw:
@@ -465,7 +465,7 @@ def plan_install(
 ) -> InstallPlan:
     """Classify the archive and decide every target, refusing on ANY unsafe entry.
 
-    ``into`` (refusal audit phase 5b, #35) places an archive that has no folders of its own (a zip
+    ``into`` places an archive that has no folders of its own (a zip
     of loose presets) under that folder; an archive that has its own folders keeps them.
     """
     into_parts = check_into(into) if into is not None else None
@@ -541,8 +541,7 @@ def plan_install(
             else:
                 _add_into(plan, into_parts, parts, entry)
     else:
-        # Described by counts and file types, not names: names are archive-author text, and the
-        # general scan for such text is Task 8b's (pre-launch spec 3b).
+        # Described by counts and file types, not names: names are archive-author text.
         files = [p for p in paths if len(p) == 1]
         folders = {p[0].lower() for p in paths if len(p) > 1}
         types = sorted({_ext(p[0]) or "(none)" for p in files})[:8]
@@ -735,8 +734,8 @@ def place(
 ) -> LegacyOutcome:
     """Check every target, then write; nothing is kept unless every step succeeds.
 
-    A DIFFERENT file already at a target is refused, unless ``replace`` (refusal audit phase 5b,
-    #33): then each such file is MOVED to ``Saves/vam_mcp/replaced/<time>/<its path>`` before
+    A DIFFERENT file already at a target is refused, unless ``replace``:
+    then each such file is MOVED to ``Saves/vam_mcp/replaced/<time>/<its path>`` before
     writing, and moved back if the install fails. A link at a target is always refused.
     """
     vam_root = Path(vam_root)
@@ -829,8 +828,8 @@ def place(
         )
 
     if private is not None:
-        # D-071: the bytes about to be placed, before any is written: a live link token in a
-        # config written anywhere (`configure --client-config`, `claude mcp add --env`).
+        # Scan the bytes about to be placed, before any is written, for a live link token: one can
+        # be copied into any file (`configure --client-config`, `claude mcp add --env`).
         for _target, _path, entry in todo:
             private.scan_entry(entry.open, f"{entry.name!r} in that source", entry.size)
         for var_name, data in var_todo:

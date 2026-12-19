@@ -1,9 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Phase 5 E-1 (audit 06 C1): discover third-party plugin tools in PRODUCTION.
+"""Discover third-party plugin tools.
 
-The pieces existed -- the bridge's `manifests` op, `diff_manifests`, the dispatcher's call routes --
-but nothing in `src/` ever ran them: the only callers were hand-assembled scripts. This service is
-that missing caller. One per hub; the runtime sweeps on every VaM attach, and the router after any
+This service ties together the bridge's `manifests` op, `diff_manifests` and the dispatcher's call
+routes. One per hub; the runtime sweeps on every VaM attach, and the router after any
 op that changes which plugins are loaded.
 
 Two ordering rules, both load-bearing:
@@ -34,8 +33,8 @@ logger = logging.getLogger(__name__)
 #: The bridge walks every plugin manager and every atom's storables; a heavy scene takes a moment.
 SWEEP_TIMEOUT_SEC = 15.0
 
-#: How often the hub re-sweeps while VaM is connected (found live 2026-11-13: without it, a scene
-#: loaded at launch or from VaM's own menu, or a plugin added in VaM's UI, was never discovered).
+#: How often the hub re-sweeps while VaM is connected (without it, a scene loaded
+#: at launch or from VaM's own menu, or a plugin added in VaM's UI, would never be discovered).
 #: Each sweep is one read on VaM's main thread; an unchanged scene posts nothing.
 PLUGIN_RESWEEP_SEC = 10.0
 
@@ -61,7 +60,7 @@ class PluginDiscovery:
         is_registered: Callable[[str], bool],
         on_swept: Callable[[DiscoveryResult], None] | None = None,
     ) -> None:
-        # `is_registered` is REQUIRED (review Minor 5): without it the change filter cannot tell an
+        # `is_registered` is REQUIRED: without it the change filter cannot tell an
         # unchanged plugin from one the registry dropped, and a reconnect would never restore it.
         self._transport = transport
         self._post = post
@@ -96,7 +95,7 @@ class PluginDiscovery:
 
         ``force`` re-posts every present plugin, changed or not. The ATTACH sweep uses it: it can
         run before a queued `VamDisconnected` is applied, see "registered and unchanged", post
-        nothing -- and then the disconnect wipes the plugin (review Minor 3).
+        nothing -- and then the disconnect wipes the plugin.
         """
         async with self._lock:
             rows = await self._read_rows()
@@ -104,7 +103,7 @@ class PluginDiscovery:
                 return None
             if not self._transport.connected:
                 # The reply arrived, then VaM dropped. Posted now, these would land AFTER that
-                # disconnect in the queue and publish tools with no VaM behind them (review M4).
+                # disconnect in the queue and publish tools with no VaM behind them.
                 # Nothing awaits between this check and the posts, so the window is closed.
                 return None
             result = diff_manifests(rows, self._previous)

@@ -1,17 +1,17 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P4-06: the swappable VaM link -- ONE hub across MANY plugin connections.
+"""The swappable VaM link -- ONE hub across MANY plugin connections.
 
-The plugin dials OUT (D-017) and `net.serve_vam` runs a handler PER CONNECTION, so the obvious
+The plugin dials OUT and `net.serve_vam` runs a handler PER CONNECTION, so the obvious
 wiring -- build the hub inside the handler -- would rebuild the registry and the trust store on
 every reconnect. VaM reconnects routinely: a scene load, a plugin reload, a VaM restart. Rebuilding
-would drop every registered provider and, worse, silently re-arm the human-approval gate that P4-03
-exists to keep down. So the hub is built ONCE around this link, and only the link's INNER client is
-swapped.
+would drop every registered provider and, worse, forget the user's plugin approvals, so every
+plugin would need approving again. So the hub is built ONCE around this link, and only the
+link's INNER client is swapped.
 
 It also answers the harder half of the entry point: an MCP client connects to the hub over stdio
 immediately, while VaM may not be running yet or may have gone away. `connected` reports that
 honestly and `call` raises `VamUnavailable` -- a typed failure the router already maps -- rather
-than hanging, which is the failure mode NFR-3 names.
+than hanging.
 
 EVENTS ARE FUNNELLED, NOT FORWARDED. Each connection's event stream ends when that connection does,
 so handing the raw per-connection iterator to the hub would end the hub's subscription on the first
@@ -52,20 +52,20 @@ class VamLink:
         # growth driven by the VaM side.
         self._events: asyncio.Queue[VamEvent] = asyncio.Queue(maxsize=event_queue_max)
         self._dropped_events = 0
-        # Spec 9b: how many AI sessions use the hub, kept here so a VaM that connects AFTER the
+        # How many AI sessions use the hub, kept here so a VaM that connects AFTER the
         # sessions attached is told on attach rather than at the next change.
         self._ai_sessions = 0
-        # Update-channel spec 7.4.2: what is behind, carried on the same heartbeat, so a VaM that
+        # What is behind, carried on the same heartbeat, so a VaM that
         # connects (or restarts) is told at once. The bridge says it once per version and state.
         self._update_news: UpdateNews | None = None
-        # Review I3: where the news comes from NOW. The cached value can be a minute old, so a VaM
+        # Where the news comes from NOW. The cached value can be a minute old, so a VaM
         # that attaches is told a freshly computed one instead (None: no source, the cache).
         self._news_source: Callable[[], Awaitable[UpdateNews | None]] | None = None
         self._announcing: set[asyncio.Task[None]] = set()
         # The order news was worked out in (`news_token`), and that of the news held now.
         self._news_clock = 0
         self._news_since = 0
-        # 1.2 spec B2/B3: the in-VaM update controls. ``_switches`` reads (auto_update,
+        # The in-VaM update controls. ``_switches`` reads (auto_update,
         # update_check) as the hub applies them now; ``_on_update`` answers a press. Both None:
         # this hub offers no controls, and its heartbeat is the 1.1 one.
         self._switches: Callable[[], tuple[bool | None, bool]] | None = None
@@ -75,14 +75,14 @@ class VamLink:
         # The switches as last read: a read that fails sends these rather than dropping the
         # controls (a beat without them clears VaM's Update section). None: never read yet.
         self._known_switches: tuple[bool | None, bool] | None = None
-        # 1.2 spec C (D-094): the one update-only session (a VaM on another wire protocol that
+        # The one update-only session (a VaM on another wire protocol that
         # proved the token), and how to hang it up. Never `_inner`: it hears the heartbeat and may
         # press, nothing else.
         self._update_only: tuple[VamTransport, Callable[[], Awaitable[None]]] | None = None
-        # The update-only session's own answer slot (D-094, Rounds 1-2); `_update_result` is the
+        # The update-only session's own answer slot; `_update_result` is the
         # attached VaM's. Each press's answer reaches its own slot (`_AnswerTo`).
         self._update_only_result: str | None = None
-        # Round 3: the slot holds an apply's end that came while no update-only session was
+        # The slot holds an apply's end that came while no update-only session was
         # open; the next one is shown it (it alone can), where any other answer is not.
         self._update_only_kept = False
 
@@ -106,7 +106,7 @@ class VamLink:
         self._inner = None
         self.post_event(VamDisconnected(reason=reason))
 
-    # --- the update-only session (1.2 spec C, D-094) ----------------------------------------
+    # --- the update-only session -----------------------------------------------------------
 
     def open_update_only(
         self, session: VamTransport, hang_up: Callable[[], Awaitable[None]]
@@ -115,15 +115,15 @@ class VamLink:
         (None: there was none). One at a time, the newest proven one wins, as with `attach`: a
         VaM that died uncleanly leaves a dead one behind. It never touches the attached link:
         `connected` and `call` stay the attached VaM's, no event of it reaches subscribers, and
-        the attached VaM is sent nothing for it and keeps the answer it shows (Round 1: a 1.0-1.1
+        the attached VaM is sent nothing for it and keeps the answer it shows (a 1.0-1.1
         bridge redials every 30 s). It alone is told the heartbeat now, with the news worked out
         fresh, unless that news changed: then the attached VaM hears it too (`_news_changed`)."""
         previous = self._update_only
         self._update_only = (session, hang_up)
         if self._update_only_result != "started" and not self._update_only_kept:
-            # Round 2: a newer session starts without the old one's answer, unless the old one's
+            # A newer session starts without the old one's answer, unless the old one's
             # apply still runs ("started": Update stays disabled, and the apply's end reaches it)
-            # or ended while no session was open (Round 3: the end is shown to this one).
+            # or ended while no session was open (the end is shown to this one).
             self._update_only_result = None
         self._update_only_kept = False
         self._announce(refresh=True, update_only_alone=True)
@@ -135,7 +135,7 @@ class VamLink:
         if current is not None and current[0] is session:
             self._update_only = None
 
-    # --- AI-session count (spec 9b) --------------------------------------------------------
+    # --- AI-session count ------------------------------------------------------------------
 
     @property
     def ai_sessions(self) -> int:
@@ -156,7 +156,7 @@ class VamLink:
         """Record what is behind and, when it changed, tell the attached VaM. ``since``: the
         :meth:`news_token` taken before ``news`` was worked out (None: now).
 
-        A change clears the answer to the last press (D-093): it was about the news as it was, and
+        A change clears the answer to the last press: it was about the news as it was, and
         would otherwise stay on VaM's screen for good. Except "started", which belongs to the
         apply still running (`UpdateControls`) and is cleared by its end. The news an answer's own
         refresh brings ("checked" and what it found) does not come through here, so it stays."""
@@ -175,7 +175,7 @@ class VamLink:
         self.set_update_news(news, since=since)
 
     def _keep_news(self, news: UpdateNews | None, since: int) -> bool:
-        """Hold ``news`` unless what is held was worked out later (the Task 7 review's race: an
+        """Hold ``news`` unless what is held was worked out later (an
         applier pass that read "staged" before an attach must not replace the attach's fresh
         read, nor a refresh begun before newer news replace it). True when it changed."""
         if since < self._news_since:
@@ -190,7 +190,7 @@ class VamLink:
         """What an attach asks for the news, instead of re-sending the cached value."""
         self._news_source = source
 
-    # --- the in-VaM update controls (1.2 spec B2/B3) ---------------------------------------
+    # --- the in-VaM update controls --------------------------------------------------------
 
     def enable_update_controls(
         self,
@@ -212,7 +212,7 @@ class VamLink:
 
     def request_update(self, source: VamTransport, event: UpdateRequested) -> bool:
         """A press from ``source``'s VaM. Heard only from the attached connection or the
-        update-only session (D-094: the same controls, so the same floors and lock), and only by
+        update-only session (the same controls, so the same floors and lock), and only by
         a hub that offers the controls; ``False`` when it was dropped."""
         handler = self._on_update
         update_only = self._update_only
@@ -220,7 +220,7 @@ class VamLink:
         if handler is None or not heard:
             logger.debug("dropping an update request from a VaM that is not linked to this hub")
             return False
-        # Round 2: the answer goes back with the press, to the VaM that pressed it.
+        # The answer goes back with the press, to the VaM that pressed it.
         answer_to = _AnswerTo(self, source, update_only=source is not self._inner)
         handler(dataclasses.replace(event, answer_to=answer_to))
         return True
@@ -263,7 +263,7 @@ class VamLink:
         )
 
     def _announce(self, *, refresh: bool = False, update_only_alone: bool = False) -> None:
-        # The attached VaM and the update-only session (D-094) hear the same heartbeat, each with
+        # The attached VaM and the update-only session hear the same heartbeat, each with
         # only its own answer (`_answer_for`); ``update_only_alone``: one just opened.
         update_only = self._update_only[0] if self._update_only is not None else None
         inner = None if update_only_alone else self._inner
@@ -292,7 +292,7 @@ class VamLink:
     ) -> None:
         source = self._news_source
         if refresh and source is not None:
-            # Review I3: a VaM that connects hears what is true NOW. A source that fails sends no
+            # A VaM that connects hears what is true NOW. A source that fails sends no
             # news rather than the stale one. Newer news that arrives meanwhile wins.
             since = self.news_token()
             try:
@@ -307,16 +307,16 @@ class VamLink:
         switches = self._switches
         news = self._update_news
         if switches is not None:
-            # 1.2 spec B2: the switches as the hub applies them NOW (a file read, off the loop).
+            # The switches as the hub applies them NOW (a file read, off the loop).
             try:
                 self._known_switches = await asyncio.to_thread(switches)
             except Exception as exc:  # noqa: BLE001 - the last ones read, rather than no beat
-                # Task 8 review: still the controls, with the switches as last read (none
+                # Still the controls, with the switches as last read (none
                 # yet: left out, and VaM draws no switch it was not told).
                 logger.debug("could not read the update switches: %s", type(exc).__name__)
             # The news and the answer as they are at send time, after that read.
             news = self._with_controls(self._update_news, self._known_switches)
-        # Side by side (D-094): an update-only peer that stops reading must not hold up the
+        # Side by side: an update-only peer that stops reading must not hold up the
         # attached VaM's heartbeat behind its own.
         await asyncio.gather(
             *(
@@ -328,7 +328,7 @@ class VamLink:
     def _news_changed(
         self, targets: list[tuple[AnnouncesAiSessions, bool]], *, by_update_only: bool
     ) -> list[tuple[AnnouncesAiSessions, bool]]:
-        """A refresh one side's session began changed the news (PR C final review, M1). As with
+        """A refresh one side's session began changed the news. As with
         `set_update_news`: the OTHER side's answer was about the news as it was, so it goes, except
         "started" (its apply's end clears it); and every live session hears the news, the attached
         VaM too when an update-only session's open or answer left it out. The side that began the
@@ -347,9 +347,9 @@ class VamLink:
     def _answer_for(
         self, target: object, is_update_only: bool, news: UpdateNews | None
     ) -> UpdateNews | None:
-        """``news`` with ``target``'s own answer (D-094): the attached VaM's slot, the update-only
+        """``news`` with ``target``'s own answer: the attached VaM's slot, the update-only
         session's slot, or none for an update-only session replaced since this beat was meant for
-        it (Round 2: never the attached VaM's answer)."""
+        it (never the attached VaM's answer)."""
         if news is None or not news.controls:
             return news
         if not is_update_only:
@@ -374,7 +374,7 @@ class VamLink:
 
     @property
     def runtime_status(self) -> dict[str, Any] | None:
-        """P7-05: the live client's last heartbeat runtime status, if it has one."""
+        """The live client's last heartbeat runtime status, if it has one."""
         inner = self._inner
         status = getattr(inner, "runtime_status", None) if inner is not None else None
         return status if isinstance(status, dict) else None
@@ -422,7 +422,7 @@ class VamLink:
 
 @dataclasses.dataclass(frozen=True)
 class _AnswerTo:
-    """Where one press's answer goes (D-094, Round 2): the link, the session that pressed, and
+    """Where one press's answer goes: the link, the session that pressed, and
     whether it was the update-only one. Equal for two presses from one session, so the controls
     can tell the VaM whose apply ended from the others it kept on "started"."""
 

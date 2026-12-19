@@ -9,9 +9,10 @@ through the same ordered gate stack:
    volume, an audio device; :func:`~vam_mcp.audio.is_output_state`) is accepted ONLY from
    ``vam_core_audio_output`` and refused, with a pointer, from every other tool, so a client can
    gate it on its own. Playback is an ordinary control. Reads never play sound.
-3. **Single deny-first policy gate** -- :meth:`PolicyEngine.authorize` runs the Tier-0/1
-   target-deny (root-of-trust prefs, browser-navigate, bridge/token, a plugin's MCP interface).
-   A WRITE passes its ``WriteTarget``; a READ passes ``None`` (reads are never write-denied).
+3. **Policy gate** -- :meth:`PolicyEngine.authorize` runs the target deny list
+   (:class:`~vam_mcp.policy.TargetDenyList`) on an op that names a ``WriteTarget``: VaM's
+   security preferences, a ``bridgeToken`` param, and a plugin's MCP interface names are refused
+   whatever the op's class. An op with no target passes ``None`` and is not checked.
 4. **Serial op-queue** -- the authorized work runs through the single VaM lane (fairness, caps,
    hard-stop, timeout eviction), never a synchronous bypass.
 

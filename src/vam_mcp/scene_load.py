@@ -1,11 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The scene-load TRACKER: what the hub knows about the scene load it sent last (G-029).
+"""The scene-load TRACKER: what the hub knows about the scene load it sent last.
 
-Spec: docs/superpowers/specs/2026-11-20-scene-load-progress-design.md.
-
-A heavy scene (TGC, ~13 min, paging) outlives any wait a tool call can hold, and the old answer
-was `serial_queue_timeout` with the commit token spent and the bridge's verdict thrown away. The
-dispatcher now records EVERY `load_scene` / `restore` it sends here -- fast or detached -- so
+A heavy scene (~13 min, paging) can outlive any wait a tool call can hold, and a timed-out call
+would otherwise leave the commit token spent and the bridge's verdict lost. The dispatcher records
+EVERY `load_scene` / `restore` it sends here -- fast or detached -- so
 `vam_process` status/wait/health can say what is loading, and how the last one ended:
 
 - `loading` -> `done` (the bridge's reply, with the settle and recovery seconds kept APART, the
@@ -28,8 +26,8 @@ from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 from typing import Any
 
-#: What `settleS` measures (project A's live validation: VaM can sit at 0.7 FPS with memory still
-#: climbing after "ready", so it must not read as "everything settled").
+#: What `settleS` measures (VaM can sit at 0.7 FPS with memory still climbing after "ready", so it
+#: must not read as "everything settled").
 SETTLE_MEANS = (
     "until the scene committed and its atom set stopped changing; textures may still stream "
     "and FPS and memory may still be moving"
@@ -76,11 +74,11 @@ class SceneLoadTracker:
         #: The task finishing the current load (its memory reading runs in a thread), kept so it
         #: is not garbage-collected mid-flight.
         self.pending: asyncio.Future[None] | None = None
-        #: A commit between its busy check and `begin` (review I2): checked and taken with no await
+        #: A commit between its busy check and `begin`: checked and taken with no await
         #: in between, so two commits can never both pass. Not "in flight": writes (the commit's
         #: own auto-checkpoint) do not wait on it.
         self._reserved: object | None = None
-        #: loadIds of detached loads a `wait` has already returned (review I1).
+        #: loadIds of detached loads a `wait` has already returned.
         self._delivered: set[str] = set()
 
     # -- the load's life ----------------------------------------------------------------------
@@ -91,7 +89,7 @@ class SceneLoadTracker:
         self._done.set()  # anyone waiting on an unfinished older load is not left hanging
         self._record = {"loadId": load_id, "op": op, "scene": scene, "state": "loading"}
         self._started = self.now()
-        self._started_utc = datetime.fromtimestamp(self.now(), UTC)  # one clock (review M5)
+        self._started_utc = datetime.fromtimestamp(self.now(), UTC)  # one clock
         self._lost_utc = None
         self._release = self.hold()
         self._done = asyncio.Event()
@@ -132,7 +130,7 @@ class SceneLoadTracker:
     async def finish_with_reading(self, reply: object, *, load_id: str) -> None:
         """`finish` at once, then the end-of-load memory reading in a worker thread (it enumerates
         processes and asks the OS, which must never stall the shared hub's event loop). The load is
-        `done` the moment its reply arrives (review M4)."""
+        `done` the moment its reply arrives."""
         if self._current(load_id) is None:
             return
         self.finish(reply, load_id=load_id, reading=_LATER)
@@ -170,11 +168,11 @@ class SceneLoadTracker:
             record["settleMeans"] = SETTLE_MEANS
             record["recoveryS"] = _seconds(body.get("recoverySec")) or 0.0
             not_run = body.get("recoveryNotRun")
-            if not_run and not_run != "nothing was missing":  # review M5: not an odd figure
-                # Validation of #266: a load-time A/B passes recover:false; 0 must not read as done.
+            if not_run and not_run != "nothing was missing":
+                # A load-time A/B passes recover:false; 0 must not read as done.
                 record.setdefault("reasons", {})["recoveryS"] = f"recovery was not run ({not_run})"
-            # Validation of B: the bridge's uid-settle wait is its own part, so settle + uidSettle +
-            # recovery (+ hub transit) add up to the total.
+            # The bridge's uid-settle wait is its own part, so settle + uidSettle + recovery (+ hub
+            # transit) add up to the total.
             uid = _seconds(body.get("uidSettleSec"))
             if uid is not None:
                 record["uidSettleS"] = uid
@@ -211,8 +209,9 @@ class SceneLoadTracker:
         self._end()
 
     def forget(self) -> None:
-        """A new VaM was launched: the previous VaM's load is not this one's (validation of B --
-        a fresh launch's wait returned the previous process's load). Clears it and its hold."""
+        """A new VaM was launched: the previous VaM's load is not this one's
+        (otherwise a fresh launch's wait would return the previous process's load). Clears it and
+        its hold."""
         self._let_go()
         self._done.set()
         self._record = None

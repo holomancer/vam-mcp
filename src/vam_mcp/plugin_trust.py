@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Approving third-party plugins by asking the agent (pre-launch spec, section 3).
+"""Approving third-party plugins by asking the agent.
 
-The MCP client is the only human gate (owner, 2026-11-15). A person approves a plugin by asking
+The MCP client is the only human gate. A person approves a plugin by asking
 their agent, and the client's prompt on ``vam_trust_plugin`` is the decision. This module is what
 those two tools (and the ``trust pending`` file the CLI reads) are built on.
 
@@ -11,21 +11,20 @@ Two rules carry the safety, and both are about TEXT the agent sees:
   its package (VaM's own name rules: letters, digits, ``_`` and ``-``), its script FILE name and
   class, and its version -- plus a fingerprint, how many tools it declares and how many were
   flagged, and those tools' names, titles and descriptions, so the person knows what they are
-  approving (owner, 2026-11-15: approving blind is no approval). The tool text is the plugin's
+  approving (approving blind is no approval). The tool text is the plugin's
   own: it reaches the agent only through the external-text scan every tool result passes
-  (untrusted_text, spec 3b) -- descriptions cleaned and capped, names verbatim, flagged text
-  marked. Input-schema strings that flag a tool are shown too, escaped (review M1: a person must
+  (untrusted_text) -- descriptions cleaned and capped, names verbatim, flagged text
+  marked. Input-schema strings that flag a tool are shown too, escaped (a person must
   see what they acknowledge). Never its output schemas (only after approval; the list says only
   that one was flagged), and never the script's folder path: VaM
-  allows spaces and punctuation there, so an author could write a sentence aimed at the agent
-  (review of this module, 2026-11-15).
+  allows spaces and punctuation there, so an author could write a sentence aimed at the agent.
 - An approval names a FINGERPRINT from the list, which hashes the plugin's identity together with
   the hash of its declared tools. So the approval binds to exactly what the person saw: a plugin
   that changed after it was listed matches nothing and the approval is refused, and a fingerprint
   that matches more than one plugin is refused rather than guessed.
 
 Grants themselves stay in :class:`~vam_mcp.trust.TrustStore`, bound to the declared tools and not
-the version (D-082): a release with the same tools stays approved, and one that changes them is
+the version: a release with the same tools stays approved, and one that changes them is
 listed again with ``changesSinceApproval`` (added, removed, changed tool names, from the tool
 digests an approval records). Every call first re-reads the trust file the CLI also edits, and
 every change is saved through the hub's merging file sync, so the CLI and every session agree.
@@ -70,10 +69,10 @@ def _safe(text: str) -> str:
     return _UNSAFE_CHARS.sub("_", text)[:_IDENTITY_MAX]
 
 
-#: App scope (spec 6.4/6.5): a BepInEx plugin's name keeps its spaces in the label.
+#: App scope: a BepInEx plugin's name keeps its spaces in the label.
 _UNSAFE_NAME_CHARS = re.compile(r"[^A-Za-z0-9_.\- ]")
 _APP_SUBJECT = re.compile(r"^bepinex:(\d+):")
-#: Shown beside every app plugin waiting for approval (spec 6.5).
+#: Shown beside every app plugin waiting for approval.
 APP_NOTE = (
     "a BepInEx plugin already runs with full rights in VaM; approving lets your agent call the "
     "tools it declares"
@@ -124,7 +123,7 @@ def _version(text: str) -> str:
 
 
 def _tool_row(name: str, entry: dict[str, Any]) -> dict[str, Any]:
-    """One waiting tool as the list shows it. Flagged schema text (review M1) is shown ESCAPED,
+    """One waiting tool as the list shows it. Flagged schema text is shown ESCAPED,
     and the router's scan marks it like the description; an output schema's text is not shown
     before approval, only that it was flagged."""
     title, description, schema_texts, output_flagged = entry["texts"][name]
@@ -142,7 +141,7 @@ def _tool_row(name: str, entry: dict[str, Any]) -> dict[str, Any]:
 
 
 def _changes(approved: dict[str, str] | None, current: dict[str, str]) -> dict[str, Any]:
-    """What changed between the approved tools and these (D-082), by tool name, sorted.
+    """What changed between the approved tools and these, by tool name, sorted.
 
     ``unrecorded`` when the grant carries no record (an old grant, or a CLI grant the hub never saw
     running): the hub then cannot say, and does not guess."""
@@ -213,9 +212,9 @@ class PluginTrust:
             local = tool.name.removeprefix(namespace_prefix(ProviderKind.PLUGIN, pid))
             if local not in entry["tools"]:
                 entry["tools"].append(local)
-                # D-082: what an approval records, and what "what changed" diffs against later.
+                # What an approval records, and what "what changed" diffs against later.
                 entry["toolDigests"].update(tool_digests([replace(tool, name=local)]))
-                # Review M1: the schema strings that flag it, so the acknowledgement is not blind.
+                # The schema strings that flag it, so the acknowledgement is not blind.
                 # INPUT text only: an output schema stays withheld until approval (it is named).
                 entry["texts"][local] = (
                     tool.title or "",
@@ -279,7 +278,7 @@ class PluginTrust:
                 "tools": [_tool_row(name, entry) for name in entry["tools"]],
             }
             if entry["subject"] in granted:
-                # D-082: approved before, at another declared surface: say what changed.
+                # Approved before, at another declared surface: say what changed.
                 row["changesSinceApproval"] = _changes(
                     self.trust.approved_tools(entry["subject"]), entry["toolDigests"]
                 )

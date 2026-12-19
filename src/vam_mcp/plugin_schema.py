@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""What the hub publishes of a third-party plugin's declared output schema (spec 7, Task 11).
+"""What the hub publishes of a third-party plugin's declared output schema.
 
 The schema is untrusted text that two parties will EXECUTE: the hub checks every result against it
 on its own event loop, and each agent's MCP client checks the same results again. So it is not
@@ -150,7 +150,7 @@ def _admit_hub_keys(schema: dict[str, Any]) -> dict[str, Any]:
 def checkable_input_schema(declared: Any) -> dict[str, Any] | None:
     """What the hub checks a plugin tool's ARGUMENTS against: the declared input schema rebuilt
     from the same allow-list (no regex runs on the hub's event loop), or None when it cannot be
-    rebuilt -- then the hub does not check, and the plugin validates its own input as before."""
+    rebuilt -- then the hub does not check, and the plugin validates its own input."""
     if not isinstance(declared, dict):
         return None
     try:

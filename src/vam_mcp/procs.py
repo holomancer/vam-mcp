@@ -11,8 +11,7 @@ import functools
 from typing import Any
 
 #: Windows: a console that is never SHOWN. A process with no console at all that starts a console
-#: program gets a NEW visible window for it -- reported by the user as "a million terminals pop up
-#: with no content, then mostly disappear" (2026-10-09).
+#: program gets a NEW visible window for it.
 CREATE_NO_WINDOW = 0x08000000
 
 
@@ -65,16 +64,16 @@ def process_started(pid: int) -> int | None:
     """When the RUNNING process ``pid`` was created, in FILETIME ticks; None when no process with
     that pid runs; :data:`UNKNOWN` when Windows will not say.
 
-    THE one rule for every process check here (#312 review, minor 1), :func:`pid_alive` included:
+    THE one rule for every process check here, :func:`pid_alive` included:
     an OpenProcess failure means "gone" only when Windows says no process has the pid
     (ERROR_INVALID_PARAMETER); access denied (System, a protected process, another user's) or any
     other error is "cannot tell". Liveness and the creation time come from ONE handle, so a pid
     that exits and is reused between two calls cannot pair one process's liveness with another's
     time."""
-    # Final fix wave, M1: a pid past 32 bits (a hand-edited lease file) is no process's -- a
+    # A pid past 32 bits (a hand-edited lease file) is no process's -- a
     # Windows pid is a DWORD. Checked HERE, not left to ctypes: with the argument declared a DWORD,
-    # ctypes MASKS a wider int, so 2**32 + n would open pid n (and raising failed every session's
-    # lease check before that).
+    # ctypes MASKS a wider int, so 2**32 + n would open pid n (and raising instead would fail every
+    # session's lease check).
     if not 0 < pid < 2**32:
         return None
     import ctypes
@@ -111,7 +110,7 @@ def pid_alive(pid: int) -> bool:
     """Is a process with this PID running? (PID reuse is why callers pair this with a TTL, or
     with the creation time :func:`process_started` gives.)
 
-    A process that cannot be OPENED is alive unless Windows says no process has the pid (#311
-    review): reading access denied as dead made `shared_hub.sweep_dead_claims` delete a claim it
+    A process that cannot be OPENED is alive unless Windows says no process has the pid:
+    reading access denied as dead would make `shared_hub.sweep_dead_claims` delete a claim it
     could not query, and would let the lease drop a holder it cannot see."""
     return process_started(pid) is not None

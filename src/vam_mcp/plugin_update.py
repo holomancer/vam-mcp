@@ -1,21 +1,20 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The plugin DLL's half of the update channel: stage, apply, roll back (update-channel spec 7.2).
+"""The plugin DLL's half of the update channel: stage, apply, roll back.
 
 STAGED, NEVER SWAPPED LIVE. The hub downloads `VamMcpBridge.dll` (sha256 required, the release's
 own digest), checks that the DLL's own `[BepInPlugin]` version is the release's, and writes it to
 `<VaM>/vam-mcp/staged/` with `pending.json` (`{"version", "sha256"}`) beside it. That folder is
 outside everything BepInEx scans, so a staged DLL is never loaded.
 
-APPLIED ONLY WHILE VaM IS CLOSED, UNDER THE LEASE. For launch the plan's live rename gate (Task 9)
-and its preloader patcher are dropped: the installed DLL is replaced only when no VaM.exe runs
-(the process table `vam_process` reads; one it cannot read counts as "running"), with the VaM lease
-taken, VaM checked again under it, and the lease given back. AGENTS.md's deploy rule, made code.
+APPLIED ONLY WHILE VaM IS CLOSED, UNDER THE LEASE. The installed DLL is replaced only when no
+VaM.exe runs (the process table `vam_process` reads; one it cannot read counts as "running"), with
+the VaM lease taken, VaM checked again under it, and the lease given back.
 VaM running, or the lease held or queued for by anyone else, leaves the update staged: that is an
 answer, not an error.
 
-RE-CHECKED WHEN APPLIED. The staged bytes are hashed again against `pending.json` (VPB's
-apply-time gap, closed), and their own version read again. A staged file that changed, shrank or
-went is discarded and nothing else is touched.
+RE-CHECKED WHEN APPLIED. The staged bytes are hashed again against `pending.json`, and their own
+version read again. A staged file that changed, shrank or went is discarded and nothing else is
+touched.
 
 THE OLD BYTES ARE KEPT OUTSIDE `BepInEx/plugins`, in `<VaM>/vam-mcp/previous/` with their sha256,
 so a rollback puts back exactly what was there. Any failure between the backup and the record puts
@@ -155,7 +154,7 @@ def _write_atomic(path: Path, data: bytes) -> None:
     """A unique temp file beside ``path``, then a replace: a reader sees the old file or the new
     one, never half of one. The one writer this module uses, so a test can guard it.
 
-    G-068: the bytes are flushed and fsync'd BEFORE the replace. Without it a power cut can leave
+    The bytes are flushed and fsync'd BEFORE the replace. Without it a power cut can leave
     NTFS with the rename but not the data: a broken `VamMcpBridge.dll` under the right name."""
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp", dir=path.parent)
@@ -216,12 +215,12 @@ def _check_dll(data: bytes, version: str | None, what: str) -> None:
 
 
 def _scan(vam_root: Path, data: bytes, what: str) -> None:
-    """D-071: every byte an install places is read for a live link token first."""
+    """Every byte an install places is read for a live link token first."""
     PrivateFiles(vam_root, PluginUpdateError).scan(io.BytesIO(data), what)
 
 
 def _discard_staged(vam_root: Path) -> None:
-    """Best effort, never a raise (review of #310, I1): it runs after a swap that already
+    """Best effort, never a raise: it runs after a swap that already
     succeeded, and a file another program holds open (antivirus, a preview pane) must not turn
     that into a failure. The record goes first: without it the DLL is never applied, and a staged
     copy left behind is overwritten by the next staging."""
@@ -444,8 +443,8 @@ def _replace_plugin(vam_root: Path, data: bytes, record: _Record | None) -> None
                 _remove(plugin)
             else:
                 _write_atomic(plugin, before)
-        # The old plugin is back, so the record of the update that installed it is too (review of
-        # #310, M2): removing it made a later rollback call that plugin "not ours".
+        # The old plugin is back, so the record of the update that installed it is too: removing it
+        # would make a later rollback call that plugin "not ours".
         with contextlib.suppress(OSError):
             if applied_before is None:
                 _remove(applied_path(vam_root))
@@ -546,7 +545,7 @@ def _swap(vam_root: Path, record: _Record) -> PluginApply:
             record.version, "unchanged", False, None, "the installed plugin is already this build"
         )
     if current is not None:
-        # Review I2: the plugin may have been replaced since staging (`vam-mcp configure`, a
+        # The plugin may have been replaced since staging (`vam-mcp configure`, a
         # copied build). Never a downgrade, and never over a plugin whose version is unknown.
         installed = plain_version(plugin_version_of(current) or "")
         if installed is None or is_newer(installed, record.version) is not True:
@@ -565,7 +564,7 @@ def _swap(vam_root: Path, record: _Record) -> PluginApply:
     try:
         _replace_plugin(vam_root, data, record)
     except BaseException:
-        _drop(aside)  # the earlier backup and its record stay as they were (review of #310, M2)
+        _drop(aside)  # the earlier backup and its record stay as they were
         raise
     if aside is not None:
         backup = _commit_previous(vam_root, aside)
@@ -586,8 +585,8 @@ _NEXT = ".next"
 def _keep_previous(vam_root: Path, current: bytes) -> tuple[Path, Path]:
     """The installed DLL's exact bytes, with their sha256, written BESIDE the kept backup
     (`previous/*.next`): they replace it only once the new plugin is in (:func:`_commit_previous`).
-    Review of #310, M2: written over it first, a replace that then failed lost the way back to
-    the version before."""
+    Written over it first, a replace that then failed would lose the way back to the version
+    before."""
     _scan(vam_root, current, f"the installed {ASSET_NAME}")
     version = plain_version(plugin_version_of(current) or "") or "0"
     dll_next = previous_dll(vam_root).with_name(ASSET_NAME + _NEXT)
@@ -669,9 +668,8 @@ def rollback_plugin(
             )
         _check_dll(data, None, f"the kept previous {ASSET_NAME}")
         _replace_plugin(vam_root, data, None)
-        # Best effort, after the swap that already succeeded (review of #310, I1's rollback
-        # mirror): a record left behind names a DLL no longer installed, which `_applied` reads
-        # as stale and removes on its next look.
+        # Best effort, after the swap that already succeeded: a record left behind names a DLL no
+        # longer installed, which `_applied` reads as stale and removes on its next look.
         try:
             _remove(applied_path(vam_root))
         except OSError as exc:
@@ -690,7 +688,7 @@ def rollback_plugin(
 
 
 def _not_ours(record: _Record) -> PluginApply:
-    """Review I1: the installed DLL is not the one the last update put there (it was installed
+    """The installed DLL is not the one the last update put there (it was installed
     another way since), so the kept copy is not written over it."""
     return PluginApply(
         record.version,
@@ -722,7 +720,7 @@ def running_version(vam_root: Path) -> str | None:
 def running_now(
     vam_root: Path, *, attached: bool, vam_starts: VamStarts | None = None
 ) -> str | None:
-    """`vam_health.versions.plugin_running` (G-069): the marker's version while the bridge is
+    """`vam_health.versions.plugin_running`: the marker's version while the bridge is
     attached or a VaM.exe from THIS install runs (:func:`real_vam_starts`); None otherwise.
 
     The marker is never cleared, so read alone it names the build the LAST VaM loaded long after
@@ -751,7 +749,7 @@ def _applied(vam_root: Path) -> tuple[_Record, float] | None:
     """The last apply's record and when it was made, while the installed DLL is still the one it
     installed; None otherwise. A record whose DLL was replaced since (`vam-mcp configure`, a copied
     build) describes nothing installed: it is STALE, and is removed rather than read as "the
-    update did not load" (review I1)."""
+    update did not load"."""
     try:
         record = _read_record(applied_path(vam_root))
         doc = json.loads(applied_path(vam_root).read_text(encoding="utf-8"))
@@ -805,7 +803,7 @@ def real_vam_starts(
     ops: ProcessOps | None = None,
     image: Callable[[int], str | None] = _process_image,
 ) -> list[float]:
-    """When each VaM.exe running FROM THIS INSTALL started (review I1: a VaM from another install
+    """When each VaM.exe running FROM THIS INSTALL started (a VaM from another install
     says nothing about this one's update). A process whose path cannot be read is not counted:
     "cannot tell" is never "did not load"."""
     from vam_mcp.vam_memory import filetime_to_epoch
@@ -843,7 +841,7 @@ def did_not_load(vam_root: Path, *, vam_starts: VamStarts, now: float) -> str | 
     except OSError:
         marked = None
     if marked is not None and running is None:
-        # Review M1: a marker that is there but names no version was read mid-write (or is
+        # A marker that is there but names no version was read mid-write (or is
         # damaged): its fresh mtime proves nothing about which build loaded. "Cannot tell".
         return None
     if marked is not None and marked > at:
@@ -935,8 +933,8 @@ def apply_quietly(
     """:func:`apply_staged` for a hook that must never fail (`vam_process launch`'s last moment):
     an error is logged in fixed words (it already is fixed text) and gives None.
 
-    #312 review, minor 3: under `update-apply.lock`, taken without waiting, in the same order as
-    the applier (G-077): while `vam_mcp_update` or `vam-mcp update` runs, nothing is installed or
+    Under `update-apply.lock`, taken without waiting, in the same order as
+    the applier: while `vam_mcp_update` or `vam-mcp update` runs, nothing is installed or
     discarded here, the launch goes on, and the log says nothing changed. ``env`` locates the
     state folder (default: the process's)."""
     from vam_mcp.update_apply import UpdateBusy, _one_at_a_time  # update_apply imports us
@@ -962,7 +960,7 @@ def apply_quietly(
 
 
 def _note_installed(env: Mapping[str, str], out: PluginApply | None) -> None:
-    """G7 of the 1.2.0 live run (D-097): once the applier (a pass, or the launch hook) installed a
+    """Once the applier (a pass, or the launch hook) installed a
     staged plugin, auto-update's record of that version says `applied`, not `staged`
     (`auto_update.note_plugin_installed`; any other record is left alone). The caller holds the
     update lock, as that write needs. Never fails the install it follows: a record that cannot be
@@ -1003,18 +1001,18 @@ def _apply_reporting(
         return None, f"applying failed ({type(exc).__name__})"
 
 
-#: G-070: after VaM's link drops, the applier looks again this often while that VaM is still
+#: After VaM's link drops, the applier looks again this often while that VaM is still
 #: exiting (the bridge's socket closes before VaM.exe is gone) ...
 EXIT_POLL_S = 2.0
 #: ... for this long after the drop, then it is back to :data:`APPLY_POLL_S`.
 EXIT_WAIT_S = 30.0
-#: G-070: the longest wait between tries of a staged update that keeps failing the same way.
+#: The longest wait between tries of a staged update that keeps failing the same way.
 MAX_BACKOFF_S = 3600.0
 
 
 @dataclass
 class _Backoff:
-    """G-070: a staged update that keeps failing the SAME way (BepInEx/plugins missing, a DLL
+    """A staged update that keeps failing the SAME way (BepInEx/plugins missing, a DLL
     another program holds) is tried again 1, 2, 4 ... minutes later, at most an hour, and logged
     once rather than every minute. It starts over on success, and when what is staged changes."""
 
@@ -1061,10 +1059,10 @@ def _applier_pass(
     backoff: _Backoff,
     clock: Callable[[], float],
 ) -> PluginApply | None:
-    """One automatic pass, under the update's own `update-apply.lock` (G-077): `vam_mcp_update`
+    """One automatic pass, under the update's own `update-apply.lock`: `vam_mcp_update`
     and `vam-mcp update --apply` stage under it, and a pass that ran meanwhile could discard what
     they had just staged. The lock is taken without waiting; while it is held the pass is skipped,
-    touching nothing, and the next one tries again. A failure that repeats is backed off (G-070)."""
+    touching nothing, and the next one tries again. A failure that repeats is backed off."""
     from vam_mcp.update_apply import UpdateBusy, _one_at_a_time  # update_apply imports us
 
     staged = _staged_record(root)
@@ -1134,7 +1132,7 @@ async def run_applier(
     no install. ``after`` runs at the end of each pass (the runtime tells VaM what is behind).
     ``env`` locates the state folder that holds `update-apply.lock` (default: the process's).
 
-    G-070: ``wake`` (set by the runtime when VaM's link drops) starts a pass at once instead of up
+    ``wake`` (set by the runtime when VaM's link drops) starts a pass at once instead of up
     to a minute later, and while that VaM is still exiting it looks again every
     :data:`EXIT_POLL_S` for :data:`EXIT_WAIT_S`. A failure that repeats is tried less often
     (:class:`_Backoff`, on ``clock``). Each pass runs in a worker thread; nothing it does can reach

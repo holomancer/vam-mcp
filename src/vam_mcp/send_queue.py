@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Outbound send-queue with frame-class backpressure (P1-14, NFR-4b).
+"""Outbound send-queue with frame-class backpressure.
 
 A bounded outbound queue that never grows without limit and never silently loses a critical frame.
-Backpressure is FRAME-CLASS-SCOPED (NFR-4b, QA MAJOR): when the queue is full, room is made by
-dropping the OLDEST *coalescable* frame (a stale ``progress``/``heartbeat`` is superseded by a newer
-one), so the never-drop classes keep flowing. If nothing coalescable can be dropped:
+Backpressure is FRAME-CLASS-SCOPED: when the queue is full, room is made by dropping the OLDEST
+*coalescable* frame (a stale ``progress``/``heartbeat`` is superseded by a newer one), so the
+never-drop classes keep flowing. If nothing coalescable can be dropped:
 
 * an incoming coalescable frame is itself dropped (it is stale-able), and
 * an incoming never-drop frame raises :class:`SendOverflow` - the consumer has stalled with a full
@@ -40,7 +40,7 @@ class SendClass(StrEnum):
     HEARTBEAT = auto()
 
 
-#: The coalescable classes - the only ones ever dropped (drop-oldest scoped to these, NFR-4b).
+#: The coalescable classes - the only ones ever dropped (drop-oldest scoped to these).
 COALESCABLE: frozenset[SendClass] = frozenset({SendClass.PROGRESS, SendClass.HEARTBEAT})
 
 
