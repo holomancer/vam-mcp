@@ -1,17 +1,15 @@
-"""P4-11: the hub AUTHENTICATES the dial-in. It did not, for the whole life of the runtime.
+"""The hub AUTHENTICATES the dial-in: `run_hub` hands `serve_vam` a `HandshakeVerifier`.
 
-`HandshakeVerifier` has existed since P1-07 with a full test suite and had NO production caller:
-`run_hub` called `serve_vam` without one, which that function's own docstring names "the pre-auth
-dev window". Any local process could connect to the loopback port, present itself as VaM, and
+Without one, any local process could connect to the loopback port, present itself as VaM, and
 answer the agent's tool calls with whatever it liked. Loopback-only is not authentication -- it
 narrows the attacker to something already running on the machine, which for a desktop app is
 precisely the case worth defending.
 
-WHAT THIS FILE TESTS, AND WHAT IT DOES NOT. The socket-level gate is already proven in
-`tests/test_net.py`, which drives `serve_vam` with a verifier over a real connection and shows a
-bad token gets no session. Re-staging that here would test the same thing twice. The gap was the
-WIRING -- whether the runtime supplies a verifier at all -- so that is what these assert, by
-capturing what `run_hub` actually hands to `serve_vam`.
+WHAT THIS FILE TESTS, AND WHAT IT DOES NOT. The socket-level gate is tested in `tests/test_net.py`,
+which drives `serve_vam` with a verifier over a real connection and shows a bad token gets no
+session. This file tests the WIRING -- whether the runtime supplies a verifier at all, and with
+which token -- by capturing what `run_hub` actually hands to `serve_vam`. It also tests where the
+hub writes its token, and what it removes, in the VaM install.
 """
 
 from __future__ import annotations
@@ -43,8 +41,8 @@ class TestTheTokenIsOperatorConfigured:
         assert token_from_env({ENV_TOKEN: "   "}) == ""
 
     def test_unset_is_empty_so_the_hub_GENERATES_one(self) -> None:
-        # Empty means generate-and-log, never "no auth": a token nobody configured must not turn
-        # into a hub anybody can connect to.
+        # Empty means the hub generates one, never "no auth": a token nobody configured must not
+        # turn into a hub anybody can connect to.
         assert token_from_env({}) == ""
 
 
@@ -83,8 +81,8 @@ async def drive(captured: dict[str, Any], env: dict[str, str]) -> None:
 
 class TestTheRuntimeSuppliesAVerifier:
     async def test_it_passes_a_verifier_at_all(self, captured: dict[str, Any]) -> None:
-        # THE DEFECT. Without this argument `serve_vam` runs its pre-auth path and every local
-        # process is accepted as VaM.
+        # Without this argument `serve_vam` authenticates nobody, and every local process is
+        # accepted as VaM.
         await drive(captured, {ENV_TOKEN: "configured-token"})
 
         assert isinstance(captured.get("verifier"), HandshakeVerifier)
@@ -122,7 +120,7 @@ class TestTheRuntimeSuppliesAVerifier:
 
     async def test_the_DIRECT_token_path_stays_closed(self, captured: dict[str, Any]) -> None:
         # A plaintext token skips freshness and anti-replay, so a captured frame would replay
-        # forever. The runtime's verifier refuses one, right token or not (D6).
+        # forever. The runtime's verifier refuses one, right token or not.
         await drive(captured, {ENV_TOKEN: "t"})
 
         direct = {"protocol": PROTOCOL_VERSION, "role": "vam", "token": "t"}
@@ -134,10 +132,10 @@ class TestALosingHubWritesNoToken:
     async def test_a_hub_that_cannot_bind_the_VaM_port_PROVISIONS_NOTHING(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        # G-005 follow-up. When two sessions start together, two daemons race for the VaM port and
-        # one loses. The bind IS the lock -- so a loser that wrote its token to disk first would
-        # overwrite the WINNER's, VaM would present the loser's token, and the winner would refuse
-        # the game. Nothing may be written to the install before the port is won.
+        # When two sessions start together, two daemons race for the VaM port and one loses. The
+        # bind IS the lock -- so a loser that wrote its token to disk first would overwrite the
+        # WINNER's, VaM would present the loser's token, and the winner would refuse the game.
+        # Nothing may be written to the install before the port is won.
         import errno
 
         async def port_taken(handler: Any, **kwargs: Any) -> Any:
@@ -156,9 +154,9 @@ class TestALosingHubWritesNoToken:
     async def test_a_hub_that_cannot_bind_the_VaM_port_leaves_NO_TASK_behind(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        # CI 2026-12-01 (3.11): the loser's op-queue worker was dropped while pending, so when the
-        # garbage collector reached it the hub log got "ERROR asyncio: Task was destroyed". Whether
-        # and when that line is printed depends on the collector; the task left running does not.
+        # If the loser's op-queue worker is dropped while pending, asyncio logs "Task was
+        # destroyed" when the garbage collector reaches it. Whether and when that line is printed
+        # depends on the collector; the task left running does not, so the task is what is checked.
         import errno
 
         async def port_taken(handler: Any, **kwargs: Any) -> Any:
@@ -176,7 +174,7 @@ class TestALosingHubWritesNoToken:
     async def test_a_start_CANCELLED_during_the_bind_leaves_no_task_behind(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        # Review of #301, Minor 3: a cancel is not an OSError, and it leaks the worker the same way.
+        # A cancel is not an OSError, and it would leak the worker the same way.
         binding = asyncio.Event()
 
         async def never(handler: Any, **kwargs: Any) -> Any:
@@ -198,8 +196,8 @@ class TestALosingHubWritesNoToken:
     async def test_a_start_that_fails_AFTER_the_bind_closes_the_listener_and_leaves_no_task(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failing: str
     ) -> None:
-        # G-053 (a): the `try` began only after provisioning and attach_coordination, so a raise
-        # in either left the VaM port listening and the queue worker running.
+        # A raise in provisioning or in attach_coordination must not leave the VaM port listening
+        # and the queue worker running.
         closed: list[str] = []
 
         class Listener:
@@ -228,8 +226,8 @@ class TestALosingHubWritesNoToken:
     async def test_a_hub_that_cannot_bind_sends_no_pending_notice(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        # Review of #301, Minor 3: a tool-list notice still waiting out its window when the port is
-        # lost must not fire from a hub that never started.
+        # A tool-list notice still waiting out its window when the port is lost must not fire from
+        # a hub that never started.
         import errno
 
         env = {"VAM_MCP_STATE_DIR": str(tmp_path), "VAM_MCP_SELF_PROVISION": "false"}
@@ -255,12 +253,12 @@ class TestALosingHubWritesNoToken:
         assert sent == []
 
 
-# --- a stale per-run carrier must never shadow this run's token (live, 2026-11-19) ---------------
-# The plugin reads <root>/claude_mcp/bridge_info.json FIRST. A hub started without VAM_MCP_VAM_ROOT
-# self-provisioned into VaM's BepInEx config, but left the carrier an EARLIER hub (one that had the
-# root) wrote: VaM presented that run's token and every handshake was refused, for hours.
-# Review of the first fix: the carrier is PER-RUN (it carries the hub's pid and goes when the hub
-# exits), a stale one is removed wherever the hub may write, and a failed write removes it too.
+# --- a stale per-run carrier must never shadow this run's token ----------------------------------
+# The plugin reads <root>/claude_mcp/bridge_info.json, the CARRIER, before its own BepInEx config.
+# So a carrier an earlier hub left behind would win over a token written only to the config: VaM
+# would present that run's token, and this hub would refuse every handshake.
+# The carrier is therefore PER-RUN (it carries the hub's pid and goes when the hub stops), a stale
+# one is removed wherever the hub may write, and a failed write removes the stale one too.
 
 ON = {"VAM_MCP_SELF_PROVISION": "true"}
 OFF = {"VAM_MCP_SELF_PROVISION": "false"}
@@ -333,7 +331,7 @@ def test_the_carrier_names_the_hub_that_wrote_it(
     assert read_bridge_info(hub_store_dir(root)).pid == os.getpid()
 
 
-def test_a_hub_whose_CONFIG_could_not_be_written_still_refreshes_the_carrier(
+def test_a_hub_whose_CONFIG_could_not_be_written_refreshes_the_carrier(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # The plugin prefers the carrier, so the run stays coherent without the config.
@@ -382,8 +380,8 @@ def test_a_pinned_token_without_a_root_WRITES_no_token_anywhere(
 def test_a_pinned_token_REMOVES_a_stale_carrier_that_would_shadow_it(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Review I1: a default run leaves a carrier; the user then pins a token in env and in VaM's
-    # config, as the hub's own warning tells them to. That old carrier would win in the plugin.
+    # A hub that was killed leaves its carrier. If the user then pins a token, in the environment
+    # and in VaM's config, that carrier would win in the plugin.
     root = _vam_root(tmp_path)
     _stale_carrier(root, "GENERATED-EARLIER")
     _never(monkeypatch, "self_provision")
@@ -437,7 +435,7 @@ def test_a_carrier_a_LIVE_other_hub_owns_is_left_alone(
 def test_a_FAILED_carrier_write_removes_the_stale_one_so_the_config_wins(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Review I2: the stale carrier would keep shadowing the config just written.
+    # The stale carrier would keep shadowing the config just written.
     root = _vam_root(tmp_path)
     _stale_carrier(root)
     _self_provisions(monkeypatch, root, "wrote the BepInEx config")
@@ -480,7 +478,7 @@ def test_a_failed_write_whose_stale_carrier_cannot_go_is_named(
 def test_a_NAMED_root_whose_carrier_cannot_be_written_falls_back_to_the_config(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Review I3: the old code self-provisioned whenever the carrier was not written.
+    # The token then goes to the config of the NAMED install, so VaM can still connect.
     root = _vam_root(tmp_path)
     calls = _self_provisions(monkeypatch, root, "wrote the BepInEx config")
 
@@ -504,7 +502,7 @@ def test_the_hub_REMOVES_its_own_carrier_when_it_stops(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(("token", "pid"), [("ANOTHER", None), ("MINE", 1)])
-def test_a_carrier_that_is_no_longer_this_hubs_survives_its_stop(
+def test_a_carrier_that_is_not_this_hubs_survives_its_stop(
     tmp_path: Path, token: str, pid: int | None
 ) -> None:
     root = _vam_root(tmp_path)
@@ -516,8 +514,8 @@ def test_a_carrier_that_is_no_longer_this_hubs_survives_its_stop(
 async def test_the_runtime_hands_serve_vam_an_EXPLAINER_for_its_own_install(
     tmp_path: Path, captured: dict[str, Any]
 ) -> None:
-    # G-030: the hub names WHICH token a refused proof was made with. The explainer has to look at
-    # the install this hub serves, with this hub's token -- so the wiring is what is pinned here.
+    # The hub names WHICH token a refused proof was made with. The explainer has to look at the
+    # install this hub serves, with this hub's token -- so the wiring is what is pinned here.
     from vam_mcp.auth import generate_nonce, prove_token
 
     root = _vam_root(tmp_path)
@@ -535,8 +533,8 @@ async def test_the_runtime_hands_serve_vam_an_EXPLAINER_for_its_own_install(
 async def test_the_explainer_does_NOT_look_for_the_install_without_a_foreign_proof(
     tmp_path: Path, captured: dict[str, Any], monkeypatch: pytest.MonkeyPatch, kind: str
 ) -> None:
-    # Review M1: install detection can stat a dozen drives. A protocol or role refusal (or a local
-    # process sending junk) must not pay for it -- before this change a refusal did no I/O at all.
+    # Install detection can stat a dozen drives. A protocol or role refusal (or a local process
+    # sending junk) must not pay for it.
     from vam_mcp.auth import generate_nonce, prove_token
 
     await drive(captured, {ENV_TOKEN: "THIS-HUB"})

@@ -1,13 +1,11 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P2-3 acceptance gate, step 1: the published surface is committed BEFORE anything moves.
+"""The published surface is a committed fixture, and this test fails on any difference.
 
-The owner asked for P2-3 (the core_tools.py restructure) to be "very carefully reviewed to make sure
-the tools are all intact". So the surface -- every published tool's definition and hints, its
-behaviour FACTS (read by name, so a new record layout can still match), its membership in every
-per-tool table (path-scoped, client-gated, lease-exempt, batch-excluded ...), the published ORDER,
-the agent instructions, and the wire ops on both sides -- is a committed fixture, and this test
-fails on any difference. A pure move leaves it byte-identical; an intended change goes in a later,
-separate PR that regenerates it on purpose (`python scripts/surface_snapshot.py`).
+The surface is every published tool's definition and hints, its behaviour FACTS (read by name, so a
+new record layout can still match), its membership in every per-tool table (path-scoped,
+client-gated, lease-exempt, batch-excluded ...), the published ORDER, the agent instructions, and
+the wire ops on both sides. Moving code leaves it byte-identical; a change to the surface has to
+regenerate it on purpose (`python scripts/surface_snapshot.py`), so its diff can be reviewed.
 """
 
 from __future__ import annotations
@@ -57,8 +55,8 @@ def test_the_irreversible_pairs_are_recorded() -> None:
 def test_every_record_field_is_a_fact_or_declared_not_one(
     record: type, facts: tuple[str, ...], not_facts: dict[str, str]
 ) -> None:
-    # Review C1: the snapshot reads named FACTS, not the record's layout, so P2-3's new record can
-    # match byte-for-byte. A field nobody classified fails here, so a new behaviour cannot slip by.
+    # The snapshot reads named FACTS, not the record's layout, so a new record layout can match
+    # byte-for-byte. A field nobody classified fails here, so a new behaviour cannot slip by.
     fields = {f.name for f in dataclasses.fields(record)}
     assert fields == set(facts) | set(not_facts)
 
@@ -107,7 +105,7 @@ def test_changing_any_core_FACT_changes_the_snapshot(
 def test_adding_a_field_that_is_not_a_fact_leaves_the_snapshot_alone(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Review C1, the other direction: a correct move that re-shapes the record must still match.
+    # The other direction: a correct move that re-shapes the record must still match.
     @dataclasses.dataclass(frozen=True)
     class Reshaped(core_tools.CoreToolSpec):
         new_layout_detail: str = "x"
@@ -129,7 +127,7 @@ def test_adding_a_field_that_is_not_a_fact_leaves_the_snapshot_alone(
 def test_dropping_a_tool_from_a_behaviour_table_changes_the_snapshot(
     module: object, table: str, tool: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Review C2: per-tool guards live in tables a record-per-tool move folds in.
+    # Per-tool guards live in tables too, so a tool that drops out of one must show.
     before = _render()
     current = getattr(module, table)
     assert tool in current
@@ -154,7 +152,7 @@ def test_the_agent_instructions_are_recorded() -> None:
 
 
 def test_plain_refuses_values_that_would_collide() -> None:
-    # Review minor 6: a partial or lambda dumps without identity, and str() keys collide.
+    # A partial or lambda dumps without identity, and str() keys collide.
     with pytest.raises(TypeError):
         ss._plain(functools.partial(print))
     with pytest.raises(TypeError):
@@ -186,9 +184,9 @@ def test_a_fresh_interpreter_produces_the_same_bytes() -> None:
     assert done.returncode == 0, done.stdout + done.stderr
 
 
-def test_a_table_keyed_only_by_merged_members_is_still_recorded() -> None:
-    # Review of step 8 (M-4): IMAGE_TOOLS names only members (screenshot, zoom_shot), and the
-    # snapshot skipped any table without a PUBLISHED name -- so it silently stopped recording it.
+def test_a_table_keyed_only_by_merged_members_is_recorded() -> None:
+    # IMAGE_TOOLS names only members (screenshot, zoom_shot). A snapshot that skipped every table
+    # without a PUBLISHED name would silently leave it out.
     import json
     from pathlib import Path
 
@@ -198,15 +196,15 @@ def test_a_table_keyed_only_by_merged_members_is_still_recorded() -> None:
 
 
 def test_a_filled_validator_CACHE_is_not_part_of_the_surface() -> None:
-    # Ledger follow-up (Task 13 list): after test_wire_fixtures, router._registry_validators held
-    # validators keyed by tool name, the scan took the cache for a surface table, and the snapshot
-    # could not serialise it (alphabetical test order hid it). A runtime cache is not the surface.
+    # router._registry_validators holds validators keyed by tool name once a test has filled it. A
+    # scan that took the cache for a surface table could not serialise it, and whether that showed
+    # would depend on the test order. A runtime cache is not the surface.
     from jsonschema import Draft202012Validator
 
     from vam_mcp import router
 
     # The cache only ever holds ADAPTER tools' validators; one is used here, and any entry already
-    # there is put back afterwards (review).
+    # there is put back afterwards.
     name = "vam_adapter_vpb_tags"
     before = router._registry_validators.get(name)
     router._registry_validators[name] = (1, Draft202012Validator({}))

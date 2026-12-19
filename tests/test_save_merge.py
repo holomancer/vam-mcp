@@ -1,11 +1,11 @@
-"""vam_core_save (pre-launch spec 6b, Task 10 step 9): persist the live state to a file.
+"""vam_core_save: persist the live state to a file.
 
 One merged tool over save_scene (mode scene: the whole scene to a path you name) and save_look
 (mode look: one atom's appearance, or another preset kind, as a .vap under a NAME; VaM picks the
 folder). Both write a file that does not exist yet, never overwrite, and share their hints.
 checkpoint stays separate: it deletes the oldest restore points, so it is destructive. Every mode
-must send the bridge exactly the frame its old tool sent, keep save_scene's path scoping, take the
-lease, and be refused by a batch.
+must send the bridge exactly the frame its member tool sends, keep save_scene's path scoping, take
+the lease, and be refused by a batch.
 """
 
 from __future__ import annotations
@@ -29,14 +29,14 @@ from vam_mcp.transport import VamResponse
 C = "vam_core_"
 SAVE = C + "save"
 
-#: A throwaway VaM root: build_hub would otherwise take the DETECTED install's write scope (None
-#: on CI, the user's real Saves/ locally) -- the lesson of step 8's review, C-1.
+#: A throwaway VaM root: build_hub would otherwise take the DETECTED install's write scope, which
+#: is None on a machine without VaM and the user's real Saves/ on one that has it.
 _ROOT = Path(tempfile.mkdtemp(prefix="vam_save_merge_"))
 (_ROOT / "Saves" / "scene").mkdir(parents=True, exist_ok=True)
-# Review of step 9 (M-3): removed when the test process ends, not left in %TEMP%.
+# Removed when the test process ends, not left in %TEMP%.
 atexit.register(shutil.rmtree, _ROOT, ignore_errors=True)
 
-#: mode -> (old tool, its wire op, a valid call's arguments, minus mode)
+#: mode -> (member tool, its wire op, a valid call's arguments, minus mode)
 CALLS: dict[str, tuple[str, str, dict[str, Any]]] = {
     "scene": (C + "save_scene", "save_scene", {"path": "Saves/scene/probe-saved.json"}),
     "look": (
@@ -79,7 +79,7 @@ def test_the_merge_is_declared() -> None:
 
 
 @pytest.mark.parametrize("mode", list(CALLS))
-async def test_each_mode_sends_the_bridge_exactly_the_frame_its_old_tool_sent(mode: str) -> None:
+async def test_each_mode_sends_the_bridge_exactly_the_frame_its_member_tool_sent(mode: str) -> None:
     old, op, args = CALLS[mode]
     hub, t = _hub()
     await hub.router.route_scanned("p", "c", SAVE, {"mode": mode, **args})
@@ -121,7 +121,7 @@ async def test_a_members_own_name_is_refused(old: str) -> None:
     assert t.sent_frames == []
 
 
-async def test_each_mode_classifies_for_the_lease_as_its_old_tool_did() -> None:
+async def test_each_mode_classifies_for_the_lease_as_its_member_tool_did() -> None:
     # Both are state-changing reads: they write a file another session would see.
     hub, _t = _hub()
     needs = hub.router._needs_lease
@@ -133,7 +133,6 @@ async def test_each_mode_classifies_for_the_lease_as_its_old_tool_did() -> None:
 
 @pytest.mark.parametrize("mode", list(CALLS))
 async def test_a_batch_refuses_save_naming_the_merged_tool(mode: str) -> None:
-    # Review of step 9 (M-4): both modes, not only look.
     old, _op, args = CALLS[mode]
     hub, _t = _hub()
     ops = [{"tool": SAVE, "arguments": {"mode": mode, **args}}]
@@ -160,7 +159,7 @@ async def test_a_bridge_refusal_names_the_merged_tool_and_mode() -> None:
         assert str(err.value).startswith(f"{SAVE} (mode '{mode}')"), str(err.value)
 
 
-def test_the_description_keeps_what_each_old_tool_promised() -> None:
+def test_the_description_keeps_what_each_member_tool_promised() -> None:
     text = {d.name: d for d in hub_tool_definitions()}[SAVE].description
     first = text.split(". ", 1)[0].lower()
     assert "scene" in first and "look" in first
@@ -170,9 +169,8 @@ def test_the_description_keeps_what_each_old_tool_promised() -> None:
     assert "vam_core_checkpoint" in text and "droppedStorables" in text
     # look: a NAME not a path, re-applied with apply_preset, the thumbnail is the CURRENT view.
     assert "NAME" in text and "vam_core_apply_preset" in text and "thumbnail" in text
-    # G-027: a save runs plugins' save hooks (a checkpoint does not); and the look's thumbnail is
-    # captured NOW, so the person must be framed first (both dropped in the first draft).
+    # A save runs plugins' save hooks (a checkpoint does not); and the look's thumbnail is captured
+    # NOW, so the Person must be framed first.
     assert "save hooks" in text and "FRAME THE PERSON FIRST" in text
-    # Review of step 9: look saves ANY preset kind, not only a look (M-1); what overwrite_scene
-    # replaces is said (M-2).
+    # look saves ANY preset kind, not only a look; what overwrite_scene replaces is said.
     assert "any preset kind" in text and "vam_core_overwrite_scene replaces a file" in text

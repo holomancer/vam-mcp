@@ -3,8 +3,8 @@ r"""Every module compiles without a SyntaxWarning.
 
 An invalid escape in a plain string (``"C:\Games"`` -- ``\G`` is not an escape) is only a
 SyntaxWarning today, printed once at import and easy to miss in CI noise; Python has announced it
-will become a SyntaxError. One sat in ``configure.py`` unnoticed for weeks. This turns the warning
-into a failure for every module, so the next one is caught where it is written.
+will become a SyntaxError. This turns the warning into a failure for every module, so an invalid
+escape is caught where it is written.
 """
 
 from __future__ import annotations

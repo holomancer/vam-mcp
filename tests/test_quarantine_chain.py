@@ -1,14 +1,12 @@
-"""P4-08: the injection flag must REACH the trust store, or the acknowledgement gate is theatre.
+"""The injection flag must REACH the trust store, or the acknowledgement gate can never fire.
 
-`parse_manifest` has always computed which tools' text trips the injection heuristic, and P2-12
-carried that as far as `DiscoveredProvider.quarantined` -- where it stopped.
-carried that as far as `DiscoveredProvider.quarantined` -- where it stopped.
-`PluginManifestRegistered` did not carry it,
-`acknowledge_quarantined` requirement could never fire in production. A control that cannot trigger
-is not a control, and it is worse than none because the code reads as though the protection exists.
+`parse_manifest` finds which tools' text trips the injection heuristic, the sweep puts their names
+on `PluginManifestRegistered`, and `apply_hub_event` hands them to the trust store. If one of those
+steps dropped them, `opt_in` would never ask for `acknowledge_quarantined`, while its code would
+still read as though the protection exists.
 
-Every test here asserts through the REAL gate -- `opt_in` raising or not -- rather than reading the
-flag list back.
+The first class tests the gate itself (`opt_in` raising or not); the second tests the flags the hub
+works out from what a plugin sends.
 """
 
 from __future__ import annotations
@@ -43,11 +41,10 @@ def decl(name: str, description: str) -> ToolDeclaration:
 
 
 def open_registry() -> ProviderRegistry:
-    """A registry with the third-party relay OPEN.
+    """A registry with the third-party relay OPEN, as a running hub's is.
 
-    The relay stays closed until a first-party provider registers -- so a plugin manifest arriving
-    before the hub's own tools is refused outright. Registering a core provider first is what a
-    running hub does, not a test convenience.
+    A closed relay refuses every plugin manifest. The core provider is here so that a first-party
+    one is registered beside the plugin; opening the relay doesn't need it.
     """
     registry = ProviderRegistry()
     registry.register("core", ProviderKind.CORE, [decl("noop", INNOCENT)])
@@ -95,9 +92,9 @@ class TestTheFlagReachesTheGate:
         trust.opt_in(PLUGIN, HASH)
         assert trust.is_opted_in(PLUGIN, HASH) is True
 
-    def test_a_RE_REGISTRATION_that_is_now_clean_CLEARS_the_flag(self) -> None:
-        # A plugin update that removed the offending text must not stay flagged forever, or the
-        # only way to clear it would be to never update.
+    def test_a_CLEAN_RE_REGISTRATION_CLEARS_the_flag(self) -> None:
+        # A plugin whose update removes the offending text must not stay flagged, or the human
+        # would be asked to acknowledge text that isn't there.
         trust = TrustStore()
         registry = open_registry()
         register(trust, description=EVIL, registry=registry)
@@ -108,10 +105,8 @@ class TestTheFlagReachesTheGate:
 
 
 class TestTheFlagIsHUBDERIVEDNotPluginSUPPLIED:
-    """The flags are computed by the hub from the plugin's text, never read from what it sends.
-    Pre-release cleanup A (D3): a plugin reaches the hub through the sweep alone, so that is the
-    path these drive (the bridge's `provider_registered` event, which the hub once parsed and the
-    bridge never sent, is gone)."""
+    """The hub works the flags out from the plugin's text and ignores any the plugin claims. A
+    plugin reaches the hub through the sweep alone, so that is the path these tests drive."""
 
     def event(self, description: str, claimed: list[str] | None) -> PluginManifestRegistered:
         tool: dict[str, object] = {
@@ -140,15 +135,13 @@ class TestTheFlagIsHUBDERIVEDNotPluginSUPPLIED:
 
     def test_a_plugin_CANNOT_CLEAR_ITS_OWN_FLAG(self) -> None:
         # THE SECURITY CASE. If `quarantined` were read from the plugin, a malicious one would
-        # simply send an empty list and walk through the acknowledgement gate. Same stance as
-        # `kind` (the registry forces PLUGIN) and a stall's provider id (hub-derived, never
-        # plugin-named).
+        # simply send an empty list and walk through the acknowledgement gate. A plugin can't set
+        # its own `kind` either: the registry forces PLUGIN.
         assert self.event(EVIL, claimed=[]).quarantined == ("do_thing",)
 
     def test_a_plugin_CANNOT_FLAG_ITSELF_INNOCENT_TOOLS_EITHER(self) -> None:
-        # The mirror image, and it matters for a different reason: a plugin that could inject
-        # flags could make a RIVAL's tool look dangerous, or spam acknowledgements until the human
-        # stops reading them.
+        # The mirror image, and it matters for a different reason: a plugin that could add flags
+        # could ask for acknowledgements until the human stops reading them.
         assert self.event(INNOCENT, claimed=["do_thing", "some_other_tool"]).quarantined == ()
 
     def test_the_sweep_path_reaches_the_GATE_end_to_end(self) -> None:

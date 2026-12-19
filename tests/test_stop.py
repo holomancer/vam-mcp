@@ -1,4 +1,4 @@
-"""P1-11 stop control: agent pause vs human hard stop; resume cannot clear a human stop."""
+"""Stop control: agent pause vs human hard stop; resume cannot clear a human stop."""
 
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ def test_human_stop_and_clear() -> None:
 
 
 def test_agent_resume_cannot_clear_a_human_stop() -> None:
-    # The load-bearing D-005 invariant: an agent resume can NEVER lift a human hard stop.
+    # The load-bearing invariant: an agent resume can NEVER lift a human hard stop.
     c = StopController()
     c.human_stop()
     assert c.agent_resume() is False  # refused

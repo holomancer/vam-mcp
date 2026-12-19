@@ -3,15 +3,13 @@
 
 A sweep (sweeps/*.json, run by scripts/mutate.py) replaces a `find` with a `replace` and expects
 the tests to fail. When the code under it is refactored, the `find` stops matching and the mutant
-silently probes nothing -- the guard it was written for loses its check without a word.
-2026-11-15: 28 of 1070 anchors had rotted this way, across 18 sweeps (some on security guards).
-This runs offline in milliseconds, so CI catches rot the day it happens.
+silently probes nothing -- the guard it was written for loses its check without a word. This runs
+offline and runs no mutant, so every test run catches it.
 
 Matching once is NECESSARY, NOT SUFFICIENT: an anchor can DRIFT onto look-alike code after a
-refactor and still match once (found the same day in ui-session-panel, where a refusal's anchor
-had landed on an unrelated block). So each mutation also records `within` -- the function,
-method or class it was written for (scripts/sweep_context.py) -- and the anchor must still land
-under it. A refactor that moves the code fails here; re-run that sweep, then update `within`.
+refactor and still match once. So each mutation also records `within` -- the function, method or
+class it was written for (scripts/sweep_context.py) -- and the anchor must still land under it. A
+refactor that moves the code fails here; re-run that sweep, then update `within`.
 """
 
 from __future__ import annotations

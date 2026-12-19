@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P1-5 (b) (audit 03 rank 2): `vam_core_storable_json` -- a storable's whole JSON, get and restore.
+"""`vam_core_storable_json` -- a storable's whole JSON, get and restore.
 
 A restore writes MANY params at once, so it must not become a way around the guards a single
 set_param meets. Every top-level key is authorized as its own target, through the SAME chokepoint
@@ -75,7 +75,7 @@ async def test_a_restore_carrying_a_ROOT_OF_TRUST_key_is_refused_before_vam() ->
 
 
 async def test_an_unmute_inside_the_json_is_routed_to_the_audio_tool() -> None:
-    # D-048: output state has one route; a restore carrying it is refused with the pointer.
+    # Audio output state has one route; a restore carrying it is refused with the pointer.
     policy = build_policy({})
     json = {"volume": "0.5", "unmute": "true"}
     args = {"mode": "restore", "atom": "A", "storable": "AudioSource", "json": json}

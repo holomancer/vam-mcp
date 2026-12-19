@@ -1,16 +1,15 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P3-41 `save_scene` / `overwrite_scene`: the hub half of persisting a scene.
+"""`save_scene` / `overwrite_scene`: the hub half of persisting a scene.
 
 The SERIALISATION lives in the plugin and is tested there (`tests/csharp/SaveSceneTests.cs`), so
 what is asserted here is what only the hub can decide: that a caller-named path is confined to the
 agent-writable scope on EVERY route that can reach it, and that replacing an existing scene is a
 different, gated op rather than an argument on the harmless one.
 
-WHY THE SPLIT IS A SECURITY PROPERTY AND NOT A STYLE CHOICE. `_op_identity` binds a commit token to
-the WIRE TOOL plus arguments. With one op and an `overwrite` flag, a token previewed for a plain
-save would differ from an overwrite only by an argument the caller supplies -- and the whole point
-of the two-call flow is that the caller cannot promote its own op. Two wire tools make that
-unrepresentable.
+WHY THE SPLIT IS A SAFETY PROPERTY AND NOT A STYLE CHOICE. With one op and an `overwrite` flag, one
+argument on the ungated save would turn it into a replace. With two wire tools the save has no
+argument that replaces a file, and the replace needs a commit token, which `_op_identity` binds to
+its own wire tool and arguments.
 """
 
 from __future__ import annotations
@@ -138,8 +137,8 @@ def test_save_scene_is_a_slow_read_and_carries_no_write_target() -> None:
 
 
 def test_overwrite_is_a_separate_irreversible_op_with_its_own_wire_tool() -> None:
-    # The design assertion. If these two ever collapsed into one wire tool with a flag, a commit
-    # token minted for a harmless save would be redeemable for a destructive replace.
+    # The design assertion. If these two ever collapsed into one wire tool with a flag, one
+    # argument on the harmless save would make it a destructive replace.
     assert "vam_core_save_scene" not in IRREVERSIBLE_OPS
     spec = IRREVERSIBLE_OPS["vam_core_overwrite_scene"]
     assert spec.wire_tool == "overwrite_scene"
@@ -172,11 +171,9 @@ async def test_overwrite_COMMIT_re_runs_the_scope_check(tmp_path: Path) -> None:
     # changed -- but the scope can be reconfigured between the two calls, and the check that runs
     # immediately before the write is the one that governs.
     #
-    # THE FIRST VERSION OF THIS TEST PASSED FOR THE WRONG REASON and a mutation deleting the
-    # commit-side check SURVIVED it: it previewed on one dispatcher and committed on another, so
-    # the refusal came from a token store that had never issued that token, not from the scope. The
-    # SAME dispatcher is used here and only its scope is changed, so the check under test is the
-    # only thing that can refuse.
+    # The SAME dispatcher previews and commits, and only its scope changes in between. With a
+    # second dispatcher the refusal could come from a token store that never issued the token; here
+    # the check under test is the only thing that can refuse.
     root = Path(str(tmp_path))
     (root / "Saves").mkdir()
     args = {"path": str(root / "Saves" / "A.json")}
@@ -216,7 +213,7 @@ def test_both_tools_are_published_and_the_save_says_it_will_not_overwrite() -> N
     assert save.input_schema["additionalProperties"] is False
 
     published = {d.name for d in hub_tool_definitions()}
-    assert "vam_core_save" in published  # Task 10 step 9: save_scene is mode scene
+    assert "vam_core_save" in published  # save_scene is its mode scene
     # The two-call pair, generated from the irreversible spec.
     assert "vam_core_overwrite_scene" in published
     assert "vam_core_overwrite_scene_commit" in published

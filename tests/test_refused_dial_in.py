@@ -1,23 +1,15 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """A hub that REFUSED a connection must not report that it is waiting for one.
 
-THE INCIDENT (reported by a sibling session, reproduced here 2026-08-07). `vam_health` said:
+Without the refusal, `vam_health` would say `waiting_for_vam` ("Start VaM") about a VaM that is
+running, dialling every 30 seconds, and being REFUSED BY THIS HUB, which is the one participant that
+knows for certain. The user would go looking for a missing plugin.
 
-    vam_connected: false
-    link_cause:   "waiting_for_vam"
-    link_action:  "...the hub is just waiting for VaM. Start VaM; the plugin dials on startup."
-
-while VaM was running, dialling every 30 seconds, and being REFUSED BY THIS HUB -- which is the one
-participant that knew for certain, having done the refusing. The reporter went to VaM's own log to
-find out, and said that without it they would have concluded the plugin was not installed. A whole
-session fell back to a different tool.
-
-THE RULE THIS PINS: an OBSERVATION beats an INFERENCE. Every other cause is deduced from files on
-disk -- is BepInEx there, do two config tokens match -- and those deductions can be wrong in ways a
+THE RULE THIS PINS: an OBSERVATION beats an INFERENCE. The causes below it are deduced from files on
+disk -- is BepInEx there, do the two tokens match -- and those deductions can be wrong in ways a
 refusal cannot: the hub either rejected a handshake or it did not. So a recorded refusal outranks
-the whole filesystem ladder, including the token comparison, which reads the plugin's CONFIG token
-while the plugin PREFERS the provisioned one in bridge_info.json and can therefore be comparing a
-pair that is not in play at all.
+the whole filesystem ladder, the token comparison included: the token on disk is not always the one
+the plugin presented.
 """
 
 from __future__ import annotations
@@ -58,16 +50,16 @@ def test_a_refused_dial_in_is_reported_as_a_refusal_not_as_waiting(tmp_path: Pat
     )
 
     assert diagnosis.cause is LinkCause.REFUSED_HANDSHAKE
-    # Without a refusal recorded this same install diagnoses as "waiting for VaM" -- which is
-    # exactly what was reported, and is the answer that sent the reporter to fix the wrong thing.
+    # Without a refusal recorded this same install diagnoses as "waiting for VaM", which would send
+    # the user to fix the wrong thing.
     assert diagnose_link(connected=False, vam_root=root, hub_token="shared-token").cause is (
         LinkCause.WAITING_FOR_VAM
     )
 
 
 def test_the_action_carries_the_REASON_the_hub_itself_gave(tmp_path: Path) -> None:
-    # The hub knows WHY it refused. Reporting "refused" without the reason would repeat the
-    # original sin one level down: a state named, with the diagnosis left to the reader.
+    # The hub knows WHY it refused. "Refused" without the reason would name a state and leave the
+    # diagnosis to the reader.
     diagnosis = diagnose_link(
         connected=False,
         vam_root=_installed(tmp_path),
@@ -79,9 +71,8 @@ def test_the_action_carries_the_REASON_the_hub_itself_gave(tmp_path: Path) -> No
 
 
 def test_a_PROTOCOL_difference_is_named_with_BOTH_versions(tmp_path: Path) -> None:
-    # The sibling's own hypothesis was version skew, and it was wrong -- both halves were on
-    # protocol "1" and the break was elsewhere. Printing both numbers is what makes that
-    # checkable by the person reading the message instead of a theory they have to test.
+    # Printing both numbers lets the person reading the message check for a version skew, instead
+    # of having to test the theory.
     diagnosis = diagnose_link(
         connected=False,
         vam_root=_installed(tmp_path),
@@ -94,10 +85,9 @@ def test_a_PROTOCOL_difference_is_named_with_BOTH_versions(tmp_path: Path) -> No
 
 
 def test_a_refusal_OUTRANKS_the_token_comparison_it_could_contradict(tmp_path: Path) -> None:
-    # The token ladder reads the plugin's CONFIG token; the plugin prefers the provisioned one in
-    # bridge_info.json. So the two can differ on disk while the live handshake is perfectly fine --
-    # and did, here, on 2026-08-07. An inference that can be wrong must not outrank an observation
-    # that cannot: the hub either refused this connection or it did not.
+    # The token check compares what is on disk now, and a file can change after the plugin read it.
+    # An inference that can be wrong must not outrank an observation that cannot: the hub either
+    # refused this connection or it did not.
     root = _installed(tmp_path)
 
     diagnosis = diagnose_link(
@@ -113,9 +103,9 @@ def test_a_refusal_OUTRANKS_the_token_comparison_it_could_contradict(tmp_path: P
 async def test_the_SERVER_actually_records_what_it_refuses() -> None:
     """THE WIRING, which is the half that goes untested.
 
-    Every test above hands `diagnose_link` a record. None of them proves the hub ever MAKES one --
-    and a refusal that is logged and not recorded is precisely the bug: the hub knew, and the caller
-    was told the opposite. So this drives a real rejection through the real server.
+    Every test above hands `diagnose_link` a record. None of them proves the hub ever MAKES one, and
+    if a refusal were only logged, the hub would know and the caller would be told the opposite. So
+    this drives a real rejection through the real server.
     """
     import asyncio
     import time
@@ -155,9 +145,8 @@ async def test_the_SERVER_actually_records_what_it_refuses() -> None:
 
 
 def test_a_refusal_with_NO_protocol_claim_does_not_allege_version_skew(tmp_path: Path) -> None:
-    # An ABSENT claim is not a mismatch. Alleging "different builds" here would send the reader
-    # straight back to the version theory that was already wrong once -- and it is the expensive
-    # wrong answer, because it implies a rebuild rather than a hub restart.
+    # An ABSENT claim is not a mismatch. "Different builds" would be the expensive wrong answer
+    # here: it asks for another plugin DLL where a hub restart may do.
     diagnosis = diagnose_link(
         connected=False,
         vam_root=_installed(tmp_path),
@@ -171,9 +160,8 @@ def test_a_refusal_with_NO_protocol_claim_does_not_allege_version_skew(tmp_path:
 
 
 async def test_a_SUCCESSFUL_handshake_clears_the_record() -> None:
-    # A refusal that outlives its cause is the same lie pointing the other way: the hub would keep
-    # explaining a link that is now up. Drives the REAL server, because the clearing happens in the
-    # accept path and nowhere a unit test would otherwise look.
+    # A refusal that outlived its cause would explain the next dropped link with a problem that is
+    # over. Drives the REAL server, because the clearing happens in the accept path.
     import asyncio
     import time
 
@@ -219,9 +207,8 @@ async def test_a_SUCCESSFUL_handshake_clears_the_record() -> None:
 
 
 def test_the_HUB_ITSELF_reports_the_refusal_not_just_the_pure_function() -> None:
-    """THE WIRING. Every test above calls `diagnose_link` directly; none proves the hub consults
-    the log at all. That gap is exactly how the reported bug shipped -- so this goes through the
-    same `_diagnose` the health tool calls."""
+    """THE WIRING. A test that calls `diagnose_link` directly doesn't prove that the hub consults
+    its refusal log, so this goes through the same `_diagnose` the health tool calls."""
     from vam_mcp.app import _diagnose
     from vam_mcp.link_diagnosis import REFUSALS
 
@@ -238,8 +225,7 @@ def test_the_HUB_ITSELF_reports_the_refusal_not_just_the_pure_function() -> None
 
 
 def test_a_CONNECTED_link_ignores_a_stale_refusal(tmp_path: Path) -> None:
-    # A refusal from before a successful connect explains nothing. It must not resurrect itself
-    # over a link that is up -- the reporter's complaint in the other direction.
+    # A refusal from before a successful connect explains nothing about a link that is up.
     diagnosis = diagnose_link(
         connected=True,
         vam_root=_installed(tmp_path),
@@ -251,7 +237,8 @@ def test_a_CONNECTED_link_ignores_a_stale_refusal(tmp_path: Path) -> None:
 
 
 def test_the_HUB_ITSELF_reports_an_update_only_link() -> None:
-    # 1.2 spec C (D-094): health names the mismatch through the same record and `_diagnose`.
+    # A VaM that proved the token on another protocol: health names the mismatch through the same
+    # record and `_diagnose`.
     from vam_mcp.app import _diagnose
     from vam_mcp.link_diagnosis import REFUSALS
 
@@ -265,8 +252,8 @@ def test_the_HUB_ITSELF_reports_an_update_only_link() -> None:
         )
         live = REFUSALS.last
         assert live is not None
-        # Wave A (M3): while the link is live it wins over a later refusal, as an attached VaM
-        # does; once its session ends, the refusal is the newer observation, and says so.
+        # While the link is live it wins over a later refusal, as an attached VaM does; once its
+        # session ends, the refusal is the newer observation, and health names it.
         REFUSALS.record("proof verification failed", "1")
         assert _diagnose(connected=False, env={}).cause is LinkCause.UPDATE_ONLY
         REFUSALS.end_update_only(live)

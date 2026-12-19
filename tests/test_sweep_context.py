@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """The enclosing function/method of a sweep anchor -- so drift is caught offline.
 
-An anchor can still match exactly once after a refactor while landing in DIFFERENT code
-(2026-11-15, ui-session-panel). Each mutation records the function it was written for
-(`within`); test_sweep_anchors checks the anchor still lands there.
+An anchor can still match exactly once after a refactor while landing in DIFFERENT code. So each
+mutation records the function it was written for (`within`); test_sweep_anchors checks the anchor
+still lands there.
 """
 
 from __future__ import annotations
@@ -89,8 +89,8 @@ namespace VamMcp
     [
         ("x = 1", "outer"),
         ("return b + 1", "inner"),
-        # Review I1: the TRUE enclosing scope (ast), not the nearest header above -- code after a
-        # closure belongs to the outer function.
+        # The TRUE enclosing scope (ast), not the nearest header above -- code after a closure
+        # belongs to the outer function.
         ("return x", "outer"),
         ("return 7", "method"),
         # Module level: the assignment the anchor sits in, not a function that happens to precede.
@@ -113,9 +113,9 @@ def test_python_enclosing(tmp_path: Path, needle: str, expected: str) -> None:
         ("return Ok();", "SetParam"),
         ("if (s.Length == 0)", "IsPackageHead"),
         ("static readonly int Limit", "VamMcpBridge"),
-        # Review M2: a ternary continuation line "? Name(" is a call, not a header.
+        # A ternary continuation line "? Name(" is a call, not a header.
         ("return chosen;", "Pick"),
-        # Review M3: a generic method, and a return type with a space inside its generic args.
+        # A generic method, and a return type with a space inside its generic args.
         ("int added = 0;", "AddPlainWidgets"),
         ("var map = new Dictionary", "SnapshotUi"),
         ("string Pick(bool flag)", "Pick"),  # an anchor starting on its header belongs to it
@@ -136,7 +136,7 @@ def test_csharp_control_statements_are_not_headers() -> None:
         "using (var w = new W())",
         "catch (Exception e)",
         "lock (gate)",
-        # Sweep survivors: lines that ONLY the statement filter / the ';' rule refuse.
+        # Lines that ONLY the statement filter / the ';' rule refuse.
         "return MakeResult(",  # a call split over lines: type-like word, name, '('
         "throw BuildError(",
     )

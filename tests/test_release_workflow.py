@@ -1,13 +1,14 @@
-"""Pre-launch spec 9: the attested release workflow.
+"""The attested release workflow.
 
-It builds the DLL and the Python packages with build provenance (GitHub artifact attestations), it
-runs ONLY when the owner starts it by hand, and it publishes nothing: the owner decides what, if
-anything, leaves the repository. These tests read the workflow file, because a release workflow that
-nobody runs in CI can drift into publishing, or into running on every push, without anyone noticing.
+It builds the DLL, the Python packages and the release zips with build provenance (GitHub artifact
+attestations), it runs ONLY when the maintainer starts it by hand, and it makes no release: the
+maintainer decides which files to publish. These tests read the workflow file, because a release
+workflow that CI never runs can drift into publishing, or into running on every push, without anyone
+noticing.
 
-ALLOWLISTS, not denylists (Task 14a review): the actions it uses, the commands it runs and the
-permissions each job holds are each compared with an exact set, so a new way to publish or a wider
-token fails here without anyone having thought to forbid it by name.
+ALLOWLISTS, not denylists: the actions it uses, the commands it runs and the permissions each job
+holds are each compared with a fixed set, so a new way to publish or a wider token fails here
+without anyone having thought to forbid it by name.
 """
 
 from __future__ import annotations
@@ -25,7 +26,7 @@ ALLOWED_ACTIONS = {
     "actions/setup-dotnet@v6",
     "actions/attest-build-provenance@v4",
     "actions/upload-artifact@v7",
-    # Update-channel plan Task 16: the bundle job takes the attested wheel and DLL as they are.
+    # The bundle job takes the attested wheel and DLL as they are.
     "actions/download-artifact@v7",
 }
 
@@ -39,7 +40,7 @@ ALLOWED_RUNS = {
     "dotnet test tests/csharp-plugin/McpToolsSample.Tests.csproj -v q --nologo",
     'python -m pip install "uv==0.13.8"',
     "python scripts/package_check.py --install --keep dist",
-    # D-081: the plugin is built on a hosted runner against the committed stand-in, no VaM.
+    # The plugin is built on a hosted runner against the committed stand-in, with no VaM.
     "python scripts/build_plugin.py --stand-in dist/VamMcpBridge.dll bepinex/*.cs",
     "python scripts/build_plugin.py --verify dist/VamMcpBridge.dll.buildinfo.json",
     "python scripts/plugin_refs.py check dist/VamMcpBridge.dll",
@@ -52,7 +53,7 @@ ALLOWED_RUNS = {
 ATTESTING_JOB_PERMISSIONS = {"contents: read", "id-token: write", "attestations: write"}
 
 #: Every job's guard: a release builds only from `main` or a tag, never from whatever branch the
-#: "Run workflow" picker was left on (final review, 2026-11-18).
+#: "Run workflow" picker was left on.
 REF_GUARD = "if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')"
 
 BUILD_JOBS = ("python", "plugin", "bundle")
@@ -98,8 +99,7 @@ def test_it_uses_ONLY_the_allowed_actions() -> None:
 
 
 def test_it_runs_ONLY_the_allowed_commands() -> None:
-    # Every `run:` is a single line here; a block scalar would have to be added to this list on
-    # purpose, which is the point.
+    # Every `run:` is a single line, so each command is compared whole; a block scalar is refused.
     runs = re.findall(r"run:\s*(.+)", _code(_text()))
     assert runs and set(r.strip() for r in runs) <= ALLOWED_RUNS, runs
     assert not re.search(r"run:\s*[|>]", _code(_text())), "multi-line run: list it explicitly"
@@ -146,8 +146,8 @@ NOT_A_TAG = "github.ref_type != 'tag'"
 
 
 def test_on_a_tag_the_tag_must_name_the_version_and_the_section_be_cut() -> None:
-    # Review of this branch (2026-11-18): any tag on any tree used to build and attest. A v0.0.2
-    # tag on a 0.0.1 tree would tell every user, forever, that an update is waiting.
+    # Without this, any tag on any tree would be built and attested, and a v0.0.2 tag on a 0.0.1
+    # tree would tell every user, forever, that an update is waiting.
     test = _jobs(_code(_text()))["test"]
     step = _step_running(test, 'python scripts/release_check.py --release --tag "$TAG"')
     assert _step_if(step) == ON_A_TAG
@@ -224,8 +224,8 @@ def test_the_python_packages_attested_are_the_ones_that_were_checked() -> None:
 
 
 def test_no_job_runs_on_a_self_hosted_runner() -> None:
-    # D-081: on a public repository a fork's pull request can target any online self-hosted
-    # runner, and a release must not wait for the owner's machine. Every job is GitHub-hosted.
+    # On a public repository a fork's pull request can target any online self-hosted runner, and a
+    # release must not wait for one person's machine. Every job is GitHub-hosted.
     code = _code(_text())
     assert "self-hosted" not in code
     for name, job in _jobs(code).items():
@@ -233,9 +233,9 @@ def test_no_job_runs_on_a_self_hosted_runner() -> None:
 
 
 def test_the_plugin_job_builds_from_the_stand_in_on_a_hosted_runner() -> None:
-    # D-081: VaM's, Unity's and BepInEx's DLLs may not be put on a runner (the VaM EULA), so the
-    # plugin compiles against the committed stand-in (bepinex/refs/src). The DLL is checked
-    # against the manifest recorded from the build against VaM BEFORE it can be attested.
+    # VaM's, Unity's and BepInEx's DLLs may not be put on a runner (the VaM EULA), so the plugin
+    # compiles against the committed stand-in (bepinex/refs/src). The DLL is checked against the
+    # manifest recorded from the build against VaM BEFORE it can be attested.
     plugin = _jobs(_code(_text()))["plugin"]
     steps = _steps(plugin)
 
@@ -252,8 +252,8 @@ def test_the_plugin_job_builds_from_the_stand_in_on_a_hosted_runner() -> None:
     attest = index("actions/attest-build-provenance@")
     upload = index("actions/upload-artifact@")
     assert max(python, dotnet) < build < verify < check < attest < upload
-    # Review I2: exactly the SDK the stand-in was proven with (bepinex/refs/stand-in.json), never
-    # "the newest 10.0 on the image": build_plugin --stand-in compiles with that one.
+    # Exactly the SDK the stand-in was proven with (bepinex/refs/stand-in.json), never "the newest
+    # 10.0 on the image": build_plugin --stand-in compiles with that one.
     proven = json.loads((ROOT / "bepinex" / "refs" / "stand-in.json").read_text("utf-8"))["sdk"]
     assert re.search(rf'dotnet-version: "{re.escape(proven)}"', steps[dotnet]), proven
     assert re.search(r'python-version: "3\.12"', steps[python])
@@ -268,8 +268,8 @@ def test_checkouts_keep_no_credentials_and_artifacts_expire() -> None:
     assert code.count("retention-days: 7") == code.count("actions/upload-artifact@") == 3
 
 
-class TestTheOwnersChecklistInReleasingMd:
-    """docs/RELEASING.md names the steps the workflow does NOT do (final review, 2026-11-18)."""
+class TestTheMaintainersChecklistInReleasingMd:
+    """docs/RELEASING.md names the steps that are done by hand, and what the workflow checks."""
 
     @staticmethod
     def _doc() -> str:
@@ -306,7 +306,7 @@ class TestTheOwnersChecklistInReleasingMd:
         assert "C# plugin tests" in doc
 
     def test_it_says_the_mcpb_is_in_the_zip_and_the_sample_var_is_built_by_hand(self) -> None:
-        # Fresh-install test finding 3: the bundle job puts the .mcpb into the release zip.
+        # The bundle job puts the .mcpb into the release zip; no job builds the sample .var.
         doc = self._doc()
         assert "The Claude Desktop bundle is inside the release zip" in doc
         assert "`scripts/build_mcpb.py`" in doc
@@ -314,8 +314,8 @@ class TestTheOwnersChecklistInReleasingMd:
 
 
 def test_the_jobs_that_run_vam_mcp_run_on_windows() -> None:
-    # G-049 / D-072: vam-mcp refuses to start off Windows, so a test or package check on ubuntu
-    # would test nothing (or fail at the refusal).
+    # vam-mcp refuses to start off Windows, so a test or package check on another runner would
+    # test nothing, or fail at the refusal.
     jobs = _jobs(_code(_text()))
     for name in ("test", "python", "plugin", "bundle"):
         assert re.search(r"^    runs-on: windows-latest$", jobs[name], re.MULTILINE), name
@@ -332,8 +332,8 @@ def test_a_step_that_reads_an_env_var_in_its_script_runs_in_bash() -> None:
 
 
 def test_the_release_zips_are_built_from_the_attested_wheel_and_plugin() -> None:
-    # Update-channel plan Task 16: the bundle is never a rebuild. It takes the wheel and the DLL
-    # the two jobs before it built, checked and attested.
+    # The bundle is never a rebuild. It takes the wheel and the DLL the two jobs before it built,
+    # checked and attested.
     bundle = _jobs(_code(_text()))["bundle"]
     needs = re.findall(r"^    needs:\s*(.+)$", bundle, re.MULTILINE)
     assert needs == ["[python, plugin]"]
@@ -373,8 +373,8 @@ def test_both_zips_are_attested_and_uploaded_with_the_dll() -> None:
 
 
 def test_releasing_md_names_every_asset_an_update_looks_for_and_the_digest_check() -> None:
-    # The owner attaches the files by hand: each must carry the name the updater asks for, and a
-    # digest (an asset without one is never downloaded), which is compared with the attested build.
+    # The maintainer attaches the files by hand: each must carry the name the updater asks for, and
+    # a digest (an asset without one is never downloaded), compared with the attested build.
     from vam_mcp.update_apply import APP_ASSET
 
     doc = " ".join((ROOT / "docs" / "RELEASING.md").read_text(encoding="utf-8").split())

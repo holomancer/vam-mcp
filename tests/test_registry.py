@@ -213,8 +213,8 @@ def test_apply_event_register_then_unregister() -> None:
 
 
 def test_a_stalled_provider_is_withdrawn_like_a_disappearance() -> None:
-    # P2-10: a provider that froze VaM's main thread is quarantined in-VaM, so leaving its tools in
-    # the catalog would advertise something guaranteed to be refused. Withdraw them to match.
+    # A provider that froze VaM's main thread is quarantined in-VaM, so leaving its tools in the
+    # catalog would advertise something guaranteed to be refused. Withdraw them to match.
     reg = _opened_registry()
     reg.apply_event(PluginManifestRegistered("acme", (_decl("go"),)))
     assert reg.get_tool("vam_plugin_acme_go") is not None
@@ -261,11 +261,10 @@ def test_apply_event_disconnect_clears_and_fires_once() -> None:
     assert len(changes) == 2  # one register + one clear
 
 
-# --- P2-02: register-first-party-before-relay (D-015 / 19.1) --------------------------------
+# --- the third-party relay and the reserved ids --------------------------------------------
 
 
 def test_a_plugin_arriving_before_the_relay_opens_is_refused() -> None:
-    # A plugin that loads first cannot register (so it can't squat an adapter id slot, 19.1).
     reg = ProviderRegistry()
     assert not reg.relay_open
     with pytest.raises(RegistrationError):
@@ -273,10 +272,10 @@ def test_a_plugin_arriving_before_the_relay_opens_is_refused() -> None:
     assert reg.list_tools() == []
 
 
-def test_the_relay_opens_WITHOUT_a_first_party_provider_and_reserved_ids_still_hold() -> None:
-    # Phase 5 E-1 (audit 06 C1 break 3): requiring a CORE/ADAPTER provider made the relay
-    # unopenable in production -- core is never in the registry, and VPB only when its tag store
-    # binds. What actually refuses a squat is the RESERVED-ID set, fixed at construction.
+def test_the_relay_opens_WITHOUT_a_first_party_provider_and_reserved_ids_hold() -> None:
+    # Requiring a CORE/ADAPTER provider would leave the relay unopenable in a running hub: core is
+    # never in its registry, and VPB only when its tag store binds. What refuses a plugin that
+    # takes an adapter's id is the RESERVED-ID set, which holds "vpb" from construction.
     reg = ProviderRegistry()
     reg.open_relay()
     assert reg.relay_open
@@ -298,7 +297,7 @@ def test_a_plugin_cannot_squat_a_reserved_adapter_id_even_with_the_relay_open() 
     reg.register("core", ProviderKind.CORE, [_decl("ping")])
     reg.open_relay()
     with pytest.raises(RegistrationError):
-        reg.apply_event(PluginManifestRegistered("vpb", (_decl("x"),)))  # vpb is reserved (19.1)
+        reg.apply_event(PluginManifestRegistered("vpb", (_decl("x"),)))  # vpb is reserved
 
 
 def test_a_plugin_cannot_squat_a_registered_adapters_id() -> None:
@@ -311,9 +310,9 @@ def test_a_plugin_cannot_squat_a_registered_adapters_id() -> None:
 
 
 def test_a_disconnect_clears_providers_but_keeps_the_relay_and_the_reservations() -> None:
-    # Phase 5 E-1: re-closing on disconnect meant every reconnect had to re-open it, racing the
-    # pump that applies the disconnect. The reservations are what protect first-party ids, and
-    # they survive `clear()`.
+    # Re-closing on disconnect would mean every reconnect had to re-open it, racing the pump that
+    # applies the disconnect. The reservations are what protect first-party ids, and they survive
+    # `clear()`.
     reg = ProviderRegistry()
     reg.register("myadapter", ProviderKind.ADAPTER, [_decl("adapt")])
     reg.open_relay()
@@ -326,8 +325,9 @@ def test_a_disconnect_clears_providers_but_keeps_the_relay_and_the_reservations(
 
 
 def test_core_is_a_provider_via_the_same_register_path() -> None:
-    # Structural: core is registered through register() with kind=CORE (no hardcoded core branch);
-    # it lands in the flat catalog, vam_core_-namespaced, exactly like any other provider.
+    # register() takes a CORE provider like any other: its tools land in the flat catalog,
+    # vam_core_-namespaced. (A running hub publishes its core tools from hub_tool_definitions,
+    # not from the registry.)
     reg = ProviderRegistry()
     reg.register("core", ProviderKind.CORE, [_decl("get_param")])
     tool = reg.get_tool("vam_core_get_param")

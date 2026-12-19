@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Every published tool has a live smoke check, or a stated reason it has none (pre-launch spec 8).
+"""Every published tool has a live smoke check, or a stated reason it has none.
 
 `scripts/live_smoke.py` checks declare the tools they exercise with `@covers(...)`. A tool that
 must never be driven by a smoke run (it would act on the user's own lease, VR headset, audio or
-installs) carries a reason in `NO_SMOKE`. Tools whose checks are not written yet are listed, by
-family, in `PENDING`, so the gap is visible rather than silent; the release gate requires it empty.
+installs) carries a reason in `NO_SMOKE`. `PENDING` is where a tool without a check would be listed,
+by family, so a gap is visible rather than silent; `PENDING_CEILING` limits how many may be.
 """
 
 from __future__ import annotations
@@ -239,7 +239,7 @@ def _recording_ctx(tmp_path: Path) -> dict[str, Any]:
         "list_tools": no_tools,
         "trust_path": str(tmp_path / "trust.json"),
         "os_vam_pids": lambda: set(),
-        # G-032's CLI check: a unit test never spawns `python -m vam_mcp`.
+        # For the CLI check: this unit test does not spawn `python -m vam_mcp`.
         "run_cli": _no_cli,
     }
 
@@ -257,13 +257,13 @@ def test_every_check_calls_what_it_declares_and_nothing_excused(tmp_path: Path) 
 def test_the_excused_tools_are_exactly_the_client_gated_ones() -> None:
     # Moving a tool into NO_SMOKE must be a deliberate, reviewed change to this test.
     # The smoke run covers the HUB's tools (PUBLISHED); a client-gated first-party ADAPTER tool
-    # (D-080: vam_adapter_vpb_tag_delete) is live-checked by its adapter's own instrument
+    # (vam_adapter_vpb_tag_delete) is live-checked by its adapter's own instrument
     # (scripts/vpb_tags_live.py), so it is outside this list rather than excused in it.
     assert set(smoke.NO_SMOKE) == set(CLIENT_GATED_TOOLS) & PUBLISHED
     assert set(CLIENT_GATED_TOOLS) - PUBLISHED == {"vam_adapter_vpb_tag_delete"}
 
 
-def test_pending_names_a_known_family_and_only_shrinks() -> None:
+def test_pending_names_a_known_family_and_stays_within_its_ceiling() -> None:
     assert set(smoke.PENDING.values()) <= smoke.FAMILIES
     assert len(smoke.PENDING) <= smoke.PENDING_CEILING
 
@@ -276,8 +276,8 @@ def test_a_lease_that_was_not_granted_stops_the_run() -> None:
 
 
 def test_no_harness_function_is_defined_twice() -> None:
-    # A second family's helper silently replaced the first family's `_listing` once: every check
-    # then called the wrong one. Python keeps the last definition without a word.
+    # Python keeps the last definition without a word, so a second family's helper with the same
+    # name would silently replace the first family's, and its checks would call the wrong one.
     import ast
 
     source = SCRIPT.read_text(encoding="utf-8")
@@ -298,9 +298,9 @@ def _declared_modes() -> dict[str, set[str]]:
 
 
 def test_every_mode_of_a_covered_merged_tool_is_driven_by_some_check() -> None:
-    # Review of Task 10 step 6 (M-3): coverage counted NAMES, so check_reload_plugin could be
-    # deleted -- or turned into a second add -- with the gate still green. Each mode of a merged
-    # tool is now declared by the check that drives it.
+    # Coverage by NAME alone is not enough for a merged tool: check_reload_plugin could be deleted
+    # -- or turned into a second add -- with the name still covered. So each mode of a merged tool
+    # is declared by the check that drives it.
     from vam_mcp.tools.merges import MERGES
 
     declared = _declared_modes()
@@ -328,9 +328,8 @@ def test_every_check_calls_each_mode_it_declares(tmp_path: Path) -> None:
 
 
 def test_the_smoke_run_keeps_a_lease_its_caller_already_held() -> None:
-    # Task 13 follow-up: every client started from one Claude session shares its lease identity
-    # (claude:<pid>), so a smoke run's closing release dropped the CALLER's own hold. The run
-    # releases only a lease it took.
+    # Every client started from one Claude session shares its lease identity (claude:<pid>), so a
+    # closing release could drop the CALLER's own hold. The run releases only a lease it took.
     me = "claude:6296"
     held = {"holder": {"session": me}, "you": me}
     assert smoke.release_after_run(held) is False
@@ -339,9 +338,8 @@ def test_the_smoke_run_keeps_a_lease_its_caller_already_held() -> None:
 
 
 def test_an_UNKNOWN_lease_status_is_never_ours_to_release() -> None:
-    # G-046 (1): since G-045 (D-064) a status can say `readable: false` -- no holder is known, and
-    # "no holder" there must not read as "free, so the run took it". An unparseable reply is no
-    # better. Both used to release (Task 13 follow-up: "unknown: release, as before").
+    # A status can say `readable: false` -- no holder is known, and "no holder" there must not read
+    # as "free, so the run took it". An unparseable reply is no better.
     me = "claude:6296"
     unreadable = {"path": "x", "readable": False, "reasons": {"file": "..."}, "you": me}
     assert smoke.release_after_run(unreadable) is False
@@ -349,7 +347,7 @@ def test_an_UNKNOWN_lease_status_is_never_ours_to_release() -> None:
 
 
 def test_a_status_with_no_session_on_either_side_releases() -> None:
-    # Review: `bool(me)` -- an unknown caller identity never counts as "held by me".
+    # An unknown caller identity never counts as "held by me".
     assert smoke.release_after_run({"holder": {"session": None}, "you": None}) is True
     assert smoke.release_after_run({"holder": {"session": "claude:1"}}) is True
 

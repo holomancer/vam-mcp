@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The scene-load tracker (spec 2026-11-20 scene-load-progress, Task 2).
+"""The scene-load tracker.
 
 One per hub: VaM loads one scene at a time. It records every load_scene/restore the hub sends --
-fast or detached -- so `vam_process` status/wait/health can say what is loading and how it ended.
+fast or detached -- so `vam_process` and `vam_health` can say what is loading and how it ended.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ import pytest
 
 from vam_mcp.scene_load import SceneLoadTracker, new_load_id
 
-REPLY = {"ready": True, "waitedSec": 30.0, "recoverySec": 2.5, "sceneName": "TGC"}
+REPLY = {"ready": True, "waitedSec": 30.0, "recoverySec": 2.5, "sceneName": "Loft"}
 
 
 class Clock:
@@ -61,13 +61,13 @@ def test_the_load_id_format() -> None:
 def test_a_load_is_loading_then_done_with_split_times() -> None:
     clock = Clock()
     t = _tracker(clock=clock)
-    t.begin("load-1", "load_scene", "Saves/scene/TGC.json")
+    t.begin("load-1", "load_scene", "Saves/scene/Loft.json")
     clock.t += 42.0
     view = t.view()
     assert view == {
         "loadId": "load-1",
         "op": "load_scene",
-        "scene": "Saves/scene/TGC.json",
+        "scene": "Saves/scene/Loft.json",
         "state": "loading",
         "elapsedS": 42.0,
     }
@@ -77,7 +77,7 @@ def test_a_load_is_loading_then_done_with_split_times() -> None:
     assert done is not None
     assert done["state"] == "done" and done["totalS"] == 45.0
     assert done["settleS"] == 30.0 and done["recoveryS"] == 2.5
-    # A's live validation: "ready" is not "FPS and memory settled" -- the view says what it means.
+    # "ready" is not "FPS and memory settled" -- the view says what it means.
     assert "committed" in done["settleMeans"] and "FPS" in done["settleMeans"]
     assert done["result"] == REPLY
 
@@ -222,11 +222,11 @@ async def test_finish_with_reading_takes_the_reading_off_the_event_loop() -> Non
     assert t.view()["memoryAtEnd"] == {"process": None, "system": {}}  # type: ignore[index]
 
 
-# --- final review fixes -------------------------------------------------------------------------
+# --- delivery, reservations and the parts of the done view --------------------------------------
 
 
 def test_a_detached_load_is_delivered_once_whatever_its_state() -> None:
-    # Review I1: MacGruber detaches at 30 s and finishes at 36.9 s; the agent's wait arrives later.
+    # A load can finish between its detach and the agent's wait, and that wait is owed the outcome.
     t = _tracker()
     assert t.undelivered() is None
     t.begin("load-1", "load_scene", "s")
@@ -246,8 +246,8 @@ def test_a_synchronous_load_is_never_pending_delivery() -> None:
 
 
 def test_a_reservation_makes_the_tracker_busy_but_not_in_flight() -> None:
-    # Review I2: two commits must not both pass the check; writes (the auto-checkpoint) must not
-    # wait on a reservation.
+    # Two commits must not both pass the check; writes (the auto-checkpoint) must not wait on a
+    # reservation.
     t = _tracker()
     r = t.reserve()
     assert r is not None and t.busy() is not None and t.in_flight() is None
@@ -263,7 +263,7 @@ def test_busy_names_an_in_flight_load() -> None:
 
 
 async def test_done_comes_at_once_and_the_memory_reading_lands_after() -> None:
-    # Review M4: a synchronous reply must not leave the tracker "loading" while the reading runs.
+    # A synchronous reply must not leave the tracker "loading" while the reading runs.
     import threading
 
     gate = threading.Event()
@@ -283,8 +283,8 @@ async def test_done_comes_at_once_and_the_memory_reading_lands_after() -> None:
 
 
 def test_the_done_view_splits_out_the_uid_settle_so_the_parts_add_up() -> None:
-    # Validation: totalS 31.57 = settleS 17.08 + uidSettleSec 13.99 + ~0.5, and uidSettle was
-    # missing from the done view, so the parts did not add up.
+    # Here totalS 31.57 is settleS 17.08 + uidSettleS 13.99 + about 0.5. Without the uid settle in
+    # the done view, most of 14 seconds would be unaccounted for.
     clock = Clock()
     t = _tracker(clock=clock)
     t.begin("load-1", "load_scene", "s")
@@ -305,7 +305,7 @@ def test_forget_clears_the_record_and_its_hold() -> None:
 
 
 def test_the_start_time_comes_from_the_trackers_own_clock() -> None:
-    # Review Minor 5: one clock -- the injected `now` -- for elapsed seconds and the start time.
+    # One clock -- the injected `now` -- for elapsed seconds and the start time.
     clock = Clock()
     clock.t = 1_800_000_000.0
     t = _tracker(clock=clock)
@@ -324,7 +324,7 @@ def test_a_lost_load_remembers_when_it_was_lost() -> None:
 
 
 def test_a_recovery_that_did_not_run_says_why() -> None:
-    # Validation of #266: recover:false must read "not run", never like a complete recovery.
+    # recover:false must read "not run", never like a complete recovery.
     clock = Clock()
     t = _tracker(clock=clock)
     t.begin("load-1", "load_scene", "s")
@@ -340,7 +340,7 @@ def test_a_recovery_that_did_not_run_says_why() -> None:
 
 
 def test_a_healthy_load_carries_no_recovery_reason() -> None:
-    # Review M5: "nothing was missing" is not a missing or odd figure; it stays out of reasons.
+    # "nothing was missing" is not a missing or odd figure; it stays out of reasons.
     t = _tracker(clock=Clock())
     t.begin("load-1", "load_scene", "s")
     t.finish(

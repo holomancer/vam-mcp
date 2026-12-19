@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Every error a client receives is scanned (final security review, finding M9).
+"""Every error a client receives is scanned.
 
-A refusal raised as `HubToolError` was scanned by the router, but two other error routes in
-server.py were not: a `CoreToolError` (a caller error, whose message often echoes the caller's own
-argument back) and an UNEXPECTED exception (whose message can carry anything). Both are scanned
-now: hidden characters stripped from the text, and a flagged row with an escaped copy.
+The router scans a refusal raised as `HubToolError`. Two other error routes end in server.py and
+are scanned there: a `CoreToolError` (a caller error, whose message often echoes the caller's own
+argument back) and an UNEXPECTED exception (whose message can carry anything). Hidden characters are
+stripped from the text, and a flagged row carries an escaped copy.
 """
 
 from __future__ import annotations

@@ -1,24 +1,16 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""AGENTS.md principle 8, narrowed to PowerShell and then given teeth (user, 2026-08-24).
+"""PowerShell files are ASCII (AGENTS.md, principle 8). A rule nothing enforces is a suggestion.
 
-THE RULE USED TO SAY `.py` / `.ps1` / `.cs` / config, and it was NOT TRUE: six files carried em
-dashes, arrows and section signs, and nothing checked. A rule nothing enforces is a suggestion, and
-this one had quietly become one.
-
-WHY POWERSHELL AND NOTHING ELSE. The reason the rule was written down is that **Windows PowerShell
-5.1 mis-parses non-ASCII** -- it reads a UTF-8 file as ANSI unless there is a BOM, so a stray em
-dash inside a string or even a comment can turn into mojibake or a parse error. That hazard is
-specific to the PowerShell parser. Python source is UTF-8 by language spec; C# is compiled by csc
-from a declared encoding; neither goes near PowerShell in this repo. Applying the rule to them was
-cargo-culting the letter of a constraint past the machine that has it.
+WHY POWERSHELL AND NOTHING ELSE. **Windows PowerShell 5.1 mis-parses non-ASCII** -- it reads a UTF-8
+file as ANSI unless there is a BOM, so a stray em dash inside a string or even a comment can turn
+into mojibake or a parse error. That hazard is specific to the PowerShell parser. Python source is
+UTF-8 by language spec and C# is compiled from a declared encoding, so the rule does not cover them.
 
 WHAT THIS GUARDS TODAY: NOTHING, AND THAT IS STATED RATHER THAN IMPLIED. This repo contains ZERO
-PowerShell files (`git ls-files "*.ps1"` -> 0). The one `.ps1` it ever executes -- Cecil's
-`probe_api.ps1`, driven by `scripts/stub_freshness.py` -- lives in the SIBLING repo, outside this
-gate's reach and outside CI's (that gate is local-only, since it needs the real VaM assemblies). So
-the invariant below passes vacuously right now, and a second test makes that vacuity LOUD: the day
-someone adds the first PowerShell file, it fails and asks them to confirm the gate has teeth.
-Otherwise a green check would be mistaken for protection that does not exist.
+PowerShell files. (`scripts/stub_freshness.py` runs a Cecil probe, `probe_api.ps1`, but that file is
+not in this repo.) So the invariant below passes vacuously, and a second test makes that vacuity
+LOUD: the day someone adds the first PowerShell file, it fails and asks them to confirm the gate has
+teeth. Otherwise a green check would be mistaken for protection that does not exist.
 """
 
 from __future__ import annotations
@@ -28,7 +20,7 @@ from pathlib import Path
 from tests.repo_files import ROOT, non_ascii_offenders, sources_matching
 
 #: The PowerShell parser's own file types. `.cmd`/`.bat` are cmd.exe's and are deliberately NOT
-#: here -- the rule was narrowed to PowerShell, not to "Windows scripting".
+#: here -- the rule is about PowerShell, not "Windows scripting".
 POWERSHELL_PATTERNS = ("*.ps1", "*.psm1", "*.psd1")
 
 
@@ -39,8 +31,8 @@ class TestTheScanner:
     def test_a_non_ascii_character_is_reported_with_its_line_and_what_it_was(
         self, tmp_path: Path
     ) -> None:
-        # The three that actually appear in this project's prose, and the exact hazard: PowerShell
-        # 5.1 reading UTF-8 as ANSI turns each into mojibake.
+        # The exact hazard: PowerShell 5.1, reading UTF-8 as ANSI, turns each of these into
+        # mojibake.
         script = tmp_path / "deploy.ps1"
         script.write_text(
             "Write-Output 'fine'\nWrite-Output 'em — dash'\n# arrow → here\n",
@@ -82,10 +74,10 @@ class TestTheScanner:
         assert "not valid UTF-8" in offenders[0].characters
 
     def test_EVERY_powershell_pattern_is_searched_not_just_the_first(self, tmp_path: Path) -> None:
-        # Found by the mutation sweep: `patterns[:1]` survived every other test here, because they
-        # all stage `.ps1` and nothing else. PowerShell parses modules (`.psm1`) and manifests
-        # (`.psd1`) with the SAME parser and the same ANSI hazard, so a gate that quietly scanned
-        # only one of the three would leave two file types unguarded while reporting green.
+        # The other tests here stage `.ps1` and nothing else, so they would not notice a scan of
+        # `patterns[:1]`. PowerShell parses modules (`.psm1`) and manifests (`.psd1`) with the SAME
+        # parser and the same ANSI hazard, so a gate that quietly scanned only one of the three
+        # would leave two file types unguarded while reporting green.
         for name in ("a.ps1", "b.psm1", "c.psd1", "ignored.txt"):
             (tmp_path / name).write_text("# fine", encoding="utf-8")
 
@@ -114,10 +106,9 @@ class TestTheRepoInvariant:
         """MAKE THE VACUITY LOUD -- the check above cannot fail today, and a green tick would
         otherwise be read as protection that exists.
 
-        This is a deliberate change detector, the same shape as `parked_of(BACKLOG) == []`: when the
-        first PowerShell file lands, this fails and the person adding it has to confirm the gate now
-        has teeth (and delete this test). Better a failure that asks one question than a gate
-        everyone assumes is working.
+        This is a deliberate change detector: when the first PowerShell file lands, this fails and
+        the person adding it has to confirm the gate has teeth (and delete this test). Better a
+        failure that asks one question than a gate everyone assumes is working.
         """
         found = sources_matching(ROOT, POWERSHELL_PATTERNS)
         assert found == [], (
@@ -129,16 +120,10 @@ class TestTheRepoInvariant:
 def test_the_NARROWING_is_load_bearing_python_here_really_does_carry_non_ascii() -> None:
     """The narrowing pinned as a DECISION, with a check that can actually fail.
 
-    The first draft of this test asserted `non_ascii_offenders(...) is not None` -- a list is always
-    not-None, so it could not have failed, which is the exact shape this project's own evidence
-    discipline calls out. What matters is whether the narrowing does any WORK: if the repo happened
-    to be all-ASCII anyway, widening the patterns back to `*.py` would break nothing until someone
-    typed an em dash, and the decision would be untested either way.
-
-    MEASURED 2026-08-24: six files under `src/` and `tests/` carry non-ASCII (em dashes, arrows,
-    section signs). So the invariant above would go RED THE MOMENT `*.py` joined
-    POWERSHELL_PATTERNS -- which is what makes the narrowing a real decision rather than a
-    preference, and re-widening it a deliberate act with a failing test attached.
+    What matters is whether the narrowing does any WORK. Python files under `src/` and `tests/`
+    carry non-ASCII (this one does), so the invariant above would go RED THE MOMENT `*.py` joined
+    POWERSHELL_PATTERNS, and widening it is a deliberate act with a failing test attached. If the
+    repo happened to be all-ASCII, widening would break nothing until someone typed an em dash.
     """
     python_offenders = non_ascii_offenders(
         sources_matching(ROOT / "src", ("*.py",)) + sources_matching(ROOT / "tests", ("*.py",))

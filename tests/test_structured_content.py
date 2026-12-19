@@ -1,19 +1,17 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P1-1 (a) (audit 01 I4, 02 C3 / sec 3.8): results carry `structuredContent`.
+"""Results carry `structuredContent`.
 
-Every result used to be ONE TextContent holding json.dumps(content), so a client had to parse prose
-to get fields the hub already had as an object. MCP 2025-11-25 allows structured content AND the
-serialised text together ("SHOULD also send the serialized JSON as text"), so adding it breaks no
-client: the text block is unchanged and still first.
+With text alone, a client would have to parse the text to get fields the hub has as an object. MCP
+2025-11-25 allows structured content AND the serialised text together ("SHOULD also send the
+serialized JSON as text"), so a client that reads only text finds the same JSON in the first block.
 
 * success with an object -> structuredContent IS that object;
 * success with a scalar (get_param returns a bare value) -> {"result": value}, because structured
   content must be an object;
-* an error -> {category, retriable, message, details}: the fields the error TEXT prefix encodes,
-  machine-readable (02's fix for the dropped category).
+* an error -> {category, retriable, message, details}: what the error TEXT says, machine-readable.
 
-outputSchema is P1-1 (b): the SDK validates a declared schema server-side, so a wrong one turns a
-good call into an error -- it is done per tool, not wholesale.
+Every tool declares an `outputSchema` of type object. The CLIENT checks a result against it, so a
+result without its structure would turn a good call into an error.
 """
 
 from __future__ import annotations
@@ -58,7 +56,7 @@ async def _call(tool: str, args: dict[str, Any], wire: str, reply: VamResponse) 
 
 
 @pytest.mark.asyncio
-async def test_an_object_result_is_ALSO_structured_content_and_the_text_is_unchanged() -> None:
+async def test_an_object_result_is_BOTH_structured_content_and_json_text() -> None:
     reply = {"atom": "Person", "sources": [], "readOnly": True}
     res = await _call(
         "vam_core_audio_info", {"atom": "Person"}, "audio_info", VamResponse(ok=True, content=reply)
@@ -66,7 +64,7 @@ async def test_an_object_result_is_ALSO_structured_content_and_the_text_is_uncha
     assert res.is_error is False
     assert res.structured_content == reply
     assert res.content[0].type == "text"
-    assert json.loads(res.content[0].text) == reply  # back-compat: same JSON text, first
+    assert json.loads(res.content[0].text) == reply  # for a client that reads only text
 
 
 @pytest.mark.asyncio
@@ -94,13 +92,12 @@ async def test_an_error_carries_its_category_and_retriable_flag_as_structure() -
     assert sc["category"] == "not_found"
     assert sc["retriable"] is False
     assert "nope" in sc["message"]
-    assert res.content[0].text.startswith("[not_found; not retriable]")  # text unchanged
+    assert res.content[0].text.startswith("[not_found; not retriable]")  # the text says it too
 
 
 @pytest.mark.asyncio
 async def test_an_UNKNOWN_tool_is_a_categorised_not_found_not_a_bare_exception() -> None:
-    # Found by the stdio transcript once it recorded structure: the router let CoreToolError
-    # escape, so the SDK rendered "no such tool" as plain text with no category at all.
+    # A CoreToolError that escaped to the SDK would be rendered as plain text, with no category.
     res = await _call("vam_core_nope", {}, "get_param", VamResponse(ok=True, content={}))
     assert res.is_error is True
     assert res.structured_content["category"] == "not_found"
@@ -109,8 +106,8 @@ async def test_an_UNKNOWN_tool_is_a_categorised_not_found_not_a_bare_exception()
 
 @pytest.mark.asyncio
 async def test_every_published_tool_declares_an_object_output_schema() -> None:
-    # P1-1 (b): with structured content on every result (above), every tool can promise an object.
-    # The SDK then ENFORCES it server-side -- a result that lost its structure fails loudly.
+    # With structured content on every result (above), every tool can promise an object. A client
+    # checks the promise, so a result that lost its structure fails loudly.
     registry = ProviderRegistry()
     registry.register("core", ProviderKind.CORE, [])
     queue = SerialOpQueue()
@@ -133,7 +130,7 @@ async def test_every_published_tool_declares_an_object_output_schema() -> None:
 
 
 @pytest.mark.asyncio
-async def test_results_and_errors_still_pass_once_a_schema_is_declared() -> None:
+async def test_results_and_errors_pass_the_declared_schema() -> None:
     ok = await _call(
         "vam_core_get_param",
         {"atom": "P", "storable": "geometry", "param": "scale"},

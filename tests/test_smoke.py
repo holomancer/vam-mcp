@@ -1,7 +1,6 @@
-"""Smoke test: proves the package imports and the CI rail runs end to end.
+"""Smoke test: the package imports, and its version is one number.
 
-Replaced/expanded by the mock-transport + protocol tests on the Phase 1 spine
-(SPEC section 9 test architecture). Deliberately depends on nothing but stdlib.
+Deliberately imports nothing but the package and the standard library.
 """
 
 from vam_mcp import __version__
@@ -13,12 +12,12 @@ def test_version_present() -> None:
 
 
 def test_the_package_version_and_pyproject_AGREE() -> None:
-    """P5-02: `vam-mcp update` compares THIS against the latest release tag; PyPI serves the OTHER.
+    """`vam-mcp update` compares `__version__` with the latest release to say whether the HUB is
+    behind; pyproject.toml gives the installed package its version.
 
-    Nothing pinned them together until now. If they drift, the installed hub reports a version it
-    does not have, so the update check either nags forever or never fires -- silently, on every
-    user's machine, for a whole release cycle. The failure would surface as "the updater is broken",
-    a long way from the one-character cause.
+    If the two drift, the installed hub reports a version it does not have, so `update` can call it
+    out of date when it isn't, or the other way round. That would look like a broken updater, a
+    long way from the one-character cause.
     """
     import re
     from pathlib import Path

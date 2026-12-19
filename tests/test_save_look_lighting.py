@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-033 F11: a framed look thumbnail lifts the scene lighting for the shot, then puts it back.
+"""A framed look thumbnail lifts the scene lighting for the shot, then puts it back.
 
-vamctl `live-save-look` lifted CoreControl's GlobalLighting (masterIntensity to 1.5, diffuse to
-1.1) so a look reads clearly whatever the scene's own lighting -- but it restored outside any
-finally, so an aborted run left the scene lifted (lesson L-05). On by default with `frame`
-(owner, 2026-11-27); `liftLighting: false` skips it. Spec "Part 2 rulings", F11.
+GlobalLighting is raised where it is lower (masterIntensity to 1.5, diffuseIntensity to 1.1), so a
+look reads clearly in a dark scene. It is put back even when the save fails or the call is
+cancelled, or the user's scene would stay lifted. On by default with `frame`;
+`liftLighting: false` skips it.
 """
 
 from __future__ import annotations
@@ -146,7 +146,7 @@ async def test_an_explicit_lift_that_cannot_read_the_lighting_refuses_before_mov
     assert "camera" not in _ops(order) and "save_look" not in _ops(order)
 
 
-async def test_a_framing_that_cannot_see_her_head_never_touches_the_lighting() -> None:
+async def test_a_framing_that_cannot_see_the_head_never_touches_the_lighting() -> None:
     from tests.test_save_look_frame import FRAMED
 
     blocked = {**FRAMED, "keyPoints": [{"part": "head", "visible": "false"}]}

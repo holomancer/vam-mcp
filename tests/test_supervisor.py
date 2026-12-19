@@ -1,4 +1,4 @@
-"""P1-20 VaM supervisor: kill VaM mid-run -> recovers, and the crash log is PRESERVED first."""
+"""VaM supervisor: kill VaM mid-run -> recovers, and the crash log is PRESERVED first."""
 
 from __future__ import annotations
 
@@ -57,7 +57,7 @@ def test_start_launches_and_ready_settles() -> None:
 
 
 def test_kill_mid_run_is_detected_and_recovers_with_the_log_preserved() -> None:
-    # THE P1-20 ACCEPTANCE: kill VaM mid-run -> recovers + the crash log is preserved.
+    # What the supervisor is for: kill VaM mid-run -> recovers + the crash log is preserved.
     f = _Fake()
     s = _sup(f)
     s.start()

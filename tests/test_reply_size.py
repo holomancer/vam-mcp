@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""A reply's budget counts what the client RECEIVES (#315 review, Important).
+"""A reply's budget counts what the client RECEIVES.
 
 server.py sends a result as `json.dumps(...)` with the default `ensure_ascii=True`, so a CJK
 character travels as a 6-character `\\uXXXX` escape and an emoji (outside the BMP) as two, 12.

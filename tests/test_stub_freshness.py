@@ -1,4 +1,4 @@
-"""P1-12 tier (b): the stub-freshness parser -- a stub may not declare phantom VaM members."""
+"""The stub-freshness parser -- a stub may not declare phantom VaM members."""
 
 from __future__ import annotations
 
@@ -50,13 +50,10 @@ def test_the_shipped_stub_declares_the_vam_types_the_plugin_uses() -> None:
 
 
 def test_members_are_extracted_from_NAMESPACED_and_STATIC_stub_types() -> None:
-    """P3-03 added types the original extractor silently skipped.
-
-    ``FileManager``/``VarPackage`` live inside ``namespace MVR.FileManagement`` (so they are
-    INDENTED, not at column 0) and ``FileManager`` is ``public static class``. The original pattern
-    required a column-0 ``public class``, so it matched neither -- and because the gate then merely
-    skipped a type it could not extract, adding them changed nothing and reported success. This
-    pins the extractor for exactly those two shapes.
+    """``FileManager``/``VarPackage`` live inside ``namespace MVR.FileManagement`` (so they are
+    INDENTED, not at column 0) and ``FileManager`` is ``public static class``. A pattern that
+    required a column-0 ``public class`` would match neither. This pins the extractor for those two
+    shapes, and for the plain one.
     """
     with open(STUB, encoding="utf-8") as f:
         source = f.read()
@@ -74,8 +71,8 @@ def test_members_are_extracted_from_NAMESPACED_and_STATIC_stub_types() -> None:
 
 
 def test_a_type_that_extracts_NOTHING_is_a_failure_not_a_skip() -> None:
-    # The gate used to fail OPEN here: an extractor regression printed a NOTE and stayed green,
-    # so a whole type could stop being checked without anyone noticing.
+    # A skip would fail OPEN: an extractor regression could stop a whole type being checked
+    # without anyone noticing.
     from scripts.stub_freshness import EXPECTED_MEMBERLESS, VAM_TYPES
 
     with open(STUB, encoding="utf-8") as f:
@@ -126,15 +123,15 @@ namespace uFileBrowser
 
 
 def test_a_NESTED_class_members_are_not_attributed_to_the_outer_class() -> None:
-    """G-023: the outer extraction ran on into the nested class and called its members the outer
-    class's own -- three phantom FileBrowser members that VaM puts on FileAndDirInfo. Worse, the
-    reverse also held: the outer members AFTER the nested class were still found only by luck."""
+    """An outer extraction that ran on into the nested class would call its members the outer
+    class's own: phantom FileBrowser members that VaM puts on FileAndDirInfo. The outer members
+    AFTER the nested class must be found too."""
     outer = _stub_members(_NESTED, "FileBrowser")
     assert outer == {"selectOnClick", "CancelButtonClicked"}
     assert _stub_members(_NESTED, "FileAndDirInfo") == {"button", "Name"}
 
 
-def test_nested_and_new_file_dialog_types_are_checked_against_vam() -> None:
+def test_the_file_dialogs_nested_and_button_types_are_checked_against_vam() -> None:
     from scripts.stub_freshness import VAM_TYPES
 
     assert VAM_TYPES["FileAndDirInfo"] == "uFileBrowser.FileBrowser/FileAndDirInfo"
@@ -155,8 +152,8 @@ def test_nested_and_new_file_dialog_types_are_checked_against_vam() -> None:
     ],
 )
 def test_EVERY_kind_of_nested_type_is_stripped_from_the_outer_class(decl: str) -> None:
-    # G-023 review #11: only `public [static|sealed] class` was stripped, so a nested struct, an
-    # abstract or non-public class, or an enum still had its members counted as the outer's.
+    # Stripping only `public [static|sealed] class` would count the members of a nested struct, an
+    # abstract or non-public class, or an enum as the outer's.
     source = f"""
 namespace N
 {{
@@ -183,7 +180,7 @@ def test_an_inherited_member_map_names_only_checked_types() -> None:
         assert base and base != type_name
 
 
-# --- D-081: the stand-in in bepinex/refs/src is what the generator writes today ---------------
+# --- the stand-in in bepinex/refs/src is what the generator writes ----------------------------
 
 
 #: The reference DLLs a VaM build uses (build_plugin.references), by their path under VaM.
@@ -240,8 +237,8 @@ def _stand_in_world(
 
     def tool(*args: str) -> subprocess.CompletedProcess[str]:
         if args[0] == "gen":
-            # Review m5: as strict as the real generator, which reads every assembly in both
-            # folders, not only the one a test cares about.
+            # As strict as the real generator, which reads every assembly in both folders, not
+            # only the one a test cares about.
             if bp.references(Path(args[3]).parents[1])[1]:
                 return subprocess.CompletedProcess(list(args), 1, "", "missing assemblies")
             world.gen_reads.append((Path(args[3]) / "Assembly-CSharp.dll").read_bytes())
@@ -286,8 +283,8 @@ def _probe_at(root: Path) -> Path:
 
 
 def test_the_probe_is_found_from_a_worktree_too(tmp_path: Path) -> None:
-    # Pre-existing: PROBE was <repo>/../vam-scene-builder, so in <repo>/.claude/worktrees/<name>
-    # the member check always printed SKIPPED. The nearest enclosing folder that has it wins.
+    # The nearest enclosing folder that has the probe wins, so a worktree several levels down
+    # finds it too. Looking only beside the repo would leave its member check always SKIPPED.
     probe = _probe_at(tmp_path / "workspace")
     worktree = tmp_path / "workspace" / "vam-mcp" / ".claude" / "worktrees" / "w"
     worktree.mkdir(parents=True)
@@ -348,11 +345,11 @@ def test_a_fresh_stand_in_has_no_problems(monkeypatch: pytest.MonkeyPatch, tmp_p
     assert sf.stand_in_fresh(vam.vam, {}) == []
 
 
-# --- A patched install (2026-12-17): grade against the stock VaM the stand-in was recorded from --
+# --- A patched install: grade against the stock VaM the stand-in was recorded from ---------------
 #
 # A community performance patch rewrites Assembly-CSharp.dll and keeps the original beside it as
 # `Assembly-CSharp.dll.bak`. The release builds for stock VaM, so comparing a stock recording with
-# a patched assembly reported "drift" that no re-record could fix. The record now names each
+# a patched assembly would report "drift" that no re-record could fix. The record names each
 # assembly's SHA-256 (bepinex/refs/vam-assemblies.json); a differing one is graded through a copy
 # whose hash IS the recorded one, or not graded at all.
 
@@ -382,7 +379,7 @@ def test_a_patched_vam_is_graded_against_the_stock_copy_beside_it(
     assert world.gen_reads == [STOCK]
     out = capsys.readouterr().out
     assert "Assembly-CSharp.dll.bak" in out and "patched" in out
-    # Review: a backup of an OLD stock VaM looks the same after a real VaM update, so say so.
+    # A backup of an OLD stock VaM looks the same after a real VaM update, so say so.
     assert "re-record" in out and "updated" in out
     # The install is left exactly as it was found.
     assert (world.vam / _ACS).read_bytes() == PATCHED
@@ -456,9 +453,9 @@ def test_a_missing_assembly_record_is_a_problem(
 def test_a_record_naming_a_file_outside_the_reference_folders_is_unreadable(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, key: str
 ) -> None:
-    # Review M2, poisoned: the extra key's recorded hash is the stock one, and a stock backup sits
-    # beside the installed file. Unchecked, an absolute key made the scratch copy write the backup
-    # over the INSTALLED DLL (on Windows `dest / "C:/..."` is that absolute path).
+    # Poisoned: the extra key's recorded hash is the stock one, and a stock backup sits beside the
+    # installed file. Unchecked, an absolute key would make the scratch copy write the backup over
+    # the INSTALLED DLL (on Windows `dest / "C:/..."` is that absolute path).
     from scripts import plugin_refs
 
     world = _stand_in_world(monkeypatch, tmp_path, "// core\n", 0)
@@ -489,7 +486,7 @@ def test_a_record_of_the_wrong_shape_is_unreadable_not_a_crash(
 def test_drift_found_before_grading_is_still_drift(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    # Review m3: an edited stand-in needs no VaM to see. Not grading the rest must not hide it.
+    # An edited stand-in needs no VaM to see. Not grading the rest must not hide it.
     from scripts import plugin_refs
 
     world = _stand_in_world(monkeypatch, tmp_path, "// core\n", 0)
@@ -518,7 +515,7 @@ def _gate_world(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, members: int) -
 def test_cannot_grade_exits_2_and_says_so(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # Evidence rule 8: a cannot-grade is neither a pass (0) nor drift (1), and the prose agrees.
+    # A cannot-grade is neither a pass (0) nor drift (1), and the printed text agrees.
     _gate_world(monkeypatch, tmp_path, members=0)
     assert sf.main() == 2
     out = capsys.readouterr().out

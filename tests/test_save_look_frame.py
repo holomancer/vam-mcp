@@ -1,11 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-033 ruling 8: `vam_core_save mode:look frame:true` frames the thumbnail, then restores view.
+"""`vam_core_save mode:look frame:true` frames the thumbnail, then puts the view back.
 
-vamctl `live-save-look` framed every look thumbnail (frame + shot full + topFrac 0.58 + face)
-before it captured; `vam_core_save mode:look` captured whatever the camera showed. The hub
-composes the three ops that already exist -- camera frame, save_look, camera reset -- so
-ClaudeBridge can retire without regressing thumbnails.
-Spec docs/superpowers/specs/2026-11-27-camera-framing-design.md.
+Without `frame`, the thumbnail is whatever the camera shows. With it, the hub composes three ops
+the bridge already has -- camera frame, save_look, camera reset -- so every look is framed alike.
 """
 
 from __future__ import annotations
@@ -27,7 +24,7 @@ _ROOT = Path(tempfile.mkdtemp(prefix="vam_save_look_frame_"))
 SAVE = "vam_core_save"
 LOOK = {"mode": "look", "atom": "Girl", "name": "MyLook"}
 
-#: The thumbnail recipe, as literals (spec ruling 8): never recomputed from the constant under test.
+#: The thumbnail recipe, as literals: never recomputed from the constant under test.
 RECIPE = {
     "mode": "frame",
     "subject": "Girl",
@@ -36,7 +33,7 @@ RECIPE = {
     "facing": "subject",
     "margin": 1.15,
     "fov": 40,
-    # Part 2, L1: an occluded front is swept for a yaw that sees her.
+    # When something blocks the front view, the camera searches for a yaw that sees the Person.
     "autoSearch": True,
 }
 
@@ -145,7 +142,7 @@ async def test_a_framing_that_failed_after_vam_may_have_moved_is_reset(category:
 
 
 async def test_a_camera_timeout_is_reset_and_stores_nothing() -> None:
-    # Review I1: a timed-out move may have applied (fov 40 and the placement).
+    # A timed-out move may have applied (fov 40 and the placement).
     hub, _t, order = _hub(camera_raises=VamTimeout("camera timed out"))
     with pytest.raises(HubToolError):
         await _call(hub, {**LOOK, "frame": True})
@@ -256,7 +253,7 @@ async def test_a_cancelled_framed_save_still_resets_the_view() -> None:
 
 
 async def test_the_dispatcher_checks_the_save_arguments_before_the_camera_moves() -> None:
-    # Review M4, below the router's schema check: the composition's own guard.
+    # Below the router's schema check: the composition's own guard.
     from vam_mcp.core_tools import CoreToolError
 
     hub, _t, order = _hub()
@@ -268,7 +265,7 @@ async def test_the_dispatcher_checks_the_save_arguments_before_the_camera_moves(
 
 
 async def test_a_framing_refused_while_a_scene_loads_sends_no_reset() -> None:
-    # Re-review minor 1: vam_not_ready is "a scene load began ... Nothing was sent".
+    # vam_not_ready means a scene load began and nothing was sent, so there is nothing to undo.
     hub, _t, order = _hub(camera_ok=False, camera_category="vam_not_ready")
     with pytest.raises(HubToolError):
         await _call(hub, {**LOOK, "frame": True})

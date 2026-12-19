@@ -1,13 +1,12 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Simpler installs (pre-launch spec, section 4).
+"""If the Hub will serve a package, vam-mcp installs it; a `.var` the user already has installs the
+same way.
 
-If the Hub will serve a package, vam-mcp installs it; a `.var` the user already has installs the
-same way. Gone (owner, 2026-11-15: a problem that does not exist): the free/paid licence check (the
-Hub itself refuses to serve a paid package nobody bought, and that is reported plainly), the rule
-that a scene on disk must already reference the package, and the operator's package deny list.
-Kept: every integrity check (HTTPS, the size the Hub declared, a real `.var` with `meta.json`, a
-safe file name), and never overwriting: an identical file already there is a no-op, a different
-one is refused.
+vam-mcp does not judge the licence (the Hub itself refuses to serve a paid package nobody bought,
+and that is reported plainly), needs no scene that references the package, and has no package deny
+list. What it does check is integrity: HTTPS, the size the Hub declared, a real `.var` with
+`meta.json`, a safe file name. It never overwrites: an identical file already there is a no-op, and
+a different one is refused unless the caller says `replace: true`, which moves the old file aside.
 """
 
 from __future__ import annotations
@@ -42,7 +41,7 @@ def _var(extra: str = "") -> bytes:
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as zf:
         # A FIXED entry time: by name, zipfile stamps the current time, and two builds either side
-        # of a 2 s DOS boundary were different bytes (a flaky comparison; see the test below).
+        # of a 2 s DOS boundary would be different bytes (a flaky comparison; see the test below).
         entry = zipfile.ZipInfo("meta.json", date_time=(2020, 1, 1, 0, 0, 0))
         zf.writestr(entry, '{"creatorName":"A","packageName":"B"' + extra + "}")
     return buf.getvalue()
@@ -85,7 +84,7 @@ class TestTheHubInstall:
         assert "paid" in (res.error or "") and "removed" in (res.error or "")
         assert not list((tmp_path / "AddonPackages").glob("*.var"))
 
-    async def test_the_scene_argument_is_gone(self, tmp_path: Path) -> None:
+    async def test_a_scene_argument_is_refused(self, tmp_path: Path) -> None:
         disp, queue, _o, _t = _make(tmp_path)
         try:
             with pytest.raises(CoreToolError):
@@ -335,7 +334,7 @@ UNSAFE_LOCAL_PATHS = [
 ]
 
 
-class TestReviewFindings:
+class TestTheLanesInDetail:
     async def test_an_unknown_package_mentions_paid_and_removed(self, tmp_path: Path) -> None:
         class Unknown(CountingOpener):
             def __call__(self, url: str) -> tuple[bytes, int]:
@@ -375,8 +374,8 @@ class TestReviewFindings:
         assert ("network path" in (res.error or "")) == network
 
     async def test_a_folder_named_like_a_var_goes_to_the_folder_lane(self, tmp_path: Path) -> None:
-        # Pre-launch spec section 5: a folder is an install source in its own right (loose
-        # content), whatever its name; an empty one is refused as holding nothing.
+        # A folder is an install source in its own right (loose content), whatever its name; an
+        # empty one is refused as holding nothing.
         folder = tmp_path / "Downloads" / "A.B.1.var"
         folder.mkdir(parents=True)
         disp, queue, _o, _t = _make(tmp_path)
@@ -468,8 +467,8 @@ class TestReviewFindings:
 
         tools = {t.name: t for t in hub_tool_definitions()}
         schema = tools["vam_core_install_package"].input_schema
-        # Refusal audit phase 5: a source plus its options ('version'), so no maxProperties; the
-        # executor enforces exactly one of package/resource/file (test below and test_install_tool).
+        # A call carries a source plus its options ('version'), so the schema has no maxProperties;
+        # the executor enforces exactly one of package/resource/file (see test_install_tool).
         assert schema.get("minProperties") == 1 and "maxProperties" not in schema
 
     def test_a_zip_without_meta_json_of_the_declared_size_is_refused(self, tmp_path: Path) -> None:
@@ -535,7 +534,7 @@ class TestTheLocalLaneOnItsOwn:
         assert opened == []
 
 
-# --- Refusal audit phase 5 (#31): a share the user names, behind network: true --------------
+# --- a share the user names, behind network: true ------------------------------------------------
 # The harm is Windows offering the user's credentials to that server. The path and the explicit
 # `network: true` both show in the client's prompt, so the person decides; without it the
 # refusal says how to ask.
@@ -546,8 +545,7 @@ SHARE_FILE = "\\\\nas\\pkgs\\A.B.1.var"
 
 class TestANetworkShare:
     """No test here reaches a real server: a stat of a path on \\\\nas answers the way the share
-    would, from `answer` (CI, 2026-12-02: a real lookup of "nas" came back WinError 64 on one runner
-    and crashed the install on Python 3.11)."""
+    would, from `answer`. What a real lookup of "nas" answers depends on the network it runs in."""
 
     @pytest.fixture(autouse=True)
     def answer(self, monkeypatch: pytest.MonkeyPatch) -> list[OSError]:
@@ -601,7 +599,7 @@ class TestANetworkShare:
 
     @pytest.mark.parametrize("name", ["A.B.1{}.var", "x{}.zip"])
     async def test_a_nul_in_the_path_is_a_clean_refusal(self, tmp_path: Path, name: str) -> None:
-        # The folder check must not raise on it either: Path.is_dir returned False for it.
+        # The folder check must not raise on it either.
         disp, queue, _o, transport = _make(tmp_path)
         try:
             res = await disp.install_hub_package(
@@ -680,9 +678,8 @@ class TestANetworkShare:
 
 
 def test_a_package_over_the_cap_is_refused_before_any_download(tmp_path: Path) -> None:
-    # Refusal audit phase 5 (#30, INFORM): the Hub's declared size is known first, so a package
-    # over the cap is named with both sizes and never downloaded (it used to download 2 GiB, then
-    # fail).
+    # The Hub's declared size is known first, so a package over the cap is refused naming both
+    # sizes, and never downloaded.
     from vam_mcp.hub_install import MAX_DOWNLOAD_BYTES, HubPackage, install_package
 
     fetched: list[str] = []
@@ -703,7 +700,7 @@ def test_a_package_over_the_cap_is_refused_before_any_download(tmp_path: Path) -
     assert outcome.decision.denial is InstallDenial.TOO_LARGE
 
 
-# --- Review of phase 5a ------------------------------------------------------------------
+# --- what counts as a share, and whose names are used --------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -721,8 +718,8 @@ def test_a_package_over_the_cap_is_refused_before_any_download(tmp_path: Path) -
     ],
 )
 def test_network_true_takes_only_a_real_share(raw: str) -> None:
-    # Review I2: a device, a pipe, a shadow copy, a traversal or an alternate stream is not a
-    # network share, whatever its prefix.
+    # A device, a pipe, a shadow copy, a traversal or an alternate stream is not a network share,
+    # whatever its prefix.
     from vam_mcp.hub_install import HubInstallError, check_local_path
 
     with pytest.raises(HubInstallError):
@@ -752,7 +749,7 @@ def test_network_true_takes_a_share(raw: str) -> None:
     ],
 )
 def test_a_hostile_meta_json_name_is_not_used(tmp_path: Path, creator: str, package: str) -> None:
-    # Review I3: names VaM misparses, control characters, separators, huge names.
+    # Names VaM misparses, control characters, separators, huge names.
     import io
     import json as _json
     import zipfile as _zip
@@ -788,7 +785,7 @@ def test_a_mapped_network_drive_needs_network_true(monkeypatch: pytest.MonkeyPat
     hi.check_local_path("Z:/pkgs/A.B.1.var", network=True)
 
 
-# --- Refusal audit phase 5b (#32): replace:true moves the old file aside, never deletes it ------
+# --- replace: true moves the old file aside, never deletes it ------------------------------------
 
 
 class TestReplace:
@@ -878,8 +875,8 @@ class TestReplace:
             await queue.aclose()
 
 
-class TestReplaceReview:
-    """The phase 5b review's findings on the .var replace path, each pinned."""
+class TestReplaceInDetail:
+    """The .var replace path when something fails, races or is odd."""
 
     def _old(self, tmp_path: Path) -> tuple[Path, bytes]:
         addon = tmp_path / "AddonPackages"
@@ -1016,9 +1013,9 @@ class TestReplaceReview:
 def test_the_fixture_var_is_the_same_bytes_whenever_it_is_built(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # A zip entry carries its write time (DOS, 2 s resolution), so two `_var()` calls either side
-    # of a 2 s boundary differed at byte 10 and a test comparing them failed at random (seen in a
-    # full run, 2026-11-19: test_a_leftover_part_file_is_neither_deleted_nor_a_blocker).
+    # A zip entry carries its write time (DOS, 2 s resolution). Without a fixed one, two `_var()`
+    # calls either side of a 2 s boundary would differ, and a test comparing them would fail at
+    # random.
     import time as time_module
 
     now = [1_700_000_000.0]

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The recorded Hub answers are stored STRIPPED (G-031; the repo is public).
+"""The recorded Hub answers are stored STRIPPED, because the repo is public.
 
 A page keeps only what `vam_hub_resources` reads (no sidebar, no chrome), an API answer only the
 fields it reads, adult words are masked in what is kept, and the consent wall is a stand-in.
@@ -64,8 +64,8 @@ def test_masking_keeps_lookalike_words() -> None:
     assert recorder.mask(sample) == "Controlled *** and a ***"
 
 
-#: Terms the mask must catch (#315 re-review, I2: three got through), ROT13-encoded like the
-#: recorder's list so this public source does not spell them out.
+#: Terms the mask must catch, ROT13-encoded like the recorder's list so this public source does not
+#: spell them out.
 MUST_MASK = codecs.decode(
     (
         "obaqntr frys-obaqntr OQFZ guehfg guehfgvat ohgg ohggf ohggbpxf nff nffrf nahf obbgl "

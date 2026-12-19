@@ -1,10 +1,10 @@
-"""vam_core_set_mode (pre-launch spec 6b, Task 10 step 4): freeze / unfreeze / Play / Edit.
+"""vam_core_set_mode: freeze / unfreeze / Play / Edit.
 
 One merged tool over scene_stop (freeze), scene_play (unfreeze) and game_mode, which takes its OWN
 `mode` argument: it is reached as two modes, play_mode and edit_mode, each fixing that argument
-(tools/merges.py Merge.fixed). Every mode must send the bridge exactly the frame its old tool sent,
-and every mode takes the lease, directly and via vam_invoke: freeze is a creator's tool (stop
-physics while making changes), not a safety stop (D-051, owner 2026-11-17).
+(tools/merges.py Merge.fixed). Every mode must send the bridge exactly the frame its member tool
+sends, and every mode takes the lease, directly and via vam_invoke: freeze is a creator's tool (stop
+physics while making changes), not a safety stop.
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ from vam_mcp.transport import VamResponse
 C = "vam_core_"
 SET_MODE = C + "set_mode"
 
-#: mode -> (old tool, the old tool's arguments)
+#: mode -> (member tool, the member tool's arguments)
 CALLS: dict[str, tuple[str, dict[str, Any]]] = {
     "freeze": (C + "scene_stop", {}),
     "unfreeze": (C + "scene_play", {}),
@@ -61,7 +61,7 @@ def test_the_merge_is_declared_with_its_fixed_arguments() -> None:
 
 
 @pytest.mark.parametrize("mode", list(CALLS))
-async def test_each_mode_sends_the_bridge_exactly_the_frame_its_old_tool_sent(mode: str) -> None:
+async def test_each_mode_sends_the_bridge_exactly_the_frame_its_member_tool_sent(mode: str) -> None:
     old, args = CALLS[mode]
     hub, t = _hub()
     await hub.router.route_scanned("p", "c", SET_MODE, {"mode": mode})
@@ -104,8 +104,8 @@ async def test_every_mode_needs_the_lease_freeze_included() -> None:
 async def test_a_member_through_vam_invoke_neither_takes_nor_queues_for_the_lease(
     tmp_path: Any,
 ) -> None:
-    # Review of step 4 (M-2): the lease was classified before the name was refused, so a caller
-    # took a free lease, or queued behind a held one, and then got not_found.
+    # The name is refused before the lease is asked for. Otherwise a caller would take a free
+    # lease, or queue behind a held one, and then get not_found.
     from tests.test_lease_gate import Rig
     from vam_mcp.lease import read_doc
 
@@ -122,7 +122,7 @@ async def test_a_member_through_vam_invoke_neither_takes_nor_queues_for_the_leas
 
 
 def test_every_mode_of_every_merged_tool_has_a_wire_probe() -> None:
-    # Review of step 4 (inherited gap): a mode with no probe has no recorded frame to compare.
+    # A mode with no probe has no recorded frame to compare.
     import importlib
 
     # Loaded dynamically, as the other tests load it: the script is not type-checked as a module.

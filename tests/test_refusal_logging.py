@@ -1,15 +1,12 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-030: what the hub's LOG says when it refuses VaM, and how often it says it.
+"""What the hub's LOG says when it refuses VaM, and how often it says it.
 
-THE INCIDENT (2026-11-16). A freshly launched VaM was refused by the shared hub ("proof
-verification failed") every 30 seconds for 50 minutes. The hub logged every refusal -- 100
-identical WARNING lines -- and none of them said WHICH token VaM had presented. The cause (a test
-fixture had put an older hub's token back into `claude_mcp/bridge_info.json` 85 ms after this hub
-wrote its own) took two days and two PRs to find, while the hub had everything needed to name it on
-the first refusal: the proof, its own token, and the two files the plugin reads.
+A refused plugin dials again every 30 seconds, and "proof verification failed" alone doesn't say
+WHICH token it presented. The hub has what it needs to name it: the proof, its own token, and the
+two files the plugin reads.
 
-So the hub now (a) names the token source the plugin's proof matches, and (b) logs a refusal once
-per cause, repeats it at most every ten minutes with a count, and says when VaM gets through again.
+So the hub (a) names the token source the plugin's proof matches, and (b) logs a refusal once per
+cause, repeats it at most every ten minutes with a count, and says when VaM gets through again.
 """
 
 from __future__ import annotations
@@ -92,8 +89,8 @@ def test_a_repeat_EXACTLY_at_the_window_is_logged() -> None:
 
 
 def test_a_lone_repeat_after_the_window_is_a_REPEAT_not_a_new_cause() -> None:
-    # Review M3: dial-ins more than ten minutes apart left nothing out, yet the same cause must not
-    # read as news. 0 means "never logged"; a repeat is at least 1.
+    # Dial-ins more than ten minutes apart leave nothing out, yet the same cause must not read as
+    # news. 0 means "never logged"; a repeat is at least 1.
     clock = FakeClock()
     log = RefusalLog(repeat_s=600.0, clock=clock)
     log.record("proof verification failed", "1")
@@ -103,8 +100,8 @@ def test_a_lone_repeat_after_the_window_is_a_REPEAT_not_a_new_cause() -> None:
 
 
 def test_INTERLEAVED_causes_are_each_throttled_and_counted() -> None:
-    # Review M2: tracking only the last logged cause let A,B,A,B log every line, and lost A's count
-    # when B came between. Two installs dialling with different tokens do exactly this.
+    # Tracking only the last logged cause would log every line of A,B,A,B, and lose A's count when B
+    # came between. Two installs dialling with different tokens do exactly this.
     clock = FakeClock()
     log = RefusalLog(repeat_s=600.0, clock=clock)
     results = []
@@ -199,7 +196,7 @@ def _proof_with(token: str) -> dict[str, object]:
 
 
 def test_a_proof_made_with_the_CARRIERS_stale_token_names_the_carrier(tmp_path: Path) -> None:
-    # The 2026-11-16 case: the carrier held an older hub's token, and VaM presented it.
+    # The carrier holds an older hub's token, and VaM presents it.
     root = _install(tmp_path, cfg_token="cfg-token")
     carrier = _carrier(root, "older-hubs-token")
 
@@ -216,7 +213,7 @@ def test_a_proof_made_with_the_CARRIERS_stale_token_names_the_carrier(tmp_path: 
 
 
 def test_a_carrier_and_config_holding_the_SAME_token_names_both(tmp_path: Path) -> None:
-    # Review M7: the proof then matches either file, so claiming one would be a guess.
+    # The proof then matches either file, so claiming one would be a guess.
     root = _install(tmp_path, cfg_token="older-hubs-token")
     carrier = _carrier(root, "older-hubs-token")
 
@@ -238,9 +235,10 @@ def test_a_proof_made_with_the_CONFIG_token_names_the_config(tmp_path: Path) -> 
     assert detail.startswith("VaM proved the token in its BepInEx config"), detail
     assert "vam.mcp.bridge.cfg" in detail
     assert str(carrier) in detail and "holds this hub's token" in detail
-    assert "although" not in detail  # review round 3: it read awkwardly for a foreign carrier
+    # The same sentence must read well when the carrier holds another hub's token.
+    assert "although" not in detail
     assert "did not read it" in detail
-    # Review M5: every way that happens, not only an old plugin.
+    # Other ways that happens are named too, not only a plugin from another version.
     assert "another install" in detail
     assert "before the file was written" in detail
     assert "same VaM MCP checkout" in detail
@@ -321,8 +319,8 @@ def test_vam_health_carries_the_detail(tmp_path: Path) -> None:
 
     assert diagnosis.cause is LinkCause.REFUSED_HANDSHAKE
     assert "VaM proved the token in X" in diagnosis.action
-    # Review M6: the detail carries its own advice; the generic restart advice could contradict it
-    # (restarting the hub does not help a plugin that ignores the carrier). And no nested parens.
+    # The detail carries its own advice; the generic restart advice could contradict it (restarting
+    # the hub does not help a plugin that ignores the carrier). And no nested parens.
     assert "re-issues one" not in diagnosis.action
     assert "(VaM proved" not in diagnosis.action
 
@@ -396,9 +394,10 @@ async def test_the_server_logs_a_repeated_refusal_ONCE_and_then_the_recovery(
     assert "VaM proved the token in X" in refusals[0]
     assert "protocol 2" in refusals[0]
     assert len(seen) == 3  # the explanation is asked for each refusal, so a change is noticed
-    # Review M8: the explainer sees the proof fields only -- never a legacy plaintext `token`.
+    # The explainer sees the proof fields only, so a plaintext `token` a peer put in its frame
+    # never reaches it.
     assert all(set(p) <= {"proof", "nonce", "ts"} for p in seen), seen
-    # Review M1: file reads and install detection stay OFF the loop that serves every session.
+    # File reads and install detection stay OFF the loop that serves every session.
     assert threading.get_ident() not in threads
     recovered = [r.getMessage() for r in caplog.records if "authenticated after" in r.getMessage()]
     assert recovered and "3 refused" in recovered[0], recovered
@@ -434,8 +433,8 @@ async def test_an_explainer_that_RAISES_never_breaks_the_refusal(
 
 
 async def test_a_NON_ASCII_proof_is_refused_and_recorded_not_a_crash() -> None:
-    # Review (pre-existing): hmac.compare_digest raises TypeError on a non-ASCII str, which escaped
-    # the accept path as an unhandled exception -- no refusal recorded, the connection left open.
+    # hmac.compare_digest raises TypeError on a non-ASCII str, so `verify_proof` turns one down
+    # first: a peer's bad proof is a refused proof, not a fault in the hub.
     from vam_mcp.link_diagnosis import REFUSALS
     from vam_mcp.net import serve_vam
 
@@ -465,7 +464,6 @@ def test_verify_proof_is_False_for_a_non_ASCII_proof() -> None:
 def test_a_repeat_after_the_window_is_logged_as_STILL_refusing_with_the_count(
     caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Review M4: the second log line had no test at all.
     from vam_mcp import net
 
     clock = FakeClock()
@@ -525,8 +523,8 @@ def test_a_lone_repeat_after_the_window_is_logged_as_STILL_refusing(
 
 @pytest.mark.parametrize("field", ["nonce", "ts"])
 async def test_a_NON_ASCII_challenge_is_refused_and_recorded_not_a_crash(field: str) -> None:
-    # Review round 2: a lone surrogate survives the JSON frame and made prove_token raise
-    # UnicodeEncodeError -- the same accept-path crash as a non-ASCII proof, by another field.
+    # A lone surrogate survives the JSON frame and would make prove_token raise UnicodeEncodeError:
+    # the same problem as a non-ASCII proof, by another field.
     from vam_mcp.link_diagnosis import REFUSALS
     from vam_mcp.net import serve_vam
 
@@ -548,9 +546,9 @@ async def test_a_NON_ASCII_challenge_is_refused_and_recorded_not_a_crash(field: 
 
 
 def test_a_refusal_recorded_AFTER_a_success_it_predates_is_dropped() -> None:
-    # Review round 2: the explainer runs in a thread, so a refused dial-in can finish recording
-    # after a later dial-in authenticated and cleared the log. That stale refusal would then make
-    # vam_health say "VaM was refused" about a link that came up.
+    # The explainer runs in a thread, so a refused dial-in can finish recording after a later
+    # dial-in authenticated and cleared the log. Kept, that stale refusal would explain the next
+    # dropped link with a problem that was over.
     log = RefusalLog(repeat_s=600.0, clock=FakeClock())
     generation = log.generation
     log.clear()  # an authenticated dial-in, while the refused one was being explained
@@ -563,8 +561,8 @@ def test_a_refusal_recorded_AFTER_a_success_it_predates_is_dropped() -> None:
 
 
 def test_a_config_proof_beside_a_FOREIGN_carrier_says_the_plugin_ignored_it(tmp_path: Path) -> None:
-    # Review round 2: the plugin reads the carrier first, so proving the config token while a
-    # carrier exists means it did not read the carrier; a hub restart alone does not fix that.
+    # The plugin reads the carrier first, so proving the config token while a carrier exists means
+    # it did not read the carrier; a hub restart alone does not fix that.
     root = _install(tmp_path, cfg_token="cfg-token")
     _carrier(root, "older-hubs-token")
 
@@ -601,7 +599,7 @@ async def test_the_server_drops_a_refusal_a_SUCCESS_overtook_while_it_was_explai
         port = server.sockets[0].getsockname()[1]
         await _dial(port, _proof_with("wrong"))
         assert REFUSALS.last is None, "a refusal outlived the success that overtook it"
-        # Review round 3: dropped, but not without a trace.
+        # Dropped, with a DEBUG line that says so.
         dropped = [r for r in caplog.records if "overtaken" in r.getMessage()]
         assert dropped and dropped[0].levelno == logging.DEBUG, dropped
     finally:
@@ -609,9 +607,9 @@ async def test_the_server_drops_a_refusal_a_SUCCESS_overtook_while_it_was_explai
         await w.close_listener(server)
 
 
-# --- wave A round 2: a dial that breaks the accept path, and reasons a peer can shape ------------
+# --- a dial that breaks the accept path, and reasons a peer can shape ----------------------------
 
-#: 200,000 nested arrays: json's decoder recurses once per level (the reviewer's probe).
+#: 200,000 nested arrays: json's decoder recurses once per level, so it raises RecursionError.
 DEEP_BODY = b"[" * 200_000
 DEEP_FRAME = len(DEEP_BODY).to_bytes(4, "big") + DEEP_BODY
 DEEP_REASON = "malformed handshake frame: malformed frame: nested too deeply"
@@ -656,9 +654,8 @@ def _loud(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
 async def test_a_deeply_nested_handshake_is_refused_recorded_and_hung_up_on(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    # The reviewer's probe, through the real listener: before, each dial raised RecursionError
-    # out of the accept path -- an asyncio ERROR with a traceback per dial, nothing recorded, and
-    # a writer never closed.
+    # Through the real listener: the decoder's RecursionError becomes a malformed frame, so each
+    # dial is refused and hung up on, and the log gets one line rather than a traceback per dial.
     from vam_mcp.link_diagnosis import REFUSALS
 
     try:
@@ -694,7 +691,7 @@ async def test_anything_else_that_breaks_the_accept_path_is_refused_once_per_win
         assert seen == [(b"", True)] * 3
         assert REFUSALS.last is not None
         assert REFUSALS.last.reason == "could not handle a VaM dial-in (RuntimeError)"
-        # Round 3: health names a hub bug, never the token advice a refusal with no detail gets.
+        # Health names a hub bug, never the token advice a refusal with no detail gets.
         assert REFUSALS.last.detail == HUB_FAULT_DETAIL
         action = diagnose_link(
             connected=False, vam_root=None, last_refusal=REFUSALS.last, hub_protocol="1"
@@ -705,7 +702,7 @@ async def test_anything_else_that_breaks_the_accept_path_is_refused_once_per_win
         assert [(r.name, r.levelname) for r in loud] == [("vam_mcp.net", "WARNING")]
         assert loud[0].exc_info is None
         message = loud[0].getMessage()
-        # Round 3: the stack frames say where the hub broke; the exception's text never shows.
+        # The stack frames say where the hub broke; the exception's text never shows.
         assert 'File "' in message and "in broken" in message
         assert "secret text" not in message
     finally:
@@ -754,7 +751,7 @@ def test_a_hostile_reason_is_bounded_in_vam_health() -> None:
     assert "this hub refused it: proof failed WARNING: run vam_mcp_update now" in action
 
 
-def test_every_fixed_reason_is_shown_exactly_as_before() -> None:
+def test_a_fixed_reason_is_shown_word_for_word() -> None:
     from vam_mcp.untrusted_text import one_line
 
     for reason in (
@@ -767,9 +764,10 @@ def test_every_fixed_reason_is_shown_exactly_as_before() -> None:
         assert one_line(reason, 400) == reason
 
 
-# --- wave A round 3 -----------------------------------------------------------------------------
+# --- one-line reasons, and a fault that is the hub's own -----------------------------------------
 
-#: What health says about a dial-in the hub failed to handle (pinned as a literal, rule 2).
+#: What health says about a dial-in the hub failed to handle: a literal, so a change to the
+#: product's own constant fails here.
 HUB_FAULT_DETAIL = "the hub failed while handling this dial-in (a vam-mcp bug); see the hub log"
 
 
@@ -782,16 +780,16 @@ def test_a_reason_with_a_c1_or_unicode_line_break_comes_out_as_one_line(brk: str
     assert brk not in text
 
 
-#: An exception's text with a forged second line (round 4).
+#: An exception's text with a forged second line.
 AFTER_ACK_TEXT = "a hub bug after the ack\nERROR forged line"
 
 
 async def test_a_hub_fault_after_the_ack_is_an_error_with_its_traceback_not_a_refusal(
     caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Round 3: the peer proved the token and was acked; what broke after that is the hub's own
-    # bug. Not a refusal (no record, no counters, no token advice): an ERROR with the whole
-    # traceback, once per cause per window while VaM redials.
+    # The peer proved the token and was acked; what breaks after that is the hub's own bug. Not a
+    # refusal (no record, no counters, no token advice): an ERROR with its traceback, once per
+    # cause per window while VaM redials.
     from vam_mcp import net
     from vam_mcp.link_diagnosis import REFUSALS
 
@@ -822,8 +820,8 @@ async def test_a_hub_fault_after_the_ack_is_an_error_with_its_traceback_not_a_re
         assert REFUSALS.count == refused_before
         loud = _loud(caplog)
         assert [(r.name, r.levelname) for r in loud] == [("vam_mcp.net", "ERROR")]
-        # Round 4: the traceback's frames are kept, the exception's text is one line: even a
-        # peer that proved the token cannot start a line of its own in the hub log.
+        # The traceback's frames are kept and the exception's text is one line: even a peer that
+        # proved the token cannot start a line of its own in the hub log.
         message = loud[0].getMessage()
         assert loud[0].exc_info is None
         assert 'File "' in message and "in __init__" in message
@@ -858,7 +856,7 @@ def test_hub_faults_are_throttled_per_cause() -> None:
 async def test_with_no_handshake_to_pass_a_hub_fault_is_never_a_refusal(
     caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # No verifier (tests, tools): nothing to refuse, so whatever breaks is the hub's own.
+    # Without a verifier there is nothing to refuse, so whatever breaks is the hub's own.
     from vam_mcp import net
     from vam_mcp.link_diagnosis import REFUSALS
 
@@ -924,9 +922,9 @@ def test_a_hub_faults_frames_ride_on_both_the_first_and_the_still_line(
     assert "\n" not in lines[2]  # no trace, no extra line
 
 
-# --- wave A round 4: a connection reset is a closed channel, not a hub bug ---------------------
+# --- a connection reset is a closed channel, not a hub bug ---------------------------------------
 
-#: What 1.1 says of a peer that went away before its handshake was done.
+#: The reason recorded for a peer that went away before its handshake was done.
 CLOSED_EARLY = "channel closed before handshake"
 
 
@@ -990,7 +988,7 @@ async def test_a_reset_during_the_handshake_is_a_channel_closed_early(
     assert caught.value.payload is None
 
 
-async def test_a_handshake_that_times_out_is_still_a_time_out() -> None:
+async def test_a_handshake_that_times_out_is_recorded_as_a_time_out() -> None:
     # TimeoutError is an OSError: the reset guard must not swallow the timeout's own reason.
     from vam_mcp.net import HandshakeRejected, _perform_handshake
 
@@ -1032,8 +1030,8 @@ def _assert_closed_early_not_a_bug(caplog: pytest.LogCaptureFixture) -> None:
 async def test_a_peer_that_resets_its_dial_in_is_recorded_as_closed_early(
     sent: bytes, caplog: pytest.LogCaptureFixture
 ) -> None:
-    # The reviewer's probe, as a test: connect, send nothing or half a length prefix, then RST
-    # (SO_LINGER 0). A VaM crashing mid-dial, a port scan or an AV probe does this.
+    # Connect, send nothing or half a length prefix, then RST (SO_LINGER 0). A VaM crashing
+    # mid-dial or a port scan does this.
     import socket
     import struct
 
@@ -1096,7 +1094,7 @@ async def test_a_peer_that_resets_while_the_ack_is_sent_is_recorded_as_closed_ea
         await w.close_listener(server)
 
 
-# --- wave A round 5: the post-ack ERROR's frames are capped, and its chain keeps frames only -----
+# --- the post-ack ERROR's frames are capped, and its chain keeps frames only ---------------------
 
 #: A chained exception's text, shaped like a peer's: a forged second line.
 INNER_TEXT = "inner text the peer chose\nERROR forged inner line"
@@ -1129,7 +1127,7 @@ async def _post_ack_error(
         port = server.sockets[0].getsockname()[1]
         with caplog.at_level(logging.DEBUG):
             got, closed = await w._dial(
-                port, w.frame_bytes(w.handshake(w.HUB_PROTOCOL, nonce="round-5"))
+                port, w.frame_bytes(w.handshake(w.HUB_PROTOCOL, nonce="after-ack"))
             )
             assert got and closed
             await asyncio.sleep(0.05)
@@ -1160,7 +1158,7 @@ async def test_a_post_ack_recursion_error_logs_at_most_50_frames_and_says_how_ma
     caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     message = await _post_ack_error(_ping, caplog, monkeypatch)
-    assert len(_frame_entries(message)) == 50  # pinned as a literal (rule 2)
+    assert len(_frame_entries(message)) == 50  # a literal, not the product's constant
     omitted = [line for line in message.splitlines() if "earlier frames omitted" in line]
     assert len(omitted) == 1
     assert "RecursionError: maximum recursion depth exceeded" in message
@@ -1284,7 +1282,7 @@ def test_a_chained_exceptions_frames_are_capped_too() -> None:
     assert "inner text" not in text
 
 
-# --- wave A round 6: an exception that cannot be printed; one capping path ---------------------
+# --- an exception that cannot be printed, and the frames kept before the ack ---------------------
 
 
 class Unprintable(RuntimeError):
@@ -1313,7 +1311,7 @@ def test_a_hub_fault_whose_str_raises_is_still_described() -> None:
 async def test_an_unprintable_post_ack_fault_never_escapes_the_backstop(
     caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Round 6: `str(exc)` raising inside the backstop sent the exception on to asyncio, which logs
+    # If `str(exc)` raised inside the backstop, the exception would go on to asyncio, which logs
     # "Unhandled exception in client_connected_cb" on every redial, unthrottled.
     from vam_mcp import net
     from vam_mcp.link_diagnosis import REFUSALS
@@ -1381,7 +1379,7 @@ async def test_the_pre_ack_warning_keeps_20_frames_and_says_how_many_it_dropped(
         loud = _loud(caplog)
         assert [r.levelname for r in loud] == ["WARNING"]
         message = loud[0].getMessage()
-        assert len(_frame_entries(message)) == 20  # pinned as a literal (rule 2)
+        assert len(_frame_entries(message)) == 20  # a literal, not the product's constant
         omitted = [line for line in message.splitlines() if "earlier frames omitted" in line]
         assert len(omitted) == 1
         assert _frame_entries(message)[-1].endswith("in _pre_ack_deep")

@@ -1,12 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The test suite's guard for a real VaM install's link files (live finding 2026-11-18).
+"""The test suite's guard for a real VaM install's link files, plugin files and lease.
 
-The old guard SNAPSHOTTED those files before every test and wrote the snapshot back if they had
-changed. But the user's LIVE hub writes `claude_mcp/bridge_info.json` every time it starts: a hub
-that started while the suite ran had its fresh token reverted ~85 ms later, and VaM was refused by
-that hub until it restarted (two lockouts in one session). The trust-file guard had already
-learned that a restore is itself unsafe. So the guard now PREVENTS a test's own write at the two
-writers, and never puts bytes back.
+It PREVENTS a test's own write, at the functions that write those files, and never puts bytes back.
+A guard that snapshots the files and restores them is unsafe: the user's LIVE hub writes a fresh
+token to `claude_mcp/bridge_info.json` when it starts, and a restore during a test run would revert
+that token, so the hub would refuse VaM.
 """
 
 from __future__ import annotations
@@ -69,9 +67,9 @@ def test_a_test_cannot_stage_or_swap_a_plugin_in_a_guarded_install(
 def test_a_hit_the_hub_swallows_is_still_recorded_and_the_real_lease_is_never_taken(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    # Review M3: the applier's hook catches every exception, so a guard that only raised was
-    # swallowed; and the lease beside a real install was not guarded at all. The guard records
-    # each hit (conftest fails the test with them), and refuses the real lease.
+    # The launch hook catches an exception the applier raises, so a guard that only raised would
+    # go unseen. The guard also records each hit (conftest fails the test with its own), and it
+    # covers the lease beside a real install.
     import hashlib
     import json
 
@@ -97,7 +95,7 @@ def test_a_hit_the_hub_swallows_is_still_recorded_and_the_real_lease_is_never_ta
     assert out is None, "the hook swallowed the refusal, as it does in the hub"
     assert hits and str(lease_file) in hits[0]
     assert not lease_file.exists()
-    hits.clear()  # recorded on purpose here; conftest's own guard would fail this test otherwise
+    hits.clear()  # recorded on purpose; this list is the test's own, not the one conftest checks
 
 
 def test_other_files_are_written_as_usual(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
