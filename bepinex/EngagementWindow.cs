@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// Window mode: the ANALYSIS of a run of engagement readings. Pure (no Unity calls), fed one
-// reading at a time (by the sampling coroutine in EngagementOps.cs and by the motion driver's tick),
-// so every rule here is unit-tested
-// with hand-staged timestamps.
+// Window mode: the ANALYSIS of a run of engagement readings. Pure (no Unity calls), fed one reading
+// at a time (by the sampling coroutine in EngagementOps.cs and by the motion driver's tick), so every
+// rule here is unit-tested with hand-staged timestamps.
 //
 // TIME-WEIGHTED, not sample-counted: a reading stands for the interval until the next one (the last
 // until the window ends). The sampler reads on frames, and frames are uneven -- a stall would

@@ -179,8 +179,8 @@ namespace VamMcp
         }
 
         /// <summary>The app host a plugin-call names: the storable `storeId` of BepInEx plugin
-        /// `guid`, re-found by the sweep's own rule (never a cached reference). Null, with a reason,
-        /// when it is gone or the sweep would refuse it.</summary>
+        /// `guid`, re-found by the app-host rule (never a cached reference). Null, with a reason,
+        /// when it is gone or the rule would refuse it.</summary>
         JSONStorable ResolveAppStorable(string guid, string storeId, out string err)
         {
             PluginInfo info;

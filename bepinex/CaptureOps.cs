@@ -46,9 +46,9 @@ namespace VamMcp
         readonly List<AsyncReply> _pendingReplies = new List<AsyncReply>();
 
         // Try to answer what is still in flight, then clear the list and the busy flag. Called from
-        // OnDestroy and from the lane reclaim: best-effort, because the socket may already be gone.
-        // Each Send removes its own entry from the list this loop is walking, so not every pending
-        // reply is guaranteed an answer here.
+        // OnDestroy and from the lane reclaim, so it covers every deferred op, not only captures.
+        // Best-effort, because the socket may already be gone. Each Send removes its own entry from
+        // the list this loop is walking, so not every pending reply is guaranteed an answer here.
         void DrainPendingCaptures(string why)
         {
             for (int i = 0; i < _pendingReplies.Count; i++)
@@ -504,7 +504,8 @@ namespace VamMcp
                 if (!wantPng) content["quality"].AsInt = quality;
                 content["bytes"].AsInt = bytes.Length;
                 // Tell the caller the shot is lossy, so "I could not read the detail" is distinguishable
-                // from "the detail is not there". A PNG is only ever lossy via downscaling.
+                // from "the detail is not there". A PNG is only ever lossy via downscaling. (In square
+                // mode the size comes from `size`, which this flag does not consider.)
                 content["preview"].AsBool = scale < 0.999f || (!wantPng && quality < 80);
                 content["blankFrame"].AsBool = blank;
                 // Report what actually happened, not what was asked for: HideMonitorUI can fail, and a

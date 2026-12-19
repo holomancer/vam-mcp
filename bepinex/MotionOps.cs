@@ -4,16 +4,16 @@
 // here, on VaM's physics tick (FixedUpdate), OFF the serial lane: `start` returns at once and
 // other calls keep working while it runs.
 //
-// ONE driver at a time: a start is refused while a driver runs, not while one eases back. It
-// moves ONE target -- a controller along an axis, or a float param by an
-// offset -- by a MotionProfile value(t), and STOPS by itself on: completion, the stop action, a
-// grab or possession of the driven controller (the user's hand is the brake), the target going
-// away, a scene load, the hub link dropping (nothing moves things when no one is in control), or
-// the starting session's lease being released. A run that ENDS (completes, or is stopped on
-// request) eases the target back to its start state unless told not to; every other stop leaves
-// it where it is and reports the start state, so the caller can put it back. Each tick first
-// reads what the target holds and compares it with what the last tick wrote: `maxOverride` is
-// the evidence that something else moved it (verify by effect).
+// ONE driver at a time: a start is refused while one is running. It moves ONE target -- a
+// controller along an axis, or a float param by an offset -- by a MotionProfile value(t), and
+// STOPS by itself on: completion, the stop action, a grab or possession of the driven controller
+// (the user's hand is the brake), the target going away, a scene load, the hub link dropping
+// (nothing moves things when no one is in control), or the starting session's lease being
+// released. A run that ENDS (completes, or is stopped on request) eases the target back to its
+// start state unless told not to; every other stop leaves it where it is and reports the start
+// state, so the caller can put it back. Each tick first reads what the target holds and compares
+// it with what the last tick wrote: `maxOverride` is the evidence that something else moved it
+// (verify by effect).
 //
 // Keep ASCII, Mono-2.0/.NET-3.5, C#5.
 using System;

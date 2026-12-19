@@ -127,8 +127,8 @@ namespace VamMcp
                         + "file name, so this file would silently become that one; rename the file "
                         + "and import it again");
                 // The same file, imported before. VaM never removes a clip that failed, and one may
-                // still be loading: it is judged exactly like a new one, never
-                // reported ready just because it is listed.
+                // still be loading: it is judged exactly like a new one, and never reported
+                // ready just because it is listed.
                 clip = same;
                 already = true;
             }
