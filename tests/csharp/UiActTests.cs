@@ -1591,6 +1591,53 @@ namespace VamMcp.Tests
             }
         }
 
+        [Theory]
+        [InlineData("Mode")]
+        [InlineData("")]
+        public void AGreyedOutDropdownsListIsNotFilled(string label)
+        {
+            // A person cannot open it, so the plugin's open handler does not run for `set` either.
+            using (var w = new VamWorld())
+            {
+                bool opened = false;
+                var popup = new UIPopup { popupValues = new[] { "k" }, currentValue = "k" };
+                popup.topButton = new UnityEngine.UI.Button { interactable = false };
+                popup.onOpenPopupHandlers += delegate { opened = true; };
+                var p = new UIDynamicPopup { label = label, popup = popup };
+                p.gameObject.Stub_ActiveInHierarchy = true;
+                Resources.Stub_Objects.Add(p);
+                string r = w.Bridge.T_RefOf(p);
+
+                JSONClass args = Args.Of("mode", "set", "ref", r, "label", label, "value", "x");
+                if (label == "") args["current"] = "k";
+
+                Assert.Equal("bad_request", Act(w, args)["category"].Value);
+                Assert.False(opened);
+            }
+        }
+
+        [Fact]
+        public void AListThatFailsToFillIsNamedInTheRefusal()
+        {
+            using (var w = new VamWorld())
+            {
+                var popup = new UIPopup { popupValues = new[] { "k" }, currentValue = "k" };
+                popup.onOpenPopupHandlers +=
+                    delegate { throw new System.InvalidOperationException("x"); };
+                var p = new UIDynamicPopup { label = "Mode", popup = popup };
+                p.gameObject.Stub_ActiveInHierarchy = true;
+                Resources.Stub_Objects.Add(p);
+                string r = w.Bridge.T_RefOf(p);
+
+                JSONNode reply = Act(w, Args.Of("mode", "set", "ref", r,
+                                                "label", "Mode", "value", "x"));
+
+                Assert.Equal("bad_request", reply["category"].Value);
+                Assert.Contains("InvalidOperationException", reply["error"].Value);
+                Assert.Equal("k", popup.currentValue);
+            }
+        }
+
         [Fact]
         public void ADestructiveLABELStillNeedsConfirmWhateverTheChoice()
         {

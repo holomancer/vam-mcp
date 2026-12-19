@@ -2806,11 +2806,15 @@ namespace VamMcp
             //   current value and every choice, and its row.
             string guardText = expectedLabel;
             // The checks below read the list, and many lists are filled only when they are opened:
-            // a choice it does not have yet could not be read as the list shows it.
+            // a choice it does not have yet could not be read as the list shows it. A greyed-out one
+            // cannot be opened, so it is judged by the list it has.
             UIPopup dropdown = PopupOf(widget);
-            if (dropdown != null && (dropdown.popupValues == null
-                || Array.IndexOf(dropdown.popupValues, valueArg.Value ?? "") < 0))
-                FillList(dropdown.onOpenPopupHandlers);
+            string fillFailed = null;
+            if (dropdown != null
+                && (dropdown.topButton == null || dropdown.topButton.interactable)
+                && (dropdown.popupValues == null
+                    || Array.IndexOf(dropdown.popupValues, valueArg.Value ?? "") < 0))
+                fillFailed = FillList(dropdown.onOpenPopupHandlers);
             if (string.IsNullOrEmpty(expectedLabel))
             {
                 guardText = PopupChoiceText(widget, valueArg.Value ?? "");
@@ -2884,13 +2888,14 @@ namespace VamMcp
 
             var plainPopup = widget as UIPopup;
             if (plainPopup != null)
-                return UiSetPopupWidget(refId, expectedLabel, plainPopup, valueArg.Value ?? "");
+                return UiSetPopupWidget(refId, expectedLabel, plainPopup, valueArg.Value ?? "",
+                    fillFailed);
 
             var textField = widget as UIDynamicTextField;
             if (textField != null) return UiSetTextField(refId, expectedLabel, textField, valueArg);
 
             var popup = widget as UIDynamicPopup;
-            if (popup != null) return UiSetPopup(refId, expectedLabel, popup, valueArg);
+            if (popup != null) return UiSetPopup(refId, expectedLabel, popup, valueArg, fillFailed);
 
             var colorPicker = widget as UIDynamicColorPicker;
             if (colorPicker != null)
@@ -3014,7 +3019,8 @@ namespace VamMcp
         /// (<see cref="NoEffectErr"/>), since the param's own callback can put another value back.
         /// Otherwise the widget's own <see cref="UIPopup.currentValue"/> is written
         /// directly.</summary>
-        JSONNode UiSetPopup(string refId, string label, UIDynamicPopup popup, JSONNode valueArg)
+        JSONNode UiSetPopup(string refId, string label, UIDynamicPopup popup, JSONNode valueArg,
+            string fillFailed)
         {
             string want = valueArg.Value ?? "";
             Atom ownerAtom;
@@ -3038,7 +3044,7 @@ namespace VamMcp
             {
                 if (popup.popup == null)
                     return Err("bad_request", "'" + label + "' has no live popup to set");
-                return UiSetPopupWidget(refId, label, popup.popup, want);
+                return UiSetPopupWidget(refId, label, popup.popup, want, fillFailed);
             }
             return Ok(content);
         }
@@ -3055,7 +3061,8 @@ namespace VamMcp
         /// before anything is written, and the refusal lists the real choices. A popup with no
         /// popupValues has no choice that could be checked, so it is refused too.
         /// </summary>
-        static JSONNode UiSetPopupWidget(string refId, string label, UIPopup popup, string want)
+        static JSONNode UiSetPopupWidget(string refId, string label, UIPopup popup, string want,
+            string fillFailed)
         {
             string[] choices = popup.popupValues;
             if (choices == null || Array.IndexOf(choices, want) < 0)
@@ -3063,7 +3070,8 @@ namespace VamMcp
                     "'" + want + "' is not one of the choices of '" + label + "' ("
                     + (choices == null || choices.Length == 0 ? "it has none"
                         : string.Join(", ", choices)) + ") -- nothing was written. VaM's popup "
-                    + "would accept any string and pass it to its handlers, so this is checked here.");
+                    + "would accept any string and pass it to its handlers, so this is checked here."
+                    + FillFailedNote(fillFailed));
 
             popup.currentValue = want;
             if (popup.currentValue != want) return NoEffectErr(label, want, popup.currentValue ?? "");

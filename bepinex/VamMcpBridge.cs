@@ -4731,8 +4731,13 @@ namespace VamMcp
                 "'" + want + "' is not one of the choices of '" + param + "' ("
                 + string.Join(", ", choices.ToArray()) + ") -- nothing was written. VaM would store "
                 + "any string here, so this is checked first."
-                + (failed == null ? "" : " The list may be out of date: filling it failed with "
-                    + failed + ".")), choices, ch.val);
+                + FillFailedNote(failed)), choices, ch.val);
+        }
+
+        static string FillFailedNote(string failed)
+        {
+            return failed == null ? ""
+                : " The list may be out of date: filling it failed with " + failed + ".";
         }
 
         /// <summary>Run what opening a dropdown runs to fill its list, without showing it. The
