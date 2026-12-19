@@ -1,11 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// Pre-launch spec 6a (Task 9 step 3): every op the bridge answers, declared in ONE place -- its
-// wire name, whether it may travel inside a `batch`, and the handler that runs it. Dispatch and
-// BatchOp both read this table; there is no second list to keep in step with it.
-//
-// Moved from the `switch` in VamMcpBridge.Dispatch and the BatchableTools allow-list.
-// The handlers are unchanged: each entry calls exactly what its
-// `case` returned. The allow-list's comments sit on the entries they explain, reworded to fit.
+// The bridge's own ops, declared in ONE place -- wire name, whether it may travel inside a `batch`,
+// and the handler that runs it. Dispatch and BatchOp both read this table. The VPB tag ops
+// (`vam_adapter_vpb_*`) are not in it: Dispatch passes them to VpbTagDispatch (VpbTagOps.cs), which
+// has its own list, so a batch cannot carry them.
 using System;
 using System.Collections.Generic;
 using SimpleJSON;
@@ -32,12 +29,12 @@ namespace VamMcp
         }
 
         /// <summary>
-        /// P2-09: `batchable` is an ALLOW-list flag, not a deny-list of async ops, and the
+        /// `batchable` is an ALLOW-list flag, not a deny-list of async ops, and the
         /// direction matters: a deny-list fails OPEN the day someone adds a new async op and
         /// forgets to list it, whereas an op declared `false` is simply not batchable until someone
         /// decides it is. Deliberately narrow -- the synchronous read/write primitives a composite
         /// actually bursts, not every op that happens to be synchronous today. The batchable ops
-        /// come first, as the allow-list did.
+        /// come first.
         /// </summary>
         static readonly Op[] Ops = {
             new Op("ping", true, (b, a, id) => b.Ping()),
@@ -50,16 +47,15 @@ namespace VamMcp
             new Op("content-status", true, (b, a, id) => b.ContentStatus(a)),
             new Op("find_morphs", true, (b, a, id) => b.FindMorphsOp(a)),
             new Op("manifests", true, (b, a, id) => b.Manifests(a)),
-            // P1-10: one bounded synchronous pass over VaM state, no coroutine, no frame waits.
+            // One bounded synchronous pass over VaM state, no coroutine, no frame waits.
             new Op("get_state", true, (b, a, id) => b.GetStateOp(a)),
-            // 2026-11-20 (G-029): the last scene load's record, for a hub that stopped listening.
+            // The last scene load's record, for a hub that stopped listening.
             new Op("last_load", true, (b, a, id) => b.LastLoadOp()),
-            // P4-20: the reads a live OBSERVER wants in one frame (with audio_info, worn_items,
-            // diagnose_scene and list_plugins beside it). Each is one bounded pass with no
-            // coroutine and no frame waits, so none can register a pending reply that would answer
-            // over the batch's request id. `list_body_parts` is the one that motivated batching at
-            // all: sampling a contact geometry means reading two atoms' body parts AT ONE INSTANT,
-            // which N round trips cannot give you.
+            // The reads a live OBSERVER wants in one frame: the next five ops. Each is one bounded
+            // pass with no coroutine and no frame waits, so none can register a pending reply that
+            // would answer over the batch's request id. `list_body_parts` is the one that motivated
+            // batching at all: sampling a contact geometry means reading two atoms' body parts AT ONE
+            // INSTANT, which N round trips cannot give you.
             new Op("list_body_parts", true, (b, a, id) => b.ListBodyPartsOp(a)),
             new Op("audio_info", true, (b, a, id) => b.AudioInfoOp(a)),
             new Op("worn_items", true, (b, a, id) => b.WornItemsOp(a)),
@@ -67,10 +63,10 @@ namespace VamMcp
             new Op("list_plugins", true, (b, a, id) => b.ListPluginsOp(a)),
             // VaM's message/error log: one synchronous read of two strings and two counts.
             new Op("vam_log", true, (b, a, id) => b.VamLogOp(a)),
-            // P7-06: one bounded synchronous pass, read only -- and batching it is what gives TWO
+            // One bounded synchronous pass, read only -- and batching it is what gives TWO
             // people's poses at the same instant, the input a contact pose needs.
             new Op("pose_snapshot", true, (b, a, id) => b.PoseSnapshotOp(a)),
-            // P7-08: one synchronous pass over the physics model, read only.
+            // One synchronous pass over the physics model, read only.
             new Op("joint_limits", true, (b, a, id) => b.JointLimitsOp(a)),
             new Op("camera", false, (b, a, id) => b.CameraOp(a, id)),
             new Op("load_scene", false, (b, a, id) => b.LoadScene(a, id)),
@@ -102,13 +98,13 @@ namespace VamMcp
             new Op("save_scene", false, (b, a, id) => b.SaveSceneOp(a, false)),
             new Op("overwrite_scene", false, (b, a, id) => b.SaveSceneOp(a, true)),
             new Op("save_look", false, (b, a, id) => b.SaveLookOp(a, id)),
-            // Refusal audit phase 6b (#63): published only through the hub's two-call flow.
+            // Published only through the hub's two-call flow.
             new Op("overwrite_look", false, (b, a, id) => b.SaveLookOp(a, id, true)),
-            // Refusal audit phase 6c (#8): only through the hub's client-gated vam_trust_plugin.
+            // Reached only through the hub's client-gated vam_trust_plugin.
             new Op("plugin_unquarantine", false, (b, a, id) => b.PluginUnquarantineOp(a)),
-            // Refusal audit phase 6c (#12, #13): vam_core_security_pref READS VaM's security settings (never sets one).
+            // vam_core_security_pref READS VaM's security settings (never sets one).
             new Op("security_pref", false, (b, a, id) => b.SecurityPrefOp(a)),
-            // Refusal audit phase 2b (#14): only through the client-gated vam_core_browser.
+            // Reached only through the client-gated vam_core_browser.
             new Op("browser", false, (b, a, id) => b.BrowserNavigateOp(a)),
             new Op("pose_apply", false, (b, a, id) => b.PoseApplyOp(a, id)),
             new Op("motion", false, (b, a, id) => b.MotionOp(a)),
@@ -124,9 +120,8 @@ namespace VamMcp
             new Op("wear_item", false, (b, a, id) => b.WearItemOp(a, id)),
             new Op("package_status", false, (b, a, id) => b.PackageStatusOp(a)),
             new Op("unregister_package", false, (b, a, id) => b.UnregisterPackageOp(a)),
-            // P1-14 (a), G-009
             // NOT batchable: sync for a single read but a coroutine for mode=window (like
-            // `transform`); published only as sample's engagement metric (D-039).
+            // `transform`); published only as sample's engagement metric.
             new Op("engagement", false, (b, a, id) => b.EngagementOp(a, id)),
             new Op("plugin-call", false, (b, a, id) => b.PluginCall(a)),
             // The request id reaches only the batched ops, all synchronous (the batch flag), which
@@ -134,8 +129,8 @@ namespace VamMcp
             // would use it, and BatchOp's backstop reports that case.
             new Op("batch", false, (b, a, id) => b.BatchOp(a, id)),
             new Op("ui", false, (b, a, id) => b.UiOp(a, id)),
-            // Argument rename (2026-11-19): the file dialog is its own op, so its operation is
-            // `mode` like every tool's -- as a mode of `ui` it needed a second selector.
+            // The file dialog is its own op, so its operation is `mode` like every tool's (as a
+            // mode of `ui` it would need a second selector).
             new Op("ui_file", false, (b, a, id) => AttachModal(b.UiFile(a))),
         };
 

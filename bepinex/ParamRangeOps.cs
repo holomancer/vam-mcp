@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// vam-mcp G-037 item 1: set_param on a FLOAT says what VaM did to its RANGE, and on a MORPH says
-// which morph it reached and what it held before.
+// set_param on a FLOAT says what VaM did to its RANGE, and on a MORPH says which morph it reached
+// and what it held before.
 //
-// THE MECHANISM, from the IL of JSONStorableFloat.InternalSetVal (2026-11-27): a CONSTRAINED float
-// clamps the value to [min, max]; an UNCONSTRAINED one stores it and then GROWS min/max to fit it.
-// Both are VaM's own setter working as designed, so neither is undone here -- real content drives
-// morphs past their UI range on purpose (Penis Length 5-6, live) -- but both used to come back as a
-// bare {"result":"5"}, so a caller could not tell "set 5" from "set 5 and stretched a 0..1 morph to
-// 0..5" (live 2026-11-27, 'Breasts Small').
+// THE MECHANISM, from the IL of JSONStorableFloat.InternalSetVal: a CONSTRAINED float clamps the
+// value to [min, max]; an UNCONSTRAINED one stores it and then GROWS min/max to fit it. Both are
+// VaM's own setter working as designed, so neither is undone here -- real content drives morphs
+// past their UI range on purpose -- but without a note both would come back as a bare
+// {"result":"5"}, and a caller could not tell "set 5" from "set 5 and stretched a 0..1 morph to
+// 0..5".
 //
 // THE MORPH PATH. DAZCharacterSelector.ResyncMorphRegistry registers each active morph's jsonFloat as
 // "morph: <display name>" ("morphOtherGender: " for the other bank) with altName = the display name,
@@ -25,8 +25,8 @@ namespace VamMcp
     {
         JSONNode SetFloatParam(JSONStorable st, string param, JSONStorableFloat f, float wantF)
         {
-            // Review I3: NaN / +-Infinity parse as floats, and VaM's setter would STORE them (an
-            // unconstrained float's max became +inf). No slider wants one; nothing is written.
+            // NaN / +-Infinity parse as floats, and VaM's setter would STORE them (an
+            // unconstrained float's max would become +inf). No slider wants one; nothing is written.
             if (float.IsNaN(wantF) || float.IsInfinity(wantF))
                 return Err("bad_request",
                     "set '" + param + "': " + Num(wantF) + " is not a finite number; nothing was "
@@ -44,7 +44,7 @@ namespace VamMcp
             bool widened = !constrained && outside && landed;
             // Clamped: a constrained float took the bound instead -- INCLUDING the bound it already
             // held, which the bare read-back judge would call "no effect" when the write DID land.
-            // Directional (review I2): a value above the range clamps to MAX, below it to MIN. A
+            // Directional: a value above the range clamps to MAX, below it to MIN. A
             // float that stayed at the OTHER bound ignored the write, and that is no effect.
             bool clamped = constrained && outside && !landed
                 && NearlyEqual(afterF, wantF > origMax ? origMax : origMin);
@@ -103,7 +103,7 @@ namespace VamMcp
         /// <summary>The morph whose registered control IS this float, by reference. The bank walk
         /// comes FIRST: GetMorphByDisplayName DEMAND-ACTIVATES what it finds (IL: Init ->
         /// _morphsByDisplayName -> DemandActivateMorph), so asking the wrong bank for a name would
-        /// load an unrelated same-named package morph (review I1). Only a morph VaM has not added to
+        /// load an unrelated same-named package morph. Only a morph VaM has not added to
         /// `morphs` yet falls through to the lookup, and only in the bank(s) the param's own prefix
         /// names. Null: not a morph.</summary>
         static DAZMorph MorphOfControl(DAZCharacterSelector dcs, JSONStorableFloat f)
@@ -131,16 +131,16 @@ namespace VamMcp
                 DAZMorph m = null;
                 try { m = banks[b].GetMorphByDisplayName(f.altName); }
                 catch (Exception) { }
-                // A namesake that is not ours: move on to the next bank of this prefix (re-review
-                // N2). Its activation has already happened -- VaM's lookup does that.
+                // A namesake that is not ours: move on to the next bank of this prefix. Its
+                // activation has already happened -- VaM's lookup does that.
                 if (m != null && ReferenceEquals(m.jsonFloat, f)) return m;
             }
             return null;
         }
 
-        /// <summary>M-06: a morph from a package's /male/ folder on a FEMALE Person whose
+        /// <summary>A morph from a package's /male/ folder on a FEMALE Person whose
         /// "Use Male Morphs on Female" is off. By the uid PATH only: on a female, universal morphs
-        /// report from the other-gender bank too (live 2026-07-16), so bank membership says nothing.
+        /// report from the other-gender bank too (measured live), so bank membership says nothing.
         /// The setting is read from the LIVE param; when it cannot be read, nothing is claimed.</summary>
         static string MaleMorphWarning(DAZCharacterSelector dcs, DAZMorph morph)
         {

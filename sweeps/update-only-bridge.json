@@ -235,7 +235,7 @@
     {
       "name": "the link ending keeps the update-only state",
       "file": "bepinex/SetupScreen.cs",
-      "find": "            _linkUpdateOnly = false;  // D-094: the next link has said nothing yet\n",
+      "find": "            _linkUpdateOnly = false;  // the next link has said nothing yet\n",
       "replace": "",
       "within": "NoteLinkEnded"
     },

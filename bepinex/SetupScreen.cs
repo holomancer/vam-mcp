@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// Spec 9b: the in-VaM setup screen.
+// The in-VaM setup screen.
 //
-// WHY. Someone who installs only the VaM half (this plugin) used to get one line at the bottom-left,
-// "vam-mcp: waiting for the hub", and nothing else: no word on what vam-mcp is, what is missing, or
-// how to get it. The bridge already tells the link states apart, so it can say which half is missing
-// and how to install it.
+// WHY. Someone who installs only the VaM half (this plugin) would otherwise get one line, such as
+// "Connecting", and nothing else: no word on what vam-mcp is, what is missing, or how to get it.
+// The bridge already tells the link states apart, so it can say which half is missing and how to
+// install it.
 //
 // WHAT IT CAN TELL, and what it says for each:
 //   NoHub    nothing answers on the hub's port      -> the AI half is not running or not installed
@@ -14,7 +14,7 @@
 //   NoAiApp  linked, and the hub says 0 AI sessions  -> the hub runs, but no AI app uses it
 //   Linked   linked, and an AI app is attached      -> nothing: the screen goes away
 //   UpdateOnly the hub PROVED itself on another     -> VaM is not connected, but can still take
-//            protocol and said updateOnly (D-094)      updates: only the update controls are live
+//            protocol and said updateOnly              updates: only the update controls are live
 // `Unknown` is before the first attempt has an outcome, so nothing flashes up at startup.
 //
 // A STATE MUST HOLD before it opens the panel or reaches the message log (HoldMs). Some are
@@ -23,14 +23,14 @@
 // the panel and write a whole message to VaM's log. DRAWING does not wait: OnGUI checks the LIVE
 // state, so the moment an AI app attaches nothing is drawn -- its first screenshot must be clean.
 //
-// VR (the spike, recorded in the spec): IMGUI draws on the desktop window only, never in a headset.
-// A world-space uGUI panel parented into VaM's rig could not be checked without a headset in this
-// run, and VaM's message log is already its own panel that shows in VR. So every change INTO a state
-// that needs help also writes the same words to the message log, once.
+// VR: IMGUI draws on the desktop window only, never in a headset, and VaM's message log is already
+// its own panel that shows in VR. So every change INTO a state that needs help also writes the same
+// words to the message log, once.
 //
 // The words are fixed here, ASCII, and never come from the network: the only outside values are a
-// protocol version HubTrust has checked is digits and dots, the update-only hub's version (checked
-// the same way), and the port from our own config.
+// protocol version HubTrust has checked is digits and dots, the update-only hub's version and the
+// release version the Update section names (both checked the same way), and the port from our own
+// config.
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -98,9 +98,9 @@ namespace VamMcp
     internal static class SetupText
     {
         //: Every command is the release zip's own Python and boot.py, typed in the VaM folder: this
-        //: plugin ships only in that zip, which puts vam-mcp\ beside BepInEx\ (fresh-install test
-        //: 2026-12-04, finding 2: `uvx vam-mcp` found nothing, as vam-mcp is not on PyPI). Relative
-        //: paths work in both cmd and PowerShell, which a quoted absolute path with spaces would not.
+        //: plugin ships only in that zip, which puts vam-mcp\ beside BepInEx\ (`uvx vam-mcp` finds
+        //: nothing, as vam-mcp is not on PyPI). Relative paths work in both cmd and PowerShell, which
+        //: a quoted absolute path with spaces would not.
         const string Zip = @"vam-mcp\python\python.exe vam-mcp\boot.py ";
         //: Prints the line that adds VaM MCP to the user's app. The zip's Python is durable, so the
         //: default `--via local` entry it prints stays valid, and it serves the VaM folder it is in.
@@ -111,9 +111,9 @@ namespace VamMcp
         //: Names the hub's log, or the program holding the port when it is not the hub.
         internal const string HubStatusCommand = Zip + "hub status";
 
-        // Redesign 2026-12-04 (owner): every word a person reads says "VaM MCP", never "vam-mcp" --
-        // except inside a command, which is what they type. "Hub", "half" and "token" were our words,
-        // not theirs: the other part is "the VaM MCP server", which their AI app starts.
+        // Every word a person reads says "VaM MCP", never "vam-mcp" -- except inside a command,
+        // which is what they type. "Hub" and "half" are internal words, not theirs: the other part
+        // is "the VaM MCP server", which their AI app starts.
         const string DesktopStep =
             "Claude Desktop: install the VaM MCP extension (the .mcpb file) under Settings > "
             + "Desktop app > Extensions, then restart Claude Desktop.";
@@ -193,15 +193,16 @@ namespace VamMcp
                 true);
         }
 
-        // D-094 / 1.2 spec C3, F3: the update-only link. The title doubles as the badge text.
+        // The update-only link. The title doubles as the badge text.
         internal const string UpdateOnlyTitle = "Not connected, but VaM can still take updates";
         const string PressUpdate = "Press " + UpdateText.UpdateNowLabel + " below";
         const string PressCheck = "Press " + UpdateText.CheckNowLabel + " below";
 
-        /// <summary>The update-only link's screen. `staged`: the hub reports the plugin update
-        /// staged, so the one step is to restart VaM (spec F3: only then). `offered`: Update is
-        /// drawn below (the hub offered the controls and the version order allows it); without it
-        /// the step is the manual one Skew gives. No Check again: the link is up.</summary>
+        /// <summary>The update-only link's screen. `restart`: the hub reports the plugin update
+        /// staged (or installed and waiting for VaM), so the one step is to restart VaM, and only
+        /// then. `offered`: Update is drawn below (the hub offered the controls and the news allows
+        /// it); without it the step is the manual one Skew gives. `canCheck`: Check now is drawn.
+        /// No Check again: the link is up.</summary>
         internal static SetupMessage ForUpdateOnly(string hubProtocol, string ourProtocol, string hubVersion,
             string ourVersion, bool restart, bool offered, bool canCheck)
         {
@@ -217,8 +218,8 @@ namespace VamMcp
             if (restart)
                 return m.Step("Restart VaM to finish: the new plugin is downloaded, and it is installed "
                     + "while VaM is closed.", null);
-            // Round 1: no news, no Update. Check now (drawn while the hub offers the controls)
-            // asks the server to look; the manual step is there either way.
+            // No news, no Update. Check now (drawn while the hub offers the controls) asks the
+            // server to look; the manual step is there either way.
             if (!offered && canCheck)
                 m.Step(PressCheck + ": the server looks for a newer VaM MCP release, and "
                     + UpdateText.UpdateNowLabel + " appears here when there is one to take.", null);
@@ -275,9 +276,9 @@ namespace VamMcp
     }
 
     /// <summary>When the panel is open. A state counts once it has HELD for HoldMs. The panel opens
-    /// on its own the first time a state that needs help is reached; once the user closes it, that
-    /// state does not reopen it (a hub that comes and goes would otherwise put the same screen back
-    /// every time) -- a DIFFERENT state does.</summary>
+    /// on its own when a state that needs help is committed (unless openAutomatically is off); once
+    /// the user closes it, that state does not reopen it (a hub that comes and goes would otherwise
+    /// put the same screen back every time) -- a DIFFERENT state does.</summary>
     internal sealed class SetupPanel
     {
         internal const int HoldMs = 3000;
@@ -360,8 +361,8 @@ namespace VamMcp
         volatile bool _linkVerified;    // the current link's hub proved itself
         volatile int _aiSessions = -1;  // the hub's count; -1 = not said yet (before its first)
         volatile int _refusalKind;      // why the last attempt was refused (Refusal* above)
-        volatile string _skewProtocol;  // the hub's protocol when it was Skew (checked digits+dots)
-        //: D-094: the setup screen shows the update-only link (the hub proved itself on another
+        volatile string _skewProtocol;  // the hub's protocol on a skew or update-only link (digits+dots)
+        //: The setup screen shows the update-only link (the hub proved itself on another
         //: protocol). Its protocol is in _skewProtocol and its version, checked, in _hubVersion,
         //: both written before the flag. The send guard does not read this flag: it follows the
         //: link's own trust (_link), which holds from the moment the ack is accepted.
@@ -374,9 +375,10 @@ namespace VamMcp
         readonly AutoResetEvent _retryNow = new AutoResetEvent(false);
         Action<string> _setClipboard = delegate(string text) { GUIUtility.systemCopyBuffer = text; };
 
-        // OnGUI runs several times a frame; with the installed CPU patch holding GC off during
-        // frames, per-call allocations pile up. Styles are rebuilt only when the font size changes,
-        // and a message only when its state does.
+        // OnGUI runs several times a frame; where GC is held off during frames, per-call
+        // allocations pile up. Styles are rebuilt only when the font size changes,
+        // and a message only when something it says does (the state, protocol, port, and for the
+        // update-only screen the hub's version and what the heartbeat allows).
         int _styleFs = -1;
         GUIStyle _textStyle, _titleStyle, _buttonStyle, _statusStyle, _statusButtonStyle;
         //: The Copy button's width, as the options array itself: built inline, `params` made a new
@@ -392,7 +394,7 @@ namespace VamMcp
         //: The rest of what the message says: a skewed hub's protocol and our port.
         string _shownMessageSkew;
         int _shownMessagePort;
-        //: The update-only screen's other inputs (D-094).
+        //: The update-only screen's other inputs.
         string _shownMessageHubVersion;
         bool _shownMessageRestart, _shownMessageOffered, _shownMessageCanCheck;
         Vector2 _setupScroll;
@@ -406,12 +408,11 @@ namespace VamMcp
         int HubPort { get { return cPort != null ? cPort.Value : 8760; } }
 
         //: Where the status line starts, as a share of the screen height from the TOP: below the
-        //: very edge and above the panel (12%). Checked live at 2560x1600 with VPB 0.32.688 loaded:
-        //: this band was clear. The only thing seen above it was ClaudeBridge's one-line label, a
-        //: sibling dev plugin that users do not have.
+        //: very edge and above the panel (12%). At 2560x1600 with VPB 0.32.688 loaded this band is
+        //: clear of VaM's own UI.
         const float StatusLineTop = 0.025f;
 
-        /// <summary>F1's "Status badge" row (owner, 2026-12-04): Always, With Menu, Off.</summary>
+        /// <summary>F1's "Status badge" row: Always, With Menu, Off.</summary>
         BepInEx.Configuration.ConfigEntry<string> cStatusBadge;
         internal const string BadgeAlways = "Always";
         internal const string BadgeWithMenu = "With Menu";
@@ -431,8 +432,8 @@ namespace VamMcp
 
         void BindSetupConfig()
         {
-            // The one setting the F1 window shows. Its row also carries the way into the setup
-            // screen in any state (DrawSetupSetting).
+            // The two settings the F1 window shows. This one's row also carries the way into the
+            // setup screen in any state (DrawSetupSetting).
             cSetupAutoOpen = BindRetrying(() => Config.Bind("setup", "openAutomatically", true,
                 new BepInEx.Configuration.ConfigDescription(
                     "Open the VaM MCP setup screen by itself when part of VaM MCP is missing. Off: "
@@ -475,7 +476,7 @@ namespace VamMcp
         {
             if (!_linkAttempted) return SetupState.Unknown;
             if (_linkVerified) return _aiSessions == 0 ? SetupState.NoAiApp : SetupState.Linked;
-            // D-094: never NoAiApp or Linked, whatever the hub's count: VaM is not connected.
+            // Never NoAiApp or Linked, whatever the hub's count: VaM is not connected.
             if (_linkUpdateOnly) return SetupState.UpdateOnly;
             switch (_refusalKind)
             {
@@ -530,8 +531,8 @@ namespace VamMcp
         {
             _linkVerified = false;
             _aiSessions = -1;
-            _updateStatus = null;  // 1.2 spec B2: the next hub has offered no controls yet
-            _linkUpdateOnly = false;  // D-094: the next link has said nothing yet
+            _updateStatus = null;  // the next hub has offered no controls yet
+            _linkUpdateOnly = false;  // the next link has said nothing yet
             _link = null;             // and the send guard waits for the next link
         }
 
@@ -554,14 +555,14 @@ namespace VamMcp
             if (frame.Type == FrameType.Heartbeat && trust.Proven)
             {
                 NoteHubStatus(frame.Payload);
-                NoteUpdateStatus(frame.Payload);  // update channel, spec 7.4.2
+                NoteUpdateStatus(frame.Payload);  // the update channel
             }
             return action;
         }
 
-        /// <summary>D-094: the hub proved itself on another protocol and linked us for updates
-        /// only. Said once in the log (fixed words and checked versions only); the setup screen
-        /// follows from the state.</summary>
+        /// <summary>The hub proved itself on another protocol and linked us for updates
+        /// only. Said once per link in the log (fixed words and checked versions only); the setup
+        /// screen follows from the state.</summary>
         void NoteUpdateOnlyLink(HubTrust trust)
         {
             _skewProtocol = trust.HubProtocol;
@@ -584,22 +585,22 @@ namespace VamMcp
                 UpdateOnlyRestartFinishes(status), UpdateOnlyOffersUpdate(status), status != null);
         }
 
-        /// <summary>Spec F3: the hub reports the plugin update staged, or installed and waiting
-        /// for VaM ("applied", Round 1), as news about another build, so restarting VaM finishes
-        /// it. Nothing else says "restart".</summary>
+        /// <summary>The hub reports the plugin update staged, or installed and waiting for VaM
+        /// ("applied"), as news about another build, so restarting VaM finishes it. No other news
+        /// makes restarting VaM the one step.</summary>
         internal static bool UpdateOnlyRestartFinishes(UpdateStatus status)
         {
             return status != null && status.News && (ReferenceEquals(status.State, UpdateText.Staged)
                 || ReferenceEquals(status.State, UpdateText.Applied));
         }
 
-        /// <summary>Spec F3 on the update-only link: Update is offered when the news offers it
-        /// (CanUpdate: news about another build, "available" or "restarting"), in either version
-        /// order -- the hub brings the plugin forward, or updates itself, or says how. Version
-        /// order alone offers nothing (Round 1): with no news the hub has no release to apply
-        /// and answers up_to_date, so the screen points to Check now instead. The same rule as
-        /// the attached link's button; never without the controls (D-092, Review Focus 4), and
-        /// never beside staged or applied (restart VaM instead).</summary>
+        /// <summary>On the update-only link, Update is offered when the news offers it (CanUpdate:
+        /// news about another build, "available" or "restarting"), in either version order -- the
+        /// hub brings the plugin forward, or updates itself, or says how. Version order alone
+        /// offers nothing: with no news the hub has no release to apply and answers up_to_date,
+        /// so the screen points to Check now instead. The same rule as the attached link's
+        /// button; never without the controls, and never beside staged or applied (restart VaM
+        /// instead).</summary>
         internal static bool UpdateOnlyOffersUpdate(UpdateStatus status)
         {
             return status != null && status.CanUpdate;
@@ -622,12 +623,12 @@ namespace VamMcp
             _retryNow.Set();
         }
 
-        /// <summary>The wait between attempts. Cut short by "Check again" (which already reset the
-        /// delay, so it is not doubled after one) or by shutdown.</summary>
         //: The wait itself; true when "Check again" (or shutdown) woke it. A field so a test can
         //: land a "Check again" in the window after the wait.
         Func<int, bool> _retryWait;
 
+        /// <summary>The wait between attempts. Cut short by "Check again" (which already reset the
+        /// delay, so it is not doubled after one) or by shutdown.</summary>
         void WaitBeforeRetry()
         {
             if (_retryWait == null) _retryWait = delegate(int ms) { return _retryNow.WaitOne(ms); };
@@ -635,9 +636,9 @@ namespace VamMcp
             int waited = _reconnectDelayMs;
             if (_retryWait(waited)) return;
             // Doubling, capped. The cap matters more than the curve: an unattended VaM left open
-            // overnight should cost a handful of attempts an hour, not thousands. Skipped when the
-            // delay was reset during the wait (final review 2026-11-18): the reset is the newer
-            // word, and doubling over it lost a "Check again".
+            // overnight should cost about 120 attempts an hour, not 1800. Skipped when the
+            // delay was reset during the wait: the reset is the newer word, and doubling over it
+            // would lose a "Check again".
             lock (_delayLock)
             {
                 if (resets == _delayResets)
@@ -649,7 +650,9 @@ namespace VamMcp
         //: Counts resets, so the doubling can tell one happened during its wait.
         int _delayResets;
 
-        /// <summary>Back to the shortest delay ("Check again", or a link that proved itself).</summary>
+        /// <summary>Back to the shortest delay ("Check again", or a proven link that ended without
+        /// an exception). A proven link that dies by an exception keeps its delay, so the next try
+        /// can wait up to the 30 s cap.</summary>
         void ResetReconnectDelay()
         {
             lock (_delayLock)
@@ -659,12 +662,12 @@ namespace VamMcp
             }
         }
 
-        /// <summary>The connect failed outright. Whatever a previous peer refused us for, "waiting
-        /// for the hub" is the true state now: clearing the refusal stops it outliving its peer.</summary>
+        /// <summary>The connect failed outright: NoHub is the true state now, whatever a previous
+        /// peer refused us for. Clearing the refusal stops it outliving its peer.</summary>
         void AfterConnectFailure(string message)
         {
             _linkRefusal = null;
-            NoteConnectFailed();  // spec 9b
+            NoteConnectFailed();
             LogConnectionFailure(message);
         }
 
@@ -676,8 +679,8 @@ namespace VamMcp
 
         //: The status line's title per LIVE state, cached apart from the panel's message (which
         //: follows the held state), so neither rebuilds every OnGUI call.
-        //: Keyed on everything the text says (final review 2026-11-18): keyed on the state alone, a
-        //: second skewed hub kept the first one's protocol on screen.
+        //: Keyed on everything the text says: keyed on the state alone, a second skewed hub would
+        //: keep the first one's protocol on screen.
         string _liveTitle;
         SetupState _liveTitleState = SetupState.Unknown;
         string _liveTitleSkew;
@@ -704,7 +707,7 @@ namespace VamMcp
         {
             string skew = _skewProtocol;
             int port = HubPort;
-            // D-094: the update-only screen also follows the hub's version and what the last
+            // The update-only screen also follows the hub's version and what the last
             // heartbeat allows. From what OnGUI read on Layout (_guiUpdate), so both passes draw
             // the same message; compared, not rebuilt, every call.
             UpdateStatus status = _guiUpdate;
@@ -751,15 +754,15 @@ namespace VamMcp
 
         string StatusLineFor(SetupState live)
         {
-            // Spec 9b: in a state that needs help, the line is that state's short title -- the long
-            // refusal sentence ran off a 2560 px screen (live 2026-11-18). It follows the LIVE state:
-            // only the panel waits out the hold. For a refusal the hub's actual reason is in VaM's log
-            // (LogThrottled), and the line says so.
+            // In a state that needs help, the line is that state's short title -- a long refusal
+            // sentence runs off a 2560 px screen. It follows the LIVE state: only the panel waits
+            // out the hold. For a refusal the longer line is in BepInEx's log (ReportRefusal): the
+            // usual causes, or the two protocols on a skew. Which check failed is only in the
+            // server's own log.
             string title = SetupPanel.NeedsHelp(live) ? SetupTitleFor(live) : null;
-            // P4-14 state 3: a hub that REFUSED us is a different problem from a hub that is not
-            // running, and "waiting for the hub" sends a user to look for the wrong thing. The
-            // refusal text replaces the wait text rather than joining it -- one line, and the more
-            // specific fact wins.
+            // The refusal sentence, for a state that needs no help. Today none is reached with a
+            // refusal set (a refusal makes the state Refused or Skew, whose title is used above);
+            // kept so a refusal is never shown as "Connecting".
             string refusal = _linkRefusal;
             int delayS = _reconnectDelayMs / 1000;
             int kind;
@@ -792,10 +795,9 @@ namespace VamMcp
             return _lineText;
         }
 
-        //: Redesign 2026-12-04 (owner, live: "the panel with the transparent background"): the default
-        //: box is see-through, so text over a busy scene was hard to read. Both the panel and the badge
-        //: now sit on an OPAQUE dark fill; light text, and no colour carries meaning.
-        //: Fully opaque: at 0.97 VaM's own menus still showed through, live (2026-12-04).
+        //: The default box is see-through, so text over a busy scene is hard to read. Both the
+        //: panel and the badge sit on an OPAQUE dark fill; light text, and no colour carries meaning.
+        //: Fully opaque: at 0.97 VaM's own menus still showed through.
         internal static readonly Color PanelFill = new Color(0.09f, 0.09f, 0.11f, 1f);
         internal static readonly Color CodeFill = new Color(0.17f, 0.17f, 0.20f, 1f);
         static readonly Color TextColour = new Color(0.93f, 0.93f, 0.93f, 1f);
@@ -806,15 +808,15 @@ namespace VamMcp
 
         Texture2D _panelFill, _codeFill;
         GUIStyle _windowStyle, _headingStyle, _codeStyle, _badgeStyle;
-        //: The text area's height (review of D-084, C1: IMGUI lays a scroll view with only a
-        //: MaxHeight out at most 32 px tall, so the window opened as a one-line strip). Measured
-        //: once per message, width and screen height.
+        //: The text area's height (IMGUI lays a scroll view with only a MaxHeight out at most
+        //: 32 px tall, so the window would open as a one-line strip). Measured once per message,
+        //: width and screen height.
         GUILayoutOption[] _scrollOptions;
         SetupMessage _measuredMessage;
         float _measuredWidth;
         int _measuredScreenHeight;
         //: Whether the previous OnGUI call drew the window: a window newly shown is brought to
-        //: the front, over F1's (review of D-084, M9).
+        //: the front, over F1's.
         bool _panelShown, _panelShownBefore;
         GUI.WindowFunction _drawPanelContent;
         SetupMessage _panelMessage;
@@ -875,8 +877,9 @@ namespace VamMcp
         /// <summary>The panel: a window the user can drag by its heading, on an opaque fill, as tall
         /// as its text (up to a scroll limit). On the left at 12% of the height, clear of VaM's own
         /// menus in the middle. Reading order: heading, headline, what is wrong, numbered steps (each
-        /// command on its own line with Copy), then the actions -- Check again on the left when it can
-        /// help, Close on the right. A window also stacks properly against the F1 settings window.</summary>
+        /// command on its own line with Copy), the Update section when a linked hub offers the
+        /// controls, then the actions -- Check again on the left when it can help, Close on the
+        /// right. A window also stacks properly against the F1 settings window.</summary>
         void DrawSetupPanel(SetupMessage m)
         {
             EnsureSetupStyles();
@@ -937,15 +940,15 @@ namespace VamMcp
         }
 
         /// <summary>IMGUI does not stop VaM's own UI from seeing the same click, so a click on Close
-        /// also clicked whatever VaM showed under it (live, 2026-12-04: a Scene Browser thumbnail, and
-        /// VaM loaded that scene). While the mouse is over our window or badge, reset input for the frame,
+        /// would also click whatever VaM shows under it (a Scene Browser thumbnail, which loads a
+        /// scene). While the mouse is over our window or badge, reset input for the frame,
         /// as Configuration Manager (F1) does from its OnGUI. `rect` is in GUI space (top-left origin);
         /// Input's mouse is bottom-left.</summary>
         static void KeepClickOffVam(Rect rect)
         {
-            // Only while a button is down or let go, or the wheel turns: a reset on mere hover also
-            // dropped VaM's held keys (WASD) and wheel zoom whenever the mouse rested here (review,
-            // 2026-12-04), and with the badge on Always that is the top-left corner all evening.
+            // Only while a button is down or let go, or the wheel turns: a reset on mere hover would
+            // also drop VaM's held keys (WASD) and wheel zoom whenever the mouse rests here, and
+            // with the badge on Always that is the top-left corner all the time.
             if (!MouseBusy()) return;
             Vector3 m = Input.mousePosition;
             if (rect.Contains(new Vector2(m.x, Screen.height - m.y))) Input.ResetInputAxes();
@@ -986,7 +989,7 @@ namespace VamMcp
                 GUILayout.EndHorizontal();
             }
             GUILayout.EndScrollView();
-            // 1.2 spec B1: the Update section, from a linked hub that offers the controls (no
+            // The Update section, from a linked hub that offers the controls (no
             // capability, nothing drawn: a 1.0-1.1 hub cannot answer a press).
             if (_guiUpdate != null)
             {
@@ -1015,11 +1018,9 @@ namespace VamMcp
             EnsureSetupStyles();
             float h = _statusStyle.fontSize * 1.6f;
             float pad = _statusStyle.fontSize * 0.5f;
-            // TOP-left. It used to be bottom-left, and the live screenshots (2026-11-18) showed why
-            // that cannot work: VaM's own bar ("Use F1 Key", "Toggle UI") sits there, and once a
+            // TOP-left: VaM's own bar ("Use F1 Key", "Toggle UI") sits bottom-left, and once a
             // scene is loaded its full toolbar (VPB, Play/Edit Mode, the icon grid) takes ~15% of
-            // the height -- both drew over the line. Nothing was drawn in this strip in the live check
-            // (StatusLineTop says what was looked at).
+            // the height -- both would draw over the line. Nothing of VaM's own is drawn in this strip.
             float top = Screen.height * StatusLineTop;
             if (!ReferenceEquals(_badgeMeasured, text))
             {

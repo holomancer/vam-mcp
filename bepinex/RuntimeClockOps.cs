@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// vam-mcp P7-05: HOW FAST IS VaM RUNNING -- measured on the main thread, reported in the heartbeat.
+// HOW FAST IS VaM RUNNING -- measured on the main thread, reported in the heartbeat.
 //
 // THE FAILURE: physics settles in SIMULATED time, and VaM's simulation falls behind the wall clock
 // whenever frames are slow. Desktop physics runs 72 Hz with at most 2 steps per rendered frame
 // (UserPreferences.SyncPhysics sets maximumDeltaTime), so at the ~10-15 fps VaM renders while
-// unfocused the sim ran at ~40% of real time (live 2026-10-09) and every wall-clock wait an agent
-// chose was ~2.4x too short. Nothing on the surface said so.
+// unfocused the sim runs at ~40% of real time (measured live), so a wall-clock wait chosen for
+// full speed is ~2.4x too short.
 //
 // Only the MAIN thread may read Unity's clocks, and the heartbeat is sent from the CONNECTION
 // thread, so Update() measures over a rolling window and publishes a snapshot under a lock.
@@ -39,13 +39,13 @@ namespace VamMcp
         // frames is noise presented as a measurement.
         float _rcFps = -1f, _rcSpeed = -1f;
         bool _rcFocused = true;
-        // Spec 2026-11-20 (perf request 1, bonus): Unity's heap figures, sampled with the window on
-        // the MAIN thread (Unity's Profiler is main-thread API) and sent with the heartbeat. A
-        // figure Unity cannot give (0, or a throw) is -1 here and left OUT of the payload.
+        // Unity's heap figures, sampled with the window on the MAIN thread (Unity's Profiler is
+        // main-thread API) and sent with the heartbeat. A figure Unity cannot give (0, or a throw)
+        // is -1 here and left OUT of the payload.
         long _rcMonoUsed = -1, _rcMonoHeap = -1, _rcAllocated = -1, _rcReserved = -1;
-        // Perf request G (spec 2026-11-20 vr-status, perf-review ruling 1): Unity's own XR state,
-        // built on the MAIN thread with the window and never changed after it is published, so the
-        // connection thread can send the same node until the next window replaces it.
+        // Unity's own XR state, built on the MAIN thread with the window and never changed after
+        // it is published, so the connection thread can send the same node until the next window
+        // replaces it.
         JSONClass _rcXr;
 
         /// <summary>Unity's XR state now. Each read is guarded alone: a read that throws (no XR
@@ -160,8 +160,8 @@ namespace VamMcp
             lock (_runtimeLock)
             {
                 if (_rcFps < 0f) return p;
-                // Review of P7-05: say how OLD the measurement is, and withhold the numbers once it
-                // is stale -- re-sending "60 fps" about a frozen game is a plausible lie.
+                // Say how OLD the measurement is, and withhold the numbers once it is stale --
+                // re-sending "60 fps" about a frozen game is a plausible lie.
                 double ago = _rcNow() - _rcPublishedAt;
                 p["measuredAgoSec"] = FloatNode((float)ago);
                 if (ago > RuntimeClockStaleWindows * RuntimeClockWindowSec) return p;

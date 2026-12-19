@@ -1,13 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// vam-mcp P3-11: controller transform -- the pose primitive.
+// Controller transform -- the pose primitive.
 //
 // Read or move ANY controller on an atom (hand, hip, knee, chest, head, and the `control` root), not
-// just the atom origin. Until this existed, nothing an agent could call moved a limb: a
-// FreeControllerV3's Transform is NOT a JSONStorable param, so get_param/set_param cannot reach it at
-// all, and list_atoms exposed only the atom root plus one fixed headPosition with no write path.
-//
-// Ported from the sibling ClaudeBridge (ClaudeBridgePlugin.cs OpTransform + TransformCo +
-// ResolveController). Reading its WRITE path, not just its read path, is what makes this correct:
+// just the atom origin. A FreeControllerV3's Transform is NOT a JSONStorable param, so
+// get_param/set_param cannot reach it at all.
 //
 //   A DIRECT WRITE DOES NOT NECESSARILY HOLD. A controller whose positionState/rotationState is not
 //   free (ParentLink / PhysicsLink / Comply / Lock / Following) is DRIVEN every frame by VaM, which
@@ -25,8 +21,10 @@ namespace VamMcp
 {
     public partial class VamMcpBridge
     {
-        // "On"/"Off" are the states where a controller is free to be placed. Everything else is driven
-        // by something (a link, physics, a follow target) and will fight a direct write.
+        // The states no link, physics or follow target drives. "On" can be placed. "Off" counts here
+        // as not driven, but a write to an Off controller (a knee or elbow by default) is ignored:
+        // TransformCo says so in its note, and `freeToMove` does not. Everything else is driven by
+        // something (a link, physics, a follow target) and will fight a direct write.
         static bool IsFreeState(string s) { return s == "On" || s == "Off"; }
 
         // How far the controller may end up from the requested point and still count as "held". Chosen
@@ -34,8 +32,8 @@ namespace VamMcp
         // controller back to its driver's position -- typically centimetres to metres, not millimetres.
         const float TransformHeldToleranceM = 0.02f;
 
-        // Frames to let VaM's link/physics sync run before re-reading. Two, matching the sibling: one
-        // is not always enough for a joint rebuild to assert itself.
+        // Frames to let VaM's link/physics sync run before re-reading. Two: one is not always
+        // enough for a joint rebuild to assert itself.
         const int TransformSettleFrames = 2;
 
         FreeControllerV3 ResolveController(Atom atom, string ctrl)
@@ -63,8 +61,9 @@ namespace VamMcp
             return o;
         }
 
-        // Parse {x,y,z}. Returns false when the node is absent, so "not supplied" stays distinguishable
-        // from "supplied as zero" -- an agent nudging only Y must not silently re-pin X and Z to 0.
+        // Parse {x,y,z}. False when the node is absent or has no x, so "not supplied" stays
+        // distinguishable from "supplied as zero". y and z are NOT checked: a missing one reads as 0.
+        // The hub's schema requires all three, so a partial vector is refused before it gets here.
         static bool TryVec3(JSONNode n, out Vector3 v)
         {
             v = new Vector3();
@@ -116,20 +115,15 @@ namespace VamMcp
             bool sdp = TryVec3(args["deltaPosition"], out dpos);
             bool sdr = TryVec3(args["deltaRotation"], out drot);
 
-            // P4-19: ABSENT and PRESENT-BUT-MALFORMED ARE DIFFERENT QUESTIONS. `TryVec3` reports
-            // only "did it parse", so a vector supplied in the WRONG SHAPE looked identical to one
-            // that was never supplied -- and when no vector parses, the op falls into its READ
-            // branch below and answers ok=true with the current position. A caller then reads
-            // "success" plus a position and concludes the move happened.
+            // ABSENT and PRESENT-BUT-MALFORMED ARE DIFFERENT QUESTIONS. `TryVec3` reports only "did
+            // it parse", so a vector supplied in the WRONG SHAPE would look identical to one that
+            // was never supplied -- and when no vector parses, the op falls into its READ branch
+            // below and answers ok=true with the current position. A caller would read "success"
+            // plus a position and conclude the move happened. `TryVec3` reads x/y/z KEYS, so a
+            // LIST is the shape that fails.
             //
-            // Reported against the sibling bridge, where `dpos` had to be a LIST and an object was
-            // ignored; here `TryVec3` reads x/y/z KEYS, so a LIST is the shape that fails. Same
-            // trap, mirrored, and it cost the reporter several rounds of theorising about spring
-            // cancellation on top of commands that had never executed.
-            //
-            // The schema published to clients already declares the object shape -- but a schema is
-            // ADVISORY, and `validate_args` checks argument NAMES rather than value shapes, so
-            // nothing server-side re-checked this. Refusing here is the only place it becomes true.
+            // The hub checks the published schema before it sends a call, so this is the second
+            // check: it keeps the op honest for a frame that did not come through that check.
             string badVec = null;
             if (!sp && HasNode(args["position"])) badVec = "position";
             else if (!sr && HasNode(args["rotation"])) badVec = "rotation";
@@ -142,19 +136,16 @@ namespace VamMcp
                     + "or a string is not accepted, and is refused rather than ignored: returning "
                     + "success for a move that never happened is worse than failing.");
 
-            // P4-18: WHICH FRAME IS THE DELTA IN? Until this existed the answer was "world, always",
-            // and nothing said so. Reported from live posing: on a Person at rot (70,180,180)
-            // (face-down, 180 yaw) a WORLD +Y "raise the feet" drove the legs BACKWARD over the
-            // spine -- a hyperextension no hip can reach -- and the 180 yaw mirrored left/right, so
-            // "spread apart" pulled each leg across the other. The result is a pose physics fights
-            // every frame, which then makes two-body contact impossible to settle.
+            // WHICH FRAME IS THE DELTA IN? On a rotated body a world-space delta does not mean what
+            // an anatomical instruction means: on a Person at rot (70,180,180) (face-down, 180 yaw)
+            // a WORLD +Y "raise the feet" drives the legs BACKWARD over the spine -- a
+            // hyperextension no hip can reach -- and the 180 yaw mirrors left/right, so "spread
+            // apart" pulls each leg across the other. The result is a pose physics fights every
+            // frame.
             //
-            // "Move her leg outward" is not an exotic instruction; it is the ordinary one, and it is
-            // meaningless in world space on a rotated body.
-            //
-            // THREE NAMED FRAMES, because the ambiguity IS the bug -- a boolean would only have
-            // moved the guessing. `world` stays the DEFAULT so nothing that works today changes.
-            //  * world      -- unchanged: +Y is up in the scene.
+            // THREE NAMED FRAMES, because the ambiguity IS the problem -- a boolean would only move
+            // the guessing. `world` is the DEFAULT.
+            //  * world      -- +Y is up in the scene.
             //  * atom       -- the PERSON's own frame (their main controller). This is what an
             //                  anatomical instruction means: "up" is their head, "right" is their
             //                  right, whatever way they are lying.
@@ -181,9 +172,8 @@ namespace VamMcp
             }
             if (frame != null)
             {
-                // Only the POSITION delta is re-framed. A rotation delta is a set of Euler angles
-                // applied to the controller's own orientation, which is already local -- rotating
-                // the angles themselves would be meaningless.
+                // Only the POSITION delta is re-framed. A rotation delta is added to the controller's
+                // world Euler angles (TransformCo), whatever deltaSpace says.
                 if (sdp) dpos = frame.TransformDirection(dpos);
             }
 
@@ -199,9 +189,10 @@ namespace VamMcp
                 content["positionState"] = fc.currentPositionState.ToString();
                 content["rotationState"] = fc.currentRotationState.ToString();
                 // Surfaced on the READ so an agent can find out a move will not hold BEFORE attempting
-                // it, rather than by attempting it and reading the drift.
+                // it, rather than by attempting it and reading the drift. Off reads true here
+                // although a write to it is ignored: read positionState with it.
                 content["freeToMove"].AsBool = IsFreeState(fc.currentPositionState.ToString());
-                // G-028: whether VaM has this controller POSSESSED, and what it is LINKED to -- the
+                // Whether VaM has this controller POSSESSED, and what it is LINKED to -- the
                 // two that tell "a pose load ended the possession" from "it only cut the link".
                 // `linkTo` is the same "atom:rigidbody" form link_controller reads back; "" = none.
                 content["possessed"].AsBool = fc.possessed;
@@ -209,7 +200,7 @@ namespace VamMcp
                 return Ok(content);
             }
 
-            // G-034: a revert's guards, checked BEFORE the coroutine, so a refused revert moves
+            // A revert's guards, checked BEFORE the coroutine, so a refused revert moves
             // nothing (UndoOps.cs).
             bool undoGuarded = UndoGuarded(args);
             if (undoGuarded)
@@ -257,12 +248,12 @@ namespace VamMcp
                 string pstate = fc.currentPositionState.ToString();
                 string rstate = fc.currentRotationState.ToString();
                 Vector3 before = t.position;
-                // G-034: the ABSOLUTE pose this write replaces (even for a delta: U-04), and the
-                // epochs it is made under -- taken before the write, as the before-value is.
+                // The ABSOLUTE pose this write replaces (even for a delta), and the epochs it is
+                // made under -- taken before the write, as the before-value is.
                 Vector3 rotBefore = t.rotation.eulerAngles;
                 string sceneEpoch = UndoSceneEpoch();
                 string atomEpoch = UndoAtomEpoch(atom);
-                // P7-03: what MOVES is the body part this controller drives, not the target handle --
+                // What MOVES is the body part this controller drives, not the target handle --
                 // and under a physics freeze only the handle moves. Measured so the reply can say so.
                 Rigidbody body = fc.followWhenOffRB;
                 Vector3 bodyBefore = body != null ? body.position : Vector3.zero;
@@ -295,9 +286,8 @@ namespace VamMcp
                 content["driftFromTargetM"].AsFloat = drift;
                 content["physicsFrozen"].AsBool = frozen;
                 // Under a freeze NO field may claim an effect: `held` would describe a handle while
-                // the body sat still (live 2026-10-09: held:true, achievedFraction:1, body unmoved).
-                // CHECKED, like `held`: a handle its link or state yanks back was not stored
-                // either (review of P7-03 -- it used to be claimed unconditionally).
+                // the body sat still (held:true, achievedFraction:1, body unmoved). CHECKED, like
+                // `held`: a handle its link or state yanks back was not stored either.
                 if (frozen) content["targetStored"].AsBool = held;
                 else content["held"].AsBool = held;
                 float movedM = Vector3.Distance(before, t.position);
@@ -305,12 +295,12 @@ namespace VamMcp
                 if (body != null)
                     content["bodyMovedM"].AsFloat = Vector3.Distance(bodyBefore, body.position);
 
-                // P4-19: HOW MUCH OF THE COMMAND SURVIVED. `held` and drift describe where the
-                // controller ENDED UP; this describes how much of what was asked for actually
-                // happened, and the two come apart badly on a sprung controller. Measured live: the
-                // SAME commanded 0.05m achieved 100% on the root (held=true) and 10% on
-                // penisBaseControl, whose hold spring cancels incremental moves -- and nothing in
-                // the reply said so, so the caller could not tell "it moved" from "it barely moved".
+                // HOW MUCH OF THE COMMAND SURVIVED. `held` and drift describe where the controller
+                // ENDED UP; this describes how much of what was asked for actually happened, and the
+                // two come apart badly on a sprung controller. Measured live: the SAME commanded
+                // 0.05m achieved 100% on the root (held=true) and 10% on a controller whose hold
+                // spring cancels incremental moves, so a caller could not tell "it moved" from "it
+                // barely moved" without this.
                 float commandedM = Vector3.Distance(before, targetPos);
                 content["commandedM"].AsFloat = commandedM;
                 if (commandedM > 1e-4f)
@@ -347,10 +337,11 @@ namespace VamMcp
                         + "once the atom is unfrozen -- check it then with vam_core_watch mode 'hold' or "
                         + "list_body_parts, not from this reply.";
                 else if (triedToMove && pstate == "Off")
-                    // NAMED SEPARATELY because it is the DEFAULT on knee and elbow controllers, and
-                    // reported live as a predictable agent failure: the write is simply ignored, the
-                    // op honestly says held=false, and the CAUSE is invisible. "Off" reads like a
-                    // fault when it is the shipped configuration of an IK HINT.
+                    // NAMED SEPARATELY because it is the DEFAULT on knee and elbow controllers: the
+                    // write is simply ignored (the reply can still read as if it worked), and the
+                    // CAUSE is invisible. This note is given whatever `held` says (a frozen atom whose
+                    // target held gets the freeze note instead). "Off" reads like a fault when it is
+                    // the shipped configuration of an IK HINT.
                     content["note"] = "positionState=Off -- this controller is an IK HINT, not a "
                         + "free controller, and writes to it are ignored. Knee and elbow "
                         + "controllers are Off BY DEFAULT. Set positionState=On first if you really "
@@ -379,10 +370,9 @@ namespace VamMcp
             }
         }
 
-        // ---- P8-03: link a controller to a TARGET rigidbody ---------------------------------------
+        // ---- link a controller to a TARGET rigidbody ----------------------------------------------
 
-        // Wraps VaM's own link setters in the order its UI uses them. IL facts this leans on (read
-        // 2026-10-14; spec docs/superpowers/specs/2026-10-14-controller-link-design.md):
+        // Wraps VaM's own link setters in the order its UI uses them. IL facts this leans on:
         // - SetLinkToAtom(uid) silently ignores a uid GetAtomByUid cannot find -- "" included;
         // - SetLinkToRigidbodyObject(name) is SetLinkToRigidbody(linkToAtomUID + ":" + name), and does
         //   nothing while that private field is unset;
@@ -401,7 +391,7 @@ namespace VamMcp
                 return Err("not_found", "no controller '" + args["controller"].Value
                     + "' on '" + atomUid + "'");
 
-            // Review C1. VaM's UI, get_param/set_param and scene save read the registered
+            // VaM's UI, get_param/set_param and scene save read the registered
             // positionState/rotationState CHOOSERS, not the field SetPositionStateFromString writes.
             // Init registers them only while stateCanBeModified, and VaM's own state setter does
             // nothing when it is false -- so a controller without them is one VaM keeps fixed.
@@ -411,7 +401,7 @@ namespace VamMcp
                 return Err("bad_request", "VaM does not let " + fc.name
                     + "'s state change (stateCanBeModified is false), so it cannot be linked");
 
-            // Review I2: write only what the mode is about, as VaM's own link UI does. lookat
+            // Write only what the mode is about, as VaM's own link UI does. lookat
             // touches rotation only; unlink resets only a LINK state, so an Off knee or a Comply
             // hand stays as it was.
             string curPs = fc.currentPositionState.ToString();
@@ -454,7 +444,7 @@ namespace VamMcp
                 ApplyControllerStates(fc, ps, rs);
                 return LinkReadBack(atomUid, fc, pj, rj, null, "", ps, rs);
             }
-            // Review M3: a joint whose states are all non-link drives nothing.
+            // A joint whose states are all non-link drives nothing.
             if (!NeedsTarget(ps) && !NeedsTarget(rs))
                 return Err("bad_request", ps + "/" + rs + " would link "
                     + "nothing -- at least one state must be ParentLink, PhysicsLink or LookAt");
@@ -481,7 +471,7 @@ namespace VamMcp
             if (body == null)
                 return Err("not_found", "no rigidbody '" + toRb + "' on '" + toAtom
                     + "' (see content.rigidbodies). Nothing was changed.", detail);
-            // Review I1: the body it drives, AND its own kinematic rigidbody -- VaM lists that as
+            // The body it drives, AND its own kinematic rigidbody -- VaM lists that as
             // linkable (Atom.walkAndGetComponents: an rb whose GameObject carries the controller),
             // and a controller parented to its own child never moves.
             if (body == fc.followWhenOffRB || body.gameObject.GetComponent<FreeControllerV3>() == fc)
@@ -504,7 +494,7 @@ namespace VamMcp
                 || fc.GetStringChooserJSONParam("rotationState") == null;
         }
 
-        // THE way to write a controller state (P8-03 review C1, P8-09). VaM's string setters ALWAYS
+        // THE way to write a controller state. VaM's string setters ALWAYS
         // sync (a chooser's .val would skip an unchanged value) but write only the field, while
         // VaM's UI, get_param/set_param and scene save read the CHOOSER -- left stale, a saved
         // scene keeps the old state. So each setter is followed by chooser.valNoCallback = what
@@ -526,8 +516,8 @@ namespace VamMcp
             }
         }
 
-        /// <summary>G-028: a link target as "atom:rigidbody" -- the atom whose linkableRigidbodies
-        /// hold it (VaM's own rbMap key, P8-03) -- or the bare rigidbody name if no atom owns it, or
+        /// <summary>A link target as "atom:rigidbody" -- the atom whose linkableRigidbodies
+        /// hold it (VaM's own rbMap key) -- or the bare rigidbody name if no atom owns it, or
         /// "" for no link.</summary>
         static string LinkTargetName(Rigidbody rb)
         {
@@ -550,7 +540,8 @@ namespace VamMcp
             return state == "ParentLink" || state == "PhysicsLink" || state == "LookAt";
         }
 
-        // The reply is built from VaM's objects, never from the request.
+        // The reply is built from VaM's objects; the atom and the atom part of `linkTo` are the
+        // request's own, already resolved.
         JSONNode LinkReadBack(string atomUid, FreeControllerV3 fc, JSONStorableStringChooser pj,
                               JSONStorableStringChooser rj, Rigidbody wanted, string toAtom,
                               string ps, string rs)

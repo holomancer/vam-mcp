@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 //
-// G-090 / D-078 / D-080: VPB's tag CATEGORIES -- named, colour-coded groups of the gallery's user
-// tags -- and the tag-wide edits: rename, merge, delete
-// (spec docs/superpowers/specs/2026-12-03-g090-vpb-tag-categories-design.md, Addendum).
+// VPB's tag CATEGORIES -- named, colour-coded groups of the gallery's user tags -- and the tag-wide
+// edits: rename, merge, delete.
 //
 // WHAT IS WRAPPED. VPB's own internal static calls on `VPB.VpbLocalDatabase` (VPB 0.31+, sources
 // VpbLocalDatabase.GalleryUserTagCategories.cs and .GalleryUserTags.cs): category list, create,
 // rename, recolour, delete, the BATCH assign (one transaction; a negative id clears) and the tag ->
-// category read; and the tag rename (with its "tag ..." children, after VPB's own merge-conflict
-// preview), merge and purge. VPB's SQLite file is never touched directly.
+// category read; and the tag rename (with its "tag ..." children, after a merge-conflict check the
+// bridge computes; VPB's own preview runs only for a single target), merge and purge. VPB's SQLite
+// file is never touched directly.
 //
 // BOUND SEPARATELY from the tag store (VpbTagOps.cs), so a VPB older than 0.31 keeps every tag op
 // and answers these with precondition_failed naming the VPB it needs.
@@ -21,11 +21,11 @@
 //
 // THE GALLERY REFRESH. Each VPB GalleryPanel caches tag colours, invalidated only by its private
 // AfterTagCategoryChange(), which VPB's own Tag Editor calls after every category write. After a
-// write the bridge calls that same method on each open panel (VPB.Gallery.singleton's private
-// `panels`, the list its public Panels property returns).
+// write the bridge calls that same method on each gallery panel (VPB.Gallery.singleton's
+// private `panels`, the list its public Panels property returns).
 //
-// Members copied from the Cecil probe of the INSTALLED VPB.dll 0.32.688 (2026-12-03);
-// tests/csharp/FakeVpb.cs mirrors them so the real reflection below runs in CI.
+// Members copied from a Cecil probe of VPB.dll 0.32.688; tests/csharp/FakeVpb.cs mirrors them so
+// the real reflection below runs in CI.
 //
 // Keep ASCII, Mono-2.0/.NET-3.5, C#5.
 using System;
@@ -36,20 +36,22 @@ using SimpleJSON;
 
 namespace VamMcp
 {
-    /// <summary>VPB's tag-category calls, bound once. Every method throws on a VPB failure to READ;
-    /// the write methods return VPB's bool, and the ops read back either way.</summary>
+    /// <summary>VPB's tag-category calls, bound once. Every method throws when VPB throws, and the
+    /// reads also when VPB reports failure; the write methods return VPB's bool, and the ops read
+    /// back whether it is true or false. A write that throws is NOT read back: the dispatcher
+    /// answers provider_error.</summary>
     internal sealed class VpbTagCategoryBinding
     {
         public bool Available { get { return Missing.Count == 0; } }
         public readonly List<string> Missing = new List<string>();
-        /// <summary>D-080: the calls only SOME modes need (delete, rename, merge, recolour), by the VPB
+        /// <summary>The calls only SOME modes need (delete, rename, merge, recolour), by the VPB
         /// method name; each mode checks only its own, so a VPB without one keeps every other mode.</summary>
         public readonly HashSet<string> Absent = new HashSet<string>(StringComparer.Ordinal);
         public string VpbVersion = "";
 
         internal MethodInfo List_, Create_, AssignBatch_, ReadAssignments_, Delete_, NewRowList;
         internal MethodInfo Purge_, Merge_, PreviewRename_, RenameTag_, RenameCategory_, SetColor_;
-        //: #319 review I4: VPB's WHOLE item-link table (every category, loose rows too), read once.
+        //: VPB's WHOLE item-link table (every category, loose rows too), read once.
         internal MethodInfo ReadAllLinks_, NewLinkList;
         internal FieldInfo LinkTag, LinkCategory, LinkPkg, LinkPath;
         internal FieldInfo RowId, RowName, RowColor;
@@ -112,7 +114,7 @@ namespace VamMcp
             return IsTrue(Call(Delete_, new object[] { categoryId }));
         }
 
-        /// <summary>VPB deletes every item link of the tag and its row (D-080).</summary>
+        /// <summary>VPB deletes every item link of the tag and its row.</summary>
         public bool PurgeTag(string tag, out int linksRemoved)
         {
             var args = new object[] { tag, 0 };
@@ -122,7 +124,7 @@ namespace VamMcp
         }
 
         /// <summary>VPB copies every item link of the sources onto the target (created if missing), then
-        /// deletes the sources (D-080).</summary>
+        /// deletes the sources.</summary>
         public bool MergeTags(List<string> sources, string into, out int linksMoved)
         {
             var args = new object[] { sources, into, "", 0 };
@@ -141,7 +143,7 @@ namespace VamMcp
             return ok;
         }
 
-        /// <summary>VPB renames the tag and its `tag + " " + rest` children (D-080).</summary>
+        /// <summary>VPB renames the tag and its `tag + " " + rest` children.</summary>
         public bool RenameTag(string tag, string newName, out int linksMoved)
         {
             var args = new object[] { tag, newName, "", 0 };
@@ -262,7 +264,7 @@ namespace VamMcp
                     null, new[] { typeof(Dictionary<string, long>) }, null);
                 b.Delete_ = db.GetMethod("TryDeleteGalleryUserTagCategory", VpbStatic, null,
                     new[] { typeof(long) }, null);
-                // D-080: tag admin (GalleryUserTags.cs) and category rename / recolour.
+                // Tag admin (GalleryUserTags.cs) and category rename / recolour.
                 b.Purge_ = db.GetMethod("TryPurgeGalleryUserTagGlobally", VpbStatic, null,
                     new[] { typeof(string), typeof(int).MakeByRefType() }, null);
                 b.Merge_ = db.GetMethod("TryMergeGalleryUserTagsInto", VpbStatic, null,
@@ -278,7 +280,7 @@ namespace VamMcp
                     new[] { typeof(long), typeof(string) }, null);
                 b.SetColor_ = db.GetMethod("TrySetGalleryUserTagCategoryColor", VpbStatic, null,
                     new[] { typeof(long), typeof(string) }, null);
-                // #319 review I4: the whole link table, by name (its List<> holds VPB's own struct, built
+                // The whole link table, by name (its List<> holds VPB's own struct, built
                 // with the same compile-time factory as the category list), its four fields by name.
                 b.ReadAllLinks_ = db.GetMethod("TryReadAllGalleryUserTagAssignments", VpbStatic);
                 if (b.ReadAllLinks_ != null)
@@ -305,7 +307,7 @@ namespace VamMcp
             catch (Exception e) { b.Missing.Add("VPB.VpbLocalDatabase category members: " + e.Message); }
             if (b.List_ == null) b.Missing.Add("TryListGalleryUserTagCategories");
             // Every field's TYPE too: a retyped Name or Color would otherwise read as "" for every
-            // category (`as string`), a silent wrong answer instead of a refusal (#316 review).
+            // category (`as string`), a silent wrong answer instead of a refusal.
             else if (b.RowId == null || b.RowName == null || b.RowColor == null
                 || b.RowId.FieldType != typeof(long) || b.RowName.FieldType != typeof(string)
                 || b.RowColor.FieldType != typeof(string))
@@ -324,7 +326,7 @@ namespace VamMcp
             return b;
         }
 
-        /// <summary>D-080: the optional VPB calls each mode needs (beyond the category core).</summary>
+        /// <summary>The optional VPB calls each mode needs (beyond the category core).</summary>
         static string[] VpbCallsFor(string op)
         {
             switch (op)
@@ -392,10 +394,10 @@ namespace VamMcp
             }
         }
 
-        /// <summary>D-080: VPB's own delete -- it clears the category from every tag that has it, then
+        /// <summary>VPB's own delete -- it clears the category from every tag that has it, then
         /// deletes the row. The category and its tags are read BEFORE (so the reply says what to
         /// rebuild), and the absence of both is read back AFTER, never taken from VPB's bool. The
-        /// client's prompt on the delete tool's own name is the gate (it is client-gated, D-048).</summary>
+        /// delete tool is client-gated: the user's MCP client prompts on that tool's own name.</summary>
         JSONNode VpbDeleteTagCategory(VpbTagCategoryBinding cb, JSONNode args)
         {
             string name = args["tagCategory"] != null ? (args["tagCategory"].Value ?? "").Trim() : "";
@@ -651,7 +653,7 @@ namespace VamMcp
             {
                 if (!ok) return Err("provider_error", VpbCreateRefused, c);
                 // VPB said it committed: the write may well be there. Refresh as VPB's own editor
-                // would, and say where to look (#316 review).
+                // would, and say where to look.
                 c["gallery"] = VpbRefreshGallery();
                 return Err("provider_error", "VPB reported the category created, but reading it back "
                     + "failed (" + e.Message + "). " + VpbMayHaveLanded, c);
@@ -668,7 +670,7 @@ namespace VamMcp
                     + ". " + VpbMayHaveLanded, c);
             }
             // `created` is what the READ-BACK shows -- a category whose id was not there before --
-            // never VPB's bool (#316 review).
+            // never VPB's bool.
             c["created"].AsBool = !beforeIds.Contains(made.Id);
             c["tagCategory"] = VpbCategoryJson(made);
             c["gallery"] = VpbRefreshGallery();
@@ -681,7 +683,7 @@ namespace VamMcp
 
         const string VpbCreateRefused = "VPB did not create the category: its store may be unavailable, "
             + "or it already holds VPB's maximum of 512 categories.";
-        // D-073: the bridge names no tool; the mode is enough for the agent to find it.
+        // Names the mode, not the tool.
         const string VpbMayHaveLanded = "The write may have landed: read mode list_tag_categories (or list_tags) "
             + "to check.";
 
@@ -701,7 +703,7 @@ namespace VamMcp
                 if (!VpbFindCategoryByName(cats, name, out target))
                     return Err("bad_request", "'tagCategory' must name an existing VPB tag category, spelled "
                         + "exactly (case too): " + VpbCategoryNames(cats) + ". Create one first.");
-                // VPB CLEARS on a negative id, so set must never pass one (#316 review).
+                // VPB CLEARS on a negative id, so set must never pass one.
                 if (target.Id < 0)
                     return Err("provider_error", "VPB lists the category '" + target.Name + "' with id "
                         + target.Id + "; VPB would read that as 'clear', so nothing was written.");
@@ -710,7 +712,7 @@ namespace VamMcp
             // VPB's batch assign CREATES a tag that does not exist. Refuse instead: this never adds
             // a name to the user's tag list (that is what tagging an item does). ORDINAL, as VPB's
             // own lookup is (`name=?` after lowercasing): a stored name that is not lowercase does
-            // not match it, and VPB would create a lowercase twin (#316 review).
+            // not match it, and VPB would create a lowercase twin.
             var vocabulary = new HashSet<string>(tagStore.Vocabulary(), StringComparer.Ordinal);
             var tags = new List<string>();
             var unknown = new List<string>();
@@ -736,7 +738,7 @@ namespace VamMcp
             catch (InvalidOperationException e)
             {
                 // The write may be there even though it cannot be seen: refresh as VPB's own
-                // editor would, and say where to look (#316 review).
+                // editor would, and say where to look.
                 var lost = new JSONClass();
                 if (set) lost["tagCategory"] = VpbCategoryJson(target);
                 lost["requested"] = VpbStrings(VpbSorted(tags));
@@ -791,16 +793,16 @@ namespace VamMcp
             return "(category id " + id + ")";
         }
 
-        // ---- D-080: tag rename / delete / merge, category rename / recolour ------------------------
+        // ---- tag rename / delete / merge, category rename / recolour -------------------------------
 
-        //: How many {category, item} rows one irreversible reply lists, all tags together; the totals
+        //: How many {category, item} rows one reply lists, all tags together; the totals
         //: say how many more there were.
         const int VpbRebuildItemCap = 200;
         //: VPB's package uid for a loose file (GalleryUserTagLoosePkgUid).
         const string VpbLoosePkgUid = "__local__";
 
         /// <summary>Tag name -> every item link of it, as {gallery category, package uid, path}, from
-        /// VPB's WHOLE link table read once (#319 review I4): categories that are not a live gallery
+        /// VPB's WHOLE link table read once: categories that are not a live gallery
         /// tab (VPB's "ALL VAR", an old title) and loose files included, so nothing is missed.</summary>
         static Dictionary<string, List<string[]>> VpbItemsOf(VpbTagCategoryBinding cb, ICollection<string> tags)
         {
@@ -883,7 +885,8 @@ namespace VamMcp
         /// existing tag (that is merge_tags, irreversible) or when renaming back would also catch a tag
         /// that is not one of the renamed ones (so it would not undo it). VPB moves each renamed tag to a
         /// new row, which drops its category; each one is put back in its old category with VPB's batch
-        /// assign (D-080), so renaming back undoes it.</summary>
+        /// assign, so renaming back undoes it. A VPB write that throws is not read back: the dispatcher
+        /// answers provider_error, and the tag may already be renamed.</summary>
         JSONNode VpbRenameTag(VpbTagBinding ts, VpbTagCategoryBinding cb, JSONNode args)
         {
             string tag, newName, why;
@@ -904,10 +907,10 @@ namespace VamMcp
                     && v[tag.Length] == ' ')
                     pairs.Add(new[] { v, newName + v.Substring(tag.Length) });
             }
-            // The merge check is computed HERE, from VPB's own targets against its tag list (#319
-            // review I1): VPB 0.32.688's preview resets its statement only on a hit, so it fails for
-            // any tag whose first target is free and that has a child. VPB's preview still runs when
-            // there is exactly one target, where it works.
+            // The merge check is computed HERE, from VPB's own targets against its tag list: VPB
+            // 0.32.688's preview resets its statement only on a hit, so it fails for any tag whose
+            // first target is free and that has a child. VPB's preview still runs when there is
+            // exactly one target, where it works.
             var tos = new HashSet<string>(StringComparer.Ordinal);
             var collisions = new List<string>();
             foreach (string[] p in pairs)
@@ -930,7 +933,7 @@ namespace VamMcp
                     + "that already exists: " + string.Join(", ", collisions.ToArray()) + ". That cannot be "
                     + "undone, so it is mode merge_tags of the VPB tag-delete tool, which asks you first. "
                     + "Nothing was renamed.");
-            // Renaming back must undo it (#319 review I2): VPB's rule would also catch every
+            // Renaming back must undo it: VPB's rule would also catch every
             // "<newName> ..." tag left AFTER this rename that is not one of its targets. A tag this
             // rename itself moves away (one of `pairs`' sources) is not left, so it is no obstacle.
             var froms = new List<string>();
@@ -1116,7 +1119,7 @@ namespace VamMcp
             JSONClass intoCategory = VpbTagCategoryOf(assigned, cats, into);
             if (intoCategory != null) c["intoTagCategory"] = intoCategory;
             int budget = VpbRebuildItemCap;
-            // The items `into` carried BEFORE (#319 review I3): the rebuild removes the target only
+            // The items `into` carried BEFORE: the rebuild removes the target only
             // from the items not listed here.
             var intoBefore = new JSONClass();
             VpbPutItems(intoBefore, itemsBefore[into], addable, ref budget);
@@ -1157,7 +1160,7 @@ namespace VamMcp
             }
             var notRemoved = new List<string>();
             foreach (string s in real) if (vocabAfter.Contains(s)) notRemoved.Add(s);
-            // Every source item must now carry `into` (#319 review, minor 5).
+            // Every source item must now carry `into`.
             var carried = new HashSet<string>(StringComparer.Ordinal);
             foreach (string[] it in intoAfter) carried.Add(VpbLinkKey(it));
             int notMoved = 0;
@@ -1262,7 +1265,7 @@ namespace VamMcp
                     + (found ? now.Color : "(gone)") + "'.", c);
             // VPB stores any colour string up to 16 characters (its YAML import writes them as given);
             // this mode sets only #RRGGBB, so an old colour of another form is said, not offered back
-            // as an undo it would refuse (#319 review, minor 4).
+            // as an undo it would refuse.
             c["undo"] = IsVpbHexColor(target.Color)
                 ? "set_tag_category_color with color '" + target.Color + "'"
                 : "the old colour '" + target.Color + "' is not #RRGGBB, which this mode sets; restore it in "
@@ -1271,7 +1274,7 @@ namespace VamMcp
         }
 
         /// <summary>VPB's own refresh after a category write -- GalleryPanel.AfterTagCategoryChange,
-        /// what its Tag Editor calls -- on every open gallery panel. Never throws: a panel that
+        /// what its Tag Editor calls -- on every gallery panel. Never throws: a panel that
         /// cannot be refreshed is counted, and the database write stands either way.</summary>
         static JSONClass VpbRefreshGallery()
         {
@@ -1282,9 +1285,9 @@ namespace VamMcp
 
         /// <summary>With `gone` (the tag names a rename, merge or purge removed): first what VPB's own
         /// handlers for those run (GalleryPanel.UserTags.cs) -- InvalidateTags(), then
-        /// RefreshFilesThenUpdateTabs(true) -- then AfterTagCategoryChange (#319 review). A panel still
-        /// FILTERING on a gone name (VPB's private activeUserTags, READ only, never written) is reported
-        /// in `staleFilters`.</summary>
+        /// RefreshFilesThenUpdateTabs(true) -- then AfterTagCategoryChange. A panel still FILTERING
+        /// on a gone name (VPB's private activeUserTags, READ only, never written) is reported in
+        /// `staleFilters`.</summary>
         static JSONClass VpbRefreshGallery(ICollection<string> gone)
         {
             var r = new JSONClass();
@@ -1331,12 +1334,12 @@ namespace VamMcp
                                 failed++;
                                 continue;
                             }
-                            // #319 re-review: VPB's RefreshFiles stops the panel's loading, then
-                            // restarts it with StartCoroutine, which Unity refuses on an inactive
-                            // panel (an error, and loading never restarts). VPB's own handlers refresh
-                            // only the active panel, so a hidden one gets only the category refresh.
-                            // GalleryPanel is a MonoBehaviour (VPB.dll 0.32.688, Cecil); anything else
-                            // cannot be judged, so it is skipped too.
+                            // VPB's RefreshFiles stops the panel's loading, then restarts it with
+                            // StartCoroutine, which Unity refuses on an inactive panel (an error, and
+                            // loading never restarts). VPB's own handlers refresh only the active
+                            // panel, so a hidden one gets only the category refresh. GalleryPanel is
+                            // a MonoBehaviour (VPB.dll 0.32.688); anything else cannot be judged, so
+                            // it is skipped too.
                             var behaviour = p as UnityEngine.MonoBehaviour;
                             bool tagRefresh = goneSet != null && behaviour != null && behaviour.isActiveAndEnabled;
                             if (goneSet != null && !tagRefresh) skippedInactive++;

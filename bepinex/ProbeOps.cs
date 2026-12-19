@@ -1,20 +1,20 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// vam-mcp P6-07: MARKERS and the PIXEL PROBE -- two small instruments for "which point" and "what
-// colour", each answering a failure class already paid for in live work.
+// MARKERS and the PIXEL PROBE -- two small instruments for "which point" and "what colour".
 //
-// MARKERS. The worst measurement errors so far were LANDMARK errors: two plugins' idea of the same
-// orifice 5.8 cm and 9.5 cm apart, each reported with confidence. A marker drawn ON TOP of everything
-// at the point a tool is actually using makes WHICH point visible in a screenshot. Rules:
+// MARKERS. LANDMARK errors are easy to make: two plugins' idea of the same point can sit
+// centimetres apart, each reported with confidence. A marker drawn ON TOP of everything at the
+// point a tool is actually using makes WHICH point visible in a screenshot. Rules:
 //   * NO COLLIDER, ever -- a marker must not be able to shove a body. CreatePrimitive adds one and it
 //     is destroyed IMMEDIATELY, before any physics step could see it.
 //   * "on top" is REPORTED, not assumed: the ZTest-capable shader may not be in VaM's player build,
 //     and a marker hidden inside a body would answer the landmark question wrongly while looking fine.
-//   * markers do not outlive their use: a TTL (default 120 s), `clear`, or the plugin unloading.
+//   * markers do not outlive their use: a TTL (default 120 s), `clear`, the removal of the atom
+//     they follow, a scene load that is not a merge, or the plugin unloading.
 //   * all-or-nothing: if any point fails to resolve, NOTHING is created.
 //
 // THE PIXEL PROBE answers "is the skin black / is it lit" without a whole image: colours at given
-// screen points, read from the FINISHED frame (end of frame, like a screenshot). A point off screen
-// is reported as such and never as a colour.
+// points (screen, world or body part), read from the FINISHED frame (end of frame, like a
+// screenshot). A point off screen is reported as such and never as a colour.
 //
 // Keep ASCII, Mono-2.0/.NET-3.5, C#5.
 using System;
@@ -51,7 +51,7 @@ namespace VamMcp
         bool _markerLoopRunning;
 
         /// <summary>A probe/marker point on the WIRE: a world [x,y,z] list (published to agents
-        /// as {x,y,z}; the hub converts, P7-13), or {atom, bodyPart}.</summary>
+        /// as {x,y,z}; the hub converts), or {atom, bodyPart}.</summary>
         bool ResolvePoint(JSONNode p, out Vector3 world, out Rigidbody body, out JSONNode error)
         {
             world = new Vector3();
@@ -105,9 +105,9 @@ namespace VamMcp
             var sc = SuperController.singleton;
             if (sc == null) return Err("indeterminate", "SuperController not ready");
             string action = args["mode"].Value;
-            // 'ids' (Task 13 follow-up and its review): SUPPLIED means it is a real list, or the
-            // call is refused -- a malformed one used to fall through to clear-all. A missing key is
-            // SimpleJSON's lazy creator, which Supplied() tells apart.
+            // 'ids': SUPPLIED means it is a real list, or the call is refused -- a malformed one
+            // must not fall through to clear-all. A missing key is SimpleJSON's lazy creator, which
+            // Supplied() tells apart.
             JSONNode idsNode = args["ids"];
             bool idsGiven = Supplied(idsNode);
             if (action == "clear")
@@ -322,9 +322,8 @@ namespace VamMcp
             return n >= 1 && n <= _markerSeq;
         }
 
-        /// <summary>The atom left the scene (final review 2026-11-18). VaM pools a removed Person,
-        /// so its body parts live on: a marker following one would keep tracking an atom that is
-        /// gone.</summary>
+        /// <summary>The atom left the scene. VaM pools a removed Person, so its body parts live
+        /// on: a marker following one would keep tracking an atom that is gone.</summary>
         void DropMarkersOf(Atom atom)
         {
             for (int i = _markers.Count - 1; i >= 0; i--)

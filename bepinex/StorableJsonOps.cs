@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// P1-5 (b) (audit 03 rank 2): a storable's WHOLE JSON through VaM's own GetJSON / RestoreFromJSON
+// A storable's WHOLE JSON through VaM's own GetJSON / RestoreFromJSON
 // (+ LateRestoreFromJSON, which VaM runs after its restore pass). The only route to data that
 // lives in JSON rather than params: trigger actions, Timeline's blob, AnimationPattern steps.
 // The hub authorizes every top-level key before a restore is sent (the same per-target deny and
@@ -38,14 +38,15 @@ namespace VamMcp
                 if (key != "id") toApply[key] = json[key];
             // A hard rule, not a grant: a value at a URL SPOT takes only a file (UrlScopeError). The
             // spots: a url param's own key; a trigger action aimed at a url param, its stringValue
-            // (firing it calls SetUrlParamValue -- TriggerActionDiscrete.Trigger IL); and a nested
-            // key named "url" (URLAudioClipManager.RestoreFromJSON queues clips[].url, and
-            // QueueClip fetches an http one once the user's web setting is on). Any other text is
-            // text (refusal audit phase 2, D-053). Checked BEFORE anything is applied, so a refusal
-            // writes nothing. A value ALREADY AT A URL SPOT of this storable (a human put it there)
-            // passes, so a get-then-restore round trip still works -- but only one already at a
-            // url spot: text is free to hold an address now, so an address planted as text must
-            // not be re-aimed at a url (review of phase 2, C1).
+            // (firing it calls SetUrlParamValue -- TriggerActionDiscrete.Trigger IL); a nested key
+            // named "urlValue" (the same setter, written back under that key); and a nested key
+            // named "url" (URLAudioClipManager.RestoreFromJSON queues clips[].url, and QueueClip
+            // fetches an http one once the user's web setting is on). Any other text is text.
+            // Checked BEFORE anything is applied, so a refusal writes nothing. A nested value
+            // ALREADY AT A URL SPOT of this storable (a human put it there) passes, and a top-level
+            // url param passes when its own key is unchanged, so a get-then-restore round trip
+            // still works -- but only a value already at a url spot: text is free to hold an
+            // address, so an address planted as text must not be re-aimed at a url.
             JSONClass current = st.GetJSON(true, true, true);
             var urlNames = st.GetUrlParamNames();
             var sc = SuperController.singleton;
@@ -92,8 +93,8 @@ namespace VamMcp
             // back the same (a float VaM reformats, 0.50 -> 0.5, or a bool's case, is the same). A
             // nested value (trigger actions, a plugin list) must read back holding what was sent;
             // VaM may add fields of its own (a trigger action's "name"; all three action arrays).
-            // Follow-up from refusal audit phase 1: nested values used to be skipped, so a restore
-            // of only nested keys reported applied:0 -- "nothing happened" -- after a good restore.
+            // Nested values are compared too, so a restore of only nested keys does not report
+            // applied:0 ("nothing happened") after a good restore.
             // A nested value that does not match is notCompared, NOT notApplied, and never fails
             // `complete`: VaM SAVES ONLY NON-DEFAULT values (JSONStorableBool.StoreJSON, IL), so a
             // sent "enabled": true reads back absent after a correct restore. The reply names the
@@ -187,7 +188,7 @@ namespace VamMcp
         /// exponent), the same float -- VaM stores floats, so 0.50 reads back 0.5 and 1.0 reads
         /// back 1. Integer-shaped text compares as text ("007" is not "7") and no whitespace is
         /// allowed. (Float equality already keeps an infinity from matching a finite number, and
-        /// NaN from matching anything: the review's tolerance arithmetic is gone.)</summary>
+        /// NaN from matching anything.)</summary>
         internal static bool ScalarsMatch(string have, string want)
         {
             if (have == want) return true;
@@ -205,8 +206,8 @@ namespace VamMcp
         }
 
         /// <summary>Every value at a URL SPOT nested in `node`: the stringValue of a trigger action
-        /// aimed at a url param, and a scalar under a key named "url" (the scene audio library's
-        /// clips[].url). Bounded by the JSON given.</summary>
+        /// aimed at a url param, a scalar under `urlValue`, and a scalar under a key named "url"
+        /// (the scene audio library's clips[].url). Bounded by the JSON given.</summary>
         static List<string> UrlValuesIn(JSONNode node, SuperController sc)
         {
             var into = new List<string>();
@@ -226,8 +227,7 @@ namespace VamMcp
                     if (v is JSONClass || v is JSONArray) { CollectUrlValues(v, sc, into); continue; }
                     // "urlValue" is a url spot whatever the receiver: TriggerActionDiscrete's
                     // RestoreFromJSON reads it into the same setter as stringValue, and GetJSON
-                    // writes a url action back under it (IL; review of the storable_json nested
-                    // fix, C1 -- it bypassed this guard before).
+                    // writes a url action back under it (IL).
                     if ((urlAction && k == "stringValue") || k == "urlValue"
                         || string.Equals(k, "url", StringComparison.OrdinalIgnoreCase))
                         into.Add(v.Value ?? "");

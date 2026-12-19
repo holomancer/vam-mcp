@@ -1,20 +1,19 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// vam-mcp P4-22: TEMPORAL PRIMITIVES -- sample a value OVER TIME instead of at an instant.
+// TEMPORAL PRIMITIVES -- sample a value OVER TIME instead of at an instant.
 //
-// THE FAILURE THIS EXISTS FOR, reported from live work and ranked by the reporter as the single
-// highest-value gap: several confidently-wrong conclusions came from POINT readings of a settling or
+// THE FAILURE THIS EXISTS FOR: confidently-wrong conclusions from POINT readings of a settling or
 // oscillating system.
-//   * A value was sampled 16s after a change and slow convergence was called "no engagement".
-//   * A value was read ONCE while the thing being measured was swinging +/-1.3cm at ~1Hz, giving a
+//   * A value sampled 16s after a change made slow convergence read as "no engagement".
+//   * A value read ONCE while the thing being measured was swinging +/-1.3cm at ~1Hz gave a
 //     different answer every time it was asked.
 // A single-shot read of a physics system is inherently unreliable, and EVERY agent driving this
 // server will hit it. One number cannot distinguish "settled here", "still moving toward here" and
 // "oscillating through here" -- and those demand different next actions.
 //
-// TWO PUBLISHED TOOLS, ONE WIRE OP. `sample` answers "what is this value DOING over a window";
-// `wait_until_stable` answers "tell me when it has STOPPED". They share every line of machinery but
-// are different questions, and a caller must never be unsure which it asked -- the same reason
-// scene_play and scene_stop are two tools over one `freeze` op.
+// ONE WIRE OP, SEVERAL QUESTIONS (the modes of vam_core_watch). `sample` answers "what is this
+// value DOING over a window"; `stable`, "tell me when it has STOPPED"; `until`, "tell me when it
+// passes this threshold"; `hold` (HoldOp) and the engagement metric have op bodies of their own.
+// A caller must never be unsure which it asked.
 //
 // WHAT "STABLE" MEANS, stated rather than implied: the PEAK-TO-PEAK RANGE over a trailing window is
 // within `tolerance`. Peak-to-peak rather than a standard deviation because an oscillation with a
@@ -22,8 +21,7 @@
 // unreliable. A trailing window rather than the whole run because a value that has settled should
 // not stay "unstable" forever because of how it started.
 //
-// IT HOLDS THE SERIAL LANE FOR ITS WHOLE DURATION, which is why the cap is small and stated: this
-// is the one op whose cost is time by design.
+// IT HOLDS THE SERIAL LANE FOR ITS WHOLE DURATION, which is why the cap is small and stated.
 //
 // Keep ASCII, Mono-2.0/.NET-3.5, C#5.
 using System;
@@ -36,22 +34,22 @@ namespace VamMcp
 {
     public partial class VamMcpBridge
     {
-        // The lane is SERIAL: everything else waits behind a sample. 20s covers the 16s window that
-        // produced the reported false negative and still sits under the SLOW tier's 30s deadline,
-        // so a sampler cannot routinely outlive the budget that is meant to contain it.
+        // The lane is SERIAL: everything else waits behind a sample. 20s covers a 16s window (slow
+        // convergence can take that long to show) and still sits under the SLOW tier's 30s
+        // deadline, so a sampler cannot routinely outlive the budget that is meant to contain it.
         const float MaxSampleSeconds = 20f;
         const float DefaultSampleSeconds = 3f;
         const float DefaultUntilSeconds = 10f;
-        // Fast enough to see a ~1Hz oscillation properly (the reported case), slow enough that a
+        // Fast enough to see a ~1Hz oscillation properly, slow enough that a
         // long window does not accumulate tens of thousands of points.
         const float DefaultSampleHz = 20f;
         const float MaxSampleHz = 90f;
         // A trailing window shorter than this cannot show a low-frequency swing at all, so calling
         // something "stable" from it would be exactly the point-reading mistake with extra steps.
         const float DefaultSettleWindowSec = 0.75f;
-        // P7-02: a range at or below this is NOT motion. 0.8 um and 3 um of physics jitter on a
-        // body that was not moving were labelled MOVING / OSCILLATING (live 2026-10-09). 1e-5 in
-        // the source's own units: 10 um for a distance. A caller with other units sets noiseFloor.
+        // A range at or below this is NOT motion. 0.8 um and 3 um of physics jitter on a body
+        // that was not moving would otherwise be labelled MOVING / OSCILLATING. 1e-5 in the
+        // source's own units: 10 um for a distance. A caller with other units sets noiseFloor.
         const float DefaultNoiseFloor = 0.00001f;
 
         /// <summary>What is being sampled, resolved ONCE before the loop starts.</summary>
@@ -67,7 +65,7 @@ namespace VamMcp
                 {
                     value = Param.val;
                     // A blown-up physics value reads NaN/Infinity. It is a FAILED read, not a value:
-                    // fed into the statistics it becomes a NaN mean, and against a wait_until
+                    // fed into the statistics it becomes a NaN mean, and against an `until`
                     // threshold it compares false forever, so the wait times out quietly.
                     return !float.IsNaN(value) && !float.IsInfinity(value);
                 }
@@ -83,7 +81,7 @@ namespace VamMcp
             }
         }
 
-        /// <summary>P6-02's stop condition: `value op threshold`, strict or inclusive as named.</summary>
+        /// <summary>The stop condition: `value op threshold`, strict or inclusive as named.</summary>
         sealed class UntilCondition
         {
             readonly string _op;
@@ -158,8 +156,8 @@ namespace VamMcp
             }
 
             // SOURCE B: the DISTANCE between two body parts. This is the contact-geometry case and
-            // the one the reported oscillation was actually about -- a gap that swings cannot be
-            // judged from one reading.
+            // the one where oscillation matters most -- a gap that swings cannot be judged from one
+            // reading.
             string partA = args["bodyPartA"].Value;
             string partB = args["bodyPartB"].Value;
             if (!string.IsNullOrEmpty(partA) || !string.IsNullOrEmpty(partB))
@@ -240,9 +238,9 @@ namespace VamMcp
             if (hz <= 0f) hz = DefaultSampleHz;
             if (hz > MaxSampleHz) hz = MaxSampleHz;
 
-            // P7-05: which clock windows, settling and timeouts are counted in. "real" (default) is
+            // Which clock windows, settling and timeouts are counted in. "real" (default) is
             // wall-clock; "sim" is GAME time (Time.time), which falls behind when frames are slow --
-            // live 2026-10-09 the sim ran ~40% speed unfocused, so wall-clock waits were 2.4x short.
+            // measured live, the sim runs ~40% speed unfocused, so wall-clock waits are 2.4x short.
             string clock = args["clock"].Value;
             if (string.IsNullOrEmpty(clock)) clock = "real";
             simClock = clock == "sim";
@@ -252,10 +250,10 @@ namespace VamMcp
             return null;
         }
 
-        /// <summary>P1-14 review finding 6: a NaN survives every `&lt;= 0` / `&gt; max` clamp, and a
-        /// NaN window length never ends the loop (`elapsed >= NaN` is never true) -- the sampler held
-        /// the serial lane forever. Any GIVEN argument among `keys` that is not a finite number is a
-        /// bad request, refused before a coroutine starts.</summary>
+        /// <summary>A NaN survives every `&lt;= 0` / `&gt; max` clamp, and a NaN window length never
+        /// ends the loop (`elapsed >= NaN` is never true) -- the sampler would hold the serial lane
+        /// forever. Any GIVEN argument among `keys` that is not a finite number is a bad request,
+        /// refused before a coroutine starts.</summary>
         static JSONNode NonFiniteArg(JSONNode args, string opName, params string[] keys)
         {
             foreach (string k in keys)
@@ -277,15 +275,15 @@ namespace VamMcp
             content["samples"].AsInt = samples;
             content["seconds"] = FloatNode(elapsedTotal);
             content["frames"].AsInt = frames;
-            // P7-05: how fast the SIMULATION ran over this window, measured, not assumed.
+            // How fast the SIMULATION ran over this window, measured, not assumed.
             float speed = elapsedTotal > 0f ? simTotal / elapsedTotal : 1f;
             content["clock"] = simClock ? "sim" : "real";
             content["simSeconds"] = FloatNode(simTotal);
             content["focused"].AsBool = Application.isFocused;
             if (realCapReached) content["realCapReached"].AsBool = true;
             // A rate needs FRAMES to be a rate. A sampler that ended on its first frame (a
-            // condition already true) saw microseconds of real time and no game time, which read
-            // as "0% sim speed, 0 fps" (review of P7-05) -- absent, not zero, when unmeasured.
+            // condition already true) sees microseconds of real time and no game time, which would
+            // read as "0% sim speed, 0 fps" -- absent, not zero, when unmeasured.
             bool rated = frames >= 2;
             if (rated)
             {
@@ -302,12 +300,12 @@ namespace VamMcp
                     + "x longer in wall-clock time. Pass clock:'sim' to count the window in "
                     + "simulated seconds.";
 
-            // ACHIEVED, NOT REQUESTED. MEASURED LIVE 2026-08-07: a 2s window at hz=30 returned 8
-            // samples (3.8 Hz) while the reply said `hz: 30`; 5, 30 and 90 Hz all delivered ~2 Hz.
-            // The sampler can only read on a frame it is resumed on, so the game's frame rate is a
-            // hard ceiling that nothing here can raise -- but reporting the rate we ASKED for as
-            // though we got it is the same clean-looking-wrong-number failure this whole op exists
-            // to prevent. `hz` is kept as `hzRequested` so the two can never be confused again.
+            // ACHIEVED, NOT REQUESTED. Measured live: a 2s window at hz=30 returned 8 samples
+            // (3.8 Hz); 5, 30 and 90 Hz all delivered ~2 Hz. The sampler can only read on a frame
+            // it is resumed on, so the game's frame rate is a hard ceiling that nothing here can
+            // raise -- but reporting the rate we ASKED for as though we got it is the same
+            // clean-looking-wrong-number failure this whole op exists to prevent. `hz` is
+            // reported as `hzRequested` so the two cannot be confused.
             float achieved = elapsedTotal > 0f ? samples / elapsedTotal : 0f;
             content["hzRequested"] = FloatNode(hz);
             content["achievedHz"] = FloatNode(achieved);
@@ -324,7 +322,7 @@ namespace VamMcp
 
         JSONNode SampleOp(JSONNode args, string requestId, bool untilStable)
         {
-            // P1-14 (a), D-039: a METRIC other than the default scalar. The engagement reading is a
+            // A METRIC other than the default scalar. The engagement reading is a
             // metric of sample, not a tool of its own (the tool budget). It is several readings over a
             // window, not one scalar, so it cannot be waited on or hold-checked.
             string metric = args["metric"].Value;
@@ -339,7 +337,7 @@ namespace VamMcp
                 return EngagementMetricOp(args, requestId);
             }
 
-            // P6-03: an end-of-frame hold check is a different question with its own op body.
+            // An end-of-frame hold check is a different question with its own op body.
             if (args["mode"].Value == "hold") return HoldOp(args, requestId);
 
             var sc = SuperController.singleton;
@@ -366,9 +364,10 @@ namespace VamMcp
             float window = windowGiven ? args["settleWindow"].AsFloat : DefaultSettleWindowSec;
             if (window <= 0f) window = DefaultSettleWindowSec;
             // A window as long as the run can NEVER be judged: every reading is taken before the run
-            // ends, so none sits at or before the window's start (review of P7-01 -- clamping it to
-            // the run made a flat value read "NEVER SETTLED"). An explicit one is the caller's error;
-            // a defaulted one shrinks to half the run, and the reply states the window used.
+            // ends, so none sits at or before the window's start (clamping it to the run would
+            // make a flat value read "NEVER SETTLED"). With a tolerance an explicit one is the
+            // caller's error; otherwise it shrinks to half the run, and the reply states the window
+            // used.
             if (window >= seconds)
             {
                 if (windowGiven && tolerance > 0f)
@@ -383,7 +382,7 @@ namespace VamMcp
                 ? args["noiseFloor"].AsFloat : DefaultNoiseFloor;
             if (noiseFloor < 0f) noiseFloor = DefaultNoiseFloor;
 
-            // P6-02: mode=until -- hold until the value satisfies `op value`, or the window ends.
+            // mode=until -- hold until the value satisfies `op value`, or the window ends.
             UntilCondition until = null;
             if (args["mode"].Value == "until")
             {
@@ -443,7 +442,7 @@ namespace VamMcp
                 int unreadable = 0;
                 // Resumes of this coroutine, i.e. FRAMES the sampler was alive for. Reported because
                 // it is the one number that separates "the game is slow" from "the read is slow" --
-                // see the achieved-rate note below.
+                // see the achieved-rate note in AppendRunRate.
                 int frames = 0;
                 float lastElapsed = 0f;
 
@@ -475,7 +474,7 @@ namespace VamMcp
                                 break;
                             }
                             // STABILITY IS CHECKED AS WE GO, not at the end, because
-                            // `wait_until_stable` must be able to STOP EARLY -- otherwise it holds
+                            // waiting for stability must be able to STOP EARLY -- otherwise it holds
                             // the serial lane for the full timeout every single time.
                             if (tolerance > 0f && !becameStable
                                 && TrailingRangeWithin(values, times, elapsed, window, tolerance))
@@ -546,8 +545,8 @@ namespace VamMcp
                 if (becameStable) content["secondsToStable"] = FloatNode(stableAt);
                 if (tolerance > 0f)
                 {
-                    // Only a run with a tolerance JUDGED stability (live finding F3: a plain
-                    // sample's "stable: false" beside "STILL" read as a contradiction).
+                    // Only a run with a tolerance JUDGED stability (a plain sample's "stable: false"
+                    // beside "STILL" would read as a contradiction).
                     content["stable"].AsBool = becameStable;
                     content["tolerance"] = FloatNode(tolerance);
                     content["settleWindow"] = FloatNode(window);
@@ -581,7 +580,7 @@ namespace VamMcp
                     yield break;
                 }
 
-                // THE INTERPRETATION, because the numbers alone reproduce the original mistake.
+                // THE INTERPRETATION, because the numbers alone invite the point-reading mistake.
                 // A caller reading `mean` and stopping is doing a point reading with extra steps.
                 // JUDGED only if one whole window was watched. A run that ended first (the real
                 // cap under clock:'sim', or a short run) has no stability verdict at all -- calling
@@ -641,8 +640,8 @@ namespace VamMcp
         /// because of how it started.
         /// At least THREE samples are required -- two points are always "within range" of each
         /// other for a large enough tolerance, so a two-point stability claim is not evidence.
-        /// AND THE WINDOW MUST BE OBSERVED END TO END (P7-01, live 2026-10-09: settleWindow=1.5
-        /// returned stable after 0.13 s from 3 samples). A window counts only once a reading exists
+        /// AND THE WINDOW MUST BE OBSERVED END TO END (otherwise settleWindow=1.5 could return
+        /// stable after 0.13 s from 3 samples). A window counts only once a reading exists
         /// at or before its start; that boundary reading is part of the range, so a sparse frame
         /// rate brackets the window instead of leaving its start unseen.
         /// </remarks>

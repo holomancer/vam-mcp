@@ -200,15 +200,15 @@
     {
       "name": "a failed connect does not note it",
       "file": "bepinex/SetupScreen.cs",
-      "find": "            NoteConnectFailed();  // spec 9b\n",
+      "find": "            NoteConnectFailed();\n",
       "replace": "",
       "within": "AfterConnectFailure"
     },
     {
       "name": "a failed connect keeps the refusal line",
       "file": "bepinex/SetupScreen.cs",
-      "find": "            _linkRefusal = null;\n            NoteConnectFailed();  // spec 9b\n",
-      "replace": "            NoteConnectFailed();  // spec 9b\n",
+      "find": "            _linkRefusal = null;\n            NoteConnectFailed();\n",
+      "replace": "            NoteConnectFailed();\n",
       "within": "AfterConnectFailure"
     },
     {
@@ -641,7 +641,7 @@
     {
       "name": "update controls: a link that ends keeps them",
       "file": "bepinex/SetupScreen.cs",
-      "find": "            _updateStatus = null;  // 1.2 spec B2: the next hub has offered no controls yet\n",
+      "find": "            _updateStatus = null;  // the next hub has offered no controls yet\n",
       "replace": "",
       "within": "NoteLinkEnded"
     },
