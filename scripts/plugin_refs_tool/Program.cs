@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// D-081: what a built VamMcpBridge.dll REFERENCES, read with Mono.Cecil (metadata only: the DLL is
+// What a built VamMcpBridge.dll REFERENCES, read with Mono.Cecil (metadata only: the DLL is
 // never loaded or run). See PluginRefs.csproj for the commands and bepinex/refs/README.md for why.
 //
 // A DLL built against the stand-in reference assemblies (bepinex/refs) is only shippable if Mono,
@@ -129,7 +129,7 @@ static class Program
             return Convert.ToHexString(sha.ComputeHash(File.ReadAllBytes(path))).ToLowerInvariant();
     }
 
-    /// <summary>A stable sort key for overloads (Cecil's full name, scope-qualified).</summary>
+    /// <summary>A stable sort key for overloads: the signature, each type qualified by its assembly.</summary>
     internal static string SigKey(MethodReference m)
     {
         return Fmt.M(m);
@@ -249,7 +249,7 @@ static class Manifest
 {
     public const string Header =
         "# SPDX-License-Identifier: LicenseRef-vam-mcp-1.0\n"
-        + "# D-081: every assembly, type and member VamMcpBridge.dll references, as recorded from the build\n"
+        + "# Every assembly, type and member VamMcpBridge.dll references, as recorded from the build\n"
         + "# against VaM's REAL assemblies (python scripts/plugin_refs.py record). A DLL built against the\n"
         + "# stand-in in bepinex/refs must make exactly these references (python scripts/plugin_refs.py\n"
         + "# check). Generated: do not edit. Names and signatures only: no VaM, Unity or BepInEx code.\n";

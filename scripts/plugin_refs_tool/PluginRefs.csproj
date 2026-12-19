@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
     SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-    D-081: reads a built VamMcpBridge.dll with Mono.Cecil (metadata only: nothing is loaded or run)
+    Reads a built VamMcpBridge.dll with Mono.Cecil (metadata only: nothing is loaded or run)
     and answers "does the DLL built against the stand-in reference VaM, Unity and BepInEx exactly as
     the DLL built against the real assemblies does?". scripts/plugin_refs.py drives it; see
     bepinex/refs/README.md.

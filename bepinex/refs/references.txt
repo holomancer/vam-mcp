@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-# D-081: every assembly, type and member VamMcpBridge.dll references, as recorded from the build
+# Every assembly, type and member VamMcpBridge.dll references, as recorded from the build
 # against VaM's REAL assemblies (python scripts/plugin_refs.py record). A DLL built against the
 # stand-in in bepinex/refs must make exactly these references (python scripts/plugin_refs.py
 # check). Generated: do not edit. Names and signatures only: no VaM, Unity or BepInEx code.
