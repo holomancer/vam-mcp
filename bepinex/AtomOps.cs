@@ -35,8 +35,9 @@ namespace VamMcp
         // BodyStillFrames physics-stepping frames running. Simulated time, because a paused or
         // slowed simulation must not read as still (the lesson PoseOps.SettleCo already records):
         // a frame with no physics step neither counts nor resets the run.
-        // The settle cap plus the appear cap must stay well under the hub's SLOW deadline (30 s in
-        // errors.py): a hub timeout on add_atom leaves the atom made, and a retry would add another.
+        // The settle cap plus the appear cap (3 s + 20 s = 23 s) must stay under the hub's SLOW
+        // deadline (30 s in errors.py): a hub timeout on add_atom leaves the atom made, and a
+        // retry would add another.
         const float BodySettleTimeoutSec = 3f;
         const float BodyStillSpeed = 0.02f;
         const int BodyStillFrames = 5;
@@ -410,7 +411,7 @@ namespace VamMcp
         //
         // KINDS ARE STORABLES, NOT LOADER METHODS. Atom's three legacy loaders
         // (appearance/physical/full) have no counterpart: there is no
-        // "PhysicalPresets" storable -- physical was a FLAG (includePhysical) on the legacy path.
+        // "PhysicalPresets" storable -- physical is a FLAG (includePhysical) on the legacy path.
         //
         // EVERY ID BELOW WAS ENUMERATED FROM A LIVE PERSON, not guessed from VaM's naming
         // convention (a guess gets one wrong: the plugin store is `PluginPresets`, not the
@@ -501,11 +502,12 @@ namespace VamMcp
         // ---- invoke a NATIVE action on a storable ----------------------------------------
         //
         // VaM HAS FIVE ACTION REGISTRIES, NOT ONE. `JSONStorable.IsAction / CallAction` covers
-        // exactly one of them; probing the type finds `RegisterAction`, `RegisterStringChooserAction`,
-        // `RegisterAudioClipAction`, `RegisterSceneFilePathAction` and `RegisterPresetFilePathAction`,
-        // each with its own Is* and Get*Names. Only plain and string-chooser actions also have a
-        // Call* method; the other three run through the action's callback. A tool built on the
-        // first alone would have reported "no such action" for names that plainly exist in VaM's own UI.
+        // exactly one of them; probing the type finds `RegisterAction`,
+        // `RegisterStringChooserAction`, `RegisterAudioClipAction`, `RegisterSceneFilePathAction`
+        // and `RegisterPresetFilePathAction`, each with its own Is* and Get*Names. Only plain and
+        // string-chooser actions also have a Call* method; the other three run through the
+        // action's callback. A tool built on the first alone would have reported "no such action"
+        // for names that plainly exist in VaM's own UI.
         //
         // AUDIO CLIP actions PLAY SOUND and are invoked like any other control -- see
         // InvokeAudioClipAction.
@@ -524,9 +526,9 @@ namespace VamMcp
         /// of it, and no server switch sits in front of it.
         ///
         /// VaM's OWN CALL: JSONStorable has no CallAudioClipAction (probe), so it is
-        /// GetAudioClipAction(name).actionCallback(clip) -- the one call in the one file source_lint
-        /// allows (audio_info stays read-only by the same lint). The clip is resolved by uid from
-        /// the scene's library (URLAudioClipManager) or VaM's built-in one
+        /// GetAudioClipAction(name).actionCallback(clip) -- source_lint allows GetAudioClipAction
+        /// in this file only (audio_info stays read-only by the same lint). The clip is resolved
+        /// by uid from the scene's library (URLAudioClipManager) or VaM's built-in one
         /// (EmbeddedAudioClipManager); a uid in both is ambiguous and refused, not guessed.
         ///
         /// WHAT `invoked` DOES NOT PROMISE: the callback returns void, so this says VaM accepted the

@@ -38,7 +38,8 @@ namespace VamMcp
             public List<Atom> Ignore;
             public JSONArray Ignored;
             // A subject shot is fitted PER ANGLE (the aim recentres in each camera plane);
-            // null when the key points were given. FacingYaw turns the angle names to her front.
+            // null when the key points were given. FacingYaw turns the angle names to the
+            // subject's front.
             public SubjectShot Shot;
             public Atom SubjectAtom;
             public bool SubjectFit;

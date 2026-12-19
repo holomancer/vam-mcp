@@ -16,7 +16,8 @@
 //  * EVERY VECTOR IS FINITE-GUARDED before it touches the rig. A NaN written into navigationRig
 //    corrupts the user's view and survives the op.
 //
-// Mono-2.0/.NET-3.5 safe; zero per-frame allocation on the cast paths in the normal case. Keep ASCII.
+// Mono-2.0/.NET-3.5 safe; zero per-frame allocation on the cast paths in the normal case.
+// Keep ASCII.
 using System;
 using System.Collections.Generic;
 using SimpleJSON;
@@ -33,9 +34,10 @@ namespace VamMcp
 
         // MULTI-hit casts, so an ignored atom can be looked PAST rather than ending the cast.
         // NOT the _overlap saturation rule: aiming at a point INSIDE a Person
-        // (the normal case -- hip, chest) fills 64 slots with her own colliders on every shot, and a
-        // full NonAlloc buffer holds an ARBITRARY subset, so the nearest real blocker could be the one
-        // dropped. A full buffer therefore re-casts with the allocating form, which returns every hit.
+        // (the normal case -- hip, chest) fills 64 slots with its own colliders on every shot,
+        // and a full NonAlloc buffer holds an ARBITRARY subset, so the nearest real blocker could
+        // be the one dropped. A full buffer therefore re-casts with the allocating form, which
+        // returns every hit.
         readonly RaycastHit[] _hits = new RaycastHit[64];
 
         // Atoms whose colliders do not count as occluders for THIS op (one-sided environment walls:
@@ -115,7 +117,8 @@ namespace VamMcp
         //   - a visibility ray (camera -> key point): a subject hit COUNTS, even if it is also in
         //     `ignore` -- hitting the subject is seeing it;
         //   - the spring-arm (`outward`, focus -> camera): the focus sits INSIDE the subject (hip,
-        //     chest), so her own body is the first thing met -- it is passed through, never an obstacle.
+        //     chest), so the subject's own body is the first thing met -- it is passed through,
+        //     never an obstacle.
         // The spring-arm also skips distance-0 hits: the multi-hit sphere cast reports a collider it
         // ALREADY overlaps at the start with distance 0 (the single-hit SphereCast never did), and
         // taking that as "nearest" invents a blocker at the start of the cast.
@@ -375,8 +378,8 @@ namespace VamMcp
         /// <summary>Centre and HEIGHT of a subject, measured from its body parts.</summary>
         /// <remarks>
         /// Measured rather than assumed: a Person at scale 4.94 is ~8m tall, and every framing rule
-        /// keyed to ~1.7m produces nonsense on one. Returns false when the atom
-        /// has no linkable bodies, rather than inventing a height.
+        /// keyed to ~1.7m produces nonsense on one. Returns false when the atom has no linkable
+        /// bodies, rather than inventing a height.
         /// </remarks>
         static bool SubjectExtent(Atom subject, out Vector3 centre, out float height)
         {
@@ -619,7 +622,7 @@ namespace VamMcp
             // A non-subject the sphere STARTS in is reported once, at distance 0, and never again, so
             // NearestCounted skips it -- and a wall within a radius of the focus, standing between
             // subject and camera, would vanish. A radius-0 ray along the arm finds its real distance
-            // when it is AHEAD; when it is behind the subject (her back on the wall) the ray meets
+            // when it is AHEAD; when it is behind the subject (its back on the wall) the ray meets
             // nothing. Read before the ray: CastAll reuses the same buffer.
             bool startsInObstacle = false;
             for (int i = 0; i < n && !startsInObstacle; i++)
@@ -1017,10 +1020,11 @@ namespace VamMcp
                 else if (want < MinFocusDistance)
                 {
                     // Too close to the subject for a camera to fit between them: nowhere on this line
-                    // sees her. Pulling in cannot help -- parked at the minimum the camera straddled
-                    // the obstacle and the escape below pushed it out the far side -- so it is NOT
-                    // pulled in, and the reply says why the shot is blocked. (A requested position
-                    // inside geometry still gets the embedded escape below, as any unmoved camera does.)
+                    // sees the subject. Pulling in cannot help -- parked at the minimum the camera
+                    // straddled the obstacle and the escape below pushed it out the far side -- so
+                    // it is NOT pulled in, and the reply says why the shot is blocked. (A requested
+                    // position inside geometry still gets the embedded escape below, as any unmoved
+                    // camera does.)
                     // The `<` boundary itself is not pinned by a test: want and MinFocusDistance are
                     // non-representable floats there, so `<` vs `<=` would test rounding, not behaviour.
                     noClearShot = true;
@@ -1292,8 +1296,8 @@ namespace VamMcp
             // call sets, else the current one (never an assumed 40).
             float fitFov = float.IsNaN(fovReq) ? camT.fieldOfView : fovReq;
             // `path` captures the angles of a view-set; on any other move (place, orbit, frame,
-            // pov, scene-camera) it
-            // captures the placed view, inside the call (get / reset refuse it above).
+            // pov, scene-camera) it captures the placed view, inside the call (get / reset refuse
+            // it above).
             bool capture = Supplied(args["path"]) && args["path"].Value != "";
 
             JSONNode lookAtNode = args["lookAt"];
@@ -1540,8 +1544,8 @@ namespace VamMcp
                     return Err("indeterminate", "computed position was not finite; refused");
                 }
 
-                // Only orbit and frame search here (view-set searches per angle): sweeping yaw needs
-                // something to circle.
+                // Only orbit and frame search here (view-set searches per angle): sweeping yaw
+                // needs something to circle.
                 if ((mode == "orbit" || mode == "frame") && autoSearch && !rep["allVisible"].AsBool)
                 {
                     if (subjectFit)

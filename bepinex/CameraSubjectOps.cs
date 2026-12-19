@@ -607,7 +607,7 @@ namespace VamMcp
                 // Parts the shift pushes below the frame are not scored (as a topFrac cut).
                 for (int k = kept.Count - 1; k >= 0; k--)
                     if (Vector3.Dot(pts[kept[k]] - c, up) < cU - half - 1e-4f) kept.RemoveAt(k);
-                // Lead room: aim toward the side she faces, so she sits on the far third.
+                // Lead room: aim toward the side the Person faces, so they sit on the far third.
                 if (s.HasLeadFront)
                 {
                     float side = Vector3.Dot(s.LeadFront, right);
@@ -625,8 +625,8 @@ namespace VamMcp
             return lead;
         }
 
-        internal const float LeadRoomMinAcross = 0.2f;   // her front must cross the view this much
-        internal const float LeadRoomShare = 0.30f;      // of the half-width, toward where she faces
+        internal const float LeadRoomMinAcross = 0.2f;   // the front must cross the view this much
+        internal const float LeadRoomShare = 0.30f;      // of the half-width, toward where it faces
 
         /// <summary>`thirds` composes a frame / view-set subject shot with a head. Null, else
         /// the refusal; on success the shot carries what the fit needs.</summary>

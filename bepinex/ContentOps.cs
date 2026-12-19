@@ -24,8 +24,8 @@
 //
 // Refresh() is not forbidden everywhere. The refresh-packages op calls it after an install,
 // where a rescan of AddonPackages is the point. A mount with enable:true also causes one,
-// because VaM's own Enabled setter refreshes; the reply lists the on-demand mounts that were
-// lost (droppedMounts). A mount itself never calls it.
+// because VaM's own Enabled setter refreshes; the reply names up to 20 of the on-demand
+// mounts that were lost (droppedMounts). A mount never calls Refresh() directly.
 //
 // THE MOUNT, in order:
 //   1. VPB on-demand register, when VPB is loaded. It is the only thing that can pull a package
@@ -83,10 +83,11 @@ namespace VamMcp
         // useless because nothing would ever clear it.
         readonly Dictionary<string, int> _mountsInFlight = new Dictionary<string, int>();
 
-        // A claim older than this is presumed abandoned. Generous: a real mount plus a heavy mesh
-        // load can legitimately take a minute, and reclaiming a LIVE claim would reintroduce the
-        // race the lane exists to prevent.
-        const int MountClaimMaxFrames = 60 * 180;   // ~3 minutes at 60fps
+        // A claim older than this many FRAMES is presumed abandoned, so the time it allows depends
+        // on the frame rate: about 3 minutes at 60 fps, longer when frames are slower to come. A
+        // mount that is still running past the limit has its claim reclaimed, so a very slow load
+        // can lose the lane.
+        const int MountClaimMaxFrames = 60 * 180;
 
         // True if the package is genuinely busy. A stale claim is reclaimed loudly rather than
         // silently, so a wedge shows up in the log instead of looking like ordinary contention.
@@ -185,7 +186,7 @@ namespace VamMcp
         // VPB's declared-dependency activation is not used: it returns true with no observable
         // change, and mount_package makes the same item usable. That is not a claim that VPB is
         // broken. Leaving it out also means no reflection allowlist entry for it.
-        // Detection (FindVpbLoaderType, reported by ping) stays: it is read-only.
+        // Detection (FindVpbLoaderType, reported by ping) is kept: it is read-only.
 
         // Find VPB's on-demand loader among the loaded assemblies.
         //
@@ -571,8 +572,8 @@ namespace VamMcp
         // So flipping it on a user-disabled package DELETES their marker file -- a permanent change
         // to their install, i.e. writing a user preference, which we do not do unasked -- and calls
         // FileManager.Refresh(), the one call a mount is designed never to trigger on its own. Only
-        // enable:true does this, on request, and the reply reports every on-demand mount the
-        // refresh dropped (droppedMounts).
+        // enable:true does this, on request, and the reply names the on-demand mounts the
+        // refresh dropped (up to 20, droppedMounts).
         //
         // Uses VaM's OWN FileExists with the same arguments as the setter, so this predicate and
         // VaM's branch cannot disagree about whether the marker is there.
@@ -671,7 +672,8 @@ namespace VamMcp
                               + (restoreErr != null ? " (" + restoreErr + ")" : ""));
                     report["registrationRestored"].AsBool = fresh != null;
                 }
-                // Same guard as the enable step in MountCoreCo: never delete a user's .disabled marker.
+                // Same guard as the enable step in MountCoreCo: never delete a user's .disabled
+                // marker.
                 if (fresh != null && !fresh.Enabled && !UserDisabledMarkerExists(fresh))
                 {
                     fresh.Enabled = true;
@@ -719,8 +721,8 @@ namespace VamMcp
         // NAME identity, which is a DIFFERENT problem and needs a different normaliser: VaM builds a
         // storable id by concatenating an item's display name with a suffix, and it is inconsistent
         // about the separators -- both "Creator:Long SuitMaterialSuit" (space kept) and
-        // "LongSuitMaterial" (space dropped) occur. Stripping separators from BOTH sides matches
-        // either form; keeping them matches only the first.
+        // "Creator:LongSuitMaterialSuit" (space dropped) occur. Stripping separators from BOTH
+        // sides matches either form; keeping them matches only the first.
         //
         // Sharing the path normaliser here would be a bug: for any item whose id drops the spaces,
         // ItemSubStorables would match NOTHING, so a wear would never settle and a fully rendered
@@ -1627,10 +1629,10 @@ namespace VamMcp
 
         // ---- the outfit workflow -- SEE what is worn, and STRIP it -----------------------
         //
-        // `wear_item` is the right primitive but the JOB is "give her this outfit", which needs
-        // two more things: a way to see what is ALREADY on (describe_atom is not built for it --
-        // a Person has 288 storables and the worn set is not one of them), and a way to take it
-        // all off.
+        // `wear_item` is the right primitive but the JOB is "give the Person this outfit",
+        // which needs two more things: a way to see what is ALREADY on (describe_atom is not
+        // built for it -- a Person has 288 storables and the worn set is not one of them), and a
+        // way to take it all off.
         //
         // The MATERIAL half of that job is already answered by the generic surface: `set_param`
         // reaches JSONStorableColor and JSONStorableUrl, so Specular/Subsurface, the gloss/alpha
@@ -2081,10 +2083,10 @@ namespace VamMcp
                     content["status"] = "item_not_found";
                     content["retryable"].AsBool = false;
                     // GENDER is named explicitly because it is a real and confusing cause, seen
-                    // live: a MALE item on a FEMALE Person never enters her catalog at all, so it
-                    // lands here looking exactly like a bad path. VaM syncs Custom/Clothing/Female/
-                    // and .../Male/ separately, and a caller reading only "path is wrong" would
-                    // check the path forever.
+                    // live: a MALE item on a FEMALE Person never enters that Person's catalog at
+                    // all, so it lands here looking exactly like a bad path. VaM syncs
+                    // Custom/Clothing/Female/ and .../Male/ separately, and a caller reading only
+                    // "path is wrong" would check the path forever.
                     // When the package's own file list already said it lacks the item, that
                     // precise reason is the answer; the list of likely causes would contradict it.
                     if (string.IsNullOrEmpty(pkg) && item.IndexOf(":/") < 0)
@@ -2172,10 +2174,9 @@ namespace VamMcp
                         // WHICH VIEW IS AUTHORITATIVE IS DECIDED BY HOW WE ACTIVATED, not by
                         // whether the catalog happens to answer. Falling back to the item object
                         // whenever the catalog goes quiet would hide the failure this checks for: the
-                        // catalog going quiet. If we activated through the bool
-                        // param, the catalog owns the answer and its silence means NOT worn. Only
-                        // the native path -- where VaM registered no param at all -- has nothing
-                        // else to consult.
+                        // catalog going quiet. If we activated through the bool param, the catalog
+                        // owns the answer and its silence means NOT worn. Only the native path --
+                        // where VaM registered no param at all -- has nothing else to consult.
                         bool active = viaBoolParam
                             ? WornAccordingToCatalog(dcs, key)
                             : ItemObjectActive(di);
