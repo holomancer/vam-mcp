@@ -101,8 +101,8 @@ def test_a_port_that_is_not_one_is_refused(port: str) -> None:
 
 def test_the_variants_order_ends_on_the_update_only_link() -> None:
     names = list(imp.VARIANTS)
-    old = [n for n in names if n in (SKIP, MALFORMED, WRONG, CONTROL)]
-    assert old == [SKIP, MALFORMED, WRONG, CONTROL]
+    protocol_1 = [n for n in names if n in (SKIP, MALFORMED, WRONG, CONTROL)]
+    assert protocol_1 == [SKIP, MALFORMED, WRONG, CONTROL]
     assert {UO_WRONG, P2_PLAIN, UO_THEN_REQUEST} <= set(names)
     assert len(names) == 7
     # Last: a proven update-only link resets the bridge's back-off, and nothing follows it.
@@ -118,7 +118,7 @@ def _only_handshake(frames: list[Any]) -> dict[str, Any]:
     return dict(frames[0].payload)
 
 
-def test_the_same_protocol_variants_send_exactly_this() -> None:
+def test_the_protocol_1_variants_send_exactly_this() -> None:
     skip = imp.frames_for(SKIP, TOKEN, NONCE)
     assert [f.type for f in skip] == [FrameType.REQUEST]
     assert skip[0].payload == {"op": "ping", "args": {}}
@@ -237,7 +237,7 @@ def test_a_good_run_passes_every_check() -> None:
     assert all(v is True for v in verdicts.values()), verdicts
 
 
-def test_the_same_protocol_checks_are_named() -> None:
+def test_the_protocol_1_checks_are_named() -> None:
     names = set(_verdicts(*_good()))
     assert {
         "a_peer_that_SKIPS_the_ack_and_sends_a_REQUEST_is_DROPPED",

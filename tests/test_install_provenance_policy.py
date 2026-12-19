@@ -6,8 +6,8 @@ licenseType, package_id, resource_id, username` -- a size, a licence and a URL. 
 required a hash would refuse every real Hub install (`NO_PROVENANCE`), so this one checks only
 what the API can supply. Requiring a hash the API cannot supply is not a strict control, it is an
 unreachable one; and VaM itself verifies NOTHING (`DownloadComplete` writes the bytes straight to
-`AddonPackages/` with no size, hash or scan check). If the API ever grows a hash field, check it
-here.
+`AddonPackages/` with no size, hash or scan check). If the API ever grows a hash field, check
+what it covers here.
 """
 
 from __future__ import annotations

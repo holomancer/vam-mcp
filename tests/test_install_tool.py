@@ -4,7 +4,7 @@
 The refusal is proven with a COUNTING OPENER THAT MUST RECORD ZERO CALLS. "The tool refused" can be
 read off an error message, but "no network access happened" can only be OBSERVED by counting what
 reached the far side. A refusal that still fetched would leak the fact that someone asked about a
-package, and would spend the user's bandwidth on something the hub refused.
+package, and would spend the user's bandwidth on something the user never asked for.
 
 AND THE LEGITIMATE CASE IS PROVEN IN THE SAME BREATH, because a tool that refuses everything passes
 every refusal test there is.

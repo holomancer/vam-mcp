@@ -22,9 +22,7 @@ def test_cleanup_never_terminates_its_OWN_process(
     killed: list[int] = []
 
     def record(pid: int, sig: int) -> None:
-        # Signal 0 terminates nothing, so it would not count.
-        if sig != 0:
-            killed.append(pid)
+        killed.append(pid)
 
     monkeypatch.setattr(os, "kill", record)
     env = {"VAM_MCP_STATE_DIR": str(tmp_path)}
