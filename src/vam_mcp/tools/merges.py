@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Merged tools (pre-launch spec 6b, Task 10): one published tool with a `mode`, over its members.
+"""Merged tools: one published tool with a `mode`, over its members.
 
 A merged tool is a published ALIAS. Its `mode` picks a MEMBER: an ordinary core record (dispatch
 spec, tables, gating) that is no longer published and cannot be called by its own name. The router
 resolves the alias at its one chokepoint (`HubRouter.route_scanned`) and `batch_read` per op, so
-everything keyed on a tool's name -- the Task 9 tables, the dispatcher's special cases, the lease,
+everything keyed on a tool's name -- the per-tool tables, the dispatcher's special cases, the lease,
 the untrusted-text scan, the wire fixtures -- sees the member, unchanged. That is how a merge
 cannot drop a table membership or a guard.
 
@@ -129,7 +129,7 @@ MERGES: dict[str, Merge] = {
         Merge(
             C + "capture",
             "Capture an image of VaM",
-            # G-017: view renders the LIVE view, so it inherits the camera's fov; zoom has its own.
+            # view renders the LIVE view, so it inherits the camera's fov; zoom has its own.
             "Capture the view, or a zoomed shot of a point/body part, as an image in Saves/, "
             "returned inline (up to 2 MB), WITHOUT moving the user's camera. view: at the "
             "camera's fov (widen: vam_core_camera fov + auto_reset=false); "
@@ -309,15 +309,14 @@ def union_schema(
         if len(shapes) == 1:
             merged: dict[str, Any] = dict(next(iter(shapes.values())))
         elif enums is not None:
-            # Differing string enums: ONE enum of every value, not anyOf (some clients reject it;
-            # review of step 6, M-1). Each mode's description names the values it takes; the
+            # Differing string enums: ONE enum of every value, not anyOf (some clients reject it).
+            # Each mode's description names the values it takes; the
             # member's own schema still refuses another mode's value.
             merged = {"type": "string", "enum": enums}
         elif widest is not None:
-            # Differing ranges of one numeric type (step 8: screenshot size 16..4096, zoom
-            # 64..2048):
-            # ONE range covering all, each mode's description naming its own; the member's own
-            # schema still refuses a value outside its range.
+            # Differing ranges of one numeric type (e.g. screenshot size 16..4096, zoom
+            # 64..2048): ONE range covering all, each mode's description naming its own; the
+            # member's own schema still refuses a value outside its range.
             merged = widest
         else:
             merged = {"anyOf": list(shapes.values())}

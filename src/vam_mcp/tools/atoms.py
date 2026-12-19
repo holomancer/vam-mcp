@@ -1,10 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Core tool records: Atoms, VaM's own commands, its state and its log.
 
-One record per tool (pre-launch spec 6a): its dispatch spec and its published
-definition, moved verbatim from core_tools.py. Assembled by core_tools' loader.
-The tools' schemas are defined here too, above the records (the schema move,
-2026-11-19); pieces several areas share are in schema_parts.py.
+One record per tool: its dispatch spec and its published definition. Assembled by
+core_tools' loader. The tools' schemas are defined here too, above the records; pieces
+several areas share are in schema_parts.py.
 """
 
 from __future__ import annotations
@@ -74,7 +73,7 @@ _GET_STATE_OUTPUT = _out(
     gameMode=_O_STR,
     frozen=_O_BOOL,
     autoSimulation=_O_BOOL,
-    # G-037 item 7: present only while autoSimulation is off -- the readable holder (worldUi /
+    # Present only while autoSimulation is off -- the readable holder (worldUi /
     # pauseSetting / internal) and the route that clears it (a scene load, for the world UI).
     physicsPaused=_out(by=_O_STR, fix=_O_STR, also=_O_STR),
     loading=_O_BOOL,
@@ -84,10 +83,10 @@ _GET_STATE_OUTPUT = _out(
     mainMenuTab=_O_STR,
     fileBrowserOpen=_O_BOOL,
     showHiddenAtoms=_O_BOOL,
-    selectMode=_O_STR,  # G-018: the sphere pick VaM is waiting on ("Off" when none)
+    selectMode=_O_STR,  # the sphere pick VaM is waiting on ("Off" when none)
     selection=_out(atom=_O_STR, controller=_O_STR),
     openPanels={"type": "array"},
-    # G-028: VaM's NATIVE possession slots -> "atom:controller" held (a bare controller name if it
+    # VaM's NATIVE possession slots -> "atom:controller" held (a bare controller name if it
     # has no atom), "" for none, "unavailable" if this VaM build lacks the slot. Embody marks
     # controllers possessed but fills no slot, and VaM keeps the head slot after a pose cuts the
     # link: pair a slot with get_transform's possessed/linkTo.
@@ -172,9 +171,9 @@ def records() -> list[ToolRecord]:
     out: list[ToolRecord] = []
 
     # --- vam_core_list_atoms ---------------------------------------------------------------------
-    # P4-26. Both are ordinary READS; what kept them out of the table was their bespoke dispatch,
-    # not their nature. Their argument prep and response bounding now live in `PAGED_READS`, which
-    # every path consults -- so having a spec here no longer means losing either guard.
+    # list_atoms and describe_atom are ordinary READS. Their argument prep and response bounding
+    # live in `PAGED_READS`, which every path consults -- so having a spec here does not skip
+    # either guard.
     #
     # `required=()` for describe_atom is not a weakening: "an atom unless a host-selecting scope"
     # is a CONDITIONAL rule that a flat allowlist cannot express, enforced in
@@ -207,7 +206,7 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition))
 
     # --- vam_core_add_atom -----------------------------------------------------------------------
-    # P3-14. SLOW because it wraps VaM's own AddAtomByType coroutine AND then polls for the atom to
+    # SLOW because it wraps VaM's own AddAtomByType coroutine AND then polls for the atom to
     # become resolvable -- the atom is not there when that coroutine returns.
     spec = CoreToolSpec(
         "vam_core_add_atom",
@@ -270,11 +269,9 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition))
 
     # --- vam_core_command ------------------------------------------------------------------------
-    # G-014. MUTATE like scene_stop, for the same reason plus one: it changes VaM's state, and
-    # VaM's own setter can freeze or UNFREEZE animation on the way (auto-freeze on Edit). Both
-    # halves of the target are literals, so no argument can aim the write anywhere else.
-    # P1-7 + P1-4 (audit 03; D-039): ONE tool over an allow-list of VaM's own methods (selection,
-    # isolate-edit exit, rename, re-parent), each verified by effect in the bridge. All reversible.
+    # MUTATE. ONE tool over an allow-list of VaM's own methods (selection and the sphere pick,
+    # isolate-edit exit, rename, re-parent, physics reset, hidden-atom display). The bridge
+    # checks each by effect, and says verified:false where it cannot.
     spec = CoreToolSpec(
         "vam_core_command",
         "command",
@@ -350,11 +347,8 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition))
 
     # --- vam_core_get_state ----------------------------------------------------------------------
-    # VaM's own Message Log / Error Log (owner, 2026-11-12; audit 03 rank 5). A pure read of the two
-    # strings VaM's panels display. The motivating case is a plugin reload whose compile error only
-    # the Error Log shows.
-    # P1-10 (audit 02 I3a; D-039): the missing "get" half of game_mode, scene_stop/play,
-    # ui_activate/close and the selection, as ONE read.
+    # The missing "get" half of game_mode, scene_stop/play, ui_activate/close and the selection,
+    # as ONE read.
     spec = CoreToolSpec(
         "vam_core_get_state",
         "get_state",
@@ -385,6 +379,8 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition))
 
     # --- vam_core_vam_log ------------------------------------------------------------------------
+    # VaM's own Message Log / Error Log. A pure read of the two strings VaM's panels display. The
+    # motivating case is a plugin reload whose compile error only the Error Log shows.
     spec = CoreToolSpec(
         "vam_core_vam_log",
         "vam_log",
@@ -413,11 +409,11 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition))
 
     # --- vam_core_browser -----------------------------------------------------------------------
-    # Refusal audit phase 2b (#14). A web page in a WebBrowser or WebPanel atom had NO route: the
-    # bridge's url rule refuses a web address in every url param. This one tool opens one, through
+    # A web page in a WebBrowser or WebPanel atom has no other route: the bridge's url rule
+    # refuses a web address in every url param. This one tool opens one, through
     # VaM's own address param (BrowserGUI.url) after VaM's own two gates (the web browser setting,
     # the site whitelist), and is CLIENT-GATED (router.CLIENT_GATED_TOOLS) and a GRANT tool: the
-    # user's client asks about the exact address, by this tool's name, every time.
+    # user's client can ask about the exact address, by this tool's name, every time.
     spec = CoreToolSpec(
         "vam_core_browser",
         "browser",

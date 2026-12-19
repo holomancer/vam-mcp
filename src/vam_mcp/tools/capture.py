@@ -1,10 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Core tool records: The camera, lights, markers, pixels and images.
 
-One record per tool (pre-launch spec 6a): its dispatch spec and its published
-definition, moved verbatim from core_tools.py. Assembled by core_tools' loader.
-The tools' schemas are defined here too, above the records (the schema move,
-2026-11-19); pieces several areas share are in schema_parts.py.
+One record per tool: its dispatch spec and its published definition. Assembled by
+core_tools' loader. The tools' schemas are defined here too, above the records; pieces
+several areas share are in schema_parts.py.
 """
 
 from __future__ import annotations
@@ -107,8 +106,8 @@ _ZOOM_SHOT_SCHEMA: dict[str, Any] = {
                 "extension refused; omitted, the hub picks one in Saves/screenshots/vam-mcp/."
             ),
         },
-        # A point WITHOUT u/v: a screen point is pixel_probe's, and zoom refuses it (review of
-        # Task 10 step 8, M-3) -- the schema no longer offers what the call refuses.
+        # A point WITHOUT u/v: a screen point is pixel_probe's, and zoom refuses it, so the
+        # schema does not offer it.
         "target": {
             **_POINT_SCHEMA,
             "properties": {
@@ -116,10 +115,9 @@ _ZOOM_SHOT_SCHEMA: dict[str, Any] = {
             },
             "description": "What to aim at: {world} or {atom, bodyPart}.",
         },
-        # Bounded to what the bridge accepts (OffscreenOps.cs): out of range it silently reset
-        # fov/size/quality to the default and clamped settle -- now refused instead (Task 10
-        # step 8, as reload_plugin's timeout in step 6). G-017: fov is vam_core_camera's fov --
-        # same meaning, same range (schema_parts.FOV_DEGREES_MIN/MAX).
+        # Bounded to what the bridge accepts (OffscreenOps.cs): out of range it would silently reset
+        # fov/size/quality to the default and clamp settle, so the schema refuses it. fov is
+        # vam_core_camera's fov -- same meaning, same range (schema_parts.FOV_DEGREES_MIN/MAX).
         "fov": fov_schema(
             "Vertical field of view of the shot, degrees (default 15 = zoomed); the same meaning "
             "and range as vam_core_camera's fov. It never changes the user's view."
@@ -148,9 +146,8 @@ _ZOOM_SHOT_SCHEMA: dict[str, Any] = {
 }
 
 
-# The capture flags, ported from the sibling's live-proven `live-shot` surface. `includeUi` is the
-# one the user called out explicitly: BOTH modes must be available per call, because a shot meant
-# for a human to read wants VaM's UI in it and a shot meant to be diffed must not have it.
+# The capture flags. `includeUi` matters most: BOTH modes must be available per call, because a
+# shot meant for a human to read wants VaM's UI in it and a shot meant to be diffed must not.
 _SCREENSHOT_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
@@ -223,7 +220,7 @@ _SCREENSHOT_SCHEMA: dict[str, Any] = {
 _CAMERA_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
-        # G-033: ONE meaning on every mode -- the atom this view is about.
+        # ONE meaning on every mode -- the atom this view is about.
         "subject": {
             "type": "string",
             "description": (
@@ -298,7 +295,6 @@ _CAMERA_SCHEMA: dict[str, Any] = {
             ),
         },
         "position": dict(_VEC3, description="Camera world position (mode 'place')"),
-        # G-033 part 2 (F6, F7, F9, F10).
         "thirds": {
             "type": "boolean",
             "description": (
@@ -365,7 +361,7 @@ _CAMERA_SCHEMA: dict[str, Any] = {
                 "or scene-camera."
             ),
         },
-        # G-040 findings 1, 2, 4: one meaning on every move mode.
+        # One meaning on every move mode.
         "avoid": {
             "type": "boolean",
             "description": (
@@ -404,8 +400,7 @@ _CAMERA_SCHEMA: dict[str, Any] = {
                 "unknown uid is refused."
             ),
         },
-        # G-017: one meaning. This used to be "the FOV assumed for frame fitting (default 40)",
-        # wrong whenever the camera rendered at anything else; now the fov the move SETS.
+        # One meaning: the fov the move SETS (not a fov assumed for frame fitting).
         "fov": fov_schema(
             "Vertical field of view, degrees, to SET on the desktop view with this move (VaM's own "
             "monitor FOV setting, 40 at start; the reply's fov is the read-back). frame/view-set "
@@ -485,7 +480,7 @@ def records() -> list[ToolRecord]:
         kind=ProviderKind.CORE,
     )
     # In _PATH_SCOPED:
-    # P8-05: a view-set capture writes its strip + one image per angle beside `path`. The
+    # A view-set capture writes its strip + one image per angle beside `path`. The
     # camera tool is routed straight to `CoreDispatcher.camera`, not through `dispatch`, so
     # `camera()` calls `_scope_path` itself -- membership here alone would guard nothing.
     out.append(ToolRecord(None, definition, tables=frozenset({CAPTURE_PATH, PATH_SCOPED})))
@@ -551,8 +546,8 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(None, definition))
 
     # --- vam_core_markers ------------------------------------------------------------------------
-    # P6-07: markers drawn on top of everything at a point a tool is using -- so a screenshot shows
-    # WHICH landmark is in play (two plugins once disagreed by 9.5 cm). They change what the user
+    # Markers drawn on top of everything at a point a tool is using -- so a screenshot shows
+    # WHICH landmark is in play. They change what the user
     # sees, so they are a WRITE: mutate class, and the VaM lease applies. No scene state changes:
     # markers are never saved, have no collider, and expire.
     spec = CoreToolSpec(
@@ -585,7 +580,7 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition, tables=frozenset({POINT_LIST})))
 
     # --- vam_core_pixel_probe --------------------------------------------------------------------
-    # P6-07: colours at a few screen points from the finished frame -- "is the skin black, is it
+    # Colours at a few screen points from the finished frame -- "is the skin black, is it
     # lit" without a whole image.
     spec = CoreToolSpec(
         "vam_core_pixel_probe",
@@ -614,7 +609,7 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition, tables=frozenset({POINT_LIST})))
 
     # --- vam_core_zoom_shot ----------------------------------------------------------------------
-    # P6-05: a zoomed shot from the user's viewpoint without moving the user's camera -- VaM's own
+    # A zoomed shot from the user's viewpoint without moving the user's camera -- VaM's own
     # in-pipeline screenshot camera, borrowed and restored. A capture: slow, changes no scene state.
     spec = CoreToolSpec(
         "vam_core_zoom_shot",
@@ -623,7 +618,7 @@ def records() -> list[ToolRecord]:
         PermissionClass.READ,
         writes=False,
         audio_gated=False,
-        # 2026-12-13: `path` is optional, as for a screenshot (core_tools._DEFAULT_PATH_SHOTS).
+        # `path` is optional, as for a screenshot (core_tools._DEFAULT_PATH_SHOTS).
         required=("target",),
         optional=("path", "fov", "size", "settle", "quality"),
         slow_read=True,
@@ -648,9 +643,9 @@ def records() -> list[ToolRecord]:
 
     # --- vam_core_screenshot ---------------------------------------------------------------------
     # A screenshot does not mutate SCENE state (so it is never audio/target gated), but it DOES
-    # write a file -- so its path goes through the P1-09 WriteScope in `dispatch`. It is SLOW-class
+    # write a file -- so its path goes through the WriteScope in `dispatch`. It is SLOW-class
     # because the capture is multi-frame in the bridge: settle frames, then WaitForEndOfFrame before
-    # ReadPixels. Under the old READ tier a settling capture could be evicted mid-flight.
+    # ReadPixels.
     spec = CoreToolSpec(
         "vam_core_screenshot",
         "screenshot",
@@ -658,7 +653,7 @@ def records() -> list[ToolRecord]:
         PermissionClass.READ,
         writes=False,
         audio_gated=False,
-        # Task eval 2026-11-13: `path` is OPTIONAL. Without it the hub picks one under
+        # `path` is OPTIONAL. Without it the hub picks one under
         # Saves/screenshots/vam-mcp/ (`_default_screenshot_path`), scope-checked like any path.
         required=(),
         optional=(
@@ -692,7 +687,7 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition, tables=frozenset({CAPTURE_PATH, PATH_SCOPED})))
 
     # --- vam_core_mesh_delta ---------------------------------------------------------------------
-    # P6-04: did a morph / fill / deformation move the VISIBLE SURFACE? Two calls (before, after)
+    # Did a morph / fill / deformation move the VISIBLE SURFACE? Two calls (before, after)
     # over VaM's own skinned-vertex snapshot, compared in a body-local frame. Reads only.
     spec = CoreToolSpec(
         "vam_core_mesh_delta",

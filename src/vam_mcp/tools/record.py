@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""One core tool, declared in one place (pre-launch spec 6a)."""
+"""One core tool, declared in one place."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ if TYPE_CHECKING:
     from vam_mcp.core_tools import CoreToolSpec, IrreversibleOpSpec
     from vam_mcp.models import ToolDefinition
 
-#: The per-tool tables a record can join (Task 9 step 2b). Each table's RULE is documented where
+#: The per-tool tables a record can join. Each table's RULE is documented where
 #: core_tools declares it; a tool's MEMBERSHIP, with its reason, sits on the tool's record.
 #: `path` is a WRITE target confined to Saves (``_PATH_SCOPED``).
 PATH_SCOPED: Final = "path_scoped"
@@ -29,7 +29,7 @@ TABLES: frozenset[str] = frozenset(
 )
 #: The tables a TWO-CALL op may declare: the only ones its preview and commit enforce (the path
 #: checks run on the irreversible path too; content scope, scope capability and point lists do
-#: not). A two-call record naming another would look guarded and not be (review of step 2c, I1).
+#: not). A two-call record naming another would look guarded and not be.
 TwoCallTable = Literal["path_scoped", "capture_path"]
 TWO_CALL_TABLES: frozenset[str] = frozenset({PATH_SCOPED, CAPTURE_PATH})
 
@@ -53,7 +53,7 @@ class ToolRecord:
 
 @dataclass(frozen=True)
 class TwoCallRecord:
-    """A two-call irreversible op (Task 9 step 2c): its preview/commit spec (`spec`, its
+    """A two-call irreversible op: its preview/commit spec (`spec`, its
     IRREVERSIBLE_OPS entry), what it destroys in the words both published tools use (`effect`),
     and the per-tool tables it belongs to (`tables`). The router publishes the preview and the
     `_commit` tool from these."""

@@ -11,21 +11,21 @@ from typing import Any
 
 #: The three plugin/storable HOSTS a `scope` names, in the order the schemas list them. One
 #: definition: the storable tools' enum, the plugin tools' enum and core_tools' scope validation
-#: all read it, so they cannot drift apart now that they live in three files.
+#: all read it, so they cannot drift apart.
 SCOPE_VALUES: tuple[str, ...] = ("atom", "scene", "session")
 
 #: Mirrors ``VamMcpBridge.MaxBatchOps``. A batch takes ONE queue slot but occupies the lane for N
 #: ops' work, so it caps at the hub's per-client admission cap -- exactly one client's fair share,
-#: which is what keeps the queue's round-robin meaningful. Longer sequences are SPLIT across frames
-#: rather than refused, so a caller never has to know the cap exists.
+#: which is what keeps the queue's round-robin meaningful. vam_core_batch_read refuses a longer
+#: list; the hub's own `dispatch_batch` splits one across frames.
 MAX_BATCH_OPS = 8
 
 
-#: G-017: `fov` means ONE thing on the whole surface -- a VERTICAL field of view in degrees -- with
+#: `fov` means ONE thing on the whole surface -- a VERTICAL field of view in degrees -- with
 #: ONE range: vam_core_camera sets the desktop view's, the zoom capture renders its own shot at it.
-#: 1 keeps zoom's old minimum (a strong telephoto); 120 covers the 95 the gap asked for and current
-#: headsets' vertical FOV, short of a fisheye. Unity accepts (0, 180). Mirrors CameraOps.cs
-#: MinFovDeg/MaxFovDeg (tests/test_camera_fov.py pins the two together).
+#: 1 is a strong telephoto; 120 covers current headsets' vertical FOV, short of a fisheye. Unity
+#: accepts (0, 180). Mirrors CameraOps.cs MinFovDeg/MaxFovDeg (tests/test_camera_fov.py pins the
+#: two together).
 FOV_DEGREES_MIN = 1
 FOV_DEGREES_MAX = 120
 
@@ -48,7 +48,7 @@ _VEC3: dict[str, Any] = {
 }
 
 
-#: P1-1 (c): FIELD-LEVEL output schemas for the verify-heavy tools. The bridge sends every primitive
+#: FIELD-LEVEL output schemas for the verify-heavy tools. The bridge sends every primitive
 #: as a quoted string; the hub types exactly the fields declared here (output_types.coerce) and the
 #: SDK enforces the schema, so a declared field that will not parse fails loudly instead of lying.
 #: Fields not declared stay as sent; no field is `required`, because a reply legitimately omits what
@@ -72,7 +72,7 @@ def _out(**props: Any) -> dict[str, Any]:
 _O_XYZ = _out(x=_O_NUM, y=_O_NUM, z=_O_NUM)
 
 
-#: P1-1 (c) follow-up: the engagement WINDOW report (EngagementWindow.Report in the bridge), typed
+#: The engagement WINDOW report (EngagementWindow.Report in the bridge), typed
 #: so an agent gets `pullOuts: 2`, not SimpleJSON's `"2"`. Shared by `sample`'s `window` and
 #: `motion`'s status `engagement`; tests/test_typed_output.py derives the keys from the C#.
 ENGAGEMENT_WINDOW_OUTPUT = _out(
@@ -99,8 +99,8 @@ ENGAGEMENT_WINDOW_OUTPUT = _out(
 )
 
 
-#: Shared by the storable-addressing tools (invoke_action/get_param/set_param -- follow-up to
-#: P4-27): 'atom' cannot name a SESSION plugin's host at all, because that atom's uid is EMPTY, so
+#: Shared by the storable-addressing tools (invoke_action/get_param/set_param):
+#: 'atom' cannot name a SESSION plugin's host at all, because that atom's uid is EMPTY, so
 #: `scope` is the alternative address for that case (and for 'scene', CoreControl's storables).
 #: Reuses the SAME wording pattern as `_PLUGIN_SCOPE_PROP`/`_PLUGIN_ATOM_PROP` in tools/plugins.py
 #: (the plugin-management tools already ship this exact scope vocabulary) rather than inventing a
@@ -128,17 +128,16 @@ _STORABLE_ATOM_PROP: dict[str, Any] = {
 }
 
 
-# describe_atom introspection bounds (SPEC sec 16): a Person has ~10k morphs, so a full dump would
-# blow the token budget. Without a filter only the atom's storables are listed (refusal audit
-# 6a, #64), and every page is hard-capped -- both are
-# enforced hub-side so even a misbehaving VaM side can't over-return (P1-16 hardens the CI budget).
+# describe_atom introspection bounds: a Person has ~10k morphs, so a full dump would blow the
+# token budget. Without a filter only the atom's storables are listed, and every page is
+# hard-capped -- both are enforced hub-side so even a misbehaving VaM side can't over-return.
 DESCRIBE_DEFAULT_PAGE = 50
 
 
 DESCRIBE_MAX_PAGE = 200
 
 
-# P1-31 list_atoms bounds. A scene holds tens of atoms, not thousands, so the page can be larger
+# list_atoms bounds. A scene holds tens of atoms, not thousands, so the page can be larger
 # than describe_atom's -- but it is still capped hub-side so a misbehaving VaM cannot over-return.
 LIST_ATOMS_DEFAULT_PAGE = 100
 

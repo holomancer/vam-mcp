@@ -1,10 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Core tool records: Plugins, their Keybindings commands, and scene buttons.
 
-One record per tool (pre-launch spec 6a): its dispatch spec and its published
-definition, moved verbatim from core_tools.py. Assembled by core_tools' loader.
-The tools' schemas are defined here too, above the records (the schema move,
-2026-11-19); pieces several areas share are in schema_parts.py.
+One record per tool: its dispatch spec and its published definition. Assembled by
+core_tools' loader. The tools' schemas are defined here too, above the records; pieces
+several areas share are in schema_parts.py.
 """
 
 from __future__ import annotations
@@ -95,7 +94,7 @@ _RELOAD_PLUGIN_SCHEMA: dict[str, Any] = {
         },
         "timeout": {
             # Bounded like add_plugin's (the bridge clamps both to [0.5, 30]): out of range is
-            # refused, not silently changed (review of Task 10 step 6, M-1).
+            # refused, not silently changed.
             "type": "number",
             "minimum": 0.5,
             "maximum": 30,
@@ -117,7 +116,7 @@ _PRESS_BUTTON_SCHEMA: dict[str, Any] = {
 }
 
 
-#: P4-29. `scope`/`atom` reuse the plugin vocabulary verbatim -- the same words `list_plugins`
+#: `scope`/`atom` reuse the plugin vocabulary verbatim -- the same words `list_plugins`
 #: takes, because they name the same three hosts. `storable` is the id `vam_core_list_plugins`
 #: reports under `storables`.
 _BINDINGS_TARGET_PROPS: dict[str, Any] = {
@@ -186,7 +185,7 @@ def records() -> list[ToolRecord]:
     out: list[ToolRecord] = []
 
     # --- vam_core_bindings -----------------------------------------------------------------------
-    # P4-29 -- the Keybindings actions-provider protocol, split across TWO tools over ONE bridge op.
+    # The Keybindings actions-provider protocol, split across TWO tools over ONE bridge op.
     #
     # Why this exists at all: a plugin's registered actions are NOT the whole plugin. BrowserAssist
     # registers ONE action on its storable and publishes 42 more through
@@ -223,14 +222,13 @@ def records() -> list[ToolRecord]:
         kind=ProviderKind.CORE,
     )
     # In _BATCH_READ_EXCLUDED:
-    # P4-29: EXACTLY the get_transform case. The listing and the invoke share the wire op
+    # EXACTLY the get_transform case. The listing and the invoke share the wire op
     # 'bindings', so putting it on the bridge's allow-list would admit the INVOKE to a batch -- and
     # an invoke inside a batch runs a plugin's arbitrary delegate under a frame's request id. The
     # read is cheap and standalone anyway; nothing about it wants a batch.
     # In _SCOPE_CAPABLE_TOOLS:
-    # P4-29. Added after a live run reached the BRIDGE's ambiguity refusal -- which is proof the
-    # hub had forwarded a contradictory call instead of catching it. The bridge refusing is the
-    # backstop working, not the design.
+    # The hub catches a contradictory atom/scope call itself; the BRIDGE's ambiguity refusal is
+    # only the backstop.
     batch_excluded = (
         "its wire op 'bindings' is shared with vam_core_invoke_binding, so admitting it to a batch "
         "would admit a call that INVOKES a plugin command. (The listing runs plugin code too -- it "
@@ -250,15 +248,12 @@ def records() -> list[ToolRecord]:
         OpClass.MUTATE,
         PermissionClass.MUTATE,
         writes=True,
-        # AUDIO-GATED, on the invariant's insistence rather than mine. The first draft set this
-        # False, reasoning that a binding has no readable value so the audio check could prove
-        # nothing -- and
-        # `test_every_OTHER_writer_pins_its_param_so_it_cannot_express_an_audio_write` caught
-        # it immediately: a writer with a CALLER-CHOSEN param and no audio gate is by definition
-        # able to name an audio target. The reasoning was half right and the conclusion was wrong.
-        # `is_output_state` keys on the NAME, so "Toggle Mute" is routed here exactly as
-        # it is anywhere else; what the missing value really means is that a volume REDUCTION can
-        # never be proven, i.e. the gate is STRICTER here, not inapplicable. The name-keyed guard in
+        # AUDIO-GATED: a writer with a CALLER-CHOSEN param and no audio gate could name an audio
+        # target (pinned by
+        # `test_every_OTHER_writer_pins_its_param_so_it_cannot_express_an_audio_write`).
+        # A binding has no readable value, so a volume REDUCTION can never be proven: the gate is
+        # STRICTER here, not inapplicable. `is_output_state` keys on the NAME, so "Toggle Mute" is
+        # routed to vam_core_audio_output exactly as it is anywhere else. The name-keyed guard in
         # `_UI_AUDIO_GUARDED_TOOLS` sits in front of it and catches the phrasings
         # `detect_audio_effect` does not (it keys on the storable, which is the literal "bindings").
         audio_gated=True,
@@ -283,12 +278,13 @@ def records() -> list[ToolRecord]:
         provider_id=CORE_PROVIDER_ID,
         kind=ProviderKind.CORE,
     )
-    # In _SCOPE_CAPABLE_TOOLS: with vam_core_bindings (P4-29; see its record above).
+    # In _SCOPE_CAPABLE_TOOLS: with vam_core_bindings (see its record above).
     out.append(ToolRecord(spec, definition, tables=frozenset({SCOPE_CAPABLE})))
 
     # --- vam_core_list_plugins -------------------------------------------------------------------
-    # P3-09. Three tools rather than one with an `action` argument: an agent picks by NAME, and a
-    # caller must never be unsure whether it just listed or just loaded something.
+    # Separate records rather than one with an `action` argument, so each keeps its own class
+    # (merges.py publishes add and reload as modes of vam_core_plugin): a caller must never be
+    # unsure whether it just listed or just loaded something.
     spec = CoreToolSpec(
         "vam_core_list_plugins",
         "list_plugins",
@@ -315,11 +311,11 @@ def records() -> list[ToolRecord]:
         kind=ProviderKind.CORE,
     )
     # In _SCOPE_CAPABLE_TOOLS:
-    # The plugin-management trio, which used to take `atom` and SILENTLY IGNORE it for
-    # scope='scene'/'session'. For list_plugins that is merely confusing; for add_plugin and
-    # remove_plugin it means loading or REMOVING a plugin somewhere the caller did not intend,
-    # with a successful-looking reply. `scope` is mandatory for these three, so the "missing
-    # atom" half of the rule only ever fires for scope='atom' -- exactly as before.
+    # The plugin-management trio refuses `atom` alongside scope='scene'/'session' instead of
+    # ignoring it. For list_plugins ignoring it would be merely confusing; for add_plugin and
+    # remove_plugin it would mean loading or REMOVING a plugin somewhere the caller did not
+    # intend, with a successful-looking reply. `scope` is mandatory for these three, so the
+    # "missing atom" half of the rule only fires for scope='atom'.
     out.append(ToolRecord(spec, definition, tables=frozenset({SCOPE_CAPABLE})))
 
     # --- vam_core_add_plugin ---------------------------------------------------------------------
@@ -327,9 +323,9 @@ def records() -> list[ToolRecord]:
     # appear rather than returning the moment the entry exists.
     #
     # AUDIO: a third-party plugin can certainly make sound, and no audio routing sees it. That
-    # is the ledger #6 CONTENT-1 residual risk already recorded for opaque plugin code, not a new
-    # hole: the gate keys on a (storable, param) target, and a plugin's FUTURE behaviour has no such
-    # key. The control is that loading one is a MUTATE needing the same authorisation as any write.
+    # is a residual risk of opaque plugin code, not a hole in the gate: the gate keys on a
+    # (storable, param) target, and a plugin's FUTURE behaviour has no such key. The control is that
+    # loading one is a MUTATE needing the same authorisation as any write.
     spec = CoreToolSpec(
         "vam_core_add_plugin",
         "add_plugin",
@@ -390,10 +386,10 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition, tables=frozenset({SCOPE_CAPABLE})))
 
     # --- vam_core_reload_plugin ------------------------------------------------------------------
-    # P8-04. SLOW because the op polls for NEW script controllers (up to 30 s if the caller asks;
+    # SLOW because the op polls for NEW script controllers (up to 30 s if the caller asks;
     # a package that needs the user's confirmation compiles only after they answer).
-    # MUTATE because it re-runs the plugin's code, exactly as add_plugin does. No package_arg: it
-    # reloads what is already loaded and names no new package.
+    # MUTATE because it re-runs the plugin's code, exactly as add_plugin does.
+    # It reloads what is already loaded and names no new package.
     spec = CoreToolSpec(
         "vam_core_reload_plugin",
         "reload_plugin",
@@ -422,9 +418,10 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition, tables=frozenset({SCOPE_CAPABLE})))
 
     # --- vam_core_press_button -------------------------------------------------------------------
-    # P8-10. MUTATE, like invoke_action (D-035, user ruling 2026-10-15 -- it was UNSAFE per
-    # SPEC 15). A trigger runs what the scene's author wired; VaM is the user's own sandbox, audio
-    # is governed at the system level and browser URLs by VaM's own whitelist.
+    # MUTATE, like invoke_action. A trigger runs what the scene's author wired; VaM is the user's
+    # own sandbox and browser URLs go through VaM's own whitelist. Its target param is the
+    # literal press_button, so no argument can name an audio output param. A trigger the scene's
+    # author wired to a volume, a mute or a scene load still runs: nothing here inspects it.
     spec = CoreToolSpec(
         "vam_core_press_button",
         "press_button",
@@ -453,8 +450,7 @@ def records() -> list[ToolRecord]:
     )
     out.append(ToolRecord(spec, definition))
     # --- vam_core_security_pref -------------------------------------------------------------------
-    # READ-ONLY (owner ruling 2026-12-08, after the Hub's security screening rejected the release
-    # that could set these). It reports VaM's nine security preferences, read through the public
+    # READ-ONLY. It reports VaM's nine security preferences, read through the public
     # UserPreferences getters. No argument can change one: changing one is the user's own act in
     # VaM's preferences. A plain read, so it is not gated by name and vam_invoke may call it.
     spec = CoreToolSpec(
