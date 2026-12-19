@@ -9,11 +9,11 @@ launch/stop commands that write and check it: the CLI (`vam-mcp vam launch|close
 Rules (each refuses with the reason; nothing is guessed):
 
 - launch: never a second instance; never over another session's valid hold, or over a queue unless
-  this session holds the lease; never from an identity that could not close it again (`proc:`);
-  the previous log is copied aside BEFORE launching (a launch truncates `-logFile`: evidence
-  first); the log must sit under the VaM root and end in .log (VaM truncates it); the scene must be
-  RELATIVE, under Saves/, a .json; the lease records {pid, launched_by, started} and bumps
-  `generation` (VaM was restarted under everyone).
+  this session holds the lease (an agent hold, not the user's); never from an identity that could
+  not close it again (`proc:`); the previous log is copied aside BEFORE launching (a launch
+  truncates `-logFile`: evidence first); the log must sit under the VaM root and end in .log (VaM
+  truncates it); the scene must be RELATIVE, under Saves/, a .json; the lease records {pid,
+  launched_by, started} and bumps `generation` (VaM was restarted under everyone).
 - close: only the VaM THIS session launched, identified by pid AND process creation time (a reused
   pid -- even by another VaM -- is never killed, the record is just cleared); never while someone
   else holds it or is queued; a kill that did not take effect keeps the record and says so.
@@ -714,7 +714,7 @@ def _close_locked(
         )
         closed: int | None = None
         if same_process:
-            ops.terminate(pid)  # taskkill /F: a hard kill, as every VaM close here has been
+            ops.terminate(pid)  # taskkill /F: a hard kill
             waited = 0.0
             while ops.is_vam(pid) and waited < KILL_CONFIRM_S:
                 sleep(0.25)

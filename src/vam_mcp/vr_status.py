@@ -8,7 +8,9 @@ headset is usable now, which streamer fed it, and the log lines each verdict cam
 Everything is read, nothing is started or changed. The sources are SteamVR's own log
 (``vrserver.txt``), its settings, Virtual Desktop's settings and the process table. A verdict the
 log cannot support is ``unknown`` with the reason. Serials and the Windows user name never leave:
-every string read from a file or the log is masked.
+log lines, setting values, binding names, the log folder and error texts are masked. Driver
+names from the log (``hmdDriver``, the keys of ``otherDevices``, ``other:<driver>``) are reported
+as they are.
 
 Ground truth from real SteamVR logs (fixtures in tests/fixtures/vr):
 

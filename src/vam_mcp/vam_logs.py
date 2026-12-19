@@ -228,9 +228,8 @@ def _split_lines(text: str) -> list[str]:
     """Lines as Select-String and an editor count them (.NET's ReadLine): a break is ``\\r\\n``,
     ``\\n`` or a LONE ``\\r``, nothing else. VaM's logs hold lone CRs among their CRLFs (and no
     other separator), so counting ``\\n`` only would put a line 3 to 5 lines EARLY.
-    ``str.splitlines`` would also split at
-    ``\\x0b``, ``\\x0c``, ``\\x1c``-``\\x1e``, NEL and U+2028/9, which no counter the user reads
-    treats as a break; those stay inside the line."""
+    ``str.splitlines`` would also split at ``\\x0b``, ``\\x0c``, ``\\x1c``-``\\x1e``, NEL and
+    U+2028/9, which no counter the user reads treats as a break; those stay inside the line."""
     lines = _BREAK.split(text)
     if lines and lines[-1] == "":
         lines.pop()

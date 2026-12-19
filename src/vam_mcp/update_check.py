@@ -11,7 +11,7 @@ timeout, so a slow GitHub never holds up a tool call. A 304 (nothing changed sin
 what was known. A failure keeps what was known and waits a day; a rate limit waits for GitHub's
 reset, but never more than a day. An unknown remote state is never "update available".
 
-WHEN NOT: with `updater.RELEASE_SOURCE` "none" (it names this repo), with
+WHEN NOT: with `updater.RELEASE_SOURCE` set to "none" (no repository to ask), with
 `update_check` off, for a source checkout (an editable install from a folder with `.git`) and for
 an own version that does not parse. Then the daily check makes no request. (A check a person asks
 for in VaM is made all the same, except with the source "none": :func:`check_now`.) A Claude

@@ -899,9 +899,8 @@ def apply(
     caller already fetched (the CLI), so GitHub is asked once.
 
     ``by_auto``: True only for auto-update, which calls :func:`apply_held` with it. Otherwise a
-    person or agent asked for this
-    version on purpose, so a rollback's record of it is dropped once the apply has run
-    (`auto_update.forget_rollback`): auto-update may apply it again.
+    person or agent asked for this version on purpose, so a rollback's record of it is dropped
+    once the apply has run (`auto_update.forget_rollback`): auto-update may apply it again.
 
     ``wait``: how long to wait for the update lock (default :data:`BUSY_WAIT_S`);
     :class:`UpdateBusy` when it is still held."""

@@ -3,7 +3,7 @@
 
 It is also the release bundle's entry (`boot.py` runs this module from `app/<version>`), so it
 first marks that version in use for this process: prune never deletes a version a live process
-runs from (G-076, `vam_mcp.bundle.claim_in_use`). Outside a bundle that does nothing."""
+runs from (`vam_mcp.bundle.claim_in_use`). Outside a bundle that does nothing."""
 
 from __future__ import annotations
 
