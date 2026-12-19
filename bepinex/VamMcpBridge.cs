@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// vam-mcp in-VaM BepInEx component: dials OUT to the hub (D-017), speaks the length-framed wire protocol
+// vam-mcp in-VaM BepInEx component: dials OUT to the hub, speaks the length-framed wire protocol
 // (WireCodec.cs / mirrors src/vam_mcp/wire.py), marshals each hub REQUEST onto VaM's Unity main thread, and
-// answers with a RESPONSE frame. Mono-2.0/.NET-3.5 safe. This is the CORE half of P1-06 (ping.ready +
-// get/set round-trip); auth (P1-07), the full op set, and checkpoint/restore layer on later. Keep ASCII.
+// answers with a RESPONSE frame. Mono-2.0/.NET-3.5 safe. Keep ASCII.
 //
 // Threading: ONE background connection thread owns the socket READ side + heartbeats (read-timeout driven).
 // A hub REQUEST is enqueued (Queue + lock) and drained by Pump() on the Unity main thread from Update(); the
@@ -42,17 +41,17 @@ namespace VamMcp
         ConfigEntry<bool> cAllowUnregisterPackage;
 
         /// <summary>
-        /// P3-25: is the delayed-fire `unregister_package` TEST FIXTURE scheduled?
+        /// Is the delayed-fire `unregister_package` TEST FIXTURE scheduled?
         /// </summary>
         /// <remarks>
         /// Default FALSE and never an MCP tool. It breaks VaM's package index on purpose, to stage
         /// the mid-hold catalog drop `wear_item`'s retry exists for.
         /// <para>
-        /// A PLAIN FIELD MIRRORING THE CONFIG, not the ConfigEntry itself. The offline compile gate
-        /// caught the first version: BepInEx's real <c>ConfigEntry&lt;T&gt;</c> has no public
-        /// one-argument constructor -- only our stub does -- so a property that built one compiled
-        /// in tests and would have failed to build for VaM. The consequence to know: the value is
-        /// read ONCE at Awake, so editing the config file needs a VaM restart to take effect.
+        /// A PLAIN FIELD MIRRORING THE CONFIG, not the ConfigEntry itself. BepInEx's real
+        /// <c>ConfigEntry&lt;T&gt;</c> has no public one-argument constructor -- only our stub
+        /// does -- so a property that built one would compile in tests and fail to build for VaM.
+        /// The consequence to know: the value is read ONCE at Awake, so editing the config file
+        /// needs a VaM restart to take effect.
         /// </para>
         /// </remarks>
         internal bool AllowUnregisterPackage { get; set; }
@@ -62,30 +61,29 @@ namespace VamMcp
         // Declared as `Stream`, not `NetworkStream`: this handle is only ever null-checked and
         // Close()d (the read/write paths use the local from RunConnection), so the narrower type bought
         // nothing and made the link state untestable -- a NetworkStream cannot be constructed without a
-        // socket, and the P4-14 indicator's whole contract is "drawn only while this is null".
+        // socket, and the in-game indicator's whole contract is "drawn only while this is null".
         Stream _stream;
-        //: D-094: the current link -- its stream AND its trust, as ONE reference -- the send
-        //: guard's one source. Registered before the link's first frame is read, so the guard
-        //: holds from the moment the trust accepts an update-only ack (Round 1). One reference,
-        //: read once, so Send writes only to the stream of the trust it judged by: never a proven
-        //: old link's verdict on a new connection's socket (security wave B round 2). Null
-        //: between links.
+        //: The current link -- its stream AND its trust, as ONE reference -- the send guard's
+        //: one source. Registered before the link's first frame is read, so the guard holds from
+        //: the moment the trust accepts an update-only ack. One reference, read once, so Send
+        //: writes only to the stream of the trust it judged by: never a proven old link's verdict
+        //: on a new connection's socket. Null between links.
         volatile HubLink _link;
         readonly object _writeLock = new object();
         readonly object _queueLock = new object();
         readonly Queue<Frame> _requests = new Queue<Frame>();
 
-        // Readiness gate: VaM scene load is ~60s + freezes; isLoading flips false ~7s before the tail
-        // settles, so require N settle frames after the LAST onSceneLoaded event before declaring ready.
-        // P1-07: where the hub provisions the link token. MUST match the hub's
-        // `paths.hub_store_dir` + `auth.BRIDGE_INFO_NAME` -- two clocks, so a test reads the Python
-        // side and compares rather than trusting these to stay in step.
+        // Where the hub provisions the link token. MUST match the hub's
+        // `paths.hub_store_dir` + `auth.BRIDGE_INFO_NAME` -- two copies of the same names, so a test
+        // reads the Python side and compares rather than trusting these to stay in step.
         const string BridgeInfoDir = "claude_mcp";
         const string BridgeInfoFile = "bridge_info.json";
 
+        // Readiness gate: VaM scene load is ~60s + freezes; isLoading flips false ~7s before the tail
+        // settles, so require N settle frames after the LAST onSceneLoaded event before declaring ready.
         const int SettleFrames = 20;
 
-        // P4-14 state 1. Reconnect pacing. 2s is kept as the FIRST delay because a hub that is
+        // Reconnect pacing. 2s is kept as the FIRST delay because a hub that is
         // starting up alongside VaM should be picked up promptly; the cap is what stops an unattended
         // instance retrying thousands of times an hour.
         const int BaseReconnectMs = 2000;
@@ -94,7 +92,7 @@ namespace VamMcp
         //: handful of lines an hour instead of ~1800, while a CHANGED message still prints at once.
         const int ConnectErrorCooldownMs = 60000;
 
-        // volatile: "Check again" (spec 9b) resets it from the main thread.
+        // volatile: "Check again" resets it from the main thread.
         volatile int _reconnectDelayMs = BaseReconnectMs;
         string _lastConnectError;
         int _lastConnectErrorLogMs = -ConnectErrorCooldownMs;
@@ -104,18 +102,17 @@ namespace VamMcp
         //: exercise without sleeping a minute. Production always uses Environment.TickCount.
         Func<int> _clockMs = delegate { return Environment.TickCount; };
 
-        // P4-14 state 3. What the in-game indicator says while the link is down. "Waiting" is right
+        // What the in-game indicator says while the link is down. "Waiting" is right
         // for a hub that is not there; it is WRONG for a hub that answered and refused us, which is
         // what skew and a token mismatch both look like from here. Set on the connection thread and
         // read by OnGUI on the main one -- a lone string reference, so `volatile` (no tearing) is the
         // whole synchronisation this needs.
         volatile string _linkRefusal;
 
-        // P3-31. `ready` is NOT the same as "the atom set is final". MEASURED on a cold instance
-        // (docs/evidence/p3-30-uid-timing-2026-07-28.json): VaM renames the scene's Person atom
-        // about a second AFTER the settle gate passes -- `Person` -> `Girl` on
-        // MeshedVR/default.json -- with the atom COUNT unchanged throughout, so it is a rename and
-        // not content arriving. An agent that resolves a uid the moment `load_scene` returns
+        // `ready` is NOT the same as "the atom set is final". Measured on a cold instance: VaM
+        // renames the scene's Person atom about a second AFTER the settle gate passes -- `Person`
+        // -> `Girl` on MeshedVR/default.json -- with the atom COUNT unchanged throughout, so it is
+        // a rename and not content arriving. An agent that resolves a uid the moment `load_scene` returns
         // therefore holds a handle that dies almost immediately.
         //
         // Waited out as a STABILITY condition rather than a longer fixed delay, because a fixed
@@ -126,12 +123,9 @@ namespace VamMcp
         bool _subscribed;
         int _lastLoadFrame = -100000;
 
-        // Readiness DIAGNOSTICS (2026-08-07). `Ready()` refuses while a scene is uncommitted, for a
-        // live-confirmed reason (see its note). What it could not tell apart is a scene load whose
-        // name has yet to commit from a VaM that has simply never loaded anything -- the ordinary
-        // no-scene launch -- and it treated both as "not ready", permanently, for the second.
-        // Whether `isLoading` is a usable distinguisher is a question about VaM's startup that no
-        // amount of reading settles, so these two record it and `ping` reports them.
+        // Readiness DIAGNOSTICS, reported by `ping`: whether a load was ever seen starting, and how
+        // many have completed. `Ready()` does not read them; they let a caller tell a load still
+        // waiting for its name from a VaM that has simply never loaded anything.
         bool _sawLoading;
         int _loadsCompleted;
 
@@ -139,14 +133,14 @@ namespace VamMcp
         //: when WE start a load (a request whose flag no frame happened to catch is still a load).
         //: CLEARED when one completes -- deliberately not a permanent latch: VaM's own "New Scene"
         //: empties `LoadedSceneName` again, and a latch would leave `ready` stuck false for the rest
-        //: of the session, which is the very bug being fixed, one step later.
+        //: of the session.
         bool _loadPending;
         //: A merge-load this bridge started has not finished (see OnSceneLoaded).
         bool _mergePending;
 
         void Awake()
         {
-            // Owner's settings audit (2026-12-04): every setting but the setup screen's is HIDDEN from
+            // Every setting but the setup screen's is HIDDEN from
             // the F1 window (BridgeSettings.cs says why for each). They stay in the .cfg file, where
             // `vam-mcp configure` writes token and port and support can read them. There is no host
             // setting: the hub listens on this machine only (HubHost).
@@ -163,18 +157,18 @@ namespace VamMcp
             cMaxOpsPerFrame = BindRetrying(() => Config.Bind("bridge", "maxOpsPerFrame", 8, HiddenSetting(
                 "How many requests are handled per frame (at least 1). Leave as is.")));
             // Its own section, because "testing" is what it is: a fixture that deliberately breaks
-            // VaM's package index so `wear_item`'s drop-retry can be exercised (P3-25). Off unless
+            // VaM's package index so `wear_item`'s drop-retry can be exercised. Off unless
             // an operator turns it on, and never reachable as an MCP tool.
             cAllowUnregisterPackage = BindRetrying(() => Config.Bind("testing", "allowUnregisterPackage", false,
                 HiddenSetting("Developer test switch. Leave it off: it removes a package from VaM's "
                 + "index on purpose and can break the open scene.")));
             AllowUnregisterPackage = cAllowUnregisterPackage.Value;
-            // P2-10: a stall cannot be interrupted, only reported.
+            // A stall cannot be interrupted, only reported.
             cStallMs = BindRetrying(() => Config.Bind("bridge", "stallMs", 10000, HiddenSetting(
                 "A plugin tool that holds VaM up for longer than this (ms) is reported as a stall, and "
                 + "that plugin's tools are blocked. Leave as is.")));
-            BindSetupConfig();  // spec 9b
-            // Update channel (spec 7.2): this build loaded. Before the `enabled` check: a
+            BindSetupConfig();
+            // Update channel: record that this build loaded. Before the `enabled` check: a
             // disabled bridge still loaded, and the hub must not read that as "did not load".
             WriteLoadedMarker();
 
@@ -197,7 +191,7 @@ namespace VamMcp
         //: (ConfigBindAttempts - 1 pauses per Bind) because Awake runs on Unity's main thread.
         internal const int ConfigBindPauseMs = 100;
 
-        /// <summary>Live 2026-11-18: BepInEx's ConfigFile.Bind SAVES the config file, and a transient
+        /// <summary>BepInEx's ConfigFile.Bind SAVES the config file, and a transient
         /// lock on it (a scan, an indexer -- nothing of ours held it) threw "Sharing violation" out of
         /// Awake, which killed the whole bridge for that VaM session with nothing in-game to say so.
         /// BepInEx 5's Bind registers the entry BEFORE it saves (checked against v5-lts
@@ -225,7 +219,7 @@ namespace VamMcp
         void OnDestroy()
         {
             _running = false;
-            // Spec frame-stats: "whatever ended the run" gives the segment hooks back -- a teardown too.
+            // Whatever ended the run gives the segment hooks back -- a teardown too.
             try { FramesStop("bridge-shutdown"); } catch (Exception) { }
             // Unity does not reliably Dispose an abandoned coroutine's iterator, so a capture parked on
             // a yield at teardown may never run its finally -- leaving the hub to time out with no
@@ -234,12 +228,12 @@ namespace VamMcp
             // lane and logging still beats a silent hang.
             try { DrainPendingCaptures("plugin shutting down"); }
             catch (Exception) { }
-            // P6-07: the loop that expires markers dies with the plugin, so nothing else would.
+            // The loop that expires markers dies with the plugin, so nothing else would.
             try { ClearMarkers(); }
             catch (Exception) { }
             try { if (_stream != null) _stream.Close(); }
             catch (Exception) { }
-            _retryNow.Set();  // spec 9b: a retry sleep would otherwise hold the thread up to 30s
+            _retryNow.Set();  // a retry sleep would otherwise hold the thread up to 30s
         }
 
         /// <summary>What each frame OBSERVES about VaM, separate from what it DOES with the op
@@ -266,7 +260,7 @@ namespace VamMcp
             if (SuperController.singleton != null && SuperController.singleton.isLoading)
             {
                 _sawLoading = true;    // diagnostics: has a load EVER started this session
-                if (!_loadPending) BumpSceneGeneration();   // G-034: a load STARTED
+                if (!_loadPending) BumpSceneGeneration();   // a load STARTED
                 _loadPending = true;   // the gate: one is underway RIGHT NOW
             }
         }
@@ -274,25 +268,25 @@ namespace VamMcp
         void Update()
         {
             ObserveFrame();
-            ObserveSetup();  // spec 9b
-            ObserveUpdateNotice();  // update channel, spec 7.4.2
+            ObserveSetup();
+            ObserveUpdateNotice();
             TickRuntimeClock();
-            TickFrames();    // spec 2026-11-20 frame-stats: one sample per rendered frame
+            TickFrames();    // one sample per rendered frame
             Pump();
         }
 
-        // P4-14 state 1: the in-game half of "nothing surfaces when the hub is absent".
+        // What VaM shows in-game when the hub is absent.
         //
         // SHOWN ONLY WHILE DISCONNECTED, and that is a correctness requirement rather than restraint.
         // A third-party OnGUI overlay is NOT hidden by our own `includeUi=false` capture path (only
-        // VaM's own HUD is), so an always-on indicator would be burned into every screenshot this
-        // project takes -- the golden baseline, P3-20's frame diffs, every image an agent is asked to
+        // VaM's own HUD is), so an always-on indicator would be burned into every screenshot
+        // taken through the bridge -- baselines, frame diffs, every image an agent is asked to
         // judge. Restricting it to the disconnected state makes that impossible by construction: a
         // screenshot is taken THROUGH the bridge, so if the label is up, nothing can be asking for one.
         // `_captureBusy` is checked too, as belt-and-braces for the window where a capture is in
         // flight as the link drops.
         //
-        // Spec 9b keeps that rule with ONE exception: linked to a hub that says no AI app is attached.
+        // The one exception to that rule: linked to a hub that says no AI app is attached.
         // Nothing can be asking for a screenshot then either -- the request would come from an AI app
         // -- and `_captureBusy` still covers a capture in flight.
         void OnGUI()
@@ -302,7 +296,7 @@ namespace VamMcp
             _updateShownBefore = _updateShown;
             _updateShown = false;
             if (_captureBusy || _disabled) return;
-            // READ ONCE, ON LAYOUT (final review 2026-11-18). IMGUI calls this for Layout and then
+            // READ ONCE, ON LAYOUT. IMGUI calls this for Layout and then
             // for each event, and GUILayout needs the same controls in both. The link state and
             // `_checking` are written by the connection thread, so reading them live let one flip
             // between the passes. Unity sends a Layout before every other event, so a change shows
@@ -313,8 +307,8 @@ namespace VamMcp
                 _guiLive = CurrentSetupState();
                 _guiLinked = _stream != null;
                 _guiChecking = _checking;
-                ReadUpdateForGui();  // 1.2 spec B: the update controls, read on Layout too
-                // An AI app attaching ends a request made before it did (final review 2026-12-04):
+                ReadUpdateForGui();  // the update controls, read on Layout too
+                // An AI app attaching ends a request made before it did:
                 // the held state still says "needs help" for HoldMs, and the request kept that
                 // panel up into the app's first screenshots. A request made while already linked
                 // and fine is past this edge, so it stays.
@@ -341,11 +335,11 @@ namespace VamMcp
                 panel = SetupPanel.NeedsHelp(live) ? SetupMessageFor(live) : RequestedMessageFor(live);
             if (panel != null)
             {
-                // The panel says everything the badge would (redesign 2026-12-04): one at a time.
+                // The panel says everything the badge would: one at a time.
                 DrawSetupPanel(panel);
                 return;
             }
-            // 1.2 spec B4: the compact update panel, only while linked with no AI app attached.
+            // The compact update panel, only while linked with no AI app attached.
             // The LIVE state, like the panel above: an app attaching hides it at once. Never during
             // a capture (`_captureBusy`, above). Today an attached app already returned above
             // (linked and fine), and every unlinked state has no update status, so no sweep can
@@ -358,7 +352,7 @@ namespace VamMcp
             if (linkedFine) return;
             // F1's Status badge setting: Always, With Menu, Off.
             if (!BadgeAllowed()) return;
-            // Spec 9b: the way back to a panel the user closed.
+            // The way back to a panel the user closed.
             DrawSetupStatusLine(StatusLineFor(live), help && !_setup.IsOpen);
         }
 
@@ -367,17 +361,17 @@ namespace VamMcp
             _lastLoadFrame = Time.frameCount;
             _loadsCompleted++;
             _loadPending = false;
-            BumpSceneGeneration();   // G-034: an undo recorded before this load is stale
+            BumpSceneGeneration();   // an undo recorded before this load is stale
             InvalidateSessionHostCache();
             _meshSnapshots.Clear();   // every atom they belonged to is gone (or pooled)
             // They marked points in the scene that just went away -- unless it was OUR merge, which
-            // keeps the open scene (review 2026-11-18); an atom removed meanwhile already took its
+            // keeps the open scene; an atom removed meanwhile already took its
             // markers with it (OnAtomRemoved).
             if (!_mergePending) ClearMarkers();
             _mergePending = false;
         }
 
-        // VaM POOLS removed atoms (a Person, live 2026-11-16): the next add of that type can return
+        // VaM POOLS removed atoms (seen live with a Person): the next add of that type can return
         // the SAME object under the same uid, so a snapshot's owner cannot tell a new atom from the
         // removed one. Removal is the event that ends a snapshot's life.
         void OnAtomRemoved(Atom atom)
@@ -387,11 +381,11 @@ namespace VamMcp
             DropMarkersOf(atom);
         }
 
-        // P1-06b (LIVE-CONFIRMED 2026-07-21): settle-frames alone flip ready TRUE mid-load -- before
+        // Confirmed live: settle-frames alone flip ready TRUE mid-load -- before
         // the scene is committed -- and a mutation applied in that window is SILENTLY REVERTED when
         // the load completes (a set_param read back correctly, then the finishing load restored the
-        // scene's own value). So a committed scene (non-empty LoadedSceneName) is REQUIRED too. A
-        // scene launched via the command line has no name until it commits, which is exactly the
+        // scene's own value). So while a load is pending, an empty LoadedSceneName means not ready:
+        // a scene launched via the command line has no name until it commits, which is exactly the
         // window we must exclude.
         bool Ready()
         {
@@ -400,16 +394,16 @@ namespace VamMcp
             if (string.IsNullOrEmpty(sc.LoadedSceneName))
             {
                 // TWO STATES LOOK IDENTICAL HERE and they need opposite answers:
-                //   * a load whose name has yet to COMMIT -- the P1-06b window above, where a
+                //   * a load whose name has yet to COMMIT -- the window above, where a
                 //     mutation is silently reverted when the load finishes. Must NOT be ready.
                 //   * a VaM that has simply never loaded anything -- an ordinary no-scene launch,
-                //     idle and perfectly drivable. Must BE ready, and until 2026-08-07 never was:
-                //     `ready` stayed false forever and the hub refused to do anything at all.
+                //     idle and perfectly drivable. Must BE ready: otherwise `ready` stays false
+                //     forever and the hub refuses to do anything at all.
                 //
-                // `_sawLoading` separates them, and that is MEASURED, not assumed: a no-scene VaM
-                // polled every 2s for 180s never once set `isLoading` (docs/evidence/
-                // p4-23-readiness-2026-08-07.json), while a real load sets it and then commits a
-                // name. So a load UNDERWAY, with no name yet, IS the uncommitted window.
+                // `_loadPending` separates them, and that is MEASURED, not assumed: a no-scene VaM
+                // polled every 2s for 180s never once set `isLoading`, while a real load sets it
+                // and then commits a name. So a load UNDERWAY, with no name yet, IS the uncommitted
+                // window.
                 if (_loadPending) return false;
             }
             return Time.frameCount - _lastLoadFrame > SettleFrames;
@@ -417,16 +411,16 @@ namespace VamMcp
 
         // --- connection thread (socket read + heartbeats) ---------------------------------------
 
-        // P4-14 state 1. MEASURED before it was changed: with no hub running, this loop retried every
-        // 2s forever and logged EVERY failure -- 20 identical
-        // "connection error: No connection could be made because the target machine actively refused
-        // it." lines in one live log, about 30 a minute, indefinitely. VaM was otherwise unharmed, but
-        // the log filled with one repeated sentence and NOTHING surfaced in-game, so a user who had
-        // installed the plugin and not started the hub had no signal at all.
+        // Reconnect pacing. With no hub running, a loop that retried every 2s forever and logged EVERY
+        // failure would write about 30 identical "connection error: No connection could be made
+        // because the target machine actively refused it." lines a minute, indefinitely: the log
+        // fills with one repeated sentence and NOTHING surfaces in-game, so a user who had installed
+        // the plugin and not started the hub would have no signal at all.
         //
-        // Three changes, and the first two are separate on purpose: how OFTEN we retry and how often
-        // we SAY SO are different questions. Backing off alone would still log every attempt; throttling
-        // alone would still hammer the socket.
+        // So the loop backs off, throttles repeated errors, and shows an in-game indicator. The first
+        // two are separate on purpose: how OFTEN we retry and how often we SAY SO are different
+        // questions. Backing off alone would still log every attempt; throttling alone would still
+        // hammer the socket.
         void ConnectionLoop()
         {
             while (_running)
@@ -437,24 +431,27 @@ namespace VamMcp
                     // once is worth retrying promptly, and holding a 30s delay after a hub restart
                     // would make a working setup feel broken -- but a peer that refused our handshake,
                     // or never proved itself, will refuse the next attempt for the same reason, and
-                    // treating that as a success (P4-14 state 3) restarted the 2s hammering the
-                    // backoff exists to stop.
+                    // treating that as a success would restart the 2s hammering the backoff exists
+                    // to stop. (A link that dies by an exception, below, keeps its delay.)
                     NoteConnectionEnded(RunConnection());
                 }
                 catch (Exception e)
                 {
-                    // The connect itself failed, so nothing is listening (AfterConnectFailure).
+                    // The connect failed, or a write failed on a hub that died mid-link. Either way
+                    // it is reported as a connection failure (AfterConnectFailure) and the retry delay
+                    // is NOT reset: only a link that returns from RunConnection with a proven hub
+                    // resets it, so a proven link that dies by an exception retries after the delay it
+                    // already had.
                     AfterConnectFailure(e.Message);
                 }
                 if (!_running) break;
-                WaitBeforeRetry();  // spec 9b: "Check again" can cut it short
+                WaitBeforeRetry();  // "Check again" can cut it short
             }
         }
 
         /// <summary>Pacing after one connection attempt ENDED. Split out so "only a link that was
-        /// TRUSTED earns a reset" is provable without a socket -- that rule is the whole of the P4-14
-        /// state-3 pacing change, and a rule checked only by reading the source is the state-1 mistake
-        /// repeated.</summary>
+        /// TRUSTED earns a reset" is provable without a socket -- that rule is the whole of the
+        /// refusal pacing, and a rule checked only by reading the source is not enforced.</summary>
         void NoteConnectionEnded(bool verified)
         {
             if (verified) ResetReconnectDelay();
@@ -472,7 +469,7 @@ namespace VamMcp
             LogThrottled("connection error: " + message);
         }
 
-        /// <summary>The throttle itself, shared with the link-refusal lines (P4-14 state 3) so a hub
+        /// <summary>The throttle itself, shared with the link-refusal lines so a hub
         /// that refuses us every 2s does not fill the log any more than a hub that is not there.</summary>
         void LogThrottled(string message)
         {
@@ -496,7 +493,7 @@ namespace VamMcp
 
         internal enum ReadTimeoutAction { Heartbeat, Wait, DropLink }
 
-        //: Final review 2026-11-18: how long a peer may sit on our handshake. Our hub answers at
+        //: How long a peer may sit on our handshake. Our hub answers at
         //: once; two read timeouts cover a long heartbeat setting.
         const int MinAckDeadlineMs = 10000;
 
@@ -508,7 +505,7 @@ namespace VamMcp
         /// <summary>A read timed out. A proven hub gets a heartbeat. An UNPROVEN peer gets nothing
         /// (a heartbeat carries runtime status, and nothing is told to a peer that has not proved
         /// itself), and is dropped once it has sat on the handshake past the deadline -- otherwise a
-        /// silent peer held the link, and the setup screen's "Checking...", forever.</summary>
+        /// silent peer would hold the link, and the setup screen's "Checking...", forever.</summary>
         internal static ReadTimeoutAction OnReadTimeout(bool verified, int elapsedMs, int heartbeatMs)
         {
             if (verified) return ReadTimeoutAction.Heartbeat;
@@ -518,8 +515,8 @@ namespace VamMcp
         }
 
         /// <summary>Reads one link until it closes, the bridge stops, or the peer is untrusted
-        /// (returned). Split from RunConnection so it runs against a fake stream (final review
-        /// 2026-11-18): the ack deadline was unit-tested only as a pure function.</summary>
+        /// (returned). Split from RunConnection so it runs against a fake stream, which lets a test
+        /// exercise the ack deadline beyond the pure function.</summary>
         internal bool ReadLink(Stream stream, HubTrust trust, int heartbeatMs)
         {
             BeginLink(trust, stream);  // before any frame: the guard holds once an ack is accepted
@@ -546,7 +543,7 @@ namespace VamMcp
                 foreach (var frame in reader.Feed(buf, n))
                 {
                     bool updateOnlyBefore = trust.UpdateOnly;
-                    // Judge, plus what the setup screen keeps (spec 9b: verified, the count).
+                    // Judge, plus what the setup screen keeps (verified, the count).
                     FrameAction action = HandleHubFrame(trust, frame);
                     if (action == FrameAction.DropLink)
                     {
@@ -555,7 +552,7 @@ namespace VamMcp
                     }
                     if (action == FrameAction.Dispatch)
                         lock (_queueLock) { _requests.Enqueue(frame); }
-                    // D-094: a heartbeat AT ONCE on the update-only ack, not at the first read
+                    // A heartbeat AT ONCE on the update-only ack, not at the first read
                     // timeout. The hub lets a peer's update-only record go only once the peer has
                     // said something (`VamClient.peer_spoke`), because a 1.0-1.1 bridge hangs up on
                     // that ack without a word; a 1.2 bridge that waited would look like one. The
@@ -586,12 +583,12 @@ namespace VamMcp
                 // Send() takes _writeLock from BOTH threads, so if the hub is slow to drain and the
                 // connection thread wedges inside Write(), Pump()'s own Send() blocks on that lock
                 // and the whole GAME stops -- via a path the stall watchdog cannot even see, since
-                // no plugin call is in flight. Responses can now reach 2 MiB (sweep budget), so this
+                // no plugin call is in flight. Responses can reach 2 MiB (sweep budget), so this
                 // is reachable, not theoretical. A finite timeout turns a hang into a throw that the
-                // existing try/catch around Send() already handles (VaM-engineer re-review MAJOR-2).
+                // existing try/catch around Send() already handles.
                 stream.WriteTimeout = Math.Max(2000, cHeartbeatMs.Value);
                 _stream = stream;
-                // P1-33: the nonce we just challenged the hub with. Until it answers with a proof
+                // The nonce we just challenged the hub with. Until it answers with a proof
                 // over THIS nonce, nothing it sends is dispatched.
                 // The token is read ONCE and handed to both halves: the hub mints a fresh one per
                 // start, so two reads could straddle a rewrite of bridge_info.json and leave us
@@ -608,17 +605,16 @@ namespace VamMcp
             {
                 // ALWAYS clear the handle, including when the read loop THREW -- a heartbeat write
                 // failing on a hub that died mid-link is the ordinary way out of here, not an
-                // exotic one. Found in review: with the clear on the normal path only, an
-                // exception left `_stream` pointing at a disposed stream, which reads as CONNECTED
-                // everywhere it is checked -- so the P4-14 indicator silently stopped appearing for
-                // the rest of the session after the first mid-link failure, and `Send` would try to
-                // write to a dead socket instead of returning early.
+                // exotic one. Cleared on the normal path only, an exception would leave `_stream`
+                // pointing at a disposed stream, which reads as CONNECTED everywhere it is checked --
+                // the in-game indicator would silently stop appearing for the rest of the session
+                // after the first mid-link failure.
                 EndLink();
             }
         }
 
         /// <summary>A link's read loop ended. A hub that never proved itself is reported as a
-        /// refusal; one that did, on either link (D-094: the update-only link is no refusal), is
+        /// refusal; one that did, on either link (the update-only link is no refusal), is
         /// what the reconnect pacing treats as a success.</summary>
         bool AfterLink(HubTrust trust, bool untrusted)
         {
@@ -626,23 +622,21 @@ namespace VamMcp
             return trust.Proven;
         }
 
-        // P4-14 state 3: WHAT THE PLUGIN SAYS WHEN THE HUB WILL NOT LINK, and why one of these three
-        // messages is specific while the other two are not.
+        // WHAT THE PLUGIN SAYS WHEN THE HUB WILL NOT LINK, and why one of these three messages is
+        // specific while the other two are not.
         //
-        // MEASURED, NOT ASSUMED (see docs/evidence/p4-14-state3-*.json): real protocol skew never
-        // reaches the ack at all. The hub verifies OUR handshake first (`auth.verify_handshake` ->
-        // "protocol mismatch"), and `net._accept_handshake` then raises `HandshakeRejected` and CLOSES
-        // -- without sending a frame. So the honest VaM-side symptom of skew is "the hub accepted the
-        // TCP connection, took our handshake and hung up", which is ALSO what a token mismatch looks
-        // like from here: the plugin cannot tell those two apart, and a message that named only one
-        // would be a guess dressed as a diagnosis. Hence one line naming BOTH, plus a pointer to the
-        // hub's own log, which does know which it was.
+        // A hub that refuses our handshake (the protocol or the token does not check out) closes the
+        // connection without sending a frame; a hub that proves the token on another protocol offers
+        // the update-only link instead, which is no refusal. So the honest VaM-side symptom of a
+        // refusal is "the hub accepted the TCP connection, took our handshake and hung up". That is
+        // what protocol skew and a token mismatch both look like from here: the plugin cannot tell
+        // them apart, and a message that named only one would be a guess dressed as a diagnosis.
+        // Hence one line naming BOTH, plus a pointer to the hub's own log, which does know which it
+        // was.
         //
         // THE SKEW-SPECIFIC LINE IS FOR AN ACK THAT PARSES AND DIFFERS, and it is the one place a
-        // version can be named honestly. It is reachable by any peer -- and is therefore NOT dead code
-        // in the "a check that cannot fail" sense (the live driver fires it over a real socket) --
-        // but with today's hub it is a FUTURE/lenient-hub path, not the one an ordinary skewed install
-        // will hit. Recorded as such rather than sold as the fix.
+        // version can be named honestly. Any peer can reach it, but an ordinary skewed install does
+        // not: it takes a hub that sends a differing ack without offering the update-only link.
         //
         // WHY NAMING THE VERSION HANDS AN IMPOSTOR NOTHING. The vague line exists so a local impostor
         // cannot learn whether it failed on role, protocol or proof. The skew line is a pure function
@@ -653,7 +647,7 @@ namespace VamMcp
         // ACTION is identical in all three cases: the link drops. Nothing here weakens the gate.
         void ReportRefusal(HubTrust trust, bool untrusted)
         {
-            NoteRefusal(trust, untrusted);  // spec 9b: the setup screen's state
+            NoteRefusal(trust, untrusted);  // the setup screen's state
             string refusal;
             if (!untrusted)
             {
@@ -681,13 +675,13 @@ namespace VamMcp
         }
 
         /// <summary>
-        /// P1-07's zero-copy-paste half, plugin side. The hub mints a token per start and writes it
+        /// The plugin side of zero-copy-paste setup. The hub mints a token per start and writes it
         /// to `<vam_root>/claude_mcp/bridge_info.json`; reading it here is what removes the manual
         /// paste into this plugin's BepInEx config.
         ///
         /// PREFERRED, NOT REQUIRED. The BepInEx `token` remains the fallback, so an install that
         /// never ran `vam-mcp configure` -- or a hub started without knowing the VaM root -- keeps
-        /// working exactly as before. Any failure to read is silent BY DESIGN: the file is an
+        /// working. Any failure to read is silent BY DESIGN: the file is an
         /// optimisation, and a missing one is the ordinary case, not an error worth a log line on
         /// every connect attempt.
         /// </summary>
@@ -769,8 +763,7 @@ namespace VamMcp
         /// The handshake payload: PROOF OVER CHALLENGE, so THE TOKEN NEVER CROSSES THE WIRE.
         ///
         /// The hub's `HandshakeVerifier` accepts nothing else: a payload with no proof is refused
-        /// with "no valid credential (proof required)", and a `token` in it is never read. (P1-07(d),
-        /// 2026-07-28: the plugin once sent the token itself, and the hub refused every dial-in.)
+        /// with "no valid credential (proof required)", and a `token` in it is never read.
         ///
         /// Split out from <see cref="SendHandshake"/> so the payload can be asserted directly --
         /// in particular the ABSENCE of `token`, which is the security property and is therefore
@@ -782,7 +775,7 @@ namespace VamMcp
         }
 
         /// <summary>The same, on `protocol`: the frozen update-only fixtures' bridge speaks another
-        /// one (tests/fixtures/update_only/subset.json, D-094).</summary>
+        /// one (tests/fixtures/update_only/subset.json).</summary>
         internal static JSONClass BuildHandshake(string token, string nonce, string ts, string protocol)
         {
             var p = new JSONClass();
@@ -803,7 +796,7 @@ namespace VamMcp
         }
 
         /// <summary>
-        /// P1-33: the OTHER half of mutual auth. The hub proves it knows the token by returning
+        /// The OTHER half of mutual auth. The hub proves it knows the token by returning
         /// `HMAC-SHA256(token, ourNonce)` over the nonce WE just minted, which is what makes the
         /// proof unreplayable -- we pick the challenge, so a recording of an earlier session is
         /// worthless.
@@ -817,7 +810,7 @@ namespace VamMcp
         /// control that is worse than no control at all.
         ///
         /// FAIL-CLOSED against any peer that sends no ack: this drops the link. Silently trusting
-        /// an unproven peer is the trade this task exists to refuse.
+        /// an unproven peer is the trade this gate exists to refuse.
         /// </summary>
         internal sealed class HubTrust
         {
@@ -828,7 +821,7 @@ namespace VamMcp
             readonly string _ourProtocol;
             //: Both written on the read thread and read by the main thread's send guard (Proven,
             //: through the link Send read), so both volatile: the guard must never act on a stale
-            //: verdict (final review M7).
+            //: verdict.
             volatile bool _verified;
             volatile bool _updateOnly;
             string _skewedProtocol;
@@ -848,7 +841,7 @@ namespace VamMcp
             /// are dispatched.</summary>
             internal bool Verified { get { return _verified; } }
 
-            /// <summary>D-094: the hub proved itself on ANOTHER protocol and said `updateOnly`. The
+            /// <summary>The hub proved itself on ANOTHER protocol and said `updateOnly`. The
             /// link stays up for the update controls alone: nothing it sends is ever dispatched,
             /// and this bridge sends it only heartbeats and `update_requested`.</summary>
             internal bool UpdateOnly { get { return _updateOnly; } }
@@ -860,14 +853,14 @@ namespace VamMcp
             /// shown in VaM); null otherwise.</summary>
             internal string HubProtocol { get { return _hubProtocol; } }
 
-            /// <summary>The update-only hub's `hubVersion` (spec F3), only when it looks like a
+            /// <summary>The update-only hub's `hubVersion`, only when it looks like a
             /// release version; null otherwise. Never echoed unless it passed that gate.</summary>
             internal string HubVersion { get { return _hubVersion; } }
 
             //: The longest `hubVersion` believed: the same bound as `latestRelease`.
             const int MaxHubVersionChars = MaxReleaseChars;
 
-            /// <summary>P4-14 state 3. The protocol version an ack CLAIMED, but only when it looked
+            /// <summary>The protocol version an ack CLAIMED, but only when it looked
             /// like a version AND differed from ours. Null in every other case -- an absent, empty or
             /// garbage field leaves this null, so a probing peer gets the vague message.</summary>
             internal string SkewedProtocol { get { return _skewedProtocol; } }
@@ -915,9 +908,9 @@ namespace VamMcp
 
             internal enum AckKind { Invalid, Linked, UpdateOnly }
 
-            /// <summary>What an ack proves. D-094: role, proof, THEN protocol, so `updateOnly` is
+            /// <summary>What an ack proves: role, proof, THEN protocol, so `updateOnly` is
             /// read only from an ack that has already proved token knowledge over OUR nonce. An
-            /// unproven ack is Invalid whatever it says, exactly as in 1.1.</summary>
+            /// unproven ack is Invalid whatever it says.</summary>
             internal AckKind ReadAck(JSONNode payload)
             {
                 if (payload == null) return AckKind.Invalid;
@@ -927,13 +920,13 @@ namespace VamMcp
                 // here as "" rather than null -- rejected explicitly, not left to the compare.
                 if (string.IsNullOrEmpty(proof)) return AckKind.Invalid;
                 if (!FixedTimeEquals(ProveToken(_token, _nonce), proof)) return AckKind.Invalid;
-                // Our protocol: the 1.1 link, whatever else the ack says (a 1.1 bridge ignores the
-                // extra keys too, and a hub sends updateOnly only on another protocol).
+                // Our protocol: the attached link, whatever else the ack says (a hub sends updateOnly
+                // only on another protocol).
                 if (payload["protocol"].Value == _ourProtocol) return AckKind.Linked;
-                // Another protocol: `updateOnly` as the text "true", or it is today's Skew. VaM's
+                // Another protocol: `updateOnly` as the text "true", or it is a skew. VaM's
                 // SimpleJSON keeps a JSON true as that text and has no bool node, so it cannot tell
                 // it from the JSON string "true": both count. The proof above, over our nonce, is
-                // what makes that safe (security wave B, M6).
+                // what makes that safe.
                 return payload["updateOnly"].Value == "true" ? AckKind.UpdateOnly : AckKind.Invalid;
             }
 
@@ -949,7 +942,7 @@ namespace VamMcp
                 if (frame == null) return FrameAction.DropLink;
                 if (_updateOnly)
                 {
-                    // D-094: nothing is dispatched on this link, ever -- a request included, and a
+                    // Nothing is dispatched on this link, ever -- a request included, and a
                     // later ack never upgrades it to the attached link.
                     return FrameAction.Ignore;
                 }
@@ -986,7 +979,7 @@ namespace VamMcp
         ///
         /// Written by the connection thread straight to THIS connection's stream, not through
         /// Send: it is the one frame that goes out before the hub proves anything, and only the
-        /// thread that opened the connection knows which stream it belongs to (wave B round 2).
+        /// thread that opened the connection knows which stream it belongs to.
         /// </summary>
         string SendHandshake(Stream stream, string token)
         {
@@ -998,7 +991,7 @@ namespace VamMcp
             return nonce;
         }
 
-        /// <summary>D-094: what the update-only link may carry from this side (the frozen subset,
+        /// <summary>What the update-only link may carry from this side (the frozen subset,
         /// tests/fixtures/update_only/subset.json): a heartbeat, or an `update_requested` event.</summary>
         internal static bool UpdateOnlyMaySend(Frame frame)
         {
@@ -1007,7 +1000,7 @@ namespace VamMcp
             return frame.Type == FrameType.Event && frame.Payload["event"].Value == UpdateRequestedEvent;
         }
 
-        /// <summary>This link -- its stream with its trust -- is what Send follows (D-094). The
+        /// <summary>This link -- its stream with its trust -- is what Send follows. The
         /// read loop registers it before it reads the link's first frame, so it is in place
         /// before an ack is accepted.</summary>
         void BeginLink(HubTrust trust, Stream stream)
@@ -1035,28 +1028,28 @@ namespace VamMcp
             Send(HeartbeatFrame());
         }
 
-        // P7-05: the heartbeat carries how fast VaM is running (RuntimeClockOps.cs).
+        // The heartbeat carries how fast VaM is running (RuntimeClockOps.cs).
         Frame HeartbeatFrame()
         {
             return Wire.Heartbeat(RuntimeStatusPayload());
         }
 
         /// <summary>The link's end, as RunConnection's `finally` runs it: the connected signal
-        /// (`_stream`), then the link, then the queue (M2).
+        /// (`_stream`), then the link, then the queue.
         ///
-        /// The ORDER OF THE FIRST TWO DOES NOT MATTER, and no test can tell it (security wave B).
+        /// The ORDER OF THE FIRST TWO DOES NOT MATTER, and no test can tell it.
         /// Send never reads `_stream`: it writes to the stream its one link reference carries, or
         /// to nothing when there is no proven link. A send racing the teardown therefore writes
         /// either to the ending link's own socket, under that link's own guard, or nowhere. The
-        /// sweep mutant that flips the order was dropped as equivalent (evidence rule 5).
+        /// sweep mutant that flips the order would be equivalent, so there is none.
         /// `A_send_mid_teardown_lets_no_stale_response_through` still pins the property itself.
         /// </summary>
         void EndLink()
         {
             _stream = null;
             if (_betweenEndLinkWrites != null) _betweenEndLinkWrites();
-            NoteLinkEnded();  // spec 9b: the next hub has not proved itself nor said its count
-            // Security wave B, M2: the hub failed every pending call of this link with
+            NoteLinkEnded();  // the next hub has not proved itself nor said its count
+            // The hub failed every pending call of this link with
             // VamUnavailable, so a request still queued from it must never run: the agent was
             // told it failed and may retry it (applied twice), or the next link is update-only
             // and never sees the result. An op already taken off the queue finishes; its answer
@@ -1067,8 +1060,8 @@ namespace VamMcp
         }
 
         //: Tests only: run between Send's read of the link and its write, and between EndLink's
-        //: two writes, so a test can interleave a link's end and a send at exactly those points
-        //: (Round 2; wave B round 2). Null in the plugin: a null check each, no allocation.
+        //: two writes, so a test can interleave a link's end and a send at exactly those points.
+        //: Null in the plugin: a null check each, no allocation.
         Action _midSend;
         Action _betweenEndLinkWrites;
 
@@ -1076,26 +1069,26 @@ namespace VamMcp
         {
             // One guard on the one write path, so no caller can forget it. ONE read of the link:
             // the stream it writes to is the one whose trust it judged by, so however a link ends
-            // and the next connects meanwhile, a verdict never crosses to another socket (wave B
-            // round 2; before, the trust and the stream were two reads, and a proven old link's
-            // trust could open the next connection's socket before that peer proved anything).
+            // and the next connects meanwhile, a verdict never crosses to another socket: a proven
+            // old link's trust must not open the next connection's socket before that peer proves
+            // anything.
             HubLink link = _link;
             if (_midSend != null) _midSend();
             SendOn(link, frame);
         }
 
         /// <summary>Send, to the link given: the guard is that link's trust, and the write goes
-        /// to that link's stream alone. A press names the link its controls came on (M5).</summary>
+        /// to that link's stream alone. A press names the link its controls came on.</summary>
         void SendOn(HubLink link, Frame frame)
         {
-            // Security wave B, M1: until the hub proves itself (no link registered yet, or its
+            // Until the hub proves itself (no link registered yet, or its
             // trust has accepted nothing), nothing goes out -- our handshake goes by its own path
             // (SendHandshake). Whatever answered the TCP connect -- a squatter on the port in a
             // hub's restart gap -- gets no response left from the last link, no late async reply,
-            // no stall report. No hub reads anything but our first frame before its ack, so
-            // nothing on the wire changes.
+            // no stall report. No hub reads anything but our first frame before its ack, so no hub
+            // misses anything.
             if (link == null || !link.Trust.Proven) return;
-            // D-094: the update-only link carries our heartbeat and `update_requested`, nothing
+            // The update-only link carries our heartbeat and `update_requested`, nothing
             // else -- no response (a manifest is one), no stall or other event, no progress.
             if (link.Trust.UpdateOnly && !UpdateOnlyMaySend(frame)) return;
             WriteFrame(link.Stream, frame);
@@ -1111,7 +1104,7 @@ namespace VamMcp
 
         void Pump()
         {
-            // At least one: a cap of 0 (or less) in the .cfg used to drain nothing, leaving the link
+            // At least one: a cap of 0 (or less) in the .cfg would drain nothing, leaving the link
             // up and every call hanging.
             int cap = Math.Max(1, cMaxOpsPerFrame.Value);
             for (int i = 0; i < cap; i++)
@@ -1130,14 +1123,16 @@ namespace VamMcp
         }
 
         // Send is INSIDE a guard of its own: Wire.Encode THROWS when a response exceeds the 8 MiB frame
-        // cap, and that throw happens here, not in Dispatch. Uncaught, it escaped Update() -- so the hub
-        // got no response frame at all and simply waited out its timeout, with no diagnosis (security
-        // review MAJOR). Degrade to a small error response the hub can actually read; if even that
+        // cap, and that throw happens here, not in Dispatch. Uncaught, it would escape Update() -- so
+        // the hub would get no response frame at all and simply wait out its timeout, with no
+        // diagnosis.
+        // Degrade to a small error response the hub can actually read; if even that
         // fails, drop this op rather than take down the pump for every other op behind it.
         // Shared by Pump and by the deferred (coroutine) reply path, so both degrade identically.
         // `virtual` is the ONE seam the C# unit tier needs: the exactly-one-reply contract of the
-        // deferred path is only observable by intercepting the reply, and _stream is null off-VaM so
-        // Send would silently drop it. Overridden by the test bridge; never overridden in production.
+        // deferred path is only observable by intercepting the reply, and there is no proven link
+        // off-VaM so Send would silently drop it. Overridden by the test bridge; never overridden in
+        // production.
         internal virtual void RespondTo(string requestId, JSONNode result)
         {
             try { Send(Wire.Response(requestId, result)); }
@@ -1154,7 +1149,7 @@ namespace VamMcp
             JSONNode args = payload["arguments"];
             Op op = FindOp(tool);
             if (op != null) return op.Run(this, args, requestId);
-            // G-012: the VPB tag adapter's wire ops carry their full tool names.
+            // The VPB tag adapter's wire ops carry their full tool names.
             JSONNode vpbTags = VpbTagDispatch(tool, args);
             if (vpbTags != null) return vpbTags;
             return Err("indeterminate", "unknown tool '" + tool + "'");
@@ -1170,13 +1165,13 @@ namespace VamMcp
         }
 
         /// <summary>
-        /// P2-09: run N ops as ONE wire frame, still strictly one-at-a-time on VaM's main thread.
+        /// Run N ops as ONE wire frame, still strictly one-at-a-time on VaM's main thread.
         ///
         /// WHY: the hub's queue awaits each op to completion, so exactly one request is ever in
-        /// flight and `maxOpsPerFrame` never has more than one op to drain. `add_light_rig` pays for
-        /// that with 30 sequential round trips inside a SINGLE agent call (3 lights x 1 add_atom +
-        /// 8 set_param + 1 set_transform), which is latency the agent waits on directly rather than
-        /// latency hidden behind model turn time.
+        /// flight and `maxOpsPerFrame` never has more than one op to drain. Without a batch,
+        /// `add_light_rig` would need 30 sequential round trips inside a SINGLE agent call (3 lights
+        /// x 1 add_atom + 8 set_param + 1 set_transform), which is latency the agent waits on
+        /// directly rather than latency hidden behind model turn time.
         ///
         /// ASYNC OPS ARE REFUSED BEFORE DISPATCH, and that ordering is the whole safety argument: an
         /// async op registers a pending reply that would later answer over the BATCH's request id and
@@ -1255,11 +1250,11 @@ namespace VamMcp
             var sc = SuperController.singleton;
             content["scene"] = sc != null ? (sc.LoadedSceneName ?? "") : "";
             // WHY `ready` IS WHAT IT IS. A hub that says only "false" for minutes on end is
-            // indistinguishable from a hung game -- measured 2026-08-07, when a perfectly healthy VaM
-            // (78 fps, benchmark complete, link authenticated and answering) reported ready:false
-            // forever because it was launched WITHOUT A SCENE, which is an ordinary way to start it.
+            // indistinguishable from a hung game: a perfectly healthy VaM (78 fps, benchmark
+            // complete, link authenticated and answering) launched WITHOUT A SCENE, an ordinary way
+            // to start it, would report ready:false forever.
             // These are the inputs to Ready(), so a caller can see WHICH clause is holding it.
-            // P0-10 (audit 05 I8): the culture this thread formats and parses numbers with. VaM's
+            // The culture this thread formats and parses numbers with. VaM's
             // SimpleJSON uses the CURRENT culture for AsFloat, so a decimal-comma culture here means
             // wire floats are at risk. Reported so it can be checked on any machine.
             var culture = new JSONClass();
@@ -1276,11 +1271,11 @@ namespace VamMcp
             // WHEN VaM LAST REBUILT ITS PACKAGE INDEX. Read straight from VaM's own public property,
             // which `FileManager.Refresh()` sets as its final act (IL-confirmed).
             //
-            // This is the instrument for the one open question in P3-03/P3-06: on-demand content
-            // sometimes loads and then DISAPPEARS within seconds, and the suspected cause is a
-            // package refresh, which unregisters everything outside AddonPackages. A caller can now
-            // read this before and after an operation and see whether a refresh landed IN THAT
-            // WINDOW -- measuring the mechanism itself rather than correlating against a log banner.
+            // It is the instrument for one question: on-demand content sometimes loads and then
+            // DISAPPEARS within seconds, and the suspected cause is a package refresh, which
+            // unregisters everything outside AddonPackages. A caller can read this before and after
+            // an operation and see whether a refresh landed IN THAT WINDOW -- measuring the
+            // mechanism itself rather than correlating against a log banner.
             try
             {
                 content["lastPackageRefreshUtc"] =
@@ -1291,14 +1286,12 @@ namespace VamMcp
             {
                 content["lastPackageRefreshError"] = e.Message;
             }
-            // P3-07: is VPB loaded, and which version? The hub registers the VPB ADAPTER provider
-            // only when this says yes, which is what makes "tools appear when present, degrade
-            // cleanly when absent" a fact rather than an intention.
+            // Is VPB's on-demand loader present, and which version? Reported for diagnosis. The hub
+            // publishes the VPB tag tools on `tags.available` below, not on this.
             //
-            // DETECTED BY CAPABILITY, NEVER BY CONFIG. The sibling settled this: read what is
-            // actually loaded in THIS process, never VPB's own config files or install markers --
-            // a config can say a thing is installed while the assembly is not there, and the
-            // reverse.
+            // DETECTED BY CAPABILITY, NEVER BY CONFIG: read what is actually loaded in THIS
+            // process, never VPB's own config files or install markers -- a config can say a thing
+            // is installed while the assembly is not there, and the reverse.
             //
             // It reuses FindVpbLoaderType, whose literal "VPB.VamOnDemandLoader" lookup is ALREADY
             // in source_lint's REFLECTION_ALLOWLIST, and reads the version off the assembly name
@@ -1315,18 +1308,17 @@ namespace VamMcp
                 try { vpb["version"] = vpbLoader.Assembly.GetName().Version.ToString(); }
                 catch (Exception e) { vpb["versionError"] = e.Message; }
             }
-            // G-012: the tag adapter's own capability, separate from the loader above.
+            // The tag adapter's own capability, separate from the loader above.
             vpb["tags"] = VpbTagsReport();
             content["vpb"] = vpb;
             return Ok(content);
         }
 
-        // P3-01 spike 3: report the GRAPHICS capabilities that decide the capture strategy.
-        // AsyncGPUReadback is what makes a non-stalling capture possible, and a stalling readback in
-        // VR is the difference between a usable tool and motion sickness -- so this is a
-        // build-blocking gate, not a nice-to-have. VaM is Unity 2018.1.9f2, where the API exists
-        // only under UnityEngine.Experimental.Rendering; the TYPE existing is necessary but NOT
-        // sufficient, because support is per graphics-device. SystemInfo answers the real question.
+        // Report the graphics device and the VR state. The hub reads vrActive to gate view-moving
+        // ops. supportsAsyncGPUReadback is information only: VaM is Unity 2018.1.9f2, where the API
+        // exists only under UnityEngine.Experimental.Rendering, and the TYPE existing is necessary
+        // but NOT sufficient, because support is per graphics-device. SystemInfo answers the real
+        // question.
         JSONNode GpuInfo()
         {
             var sc = SuperController.singleton;
@@ -1337,7 +1329,7 @@ namespace VamMcp
             content["supportsAsyncGPUReadback"].AsBool = SystemInfo.supportsAsyncGPUReadback;
             content["supportsComputeShaders"].AsBool = SystemInfo.supportsComputeShaders;
             // VR state is OBSERVABLE, so the hub never has to assume it. This decides whether a
-            // view-moving op is a comfort hazard (P1-22): moving the navigationRig under a headset
+            // view-moving op is a comfort hazard: moving the navigationRig under a headset
             // is the case the VR gate exists for.
             content["vrActive"].AsBool = !sc.IsMonitorOnly || sc.isOVR || sc.isOpenVR;
             content["isMonitorOnly"].AsBool = sc.IsMonitorOnly;
@@ -1346,10 +1338,10 @@ namespace VamMcp
             return Ok(content);
         }
 
-        // P1-31: enumerate the scene's atoms. `describe_atom` can only drill into an atom you can
-        // already NAME, and nothing else in the published surface lists them -- so an agent had no
-        // way to discover what is in the scene at all. (The gap was found the hard way: probes
-        // hardcoded "Person" while the atom was actually named "Girl", because VaM renames on load.)
+        // Enumerate the scene's atoms. `describe_atom` can only drill into an atom you can
+        // already NAME, and nothing else in the published surface lists them -- so without this an
+        // agent could not discover what is in the scene at all (VaM renames atoms on load: a
+        // Person can come back named "Girl", so a hardcoded name misses it).
         // Bounded + paginated for the same token-budget reason as describe_atom.
         JSONNode ListAtoms(JSONNode args)
         {
@@ -1388,13 +1380,13 @@ namespace VamMcp
                 var atom = matched[i];
                 n["id"] = atom.uid ?? "";
                 n["type"] = atom.type ?? "";
-                // P3-04: WHERE the atom is. `get_param` reaches only float/bool/string, so a
-                // controller's Vector3 position was unreachable -- an agent could enumerate atoms
-                // and still not know where any of them were, which makes every framing/camera tool
-                // a guess. (It is why a camera driver silently framed the world origin.)
+                // WHERE the atom is. `get_param` reaches only float/bool/string, so a
+                // controller's Vector3 position is unreachable through it -- an agent could enumerate
+                // atoms and still not know where any of them were, which makes every framing/camera
+                // tool a guess.
                 // THE POSITION AN AGENT CAN ACT ON, which is NOT the Atom GameObject's transform.
                 // That transform is a CONTAINER origin; the movable body hangs off `mainController`.
-                // Measured 2026-07-28: for a scene-loaded Person the two coincide (gap 2.7e-07), but
+                // Measured: for a scene-loaded Person the two coincide (gap 2.7e-07), but
                 // for a FRESHLY-ADDED Cube placed via `add_atom` they sat **3.30 metres apart** --
                 // the root stays at its spawn point while the controller moves. An agent that added
                 // an atom and then located it here framed empty space and captured a black frame.
@@ -1410,11 +1402,11 @@ namespace VamMcp
                 if (headCtrl != null && headCtrl.transform != null)
                     n["headPosition"] = VecNode(headCtrl.transform.position);
                 // WHETHER IT DRAWS. The hub's photobomber guard clears an atom only on `on` being
-                // explicitly false -- and this, the only production source of an atom list, never
-                // emitted the field, so that clearing path could not be reached by any real caller.
-                // A guard whose PASS branch has no producer is a guard that always fails, which is
-                // how false alarms start. Both fields, because they mean different things: `on` is
-                // existence-and-therefore-drawing, `hidden` is only VaM's atom-LIST filter.
+                // explicitly false, and this is the only production source of an atom list, so it
+                // must emit the field. A guard whose PASS branch has no producer is a guard that
+                // always fails, which is how false alarms start. Both fields, because they mean
+                // different things: `on` is existence-and-therefore-drawing, `hidden` is only VaM's
+                // atom-LIST filter.
                 n["on"].AsBool = atom.on;
                 n["hidden"].AsBool = atom.hidden;
                 page.Add(n);
@@ -1426,14 +1418,16 @@ namespace VamMcp
         }
 
         // Bounded, paginated atom introspection (pairs with the hub's core_tools.describe_atom). With
-        // no 'storable' it lists the atom's storable IDs (drill-down level 1); with 'storable' it lists
-        // that storable's param/action names, narrowed by 'category' (float/bool/string/action, else
-        // all) + a 'keyword' substring, sorted for stable paging, sliced by offset/limit. The hub caps
-        // the page again, so a name explosion can't blow the token budget.
+        // no 'storable' it lists the atom's storable IDs (drill-down level 1), and with a 'keyword' or
+        // 'category' it also searches every storable's params; with 'storable' it lists that
+        // storable's param/action names, narrowed by 'category'
+        // (float/bool/string/action/url/color/chooser/vector3, else all) and a 'keyword'
+        // substring, sorted for stable paging, sliced by offset/limit. The hub caps the page again,
+        // so a name explosion can't blow the token budget.
         JSONNode DescribeAtom(JSONNode args)
         {
             string aerr;
-            var atom = ResolveAtom(args, out aerr); // honours scope=session|scene (P1-26)
+            var atom = ResolveAtom(args, out aerr); // honours scope=session|scene
             if (atom == null) return Err("item_missing", aerr);
 
             string storableId = args["storable"].Value;
@@ -1459,8 +1453,8 @@ namespace VamMcp
             if (names == null) names = new List<string>();
 
             var filtered = new List<string>();
-            // P7-10: at the atom level, a category narrows the PARAM search only, so storable ids
-            // are listed when no category was asked for (the pre-existing level-1 behaviour).
+            // At the atom level, a category narrows the PARAM search only, so storable ids
+            // are listed only when no category was asked for (level 1).
             bool atomLevel = string.IsNullOrEmpty(storableId);
             if (!atomLevel || category.Length == 0)
             {
@@ -1472,11 +1466,11 @@ namespace VamMcp
             }
             filtered.Sort(StringComparer.Ordinal); // stable order for deterministic pagination
 
-            // P7-10: a keyword or a category at the atom level ALSO searches every storable's PARAM
-            // names and returns {storable, param} pairs (finding AtomControl.freezePhysics took five
-            // guesses when only storable ids were searched; a category alone used to list nothing
-            // useful). An empty keyword matches every name of the category -- paging bounds it. Pairs
-            // follow the storable ids, sorted, so the whole list pages deterministically.
+            // A keyword or a category at the atom level ALSO searches every storable's PARAM
+            // names and returns {storable, param} pairs, so a param such as AtomControl.freezePhysics
+            // can be found without guessing its storable. An empty keyword matches every name of
+            // the category -- paging bounds it. Pairs follow the storable ids, sorted, so the whole
+            // list pages deterministically.
             var pairs = new List<KeyValuePair<string, string>>();
             bool partialSearch = false, morphsPartial = false;
             bool paramSearch = atomLevel && (keyword.Length > 0 || category.Length > 0);
@@ -1484,7 +1478,7 @@ namespace VamMcp
             // include floats is partial there; a plugin may register any param lazily.
             bool floatsSearched = category.Length == 0 || category == "float";
             // It runs on VaM's MAIN thread across every storable: its cost is measured and reported
-            // (searchMs), never assumed small (review of P7-10).
+            // (searchMs), never assumed small.
             long searchStart = System.Diagnostics.Stopwatch.GetTimestamp();
             if (paramSearch)
             {
@@ -1529,11 +1523,11 @@ namespace VamMcp
                 content["storableMatches"].AsInt = filtered.Count;
                 content["paramMatches"].AsInt = pairs.Count;
             }
-            // P1-27 HONESTY: this list is NOT exhaustive for two storables, and saying so beats implying
+            // HONESTY: this list is NOT exhaustive for two storables, and saying so beats implying
             // completeness. (a) `geometry`: a morph resolves via GetFloatJSONParam ON DEMAND and never
             // appears in GetFloatParamNames -- so a morph can be actively animated while absent here, and
-            // a param-name lookup is NOT a binding check. (b) `plugin#...`: some plugins (Deeper,
-            // BodyLanguage) register their params LAZILY when their UI panel builds, so a headless read
+            // a param-name lookup is NOT a binding check. (b) `plugin#...`: some plugins
+            // register their params LAZILY when their UI panel builds, so a headless read
             // right after add shows almost nothing.
             bool partial = !string.IsNullOrEmpty(storableId)
                 && (storableId == "geometry" || storableId.StartsWith("plugin#", StringComparison.Ordinal));
@@ -1549,8 +1543,8 @@ namespace VamMcp
             return Ok(content);
         }
 
-        /// <summary>P7-10: every name a param search can find on a storable. VaM's
-        /// GetAllParamAndActionNames omits url/colour/chooser params (P3-12), so they are added;
+        /// <summary>Every name a param search can find on a storable. VaM's
+        /// GetAllParamAndActionNames omits url/colour/chooser params, so they are added;
         /// a category narrows to that kind alone.</summary>
         static IEnumerable<string> SearchableParamNames(JSONStorable st, string category)
         {
@@ -1561,7 +1555,7 @@ namespace VamMcp
                 yield break;
             }
             var seen = new HashSet<string>();
-            // P1-13 (b): Vector3 too -- RegisterVector3 never adds to allParamAndActionNames (IL).
+            // Vector3 too -- RegisterVector3 never adds to allParamAndActionNames (IL).
             foreach (var list in new[] { st.GetAllParamAndActionNames(), st.GetUrlParamNames(),
                                          st.GetColorParamNames(), st.GetStringChooserParamNames(),
                                          st.GetVector3ParamNames() })
@@ -1584,11 +1578,10 @@ namespace VamMcp
                     return st.GetStringParamNames();
                 case "action":
                     return st.GetActionNames();
-                // P3-12 made url/colour/chooser SETTABLE but left them UNDISCOVERABLE: VaM's
-                // GetAllParamAndActionNames does not include them, so an agent could set a texture
-                // url only if it already knew the name. Being able to change a thing you cannot
-                // find is not a capability. Same composition failure as list_atoms' string
-                // positions, one layer down.
+                // url/colour/chooser params are settable, but VaM's GetAllParamAndActionNames does
+                // not include them, so an agent could set a texture url only if it already knew the
+                // name. Being able to change a thing you cannot find is not a capability, so each has
+                // its own category.
                 case "url":
                     return st.GetUrlParamNames();
                 case "color":
@@ -1604,15 +1597,16 @@ namespace VamMcp
 
         // Irreversible ops -- the wire tools the hub's commit_irreversible path dispatches AFTER the
         // two-call commit token has been redeemed hub-side. VaM's Load is multi-frame
-        // (initiated here, completes over frames); the live step verifies the effect.
-        //: The scene-load ops' own ceiling (load_scene, restore; 2026-11-20, G-029): a heavy scene
-        //: took ~13 min, and stopping at 300s reported "done" (ready:false) while VaM was still
-        //: loading. The hub stops LISTENING at its own short budget and detaches; this bounds only a
+        // (initiated here, completes over frames).
+
+        //: The scene-load ops' own ceiling (load_scene, restore): a heavy scene can take ~13 min,
+        //: and stopping at 300s would report "done" (ready:false) while VaM was still loading.
+        //: The hub stops LISTENING at its own short budget and detaches; this bounds only a
         //: load that never commits. The hub mirrors it as errors.SCENE_LOAD_CEILING_S (a test pins
         //: the two together).
         const float SceneLoadCeilingSec = 3600f;
 
-        //: The last scene load's record (2026-11-20, G-029), read by `last_load`: the hub may have
+        //: The last scene load's record, read by `last_load`: the hub may have
         //: stopped listening (a detached load) or lost the link, and this is where the outcome is
         //: still known. Null until the first load; replaced by each new one.
         JSONClass _lastLoad;
@@ -1626,11 +1620,11 @@ namespace VamMcp
             return Mathf.Max(0.1f, Mathf.Min(SceneLoadCeilingSec, args["timeout"].AsFloat));
         }
 
-        /// <summary>B follow-up (perf validation 2026-11-20): the 3600 s ceiling is for VaM to
-        /// COMMIT the scene. The uid-settle check and the content recovery that follow each get
-        /// their own small budget: BoobieBeachBounce finished loading in 148 s, then an
-        /// unresolvable dependency held the recovery -- and every write behind the load -- on the
-        /// ceiling. Running out reports uidStable:false / the unrecovered items, as before.</summary>
+        /// <summary>The 3600 s ceiling is for VaM to COMMIT the scene. The uid-settle check and
+        /// the content recovery that follow each get their own small budget: a scene can finish
+        /// loading in a couple of minutes and then have an unresolvable dependency hold the
+        /// recovery -- and every write behind the load -- on the ceiling. Running out reports
+        /// uidStable:false / the unrecovered items.</summary>
         internal const float UidSettleBudgetSec = 60f;
         internal const float RecoveryBudgetSec = 120f;
         /// <summary>The most one recovery item may take of what remains (load, restore and repair).</summary>
@@ -1699,7 +1693,7 @@ namespace VamMcp
         }
 
         /// <summary>Drive a scene-load coroutine so an exception anywhere in it (verification,
-        /// recovery) still ANSWERS and RECORDS the load as failed (final review I3, 2026-11-20).
+        /// recovery) still ANSWERS and RECORDS the load as failed.
         /// Unity would only log it, leaving the hub's load in flight with every write waiting.
         /// A yield cannot sit in a try with a catch, hence the step-then-yield shape.</summary>
         System.Collections.IEnumerator GuardLoad(System.Collections.IEnumerator inner,
@@ -1727,7 +1721,7 @@ namespace VamMcp
             }
         }
 
-        /// <summary>A load whose coroutine never started (final review M11): the record says so.</summary>
+        /// <summary>A load whose coroutine never started: the record says so.</summary>
         void FailUnstarted(JSONClass rec, string why)
         {
             if (rec == null) return;
@@ -1748,12 +1742,11 @@ namespace VamMcp
             return Ok(content);
         }
 
-        // ---- P2-07: ONE batched package refresh, after an install ------------------------------
+        // ---- ONE batched package refresh, after an install -------------------------------------
         //
         // A freshly-downloaded .var sits in AddonPackages as a file VaM has never scanned. This is
-        // the "single batched refresh" the acceptance names: the hub writes N packages and then
-        // calls this ONCE, rather than paying a full rescan per download (the post-step VPB's own
-        // hook adopts).
+        // the single batched refresh: the hub writes N packages and then
+        // calls this ONCE, rather than paying a full rescan per download.
         //
         // REFRESH() IS NOT CATEGORICALLY SAFE HERE, AND THE OP SAYS SO. From the IL (recorded in
         // ContentOps.cs): FileManager.Refresh() rescans ONLY AddonPackages and UNREGISTERS every
@@ -1802,19 +1795,20 @@ namespace VamMcp
             return Ok(content);
         }
 
-        // ---- P3-08: consumer OUTCOME tools -- diagnose / repair ---------------------------------
+        // ---- consumer OUTCOME tools -- diagnose / repair -----------------------------------------
         //
-        // THESE COMPOSE WHAT ALREADY WORKS; they add no new mechanism. `load_scene` has carried the
+        // THESE COMPOSE WHAT ALREADY WORKS; they add no new mechanism. `load_scene` runs the
         // intended-vs-rendered check (`VerifySceneContent`) and the gap recovery
-        // (`RecoverMissingContent`) since P1-24, but ONLY as a side effect of loading -- so a scene
-        // that broke AFTER its load, or one the user loaded through VaM's own UI, had no way to be
-        // checked or fixed. Re-implementing either would mean maintaining two copies of logic that
-        // must not drift, so both ops call the SAME functions.
+        // (`RecoverMissingContent`), but ONLY as a side effect of loading -- so a scene
+        // that broke AFTER its load, or one the user loaded through VaM's own UI, would have no way
+        // to be checked or fixed. Re-implementing either would mean maintaining two copies of logic
+        // that must not drift, so both ops call the SAME functions.
         //
-        // DIAGNOSE IS A QUERY AND MUST NOT WRITE. It reads three independent things a consumer
-        // actually cares about -- content that did not render, plugins that are listed but not
-        // RUNNING, and whether animation is frozen -- because "my scene is broken" is usually one
-        // of those three and an agent should not have to know which to ask about.
+        // DIAGNOSE IS A QUERY AND MUST NOT WRITE. It reads four independent things a consumer
+        // actually cares about -- content that did not render, plugins the scene declares that
+        // have no entry now, plugins that are listed but not RUNNING, and whether animation is
+        // frozen -- because "my scene is broken" is usually one of those and an agent should not
+        // have to know which to ask about.
         JSONNode DiagnoseSceneOp(JSONNode args)
         {
             var sc = SuperController.singleton;
@@ -1843,11 +1837,6 @@ namespace VamMcp
             content["pluginsNotLoaded"] = notLoaded;
             content["frozen"].AsBool = sc.freezeAnimation;
 
-            // BELT-AND-BRACES, and said so rather than left to look load-bearing: a mutation
-            // dropping the `checked` half SURVIVED, because VerifySceneContent never sets
-            // `complete` when it could not read the file, so `complete` alone is already false
-            // there. The clause stays because it states the intent -- unknown is not healthy --
-            // and would matter if that function ever reported completeness it had not established.
             content["healthy"].AsBool = SceneHealthy(content["contentCheck"], content["plugins"],
                                                      content["pluginCheck"], notLoaded);
             content["diagnosisMeans"] =
@@ -1861,12 +1850,10 @@ namespace VamMcp
             return Ok(content);
         }
 
-        /// <summary>Plugins that exist as ENTRIES but whose script never compiled, across every
-        /// scope. `scriptControllers == 0` is VaM's own signal, the same one add_plugin waits on --
-        /// and a plugin that silently failed to compile is a common "my scene is broken".</summary>
         /// <summary>THE scene verdict, shared by diagnose (healthy) and repair (fixed) so the two can
-        /// never drift: the content check ran and found everything rendering, and no loaded plugin
-        /// is listed-but-not-running. Frozen animation is a state, not a fault.</summary>
+        /// never drift: the content check ran and found everything rendering, every plugin the scene
+        /// file declares has an entry, and no loaded plugin is listed-but-not-running. Frozen
+        /// animation is a state, not a fault.</summary>
         static bool SceneHealthy(JSONNode contentCheck, JSONNode stalledPlugins,
                                  JSONNode pluginCheck, JSONNode pluginsNotLoaded)
         {
@@ -2000,6 +1987,9 @@ namespace VamMcp
                   + "(vam_find_content, vam_core_install_package)";
         }
 
+        /// <summary>Plugins that exist as ENTRIES but whose script never compiled, across every
+        /// scope. `scriptControllers == 0` is VaM's own signal, the same one add_plugin waits on --
+        /// and a plugin that silently failed to compile is a common "my scene is broken".</summary>
         static JSONArray StalledPlugins(SuperController sc)
         {
             var stalled = new JSONArray();
@@ -2029,19 +2019,15 @@ namespace VamMcp
             return stalled;
         }
 
-        // REPAIR IS DIAGNOSE + THE EXISTING RECOVERY + DIAGNOSE AGAIN. Re-checking afterwards is
-        // the point: the acceptance clause is about the consumer's problem being FIXED, so the op
-        // reports the before and after counts and what is STILL missing, rather than claiming
-        // success because the recovery ran.
-        //: repair_scene's default AND cap (found live 2026-11-20): the hub abandons any one op at
-        //: MAX_OP_SECONDS (180) less its 20 s margin, so the 300 s load ceiling this used before
+        //: repair_scene's default AND cap: the hub abandons any one op at
+        //: MAX_OP_SECONDS (180) less its 20 s margin, so a 300 s load ceiling would
         //: let a repair outlive its caller. The hub mirrors it as errors.REPAIR_BUDGET_MAX_S (a test
         //: pins the two). An item still timed out after it: run the repair again.
         internal const float RepairSceneTimeoutSec = 160f;
         //: Kept back from the recovery for what runs OUTSIDE it: the check after it, the plugin
         //: checks, and the last admitted item's own overrun (its register/enable/settle work
-        //: before its budget clock starts). Review of the budget fix: without it a slow first check
-        //: plus a full recovery ran to exactly the hub's 180 s. At most a quarter of a small budget.
+        //: before its budget clock starts). Without it a slow first check
+        //: plus a full recovery would run to exactly the hub's 180 s. At most a quarter of a small budget.
         internal const float RepairPostCheckReserveSec = 10f;
 
         /// <summary>What the recovery may still spend: the repair's budget counted from its START,
@@ -2052,6 +2038,10 @@ namespace VamMcp
             return Mathf.Max(0f, timeout - reserve - elapsed);
         }
 
+        // REPAIR IS DIAGNOSE + THE EXISTING RECOVERY + DIAGNOSE AGAIN. Re-checking afterwards is
+        // the point: what matters is the consumer's problem being FIXED, so the op
+        // reports the before and after counts and what is STILL missing, rather than claiming
+        // success because the recovery ran.
         JSONNode RepairSceneOp(JSONNode args, string requestId)
         {
             var sc = SuperController.singleton;
@@ -2094,7 +2084,7 @@ namespace VamMcp
             string raw = null;
             try { raw = MVR.FileManagement.FileManager.ReadAllText(scene); }
             catch (Exception) { }
-            ParsedScene parsed = ParseScene(raw);   // once, for every check below (review I4)
+            ParsedScene parsed = ParseScene(raw);   // once, for every check below
 
             VerifySceneContent(sc, scene, parsed, content);
             if (!content["contentCheck"]["checked"].AsBool)
@@ -2129,8 +2119,9 @@ namespace VamMcp
             content["pluginsNotLoaded"] = notLoadedAfter;
             content["pluginCheck"] = pluginCheck;
             // fixed means what diagnose's healthy means, NOW: the content was checked and is complete,
-            // and no plugin is listed-but-not-running. It was content-only, so a stalled plugin came
-            // back as fixed=true beside the very plugin in this reply (live 2026-11-16).
+            // every plugin the scene file declares has an entry, and no plugin is
+            // listed-but-not-running. A content-only verdict would report fixed=true beside a
+            // stalled plugin in the very same reply.
             // contentFixed: what repair itself can fix is done. fixed: the scene is HEALTHY now, the
             // same verdict diagnose gives -- a stalled plugin keeps it false, so an agent retrying
             // repair until fixed can see from contentFixed that retrying will not help.
@@ -2153,7 +2144,7 @@ namespace VamMcp
             reply.Send(Ok(content));
         }
 
-        // ---- P3-09: plugin management at all three scopes ---------------------------------------
+        // ---- plugin management at all three scopes ----------------------------------------------
         //
         // WRAPS VaM'S OWN MVRPluginManager (storable id "PluginManager"): `CreatePlugin()` then set
         // the returned plugin's `pluginURLJSON.val`, which is the exact path VaM's own UI drives.
@@ -2165,14 +2156,15 @@ namespace VamMcp
         // fail-closed scan -- an unknown host is REFUSED, never guessed, because guessing would
         // silently drive plugins on the wrong atom).
         //
-        // ADDING IS ASYNCHRONOUS: VaM compiles the script after the URL is set, so a synchronous
-        // return would report success before the plugin exists. The op is a coroutine that polls
-        // for the plugin's OWN evidence of loading -- `scriptControllers` becoming non-empty --
-        // which is the by-effect signal the acceptance clause asks for rather than a `loaded=true`
-        // flag we invented.
+        // ADDING POLLS FOR EVIDENCE: VaM compiles inside the call that sets the url, except when it
+        // must ask the user to confirm a package, which compiles only after they answer. So the op
+        // is a coroutine that polls for the plugin's OWN evidence of loading -- `scriptControllers`
+        // becoming non-empty -- rather than a `loaded=true` flag we invented.
+
+        // The longest wait any plugin op may ask for (PluginTimeout clamps to it).
         const float PluginLoadTimeoutSec = 30f;
 
-        // The plugin ops' DEFAULT wait (P8-04 review #1 for reload; P8-08 for add). VaM compiles
+        // The plugin ops' DEFAULT wait. VaM compiles
         // inside the call that sets the url (IL: SyncPluginUrlInternal -> CreateScriptController),
         // for CreatePlugin+url and ReloadPluginWithUID alike, so a good script is seen on the first
         // poll and only a failure uses the wait. It must end well inside the hub's SLOW tier (30 s)
@@ -2183,7 +2175,7 @@ namespace VamMcp
 
         // The plugin ops' shared timeout parse. NaN must fall back to the default: Mathf.Min/Max
         // pass it straight through, and every "waited vs timeout" comparison is then false -- the
-        // reload loop never ended and add_plugin gave up before its first look (P8-04 review #2).
+        // reload loop would never end and add_plugin would give up before its first look.
         static float PluginTimeout(JSONNode args, float dflt)
         {
             if (args["timeout"] == null || args["timeout"].Value == "") return dflt;
@@ -2223,11 +2215,11 @@ namespace VamMcp
             else if (scope == "session")
             {
                 // USE THE MANAGER THE SCAN ALREADY FOUND, rather than re-finding it by storable id.
-                // The first version resolved the host ATOM and then asked it for a storable called
-                // "PluginManager" -- which is how atom and scene scope work, and it FAILED LIVE:
-                // the session host answered `atom '' has no PluginManager storable`. Its manager is
-                // registered under a different id (and the atom's uid is empty, so it cannot even
-                // be addressed by name). The scan enumerates MVRPluginManager objects directly, so
+                // Resolving the host ATOM and asking it for a storable called "PluginManager" is how
+                // atom and scene scope work, but it FAILS for the session host: it answers
+                // `atom '' has no PluginManager storable`. Its manager is registered under a
+                // different id (and the atom's uid is empty, so it cannot even be addressed by
+                // name). The scan enumerates MVRPluginManager objects directly, so
                 // the manager is already in hand and no id lookup is needed.
                 var sessionPm = FindSessionPluginManager();
                 if (sessionPm == null)
@@ -2263,7 +2255,7 @@ namespace VamMcp
                 // which is the difference between "the entry exists" and "the plugin is running".
                 row["scriptControllers"].AsInt =
                     mp.scriptControllers == null ? 0 : mp.scriptControllers.Count;
-                // P4-29. The uid ("plugin#0") names the ENTRY; every op that reaches a plugin's own
+                // The uid ("plugin#0") names the ENTRY; every op that reaches a plugin's own
                 // params -- invoke_action, get_param, set_param -- wants the STORABLE id
                 // ("plugin#0_BrowserAssist"). For an atom-scoped plugin a caller can find that with
                 // describe_atom; for a SESSION-scoped one they cannot, because the session host
@@ -2348,7 +2340,7 @@ namespace VamMcp
             return Ok(content);
         }
 
-        // P8-04. Reload a plugin from disk: VaM's own MVRPluginManager.ReloadPluginWithUID, the green
+        // Reload a plugin from disk: VaM's own MVRPluginManager.ReloadPluginWithUID, the green
         // Reload button (IL: finds the plugin by uid and calls MVRPlugin.Reload, which re-fires its
         // url). IL shows the recompile runs inside that call, except when VaM must ask the user to
         // confirm a package, so this polls for VaM's own evidence, like add_plugin: script
@@ -2473,14 +2465,14 @@ namespace VamMcp
 
             float timeout = PluginTimeout(args, PluginDefaultTimeoutSec);
 
-            // G-037 item 3 (P-01): PIN a floating '.latest'/'.minN' url before VaM sees it. VaM's
+            // PIN a floating '.latest'/'.minN' url before VaM sees it. VaM's
             // .cslist branch never resolves '.latest' for the .cs files INSIDE it (CS2001 on vanilla
             // VaM; VPB rescues it per file), so a live add loads the version a scene load would:
             // ConcretePackageRef = FileManager.NormalizeID, the group's newest ENABLED package.
             string asked = url;
             string pinWarning = null;
             url = ConcretePackageRef(url);
-            // Review M8: judged by the RESULT -- a url still floating was not pinned, whatever
+            // Judged by the RESULT -- a url still floating was not pinned, whatever
             // NormalizeID did to its text.
             bool pinned = IsFloatingRef(asked) && !IsFloatingRef(url);
             if (IsFloatingRef(url))
@@ -2536,9 +2528,9 @@ namespace VamMcp
             }
             content["uid"] = created.uid ?? "";
 
-            // POLL FOR THE PLUGIN'S OWN EVIDENCE. VaM compiles the script asynchronously, so the
-            // only honest completion signal is the one VaM fills in: scriptControllers becoming
-            // non-empty. A fixed sleep would either report success early or waste the difference.
+            // POLL FOR THE PLUGIN'S OWN EVIDENCE: scriptControllers becoming non-empty. Usually true
+            // on the first look; a package the user must confirm compiles later. A fixed sleep would
+            // either report success early or waste the difference.
             float waited = 0f;
             bool loaded = false;
             while (waited < timeout)
@@ -2557,7 +2549,7 @@ namespace VamMcp
                 created.scriptControllers == null ? 0 : created.scriptControllers.Count;
             content["loaded"].AsBool = loaded;
             content["plugins"] = PluginRows(pm);
-            // P-03: the storable ids VaM actually MINTED for this plugin -- a config aimed at a
+            // The storable ids VaM actually MINTED for this plugin -- a config aimed at a
             // guessed 'plugin#0_<Class>' silently does not apply.
             var minted = new JSONArray();
             if (created.scriptControllers != null)
@@ -2588,19 +2580,18 @@ namespace VamMcp
             reply.Send(Ok(content));
         }
 
-        // ---- P3-36: checkpoint / restore --------------------------------------------------------
+        // ---- checkpoint / restore ---------------------------------------------------------------
         //
-        // TWO MECHANISMS EXIST AND ONLY ONE OF THEM IS A SCENE CHECKPOINT. P3-15 surfaced VaM's
-        // built-in per-storable store slots (`SaveToStore1` / `RestoreAllFromStore1`, 15 actions on
+        // TWO MECHANISMS EXIST AND ONLY ONE OF THEM IS A SCENE CHECKPOINT. VaM has built-in
+        // per-storable store slots (`SaveToStore1` / `RestoreAllFromStore1`, 15 actions on
         // EVERY storable, round-trip live-proven). They are cheap, in-memory and need no new op --
         // and they are NOT a substitute here, because they are PER-STORABLE with three slots and
         // capture nothing about atoms ADDED OR REMOVED since. A scene checkpoint has to survive
         // "the agent deleted a Person"; the store slots cannot express that. So they stay reachable
         // through `invoke_action` as the cheap per-storable undo, and this op does the scene-level
-        // one. Difference stated rather than assumed, per the plan's own instruction.
+        // one.
         //
-        // WRAPS VaM'S OWN SERIALIZER, and the details below are ported from the sibling because it
-        // paid for every one of them:
+        // WRAPS VaM'S OWN SERIALIZER, and each detail below matters:
         //  * `GetSaveJSON(null, true, true)` is exactly what VaM's own save builds.
         //  * Serialize with `ToString(prefix, StringBuilder)` -- the overload `SaveJSONInternal`
         //    uses. The NO-ARG `JSONNode.ToString()` is a SEPARATE virtual overload VaM never calls,
@@ -2612,14 +2603,12 @@ namespace VamMcp
         //    never completes over a synchronous bridge call.
         //
         // WHERE THEY LIVE, AND THE TRADE-OFF THAT COMES WITH IT. Under `Saves/`, because VaM's
-        // loader resolves scene paths there -- the sibling's proven location. That is INSIDE the
-        // agent-writable scope, so an agent could in principle delete its own undo. Recorded rather
-        // than hidden: a checkpoint is a rollback convenience, not a tamper-proof artifact. The
-        // audit log stays outside the scope in `claude_mcp/`, which is the thing that must not be
-        // forgeable.
+        // loader resolves scene paths there. That is INSIDE the agent-writable scope, so an agent
+        // could in principle delete its own undo. A checkpoint is a rollback convenience, not a
+        // tamper-proof artifact.
         const string CheckpointDir = "Saves/vam_mcp/checkpoints";
         const int MaxCheckpointsKept = 20;
-        // Refusal audit phase 6b (S1): a checkpoint the user NAMED is kept apart from the 20
+        // A checkpoint the user NAMED is kept apart from the 20
         // unnamed/automatic ones, up to its own, larger ceiling (disk is still bounded).
         const int MaxNamedCheckpointsKept = 100;
 
@@ -2638,7 +2627,7 @@ namespace VamMcp
         /// Serialize the live scene to JSON text, dropping only what VaM itself cannot serialize.
         /// </summary>
         /// <remarks>
-        /// SHARED by `checkpoint` and `save_scene` (P3-41) rather than copied. Both need the same
+        /// SHARED by `checkpoint` and `save_scene` rather than copied. Both need the same
         /// three hard-won details, and two copies is how one quietly stops matching the other:
         ///  * `GetSaveJSON(null, true, true)` -- VaM's own call, not a hand-rolled walk;
         ///  * the `ToString("", StringBuilder)` OVERLOAD. The no-arg `ToString()` is a separate,
@@ -2756,7 +2745,7 @@ namespace VamMcp
             JSONArray pruned = PruneCheckpoints(full, protect);
             if (pruned.Count > 0)
             {
-                // Refusal audit phase 6b (S1): every deletion is said.
+                // Every deletion is said.
                 content["pruned"] = pruned;
                 content["prunedNote"] =
                     "the oldest checkpoints were deleted to keep the newest "
@@ -2767,11 +2756,10 @@ namespace VamMcp
             return Ok(content);
         }
 
-        // ---- P3-41: persist live tuning to a scene the CALLER names --------------------------
+        // ---- persist live tuning to a scene the CALLER names ---------------------------------
         //
-        // The authoring round-trip's missing half. An agent could compose and adjust a scene and
-        // then had nowhere to put it, so every live adjustment was disposable. The serialisation
-        // is `checkpoint`'s, unchanged -- only the destination differs.
+        // Without this, every live adjustment is disposable. The serialisation is `checkpoint`'s
+        // -- only the destination differs.
         //
         // TWO WIRE OPS, NOT ONE OP WITH A FLAG. `save_scene` NEVER overwrites; `overwrite_scene`
         // does, and is published only through the hub's two-call irreversible flow. Writing over
@@ -2779,7 +2767,7 @@ namespace VamMcp
         // undo, and "it was only a test scene" is not a judgement this op can make. Splitting the
         // ops means the commit token is bound to the DESTRUCTIVE one (`_op_identity` keys on the
         // wire tool), so a token minted for a plain save can never redeem an overwrite. A boolean
-        // argument would have put both behaviours behind one identity.
+        // argument would put both behaviours behind one identity.
         JSONNode SaveSceneOp(JSONNode args, bool allowOverwrite)
         {
             string opName = allowOverwrite ? "overwrite_scene" : "save_scene";
@@ -2806,12 +2794,12 @@ namespace VamMcp
                     + "two-call confirmation -- overwriting destroys a scene that cannot be "
                     + "recovered.");
 
-            // G-027: VaM's own save (SaveInternalFinish, IL 2026-11-14) runs the before-save hooks,
+            // VaM's own save (SaveInternalFinish, per the IL) runs the before-save hooks,
             // GetSaveJSON, SaveJSONInternal, then the saved hooks. Plugins tidy live state there --
-            // Possession Manager re-enables a paused Embody for the save and pauses it after -- so a
+            // one may re-enable something it had paused for the save and pause it again after -- so a
             // save without them writes a file a player's save would not. Same hooks here, around the
             // same serialization. Deliberate differences from VaM, each so that every plugin that
-            // changed state for the save gets to change it back (review of 91642e8):
+            // changed state for the save gets to change it back:
             //  * each HANDLER runs on its own, in its own try/catch: VaM's multicast call stops at
             //    the first throw, so one broken plugin would skip every later plugin's restore;
             //  * every before-hook runs; if any threw, nothing is written, and then
@@ -2844,7 +2832,7 @@ namespace VamMcp
             return result;
         }
 
-        /// <summary>G-027: invoke one of VaM's scene-save hook chains HANDLER BY HANDLER, so one
+        /// <summary>Invoke one of VaM's scene-save hook chains HANDLER BY HANDLER, so one
         /// plugin that throws cannot stop another's. Returns one entry per handler that threw.</summary>
         static List<string> InvokeEachSceneHook(SuperController.OnSceneLoaded hooks)
         {
@@ -2920,9 +2908,9 @@ namespace VamMcp
 
         // Oldest first, by TIME. A checkpoint is named "<label>_yyyyMMdd_HHmmss_fff.json", so a NAME
         // sort orders by label first: with 20 kept, a new "before-move" or "auto-before-restore"
-        // sorted before every "ckpt_..." and was pruned the moment it was written (eval T09,
-        // 2026-11-15). The stamp in the name is the key; the file time is the fallback for a name
-        // without one; the full name breaks ties so the order is stable.
+        // would sort before every "ckpt_..." and be pruned the moment it was written. The stamp in the
+        // name is the key; the file time is the fallback for a name without one; the full name
+        // breaks ties so the order is stable.
         static void SortOldestFirst(List<string> files)
         {
             files.Sort(delegate (string a, string b)
@@ -2959,7 +2947,7 @@ namespace VamMcp
         }
 
         // A checkpoint the caller named: not the default "ckpt" and not the hub's automatic
-        // "auto-..." ones (refusal audit phase 6b, S1).
+        // "auto-..." ones.
         static bool IsNamedCheckpoint(string path)
         {
             string stem = Path.GetFileNameWithoutExtension(path);
@@ -3050,15 +3038,16 @@ namespace VamMcp
                 return Ok(listing);
             }
 
-            // ONLY OUR OWN CHECKPOINTS. Restoring an arbitrary path would make this a second
-            // scene-load that skips load_scene's gating -- the same reason invoke_action refuses
-            // file-path actions. A caller who wants to load a scene has load_scene.
+            // ONLY OUR OWN CHECKPOINTS. Restoring an arbitrary path would make this a second,
+            // looser scene load: any file in the writable scope, not only one this tool wrote. (For a
+            // similar reason invoke_action refuses VaM's own LoadScene and MergeLoadScene.) A caller
+            // who wants to load a scene has load_scene.
             //
-            // CHECK THE RESOLVED PATH, NOT THE STRING. The first version compared the raw argument
-            // against the directory prefix, and a mutation test caught the consequence:
-            // "Saves/vam_mcp/checkpoints/../sneaky.json" STARTS WITH the prefix and then resolves
-            // outside it. A lexical prefix test on an un-normalised path is the classic traversal
-            // bug, so resolution comes first and the comparison happens on the real location.
+            // CHECK THE RESOLVED PATH, NOT THE STRING. Comparing the raw argument against the
+            // directory prefix fails for "Saves/vam_mcp/checkpoints/../sneaky.json", which STARTS
+            // WITH the prefix and then resolves outside it. A lexical prefix test on an
+            // un-normalised path is the classic traversal bug, so resolution comes first and the
+            // comparison happens on the real location.
             string normalized = path.Replace('\\', '/');
             string full = ResolveUnderSaves(normalized);
             if (full == null)
@@ -3072,7 +3061,7 @@ namespace VamMcp
                 return Err("bad_request",
                     "'" + path + "' is not a checkpoint this tool wrote. Only paths under "
                     + CheckpointDir + " can be restored; use load_scene for an arbitrary scene.");
-            // REFUSE rather than silently no-op -- the acceptance clause names this case directly.
+            // REFUSE rather than silently no-op.
             if (!File.Exists(full))
             {
                 var e = new JSONClass();
@@ -3108,13 +3097,13 @@ namespace VamMcp
                 return Err("internal", "could not be started (plugin host inactive)");
             }
             // The SENTINEL, not null: Dispatch checks reference equality against AsyncPending to
-            // know the coroutine will reply. Returning null would have made Pump send its own reply
+            // know the coroutine will reply. Returning null would make Pump send its own reply
             // AND the coroutine send another -- two replies for one request.
             return AsyncPending;
         }
 
         /// <summary>Does VaM resolve this path? Read-only; the hub asks it before a load_scene
-        /// preview mints a token and before the commit's checkpoint (final review 2026-11-18), so a
+        /// preview mints a token and before the commit's checkpoint, so a
         /// scene VaM cannot find costs nothing. Same call SuperController.Load gates on.</summary>
         JSONNode FileExistsOp(JSONNode args)
         {
@@ -3137,7 +3126,7 @@ namespace VamMcp
             var sc = SuperController.singleton;
             if (sc == null) return Err("indeterminate", "SuperController not ready");
             string scene = args["path"].Value;
-            // P1-7 (c): `new` = VaM's own NewScene() -- a MODE of load_scene, so it inherits the
+            // `new` = VaM's own NewScene() -- a MODE of load_scene, so it inherits the
             // two-call gate and the auto-checkpoint. Exactly one of a path or `new`.
             bool isNew = _TruthyOr(args["new"], false);
             if (isNew && !string.IsNullOrEmpty(scene))
@@ -3152,9 +3141,9 @@ namespace VamMcp
                 return Err("indeterminate",
                     "VaM is already loading a scene and ignores another load until it "
                     + "finishes. Nothing was started; check vam_core_get_state and retry when loading is false.");
-            // REFUSE A PATH VaM CANNOT FIND (task eval 2026-11-18, T12). SuperController.Load fails
+            // REFUSE A PATH VaM CANNOT FIND. SuperController.Load fails
             // SILENTLY on one: the previous scene stays up with its committed name, so the settle
-            // gate below passed at once and the op reported a reload that never happened. VaM's own
+            // gate below would pass at once and the op would report a reload that never happened. VaM's own
             // resolver decides, so a package scene (Creator.Package.1:/Saves/scene/X.json) counts.
             if (!isNew && !SceneFileExists(scene))
                 return Err("not_found",
@@ -3171,19 +3160,19 @@ namespace VamMcp
             // report nobody can act on. `recover:false` opts out for a caller who wants the raw
             // observation.
             bool recover = true;
-            // P3-40: `_TruthyOr`, not a raw string compare. `!= "false"` honoured the literal and
-            // read "0"/"no" as TRUE, so a caller trying to DISABLE recovery got it enabled.
+            // `_TruthyOr`, not a raw string compare: `!= "false"` honours the literal but reads
+            // "0"/"no" as TRUE, so a caller trying to DISABLE recovery would get it enabled.
             recover = _TruthyOr(args["recover"], recover);
 
             // WARN BY DEFAULT, REFUSE ON REQUEST. The guard cannot know a crash is certain -- the
-            // sibling's case was a LARGE on-demand package -- and refusing every scene with a
+            // known case was a LARGE on-demand package -- and refusing every scene with a
             // disabled-package CUA would block loads that work fine. So the default reports the
             // risk and the fix; `strict:true` is for a caller who would rather not gamble.
-            // P3-40: `== "true"` ignored "1"/"yes" entirely -- it failed SAFE (strict off) but did
+            // `== "true"` would ignore "1"/"yes" entirely -- it fails SAFE (strict off) but does
             // not do what the caller asked.
             bool strict = _TruthyOr(args["strict"], false);
 
-            // P1-5 (a): VaM's LoadMerge -- ADD the file's atoms to the open scene instead of replacing
+            // VaM's LoadMerge -- ADD the file's atoms to the open scene instead of replacing
             // it. IL: the same LoadInternal as Load, so the same readiness gate below applies.
             bool merge = _TruthyOr(args["merge"], false);
 
@@ -3205,14 +3194,14 @@ namespace VamMcp
             return AsyncPending;
         }
 
-        // WHY THIS WAITS (P1-24). `SuperController.Load` STARTS a load; it does not finish one. The
-        // op used to return {loaded: scene} the instant Load was called, so an agent that then asked
-        // for the atom list got the PREVIOUS scene, or a half-built one, and nothing in the reply
-        // hinted at it. A VaM load runs tens of seconds with multi-second freezes.
+        // WHY THIS WAITS. `SuperController.Load` STARTS a load; it does not finish one. Returning
+        // {loaded: scene} the instant Load was called would let an agent that then asked for the
+        // atom list get the PREVIOUS scene, or a half-built one, with nothing in the reply
+        // hinting at it. A VaM load runs tens of seconds with multi-second freezes.
         //
-        // The gate is the same one `ping` already uses -- not loading, a COMMITTED scene name, and
-        // settle frames past the last onSceneLoaded -- because a scene launched by path has no name
-        // until it commits, which is exactly the window to exclude.
+        // The gate is the same one `ping` uses (Ready): not loading, no load still waiting for its
+        // name, and settle frames past the last onSceneLoaded -- because a scene launched by path
+        // has no name until it commits, which is exactly the window to exclude.
         //
         // A TIMEOUT REPORTS ready=false RATHER THAN FAILING. The load may still be running: calling
         // that an error would tell the agent something untrue. It says what it observed and lets the
@@ -3226,7 +3215,7 @@ namespace VamMcp
             content["loaded"] = isNew ? "(VaM's new scene)" : scene;
             if (isNew)
             {
-                // P1-7 (c). No file: NewScene (IL) may load an EMBEDDED scene, so there is nothing to
+                // No file: NewScene (IL) may load an EMBEDDED scene, so there is nothing to
                 // read for the crash pre-flight or to verify content against afterwards.
                 content["new"].AsBool = true;
                 content["verificationSkipped"] = "new scene: there is no file to verify content "
@@ -3255,9 +3244,9 @@ namespace VamMcp
                 catch (Exception) { }
             }
 
-            // P1-29 PRE-FLIGHT. This has to happen BEFORE Load, because the failure it guards is a
-            // NATIVE crash DURING scene init -- there is no "after" to report from. The sibling saw
-            // a CUA referencing a large on-demand package make VPB mount the whole thing mid-init
+            // PRE-FLIGHT. This has to happen BEFORE Load, because the failure it guards is a
+            // NATIVE crash DURING scene init -- there is no "after" to report from. A CUA
+            // referencing a large on-demand package can make VPB mount the whole thing mid-init
             // and take the process down with no managed stacktrace.
             JSONClass risk = PreflightCuaPackages(sceneJson, scene);
             if (risk != null)
@@ -3279,7 +3268,7 @@ namespace VamMcp
             // is not enough on its own: a load can be requested and its name not commit without any
             // frame catching the flag up, which is precisely the window where a mutation is
             // silently reverted. Cleared by OnSceneLoaded.
-            if (!_loadPending) BumpSceneGeneration();   // G-034: a load STARTED
+            if (!_loadPending) BumpSceneGeneration();   // a load STARTED
             _loadPending = true;
             try
             {
@@ -3318,7 +3307,7 @@ namespace VamMcp
             content["waitedSec"].AsFloat = Time.realtimeSinceStartup - t0;
             content["sceneName"] = sc.LoadedSceneName ?? "";
 
-            // P3-31: hold until the atom-uid SET stops changing. Reported on its OWN clock --
+            // Hold until the atom-uid SET stops changing. Reported on its OWN clock --
             // `waitedSec` is the commit wait, `uidSettleSec` is this one, and collapsing them would
             // hide which half was slow.
             if (ready)
@@ -3352,11 +3341,11 @@ namespace VamMcp
             // RECOVER ONLY THE GAPS the check found. Re-mounting everything would be slower and
             // would touch content that arrived fine; the whole point of verifying first is to know
             // which items actually need help.
-            // Timed on its OWN clock (2026-11-20): recovery is noise in a load-time comparison, so
+            // Timed on its OWN clock: recovery is noise in a load-time comparison, so
             // the hub reports it apart from the settle wait. 0 when it did not run.
             content["recoverySec"].AsFloat = 0f;
-            // Review M6: only after a check that RAN (an unreadable file has no `complete`, which
-            // used to read as "incomplete" and run a recovery over nothing, reported complete).
+            // Only after a check that RAN (an unreadable file has no `complete`, which would
+            // read as "incomplete" and run a recovery over nothing, reported complete).
             if (ready && recover && content["contentCheck"] != null
                 && content["contentCheck"]["checked"].AsBool
                 && !content["contentCheck"]["complete"].AsBool)
@@ -3368,8 +3357,8 @@ namespace VamMcp
             }
             else
             {
-                // Validation of #266: recoverySec 0 alone reads like "complete"; say why it did not run.
-                // Review I2: a new scene and a merge force recovery off themselves; say which.
+                // recoverySec 0 alone reads like "complete"; say why it did not run.
+                // A new scene and a merge force recovery off themselves; say which.
                 content["recoveryNotRun"] = !ready ? "the scene did not commit"
                     : isNew ? "a new scene"
                     : merge ? "a merge-load"
@@ -3388,7 +3377,7 @@ namespace VamMcp
 
 
         /// <summary>
-        /// An order-independent signature of the scene's atom uids (P3-31). Sorted, so a set that
+        /// An order-independent signature of the scene's atom uids. Sorted, so a set that
         /// merely enumerates differently does not read as a change.
         /// </summary>
         static string AtomUidFingerprint(SuperController sc)
@@ -3400,20 +3389,6 @@ namespace VamMcp
             return string.Join("|", uids.ToArray());
         }
 
-
-        // P1-24 clause 2: did the scene's content actually ARRIVE?
-        //
-        // The sibling measured 34 of 38 clothing/hair items silently dropping on a bridge load --
-        // and HAIR LOGS NOTHING AT ALL, so the VaM log cannot be the observable. The scene file
-        // states what was INTENDED; the live Person's catalog states what exists. Comparing them is
-        // the only honest way to know, and it is exactly the "verify by effect" rule.
-        //
-        // PERSONS ARE MATCHED BY ORDER, not by uid, because VaM RENAMES atoms on load when a uid
-        // collides (Person -> Person#2). Matching by name would silently compare the wrong pair and
-        // report every item of both as missing.
-        //
-        // READ-ONLY. This reports; it does not recover. Recovery is the remaining clause, and
-        // conflating them would mean a verification step that mutates the scene it is judging.
         /// <summary>A scene file read once and parsed once: diagnose and repair hand the SAME parse to
         /// the content check and the plugin check (a scene with Timeline or morph data runs to many
         /// MB, and a parse is a main-thread hitch and a large allocation).</summary>
@@ -3440,6 +3415,19 @@ namespace VamMcp
             VerifySceneContent(sc, scenePath, ParseScene(raw), content);
         }
 
+        // Did the scene's content actually ARRIVE?
+        //
+        // Measured: 34 of 38 clothing/hair items silently dropped on a bridge load --
+        // and HAIR LOGS NOTHING AT ALL, so the VaM log cannot be the observable. The scene file
+        // states what was INTENDED; the live Person's catalog states what exists. Comparing them is
+        // the only honest way to know, and it is exactly the "verify by effect" rule.
+        //
+        // PERSONS ARE MATCHED BY ORDER, not by uid, because VaM RENAMES atoms on load when a uid
+        // collides (Person -> Person#2). Matching by name would silently compare the wrong pair and
+        // report every item of both as missing.
+        //
+        // READ-ONLY. This reports; it does not recover. Recovery is separate, and
+        // conflating them would mean a verification step that mutates the scene it is judging.
         void VerifySceneContent(SuperController sc, string scenePath, ParsedScene parsed,
                                 JSONClass content)
         {
@@ -3510,14 +3498,14 @@ namespace VamMcp
                     DAZDynamicItem di = dcs != null ? FindDynamicItem(dcs, hair, item) : null;
 
                     // CATALOGUED IS NOT WORN, and conflating them let a scene report HEALTHY while
-                    // a declared item was not on the Person (P3-08 defect 1, measured live: after a
+                    // a declared item was not on the Person (measured live: after a
                     // fetch+refresh the package was resolved/enabled/usable with 31 entries,
                     // `missing` was EMPTY, repair had nothing to do -- and `content-status` said the
-                    // item was INACTIVE). The check asked `FindDynamicItem(...) != null`, which is
-                    // catalog MEMBERSHIP, so once the refresh repopulated the catalog the gap became
+                    // item was INACTIVE). A check of `FindDynamicItem(...) != null` is catalog
+                    // MEMBERSHIP, so once the refresh repopulated the catalog the gap became
                     // invisible to both diagnose and repair.
                     //
-                    // WHY THIS IS SAFE HERE AND WAS NOT SAFE EVERYWHERE. An item is routinely
+                    // WHY THIS IS SAFE HERE BUT NOT MID-LOAD. An item is routinely
                     // catalogued a MOMENT BEFORE it activates, so during a load this would fire on
                     // content that is simply still arriving -- false alarms that train a caller to
                     // ignore the field. `load_scene` only verifies AFTER its settle gate, which is
@@ -3582,16 +3570,16 @@ namespace VamMcp
         }
 
 
-        // P1-24 clause 3: put back ONLY what the check found missing.
+        // Put back ONLY what the check found missing.
         //
         // Reuses `MountCoreCo` (the shared mount, with its VPB register + entry-rebuild recovery)
         // and `TryActivate` (the shared bool-param-then-native toggle), so recovery cannot drift
         // from what wear_item does. Writing a second mount or a second toggle here is exactly how
         // two paths end up disagreeing about what "worn" means.
         //
-        // A PACKAGE THAT IS NOT INSTALLED IS REPORTED AS SUCH, NOT AS A FAILURE. Nothing the hub
-        // can do will conjure content the machine does not have, and calling that a failure sends a
-        // caller to debug the wrong thing -- it is a shopping list, not a bug.
+        // A PACKAGE THAT IS NOT INSTALLED IS REPORTED AS SUCH, NOT AS A FAILURE. No retry here will
+        // produce it; it needs an install, and calling that a failure sends a caller to debug the
+        // wrong thing -- it is a shopping list, not a bug.
         System.Collections.IEnumerator RecoverMissingContent(SuperController sc, JSONClass content,
                                                              float timeout)
         {
@@ -3599,11 +3587,11 @@ namespace VamMcp
             var results = new JSONArray();
             int recovered = 0, notInstalled = 0, skipped = 0, timedOut = 0;
 
-            // ONE WALL-CLOCK DEADLINE FOR THE WHOLE RECOVERY, not `timeout` per item (measured twice,
-            // 2026-07-31: N absent items cost N x timeout). Work past it is SKIPPED AND REPORTED.
+            // ONE WALL-CLOCK DEADLINE FOR THE WHOLE RECOVERY, not `timeout` per item (measured:
+            // N absent items cost N x timeout). Work past it is SKIPPED AND REPORTED.
             //
-            // TWO PASSES (validation of #266 + its review): one item that never appears used nearly
-            // all of the 120 s load budget and nine were never tried. So pass 1 gives each item at
+            // TWO PASSES: one item that never appears would use nearly all of the 120 s load budget
+            // and the rest would never be tried. So pass 1 gives each item at
             // most RecoveryItemBudgetSec; an item that ran out of time there is queued, and pass 2
             // gives the queued items whatever budget remains -- no item is starved while time is
             // left (a legitimately slow mount still gets it), and none blocks the rest.
@@ -3738,12 +3726,12 @@ namespace VamMcp
         }
 
 
-        // P1-29: does this scene reference a CUA whose package is not ENABLED?
+        // Does this scene reference a CUA whose package is not ENABLED?
         //
-        // The sibling watched a CustomUnityAsset pointing at a large on-demand package make VPB
-        // mount the entire package during scene init, and VaM died natively -- no managed
-        // stacktrace, just a log that stops. Their validated fix is to enable the package
-        // PERSISTENTLY first, then reference the CUA, which is exactly what this reports.
+        // A CustomUnityAsset pointing at a large on-demand package makes VPB mount the entire
+        // package during scene init, and VaM can die natively -- no managed stacktrace, just a log
+        // that stops. The fix is to enable the package PERSISTENTLY first, then reference the CUA,
+        // which is exactly what this reports.
         //
         // IT RUNS BEFORE THE LOAD because there is no "after" for a process that died. Returns null
         // when nothing is risky, so the caller adds no field to a clean report -- a warning that
@@ -3753,8 +3741,8 @@ namespace VamMcp
         // package may load fine. Saying "this will crash" would be a claim the evidence does not
         // support, and refusing by default would block scenes that work.
         //
-        // UI gaps (d), 2026-11-20: `SELF:/...` is the scene's OWN package (MacGruber's Benchmark
-        // references its CUA so). It is substituted with the scene ref's package uid and checked
+        // `SELF:/...` is the scene's OWN package (a scene can reference its own CUA that way). It is
+        // substituted with the scene ref's package uid and checked
         // like any other -- flagged only when that package really is installed but disabled. A
         // loose scene's SELF is loose content (no package risk), and a uid the lookup cannot place
         // (a `.latest` ref) is not flagged: the scene is being loaded from it.
@@ -3818,7 +3806,7 @@ namespace VamMcp
                 + " CustomUnityAsset package(s) that are not enabled; a large on-demand package "
                 + "mounted during scene init has crashed VaM natively (no managed stacktrace). "
                 + "Enable them persistently first, then load";
-            // G-037 item 5: one batch mount takes them all, in one call and one deadline.
+            // One batch mount takes them all, in one call and one deadline.
             var names = new List<string>();
             for (int i = 0; i < risky.Count && i < MaxMountBatch; i++)
                 names.Add("\"" + risky[i]["package"].Value + "\"");
@@ -3831,13 +3819,6 @@ namespace VamMcp
             return report;
         }
 
-        // Screenshot now lives in CaptureOps.cs on the multi-frame (coroutine) op path.
-        //
-        // It used to be `ScreenCapture.CaptureScreenshot(path)` -- fire-and-forget, answering with
-        // {pending:true} and leaving the hub to poll the filesystem for a file that might never appear.
-        // That could not hide the monitor UI, could not settle cloth/hair, could not scale or grade the
-        // frame, could not detect a blank capture, and wrote wherever it was pointed. The coroutine path
-        // replaces all of that with a single response that describes the image that actually exists.
         JSONNode RemoveAtom(JSONNode args)
         {
             var sc = SuperController.singleton;
@@ -3847,7 +3828,7 @@ namespace VamMcp
             if (atom == null) return Err("item_missing", "no atom '" + atomUid + "'");
             try { sc.RemoveAtom(atom); }
             catch (Exception e) { return Err("internal", "remove failed: " + e.Message); }
-            // VERIFY BY EFFECT (P05-4 e). VaM's RemoveAtom returns silently, removing nothing, for an
+            // VERIFY BY EFFECT. VaM's RemoveAtom returns silently, removing nothing, for an
             // atom already marked `destroyed` (IL); a reply of "removed" would then be a lie.
             if (sc.GetAtomByUid(atomUid) != null)
                 return Err("readback_mismatch",
@@ -3858,44 +3839,43 @@ namespace VamMcp
             return Ok(content);
         }
 
-        // --- P2-04/P2-05: the third-party 4-storable ABI ----------------------------------------
+        // --- the third-party 4-storable ABI -----------------------------------------------------
         // A plugin publishes tools by exposing FOUR storable members on its own config storable:
         //   vamMcpManifest (string, READ)  - the manifest JSON, marked `vam_mcp_manifest`
         //   vamMcpArgs     (string, WRITE) - the hub writes the call arguments here
         //   vamMcpInvoke   (action)        - the hub fires this to execute
         //   vamMcpResult   (string, READ)  - the hub polls this for {status, ...}
         // Only an EXPLICIT marker is enumerated -- a tool set is never inferred from arbitrary
-        // plugin params (SPEC sec 5). Discovery is READ-ONLY; nothing here trusts the content, which
+        // plugin params. Discovery is READ-ONLY; nothing here trusts the content, which
         // the hub parses fail-closed and floors to `destructive` before it is ever invocable.
         const string ManifestParam = "vamMcpManifest";
         const string ArgsParam = "vamMcpArgs";
         const string InvokeAction = "vamMcpInvoke";
         const string ResultParam = "vamMcpResult";
 
-        // P2-13: a manifest is UNTRUSTED and arrives over a shared framed socket, so cap it HERE as
+        // A manifest is UNTRUSTED and arrives over a shared framed socket, so cap it HERE as
         // well as hub-side -- an oversized one is dropped with a reason, never relayed.
         const int MaxManifestChars = 65536;
         // ...but a PER-ROW cap alone does not bound the RESPONSE. ~130 hosts each just under the
         // row cap still blows the 8 MiB frame, and that failure is aggregate: it takes discovery
-        // down for every innocent plugin too, which is precisely the "never fatal to the whole
-        // sweep" rule inverted (security review MAJOR). So bound the running total and the row
-        // count as well, and report the truncation instead of silently returning a short list.
+        // down for every innocent plugin too, which breaks the rule that one plugin must never fail
+        // the whole sweep. So bound the running total and the row count as well, and report the
+        // truncation instead of silently returning a short list.
         const int MaxSweepChars = 2 * 1024 * 1024;
         const int MaxSweepRows = 256;
 
-        // P2-16 (root-caused live 2026-07-25). The first cut of this swept `atom.GetStorableIDs()`
-        // for ids starting "plugin#" and found ZERO while the plugin's storable was demonstrably
-        // present and resolvable by id. IL says why: GetStorableIDs SKIPS any storable whose
-        // `exclude` is set, and any `onlyStoreIfActive` storable whose gameObject is not
-        // activeInHierarchy -- and a plugin's script object is inactive until its UI panel is built.
+        // Sweeping `atom.GetStorableIDs()` for ids starting "plugin#" finds ZERO while the plugin's
+        // storable is demonstrably present and resolvable by id. IL says why: GetStorableIDs SKIPS
+        // any storable whose `exclude` is set, and any `onlyStoreIfActive` storable whose gameObject
+        // is not activeInHierarchy -- and a plugin's script object is inactive until its UI panel is built.
         // So the id-sweep is a UI-STATE-dependent view, not the plugin list. It also cannot see a
         // SESSION plugin at all (its host atom is not in GetAtoms()).
         //
-        // Enumerate the way the sibling ClaudeBridge does: every MVRPluginManager -> its private
+        // So enumerate directly: every MVRPluginManager -> its private
         // `plugins` List<MVRPlugin> -> each MVRPlugin's scriptControllers -> the MVRScript itself
         // (which IS the JSONStorable carrying the ABI members). That is the authoritative list and
-        // is independent of UI state. The old id-sweep is kept as a SECOND pass so a non-plugin host
-        // could still publish, and so this op can never find LESS than it used to.
+        // is independent of UI state. The id-sweep is kept as a SECOND pass so a non-plugin host
+        // can still publish, and so this op never finds LESS than the id-sweep alone.
         JSONNode Manifests(JSONNode args)
         {
             var sc = SuperController.singleton;
@@ -3903,7 +3883,7 @@ namespace VamMcp
             // The hub re-sweeps every few seconds, so a load started from VaM's own menu is certain
             // to be swept MID-LOAD: the old scene torn down, the new one half built. Reporting that
             // would withdraw every provider and re-add it -- and a withdrawal purges an unidentified
-            // provider's grant. "Not now" keeps the hub's previous state (review, 2026-11-13).
+            // provider's grant. "Not now" keeps the hub's previous state.
             if (!Ready()) return Err("indeterminate", "scene loading; sweep again when it settles");
             long sweepStart = System.Diagnostics.Stopwatch.GetTimestamp();
 
@@ -3916,7 +3896,7 @@ namespace VamMcp
             // If VaM ever renames the private field, PluginsOf silently yields nothing and the
             // manager pass degrades to the (weaker) storable sweep. Say so OUT LOUD rather than
             // leaving an operator to infer it from "managers>0, plugins=0" -- the whole point of
-            // this op's diagnostics is that a zero is never ambiguous (review MINOR-3).
+            // this op's diagnostics is that a zero is never ambiguous.
             if (PluginsField == null)
             {
                 var s = new JSONClass();
@@ -3926,7 +3906,7 @@ namespace VamMcp
             }
 
             // NOT Resources.FindObjectsOfTypeAll per sweep: that one call was 28-32 ms of a 30-35 ms
-            // sweep, measured live (2026-11-13). See LiveManagers.
+            // sweep, measured live. See LiveManagers.
             foreach (var pm in LiveManagers(sc))
             {
                 if (pm == null) continue;
@@ -3939,7 +3919,7 @@ namespace VamMcp
                     {
                         if (ctl == null || ctl.script == null) continue;
                         scripts++;
-                        // Phase 5 E-2: VaM's OWN record of what this plugin is (its package url),
+                        // VaM's OWN record of what this plugin is (its package url),
                         // never anything the plugin wrote into its manifest.
                         string url = mp.pluginURLJSON == null ? null : mp.pluginURLJSON.val;
                         Consider(ctl.script, "plugin-manager", found, seen, skipped, url);
@@ -3977,7 +3957,7 @@ namespace VamMcp
             content["skipped"] = skipped;
             // Diagnostics: a ZERO count must be explainable without a rebuild. "0 providers from 0
             // managers" (nothing loaded) and "0 from 12 scripts" (loaded, none publishing) are very
-            // different failures, and last time the op reported only the former shape.
+            // different failures.
             var scanned = new JSONClass();
             scanned["managers"].AsInt = managers;
             scanned["plugins"].AsInt = plugins;
@@ -4005,7 +3985,7 @@ namespace VamMcp
         // The lookup name stays on the SAME LINE as GetField: source_lint's exemption is
         // line-based and keyed to the literal, so a wrapped argument reads as an unreviewed
         // dynamic lookup and fails the gate. That direction is deliberate -- splitting a line
-        // fails CLOSED rather than sneaking past (P3-18).
+        // fails CLOSED rather than sneaking past.
         static readonly FieldInfo PluginsField = typeof(MVRPluginManager)
             .GetField("plugins", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
 
@@ -4039,8 +4019,8 @@ namespace VamMcp
         // (its uid is always empty, which is exactly why scope has to carry this instead of a
         // uid route -- see Consider()'s comment below), `scene` = the CoreControl atom, else
         // `atom`. `Consider()` (the manifest sweep) and `UiOps.cs` (a widget's owner) both derive
-        // a scope for a plugin's host atom this same way; a second copy of this branch would be
-        // exactly the kind of drift a reviewer flags on the next change to either.
+        // a scope for a plugin's host atom this same way; a second copy of this branch would
+        // drift.
         static string ScopeOfAtom(Atom atom)
         {
             if (atom.type == "SessionPluginManager") return "session";
@@ -4071,15 +4051,14 @@ namespace VamMcp
             // A NULL containingAtom is a PREFAB/template copy (FindObjectsOfTypeAll returns those),
             // or a script whose host has not been wired up yet -- it is NOT the session host, which
             // is a REAL atom of type SessionPluginManager that merely has an EMPTY uid. Folding
-            // null into "session" (the first cut here) would publish a phantom provider whose
-            // session route resolves to the REAL host and then looks up its storeId there -- and
+            // null into "session" would publish a phantom provider whose session route resolves
+            // to the REAL host and then looks up its storeId there -- and
             // VaM's ids are plain sequential "plugin#N_Class" strings, so that can silently invoke
-            // a DIFFERENT plugin than the one discovered. Reject instead. (VaM-engineer review
-            // MAJOR-1; matches the sibling's FindSessionPluginManager, which skips null atoms.)
+            // a DIFFERENT plugin than the one discovered. Reject instead.
             if (atom == null) return;
 
-            // A SESSION plugin's host atom has an EMPTY uid, so an atom-uid route can never reach it
-            // (P1-26). Carry the SCOPE instead; the hub echoes it back on plugin-call and ResolveAtom
+            // A SESSION plugin's host atom has an EMPTY uid, so an atom-uid route can never reach it.
+            // Carry the SCOPE instead; the hub echoes it back on plugin-call and ResolveAtom
             // finds the host by TYPE. Without this a session-hosted provider is discovered and then
             // silently unroutable -- worse than not discovering it.
             AddProviderRow(st, m.val, ScopeOfAtom(atom), atom.uid ?? "", via, url, null, found, seen,
@@ -4099,14 +4078,15 @@ namespace VamMcp
             // Length-prefixed, not a bare "|" join: a delimiter that can appear inside a field makes
             // two DIFFERENT host triples collapse to the same key. Not currently exploitable (VaM's
             // storeIds are fixed "plugin#N_Class" strings), but it is the same bug class as the
-            // provider-id collision fixed hub-side, and it costs nothing to close (review MINOR).
+            // provider-id collision, and it costs nothing to close.
             string key = scope.Length + ":" + scope + "|" + atomUid.Length + ":" + atomUid
                 + "|" + storeId;
             if (!seen.Add(key)) return false;           // same host reached by both passes
 
-            // A STALLED host stays quarantined here until VaM restarts (PluginCall refuses it), and
-            // the hub withdrew it. Offering it again would have the hub re-publish it and ask the
-            // human to opt in to a plugin this bridge will not call (review, 2026-11-13).
+            // A STALLED host stays quarantined here until VaM restarts or `clear_quarantine` lifts
+            // it (PluginCall refuses it meanwhile), and the hub withdrew it. Offering it again would
+            // have the hub re-publish it and ask the human to opt in to a plugin this bridge will
+            // not call.
             bool quarantined;
             lock (_quarantineLock) { quarantined = _quarantined.Contains(key); }
             if (quarantined)
@@ -4143,7 +4123,7 @@ namespace VamMcp
             row["storable"] = storeId;
             row["via"] = via;
             row["manifest"] = manifest;   // RAW; the hub parses it fail-closed
-            if (!string.IsNullOrEmpty(url)) row["url"] = url;   // Phase 5 E-2: package identity
+            if (!string.IsNullOrEmpty(url)) row["url"] = url;   // package identity
             row["callable"].AsBool =
                 st.GetStringJSONParam(ArgsParam) != null
                 && st.GetStringJSONParam(ResultParam) != null
@@ -4154,19 +4134,21 @@ namespace VamMcp
             return true;
         }
 
-        // --- P2-10 stall watchdog ----------------------------------------------------------------
+        // --- stall watchdog ----------------------------------------------------------------------
         // HONEST SCOPE, up front: a third-party handler runs SYNCHRONOUSLY on Unity's MAIN thread,
         // and managed code cannot preempt it. There is no cooperative cancellation a plugin must
-        // honour, and Thread.Abort on Unity's main thread is not a recovery, it is a crash. So the
-        // original acceptance bar -- "a hanging plugin is CUT OFF without freezing VaM" -- is not
-        // achievable, and claiming it would be the same false-protection claim already corrected
-        // once in trust.py and the README. What IS achievable, and is what this implements:
+        // honour, and Thread.Abort on Unity's main thread is not a recovery, it is a crash. So a
+        // hanging plugin cannot be CUT OFF without freezing VaM, and claiming it could would be a
+        // false-protection claim. What IS achievable, and is what this implements:
         //   (a) DETECT the freeze while it is happening. The CONNECTION thread is a separate OS
         //       thread and keeps running while the main thread is wedged, so it can still write to
         //       the socket -- the hub learns WHICH plugin froze the game instead of seeing a bare
         //       unexplained timeout.
-        //   (b) QUARANTINE on recovery, so the same plugin cannot freeze the game a second time.
-        // Prevention + attribution + one-shot containment. Not interruption.
+        //   (b) QUARANTINE it: when the watchdog tick sees the stall (the connection thread does
+        //       this while the main thread is still frozen) or, if no tick saw it, when the call
+        //       returns. The same plugin is then not called again (and cannot freeze the game a
+        //       second time) until the user clears the quarantine or VaM restarts.
+        // Prevention + attribution + containment. Not interruption.
         volatile string _inFlightKey;      // non-null only while a plugin handler is executing
         volatile int _inFlightStartMs;
         volatile string _inFlightAtom;
@@ -4177,12 +4159,12 @@ namespace VamMcp
         // heartbeat (seconds) while Pump() drains up to maxOpsPerFrame calls back-to-back in a
         // single frame. So provider A stalling, returning, then provider B stalling would leave the
         // flag stuck true from A and B's stall would NEVER be reported or quarantined: an
-        // indefinite freeze with no attribution, the exact failure P2-10 exists to prevent
-        // (security re-review BLOCKING-2). Comparing the key makes the check per-host.
+        // indefinite freeze with no attribution, the exact failure the watchdog exists to prevent.
+        // Comparing the key makes the check per-host.
         volatile string _stallReportedKey;
         readonly object _quarantineLock = new object();
         readonly HashSet<string> _quarantined = new HashSet<string>();
-        // How long each quarantined host blocked the main thread (refusal audit phase 6c, #8).
+        // How long each quarantined host blocked the main thread.
         readonly Dictionary<string, int> _stallMs = new Dictionary<string, int>();
 
         static string HostKey(JSONNode args)
@@ -4193,8 +4175,8 @@ namespace VamMcp
             return scope.Length + ":" + scope + "|" + atom.Length + ":" + atom + "|" + storable;
         }
 
-        // Called from the CONNECTION thread on every heartbeat tick, so it keeps working while the
-        // main thread is frozen -- that is the entire point.
+        // Called from the CONNECTION thread on every read timeout (proven peer or not), so it keeps
+        // working while the main thread is frozen -- that is the entire point.
         void CheckForStall()
         {
             string key = _inFlightKey;
@@ -4206,11 +4188,6 @@ namespace VamMcp
             ReportStall(key, _inFlightScope, _inFlightAtom, _inFlightStorable, elapsed);
         }
 
-        // Emit the stall event + quarantine. Shared by the watchdog tick AND PluginCall's late
-        // fallback: the watchdog only samples once per heartbeat (default 5s), so a call that
-        // crosses the deadline and returns BEFORE the next tick used to be quarantined SILENTLY --
-        // the hub then met an opaque "QUARANTINED" refusal on its next call with no attribution and
-        // no elapsed time. Every occurrence must be reported (VaM-engineer re-review MAJOR-3).
         /// <summary>The plugin_stall EVENT payload. Its own function so the cross-tier wire fixtures
         /// (tests/csharp/WireFixtureTests.cs) pin exactly what the hub's translate_event parses.</summary>
         internal static JSONClass StallEventPayload(
@@ -4222,7 +4199,7 @@ namespace VamMcp
             // Send the host fields SEPARATELY, not only pre-joined into `host`. The hub derives the
             // provider id from (scope, atom, storable); making it re-parse the length-prefixed join
             // would be a SECOND place to get field boundaries wrong -- the very bug the length
-            // prefixing exists to prevent (security re-review). Let it reuse derive_provider_id.
+            // prefixing exists to prevent. Let it reuse derive_provider_id.
             p["scope"] = scope ?? "";
             p["atom"] = atom ?? "";
             p["storable"] = storable ?? "";
@@ -4232,6 +4209,11 @@ namespace VamMcp
             return p;
         }
 
+        // Emit the stall event + quarantine. Shared by the watchdog tick AND PluginCall's late
+        // fallback: the watchdog only samples once per heartbeat (default 5s), so a call that
+        // crosses the deadline and returns BEFORE the next tick would be quarantined SILENTLY --
+        // the hub would then meet an opaque "QUARANTINED" refusal on its next call with no
+        // attribution and no elapsed time. Every occurrence must be reported.
         void ReportStall(string key, string scope, string atom, string storable, int elapsed)
         {
             lock (_quarantineLock) { _quarantined.Add(key); _stallMs[key] = elapsed; }
@@ -4240,9 +4222,9 @@ namespace VamMcp
             Logger.LogError("[vam-mcp] plugin stall: " + key + " (" + elapsed + "ms) - quarantined");
         }
 
-        // Refusal audit phase 6c (#8): clear EVERY quarantine -- what a VaM restart did, minus the
-        // restart. Published only through the hub's client-gated vam_trust_plugin, so the user is
-        // asked first. Says which hosts were cleared and how long each had blocked.
+        // Clear EVERY quarantine -- what a VaM restart does, minus the restart. Published only
+        // through the hub's client-gated vam_trust_plugin, so the user is asked first. Says which
+        // hosts were cleared and how long each had blocked.
         JSONNode PluginUnquarantineOp(JSONNode args)
         {
             var cleared = new JSONArray();
@@ -4258,8 +4240,8 @@ namespace VamMcp
                 }
                 _quarantined.Clear();
                 _stallMs.Clear();
-                // The watchdog's per-host latch too (review of phase 6c, C1): left set, a cleared
-                // plugin that froze VaM again was never reported or quarantined.
+                // The watchdog's per-host latch too: left set, a cleared plugin that froze VaM
+                // again would never be reported or quarantined.
                 _stallReportedKey = null;
             }
             var content = new JSONClass();
@@ -4292,7 +4274,7 @@ namespace VamMcp
 
             string err;
             // An app host (a BepInEx plugin's storable) has its own resolver: the shared
-            // ResolveStorable never reaches one, so core get/set/invoke cannot either (spec 6.3).
+            // ResolveStorable never reaches one, so core get/set/invoke cannot either.
             JSONStorable st = args["scope"].Value == "app"
                 ? ResolveAppStorable(args["atom"].Value, args["storable"].Value, out err)
                 : ResolveStorable(args, out err);
@@ -4302,7 +4284,7 @@ namespace VamMcp
             if (argsParam == null || resultParam == null || !st.IsAction(InvokeAction))
                 return Err("provider_error", "storable does not implement the VaM MCP 4-storable ABI");
 
-            // App scope (spec 6.3): an app row has no plugin url to re-check, so WHAT runs is pinned
+            // App scope: an app row has no plugin url to re-check, so WHAT runs is pinned
             // here instead. Anything in VaM can reach the storable and swap its invoke callback; a
             // call runs only when EVERY entry of the callback is code from the plugin's own DLL.
             if (args["scope"].Value == "app")
@@ -4311,11 +4293,11 @@ namespace VamMcp
                 if (why != null) return Err("provider_error", why);
             }
 
-            // Review of E-1/E-2 (I4). The hub authorizes a PACKAGE SCRIPT but routes by SLOT (scope,
-            // atom, storeId). A scene loaded, or plugins re-ordered, in VaM's own UI runs no sweep,
-            // so the slot can now hold a DIFFERENT plugin -- which would run under the grant of the
-            // one the human approved. When the hub sends the url it discovered, the host must still
-            // be running exactly that plugin, checked BEFORE any argument reaches third-party code.
+            // The hub authorizes a PACKAGE SCRIPT but routes by SLOT (scope, atom, storeId). Between
+            // two hub sweeps, a scene loaded or plugins re-ordered in VaM's own UI can put a
+            // DIFFERENT plugin in the slot -- which would run under the grant of the one the human
+            // approved. When the hub sends the url it discovered, the host must still be running
+            // exactly that plugin, checked BEFORE any argument reaches third-party code.
             // No url sent (discovery found the provider without one) = nothing to compare.
             string expectedUrl = args["url"].Value;
             if (!string.IsNullOrEmpty(expectedUrl))
@@ -4327,17 +4309,17 @@ namespace VamMcp
                         + "); the hub must re-discover it before it can be called");
             }
 
-            // P2-14 CALL CORRELATION. One provider hosts many tools behind ONE args/result pair, so
+            // CALL CORRELATION. One provider hosts many tools behind ONE args/result pair, so
             // without a call id a second call's result can be read as the first's -- and a provider
             // that leaves a STALE result in the slot looks like a successful answer to a question
-            // nobody asked. The hub mints `callId`; we splice it into the args envelope and require
-            // it back in the result before treating the result as an answer (D-073: ABI v1 requires
-            // the echo, so a result without it is refused like a mismatched one).
+            // nobody asked. The hub mints `callId` and puts it in the args envelope; the bridge
+            // requires it back in the result before treating the result as an answer (ABI v1 requires the
+            // echo, so a result without it is refused like a mismatched one).
             string callId = args["callId"].Value ?? "";
             if (callId.Length == 0)
                 return Err("bad_request", "a plugin call needs the hub's 'callId'; nothing was sent "
                     + "to the plugin");
-            bool poll = _TruthyOr(args["poll"], false);   // P3-40: AsBool reads "0"/"no" as TRUE
+            bool poll = _TruthyOr(args["poll"], false);   // AsBool reads "0"/"no" as TRUE
             if (!poll)
             {
                 argsParam.val = args["arguments"].Value ?? "{}";
@@ -4397,18 +4379,18 @@ namespace VamMcp
             string param = args["param"].Value;
 
             // Colours come back in BOTH representations (VaM stores HSV, callers think in RGB hex);
-            // a Vector3 (hair 'wind', cloth 'force', plugin vectors) as {x,y,z} (P1-13 b); a url
-            // (P3-12: a Person's `textures` carries 24, including the 4 decal slots). One reader,
-            // shared with the undo before-capture and its "changed since" check (G-034).
+            // a Vector3 (hair 'wind', cloth 'force', plugin vectors) as {x,y,z}; a url
+            // (a Person's `textures` carries 24, including the 4 decal slots). One reader,
+            // shared with the undo before-capture and its "changed since" check.
             JSONNode now = ParamNow(st, param);
             if (now != null) return Ok(now);
             // The storable WAS found; the param name is simply wrong. not_found, not the retriable
-            // item_missing a retry could never satisfy (audit 2026-11-12, 02 C2).
+            // item_missing a retry could never satisfy.
             return Err("not_found",
                 "no float/bool/string/chooser/url/color/vector3 param '" + param + "'");
         }
 
-        // --- P3-12 colour helpers -----------------------------------------------------------------
+        // --- colour helpers -----------------------------------------------------------------
 
         static JSONNode ColorNode(HSVColor hsv)
         {
@@ -4460,8 +4442,8 @@ namespace VamMcp
                 { why = "r,g,b must be numbers"; return false; }
                 // 0-255 and 0-1 are BOTH idiomatic and indistinguishable at a glance, so the range is
                 // inferred: any component above 1 means the caller meant bytes. "1,1,1" is therefore
-                // white-as-floats, not near-black-as-bytes -- documented in the tool description
-                // rather than left as a trap.
+                // white-as-floats, not near-black-as-bytes. The error for a colour that does not
+                // parse states the rule.
                 if (r > 1f || g > 1f || b > 1f) { r /= 255f; g /= 255f; b /= 255f; }
             }
             float h, s, v;
@@ -4505,22 +4487,17 @@ namespace VamMcp
             }
         }
 
-        // P2-23. WHAT "VERIFIED BY READ-BACK" HAS TO MEAN, and what it used to mean.
+        // WHAT "VERIFIED BY READ-BACK" HAS TO MEAN.
         //
-        // `vam_core_set_param` advertises itself as "verified by read-back" and D-011 reserves
-        // `readback_mismatch` for the failure -- but nothing on either side emitted it, so the
-        // question was whether the check happened and reported as something else, or a disagreeing
-        // read-back reported SUCCESS. Established by reading the op (2026-07-30): BOTH, in three
-        // different ways. Float, bool and string read the value back and RETURNED it without ever
-        // comparing it, so the read-back was a REPORT, not a verification, and a param that ignored
-        // the write reported ok. Url compared and returned ok with a note. Chooser compared and
-        // failed the call -- under `item_missing`, which says the PARAM is missing when the param
-        // exists and the VALUE was refused, and which is RETRIABLE, so an agent was told to re-send
-        // a value that can never be accepted.
+        // `vam_core_set_param` advertises itself as "verified by read-back" and reserves
+        // `readback_mismatch` for the failure. So the read-back must be COMPARED, not merely
+        // returned: a read-back that is only a REPORT would let a param that ignored the write
+        // report ok. A refused value is not `item_missing`, which says the PARAM is missing when the
+        // param exists and the VALUE was refused, and which is RETRIABLE, so an agent would be told
+        // to re-send a value that can never be accepted.
         //
-        // THE FIX MEASURES THE TRANSITION, NOT JUST THE "AFTER" -- the same rule that caught a false
-        // pass in the sibling project. Reading `before` is what separates the two outcomes that a
-        // post-state read cannot:
+        // THE CHECK MEASURES THE TRANSITION, NOT JUST THE "AFTER". Reading `before` is what
+        // separates the outcomes that a post-state read cannot:
         //   after == want                  -> VERIFIED.
         //   after != want, after != before -> ADJUSTED: the write landed and VaM constrained or
         //                                    normalised it. Reported as SUCCESS with the stored
@@ -4589,8 +4566,10 @@ namespace VamMcp
 
         /// <summary>Does free text name a place on the NETWORK (or a script/data URI)? Kept to the
         /// unambiguous shapes -- "scheme://", "www.", and the colon schemes a browser acts on -- so
-        /// ordinary text with a colon ("Note: 10:30") and package addresses still pass. Network is
-        /// a hard rule, not a grant: no tool may type a web address into VaM by any route.</summary>
+        /// ordinary text with a colon ("Note: 10:30") and package addresses still pass. Used only
+        /// by UrlScopeError: a url param takes a file. The one route for a web page is
+        /// vam_core_browser, which the user's MCP client gates by name; an ordinary string param may
+        /// hold an address, because VaM does not navigate from one.</summary>
         static bool LooksLikeWebAddress(string s)
         {
             string t = WebNorm(s);
@@ -4657,15 +4636,15 @@ namespace VamMcp
 
         /// <summary>Why a url param may not take `want`, or null when it may: a FILE -- a path
         /// inside the install, a package address ("Creator.Pkg.Ver:/..." or "SELF:/...", resolved
-        /// by VaM's own FileManager), or (url params only, refusal audit phase 2) an absolute path
-        /// on a local drive outside the install, which VaM reads as it would any texture (live
-        /// probe 2026-11-18). `installOnly` keeps a file-path ACTION in the install: an action may
-        /// write. Never a network share, a web address or any other scheme. Live
-        /// 2026-11-15: Mono's Path.GetFullPath keeps a mid-path colon, so "https://x" passed the
-        /// install-root check as "&lt;root&gt;\https:\x" and VaM stored the raw value -- a
-        /// WebBrowser or ImagePanel url could reach the network, which no tool may do. A
-        /// colon is therefore allowed only as an absolute drive ("C:/...", no other colon) or in a
-        /// package address.</summary>
+        /// by VaM's own FileManager), or (url params only) an absolute path
+        /// on a local drive outside the install, which VaM reads as it would any texture (probed
+        /// live). `installOnly` keeps a file-path ACTION in the install: an action may
+        /// write. Never a network share, a web address or any other scheme. Mono's
+        /// Path.GetFullPath keeps a mid-path colon (seen live), so "https://x" would pass the
+        /// install-root check as "&lt;root&gt;\https:\x" and VaM would store the raw value,
+        /// sending a WebBrowser or ImagePanel to the network. A colon is therefore allowed only as an
+        /// absolute drive ("C:/...", no other colon) or in a package address. Web pages go through
+        /// vam_core_browser.</summary>
         string UrlScopeError(string want)
         {
             return UrlScopeError(want, false);
@@ -4708,7 +4687,7 @@ namespace VamMcp
                         : "; give a path inside the install or an absolute path on a local drive "
                         + "(C:/...)");
             // A DOS device name ("Custom/CON.png") stays textually in scope but opens a DEVICE --
-            // the same rule the capture path keeps (review of refusal-audit phase 1).
+            // the same rule the capture path keeps.
             foreach (string seg in norm.Split('/'))
             {
                 string stem = seg.Split('.')[0].Trim().TrimEnd('.').ToLowerInvariant();
@@ -4732,10 +4711,10 @@ namespace VamMcp
             var b = st.GetBoolJSONParam(param);
             if (b != null)
             {
-                // P3-40's LAST family member, and the lint could not see it: the ban is keyed to
+                // Read with _Truthy, and the lint cannot see this one: its ban on AsBool is keyed to
                 // `args[...]`, and this read goes through a local alias of `args["value"]`. `value`
                 // has no declared type in the published schema, so an agent sending 0 for a bool --
-                // an entirely natural thing to write -- was TURNING THE PARAM ON, because AsBool
+                // an entirely natural thing to write -- would TURN THE PARAM ON, because AsBool
                 // reads any non-empty unparseable string as true.
                 bool wantB = _Truthy(value);
                 bool beforeB = b.val;
@@ -4748,9 +4727,8 @@ namespace VamMcp
             var s = st.GetStringJSONParam(param);
             if (s != null)
             {
-                // A string is text, web address or not (refusal audit phase 2, D-053): a browser
-                // reads only its url PARAM (BrowserGUI.url, live probe 2026-11-18), which the url
-                // branch below guards.
+                // A string is text, web address or not: a browser reads only its url PARAM
+                // (BrowserGUI.url, probed live), which the url branch below guards.
                 string wantS = value.Value;
                 string beforeS = s.val;
                 s.val = wantS;
@@ -4759,11 +4737,11 @@ namespace VamMcp
                     return NoEffectErr(param, wantS, afterS);
                 return Ok(StrNode(afterS));
             }
-            // JSONStorableStringChooser -- an ENUM param, and a whole class of setting that was
-            // unreachable until now. Found by P3-10: a light's `type`, `renderType` and
-            // `shadowResolution` are all choosers, so the rig could be built but NOT configured, and
-            // `renderType=ForcePixel` is the setting that stops a key light silently degrading to
-            // vertex lighting on a machine with a different pixel-light budget.
+            // JSONStorableStringChooser -- an ENUM param, and a whole class of setting. A light's
+            // `type`, `renderType` and `shadowResolution` are all choosers, so without this the rig
+            // could be built but NOT configured, and `renderType=ForcePixel` is the setting that
+            // stops a key light silently degrading to vertex lighting on a machine with a different
+            // pixel-light budget.
             var ch = st.GetStringChooserJSONParam(param);
             if (ch != null)
             {
@@ -4776,9 +4754,9 @@ namespace VamMcp
                     // the only way to know. Report the valid choices rather than just "no" -- an
                     // agent cannot guess an enum's members, and a bare refusal leaves it retrying.
                     //
-                    // P2-23 SPLITS THE TWO CAUSES, which the single `item_missing` conflated -- and
-                    // `item_missing` was wrong for both: it is RETRIABLE, and it says the PARAM is
-                    // missing when the param plainly exists.
+                    // THE TWO CAUSES ARE REPORTED SEPARATELY. `item_missing` would be wrong for both:
+                    // it is RETRIABLE, and it says the PARAM is missing when the param plainly
+                    // exists.
                     var choices = new JSONArray();
                     bool listed = false;
                     try
@@ -4808,11 +4786,12 @@ namespace VamMcp
                 }
                 return Ok(StrNode(got));
             }
-            // P3-12 URL. A url param points VaM at a FILE, so it is a read-surface: an unscoped one
+            // URL. A url param points VaM at a FILE, so it is a read-surface: an unscoped one
             // lets a caller aim the game at anything on disk and learn from the result whether it
-            // exists or loads. Scoped to the VaM INSTALL ROOT -- deliberately wider than the P1-09
-            // write scope (Saves/), because legitimate textures live in AddonPackages and Custom/,
-            // and narrower than the filesystem, which is the part that matters.
+            // exists or loads. UrlScopeError allows a path inside the VaM install, a package
+            // address or an absolute path on a local drive -- deliberately wider than the write
+            // scope (Saves/), because legitimate textures live in AddonPackages, Custom/ and on
+            // other drives, and never a network share, a web address or another scheme.
             var u = st.GetUrlJSONParam(param);
             if (u != null)
             {
@@ -4823,9 +4802,8 @@ namespace VamMcp
                 string beforeU = st.GetUrlParamValue(param) ?? "";
                 st.SetUrlParamValue(param, want);
                 string got = st.GetUrlParamValue(param) ?? "";   // read-back, not an echo
-                // P2-23: this path already compared, but reported "rejected" as SUCCESS with a note.
                 // "Normalised" and "rejected" are different outcomes and only the before-value tells
-                // them apart, so they are now reported differently.
+                // them apart, so they are reported differently.
                 ReadBack verdict = JudgeReadBack(got == want, got == beforeU);
                 if (verdict == ReadBack.NoEffect) return NoEffectErr(param, want, got);
                 var o = new JSONClass();
@@ -4835,7 +4813,7 @@ namespace VamMcp
                         + "path.";
                 return Ok(o);
             }
-            // P3-12 COLOUR. VaM stores HSV; callers think in RGB. Accepting only HSV would make the
+            // COLOUR. VaM stores HSV; callers think in RGB. Accepting only HSV would make the
             // common case (a hex colour) an exercise in conversion, which is where mistakes live.
             var col = st.GetColorJSONParam(param);
             if (col != null)
@@ -4850,7 +4828,7 @@ namespace VamMcp
                 HSVColor beforeC = st.GetColorParamValue(param);
                 st.SetColorParamValue(param, hsv);
                 HSVColor got = st.GetColorParamValue(param);          // read-back
-                // P2-23. HUE IS COMPARED ONLY WHEN THE COLOUR HAS SATURATION: at s=0 every hue is the
+                // HUE IS COMPARED ONLY WHEN THE COLOUR HAS SATURATION: at s=0 every hue is the
                 // same grey, so VaM keeping its old hue on a set-to-white is not a disagreement, and
                 // comparing it would report a mismatch on a colour that landed exactly right.
                 if (JudgeReadBack(HsvNearlyEqual(got, hsv), HsvNearlyEqual(got, beforeC))
@@ -4858,7 +4836,7 @@ namespace VamMcp
                     return NoEffectErr(param, HsvText(hsv), HsvText(got));
                 return Ok(ColorNode(got));
             }
-            // P1-13 (b) VECTOR3, through VaM's own SetVector3ParamValue. A constrained one clamps
+            // VECTOR3, through VaM's own SetVector3ParamValue. A constrained one clamps
             // (IL: all three components to [min.x, max.x]), so the reply is the READ-BACK.
             var v3 = st.GetVector3JSONParam(param);
             if (v3 != null)
@@ -4884,12 +4862,12 @@ namespace VamMcp
                 }
                 return Ok(Vec3Node(got));
             }
-            // As get_param: the storable was found, the name is wrong (audit 2026-11-12, 02 C2).
+            // As get_param: the storable was found, the name is wrong.
             return Err("not_found",
                 "no settable float/bool/string/chooser/url/color/vector3 param '" + param + "'");
         }
 
-        /// <summary>P1-13 (b): a {x,y,z} object with ALL THREE components numeric. Stricter than
+        /// <summary>A {x,y,z} object with ALL THREE components numeric. Stricter than
         /// TransformOps' TryVec3 on purpose: that one reads a missing y/z as 0, which for a param
         /// would silently re-pin the components the caller never mentioned.</summary>
         static bool TryParamVec3(JSONNode n, out Vector3 v, out string why)
@@ -4924,22 +4902,19 @@ namespace VamMcp
                 + v.z.ToString("R", CultureInfo.InvariantCulture) + ")";
         }
 
-        // Resolve the host atom. `scope` (P1-26) exists because a SESSION plugin's manager atom has an
+        // Resolve the host atom. `scope` exists because a SESSION plugin's manager atom has an
         // EMPTY uid, so GetAtomByUid can NEVER reach it -- it is found by atom TYPE instead. Without
         // this, session-scope plugin storables are structurally unaddressable through the generic surface.
         //
-        // SHARED BY get_param/set_param/describe_atom (P1-26) AND invoke_action (follow-up to P4-27):
-        // `InvokeActionOp` used to do its own uid-only `sc.GetAtomByUid(uid)` lookup, which meant a
-        // session- or scene-scope plugin's action could never be fired at all -- `ui tree` could name
-        // the route (`prefer.action`) and the caller still had no way to take it. Fixed by pointing it
-        // at this ALREADY-PROVEN resolver rather than writing a second one.
+        // SHARED BY get_param/set_param/describe_atom AND invoke_action: a uid-only
+        // `sc.GetAtomByUid(uid)` lookup could never fire a session- or scene-scope plugin's action --
+        // `ui tree` can name the route (`prefer.action`) and the caller would still have no way to
+        // take it. One resolver, not two.
         //
         // AMBIGUITY IS REFUSED, not silently resolved one way. `scope='session'`/`'scene'` SELECTS the
         // host atom; naming an `atom` uid at the same time does not narrow anything, it contradicts the
-        // scope -- and picking one silently (this used to just drop `atom` on the floor) would be right
-        // only by accident, with the caller never told which one won. Same instinct as `fixed_args`
-        // (`vam_scene_play`/`vam_scene_stop` fix their own argument rather than trust a caller-supplied
-        // one that could disagree).
+        // scope -- and picking one silently would be right only by accident, with the caller never
+        // told which one won.
         Atom ResolveAtom(JSONNode args, out string err)
         {
             string ignoredCategory;
@@ -4951,12 +4926,10 @@ namespace VamMcp
         /// it was: "bad_request" when the ARGUMENTS are wrong (ambiguous, missing, an unknown
         /// scope) and "not_found" when they are well-formed but name nothing that exists.
         ///
-        /// P4-29, found live. The old single-out overload left every caller wrapping its failure as
-        /// `not_found`, so passing `atom` AND `scope` together came back with the right message
-        /// under the wrong category -- and the category is the machine-readable half. A caller
-        /// retrying a `not_found` goes looking for a different atom; the actual fix is to drop an
-        /// argument. The existing overload is kept so this is a widening, not a churn: ops adopt it
-        /// when they have a reason to.
+        /// The single-out overload drops the kind, so its callers report every failure under one
+        /// category: passing `atom` AND `scope` together comes back with the right message under the
+        /// wrong category, and the category is the machine-readable half. A caller retrying a
+        /// `not_found` goes looking for a different atom; the actual fix is to drop an argument.
         /// </summary>
         Atom ResolveAtom(JSONNode args, out string err, out string category)
         {
@@ -4966,8 +4939,8 @@ namespace VamMcp
             if (sc == null)
             {
                 // Its OWN category, not not_found: the caller should WAIT, not hunt for a different
-                // atom. Labelling this not_found contradicted the contract two lines up (review
-                // seat) -- "well-formed arguments naming nothing that exists" is not what an
+                // atom. Labelling this not_found would contradict the contract above --
+                // "well-formed arguments naming nothing that exists" is not what an
                 // unready SuperController is.
                 err = "SuperController not ready";
                 category = "vam_not_ready";
@@ -4988,8 +4961,8 @@ namespace VamMcp
                 }
                 if (scope == "session")
                 {
-                    // NOT via GetAtoms(): the session host is NOT in the scene atom set (proven live
-                    // 2026-07-25 -- discovery found a session plugin and then every call to it failed
+                    // NOT via GetAtoms(): the session host is NOT in the scene atom set (proven live:
+                    // discovery found a session plugin and then every call to it failed
                     // with "no SessionPluginManager atom"). It is reachable only off a live
                     // MVRPluginManager, the same route the manifest sweep uses.
                     var host = FindSessionHostAtom();
@@ -5032,18 +5005,15 @@ namespace VamMcp
 
         //: Cached session host. FindObjectsOfTypeAll walks EVERY loaded object (assets, prefabs,
         //: inactive) and is genuinely slow, while ResolveAtom runs it per REQUEST -- so a caller
-        //: polling a session plugin's storable (the DeviceLinker-style loop this exists for) paid a
-        //: full engine sweep on every get/set, up to maxOpsPerFrame times per frame. That is the
-        //: least discoverable kind of regression: fine in a one-shot test, stutter under the exact
-        //: workload it is built for (VaM-engineer review MAJOR-2). Unity's fake-null equality makes
-        //: a DESTROYED atom compare == null, so the cache self-invalidates without a hook; the
-        //: scene-load handler clears it too, belt and braces.
+        //: polling a session plugin's storable would pay a full engine sweep on every get/set, up
+        //: to maxOpsPerFrame times per frame. That is the least discoverable kind of regression:
+        //: fine in a one-shot test, stutter under the exact workload it is built for. Unity's
+        //: fake-null equality makes a DESTROYED atom compare == null, so the cache self-invalidates
+        //: without a hook; the scene-load handler clears it too, belt and braces.
         static Atom _sessionHostCache;
 
-        // Called from the scene-load handler. Unity's fake-null already self-invalidates a DESTROYED
-        // atom, but the comment used to claim a scene-load reset that nothing performed -- a safety
-        // net described in prose and absent in code is worse than none, because it gets relied on
-        // (security re-review MINOR-1). Now it is actually wired.
+        // Called from the scene-load handler, so the caches never outlive a scene. Unity's
+        // fake-null already self-invalidates a DESTROYED atom; this is the second net.
         static void InvalidateSessionHostCache()
         {
             _sessionHostCache = null;
@@ -5055,7 +5025,7 @@ namespace VamMcp
         // "PluginManager" storable (atom scope, and CoreControl's = scene scope), plus the session
         // manager, which is off-scene and found once (cached). A per-call
         // Resources.FindObjectsOfTypeAll<MVRPluginManager>() cost ~30 ms of VaM's main thread on a
-        // one-Person scene, measured live 2026-11-13, and the hub sweeps every few seconds.
+        // one-Person scene, measured live, and the hub sweeps every few seconds.
         static List<MVRPluginManager> LiveManagers(SuperController sc)
         {
             var managers = new List<MVRPluginManager>();
@@ -5075,7 +5045,7 @@ namespace VamMcp
         }
 
         // The manager that hosts a script: its own atom's, or the session manager for a session
-        // host (which has no "PluginManager" storable, P3-09).
+        // host (which has no "PluginManager" storable).
         static MVRPluginManager ManagerOf(Atom atom)
         {
             if (atom == null) return null;
@@ -5085,9 +5055,8 @@ namespace VamMcp
             return atom.GetStorableByID("PluginManager") as MVRPluginManager;
         }
 
-        // The session-plugin host atom. Resources.FindObjectsOfTypeAll also returns PREFAB templates
-        // whose containingAtom is null -- those are not the host. The fallback (a manager whose atom
-        // is outside the live scene set) covers a VaM build that types the host differently.
+        // The session-plugin host atom, cached. Resources.FindObjectsOfTypeAll also returns PREFAB
+        // templates whose containingAtom is null -- those are not the host.
         static Atom FindSessionHostAtom()
         {
             if (_sessionHostCache != null) return _sessionHostCache;
@@ -5096,26 +5065,25 @@ namespace VamMcp
             return found;
         }
 
-        // EXACT match only -- no "any off-scene manager" fallback. The sibling has one, but it is a
-        // GUESS: it accepts whatever atom happens to be enumerated with a live MVRPluginManager and
-        // no membership in the scene set, with nothing confirming it is session infrastructure. If
-        // that guess is ever wrong, a scope=session call resolves a storable id off the WRONG atom
-        // and silently drives a different plugin. This project's rule is fail-closed -- an unknown
-        // host is refused, not guessed (security review MAJOR) -- and the caller already has a
-        // correct error path ("no SessionPluginManager atom"). Dropping the fallback also removes
-        // the last-write-wins non-determinism the VaM review flagged (MINOR-4).
+        // EXACT match only -- no "any off-scene manager" fallback. Such a fallback would be a
+        // GUESS: it would accept whatever atom happens to be enumerated with a live MVRPluginManager
+        // and no membership in the scene set, with nothing confirming it is session infrastructure.
+        // If that guess were ever wrong, a scope=session call would resolve a storable id off the
+        // WRONG atom and silently drive a different plugin. The rule is fail-closed -- an unknown
+        // host is refused, not guessed -- and the caller already has a correct error path ("no
+        // SessionPluginManager atom"). It also avoids a last-write-wins non-determinism.
         static Atom ScanForSessionHostAtom()
         {
             var pm = FindSessionPluginManager();
             return pm == null ? null : pm.containingAtom;
         }
 
-        // P3-09. The session MANAGER itself, not its atom. Session plugins are hosted by a manager
+        // The session MANAGER itself, not its atom. Session plugins are hosted by a manager
         // whose atom has an EMPTY uid and no storable called "PluginManager" (both confirmed live),
         // so the atom is a dead end for addressing -- but the manager object is exactly what the
-        // scan already enumerates. Same fail-closed rule as before: an exact type match or nothing.
+        // scan already enumerates. Fail-closed: an exact type match or nothing.
         // CACHED, like the host atom above, and for the same measured reason: the scan is ~30 ms of
-        // VaM's main thread (2026-11-13), and the session manager outlives every scene. Unity's
+        // VaM's main thread, and the session manager outlives every scene. Unity's
         // fake-null drops a destroyed one; the scene-load handler clears it too.
         static MVRPluginManager _sessionPmCache;
         // "Scanned and there is none" is remembered too, else every sweep pays the scan for an
@@ -5156,14 +5124,12 @@ namespace VamMcp
             return st;
         }
 
-        // P1-24: READ-ONLY batch check of whether the intended clothing/hair actually RENDERED. A bridge
+        // READ-ONLY batch check of whether the intended clothing/hair actually RENDERED. A bridge
         // scene Load does not force the coalesced package refresh a launch does, so ENABLED content can
-        // register late and SILENTLY DROP (hair logs nothing at all). Activation state lives on the
-        // Person `geometry` storable as bool params keyed "clothing:<id>" / "hair:<id>", so we match
-        // fuzzily against those -- the same UI path VaM itself drives.
+        // register late and SILENTLY DROP (hair logs nothing at all).
         JSONNode ContentStatus(JSONNode args)
         {
-            // Review of the same-path fix (issue 7): resolved through FindDynamicItem, the one
+            // Resolved through FindDynamicItem, the one
             // resolver the content check, wear and recovery use, so this op can never take a
             // stand-in (a substring of the wanted path, an empty id, another relative path) that
             // they would refuse. `active` is the item's own state, as the content check reads it.
@@ -5236,11 +5202,9 @@ namespace VamMcp
         }
 
         /// <summary>
-        /// A typed failure that KEEPS its diagnostic. Until P3-17 the hub discarded content on any
-        /// error, so an op with something useful to say had to choose between reporting the failure
-        /// honestly and reporting it usefully -- which is why mount_package returned ok=true for a
-        /// mount that did not happen. The hub now carries this through to the agent-visible text,
-        /// so the choice is gone.
+        /// A typed failure that KEEPS its diagnostic. The hub carries the content through to the
+        /// agent-visible text, so an op with something useful to say can report a failure both
+        /// honestly and usefully.
         /// </summary>
         static JSONNode Err(string category, string message, JSONNode content)
         {

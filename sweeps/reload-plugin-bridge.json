@@ -67,8 +67,8 @@
     {
       "name": "add uses the 30 s ceiling as its default",
       "file": "bepinex/VamMcpBridge.cs",
-      "find": "            float timeout = PluginTimeout(args, PluginDefaultTimeoutSec);\n\n            // G-037 item 3 (P-01)",
-      "replace": "            float timeout = PluginTimeout(args, PluginLoadTimeoutSec);\n\n            // G-037 item 3 (P-01)",
+      "find": "            float timeout = PluginTimeout(args, PluginDefaultTimeoutSec);\n\n            // PIN a floating",
+      "replace": "            float timeout = PluginTimeout(args, PluginLoadTimeoutSec);\n\n            // PIN a floating",
       "within": "AddPluginOp"
     }
   ]
