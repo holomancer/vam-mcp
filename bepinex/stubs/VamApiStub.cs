@@ -31,7 +31,7 @@ namespace UnityEngine
         public int GetInstanceID() { return _instanceId; }
 
         /// <summary>Test-only: put the counter back to a known start so one test's ids cannot leak
-        /// into the next (Stub_ prefix keeps it out of stub_freshness's real-API check).</summary>
+        /// into the next (the Stub_ prefix marks a test affordance, not real Unity API).</summary>
         public static void Stub_ResetInstanceIds() { _nextInstanceId = 1; }
 
         // Markers must be provably destroyed (a stray collider, an expired marker), so the stub
@@ -832,7 +832,8 @@ namespace UnityEngine
         public static bool supportsComputeShaders { get { return false; } }
     }
 
-    // Minimal geometry/physics shapes the camera ops use. Type-shape only.
+    // Geometry/physics shapes the camera ops use. Vector3, Mathf and Matrix4x4 do real arithmetic;
+    // Quaternion is a placeholder.
     public struct Vector3
     {
         public float x, y, z;
@@ -5081,8 +5082,8 @@ public class DAZCharacter
 }
 
 // A Person's content selector. The four Refresh* methods below are the per-type catalog rebuilds a
-// live content mount has to run; each is separately fallible in VaM, so each can be made to throw
-// independently here.
+// live content mount has to run; each is separately fallible in VaM. Here the clothes and hair
+// rebuilds throw independently, and the two morph rebuilds share Stub_MorphsThrow.
 public class DAZCharacterSelector : JSONStorable
 {
     // Real: `P DAZCharacter selectedCharacter`, `P Gender gender` (getter returns _gender) and the
@@ -6023,8 +6024,8 @@ public class VRWebBrowser : JSONStorable
 public class UserPreferences : UnityEngine.MonoBehaviour
 {
     public static UserPreferences singleton;
-    // The real setters (IL): set the field, sync both toggles, SavePreferences. The stub's set the
-    // field and count the save; they do not move the toggles.
+    // The real setters (IL): set the field, sync both toggles, SavePreferences. The stub's setters
+    // set the field and count the save; they do not move the toggles.
     public int Stub_SaveCount;
     public bool Stub_IgnoreSets;   // a setter that did not take
     // VaM's REAL access (Cecil): allowPluginsNetworkAccess has a public getter and a PRIVATE setter,
@@ -6210,11 +6211,11 @@ public class UIPopup : UnityEngine.MonoBehaviour
 }
 
 /// <summary>
-/// VaM's own colour-picker control (real type, verified).
-/// Declared minimally -- `SetHSV`, the real setter `ui set`'s widget-fallback route calls,
-/// `currentHSVColor`, the real field it reads back afterwards rather than echoing the request
-/// unchecked, plus `hueSlider`/`redSlider`/`greenSlider`/`blueSlider` (the real four
-/// `F Slider ...Slider` fields, which UiInteractable deliberately ignores too).
+/// VaM's own colour-picker control (real type, verified). Declared minimally -- `SetHSV`, the
+/// real setter `ui set`'s widget-fallback route calls, `currentHSVColor`, the real field it reads
+/// back afterwards rather than echoing the request unchecked, plus
+/// `hueSlider`/`redSlider`/`greenSlider`/`blueSlider` (the real four `F Slider ...Slider`
+/// fields, which UiInteractable deliberately ignores too).
 /// </summary>
 public class HSVColorPicker
 {
