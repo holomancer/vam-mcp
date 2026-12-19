@@ -21,8 +21,8 @@
 //
 // THE GALLERY REFRESH. Each VPB GalleryPanel caches tag colours, invalidated only by its private
 // AfterTagCategoryChange(), which VPB's own Tag Editor calls after every category write. After a
-// write the bridge calls that same method on each open panel (VPB.Gallery.singleton's private
-// `panels`, the list its public Panels property returns).
+// write the bridge calls that same method on each gallery panel (VPB.Gallery.singleton's
+// private `panels`, the list its public Panels property returns).
 //
 // Members copied from a Cecil probe of VPB.dll 0.32.688; tests/csharp/FakeVpb.cs mirrors them so
 // the real reflection below runs in CI.

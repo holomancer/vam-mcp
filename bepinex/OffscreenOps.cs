@@ -43,9 +43,8 @@ namespace VamMcp
         /// RenderTexture.active, or two UI hides, corrupt each other -- and a lane check with two
         /// copies is one that drifts. A lane held for CaptureBusyMaxMs is taken as stuck and
         /// reclaimed: DrainPendingCaptures then gives up on the outstanding deferred replies,
-        /// whatever op they belong to, and the coroutines themselves are not stopped. Not every
-        /// pending reply is guaranteed an answer (Send also removes the entry from the list the drain
-        /// walks).
+        /// whatever op they belong to, and the coroutines themselves are not stopped. A reclaim does
+        /// not guarantee every outstanding reply an answer.
         /// </summary>
         JSONNode TryClaimCaptureLane()
         {

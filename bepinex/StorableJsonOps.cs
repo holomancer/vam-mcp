@@ -206,8 +206,8 @@ namespace VamMcp
         }
 
         /// <summary>Every value at a URL SPOT nested in `node`: the stringValue of a trigger action
-        /// aimed at a url param, and a scalar under a key named "url" (the scene audio library's
-        /// clips[].url). Bounded by the JSON given.</summary>
+        /// aimed at a url param, a scalar under `urlValue`, and a scalar under a key named "url"
+        /// (the scene audio library's clips[].url). Bounded by the JSON given.</summary>
         static List<string> UrlValuesIn(JSONNode node, SuperController sc)
         {
             var into = new List<string>();

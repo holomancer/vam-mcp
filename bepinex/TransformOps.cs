@@ -339,8 +339,9 @@ namespace VamMcp
                 else if (triedToMove && pstate == "Off")
                     // NAMED SEPARATELY because it is the DEFAULT on knee and elbow controllers: the
                     // write is simply ignored (the reply can still read as if it worked), and the
-                    // CAUSE is invisible. This note is given whatever `held` says. "Off" reads like a
-                    // fault when it is the shipped configuration of an IK HINT.
+                    // CAUSE is invisible. This note is given whatever `held` says (a frozen atom whose
+                    // target held gets the freeze note instead). "Off" reads like a fault when it is
+                    // the shipped configuration of an IK HINT.
                     content["note"] = "positionState=Off -- this controller is an IK HINT, not a "
                         + "free controller, and writes to it are ignored. Knee and elbow "
                         + "controllers are Off BY DEFAULT. Set positionState=On first if you really "

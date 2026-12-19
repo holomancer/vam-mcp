@@ -573,11 +573,10 @@ namespace VamMcp
                     if (atom == null) throw new InvalidOperationException("the atom was removed mid-pose");
                 }
 
-                // GROUND, still with collision off (unless the caller kept it on), and VERIFIED:
-                // shift the ROOT by the measured gap,
-                // re-settle, and MEASURE the soles again. Whether moving the root drags a posed body is
-                // not assumed (an On-posed body may hold its targets), so "grounded" is only claimed
-                // from the re-measurement.
+                // GROUND, still with collision off (unless the caller kept it on), and VERIFIED: shift
+                // the ROOT by the measured gap, re-settle, and MEASURE the soles again. Whether moving
+                // the root drags a posed body is not assumed (an On-posed body may hold its targets),
+                // so "grounded" is only claimed from the re-measurement.
                 JSONClass grounded = null;
                 if (req.Ground)
                 {

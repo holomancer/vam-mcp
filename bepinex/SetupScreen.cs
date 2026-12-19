@@ -2,9 +2,9 @@
 // The in-VaM setup screen.
 //
 // WHY. Someone who installs only the VaM half (this plugin) would otherwise get one line, such as
-// "waiting for the hub", and nothing else: no word on what vam-mcp is, what is missing, or how to
-// get it. The bridge already tells the link states apart, so it can say which half is missing and
-// how to install it.
+// "Connecting", and nothing else: no word on what vam-mcp is, what is missing, or how to get it.
+// The bridge already tells the link states apart, so it can say which half is missing and how to
+// install it.
 //
 // WHAT IT CAN TELL, and what it says for each:
 //   NoHub    nothing answers on the hub's port      -> the AI half is not running or not installed
@@ -408,8 +408,8 @@ namespace VamMcp
         int HubPort { get { return cPort != null ? cPort.Value : 8760; } }
 
         //: Where the status line starts, as a share of the screen height from the TOP: below the
-        //: very edge and above the panel (12%). Checked live at 2560x1600 with VPB 0.32.688 loaded:
-        //: this band was clear.
+        //: very edge and above the panel (12%). At 2560x1600 with VPB 0.32.688 loaded this band is
+        //: clear of VaM's own UI.
         const float StatusLineTop = 0.025f;
 
         /// <summary>F1's "Status badge" row: Always, With Menu, Off.</summary>
@@ -1020,8 +1020,7 @@ namespace VamMcp
             float pad = _statusStyle.fontSize * 0.5f;
             // TOP-left: VaM's own bar ("Use F1 Key", "Toggle UI") sits bottom-left, and once a
             // scene is loaded its full toolbar (VPB, Play/Edit Mode, the icon grid) takes ~15% of
-            // the height -- both would draw over the line. Nothing was drawn in this strip in the
-            // live check (StatusLineTop says what was looked at).
+            // the height -- both would draw over the line. Nothing of VaM's own is drawn in this strip.
             float top = Screen.height * StatusLineTop;
             if (!ReferenceEquals(_badgeMeasured, text))
             {

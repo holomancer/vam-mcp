@@ -417,9 +417,9 @@ namespace VamMcp
             int beats = _hubBeats;
             UpdateStatus s = _updateStatus;
             _guiUpdate = s;
-            // Answered (any heartbeat since), or unanswered for PressAnswerMs. Subtraction, not
-            // comparison: the tick counter wraps. The clock is read only while a press waits. Or its
-            // link ended (`_link` is a lone volatile reference, read only while a press waits).
+            // Answered (any heartbeat since), its link ended, or unanswered for PressAnswerMs.
+            // Subtraction, not comparison: the tick counter wraps. The clock and `_link` (a lone
+            // volatile reference) are read only while a press waits.
             if (_pressPending
                 && (beats != _pressBeat || !ReferenceEquals(_link, _pressLink)
                     || unchecked(_clockMs() - _pressAtMs) >= PressAnswerMs))

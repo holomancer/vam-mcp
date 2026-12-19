@@ -519,9 +519,9 @@ namespace VamMcp
             return Ok(c);
         }
 
-        /// <summary>add_item_tags / remove_item_tags. `before` and `after` are BOTH read from VPB, and what was
-        /// added or removed is their difference -- never VPB's return value, which says only that
-        /// the transaction committed.</summary>
+        /// <summary>add_item_tags / remove_item_tags. `before` and `after` are BOTH read from VPB, and
+        /// what was added or removed is their difference -- never VPB's return value, which says only
+        /// that the transaction committed.</summary>
         JSONNode VpbWriteTags(VpbTagBinding b, JSONNode args, bool add)
         {
             string tool = VpbToolPrefix + (add ? "add_item_tags" : "remove_item_tags");
