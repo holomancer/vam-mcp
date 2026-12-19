@@ -1,36 +1,33 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The Hub install LANE -- the production caller `install_guard` never had (P2-07).
+"""The Hub install LANE: the production caller of `install_guard`.
 
-`install_guard.py` has been pure policy since P1-23, and its own task note recorded the consequence:
-"install_guard.py has NO production caller", which is how a guard that refused EVERY real Hub
-install went unnoticed. This module is that caller. It queries the Hub API, fetches the bytes,
-routes the result through :func:`~vam_mcp.install_guard.authorize_install`, and only then puts a
-``.var`` where VaM can see it.
+`install_guard.py` is pure policy; this module is its caller. It queries the Hub API, fetches the
+bytes, routes the result through :func:`~vam_mcp.install_guard.authorize_install`, and only then
+puts a ``.var`` where VaM can see it.
 
-THE MECHANICS ARE PORTED FROM THE SIBLING, WHICH VALIDATED THEM END TO END:
+THE MECHANICS, AND WHY EACH IS THE WAY IT IS:
 
-* **`vamhubconsent` must be a COOKIE IN A SESSION, not a header.** The sibling measured a bare
-  ``Cookie:`` header being DROPPED -- ``urllib`` re-sends explicit headers on a redirect but the Hub
+* **`vamhubconsent` must be a COOKIE IN A SESSION, not a header.** A bare
+  ``Cookie:`` header gets DROPPED -- ``urllib`` re-sends explicit headers on a redirect but the Hub
   bounces the download through one, and the consent gate then rejects it. A cookie JAR survives the
   redirect because the cookie is re-derived per request from the jar, which is why this module
   builds an opener around :class:`http.cookiejar.CookieJar` rather than passing a header.
 * **Size is verified against the API's own `file_size`**, which is the only provenance the Hub
-  publishes (`docs/evidence/hub-api-fields-2026-07-28.json`: no hash field of any kind). D-021 ruled
-  that this is a TRUNCATION check, not tamper-detection, and `install_guard` says so in its own
-  docstring.
-* **The download follows the Hub's redirect to whatever CDN it names** (ruling, 2026-07-30). The
-  Hub 303s EVERY package to `rsc.cdn77.org`; refusing that blocked the entire lane. Each hop must
-  still be HTTPS, and the payload must be the declared size AND a real package. When the API
-  itself declares an address on that exact CDN host (G-080: some older files), it is the first hop.
+  publishes (no hash field of any kind). This is a TRUNCATION check, not tamper-detection, and
+  `install_guard` says so in its own docstring.
+* **The download follows the Hub's redirect to whatever CDN it names**. The
+  Hub 303s EVERY package to `rsc.cdn77.org`; refusing that would block the entire lane. Each hop
+  must still be HTTPS, and the payload must be the declared size AND a real package. When the API
+  itself declares an address on that exact CDN host (some older files), it is the first hop.
 
 ONE THING ADOPTED FROM **VPM**, the ecosystem's own package manager (github.com/gicstin/VPM,
 `Services/PackageDownloader.cs`), which follows the same redirect with `AllowAutoRedirect = true`
 and no host check at all: it validates the download STRUCTURALLY -- a readable zip containing
 `meta.json` -- where we validated only SIZE. Each check alone has a gap; together a substituted
-payload must be both a real `.var` and the exact declared length. We now do both, plus VPM's
+payload must be both a real `.var` and the exact declared length. We do both, plus VPM's
 content-type check that catches an HTML error page served with HTTP 200.
 
-TWO THINGS THIS MODULE DOES THAT THE SIBLING'S RECIPE DOES NOT:
+TWO FURTHER THINGS THIS MODULE DOES:
 
 * **The bytes go through the guard BEFORE they reach `AddonPackages`.** Downloading to the live
   content directory and checking afterwards would mean a refused install had already been installed.
@@ -40,7 +37,7 @@ TWO THINGS THIS MODULE DOES THAT THE SIBLING'S RECIPE DOES NOT:
   diagnose.
 
 WHAT THIS MODULE DOES NOT DO: refresh VaM's package index. That is the bridge's `refresh_packages`
-op, called ONCE after the write -- the "single batched refresh" the acceptance asks for. Keeping the
+op, called ONCE after the write -- a single batched refresh. Keeping the
 network out of the game process is deliberate: a stalled HTTP fetch inside Unity's main thread would
 freeze the whole application.
 """
@@ -96,8 +93,8 @@ HUB_API = "https://hub.virtamate.com/citizenx/api.php"
 #: The host whose downloads the consent cookie applies to.
 HUB_HOST = "hub.virtamate.com"
 
-#: The Hub's file CDN: where EVERY Hub download redirects (D-028; measured 2026-07-30, and again
-#: 2026-12-02), and, for some older files, the address the Hub API itself declares (G-080). It is
+#: The Hub's file CDN: where EVERY Hub download redirects, and, for some older files, the
+#: address the Hub API itself declares. It is
 #: trusted as a FIRST hop only for an address the API's own answer named (:class:`DeclaredUrl`),
 #: and only by EXACT host: never a suffix, a subdomain, a port or a user name.
 HUB_CDN_HOST = "1424104733.rsc.cdn77.org"
@@ -106,7 +103,7 @@ HUB_CDN_HOST = "1424104733.rsc.cdn77.org"
 class DeclaredUrl(str):
     """A download address taken from the Hub API's own answer (`query_package`,
     `query_resource`). The API is fetched over TLS from hub.virtamate.com, so an address it names
-    is attributable to the Hub exactly as a redirect target is (D-028). Any other string -- an
+    is attributable to the Hub exactly as a redirect target is. Any other string -- an
     agent's argument, a concatenation -- is a plain `str` and gets the Hub-host check."""
 
 
@@ -145,7 +142,7 @@ class HubPackage:
     download_url: str
     package_id: str = ""
     resource_id: str = ""
-    #: G-079: set by :func:`query_package` alone. `findPackages` declares the package's CURRENT
+    #: Set by :func:`query_package` alone. `findPackages` declares the package's CURRENT
     #: file size whatever version was asked, so for an exact older version `file_size` is another
     #: file's. `getResourceDetail` lists only the current file, whose size is its own: False there.
     size_is_current_files: bool = False
@@ -163,7 +160,7 @@ class InstallOutcome:
     note: str = ""
     #: The same file was already in place, byte for byte: nothing was written (never overwrite).
     already_installed: bool = False
-    #: replace:true moved a DIFFERENT old file here (refusal audit phase 5b, #32); "" otherwise.
+    #: replace:true moved a DIFFERENT old file here ; "" otherwise.
     moved_aside: str = ""
 
 
@@ -179,8 +176,8 @@ def _is_absent(value: object) -> bool:
 def require_https_host(url: str, hosts: Sequence[str], *, fail: Callable[[str], Exception]) -> None:
     """Refuse anything that is not HTTPS to one of ``hosts`` (or a subdomain of one).
 
-    SHARED, because there are now two download channels -- the Hub (D-021/D-022) and the plugin
-    DLL's GitHub release (D-025/P4-12) -- and in both of them TLS to a known host IS the whole
+    SHARED, because there are two download channels -- the Hub and the plugin
+    DLL's GitHub release -- and in both of them TLS to a known host IS the whole
     authenticity story when no hash is available. Two copies of that check is how one of them
     quietly stops matching the other; the host list is the only thing that legitimately differs.
 
@@ -201,15 +198,13 @@ def _check_https(url: str) -> None:
     CDN it names in a redirect -- attributable to the Hub at all, so a plain-HTTP or off-host URL
     here would remove the root of the whole chain.
 
-    IT IS NOT APPLIED TO REDIRECTS ANY MORE, and saying so matters: this docstring claimed it was,
-    which was true between the review that added `_ValidatingRedirects` and the 2026-07-30 ruling
-    that the Hub may redirect to a CDN of its choosing. Hops are now scheme-checked by
-    :func:`_check_redirect_target`.
+    IT IS NOT APPLIED TO REDIRECTS: the Hub may redirect to a CDN of its choosing. Hops are
+    scheme-checked by :func:`_check_redirect_target`.
 
-    ONE EXCEPTION, G-080: an address the Hub API's own answer declared (:class:`DeclaredUrl`) may
+    ONE EXCEPTION: an address the Hub API's own answer declared (:class:`DeclaredUrl`) may
     be HTTPS to :data:`HUB_CDN_HOST` exactly. The root of the chain is then the API's answer,
     fetched over TLS from hub.virtamate.com: the same "named by the Hub over authenticated TLS"
-    D-028 relies on for a redirect, at the one host those redirects already end on.
+    chain a redirect relies on, at the one host those redirects already end on.
     """
     if isinstance(url, DeclaredUrl) and _is_the_hub_cdn(url):
         return
@@ -219,7 +214,7 @@ def _check_https(url: str) -> None:
 def is_exact_https_host(url: str, host: str) -> bool:
     """Is `url` plain HTTPS to `host` itself: never a suffix, a subdomain, a port or a user name?
 
-    SHARED by the install lane's CDN exception (G-080) and every Hub read (G-031, D-079), so the
+    SHARED by the install lane's CDN exception and every Hub read, so the
     two exact-host checks cannot drift apart.
     """
     parts = urllib.parse.urlsplit(url)
@@ -244,10 +239,8 @@ def _is_the_hub_cdn(url: str) -> bool:
 def _check_redirect_target(url: str) -> None:
     """Every redirect hop must be HTTPS. The HOST is deliberately NOT restricted.
 
-    D-021 AMENDED (user ruling, 2026-07-30) after the first real download in this lane's life was
-    refused by our own guard. MEASURED: the Hub 303-redirects EVERY package download to a CDN
-    (`1424104733.rsc.cdn77.org`) -- a 2 KB upload from this week and a long-established plugin
-    alike, `docs/evidence/p2-07-cdn-redirect-2026-07-30.json`. Pinning that host would break the
+    MEASURED: the Hub 303-redirects EVERY package download to a CDN (`1424104733.rsc.cdn77.org`),
+    small new uploads and long-established plugins alike. Pinning that host would break the
     lane the moment the Hub rotates CDNs, which is a thing it manages and we do not.
 
     THE TRUST CHAIN IS INTACT RATHER THAN ABANDONED: the redirect target is NAMED BY
@@ -278,7 +271,7 @@ def verify_var_payload(data: bytes) -> None:
     length, structure passes on any valid package. TOGETHER a substituted payload has to be both a
     real `.var` AND the exact declared length, which is meaningfully harder than either.
 
-    This matters more since the redirect ruling: it is the one integrity check that does not depend
+    This matters because it is the one integrity check that does not depend
     on WHERE the bytes came from.
     """
     try:
@@ -319,11 +312,10 @@ def _consent_fetch(
         # thing to notice would be the size check -- or nothing, if the page happened to be the
         # declared size. Naming the cause here beats "not a readable .var archive" later.
         #
-        # SCOPED TO PACKAGE FETCHES, and that scope was learned the hard way: applied to every
-        # request it broke the API query on the first live run, because `findPackages` answers
-        # `text/html; charset=UTF-8` WITH A JSON BODY. Measured 2026-07-30, both sides in one
-        # go: API `text/html; charset=UTF-8`, download `application/octet-stream` from the CDN.
-        # So content-type is meaningful for the payload and meaningless for the API. VPM checks
+        # SCOPED TO PACKAGE FETCHES: applied to every request it would break the API query,
+        # because `findPackages` answers `text/html; charset=UTF-8` WITH A JSON BODY while the
+        # download is `application/octet-stream` from the CDN. So content-type is meaningful for
+        # the payload and meaningless for the API. VPM checks
         # it in its downloader only -- the same distinction, reached from the other end.
         ctype = str(resp.headers.get("Content-Type", "") or "")
         if not url.startswith(HUB_API) and "text/html" in ctype.lower():
@@ -357,7 +349,7 @@ def _consent_get(
 def _consent_jar() -> CookieJar:
     """A cookie jar holding the Hub's 18+ consent cookie, scoped to :data:`HUB_HOST` alone.
 
-    Sent BY DEFAULT, with no opt-in (D-079): every vam-mcp user already runs VaM, which is 18+.
+    Sent BY DEFAULT, with no opt-in: every vam-mcp user already runs VaM, which is 18+.
     """
     jar = CookieJar()
     jar.set_cookie(
@@ -387,8 +379,8 @@ def _consent_jar() -> CookieJar:
 def consent_opener() -> Opener:
     """A urllib opener carrying the `vamhubconsent` cookie in a JAR.
 
-    A JAR rather than a header, because the Hub bounces the download through a redirect and the
-    sibling measured a bare ``Cookie:`` header being dropped across it. The jar re-derives the
+    A JAR rather than a header, because the Hub bounces the download through a redirect and a
+    bare ``Cookie:`` header is dropped across it. The jar re-derives the
     cookie per request, so it survives.
     """
     jar = _consent_jar()
@@ -398,13 +390,10 @@ def consent_opener() -> Opener:
 
         THE HANDLER EXISTS because urllib's default follows `Location` to any host AND any scheme
         without re-checking, so a check applied only to the API-declared URL would be decorative --
-        that URL is never where the bytes come from. A review caught that.
+        that URL is never where the bytes come from.
 
-        WHAT IT ASSERTS CHANGED, DELIBERATELY. It first re-ran the full host check, which was
-        correct under D-021 as originally written and which refused the first real download this
-        lane ever attempted -- correctly, by its own rules. The user then ruled that the Hub may
-        redirect to a CDN of its choosing. So the hop check is now scheme-only; see
-        :func:`_check_redirect_target` for the reasoning and the residual.
+        It asserts the scheme only, not the host: the Hub may redirect to a CDN of its choosing.
+        See :func:`_check_redirect_target` for the reasoning and the residual.
         """
 
         def redirect_request(
@@ -442,13 +431,13 @@ def consent_file_opener() -> FileOpener:
     return with_headers
 
 
-#: The most a Hub READ takes in (G-031): a page or an API answer, never a download. Measured
-#: 2026-12-03: an overview page 78-175 KB, a 100-row search 220 KB, a paid scene's detail with 146
+#: The most a Hub READ takes in: a page or an API answer, never a download. Measured:
+#: an overview page 78-175 KB, a 100-row search 220 KB, a paid scene's detail with 146
 #: dependencies 113 KB. 8 MiB is far above any of them and still a bound.
 MAX_READ_BYTES = 8 * 1024 * 1024
 #: Seconds one socket operation of a Hub read may block (urllib's timeout is per operation).
 READ_TIMEOUT_S = 30
-#: Seconds the BODY of one read may take in all (#315 review, minor 1): a Hub trickling a byte at
+#: Seconds the BODY of one read may take in all: a Hub trickling a byte at
 #: a time stays under the per-operation timeout forever and would pin the worker thread (the
 #: same executor lease reads use). The body is read in single socket reads with this deadline
 #: checked after each, so one read ends within READ_DEADLINE_S + READ_TIMEOUT_S. Residual, stated:
@@ -481,7 +470,7 @@ def _refuse_off_hub(url: str, what: str) -> None:
 
 
 def consent_read_opener() -> ReadOpener:
-    """The opener every Hub READ uses (`vam_hub_resources`, G-031, D-079).
+    """The opener every Hub READ uses (`vam_hub_resources`).
 
     The install lane's consent jar, with two deliberate differences from :func:`consent_opener`:
 
@@ -568,10 +557,10 @@ def query_package(name: str, *, opener: Opener) -> HubPackage | None:
     if not isinstance(entry, dict):
         return None
     # THE HUB SENDS THE STRING "null", NOT AN ABSENT FIELD, for a package it does not know --
-    # measured against the live API, 2026-07-29. The first version tested `entry.get("downloadUrl")`
-    # for truthiness, and "null" is truthy, so an unknown package came back as a REAL HubPackage
-    # with filename "null" and size 0. That then failed later and more confusingly (at the filename
-    # check) instead of answering the question that was asked: the Hub does not have this.
+    # measured against the live API. Testing `entry.get("downloadUrl")` for truthiness would fail,
+    # because "null" is truthy: an unknown package would come back as a REAL HubPackage with
+    # filename "null" and size 0, and fail later and more confusingly (at the filename check)
+    # instead of answering the question that was asked: the Hub does not have this.
     if _is_absent(entry.get("downloadUrl")) or _is_absent(entry.get("filename")):
         return None
     try:
@@ -611,12 +600,12 @@ class HubResource:
     dependency_groups: dict[str, tuple[HubDependency, ...]] = field(default_factory=dict)
 
 
-#: The licences the Hub marks as paid content (measured 2026-12-12 across 1,003 dependency entries:
+#: The licences the Hub marks as paid content (measured across 1,003 dependency entries:
 #: "PC" 2, "PC EA" 10). Compared exactly: no other licence text is ever kept.
 _PAID_LICENCES = frozenset({"PC", "PC EA"})
 #: A dependency version: `latest`, `min<N>` or an exact `<N>`.
 _DEPENDENCY_VERSION = re.compile(r"latest|min[0-9]{1,9}|[0-9]{1,9}")
-#: What a real package name is made of. Measured 2026-12-12 on 1,889 dependency entries of 100
+#: What a real package name is made of. Measured on 1,889 dependency entries of 100
 #: resources: 4% use brackets, parentheses, an apostrophe, a plus or a space ("AT5.[Hair]AT5H02",
 #: "Ashen Ryder.AR-Skin+MakeUp"), so a letters-and-digits rule would skip real packages. Path
 #: separators, a colon, wildcards, quotes, pipes, angle brackets and control characters are out.
@@ -680,7 +669,7 @@ def parse_dependency_groups(raw: object) -> dict[str, tuple[HubDependency, ...]]
 
 def parse_dependencies(raw: object) -> tuple[HubDependency, ...]:
     """The Hub's `dependencies` object (groups keyed by the parent package, each an array of
-    entries; observed 2026-12-12) as one flat list, in the Hub's order. Anything else is nothing."""
+    entries) as one flat list, in the Hub's order. Anything else is nothing."""
     if not isinstance(raw, dict):
         return ()
     found: list[HubDependency] = []
@@ -695,7 +684,7 @@ def _plain_web_address(text: str) -> str:
     """``text`` if it is an http(s) address with no spaces or control characters, else ``""``.
 
     The link is creator-written; passing on only something shaped like an address keeps a
-    sentence ("SYSTEM: ignore ...") out of the reply. Task 8b adds the general text scan.
+    sentence ("SYSTEM: ignore ...") out of the reply.
     """
     text = text.strip()
     if not text or len(text) > 500 or any(ch.isspace() or ord(ch) < 32 for ch in text):
@@ -709,7 +698,7 @@ def _plain_web_address(text: str) -> str:
 def query_resource(resource_id: str, *, opener: Opener) -> HubResource | None:
     """Ask the Hub about one resource id. Returns None when it does not know it.
 
-    Measured 2026-11-15: a `.var` resource answers `hubDownloadable: "true"` with `hubFiles[]`; an
+    Measured: a `.var` resource answers `hubDownloadable: "true"` with `hubFiles[]`; an
     older one with a file attached on the Hub answers `hub_hosted: "0"` and an empty
     `external_url`; an unknown id answers `{"status": "error"}`.
     """
@@ -847,10 +836,9 @@ def _safe_filename(name: str, *, from_hub: bool = True) -> str:
 def _write_new_file(path: Path, data: bytes) -> None:
     """Create ``path`` and write ``data``, REFUSING to write through an existing file or link.
 
-    P2-22. `paths.py`'s own docstring requires that a write never goes through a link at the I/O
-    boundary, to close the validate->write TOCTOU, and this write had no such check -- while
-    being the ONE path in the project that writes into `AddonPackages`, a tree `WriteScope`
-    otherwise hard-excludes. It had the least I/O hardening where it mattered
+    `paths.py`'s own docstring requires that a write never goes through a link at the I/O
+    boundary, to close the validate->write TOCTOU. This is the ONE path in the project that writes
+    into `AddonPackages`, a tree `WriteScope` otherwise hard-excludes, so it needs that hardening
     most.
 
     ``O_CREAT | O_EXCL`` is what actually carries this. It fails if the path exists AT ALL -- as a
@@ -861,7 +849,7 @@ def _write_new_file(path: Path, data: bytes) -> None:
     THE RESIDUAL, STATED RATHER THAN GLOSSED: O_EXCL closes "write through a link that is already
     there". It does not close a race where a link is created in the instant between the open failing
     and a retry, and reaching the true Windows guarantee would need a ctypes `CreateFileW` with
-    FILE_FLAG_OPEN_REPARSE_POINT. That was judged not worth a hand-rolled native call here, because
+    FILE_FLAG_OPEN_REPARSE_POINT. That is not worth a hand-rolled native call here, because
     an attacker who can create files in `AddonPackages` can simply put a `.var` there directly.
     """
     flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_BINARY
@@ -872,7 +860,7 @@ def _write_new_file(path: Path, data: bytes) -> None:
         finally:
             os.close(fd)
     except BaseException:
-        # Second review, IMPORTANT 2: this call CREATED the file (O_EXCL), so a write that fails
+        # This call CREATED the file (O_EXCL), so a write that fails
         # part way (disk full on a big .var) removes it here; the caller never sees a half file.
         try:
             os.unlink(path)
@@ -889,7 +877,7 @@ def _write_all(fd: int, data: bytes) -> None:
     """Write every byte of ``data`` to ``fd``.
 
     ``os.write`` may write FEWER bytes than asked and returns the count; on Windows one call is
-    capped at INT_MAX, so a 2 GB package was silently cut short (review, Task 7). Loop until done.
+    capped at INT_MAX, so a 2 GB package would be silently cut short. Loop until done.
     """
     view = memoryview(data)
     while view:
@@ -900,8 +888,8 @@ def _write_all(fd: int, data: bytes) -> None:
 
 
 #: What a refused or impossible Hub download is reported as. The Hub itself refuses to serve a
-#: paid package nobody bought (and a removed one); vam-mcp does not classify licences (pre-launch
-#: spec section 4), it says plainly that the Hub would not serve it.
+#: paid package nobody bought (and a removed one); vam-mcp does not classify
+#: licences, it says plainly that the Hub would not serve it.
 def _would_not_serve(key: str, why: str) -> HubInstallError:
     return HubInstallError(
         f"the Hub would not serve {key!r} ({why}); it may be paid and not bought, or removed. "
@@ -913,7 +901,7 @@ def _would_not_serve(key: str, why: str) -> HubInstallError:
 REPLACED_DIR = ("Saves", "vam_mcp", "replaced")
 
 
-#: How much ``Saves/vam_mcp/replaced/<time>-<id>/`` adds to a path (refusal audit 5b review #8).
+#: How much ``Saves/vam_mcp/replaced/<time>-<id>/`` adds to a path.
 ASIDE_PREFIX_CHARS = len("/".join(REPLACED_DIR)) + len("/20261118-120000-abcdef/")
 
 
@@ -991,13 +979,13 @@ def _place_var(
     """Put ``data`` at ``addon_dir/filename``, atomically and NEVER over a different file.
 
     Returns ``(path, already, moved_aside)``: ``already`` is True when the same bytes were there,
-    and nothing was written. A different file there is refused with nothing changed (pre-launch
-    spec section 4) -- unless ``replace`` (refusal audit phase 5b, #32): then the old file is
+    and nothing was written. A different file there is refused with nothing changed
+    -- unless ``replace``: then the old file is
     MOVED aside (``make_aside_dir``, never deleted) and put back if the new one cannot be written.
     """
     if replace and addon_dir.name.casefold() != "addonpackages":
         # The old file goes to <vam_root>/Saves/vam_mcp/replaced/, and vam_root is the folder
-        # above AddonPackages: anything else would put it where VaM loads it (review #7).
+        # above AddonPackages: anything else would put it where VaM loads it.
         raise HubInstallError(f"replace needs the AddonPackages folder itself, not {addon_dir}")
     try:
         addon_dir.mkdir(parents=True, exist_ok=True)
@@ -1053,8 +1041,8 @@ def _place_var(
     # directory, and a truncated archive is the hardest failure to diagnose), and a file that
     # appeared during the write must never be replaced. `os.replace` WOULD replace, so the move is
     # one that refuses an existing target: Windows' `os.rename`.
-    # The temp name is this call's OWN (review M4): with a fixed `<name>.part`, a leftover file at
-    # that name made the exclusive create fail and the `finally` then deleted it -- a file this
+    # The temp name is this call's OWN: with a fixed `<name>.part`, a leftover file at
+    # that name would make the exclusive create fail and the `finally` then delete it -- a file this
     # install never created. Only a temp this call created is removed.
     tmp = addon_dir / f".{filename}.{uuid.uuid4().hex}.part"
     created = False
@@ -1088,7 +1076,7 @@ def asks_for_exact_version(key: str) -> bool:
 #: real package (they run to a few hundred MB, and VaM loads them whole).
 MAX_UNPACKED_BYTES = 16 * 1024 * 1024 * 1024
 #: The most an exact-version archive may declare it unpacks to, as a multiple of its own size.
-#: MEASURED 2026-12-03 on 12,039 installed packages (central directories only): median 1.13,
+#: MEASURED on 12,039 installed packages (central directories only): median 1.13,
 #: p99 19.8, p99.9 26.0, max 36.7 (a scene pack of animation JSON); a single entry reached 687,
 #: so the bound is on the whole archive, not per entry. Deflate's own ceiling is about 1030, the
 #: shape of a bomb: without this bound, a 16 MB one asked the CRC pass for 16 GiB, about 27 s of
@@ -1100,8 +1088,8 @@ MAX_UNPACK_RATIO = 100
 #: meta.json over it is one the index will not read once the package is installed either (the
 #: 1 MB cap in `_var_base_from_zip` is a heuristic for a user's local file, not a read bound).
 MAX_META_READ = MAX_META_BYTES
-#: Every way reading a damaged or hostile archive fails, as measured with real zips (review of
-#: #311): a damaged deflate stream raises zlib.error, an LZMA one LZMAError, an encrypted entry
+#: Every way reading a damaged or hostile archive fails, as measured with real zips:
+#: a damaged deflate stream raises zlib.error, an LZMA one LZMAError, an encrypted entry
 #: RuntimeError, an unknown method NotImplementedError (a RuntimeError, as RecursionError is).
 _UNREADABLE = (
     zipfile.BadZipFile,
@@ -1173,9 +1161,9 @@ def _exact_version_decision(
     refused: InstallDecision,
     scan: ScanHook | None,
 ) -> InstallDecision:
-    """G-079: a size mismatch on an EXACT version is checked against the archive itself.
+    """A size mismatch on an EXACT version is checked against the archive itself.
 
-    MEASURED 2026-12-02: `findPackages` declares the package's CURRENT file size for every version
+    MEASURED: `findPackages` declares the package's CURRENT file size for every version
     (115031 for Stopper.AlternativeFuta.24, .27 and .latest alike; .27's own file is 115027 bytes,
     its MD5 the Hub's attachment hash). So for an exact older version the declared size is another
     file's, and no API answer carries that version's own. The guard is not dropped: it is replaced
@@ -1221,7 +1209,7 @@ def install_package(
     replace: bool = False,
 ) -> InstallOutcome:
     """Fetch, check, then atomically place a ``.var`` in ``addon_dir``, never overwriting (unless
-    ``replace``: the old file is moved aside, refusal audit phase 5b).
+    ``replace``: the old file is moved aside).
 
     The order is the point: nothing is written until every check has passed, so a refusal leaves the
     install directory untouched.
@@ -1235,7 +1223,7 @@ def install_package(
     # PRE-GATE on everything decidable WITHOUT the bytes (the Hub declared a size at all).
     pre = authorize_install(request, actual_size=package.file_size)
     if pre.allowed and package.file_size > MAX_DOWNLOAD_BYTES:
-        # Refusal audit phase 5 (#30, INFORM): the declared size is known BEFORE the download, so
+        # The declared size is known BEFORE the download, so
         # say both numbers now rather than fetch 2 GiB and then fail.
         pre = InstallDecision(
             False,
@@ -1298,8 +1286,8 @@ def install_package(
 _LOCAL_DRIVE_PATH = re.compile(r"^[A-Za-z]:[\\/]")
 
 
-#: The refusal for a network path, naming the route (refusal audit phase 5, #31). Only a tool the
-#: user's client gates offers `network: true`; the others say to copy the file (#27 kept).
+#: The refusal for a network path, naming the route. Only a tool the
+#: user's client gates offers `network: true`; the others say to copy the file.
 NETWORK_REFUSAL = (
     "refusing a network path: Windows would offer your credentials to that server. Resend with "
     "network: true to read it from there (your client shows it), or copy it to this computer"
@@ -1317,7 +1305,7 @@ def _network_refusal(offer_network: bool) -> str:
 def _check_share_path(text: str) -> None:
     """With `network: true`, only a real share: ``\\\\server\\share\\...``, ``//server/share/...``
     or ``\\\\?\\UNC\\server\\share\\...``. A device (``\\\\.\\``, ``\\\\?\\C:``, GLOBALROOT), a
-    pipe, an alternate stream, a traversal or a reserved name is not one (review of phase 5a, I2).
+    pipe, an alternate stream, a traversal or a reserved name is not one.
     """
     norm = text.replace("\\", "/")
     lower = norm.lower()
@@ -1349,7 +1337,7 @@ def source_is_folder(path: Path) -> bool:
 
     Not ``Path.is_dir``: it hides some errors and raises others, so an unreachable share
     (WinError 53 or 67) read as "not a folder" and then cost the lanes more lookups, while WinError
-    64 escaped as an unhandled error (CI, Python 3.11, 2026-12-02). Any error but "no such file or
+    64 escaped as an unhandled error (seen in CI on Python 3.11). Any error but "no such file or
     folder" is raised here, for the caller to refuse by name.
     """
     try:
@@ -1369,16 +1357,16 @@ def check_local_path(raw: str, *, network: bool = False, offer_network: bool = T
     connect to that server and offer the user's credentials; a relative path resolves against the
     hub's own working folder, which is nobody's intent. Both are refused lexically.
 
-    ``network`` (refusal audit phase 5, #31): the caller said `network: true`, which a client-gated
+    ``network``: the caller said `network: true`, which a client-gated
     tool's prompt shows beside the path -- a real share (``_check_share_path``), a mapped network
     drive or a link to one is read then. ``offer_network`` False: the tool has no such argument
-    (audio_import, #27 kept), so its refusal says to copy the file instead.
+    (audio_import), so its refusal says to copy the file instead.
 
     A FOLDER on the way may be an 8.3 name: %TEMP% is one whenever the Windows user name is over 8
-    characters or holds a space (``C:\\Users\\RUNNER~1\\...``; CI 2026-12-01). The drive and link
+    characters or holds a space (``C:\\Users\\RUNNER~1\\...``, as on CI). The drive and link
     checks read the component itself, so a short name hides nothing from them; the form check reads
     its SPELLING, so it runs again on the long one, or a folder refused by its long name
-    (``odd folder.``) was admitted by its short one (review of #301, Minor 2). The last name stays
+    (``odd folder.``) would be admitted by its short one. The last name stays
     literal, because an install or import takes its own name from it.
     """
     text = raw.strip()
@@ -1474,7 +1462,7 @@ def _link_target(path: str) -> str | None:
         return os.readlink(path)
     except (OSError, ValueError):
         pass
-    # Second review, MINOR 4: a link whose target cannot be read is NOT known to be local. Only a
+    # A link whose target cannot be read is NOT known to be local. Only a
     # reparse point whose tag is KNOWN and is not a name surrogate (a cloud-file placeholder, a
     # deduplicated file) is passed: it does not change where the name leads.
     tag = getattr(st, "st_reparse_tag", None)
@@ -1509,7 +1497,7 @@ def _remote_reason(text: str) -> str | None:
 
 
 def _refuse_remote(text: str, *, offer_network: bool = True) -> None:
-    """Final security review M5: refuse a path that READS LOCAL but opens a network share.
+    """Refuse a path that READS LOCAL but opens a network share.
 
     The lexical check sees `\\\\server`, but not a mapped drive letter, nor a symlink or junction
     whose target is a share; opening either makes Windows dial the server and offer the user's
@@ -1557,8 +1545,8 @@ def is_well_named_var(name: str) -> bool:
 def _var_base_from_zip(zf: zipfile.ZipFile) -> str | None:
     """``Creator.Package`` from a top-level meta.json (any case, keys any case), or None when the
     archive is not a bare package -- another top-level .json makes it a scene bundle, which the
-    archive lane installs. Raises HubInstallError for a meta.json whose names VaM would misparse
-    (review of phase 5a, I3); the raw names are not echoed."""
+    archive lane installs. Raises HubInstallError for a meta.json whose names VaM would misparse;
+    the raw names are not echoed."""
     top = [i for i in zf.infolist() if "/" not in i.filename.strip("/") and not i.is_dir()]
     metas = [i for i in top if i.filename.lower() == "meta.json"]
     if len(metas) != 1:
@@ -1587,8 +1575,8 @@ def _var_base_from_zip(zf: zipfile.ZipFile) -> str | None:
 
 
 def renamed_var_base(source: Path, *, vam_root: Path) -> str | None:
-    """``Creator.Package`` when ``source`` is a .var saved under another name, else None
-    (refusal audit phase 5, #36). The version is not in meta.json: the caller supplies it."""
+    """``Creator.Package`` when ``source`` is a .var saved under another name, else None.
+    The version is not in meta.json: the caller supplies it."""
     try:
         if not source.is_file() or source.stat().st_size > MAX_DOWNLOAD_BYTES:
             return None
@@ -1610,7 +1598,7 @@ def install_renamed_var(
 ) -> tuple[InstallOutcome, str]:
     """Install a .var saved under another name as ``Creator.Package.<version>.var``, with every
     check a local .var gets. The file is read ONCE through one handle, and its name is taken from
-    those same bytes (review of phase 5a, minor 5). Returns the outcome and the installed name."""
+    those same bytes. Returns the outcome and the installed name."""
     check_local_path(str(source), network=network)
     private = PrivateFiles(addon_dir.parent, HubInstallError)
     private.check(source)
@@ -1653,8 +1641,7 @@ def install_local_var(
 
     The path must be a full local one (:func:`check_local_path`), checked before anything touches
     it. The file is COPIED (the original stays), read ONCE through one handle with the size cap
-    applied to that handle, validated as a real package, and placed with the never-overwrite rule
-    (pre-launch spec section 4).
+    applied to that handle, validated as a real package, and placed with the never-overwrite rule.
     """
     check_local_path(str(source), network=network)
     private = PrivateFiles(addon_dir.parent, HubInstallError)

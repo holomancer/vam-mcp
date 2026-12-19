@@ -3,7 +3,7 @@
 
 Why this exists rather than calling ``registry.apply_event`` directly: a withdrawal has to update
 TWO stores, and a caller that remembers only the registry leaves a trust grant alive for a provider
-that no longer exists (P2-17). That is inert on its own, but it is stored fuel -- if a provider id
+that no longer exists. That is inert on its own, but it is stored fuel -- if a provider id
 is ever reused or an identity bug lets one host resolve to another's id, the stale grant is what
 turns a mistake into a silent authorization. Splitting the update across call sites is exactly how
 one of them ends up forgotten, so the composed operation gets a name and the parts are not the
@@ -40,10 +40,10 @@ def apply_hub_event(
     must be a fresh human decision rather than something that resumes by itself on the next sweep.
     The grant purged is its SUBJECT's (its package), so no other host of that package keeps it.
 
-    A provider that merely WITHDRAWS keeps it (Phase 5 E-2, audit 06 C2.2, reversing P2-17). A scene
-    change is a withdrawal on the next sweep, so purging erased the user's opt-in on most scene
-    changes. P2-17's worry was a stale grant authorizing a REUSED id; the grant now names the
-    package script and binds its declared tools (D-082), so another plugin cannot inherit it so.
+    A provider that merely WITHDRAWS keeps it. A scene change is a withdrawal on the next sweep, so
+    purging would erase the user's opt-in on most scene changes. The risk is a stale grant
+    authorizing a REUSED id; the grant names the package script and binds its declared tools, so
+    another plugin cannot inherit it.
 
     A ``plugin_stall`` names only its HOST on the wire. The registry's host index resolves it, with
     ``translate_event``'s host-derived id as the fallback for an unidentified plugin. If neither
@@ -77,24 +77,23 @@ def apply_hub_event(
         trust.opt_out(subject)
         return
     if isinstance(event, ProviderUnregistered) and not registry.is_identified(event.provider_id):
-        # Review of E-1/E-2 (I3). D-042 keeps a grant across a withdrawal because a PACKAGE
-        # grant cannot be inherited through a reused id. An UNIDENTIFIED provider (no usable url:
+        # A grant is kept across a withdrawal because a PACKAGE grant cannot be inherited
+        # through a reused id. An UNIDENTIFIED provider (no usable url:
         # SELF:/, a bare storable, a row with no url) is keyed to its SLOT, which a different plugin
-        # can occupy next scene -- so P2-17's purge still applies to it.
+        # can occupy next scene -- so the purge still applies to it.
         subject = registry.subject_of(event.provider_id)
         registry.apply_event(event)
         trust.opt_out(subject)
         return
     registry.apply_event(event)
     if isinstance(event, PluginManifestRegistered):
-        # P2-12's LAST MILE. The flags were computed at parse time and dropped at the event
-        # boundary, so `opt_in`'s acknowledgement requirement could never fire in production --
-        # a control that cannot trigger is not a control. Recorded here, on the same path that
-        # registers the provider, so the two can never disagree. Keyed like the grant: by SUBJECT.
+        # The quarantine flags are computed at parse time; they must reach the trust store, or
+        # `opt_in`'s acknowledgement requirement could never fire. Recorded here, on the same
+        # path that registers the provider, so the two can never disagree. Keyed like the grant:
+        # by SUBJECT.
         # The UNION over every live provider of this subject: keyed by subject, the last
-        # registration used to overwrite, so a clean host registering after a flagged one
-        # washed the flag out and the flagged version was granted with no acknowledgement
-        # (review of the plugin approval tools, 2026-11-15).
+        # registration would overwrite, so a clean host registering after a flagged one
+        # would wash the flag out and the flagged version be granted with no acknowledgement.
         subject = event.subject or event.provider_id
         flagged = {
             name

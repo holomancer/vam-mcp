@@ -32,10 +32,8 @@ async def pump_events(
     in isolation and failures are logged and skipped.
 
     Routes through :func:`~vam_mcp.hub_events.apply_hub_event` so a withdrawal/stall updates the
-    registry AND the trust store. This function previously called ``registry.apply_event``
-    directly, which meant P2-17's purge-on-withdrawal existed but ran NOWHERE in production -- the
-    composed helper's own docstring warned that splitting the update is how one half gets
-    forgotten, and this was the half that was forgotten (QA re-review BLOCKING-1).
+    registry AND the trust store. Calling ``registry.apply_event`` directly would skip the trust
+    purge on a stall -- splitting the update is how one half gets forgotten.
 
     ``trust`` is optional only so existing registry-only callers keep working; without it a
     withdrawal cannot purge a grant, so pass it in any real wiring.

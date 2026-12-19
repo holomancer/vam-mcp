@@ -321,8 +321,8 @@
     {
       "name": "the local path is not checked at all",
       "file": "src/vam_mcp/hub_install.py",
-      "find": "    (pre-launch spec section 4).\n    \"\"\"\n    check_local_path(str(source), network=network)\n",
-      "replace": "    (pre-launch spec section 4).\n    \"\"\"\n",
+      "find": "    applied to that handle, validated as a real package, and placed with the never-overwrite rule.\n    \"\"\"\n    check_local_path(str(source), network=network)\n",
+      "replace": "    applied to that handle, validated as a real package, and placed with the never-overwrite rule.\n    \"\"\"\n",
       "within": "install_local_var"
     },
     {

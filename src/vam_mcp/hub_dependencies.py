@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Install a package's Hub dependencies in the same call as the package (spec 2026-12-12).
+"""Install a package's Hub dependencies in the same call as the package.
 
 The Hub lists what a resource needs (`getResourceDetail.dependencies`, read by
 :func:`~vam_mcp.hub_install.parse_dependencies`). This module installs each one that is not already
@@ -38,7 +38,7 @@ from vam_mcp.hub_install import (
 )
 from vam_mcp.install_guard import InstallLedger
 
-#: The most packages one call installs. Measured 2026-12-12 on 80 of the most downloaded free
+#: The most packages one call installs. Measured on 80 of the most downloaded free
 #: resources: median 3 dependencies, p90 38, max 99, so 150 never cuts a real one short; the rest
 #: of a longer list are reported as skipped, and calling again continues (the installed ones are
 #: skipped).
@@ -48,7 +48,7 @@ MAX_DEPENDENCY_INSTALLS = 150
 MAX_DEPENDENCY_FAILURES = 5
 #: The most bytes one call downloads for dependencies, counted from the sizes the Hub declares for
 #: the files it is about to fetch. The measured worst case of 80 popular free resources was 3.7 GB
-#: of declared dependency size (2026-12-12), so 4 GiB never cuts a real one short, while one
+#: of declared dependency size, so 4 GiB never cuts a real one short, while one
 #: approval for one package cannot become hundreds of 2 GiB downloads.
 MAX_DEPENDENCY_BYTES = 4 * 1024**3
 
@@ -82,7 +82,7 @@ class DependencyResult:
     reason: str = ""
     path: str = ""
     bytes: int = 0
-    #: For a failure: the D-011 category of its cause (the reply takes the first one's).
+    #: For a failure: the error category of its cause (the reply takes the first one's).
     category: str = ""
 
 

@@ -4,14 +4,14 @@
 * :func:`build_request` - a hub->VaM REQUEST frame + its correlation id.
 * :func:`translate_event` - a VaM->hub EVENT frame -> a typed :class:`~vam_mcp.transport.VamEvent`,
   **fail-closed** on a malformed or unknown event. The bridge sends ``plugin_stall``, and from
-  1.2 ``update_requested`` (a person's press in VaM, spec B3), only to a hub that offered it.
+  1.2 ``update_requested`` (a person's press in VaM), only to a hub that offered it.
   Providers register and withdraw through the plugin sweep (`discovery.diff_manifests`), which
-  knows each one's host; no event can register one (pre-release cleanup A).
+  knows each one's host; no event can register one.
 
-The async correlation dispatcher (read loop, pending futures, timeout tiers) wires these to a live
-byte channel - a later P1-05 slice. That slice MUST register the correlation id in its pending map
-**before** writing the request bytes, or a fast RESPONSE can race an unregistered id. Note: full
-third-party manifest-injection defence is P2-01 (`manifest.parse_manifest`, which the sweep uses).
+The async correlation dispatcher (`client.VamClient`: read loop, pending futures, timeout tiers)
+wires these to a live byte channel. It must register the correlation id in its pending map
+**before** writing the request bytes, or a fast RESPONSE can race an unregistered id. The
+third-party manifest-injection defence lives in `manifest.parse_manifest`, which the sweep uses.
 """
 
 from __future__ import annotations
@@ -23,9 +23,9 @@ from vam_mcp.discovery import derive_provider_id
 from vam_mcp.transport import ProviderStalled, UpdateRequested, VamEvent
 from vam_mcp.wire import Frame, FrameType, WireError, encode_frame
 
-#: 1.2 spec B3: the event a press of Update, Check or an update switch in VaM sends.
+#: The event a press of Update, Check or an update switch in VaM sends.
 UPDATE_REQUESTED = "update_requested"
-#: Every key an `update_requested` payload may have; any other refuses it (spec F4 freezes it).
+#: Every key an `update_requested` payload may have; any other refuses it.
 _UPDATE_KEYS = frozenset({"event", "mode", "setting", "on"})
 #: The switches a press may set: the config file's keys, nothing else.
 UPDATE_SETTINGS = ("auto_update", "update_check")
@@ -48,16 +48,15 @@ def translate_event(frame: Frame) -> VamEvent:
     payload = frame.payload
     kind = payload.get("event")
     if kind == "plugin_stall":
-        # P2-10. The in-VaM side reports the HOST (scope/atom/storable) and never a provider id --
+        # The in-VaM side reports the HOST (scope/atom/storable) and never a provider id --
         # the id is hub-derived by design, and a plugin must not be able to name one. DERIVE it here
         # with the same function discovery uses, from the SEPARATE fields (not by re-parsing the
         # joined `host` string, which would be a second place to get field boundaries wrong).
         #
         # This derivation is load-bearing: without it provider_id is "" forever, the registry lookup
         # misses, and BOTH the tool withdrawal and the trust purge silently no-op while the in-VaM
-        # side refuses every call. That was the real behaviour, and three reviewers found it
-        # independently -- the unit tests missed it by hand-building the event with an id already
-        # set, a shape the wire can never produce.
+        # side refuses every call. Tests must build this event from the wire fields, not with an id
+        # already set, a shape the wire can never produce.
         scope = str(payload.get("scope") or "")
         atom = str(payload.get("atom") or "")
         storable = str(payload.get("storable") or "")
@@ -73,7 +72,7 @@ def translate_event(frame: Frame) -> VamEvent:
 
 
 def _update_requested(payload: dict[str, Any]) -> UpdateRequested:
-    """1.2 spec B3, re-gated field by field: `mode` check | apply | set; only set names a
+    """Re-gated field by field: `mode` check | apply | set; only set names a
     `setting` (a known switch) and `on` (a bool); no other key. The error text is fixed, never a
     value from the payload (the client logs it)."""
     if not set(payload) <= _UPDATE_KEYS:
@@ -97,8 +96,8 @@ def _update_requested(payload: dict[str, Any]) -> UpdateRequested:
 
 
 def _elapsed_ms(value: object) -> int:
-    """The bridge sends whole milliseconds as text. Anything else is a malformed frame (G-059: a
-    ValueError escaped VamClient._route, which logs and drops a WireError)."""
+    """The bridge sends whole milliseconds as text. Anything else is a malformed frame: a
+    ValueError would escape VamClient._route, which logs and drops a WireError."""
     try:
         return int(str(value or 0))
     except ValueError as exc:
