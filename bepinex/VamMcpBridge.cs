@@ -431,14 +431,17 @@ namespace VamMcp
                     // once is worth retrying promptly, and holding a 30s delay after a hub restart
                     // would make a working setup feel broken -- but a peer that refused our handshake,
                     // or never proved itself, will refuse the next attempt for the same reason, and
-                    // treating that as a success would restart the 2s hammering the
-                    // backoff exists to stop.
+                    // treating that as a success would restart the 2s hammering the backoff exists
+                    // to stop. (A link that dies by an exception, below, keeps its delay.)
                     NoteConnectionEnded(RunConnection());
                 }
                 catch (Exception e)
                 {
-                    // The connect failed, or a write failed on a hub that died mid-link. Both are
-                    // reported as a connection failure (AfterConnectFailure).
+                    // The connect failed, or a write failed on a hub that died mid-link. Either way
+                    // it is reported as a connection failure (AfterConnectFailure) and the retry delay
+                    // is NOT reset: only a link that returns from RunConnection with a proven hub
+                    // resets it, so a proven link that dies by an exception retries after the delay it
+                    // already had.
                     AfterConnectFailure(e.Message);
                 }
                 if (!_running) break;
@@ -1418,9 +1421,9 @@ namespace VamMcp
         // no 'storable' it lists the atom's storable IDs (drill-down level 1), and with a 'keyword' or
         // 'category' it also searches every storable's params; with 'storable' it lists that
         // storable's param/action names, narrowed by 'category'
-        // (float/bool/string/action/url/color/chooser/vector3, else all) + a 'keyword' substring,
-        // sorted for stable paging, sliced by offset/limit. The hub caps the page again, so a name
-        // explosion can't blow the token budget.
+        // (float/bool/string/action/url/color/chooser/vector3, else all) and a 'keyword'
+        // substring, sorted for stable paging, sliced by offset/limit. The hub caps the page again,
+        // so a name explosion can't blow the token budget.
         JSONNode DescribeAtom(JSONNode args)
         {
             string aerr;
@@ -1801,10 +1804,11 @@ namespace VamMcp
         // to be checked or fixed. Re-implementing either would mean maintaining two copies of logic
         // that must not drift, so both ops call the SAME functions.
         //
-        // DIAGNOSE IS A QUERY AND MUST NOT WRITE. It reads three independent things a consumer
-        // actually cares about -- content that did not render, plugins that are listed but not
-        // RUNNING, and whether animation is frozen -- because "my scene is broken" is usually one
-        // of those three and an agent should not have to know which to ask about.
+        // DIAGNOSE IS A QUERY AND MUST NOT WRITE. It reads four independent things a consumer
+        // actually cares about -- content that did not render, plugins the scene declares that
+        // have no entry now, plugins that are listed but not RUNNING, and whether animation is
+        // frozen -- because "my scene is broken" is usually one of those and an agent should not
+        // have to know which to ask about.
         JSONNode DiagnoseSceneOp(JSONNode args)
         {
             var sc = SuperController.singleton;
@@ -2015,10 +2019,6 @@ namespace VamMcp
             return stalled;
         }
 
-        // REPAIR IS DIAGNOSE + THE EXISTING RECOVERY + DIAGNOSE AGAIN. Re-checking afterwards is
-        // the point: what matters is the consumer's problem being FIXED, so the op
-        // reports the before and after counts and what is STILL missing, rather than claiming
-        // success because the recovery ran.
         //: repair_scene's default AND cap: the hub abandons any one op at
         //: MAX_OP_SECONDS (180) less its 20 s margin, so a 300 s load ceiling would
         //: let a repair outlive its caller. The hub mirrors it as errors.REPAIR_BUDGET_MAX_S (a test
@@ -2038,6 +2038,10 @@ namespace VamMcp
             return Mathf.Max(0f, timeout - reserve - elapsed);
         }
 
+        // REPAIR IS DIAGNOSE + THE EXISTING RECOVERY + DIAGNOSE AGAIN. Re-checking afterwards is
+        // the point: what matters is the consumer's problem being FIXED, so the op
+        // reports the before and after counts and what is STILL missing, rather than claiming
+        // success because the recovery ran.
         JSONNode RepairSceneOp(JSONNode args, string requestId)
         {
             var sc = SuperController.singleton;
@@ -2116,8 +2120,8 @@ namespace VamMcp
             content["pluginCheck"] = pluginCheck;
             // fixed means what diagnose's healthy means, NOW: the content was checked and is complete,
             // every plugin the scene file declares has an entry, and no plugin is
-            // listed-but-not-running. A content-only verdict would report
-            // fixed=true beside a stalled plugin in the very same reply.
+            // listed-but-not-running. A content-only verdict would report fixed=true beside a
+            // stalled plugin in the very same reply.
             // contentFixed: what repair itself can fix is done. fixed: the scene is HEALTHY now, the
             // same verdict diagnose gives -- a stalled plugin keeps it false, so an agent retrying
             // repair until fixed can see from contentFixed that retrying will not help.
@@ -2156,6 +2160,8 @@ namespace VamMcp
         // must ask the user to confirm a package, which compiles only after they answer. So the op
         // is a coroutine that polls for the plugin's OWN evidence of loading -- `scriptControllers`
         // becoming non-empty -- rather than a `loaded=true` flag we invented.
+
+        // The longest wait any plugin op may ask for (PluginTimeout clamps to it).
         const float PluginLoadTimeoutSec = 30f;
 
         // The plugin ops' DEFAULT wait. VaM compiles
@@ -3032,9 +3038,9 @@ namespace VamMcp
                 return Ok(listing);
             }
 
-            // ONLY OUR OWN CHECKPOINTS. Restoring an arbitrary path would make this a second
-            // scene load that skips load_scene's preview, checkpoint and missing-file check (for the
-            // same reason invoke_action refuses VaM's own LoadScene and MergeLoadScene). A caller
+            // ONLY OUR OWN CHECKPOINTS. Restoring an arbitrary path would make this a second,
+            // looser scene load: any file in the writable scope, not only one this tool wrote. (For a
+            // similar reason invoke_action refuses VaM's own LoadScene and MergeLoadScene.) A caller
             // who wants to load a scene has load_scene.
             //
             // CHECK THE RESOLVED PATH, NOT THE STRING. Comparing the raw argument against the
@@ -3852,9 +3858,9 @@ namespace VamMcp
         const int MaxManifestChars = 65536;
         // ...but a PER-ROW cap alone does not bound the RESPONSE. ~130 hosts each just under the
         // row cap still blows the 8 MiB frame, and that failure is aggregate: it takes discovery
-        // down for every innocent plugin too, when one plugin must never be able to fail the whole
-        // sweep. So bound the running total and the row
-        // count as well, and report the truncation instead of silently returning a short list.
+        // down for every innocent plugin too, which breaks the rule that one plugin must never fail
+        // the whole sweep. So bound the running total and the row count as well, and report the
+        // truncation instead of silently returning a short list.
         const int MaxSweepChars = 2 * 1024 * 1024;
         const int MaxSweepRows = 256;
 
@@ -4045,8 +4051,8 @@ namespace VamMcp
             // A NULL containingAtom is a PREFAB/template copy (FindObjectsOfTypeAll returns those),
             // or a script whose host has not been wired up yet -- it is NOT the session host, which
             // is a REAL atom of type SessionPluginManager that merely has an EMPTY uid. Folding
-            // null into "session" would publish a phantom provider whose
-            // session route resolves to the REAL host and then looks up its storeId there -- and
+            // null into "session" would publish a phantom provider whose session route resolves
+            // to the REAL host and then looks up its storeId there -- and
             // VaM's ids are plain sequential "plugin#N_Class" strings, so that can silently invoke
             // a DIFFERENT plugin than the one discovered. Reject instead.
             if (atom == null) return;
@@ -4169,8 +4175,8 @@ namespace VamMcp
             return scope.Length + ":" + scope + "|" + atom.Length + ":" + atom + "|" + storable;
         }
 
-        // Called from the CONNECTION thread on every heartbeat tick, so it keeps working while the
-        // main thread is frozen -- that is the entire point.
+        // Called from the CONNECTION thread on every read timeout (proven peer or not), so it keeps
+        // working while the main thread is frozen -- that is the entire point.
         void CheckForStall()
         {
             string key = _inFlightKey;
@@ -4287,11 +4293,11 @@ namespace VamMcp
                 if (why != null) return Err("provider_error", why);
             }
 
-            // The hub authorizes a PACKAGE SCRIPT but routes by SLOT (scope,
-            // atom, storeId). Between two hub sweeps, a scene loaded or plugins re-ordered in VaM's
-            // own UI can put a DIFFERENT plugin in the slot -- which would run under the grant of
-            // the one the human approved. When the hub sends the url it discovered, the host must still
-            // be running exactly that plugin, checked BEFORE any argument reaches third-party code.
+            // The hub authorizes a PACKAGE SCRIPT but routes by SLOT (scope, atom, storeId). Between
+            // two hub sweeps, a scene loaded or plugins re-ordered in VaM's own UI can put a
+            // DIFFERENT plugin in the slot -- which would run under the grant of the one the human
+            // approved. When the hub sends the url it discovered, the host must still be running
+            // exactly that plugin, checked BEFORE any argument reaches third-party code.
             // No url sent (discovery found the provider without one) = nothing to compare.
             string expectedUrl = args["url"].Value;
             if (!string.IsNullOrEmpty(expectedUrl))
@@ -4922,9 +4928,8 @@ namespace VamMcp
         ///
         /// The single-out overload drops the kind, so its callers report every failure under one
         /// category: passing `atom` AND `scope` together comes back with the right message under the
-        /// wrong category, and the category is the machine-readable half. A caller
-        /// retrying a `not_found` goes looking for a different atom; the actual fix is to drop an
-        /// argument.
+        /// wrong category, and the category is the machine-readable half. A caller retrying a
+        /// `not_found` goes looking for a different atom; the actual fix is to drop an argument.
         /// </summary>
         Atom ResolveAtom(JSONNode args, out string err, out string category)
         {

@@ -2914,8 +2914,8 @@ class CoreDispatcher:
         set_param, which cannot change plugins.
 
         WHY: the serial queue awaits each op to completion, so exactly one request is ever in flight
-        and the bridge's per-frame drain never has more than one op to drain. ``add_light_rig`` pays
-        for that with 30 sequential round trips inside a SINGLE agent call.
+        and the bridge's per-frame drain never has more than one op to drain. Without a batch,
+        ``add_light_rig`` would need 30 sequential round trips inside a SINGLE agent call.
 
         WHAT THIS DOES NOT DO IS RELAX AUTHORIZATION. Every op goes through :meth:`_authorize_op`
         individually, right here, BEFORE anything is sent -- the same call the single-op path makes.
