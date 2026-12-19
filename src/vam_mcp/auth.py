@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Link auth + zero-copy token provisioning for the VaM<->hub channel.
 
-The token is the load-bearing local control (loopback bind + Origin/Host allowlist are defense in
-depth). This module is the PURE auth core; the LIVE slice wires it into the accept loop (hub side)
-and the plugin handshake (VaM side).
+The token is the load-bearing local control; the loopback bind is defense in depth. This module is
+the PURE auth core: `net.py` runs it in the hub's accept loop, and the C# plugin does the other half
+of the handshake. :func:`check_http_origin` is for an HTTP surface; the hub serves none today.
 
 Handshake (the FIRST frame on every connection; mutual):
 
@@ -17,12 +17,12 @@ Handshake (the FIRST frame on every connection; mutual):
   replay-safe because the plugin picks the nonce).
 
 Everything is **fail-closed**: an unprovisioned (empty) hub token authenticates nothing, a hostile
-payload (missing/mistyped fields) is rejected without raising, an unrecognized/``null``/absent
-Origin is refused (unless token-gated), and a malformed bridge-info file raises a typed
-:class:`AuthError`. Token provisioning is **zero-copy-paste**: the hub writes ``bridge_info.json``
-to ``hub_store_dir`` (kept OUT of ``Saves/`` and given an owner-only ACL, so
-neither the scoped AI agent nor another local user can read or tamper with it) and the in-VaM
-plugin reads the same file. ASCII-only.
+payload (missing/mistyped fields) is rejected without raising, a ``null`` or foreign Origin is
+always refused and an absent one unless the caller requires the token, and a malformed
+bridge-info file raises a typed :class:`AuthError`. Token provisioning is **zero-copy-paste**:
+the hub writes ``bridge_info.json`` to ``hub_store_dir`` (kept OUT of ``Saves/`` and given an
+owner-only ACL, so neither the scoped AI agent nor another local user can read or tamper with it)
+and the in-VaM plugin reads the same file. ASCII-only.
 """
 
 from __future__ import annotations
@@ -44,8 +44,9 @@ from urllib.parse import urlsplit
 from vam_mcp.paths import hub_store_dir
 from vam_mcp.procs import no_window_kwargs
 
-#: The wire protocol version. MUST match `VamMcpBridge.ProtocolVersion` in the C# plugin -- the
-#: handshake compares them, so a mismatch is a refused link rather than a subtly wrong session.
+#: The wire protocol version. MUST match `VamMcpBridge.ProtocolVersion` in the C# plugin. The
+#: handshake compares them, so a mismatch is never a subtly wrong session: a peer that proves the
+#: token gets the update-only link (it may only ask for an update), any other is refused.
 WIRE_PROTOCOL = "1"
 
 #: Token entropy. 32 bytes = 256 bit, comfortably over the >=128-bit floor.
@@ -91,8 +92,8 @@ def verify_proof(token: str, challenge: str, proof: str) -> bool:
     if not proof or not proof.isascii() or not challenge.isascii():
         # compare_digest RAISES TypeError on a non-ASCII str, and encoding a challenge with a lone
         # surrogate (legal as a JSON escape) raises UnicodeEncodeError. This runs on hostile input
-        # in the accept path: a crash there recorded no refusal and left the connection open. The
-        # plugin sends a hex proof, a hex nonce and a decimal ts, so non-ASCII is simply wrong.
+        # in the accept path: a crash there would record no refusal and leave the connection open.
+        # The plugin sends a hex proof, a hex nonce and a decimal ts, so non-ASCII is simply wrong.
         return False
     return hmac.compare_digest(prove_token(token, challenge), proof)
 
@@ -309,7 +310,7 @@ def build_hub_ack(
     return ack
 
 
-# --- Origin/Host allowlist (MCP HTTP surface; DNS-rebinding defense) ------------------------------
+# --- Origin/Host check for an HTTP surface (the hub serves none today) ----------------------------
 
 
 @dataclass(frozen=True)

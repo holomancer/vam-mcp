@@ -154,7 +154,8 @@ def _without_secrets(entry: object) -> object:
 
 
 def _run_configure(args: argparse.Namespace, env: dict[str, str] | None) -> int:
-    """The setup path: provisions the link token with `auth.provision`.
+    """The setup path: mint one link token and write it to both places that read one, the MCP
+    client's config (for the hub) and BepInEx's plugin config (for VaM).
 
     Ordered so nothing is written until everything is known: resolve the root, resolve the config
     path, READ the existing config (which is where a malformed file stops us), and only then
@@ -752,8 +753,8 @@ def _run_vam(args: argparse.Namespace, env: dict[str, str] | None) -> int:
     else:
         scope = _detect_write_scope(source)
         if scope is None:
-            # Two installs are refused even with VAM_MCP_VAM_ROOT set (it is one more candidate),
-            # so the one advice that always works is the explicit flag.
+            # No install found, two found with nothing to choose between them, or a
+            # VAM_MCP_VAM_ROOT that names no install. The explicit flag answers all three.
             print("refused: cannot tell which VaM install to use; pass --vam-root")
             return 1
         root = scope.vam_root.resolve()

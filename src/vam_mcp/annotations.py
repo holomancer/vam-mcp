@@ -30,7 +30,9 @@ __all__ = ["COMMIT_SUFFIX", "TOOL_HINTS", "HintEntry", "derived_hints", "tool_an
 #: The two-call commit suffix: `X` mints a token and changes nothing; `X_commit` acts.
 COMMIT_SUFFIX = "_commit"
 
-#: First-party tools that reach outside the machine. Only the Hub install downloads anything.
+#: First-party tools open-world by derivation alone, whatever their `TOOL_HINTS` entry says. The
+#: others that reach outside the machine (vam_hub_resources, vam_core_browser, vam_mcp_update,
+#: ...) set `open_world=True` in their own entry.
 _OPEN_WORLD_FIRST_PARTY = frozenset({"vam_core_install_package"})
 
 

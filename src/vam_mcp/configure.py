@@ -105,8 +105,8 @@ def bundle_vam_root(*, exists: Callable[[Path], bool] | None = None) -> Path | N
     """The VaM folder the release zip was extracted into, when we run from it; else None.
 
     Running from `<VaM>/vam-mcp/python/python.exe` names the install better than detection can:
-    detection only looks in fixed places, so a zip in `C:/Games/VAMX2` provisioned `C:/Games/VaMX`
-    instead (fresh-install test, 2026-12-04, finding 1). This lives here, not in boot.py, because
+    detection only looks in fixed places, so from a zip in `C:/Games/VAMX2` it could provision
+    `C:/Games/VaMX` instead. This lives here, not in boot.py, because
     app updates do not replace boot.py.
     """
     from vam_mcp.bundle import find_bundle  # local: bundle imports modules that import this one
@@ -263,7 +263,7 @@ PLUGIN_DLL_RELATIVE = ("BepInEx", "plugins", "VamMcpBridge.dll")
 #:
 #: NOT arbitrary. `build_plugin.py` takes its output path as a POSITIONAL argument, so a mistyped
 #: flag is read as the destination and it writes a ~3 KB assembly containing almost nothing, exit
-#: code 0. That has happened in this project. The real plugin is ~150 KB, so a floor here turns
+#: code 0. The real plugin is several hundred KB, so a floor here turns
 #: "the plugin silently does nothing in VaM" into a refusal at the moment of installing.
 MIN_PLUGIN_DLL_BYTES = 32 * 1024
 
@@ -399,7 +399,7 @@ def merge_bridge_cfg(existing: str | None, token: str, *, port: int) -> str:
 def write_bridge_cfg(path: Path, text: str) -> None:
     """Atomic tmp+replace, same reason as the client config: never truncate a file BepInEx owns.
 
-    The text carries the link token, so the file is owner-only like the hub's own token files
+    The text carries the link token, so the file is owner-only like the hub's own token files.
     The temp is locked while still EMPTY, so the secret never sits at default
     permissions. Only the FILE is restricted: the directory is BepInEx's, and VaM writes there.
     """
@@ -419,10 +419,9 @@ def write_bridge_cfg(path: Path, text: str) -> None:
 def install_plugin_dll(source: Path, vam_root: Path, *, dry_run: bool = False) -> PluginInstall:
     """Put the prebuilt plugin where BepInEx will load it, backing up whatever was there.
 
-    The DLL ships PREBUILT as a separate release asset, because
-    neither distribution framework can write into a game directory: a `.mcpb` installs a server for
-    a HOST and a Claude Code plugin installs components for CLAUDE CODE, and neither knows VaM
-    exists. So this is the one delivery step the project owns.
+    For an install that is not the release zip (the zip already carries the DLL in its place): a
+    `.mcpb` or a Claude Code plugin cannot write into a game directory, so the prebuilt DLL is also
+    a release asset of its own, and this puts it there.
 
     DELIBERATELY DOES NOT DOWNLOAD (`vam-mcp update` fetches); this installs a file the user
     already has, which keeps the network -- and every trust question that comes with it -- out of

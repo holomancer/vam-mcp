@@ -24,7 +24,7 @@ THREE DESIGN CHOICES, each with a reason that is not obvious:
    single bit is the difference between a wear that works and one that silently drops, so discovery
    answers it rather than leaving the caller to find out the hard way.
 
-MEASURED, not assumed -- 120 real packages sampled from this install:
+MEASURED, not assumed -- a sample of 120 real packages:
   * A wearable item is the `.vam` file. `.vab`/`.vaj` are its binary+json siblings and `.vap` in the
     same tree is a PRESET, not a wearable. Returning a .vap as if it were wearable would hand back
     an answer that cannot work, which is worse than returning nothing.
@@ -160,7 +160,7 @@ def package_uid_from_filename(var_path: str) -> str:
     meta.json here would produce uids that look right and resolve to nothing.
     """
     # BOTH separators, on any host. `os.path.basename` splits on the HOST's only, so on POSIX a
-    # Windows path like r"C:\x\Creator.Pack.12.var" is ONE filename and the uid came back as
+    # Windows path like r"C:\x\Creator.Pack.12.var" is ONE filename and the uid would come out as
     # "C:\x\Creator.Pack.12" -- which matches no package. VaM is Windows-only, so a backslash path
     # is the normal case here, and the index is also read by tests running on Linux.
     base = var_path.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]
@@ -185,7 +185,7 @@ def _gender_of(parts: Sequence[str]) -> str:
 def classify(entry: str) -> tuple[str, str] | None:
     """Map an archive entry to ``(kind, gender)``, or None if it is not addressable content.
 
-    Grounded in a 120-package sample of this install rather than recalled convention. Only the
+    Grounded in a sample of 120 real packages rather than recalled convention. Only the
     ENTRY THAT IS THE THING is classified: the `.vam` for a wearable and the `.vmi` for a morph, so
     that a three-file clothing item yields ONE result instead of three near-duplicates a caller then
     has to tell apart.
@@ -232,7 +232,7 @@ def classify(entry: str) -> tuple[str, str] | None:
 def _drop_component_scripts(items: Sequence[ContentItem]) -> list[ContentItem]:
     """Remove the .cs files that sit beside a .cslist in the same directory.
 
-    MEASURED on the real library: classifying every .cs produced 17,111 "plugins", the large
+    MEASURED on a large library: classifying every .cs gives thousands of "plugins", the large
     majority of which are COMPONENTS of multi-file plugins and cannot be loaded on their own. A
     caller searching for a plugin would have waded through them to find the one entry point. When a
     directory has a .cslist, that .cslist IS the plugin; a directory with no .cslist is the
@@ -258,11 +258,8 @@ def _drop_component_scripts(items: Sequence[ContentItem]) -> list[ContentItem]:
 #: Caps for text a package author controls. `meta.json` has NO length limit on disk, and
 #: `vam_describe_package` publishes `description` verbatim -- so without a cap one hostile package
 #: could push an arbitrary amount of text into an agent's context through a single describe call.
-#: MEASURED across a real 4,888-package library (2,967 carry a description): median 75 chars,
-#: p95 331, p99 721, MAX 4,011 (`AlienAxeMan.Tracker_Controller.2`), and only FOUR over 2,048.
-#: The first guess at this constant WAS 2,048, which would have silently truncated those four --
-#: including `Datel.MouseControlOverhaul` and `WgSoup.WindControl++`, both content the user has
-#: installed. 8,192 leaves ~2x headroom over the largest real description while still bounding what
+#: In a library of about 4,900 packages the longest description is about 4,000 characters and the
+#: 99th percentile about 700. 8,192 leaves ~2x headroom over the longest while still bounding what
 #: one hostile package can push into a context window through a single describe call.
 MAX_META_DESCRIPTION = 8192
 MAX_META_FIELD = 256
@@ -382,7 +379,7 @@ def _walk_once(base: str, *, confine: bool) -> Iterator[tuple[str, list[str]]]:
     """`os.walk(base)` that never enters one real folder twice: `(dirpath, filenames)`.
 
     os.walk follows a Windows junction on every Python (measured on 3.11, 3.12 and 3.14),
-    so one pointing back at its own parent listed each file 64 times. With `confine`, a folder
+    so one pointing back at its own parent would list each file 64 times. With `confine`, a folder
     whose real path leaves `base` is not entered either.
 
     A directory SYMLINK is never entered (os.walk does not follow one), so it
@@ -448,7 +445,7 @@ class ContentIndex:
     #: Packages whose archive could not be read, kept so a scan can REPORT them rather than
     #: silently returning fewer results than the library actually holds.
     unreadable: tuple[str, ...] = ()
-    #: Task eval 2026-11-13: LOOSE scene files under Saves/scene (not inside any package). Kept
+    #: LOOSE scene files under Saves/scene (not inside any package). Kept
     #: apart from `packages` so the package count stays a package count; re-listed on every
     #: ContentLibrary.ensure because, unlike a .var, a loose scene changes all the time.
     loose: tuple[ContentItem, ...] = ()
@@ -721,7 +718,7 @@ def scan_loose_scenes(vam_root: str) -> tuple[ContentItem, ...]:
     takes. The root is derived from the configured VaM root only, never from a tool argument."""
     base = os.path.join(vam_root, *LOOSE_SCENE_DIR)
     found: list[ContentItem] = []
-    # A junction out of Saves/scene made files elsewhere on disk look like scenes with
+    # A junction out of Saves/scene would make files elsewhere on disk look like scenes with
     # a Saves/scene ref, so the walk is confined; symlinked files are skipped below.
     for dirpath, filenames in _walk_once(base, confine=True):
         for filename in filenames:

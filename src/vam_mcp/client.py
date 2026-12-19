@@ -282,7 +282,7 @@ class VamClient:
         if self._read_task is not None:
             self._read_task.cancel()
             # Join, so a same-tick loop teardown can't strand it. A crash in the loop was already
-            # logged where it happened; re-raising it here is what reached asyncio as "Unhandled
+            # logged where it happened; re-raising it here would reach asyncio as "Unhandled
             # exception in client_connected_cb".
             with suppress(asyncio.CancelledError, Exception):
                 await self._read_task
@@ -301,7 +301,7 @@ class VamClient:
                 except OSError as exc:
                     # A KILLED or crashed VaM reads as a reset (WinError 64 / 10053 / 10054), not
                     # EOF. It is the most ordinary way this link ends: close it like EOF. Letting it
-                    # escape crashed the loop and re-raised out of aclose().
+                    # escape would crash the loop and re-raise out of aclose().
                     reason = VamUnavailable(f"VaM connection lost ({exc.__class__.__name__})")
                     break
                 if not data:

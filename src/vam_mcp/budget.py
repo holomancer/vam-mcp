@@ -30,12 +30,11 @@ from vam_mcp.models import ProviderKind, ToolDefinition
 #: A REFERENCE POINT for the always-listed count, NOT A CEILING -- exceeding it is expected and does
 #: not fail anything.
 #:
-#: WHY THERE IS NO CAP: any number here would be unmeasured, and blocking capabilities on an
-#: unmeasured number is the wrong trade, especially when nothing is unreachable:
-#: introspection-over-enumeration, MCP Resources, Prompts and the generic `vam_invoke` all still
-#: hold the line against a tool-per-param explosion. The right limit comes from measuring
-#: `tools/list` token cost and tool-pick success; until then `scripts/budget_check.py` reports the
-#: count so growth stays visible.
+#: WHY THERE IS NO CAP: the count is a weak lever on what `tools/list` costs a client. The cost
+#: follows each tool's schema and prose, which the char caps below hold down, so a count cap would
+#: block capabilities and save little. Introspection-over-enumeration, MCP Resources, Prompts and
+#: the generic `vam_invoke` hold the line against a tool-per-param explosion, and
+#: `scripts/budget_check.py` reports the count so growth stays visible.
 ALWAYS_LISTED_WATERMARK = 24
 #: Every tool a client could list (hub + all providers).
 MAX_TOTAL_LISTED = 128
@@ -52,8 +51,8 @@ MAX_PROVIDER_TOOLS = MAX_TOOLS_PER_PROVIDER
 #: * vam_core_overwrite_look and its _commit: "update my saved look" has no other route (save_look
 #:   refuses an existing name, and nothing deletes a preset). A two-call op is the user gate, and
 #:   it cannot be a mode of overwrite_scene because a commit token is bound to its wire op.
-#: * vam_core_security_pref: VaM's security settings need one tool of their own, not a mode of a
-#:   generic one.
+#: * vam_core_security_pref: VaM's security settings have no other route. It only reads them, so it
+#:   is not client-gated.
 #: * vam_core_browser: a web page in a VaM browser needs a route (the url rule refuses a web
 #:   address in every url param). It is client-gated, so the address is in the user's prompt and a
 #:   client can ask or deny it by name.
@@ -160,8 +159,8 @@ def check_tool_budget(tools: Sequence[ToolDefinition]) -> list[BudgetViolation]:
 
 
 def always_listed_count() -> int:
-    """How many tools the hub always lists. REPORTED, never enforced: whether this
-    number costs anything a client actually notices is a measurement, not a rule."""
+    """How many tools the hub always lists. REPORTED, never enforced
+    (:data:`ALWAYS_LISTED_WATERMARK` says why)."""
     from vam_mcp.router import hub_tool_definitions
 
     return len(hub_tool_definitions())

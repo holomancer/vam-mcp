@@ -902,7 +902,7 @@ def _apply_under_lease(
     """Both halves in one pass, VaM closed. The caller holds the update lock (taken first, in
     the plugin applier's order); this takes the real VaM lease
     (taken and checked as the applier does, `plugin_update._vam_closed_under_lease`). The pass and
-    the applier share one lease identity, so taking the lease first let an applier pass see it
+    the applier share one lease identity, so taking the lease first would let an applier pass see it
     "granted" and swap a staged DLL under ours. Then the hub, then the plugin, the result
     recorded, and both given back in reverse: the lease, then the lock. Another session using
     VaM: nothing, the next pass tries again. No lease file known: held `no_lease_file`, recorded
@@ -1023,8 +1023,8 @@ class _Unreadable(Exception):
 
 def _known(path: Path, memory: Memory, now: float) -> AutoState:
     """What the pass decides on: the file read STRICTLY (read
-    leniently, a brief sharing violation read as "no record" and auto re-applied a version the
-    user rolled back from), with what this hub remembers (:func:`_with_memory`)."""
+    leniently, a brief sharing violation would read as "no record" and auto would re-apply a
+    version the user rolled back from), with what this hub remembers (:func:`_with_memory`)."""
     try:
         state = _read_strict(path)
     except OSError as exc:

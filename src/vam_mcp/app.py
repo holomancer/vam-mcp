@@ -142,7 +142,8 @@ class HubApp:
     #: defaulted: a notifier built here would be wired to no change source and deliver nothing,
     #: silently. ``build_hub`` builds the one that is wired.
     notifier: ToolListNotifier
-    #: Where trust is persisted, or None when the operator configured no path (in-memory only).
+    #: Where trust is persisted. None for a hub built without one (in-memory only; the runtime
+    #: always sets one).
     trust_path: str | None = None
     #: The trust file's (mtime_ns, size) when this hub last read or wrote it. Size
     #: too: a write inside the same mtime tick (FAT, network shares) must still be seen.
@@ -150,9 +151,10 @@ class HubApp:
 
     # --- the trust FILE as a live human channel --------------------------------------------------
     #
-    # The human grants through the CLI, a separate process editing the file. So every sync
-    # MERGES: the file's grants, with exactly the grants and revocations THIS hub made since its
-    # last sync applied over them (in production that is a stall's purge), plus this hub's latest
+    # A person can grant in two places: the CLI, a separate process editing the file, and
+    # `vam_trust_plugin` in this hub. So every sync MERGES: the file's grants, with exactly the
+    # grants and revocations THIS hub made since its last sync applied over them (an approval or
+    # revoke through the tool, or the purge after a plugin stall), plus this hub's latest
     # injection flags. The hub never rewrites the whole file from the copy it loaded at startup,
     # which would silently undo a CLI grant made while it ran.
 
@@ -308,7 +310,7 @@ class HubApp:
             self.trust.on_change = notify
         merged = self.trust.snapshot()
         if save and merged != disk:
-            # Written only when it differs: a no-op rewrite on every registration event widened
+            # Written only when it differs: a no-op rewrite on every registration event would widen
             # every race with the CLI for nothing.
             try:
                 save_trust(self.trust, self.trust_path)

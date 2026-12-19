@@ -105,7 +105,7 @@ def shell_command(paths: Sequence[str], tail: str = "") -> str:
       PowerShell and cmd (quoted only where a path needs it);
     * when a path must be quoted, the line is for PowerShell, the shell our docs send people to:
       the path goes in single quotes, inside which PowerShell expands nothing (in double quotes a
-      `$` or a backtick in the path would: `Joe$Home` ran another file), with any
+      `$` or a backtick in the path would: `Joe$Home` would run another file), with any
       `'` doubled; and the line starts with `& `, PowerShell's call operator, without which it
       reads a line that starts with a quoted string as a value and the next word as a parse error
       ("Unexpected token"). cmd has neither the call operator nor single quotes, so such a line is
@@ -310,8 +310,8 @@ def running_version(bundle: Bundle, *, module_file: str | None = None) -> str | 
     `vam_mcp.__file__`), or None when it does not run from ``bundle``'s app folder.
 
     Both sides are RESOLVED: a bundle reached through a junction, a subst
-    drive or an 8.3 name names one folder two ways, and an abspath comparison silently wrote no
-    marker for it."""
+    drive or an 8.3 name names one folder two ways, and an abspath comparison would silently
+    write no marker for it."""
     import vam_mcp
 
     source = vam_mcp.__file__ if module_file is None else module_file

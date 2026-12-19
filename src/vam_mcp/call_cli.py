@@ -337,7 +337,7 @@ def _bad_line(tool: Any, message: str) -> dict[str, Any]:
 def _request(raw: str | bytes) -> tuple[str, dict[str, Any]] | dict[str, Any] | None:
     """A stream line as (tool, arguments), the bad_request reply for it, or None (blank). Bytes
     are decoded as UTF-8 whatever the console code page (a cp1252 pipe
-    turned a non-ASCII atom name into mojibake and sent it)."""
+    would turn a non-ASCII atom name into mojibake and send it)."""
     if isinstance(raw, bytes):
         try:
             line = raw.decode("utf-8-sig")
