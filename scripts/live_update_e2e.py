@@ -1638,11 +1638,13 @@ def owner_hub_ran(state_dir: Path, snap: Manifest) -> list[str]:
     state_file, log = owner_hub_files(state_dir, snap.owner_port)
     problems = []
     if state_file.exists():
-        problems.append(f"the owner's hub state file {state_file.name} exists: that hub runs")
+        problems.append(f"the user's own hub state file {state_file.name} exists: that hub runs")
     now = _log_trace(log)
     if now != snap.owner_log:
         seen = "appeared" if snap.owner_log is None else "is gone" if now is None else "changed"
-        problems.append(f"the owner's hub log {log.name} {seen} since the snapshot: that hub ran")
+        problems.append(
+            f"the user's own hub log {log.name} {seen} since the snapshot: that hub ran"
+        )
     return problems
 
 
@@ -1662,7 +1664,7 @@ def _cmd_check_run(args: argparse.Namespace) -> int:
         return EXIT_CANNOT_RUN
     print(
         f"ATTRIBUTED: the override and the carrier are the test hub's alone (test hub pids "
-        f"{hubs}; other runs {others}, boot.py commands that are no hub); the owner's hub has "
+        f"{hubs}; other runs {others}, boot.py commands that are no hub); the user's own hub has "
         "not run since the snapshot"
     )
     return EXIT_OK
@@ -1735,16 +1737,14 @@ def _cmd_test_env(args: argparse.Namespace, seams: Seams) -> int:
         raise HarnessError(f"{out} is inside the VaM folder; keep the test hub's state outside it")
     port = args.port if args.port is not None else cfg_port(vam)
     if seams.port_open(port):
-        raise HarnessError(
-            f"something answers on 127.0.0.1:{port}; stop the owner's hub first (F7)"
-        )
-    print("# The test hub's environment (spec E2, F7). Run these in the PowerShell that starts")
-    print("# the test bundle's hub and any client attached to it; the owner's state is untouched.")
+        raise HarnessError(f"something answers on 127.0.0.1:{port}; stop the user's own hub first")
+    print("# The test hub's environment. Run these in the PowerShell that starts")
+    print("# the test bundle's hub and any client attached to it; the user's state is untouched.")
     for line in test_env_lines(vam, out, port):
         print(line)
     # G13 of the 1.2.0 live run: on by default since D-095, so the auto-update phase tests the
     # shipping default only when nothing is written; the notification phase turns it off.
-    print("# Auto-update is on by default (D-095): for the auto-update phase, write nothing.")
+    print("# Auto-update is on by default: for the auto-update phase, write nothing.")
     config = out / "state" / CONFIG_TOML
     print(f"# The notification phase turns it off in the test hub's own file: {config}")
     print("#   auto_update = false")
@@ -1786,7 +1786,7 @@ def _parser() -> argparse.ArgumentParser:
         p.add_argument("--out", type=Path, required=True)
         p.add_argument("--port", type=int, default=None)
         if command == "check-run":
-            p.add_argument("--state-dir", type=Path, required=True, help="the owner's state folder")
+            p.add_argument("--state-dir", type=Path, required=True, help="the user's state folder")
             p.add_argument("--snapshot", type=Path, required=True)
     for command, help_ in (
         ("snapshot", "record and copy every file the live run can change"),
@@ -1796,7 +1796,7 @@ def _parser() -> argparse.ArgumentParser:
     ):
         p = sub.add_parser(command, help=help_)
         p.add_argument("--vam-root", type=Path, required=True)
-        p.add_argument("--state-dir", type=Path, required=True, help="the owner's hub state folder")
+        p.add_argument("--state-dir", type=Path, required=True, help="the user's hub state folder")
         if command == "snapshot":
             p.add_argument("--into", type=Path, required=True)
         else:

@@ -159,7 +159,7 @@ _SCREENSHOT_SCHEMA: dict[str, Any] = {
             "minimum": 1,
             "maximum": 16,
             "description": (
-                "P6-06: capture this many consecutive frames (nothing frozen) and write them side "
+                "Capture this many consecutive frames (nothing frozen) and write them side "
                 "by side as ONE strip at 'path', plus each frame beside it. For defects too fast "
                 "to see in one frame. Default 1 = a plain screenshot."
             ),

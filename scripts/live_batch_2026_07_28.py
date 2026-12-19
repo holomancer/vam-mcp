@@ -302,7 +302,7 @@ async def check_view_set(vam: Any, person: str, key_points: list[Any]) -> None:
             "requested": len(angles),
             "returned": len(views),
             "withVisibility": len(scored),
-            "notGraded": "skin-correctness (P3-01 spike A already established the capture path)",
+            "notGraded": "skin-correctness (the capture path was already established)",
         },
     )
 

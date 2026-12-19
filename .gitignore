@@ -54,3 +54,6 @@ tests/csharp-plugin/obj/
 
 # Local gate output
 .gate-logs/
+
+# Live-smoke run results (a default run writes here)
+live-evidence/

@@ -81,7 +81,7 @@ namespace VamMcp
                         "'" + name + "' looks like it controls audio OUTPUT STATE "
                         + "(matched '" + audioMatch + "': mute/volume/device); output state "
                         + "changes only through vam_core_audio_output (mode 'binding'), so the "
-                        + "user's client can gate it (D-048). Nothing was invoked, looked up or "
+                        + "user's client can gate it. Nothing was invoked, looked up or "
                         + "resolved.");
             }
 

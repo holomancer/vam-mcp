@@ -591,7 +591,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     hub = sub.add_parser(
         "hub",
-        help="the shared hub daemon every session attaches to (G-005)",
+        help="the shared hub daemon every session attaches to",
     )
     hub_sub = hub.add_subparsers(dest="hub_command", required=True)
     hub_sub.add_parser("serve", help="run the daemon in the foreground (sessions spawn it)")
@@ -602,7 +602,7 @@ def build_parser() -> argparse.ArgumentParser:
     hub_sub.add_parser("stop", help="ask the running shared hub to shut down")
 
     lease = sub.add_parser(
-        "lease", help="who holds the running VaM (P6-09); `human on` while YOU drive it by hand"
+        "lease", help="who holds the running VaM; `human on` while YOU drive it by hand"
     )
     lease_sub = lease.add_subparsers(dest="lease_command", required=True)
     lease_sub.add_parser("status", help="the holder, the queue and the generation")
@@ -620,9 +620,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     # P7-09: the lease's launch/stop commands. NOT hub tools -- D-032: the hub never launches or
     # closes VaM (docs/superpowers/specs/2026-10-09-vam-launch-close-design.md).
-    vam = sub.add_parser(
-        "vam", help="launch / close VaM and record WHO launched it in the lease (P7-09)"
-    )
+    vam = sub.add_parser("vam", help="launch / close VaM and record WHO launched it in the lease")
     vam_sub = vam.add_subparsers(dest="vam_command", required=True)
     launch = vam_sub.add_parser("launch", help="desktop-mode launch; refuses a second instance")
     launch.add_argument("--scene", default=None, help="relative scene under Saves/ to open")

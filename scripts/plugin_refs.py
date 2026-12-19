@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""D-081: does a VamMcpBridge.dll make exactly the references the one built against VaM makes?
+"""Does a VamMcpBridge.dll make exactly the references the one built against VaM makes?
 
 The release builds the plugin on a hosted runner against a STAND-IN for VaM's, Unity's, BepInEx's
 and the base class library's assemblies (bepinex/refs/src: generated declarations only, never

@@ -269,12 +269,12 @@ CANNOT_CHECK_HERE: tuple[tuple[str, str], ...] = (
     (
         "publish the artifacts",
         "needs a PyPI account, a GitHub release and a real tag. Nothing here can fake it, and "
-        "D-025 already settled that SIGNING is not a gate: no certificate is needed to ship.",
+        "SIGNING is not a gate: no certificate is needed to ship.",
     ),
     (
         "from-zero install + first tool call",
         "this workstation already has VaM, BepInEx and a client config, so the from-zero path "
-        "cannot be staged on it (P4-01's NFR-9 clause, recorded as a CANNOT-GRADE).",
+        "cannot be staged on it (graded as CANNOT-GRADE).",
     ),
     (
         "the CI gates (every command in .github/workflows/ci.yml)",

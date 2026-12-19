@@ -169,7 +169,7 @@ TOOL_HINTS: dict[str, HintEntry] = {
     "vam_core_pose_snapshot": _r("an atom's whole pose"),
     "vam_core_sample": _r("a value over a time window"),
     "vam_core_screenshot": HintEntry(
-        "writes an IMAGE under the writable scope (images only, PM-2 review C1), replacing an "
+        "writes an IMAGE under the writable scope (images only), replacing an "
         "earlier image at that path; a default-path shot also prunes the hub's own older default "
         "shots. Nothing in VaM changes, so not destructive -- but not read-only",
         read_only=False,
@@ -212,7 +212,7 @@ TOOL_HINTS: dict[str, HintEntry] = {
     "vam_core_checkpoint": HintEntry(
         "writes a new snapshot for vam_core_restore, and keeps the newest 20 unnamed ones and "
         "100 labelled ones; the reply lists any it deleted. The oldest "
-        "restore points beyond that are DELETED (PM-2 review I3). The live scene is untouched",
+        "restore points beyond that are DELETED. The live scene is untouched",
         read_only=False,
         destructive=True,
     ),
@@ -273,10 +273,10 @@ TOOL_HINTS: dict[str, HintEntry] = {
         idempotent=True,
     ),
     "vam_core_audio_param": HintEntry(
-        "un-mutes, mutes or sets the volume of the user's sound -- the one change D-047/D-048 "
-        "give their own tool so a client can deny or ask it apart from every edit; an absolute "
+        "un-mutes, mutes or sets the volume of the user's sound -- the one change that "
+        "has its own tool, so a client can deny or ask it apart from every edit; an absolute "
         "value, but marked NOT idempotent like its sibling modes (an action toggles), so the "
-        "merged tool publishes one hint set (refusal audit phase 4b)",
+        "merged tool publishes one hint set",
         read_only=False,
         destructive=True,
         idempotent=False,
@@ -286,29 +286,29 @@ TOOL_HINTS: dict[str, HintEntry] = {
     # open-world because binding and click reach plugin code, as invoke_binding / ui_click do.
     "vam_core_audio_binding": HintEntry(
         "runs a plugin command that changes the user's sound (Volume Up, Toggle Mute) -- a mode "
-        "of the one tool D-048 gives sound changes",
+        "of the one tool for the user's sound output",
         read_only=False,
         destructive=True,
         idempotent=False,
         open_world=True,
     ),
     "vam_core_audio_ui": HintEntry(
-        "sets a sound control in a panel -- a mode of the one tool D-048 gives sound changes",
+        "sets a sound control in a panel -- a mode of the one tool for the user's sound output",
         read_only=False,
         destructive=True,
         idempotent=False,
         open_world=True,
     ),
     "vam_core_audio_click": HintEntry(
-        "presses a sound button in a panel -- a mode of the one tool D-048 gives sound changes",
+        "presses a sound button in a panel -- a mode of the one tool for the user's sound output",
         read_only=False,
         destructive=True,
         idempotent=False,
         open_world=True,
     ),
     "vam_core_audio_ramp": HintEntry(
-        "fades the user's sound over time (the motion driver) -- a mode of the one tool D-048 "
-        "gives sound changes",
+        "fades the user's sound over time (the motion driver) -- a mode of the one tool "
+        "for the user's sound output",
         read_only=False,
         destructive=True,
         idempotent=False,
@@ -316,7 +316,7 @@ TOOL_HINTS: dict[str, HintEntry] = {
     ),
     "vam_core_audio_trigger": HintEntry(
         "writes a trigger whose actions change the user's sound when fired -- a mode of the one "
-        "tool D-048 gives sound changes",
+        "tool for the user's sound output",
         read_only=False,
         destructive=True,
         idempotent=False,
@@ -324,7 +324,7 @@ TOOL_HINTS: dict[str, HintEntry] = {
     ),
     "vam_core_audio_action": HintEntry(
         "fires an action that changes the user's sound (Unmute, Toggle Mute) -- a mode of the "
-        "one tool D-048 gives sound changes; a toggle flips again on a repeat",
+        "one tool for the user's sound output; a toggle flips again on a repeat",
         read_only=False,
         destructive=True,
         idempotent=False,
@@ -345,7 +345,7 @@ TOOL_HINTS: dict[str, HintEntry] = {
         "Custom/ or Saves/, never over a different file; a failed install removes what it wrote. "
         'A Hub install refuses while VaM\'s own "Enable Package Downloader" setting is off. '
         "Additive: delete the .var, or use the install record in Saves/vam_mcp/installs/ to "
-        "remove an unpacked archive (D-045: one call, not destructive)"
+        "remove an unpacked archive (one call, not destructive)"
     ),
     # --- worst case loses something -------------------------------------------------------------
     "vam_core_ui_file": _loses(

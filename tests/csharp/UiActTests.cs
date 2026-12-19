@@ -1247,6 +1247,24 @@ namespace VamMcp.Tests
         // the audio tool (review of phase 4b, I1).
 
         [Fact]
+        public void AGuardedClickOnASoundButtonIsRefusedWithTheReasonAndThePointer()
+        {
+            using (var w = new VamWorld())
+            {
+                var b = UiTreeTests.StageButton(w, "Mute All");
+                string r = w.Bridge.T_RefOf(b);
+
+                JSONNode reply = Act(w, Args.Of("mode", "click", "ref", r, "label", "Mute All",
+                    "blockAudioOutput", "true"));
+
+                Assert.Equal("permission_denied", reply["category"].Value);
+                Assert.Contains("vam_core_audio_output, so the user's client can gate it: "
+                    + "use its mode 'click'", reply["error"].Value);
+                Assert.Equal(0, b.button.onClick.Stub_InvokeCount);
+            }
+        }
+
+        [Fact]
         public void TheAudioClickModePressesARealSoundButton()
         {
             using (var w = new VamWorld())

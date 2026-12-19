@@ -193,7 +193,7 @@ def _port(text: str) -> int:
 
 
 def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="P1-33: an impostor hub VaM must refuse.")
+    parser = argparse.ArgumentParser(description="An impostor hub that VaM must refuse.")
     parser.add_argument("--port", type=_port, default=PORT, help="the port to bind (default 8760)")
     parser.add_argument(
         "--no-launch",

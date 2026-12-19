@@ -659,7 +659,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--stand-in",
         action="store_true",
-        help="build against the stand-in in bepinex/refs/src instead of a VaM (D-081)",
+        help="build against the stand-in in bepinex/refs/src instead of a VaM",
     )
     parser.add_argument("out", nargs="?", help="the DLL to write")
     parser.add_argument("sources", nargs="*", help=".cs files or globs")

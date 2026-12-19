@@ -28,16 +28,16 @@ from scripts.wire_ops import (  # noqa: F401
 #: Plugin ops the hub deliberately never sends. Each needs a reason a reviewer can check.
 DECLARED_INTERNAL: dict[str, str] = {
     "engagement": (
-        "P1-14 (a): the implementation behind sample's metric 'engagement' (D-039 -- no dedicated "
+        "The implementation behind sample's metric 'engagement' (it has no dedicated "
         "tool). The bridge's SampleOp routes to it; the direct op is the unit tier's seam for the "
         "single reading, and it is off the batch allow-list"
     ),
     "package_status": (
         "read-only diagnostic (does VaM resolve this package?) used by the live install check; "
-        "candidate for get_state (P1-10)"
+        "candidate for get_state"
     ),
     "unregister_package": (
-        "P3-25 test fixture for the dropped-package path; refused unless armed in the plugin's "
+        "Test fixture for the dropped-package path; refused unless armed in the plugin's "
         "config (see ContentOps.cs)"
     ),
 }

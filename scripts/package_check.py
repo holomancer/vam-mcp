@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Check what `pip install vam-mcp` would actually get (P3-4: a packaging check).
+"""Check what `pip install vam-mcp` would actually get (a packaging check).
 
 Builds the wheel and sdist with `uv build`, then checks:
 

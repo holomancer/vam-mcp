@@ -323,7 +323,7 @@ class LeaseGate:
             if self._hub_closing:
                 log.info(
                     "abandoned the background release of %s's lease: the hub is closing, and "
-                    "the session keeps it for its reattach (G-022)",
+                    "the session keeps it for its reattach",
                     session,
                 )
             elif failure is not None:

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Print tools' replies EXACTLY as the live smoke harness sees them (pre-launch spec section 8).
+"""Print tools' replies EXACTLY as the live smoke harness sees them.
 
 A smoke check reads the TEXT of a tool result, parsed as JSON. Another MCP client can show the same
 call differently (a bare value displayed as {"result": value}, for one), so a check written from

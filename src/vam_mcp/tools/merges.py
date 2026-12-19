@@ -141,8 +141,9 @@ MERGES: dict[str, Merge] = {
         Merge(
             C + "audio_output",
             "Change audio output",
-            "Mute or unmute audio, set a volume, or enable an audio device: the ONLY tool that can "
-            "(D-048). param: set the param, read back. action: fire Unmute etc. "
+            "Mute or unmute audio, set a volume, or enable an audio device: the ONLY tool that "
+            "can, so the user's MCP client can ask them first. param: set the param, read back. "
+            "action: fire Unmute etc. "
             "binding: a plugin's sound command. ui / click: a sound control in a panel. ramp: "
             "fade a volume (vam_core_motion stops it). trigger: write a trigger that changes "
             "sound. vam_core_audio_info reads the state.",

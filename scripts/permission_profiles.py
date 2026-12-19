@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Generate the Claude Code permission profiles in `docs/permissions/` (PM-5, D-047).
+"""Generate the Claude Code permission profiles in `docs/permissions/`.
 
 D-047 makes the MCP client the permission gate, and Claude Code gates by tool NAME only (it does not
 use the tools' read-only / destructive hints for permissions: code.claude.com/docs/en/mcp.md). So a

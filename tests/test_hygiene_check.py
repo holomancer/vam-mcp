@@ -80,6 +80,9 @@ def test_each_rule_fires_on_its_positive_case(tmp_path: Path, line: str, rule: s
         "1.1.0 - 2026-12-13",
         "C:\\Users\\<you>\\x",
         "a personal scene, no personality",
+        "a code review",
+        "review 3 files",
+        "review the diff",
     ],
 )
 def test_legitimate_text_is_not_a_hit(tmp_path: Path, line: str) -> None:
@@ -125,7 +128,19 @@ def test_each_record_name_is_found(tmp_path: Path, name: str) -> None:
 
 @pytest.mark.parametrize(
     "text",
-    ["D-048", "G-090", "G090", "P1-03", "P3-20b", "P1-03b", "RA-1", "PM2", "PM12a"],
+    [
+        "D-048",
+        "G-090",
+        "G090",
+        "P1-03",
+        "P3-20b",
+        "P1-03b",
+        "RA-1",
+        "PM2",
+        "PM12a",
+        "PM-2",
+        "PM-12b",
+    ],
 )
 def test_each_internal_id_shape_is_found(tmp_path: Path, text: str) -> None:
     make_repo(tmp_path, {"a.txt": f"cites {text} here\n"})
@@ -146,6 +161,10 @@ def test_each_internal_id_shape_is_found(tmp_path: Path, text: str) -> None:
         "spec 4",
         "spec section 4",
         "Review B",
+        "review I3",
+        "review I3/C1",
+        "Review B M-3",
+        "review C-1",
         "persona",
         "personas",
         "user ruling",

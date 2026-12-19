@@ -51,8 +51,8 @@ CLIENTS: tuple[str, ...] = (
 )
 
 _CLOUD = (
-    "its connectors run from the vendor's cloud, which would expose VaM control to the internet "
-    "(D-047); use Claude Desktop, Claude Code or another local client"
+    "its connectors run from the vendor's cloud, which would expose VaM control to the internet; "
+    "use Claude Desktop, Claude Code or another local client"
 )
 #: client (and its common spellings) -> why it is not offered.
 UNSUPPORTED: Mapping[str, str] = {

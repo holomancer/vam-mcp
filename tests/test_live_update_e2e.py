@@ -1087,7 +1087,7 @@ def test_test_env_says_auto_update_is_on_by_default_and_the_notice_phase_turns_i
     assert _main("test-env", "--vam-root", str(vam), "--out", str(out)) == e2e.EXIT_OK
     lines = capsys.readouterr().out.splitlines()
     config = out.resolve() / "state" / "config.toml"
-    default = "# Auto-update is on by default (D-095): for the auto-update phase, write nothing."
+    default = "# Auto-update is on by default: for the auto-update phase, write nothing."
     at = lines.index(default)
     assert lines[at + 1 : at + 3] == [
         f"# The notification phase turns it off in the test hub's own file: {config}",

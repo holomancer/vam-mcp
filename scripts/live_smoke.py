@@ -25,7 +25,7 @@ as SHA-stamped evidence.
 
 Usage (VaM running with any scene open, which is saved and put back -- with --no-scene, VaM's New
 scene; take the lease's turn like any other session):
-    python scripts/live_smoke.py --vam-root C:/Games/VaMX [--evidence docs/evidence/live-smoke.json]
+    python scripts/live_smoke.py --vam-root C:/Games/VaMX [--evidence live-evidence/live-smoke.json]
         [--no-scene]
     python scripts/live_smoke.py --list
 """
@@ -93,12 +93,12 @@ NO_SMOKE: dict[str, str] = {
         "could end one the user set"
     ),
     "vam_core_browser": (
-        "it reaches the internet, which a smoke run must not do unasked; refusal audit 2b's live "
+        "it reaches the internet, which a smoke run must not do unasked; a separate live "
         "check opens a whitelisted page in a WebBrowser atom by asking"
     ),
     "vam_trust_plugin": (
         "writes the user's persistent trust store (a revoke could undo the user's own approval), "
-        "and stock content publishes no plugin tools; plan Task 2's live check approves, calls "
+        "and stock content publishes no plugin tools; a separate live check approves, calls "
         "and revokes the test plugin by asking"
     ),
     "vam_core_audio_output": (
@@ -113,7 +113,7 @@ NO_SMOKE: dict[str, str] = {
     "vam_core_install_package": (
         "writes into the user's AddonPackages, Custom/ and Saves/; every route (a Hub name the "
         "Hub does not serve, a local .var, a loose .zip, a Hub resource id) was run live and "
-        "cleaned up by hand: docs/evidence/task15-installs-live-2026-11-18.json"
+        "cleaned up by hand"
     ),
 }
 
@@ -5975,7 +5975,7 @@ async def under_the_lease(
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     ap.add_argument("--vam-root", default="C:/Games/VaMX")
-    ap.add_argument("--evidence", default="docs/evidence/live-smoke.json")
+    ap.add_argument("--evidence", default="live-evidence/live-smoke.json")
     ap.add_argument("--list", action="store_true", help="list the checks and exit")
     ap.add_argument(
         "--no-scene",

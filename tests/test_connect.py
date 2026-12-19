@@ -88,7 +88,8 @@ def test_the_cli_lists_clients_and_refuses_an_unsupported_one(
     assert all(c in listing for c in CLIENTS)
     assert run_cli(["connect", "chatgpt"], env={}) == 1
     err = capsys.readouterr().err
-    assert "unsupported" in err.lower() and "D-047" in err
+    assert "unsupported" in err.lower() and "expose VaM control to the internet" in err
+    assert "D-047" not in err
 
 
 def test_the_cli_prints_the_uvx_snippet(capsys: pytest.CaptureFixture[str]) -> None:

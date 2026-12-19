@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Cross-tier wire fixtures: what the hub sends the bridge, and what the bridge answers (spec 8).
+"""Cross-tier wire fixtures: what the hub sends the bridge, and what the bridge answers.
 
 The hub (Python) and the in-VaM bridge (C#) are two programs that must agree on the exact messages
 between them, and each side's own tests only ever check its own half. These fixtures pin both

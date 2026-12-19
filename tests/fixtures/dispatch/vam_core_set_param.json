@@ -8,7 +8,7 @@
      "declared": "mutate",
      "denied": {
       "category": "permission_denied",
-      "error": "HeadAudioSource.volume is audio OUTPUT state (mute/volume/device): change it with vam_core_audio_output (mode 'param'), the one tool that can, so the user's client can gate it on its own (D-048). Nothing was changed."
+      "error": "HeadAudioSource.volume is audio OUTPUT state (mute/volume/device): change it with vam_core_audio_output (mode 'param'), the one tool that can, so the user's client can gate it on its own. Nothing was changed."
      },
      "effective": "mutate",
      "target": [
@@ -41,7 +41,7 @@
     {
      "category": "permission_denied",
      "details": null,
-     "message": "vam_core_set_param: HeadAudioSource.volume is audio OUTPUT state (mute/volume/device): change it with vam_core_audio_output (mode 'param'), the one tool that can, so the user's client can gate it on its own (D-048). Nothing was changed.",
+     "message": "vam_core_set_param: HeadAudioSource.volume is audio OUTPUT state (mute/volume/device): change it with vam_core_audio_output (mode 'param'), the one tool that can, so the user's client can gate it on its own. Nothing was changed.",
      "tool": "vam_core_set_param",
      "type": "HubToolError"
     }

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P9-01 live: the INDEPENDENT instrument for the VPB tag adapter -- a READ-ONLY read of VPB's DB.
+"""Live check: the INDEPENDENT instrument for the VPB tag adapter -- a READ-ONLY read of VPB's DB.
 
 The adapter's own replies cannot prove the adapter right, so the live check compares them against
 VPB's SQLite file opened with ``mode=ro`` (never written). Prints COUNTS and a HASH of every
@@ -7,7 +7,7 @@ assignment row, never tag names: the user's vocabulary stays out of logs.
 
     python scripts/vpb_tags_live.py <VpbLocalDatabase.sqlite3>          -> counts + row hash
     python scripts/vpb_tags_live.py <db> --row <cat> <pkg> <path>       -> that row's tag count
-    python scripts/vpb_tags_live.py <db> --categories                   -> tag categories (G-090)
+    python scripts/vpb_tags_live.py <db> --categories                   -> tag categories
 """
 
 from __future__ import annotations
