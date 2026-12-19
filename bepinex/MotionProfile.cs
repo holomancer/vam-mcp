@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// P1-14 (b), MCP-GAPS G-010: the motion driver's PROFILES -- value(t) for keyframes, a sine, or a seeded
-// "riding" pattern. Pure math, no Unity, unit-tested. Spec: docs/superpowers/specs/2026-11-12-motion-driver-
-// design.md. The driver (MotionOps.cs) turns value(t) into a displacement or a param offset each physics tick.
+// The motion driver's PROFILES -- value(t) for keyframes, a sine, or a seeded
+// "riding" pattern. Pure math, no Unity, unit-tested. The driver (MotionOps.cs) turns value(t)
+// into a displacement or a param offset each physics tick.
 //
 // Riding is the reason this exists: stepped motion excites contact chatter, so every riding stroke is EASED
 // (half-cosine) -- the velocity is zero at each reversal and peaks at pi/2 times the stroke's average speed.
@@ -158,7 +158,7 @@ namespace VamMcp
             public static MotionProfile Parse(JSONNode p, out string error)
             {
                 error = null;
-                // The seed is parsed EXACTLY as a non-negative int (deferred minor, review of P1-14 b): through
+                // The seed is parsed EXACTLY as a non-negative int: through
                 // a float, 7.9 == 7, -7 == 7 (Random takes Abs), seeds past 2^24 collided and past 2^31
                 // overflowed.
                 int seed;

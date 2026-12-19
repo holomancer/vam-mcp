@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// vam-mcp P7-08: JOINT LIMITS, read-only.
+// JOINT LIMITS, read-only.
 //
 // A pose compiler needs VaM's REAL joint ranges, and they are not storables: they live on the Unity
 // ConfigurableJoints of the Person's physics model. Traversal as Stopper.Contortionist (Hub 37058,
@@ -12,9 +12,8 @@
 // joint sits ON the anatomy body itself -- it walks the body's GetComponents<ConfigurableJoint>() and
 // takes the one whose connectedBody is the controller's own kinematic Rigidbody. So a body can carry
 // two joints and "the first ConfigurableJoint" may be the drive joint. Each joint is CLASSIFIED: one
-// connected to a body carrying a FreeControllerV3 is a drive joint and is never reported as a limit
-// (code review of P7-08: the first version read whichever joint came first and claimed drive joints
-// lived on the handles). Only ACTIVE bodies are read (Unity's GetComponentsInChildren skips inactive
+// connected to a body carrying a FreeControllerV3 is a drive joint and is never reported as a limit.
+// Only ACTIVE bodies are read (Unity's GetComponentsInChildren skips inactive
 // ones -- a female's Gen1-3), and the reply says whether the physics model itself is active, so an
 // empty list is never passed off as a measured absence. Non-skeletal physics joints (pectoral, an
 // active Gen) can appear: this is every jointed body, not a skeleton allowlist.

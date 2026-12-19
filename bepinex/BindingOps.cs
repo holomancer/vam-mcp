@@ -1,20 +1,19 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 //
-// P4-29 -- the `bindings` op: plugin commands published through the Keybindings actions-provider
+// The `bindings` op: plugin commands published through the Keybindings actions-provider
 // protocol, which the storable-based `invoke_action` structurally cannot see.
 //
-// HOW THIS WAS FOUND, and why the storable view is not enough. BrowserAssist's source constructs 42
-// named JSONStorableActions ("Open UI", "Open UI: Scenes", "Next Results Page", ...). Its LIVE
-// storable exposes 16 -- fifteen of them JSONStorable's own inherited SaveToStore/Restore defaults,
-// and exactly ONE of BA's ("ToggleLocalFolderFilter", the only one it passes to RegisterAction).
-// The other 42 are never registered anywhere: they are minted inside
+// WHY THE STORABLE VIEW IS NOT ENOUGH. A plugin that follows the protocol builds its named
+// JSONStorableActions ("Open UI", "Next Results Page", ...) inside
 //
 //     public void OnBindingsListRequested(List<object> bindings)
 //
-// and handed to whoever asks. That is acidbubbles' Keybindings protocol, and it is how a large part
-// of the ecosystem publishes its commands (BrowserAssist, UIAssist, Timeline, Embody). A plugin
-// surface built only on registered actions therefore misses nearly everything those plugins can do,
-// and clicking their widgets is not a substitute -- half of these commands have no widget at all.
+// and hands them to whoever asks. They are never registered on the storable, which exposes only
+// JSONStorable's own inherited SaveToStore/Restore defaults plus whatever the plugin passed to
+// RegisterAction. That is the Keybindings protocol, and a large part of the ecosystem publishes its
+// commands this way. A plugin surface built only on registered actions therefore misses nearly
+// everything those plugins can do, and clicking their widgets is not a substitute -- many of these
+// commands have no widget at all.
 //
 // THE MECHANISM IS VaM'S OWN. Providers announce themselves with
 // `SuperController.singleton.BroadcastMessage("OnActionsProviderAvailable", this)`; a consumer then
@@ -40,7 +39,7 @@ namespace VamMcp
         ///
         /// Targeting reuses <see cref="ResolveAtom"/> -- the same scope/atom vocabulary as
         /// invoke_action, and the same reason for it: a SESSION plugin's host atom has an empty uid,
-        /// so `scope: "session"` is the only way to name BrowserAssist and friends at all.
+        /// so `scope: "session"` is the only way to name a session plugin at all.
         ///
         /// Omit `name` to LIST (the same discovery idiom invoke_action uses). Give `name` with a
         /// `storable` to invoke.
@@ -58,21 +57,20 @@ namespace VamMcp
             string name = args["name"].Value;
 
             // THE AUDIO GUARD RUNS FIRST -- before the storable is resolved, before the command is
-            // looked up, on the caller's requested NAME alone (D-029). Twice now it has been found
-            // sitting behind a lookup, where the answer to "is this refused?" depended on state
-            // that has nothing to do with audio: first behind the COMMAND lookup (live: "Toggle
-            // Mute" against a plugin publishing no such command came back not_found), then behind
-            // the STORABLE lookup (same shape, mistyped storable). Nothing could have been invoked
-            // in either case, but a guard whose category varies with unrelated state is not a
-            // guarantee -- and the next reordering might not be harmless.
+            // looked up, on the caller's requested NAME alone. Behind a lookup, the answer to "is
+            // this refused?" would depend on state that has nothing to do with audio: "Toggle Mute"
+            // against a plugin publishing no such command would come back not_found, and the same
+            // for a mistyped storable. Nothing could be invoked in either case, but a guard whose
+            // category varies with unrelated state is not a guarantee -- and the next reordering
+            // might not be harmless.
             //
             // Same word list as `ui click`'s, through the same helper. `confirm` can never satisfy
-            // it: a binding is an opaque delegate with no readable value, so a REDUCTION -- the one
-            // direction D-029 allows -- can never be proven.
+            // it: a binding is an opaque delegate with no readable value, so no outcome (such as
+            // lowering the volume) can ever be proven harmless.
             //
-            // D-048: the hub sends `blockAudioOutput: true` with every binding call; output state
-            // changes only through vam_core_audio_output. See UiOps' guard for the residual this
-            // carries for callers that bypass the hub.
+            // The hub sends `blockAudioOutput: true` with every binding call; audio output state
+            // changes only through vam_core_audio_output. See UiOps' guard for the gap this
+            // leaves for callers that bypass the hub.
             if (!string.IsNullOrEmpty(name) && _TruthyOr(args["blockAudioOutput"], false))
             {
                 string audioMatch = UiAudioStateMatch(name);
@@ -158,10 +156,8 @@ namespace VamMcp
             content["providers"] = providers;
             content["probed"].AsInt = probed;
             if (providers.Count == 0)
-                // An unexplained zero is the failure mode this project keeps meeting. It is
-                // especially misleading HERE, because a zero from a host whose plugins are all
-                // non-providers looks identical to a zero from a host we failed to enumerate --
-                // which is exactly the bug the live run found.
+                // An unexplained zero misleads here: a zero from a host whose plugins are all
+                // non-providers looks identical to a zero from a host we failed to enumerate.
                 content["zeroMeans"] =
                     "No storable here ANSWERED the protocol. `probed` says how many were asked: a "
                     + "zero there means none could be found to ask (check `scope`/`atom`), while a "
@@ -182,7 +178,7 @@ namespace VamMcp
         ///
         /// MEASURED LIVE: on the SESSION host, `GetStorableIDs()` returns EMPTY while
         /// `GetStorableByID(id)` returns the real script. So a sweep that trusted the enumeration
-        /// reported `probed: 0` for BrowserAssist and then invoked one of its commands successfully
+        /// reported `probed: 0` for a session plugin and then invoked one of its commands successfully
         /// moments later. When a `storable` is NAMED, resolve it directly; when sweeping, add the
         /// scripts hanging off the atom's PluginManager -- the route `list_plugins` already walks,
         /// and where session plugins actually live.
@@ -197,8 +193,8 @@ namespace VamMcp
                 if (only != null) { found.Add(only); return found; }
                 // The direct lookup MISSING is not the end of it: the sweep also reaches scripts
                 // through the PluginManager, and a storable it advertised must stay addressable
-                // here. Falling straight through to "no such storable" is what made the listing
-                // name targets its sibling call could not find.
+                // here. Falling straight through to "no such storable" would let the listing
+                // name targets the invoke could not find.
                 var byManager = atom.GetStorableByID("PluginManager") as MVRPluginManager;
                 if (byManager != null)
                 {
@@ -253,8 +249,8 @@ namespace VamMcp
 
             // THROUGH THE SAME CANDIDATE SET THE LISTING USES, not `GetStorableByID` alone. The
             // listing unions the enumeration with the PluginManager's scripts; resolving the invoke
-            // through only one of those two meant a storable the listing had just ADVERTISED could
-            // come back `not_found` here (review seat). A reply that names a target its sibling call
+            // through only one of those two could let a storable the listing had just ADVERTISED
+            // come back `not_found` here. A reply that names a target its sibling call
             // cannot find is worse than one that never named it.
             JSONStorable storable = null;
             foreach (JSONStorable candidate in BindingCandidates(atom, storableId))
@@ -289,17 +285,17 @@ namespace VamMcp
             // (The audio guard ran in BindingsOp, before this method was called at all -- see the
             // comment there for why it must not sit behind the existence check.)
 
-            // GUARD 2 -- destructive-looking names escalate to `confirm`. A LABEL HEURISTIC, as on
+            // DESTRUCTIVE-LOOKING names escalate to `confirm`. A LABEL HEURISTIC, as on
             // ui click: a badly-named destructive command evades it exactly as any string match
-            // would. It still catches the common case, and these lists are real -- BrowserAssist's
-            // own bindings include VAR management. `_TruthyOr`, never `AsBool`: SimpleJSON reads the
-            // string "no" as TRUE (P3-40), which would confirm a delete for a caller who declined.
+            // would. It still catches the common case, and these lists are real -- plugins' own
+            // bindings include VAR management. `_TruthyOr`, never `AsBool`: SimpleJSON reads the
+            // string "no" as TRUE, which would confirm a delete for a caller who declined.
             if (UiLooksDestructive(name) && !_TruthyOr(args["confirm"], false))
                 return Err("confirm_required",
                     "'" + name + "' looks destructive -- resend with confirm: true to "
                     + "proceed (it was NOT invoked)", content);
 
-            // GUARD 2b -- `interactable`, checked for the same reason `ui click` checks it on a
+            // `interactable`, checked for the same reason `ui click` checks it on a
             // widget: a plugin that sets it false has DECLARED this command invalid in the current
             // state, and running its handler anyway is not control, it is a way to reach states the
             // author excluded. It defaults TRUE in VaM, so a plugin that never touches it is
@@ -309,7 +305,7 @@ namespace VamMcp
                     "'" + name + "' is not interactable right now -- the plugin has "
                     + "declared it invalid in the current state, and it was NOT invoked.", content);
 
-            // GUARD 3 -- a binding with no delegate behind it. Rare, but a provider that builds its
+            // A binding with no delegate behind it. Rare, but a provider that builds its
             // list conditionally can leave one null, and invoking it would be a NullReference the
             // caller would read as a bridge fault.
             if (match.actionCallback == null)
@@ -358,8 +354,8 @@ namespace VamMcp
             }
             catch (Exception)
             {
-                // A provider whose OnBindingsListRequested throws (BrowserAssist's own is wrapped in
-                // a try/catch precisely because that happens) must not take the whole sweep with it.
+                // A provider whose OnBindingsListRequested throws must not take the whole sweep
+                // with it.
                 // Whatever it managed to add before throwing is still real, so it is kept.
             }
             foreach (object o in raw)

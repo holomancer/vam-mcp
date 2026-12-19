@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// P1-14 (a), MCP-GAPS G-009: the ENGAGEMENT reading -- "is he in her, how deep, how far off-axis?".
-// Spec: docs/superpowers/specs/2026-11-12-engagement-reading-design.md. The formula is
-// ToySerialController's production one, read from its installed source (MaleReference.cs Update,
-// FemaleTarget.cs UpdateVaginaTarget, TCodeDevice.cs GetClosestPointOnReference/IsColliding); the
-// formula is used, no code is copied. Landmarks are VaM's OWN: the male's Gen1..Gen3b capsule
-// colliders and the receiver's CollisionTrigger rigidbodies -- never a control handle, never a
-// third-party plugin's private state. Anything missing is an error naming it, never a zero.
+// The ENGAGEMENT reading -- "is the male inside the receiver, how deep, how far off-axis?".
+// The formula is the one a widely used third-party device plugin uses in production (read from its
+// source); the formula is used, no code is copied. Landmarks are VaM's OWN: the male's Gen1..Gen3b
+// capsule colliders and the receiver's CollisionTrigger rigidbodies -- never a control handle,
+// never a third-party plugin's private state. Anything missing is an error naming it, never a zero.
 //
 // Two modes over one wire op: a single read, and mode=window (published as its own SLOW tool) that
 // samples the same reading over time and hands each one to EngagementWindow for the analysis.
@@ -26,14 +24,15 @@ namespace VamMcp
             "AutoColliderGen1Hard", "AutoColliderGen2Hard", "AutoColliderGen3aHard", "AutoColliderGen3bHard",
         };
 
-        // A dropout shorter than this is a flicker, not a pull-out (spec: hysteresis). ~4 readings at
+        // A dropout shorter than this is a flicker, not a pull-out (hysteresis). ~4 readings at
         // the default 20 Hz; a caller tunes it with debounceSeconds.
         const float DefaultEngagementDebounceSec = 0.15f;
-        // A depth change smaller than this is not a stroke reversal: the live T0 tolerance (3 mm).
+        // A depth change smaller than this is not a stroke reversal: a 3 mm tolerance.
         const float DefaultReversalMinM = 0.003f;
 
         /// <summary>opening name -> (entrance trigger, deeper trigger) on the receiver. `vagina` is
-        /// ToySerialController's own pair; `mouth` follows VaM's same trigger pattern (verified live).
+        /// the pair the third-party device plugin uses; `mouth` follows VaM's same trigger pattern
+        /// (verified live).
         /// VaM has no native anal trigger.</summary>
         static bool OpeningTriggers(string opening, out string entrance, out string deeper)
         {
@@ -90,7 +89,7 @@ namespace VamMcp
             Atom receiver = sc.GetAtomByUid(args["receiver"].Value);
             if (receiver == null)
                 return Err("not_found", "no atom '" + args["receiver"].Value + "' (receiver)");
-            // Review finding 5: an OFF atom keeps its last collider/rigidbody positions -- a stale
+            // An OFF atom keeps its last collider/rigidbody positions -- a stale
             // reading that looks valid. Refused, never measured.
             foreach (Atom a in new[] { male, receiver })
                 if (!a.on)
@@ -99,7 +98,7 @@ namespace VamMcp
             JSONNode nonFinite = NonFiniteArg(args, "engagement", "captureRadius");
             if (nonFinite != null) return nonFinite;
 
-            // A caller-named landmark (spec: VaM has no native anal trigger, so the caller names a body
+            // A caller-named landmark (VaM has no native anal trigger, so the caller names a body
             // part) REPLACES the native opening; asking for both is ambiguous, so it is refused.
             string landmark = args["landmark"].Value;
             bool callerChosen = !string.IsNullOrEmpty(landmark);
@@ -113,7 +112,7 @@ namespace VamMcp
                 return Err("bad_request", "opening '" + opening + "' is not one of vagina, mouth "
                     + "(VaM has no native anal trigger: name a body part with 'landmark')");
 
-            // --- shaft (MaleReference.cs Update) ---
+            // --- shaft ---
             var caps = new CapsuleCollider[4];
             foreach (CapsuleCollider c in male.GetComponentsInChildren<CapsuleCollider>(true))
             {
@@ -126,7 +125,7 @@ namespace VamMcp
                     return Err("not_found", "atom '" + male.uid + "' has no " + ShaftColliders[i]
                         + " (not a male Person with genitals, or the atom is off)");
 
-            // --- opening (FemaleTarget.cs UpdateVaginaTarget) ---
+            // --- opening ---
             Rigidbody entrance = RigidbodyNamed(receiver, entranceName);
             if (entrance == null && callerChosen)
                 return Err("not_found", "atom '" + receiver.uid + "' has no body part '" + landmark
@@ -198,7 +197,7 @@ namespace VamMcp
             // One caller-named point has no canal: report none rather than invent one.
             Vector3 canal = tgt.CallerChosen ? Vector3.zero : (tgt.Deeper.position - open).normalized;
 
-            // --- reading (TCodeDevice.cs) ---
+            // --- reading ---
             float raw = Vector3.Dot(open - basePos, up);
             float t = Mathf.Clamp(raw, 0f, length);
             Vector3 closest = basePos + up * t;
@@ -243,7 +242,7 @@ namespace VamMcp
             openNode["position"] = Vec3Node(open);
             if (!tgt.CallerChosen) openNode["canal"] = Vec3Node(canal);
             content["opening"] = openNode;
-            // Review finding 4: a clamped t is NOT a measured depth (before-base would read depth = L,
+            // A clamped t is NOT a measured depth (before-base would read depth = L,
             // "fully inserted"). Absent, never a number; `clamped` says why.
             if (clamped.Length == 0)
             {
@@ -293,7 +292,7 @@ namespace VamMcp
             return Ok(MeasureEngagement(tgt, out unused));
         }
 
-        /// <summary>D-039: the PUBLISHED route -- `sample` with metric=engagement, `atom` the male and
+        /// <summary>The PUBLISHED route -- `sample` with metric=engagement, `atom` the male and
         /// `atomB` the receiver (sample's own two-atom fields), always a window.</summary>
         JSONNode EngagementMetricOp(JSONNode args, string requestId)
         {
@@ -386,7 +385,7 @@ namespace VamMcp
                         else
                         {
                             unreadable++;
-                            window.Gap(elapsed);   // review finding 1: not credited to the last state
+                            window.Gap(elapsed);   // not credited to the last state
                         }
                         nextAt += interval;
                         if (nextAt < elapsed) nextAt = elapsed + interval;

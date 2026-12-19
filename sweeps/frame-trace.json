@@ -105,7 +105,7 @@
     {
       "name": "the run's end does not write the file",
       "file": "bepinex/FrameOps.cs",
-      "find": "TraceEnd();   // G-036: whatever ended the run, the rows are written",
+      "find": "TraceEnd();   // whatever ended the run, the rows are written",
       "replace": ";",
       "within": "FramesStop"
     },

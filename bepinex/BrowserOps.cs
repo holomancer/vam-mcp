@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// Refusal audit phase 2b (#14): open a web page in a WebBrowser or WebPanel atom. Every other route
+// Open a web page in a WebBrowser or WebPanel atom. Every other route
 // keeps refusing a web address in a url param; this op is published only as vam_core_browser, which
 // the user's MCP client gates BY NAME (vam_invoke refuses it), so the user is asked about the exact
 // address, every time.
 //
-// GROUNDED, NOT GUESSED (Mono.Cecil + IL on Assembly-CSharp, 2026-11-19). A browser atom's storable
+// GROUNDED, NOT GUESSED (Mono.Cecil + IL on Assembly-CSharp). A browser atom's storable
 // "BrowserGUI" is a VRWebBrowser. Its address is the registered JSONStorableUrl "url": the `url`
 // property setter is `urlJSON.val = value`, and that param's callback, SyncUrl, is the address bar's
 // own path. SyncUrl applies VaM's own two gates: with UserPreferences.enableWebBrowser off it logs an
@@ -13,7 +13,7 @@
 // list. This op asks both questions FIRST and changes nothing when VaM would refuse, naming the
 // route, so a refused page never pops VaM's menu or blanks the browser.
 //
-// VaM'S SITE CHECK IS SPOOFABLE (review of 2b, I1; live-confirmed 2026-11-19). ExtractTopDomain
+// VaM'S SITE CHECK IS SPOOFABLE (confirmed live). ExtractTopDomain
 // strips a lowercase scheme and "/.*", then takes the FIRST match of \.([^\.]+\.[^\.]+): the 2nd and
 // 3rd labels, never stopping at '?' or '#'. So "https://x.virtamate.com.example.com/" and
 // "http://2130706433?.virtamate.com" read as virtamate.com while the browser loads another site.
@@ -229,7 +229,7 @@ namespace VamMcp
             content["before"] = before;
             content["after"] = after;
             content["changed"].AsBool = before != after;
-            // Live 2026-11-19: until the new page commits, VaM's browser loop writes the page it
+            // Measured live: until the new page commits, VaM's browser loop writes the page it
             // still shows back into the param, so a re-read can briefly show the OLD address.
             content["note"] = "VaM loads the page itself; it can take a moment to appear (until "
                 + "then BrowserGUI.url may still read the old page), and a site may redirect: "

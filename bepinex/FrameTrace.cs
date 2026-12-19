@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// G-036 (spec docs/superpowers/specs/2026-11-27-frame-trace-design.md): the frame trace's rows.
-// One row per rendered frame: the frame number, wall seconds and SIMULATED seconds since the first
-// row, and the world pose (position m, rotation quaternion) of a SOURCE and a TARGET, each with
-// whether its GameObject was active. Preallocated parallel arrays, so taking a row allocates
-// nothing; reused across runs that fit (Boehm never shrinks its heap).
+// The frame trace's rows. One row per rendered frame: the frame number, wall seconds and SIMULATED
+// seconds since the first row, and the world pose (position m, rotation quaternion) of a SOURCE
+// and a TARGET, each with whether its GameObject was active. Preallocated parallel arrays, so
+// taking a row allocates nothing; reused across runs that fit (Boehm never shrinks its heap).
 //
 // The CSV is written once, when the run ends, with a FIXED-POINT formatter into one reused char
-// buffer -- no allocation per number, and no culture at all. The final review read VaM's own Mono
-// mscorlib: `ToString("R")` clones a NumberFormatter, builds one or two strings and re-parses per
-// value, ~0.4 GB of garbage for a 300 s trace on a heap that never shrinks; and the prototype's
-// current-culture ToString wrote "1,5" on a comma-decimal locale.
+// buffer -- no allocation per number, and no culture at all. In VaM's own Mono mscorlib,
+// `ToString("R")` clones a NumberFormatter, builds one or two strings and re-parses per value,
+// ~0.4 GB of garbage for a 300 s trace on a heap that never shrinks; and a current-culture
+// ToString writes "1,5" on a comma-decimal locale.
 //
 // Keep ASCII, Mono-2.0/.NET-3.5, C#5.
 using System;

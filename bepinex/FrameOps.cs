@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// Spec 2026-11-20 frame-stats: `frames` start/status/stop. A collector that runs INSIDE VaM, one sample
-// per rendered frame from the bridge's Update(), so a 30-60 s (or a full 11-minute MacGruber) window is
+// `frames` start/status/stop. A collector that runs INSIDE VaM, one sample
+// per rendered frame from the bridge's Update(), so a 30-60 s (or a full 11-minute) window is
 // not bound by the hub's op lane. Frame time is the WALL CLOCK between ticks (realtimeSinceStartup,
 // never clamped); the statistics live in FrameStats (pure, preallocated). The motion driver is the
 // lifecycle template (single state, mode switch, report, stop causes, try/catch-once).
@@ -19,7 +19,7 @@ namespace VamMcp
         /// <summary>How many of the newest per-second points a RUNNING status carries.</summary>
         internal const int FramesSeriesTail = 10;
         /// <summary>The capacity floor in FPS: VaM's cap is 300, but with vsync on
-        /// targetFrameRate is ignored and a >300 Hz monitor sets the rate (final review).</summary>
+        /// targetFrameRate is ignored and a >300 Hz monitor sets the rate.</summary>
         internal const int FramesFloorFps = 500;
 
         internal const string FramesUnits =
@@ -51,7 +51,7 @@ namespace VamMcp
         JSONClass _framesFinal;          // the report once the run ended, computed once
         bool _framesTestThrow;           // unit tier only: make the next tick fail
 
-        /// <summary>Final review I2: the frame clock. Time.realtimeSinceStartup is a FLOAT (~1 ms steps
+        /// <summary>The frame clock. Time.realtimeSinceStartup is a FLOAT (~1 ms steps
         /// after a couple of hours of uptime, which steps p50/p99 at 300 FPS); the Stopwatch is a
         /// double wall clock. Virtual so the unit tier stages it.</summary>
         internal virtual double FramesClock()
@@ -108,7 +108,7 @@ namespace VamMcp
                 if (why != null) return Err("bad_request", "segments: " + why);
             }
 
-            // G-036: a trace is checked and resolved before anything starts; started once the whole start is accepted.
+            // A trace is checked and resolved before anything starts; started once the whole start is accepted.
             bool traced = Supplied(args["trace"]);
             TraceEndpoint src = null, tgt = null;
             string tracePath = null, traceFull = null;
@@ -118,7 +118,7 @@ namespace VamMcp
                 if (refusal != null) return refusal;
             }
 
-            // Performance session: VaM's own cap is 300 FPS; size for the higher of it and the target.
+            // VaM's own cap is 300 FPS; size for the higher of it and the target.
             int fps = Math.Max(Application.targetFrameRate, FramesFloorFps);
             // x1.1 margin, in decimal steps (fps * seconds * 1.1 in floats rounds 3300 up to 3301).
             _framesCapacity = (int)Math.Ceiling(fps * (double)seconds * 11.0 / 10.0);
@@ -203,7 +203,7 @@ namespace VamMcp
                 if (sc != null && sc.isLoading) _framesLoading++;
                 if (_fsParam != null)
                 {
-                    // Final review I1: identity, not Unity's `!=` (a destroyed atom == null there, so a
+                    // Identity, not Unity's `!=` (a destroyed atom == null there, so a
                     // removed atom read as "still here"); and the plugin storable too -- a reloaded
                     // plugin is a NEW storable under the same id, and the old one records nothing.
                     if (sc == null || _fsAtom == null
@@ -235,11 +235,11 @@ namespace VamMcp
             _framesStopReason = reason;
             _framesEndUptime = Time.realtimeSinceStartup;
             _framesEnd = _framesHasLast ? FramesClock() : _framesT0;
-            // Final review I3: a run that ends inside a segment (max-seconds on MacGruber's ~671 s
+            // A run that ends inside a segment (max-seconds on a ~671 s
             // run, a stop, a lost link) leaves that segment PARTIAL -- marked, never passed as full.
             if (_frames != null && _frames.SegmentOpen) _frames.EndSegment(true);
             UnwrapSegments();
-            TraceEnd();   // G-036: whatever ended the run, the rows are written
+            TraceEnd();   // whatever ended the run, the rows are written
         }
 
         /// <summary>Resolve the segment binding; the reason it cannot be bound, or null.</summary>
@@ -263,10 +263,10 @@ namespace VamMcp
             return null;
         }
 
-        /// <summary>Builder-check ruling: MacGruber ASSIGNS its callbacks at each run's start and NULLS
+        /// <summary>MacGruber's runner ASSIGNS its callbacks at each run's start and NULLS
         /// them at its cleanup, so whenever a bound field is not our wrapper, wrap what is there now.
         /// A callback going from set to null with a segment open is an abort (ESC/HUD): that segment
-        /// is closed as aborted (performance session).</summary>
+        /// is closed as aborted.</summary>
         void RewrapSegments()
         {
             bool cleared = false;
@@ -318,7 +318,7 @@ namespace VamMcp
                 return c;
             }
             bool full = !_framesRunning;
-            if (full && _framesFinal != null) return _framesFinal;   // final review: computed once
+            if (full && _framesFinal != null) return _framesFinal;   // computed once
             c["running"].AsBool = _framesRunning;
             if (_framesStopReason != null) c["stopReason"] = _framesStopReason;
             double end = _framesRunning ? FramesClock() : _framesEnd;

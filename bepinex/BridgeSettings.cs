@@ -22,7 +22,7 @@ namespace VamMcp
         internal const string SetupAutoOpenLabel = "Open by itself when something is missing";
         internal const string OpenSetupLabel = "Open setup screen";
 
-        // Why each of the others is hidden (the owner's audit, 2026-12-04):
+        // Why each of the others is hidden:
         //   token           a secret setup writes; shown, it lands in screenshots and streams, and
         //                   one stray keystroke breaks the link
         //   port            must match the hub; `vam-mcp configure --port` changes both together

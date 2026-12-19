@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// vam-mcp P4-17: list_body_parts -- WHERE A BODY PART ACTUALLY IS, as opposed to where its handle is.
+// list_body_parts -- WHERE A BODY PART ACTUALLY IS, as opposed to where its handle is.
 //
 // THE GAP, AND THE FAILURE IT PRODUCED. `transform` reads a FreeControllerV3: a HANDLE at a joint
 // centre, not the anatomy. Nothing in this server could read a body part's world position at all.
@@ -89,9 +89,8 @@ namespace VamMcp
                 content["total"].AsInt = 0;
                 content["unsupported"].AsBool = true;
                 // WHAT THIS DOES AND DOES NOT SAY. It reports that THIS ATOM has no rigid bodies --
-                // not that non-Person atoms don't. MEASURED 2026-08-07: a real Cube exposes TWO
-                // ("object" and "control"), so the type is no guide at all. The earlier wording
-                // claimed otherwise and the published tool description inherited the error.
+                // not that non-Person atoms don't. Measured live: a real Cube exposes TWO
+                // ("object" and "control"), so the type is no guide at all.
                 content["note"] =
                     "atom type '" + (atom.type ?? "?") + "' exposes no linkable rigid bodies, so it "
                     + "has no body parts to report. Many non-Person atoms DO have them (a Cube "

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// P1-7 + P1-4 (audit 03 rank 4/1; D-039): `command` -- ONE op over a short allow-list of VaM's own
+// `command` -- ONE op over a short allow-list of VaM's own
 // SuperController/Atom methods, each verified BY EFFECT (they return void). Names, arguments and
-// meaning from probe_api + IL (2026-11-12). `select` does not move the user's camera:
+// meaning come from VaM's API and IL. `select` does not move the user's camera:
 // SelectController's `focus` (FocusOnSelectedController) and `openUI` (set_activeUI) are passed false.
 // EXCEPTION, by design: `select_target` on a possess-and-align pick does what the click does, and
 // VaM's HeadPossess ALIGNS THE RIG -- the user's view moves into that head (VaM's own effect).
@@ -104,7 +104,7 @@ namespace VamMcp
         }
 
         /// <summary>
-        /// P1-7 (b): hold physics for N frames through VaM's ResetSimulation(frames, name, hidden).
+        /// Hold physics for N frames through VaM's ResetSimulation(frames, name, hidden).
         /// IL: every PauseSimulation overload delegates to it, so this IS VaM's pause and its reset
         /// -- the scene resumes on its own when the frames run out. The flag it raises has no
         /// readable accessor, but it is a term of VaM's own freezeAnimation getter, so the effect is
@@ -139,7 +139,7 @@ namespace VamMcp
             return Ok(content);
         }
 
-        /// <summary>P1-7 (b): VaM's ToggleShowHiddenAtoms -- called only when the state differs
+        /// <summary>VaM's ToggleShowHiddenAtoms -- called only when the state differs
         /// (a toggle sent to reach a state it is already in would flip it the wrong way), then read
         /// back. `on` is required: a bare toggle's outcome depends on state the caller cannot see.</summary>
         JSONNode CmdShowHidden(SuperController sc, JSONNode args)
@@ -155,7 +155,7 @@ namespace VamMcp
             return Ok(content);
         }
 
-        // G-018. VaM's select-mode state and its click path are PRIVATE (IL, 2026-11-13): the mode in
+        // VaM's select-mode state and its click path are PRIVATE (from the IL): the mode in
         // `selectMode`, the spheres in `selectionInstances` (List<SelectTarget>, each named
         // "<atom uid>:<controller name>"), and the click in ProcessSelectDoSelect(List<SelectTarget>).
         // BepInEx code is outside the MVRScript sandbox. Each lookup's literal stays on the SAME line
@@ -184,9 +184,9 @@ namespace VamMcp
         const int MaxOfferedNames = 20;
 
         /// <summary>
-        /// G-018: answer the select mode VaM is showing, exactly as clicking the sphere on
+        /// Answer the select mode VaM is showing, exactly as clicking the sphere on
         /// {atom, controller} does -- VaM's own SelectTarget into VaM's own ProcessSelectDoSelect --
-        /// then read the effect back. Wraps VaM's completion rather than replicating it (house rule):
+        /// then read the effect back. Wraps VaM's completion rather than replicating it:
         /// PossessAndAlign's HeadPossess, rig alignment and mode change are all VaM's.
         /// </summary>
         JSONNode CmdSelectTarget(SuperController sc, JSONNode args)
@@ -219,10 +219,9 @@ namespace VamMcp
             SelectTarget target = null;
             var offered = new List<string>();
             int offeredTotal = 0;
-            // List<Transform> in VaM (Cecil, 2026-11-13): each the sphere whose GameObject carries
-            // the SelectTarget. Reading the entries AS SelectTarget matched nothing, live -- the first
-            // cut's stub had declared the wrong element type. `tr == null` also skips a sphere Unity
-            // has already destroyed.
+            // List<Transform> in VaM (from the IL): each the sphere whose GameObject carries
+            // the SelectTarget. Reading the entries AS SelectTarget matches nothing. `tr == null`
+            // also skips a sphere Unity has already destroyed.
             var instances = SelectionInstancesField.GetValue(sc) as IEnumerable;
             if (instances != null)
             {

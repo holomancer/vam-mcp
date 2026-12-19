@@ -231,7 +231,7 @@
     {
       "name": "the final report is recomputed on every status",
       "file": "bepinex/FrameOps.cs",
-      "find": "            if (full && _framesFinal != null) return _framesFinal;   // final review: computed once",
+      "find": "            if (full && _framesFinal != null) return _framesFinal;   // computed once",
       "replace": "",
       "within": "FramesReport"
     },

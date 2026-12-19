@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 // vam-mcp: the `vam_log` wire op -- VaM's own in-app Message Log and Error Log.
 //
-// Owner, 2026-11-12: "can MCP read info and error messages? The ones the user can read through the
-// menu by opening the respective panels?" It could not (audit 03 rank 5 / plan P1-8), and it hurt most
-// on plugin reloads: the compile error the user sees in the Error Log was invisible to the agent.
+// The text the user reads by opening VaM's Message Log and Error Log panels is otherwise invisible
+// to the agent, most visibly the compile error the user sees in the Error Log after a plugin reload.
 //
 // WHERE THE TEXT LIVES (Assembly-CSharp IL): SuperController.Error(...) and Message(...) append each
 // line to the PRIVATE string fields `errorLog` / `msgLog` (trimmed to `maxLength`) -- exactly what the
