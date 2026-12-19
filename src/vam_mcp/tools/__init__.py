@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The core tools, one declarative record each, grouped by area (pre-launch spec 6a).
+"""The core tools, one declarative record each, grouped by area.
 
 ``core_tools`` assembles its dispatch table (CORE_TOOLS), its published definitions
 (core_tool_definitions) and its per-tool tables (path scope, capture paths, content scope, scope

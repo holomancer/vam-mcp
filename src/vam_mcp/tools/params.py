@@ -1,10 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Core tool records: Reading and writing storables, params and actions.
 
-One record per tool (pre-launch spec 6a): its dispatch spec and its published
-definition, moved verbatim from core_tools.py. Assembled by core_tools' loader.
-The tools' schemas are defined here too, above the records (the schema move,
-2026-11-19); pieces several areas share are in schema_parts.py.
+One record per tool: its dispatch spec and its published definition. Assembled by
+core_tools' loader. The tools' schemas are defined here too, above the records; pieces
+several areas share are in schema_parts.py.
 """
 
 from __future__ import annotations
@@ -94,9 +93,9 @@ _SET_SCHEMA: dict[str, Any] = {
         "scope": _STORABLE_SCOPE_PROP,
         "storable": {"type": "string", "description": "JSONStorable id on the atom"},
         "param": {"type": "string", "description": "Float/bool/string param name"},
-        # P2-23: "verified by read-back" is now TRUE rather than aspirational -- a write
-        # that changes nothing returns readback_mismatch instead of ok. Booleans are named
-        # explicitly because the value is untyped here, and 0/no now read as false.
+        # A write that changes nothing returns readback_mismatch instead of ok, so "verified by
+        # read-back" holds. Booleans are named explicitly because the value is untyped here, and
+        # 0/no read as false.
         "value": {
             "description": "New value (number, true/false, string, {x,y,z} for a vector3 -- all "
             "three -- or a colour as '#RRGGBB', 'r,g,b' or the {h,s,v} get_param returns); "
@@ -110,7 +109,7 @@ _SET_SCHEMA: dict[str, Any] = {
 }
 
 
-#: G-034 (spec 2026-11-28-undo-design.md): the partner of set_param / set_transform.
+#: The partner of set_param / set_transform.
 _UNDO_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
@@ -203,10 +202,10 @@ def records() -> list[ToolRecord]:
     out: list[ToolRecord] = []
 
     # --- vam_core_get_param ----------------------------------------------------------------------
-    # `atom` moved OUT of `required` (P4-27 follow-up): `scope='session'`/`'scene'` is the
-    # alternative address for a plugin storable that has no atom uid to name (a session plugin's
-    # host atom uid is EMPTY). `required`/`optional` cannot express "one of atom or scope" -- that
-    # shape is enforced by `_validate_scope_and_atom`, called from `validate_args` for every tool in
+    # `atom` is not in `required`: `scope='session'`/`'scene'` is the alternative address for a
+    # plugin storable that has no atom uid to name (a session plugin's host atom uid is EMPTY).
+    # `required`/`optional` cannot express "one of atom or scope" -- that shape is enforced by
+    # `_validate_scope_and_atom`, called from `validate_args` for every tool in
     # `_SCOPE_CAPABLE_TOOLS`. This does NOT weaken validation: 'atom' is still mandatory whenever
     # scope is 'atom' (the default), which is the overwhelmingly common case; it is optional ONLY
     # alongside a host-selecting scope, and even then giving 'atom' too is refused as ambiguous
@@ -266,7 +265,7 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition, tables=frozenset({SCOPE_CAPABLE})))
 
     # --- vam_core_undo ---------------------------------------------------------------------------
-    # G-034: composed by the hub (CoreDispatcher.undo), so no CoreToolSpec: a revert is the
+    # Composed by the hub (CoreDispatcher.undo), so no CoreToolSpec: a revert is the
     # recorded change's own tool, sent through dispatch with every gate a direct call meets.
     definition = ToolDefinition(
         name="vam_core_undo",
@@ -287,7 +286,7 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(None, definition))
 
     # --- vam_core_storable_json ------------------------------------------------------------------
-    # P1-5 (b) (audit 03 rank 2): a storable's WHOLE JSON, get + restore. A restore's every
+    # A storable's WHOLE JSON, get + restore. A restore's every
     # top-level key is authorized as its own target in `dispatch` (`_authorize_storable_json`).
     spec = CoreToolSpec(
         "vam_core_storable_json",
@@ -338,12 +337,12 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition, tables=frozenset({SCOPE_CAPABLE})))
 
     # --- vam_core_invoke_action ------------------------------------------------------------------
-    # P3-15. The native-action primitive. AUDIO_GATED=TRUE, unlike every other tool here: an action
-    # is the one core op whose NAME alone cannot tell you whether it makes a sound, so it meets the
-    # audio routing in `_authorize_op` (ledger #6, D-048): an output-state action is refused with a
-    # pointer. P1-13 (a): the bridge PLAYS audio-clip actions (playback is an ordinary control).
+    # The native-action primitive. audio_gated=True: an action's NAME alone cannot tell you whether
+    # it changes audio output state, so it meets the audio routing in `_authorize_op`: an
+    # output-state action is refused with a pointer to vam_core_audio_output. The bridge PLAYS
+    # audio-clip actions (playback is an ordinary control).
     #
-    # It is deliberately NOT a general invoke-anything primitive (SPEC.md:761): the bridge refuses
+    # It is deliberately NOT a general invoke-anything primitive: the bridge refuses
     # the two FILE-PATH registries, so a path can only reach VaM through load_scene or apply_preset,
     # which scope it. That is why this tool has no `package_arg` -- it cannot load content.
     spec = CoreToolSpec(
@@ -355,7 +354,7 @@ def records() -> list[ToolRecord]:
         audio_gated=True,
         required=("storable",),
         # `atom` moved to optional alongside `scope` for the same reason as get_param/set_param
-        # above: a SESSION-scope plugin's action was previously unreachable (`ui tree` could name
+        # above: a SESSION-scope plugin's action would be unreachable (`ui tree` could name
         # the route via `prefer.action` and this tool had no way to take it, because the plugin's
         # host atom has an empty uid). `action` stays optional -- omitting it is the DISCOVERY call.
         optional=("atom", "scope", "action", "value"),

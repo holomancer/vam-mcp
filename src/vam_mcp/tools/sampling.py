@@ -1,10 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Core tool records: Watching a value over time.
 
-One record per tool (pre-launch spec 6a): its dispatch spec and its published
-definition, moved verbatim from core_tools.py. Assembled by core_tools' loader.
-The tools' schemas are defined here too, above the records (the schema move,
-2026-11-19); pieces several areas share are in schema_parts.py.
+One record per tool: its dispatch spec and its published definition. Assembled by
+core_tools' loader. The tools' schemas are defined here too, above the records; pieces
+several areas share are in schema_parts.py.
 """
 
 from __future__ import annotations
@@ -54,7 +53,7 @@ _SAMPLE_SOURCE_PROPS: dict[str, Any] = {
 }
 
 
-#: Task 13 (spec 10): one engagement READING, as EngagementOps.MeasureEngagement writes it; it
+#: One engagement READING, as EngagementOps.MeasureEngagement writes it; it
 #: reaches an agent as `sample`'s `last` (metric engagement). Nothing in it is required: a clamped
 #: reading has no depth fields, a caller-chosen landmark no canal or angleDeg.
 #: tests/test_typed_output.py checks the keys and types against the C#.
@@ -123,8 +122,8 @@ _SAMPLE_OUTPUT = _out(
     range=_O_NUM,
     first=_O_NUM,
     # A number for a scalar sample; the FULL reading (an object) for metric 'engagement' -- typing
-    # it as a number turned every engagement window into an error (review of P1-1 c, 2026-11-12).
-    # Task 13: the reading's own fields are typed too (they reached the agent as quoted strings).
+    # it as a number turns every engagement window into an error. The reading's own fields are
+    # typed too, so they do not reach the agent as quoted strings.
     last={**ENGAGEMENT_READING_OUTPUT, "type": ["number", "object"]},
     mode=_O_STR,
     window=ENGAGEMENT_WINDOW_OUTPUT,
@@ -145,7 +144,7 @@ _SAMPLE_OUTPUT = _out(
 )
 
 
-#: P1-14 (a), D-039: the engagement metric's arguments -- sample ONLY, never the wait tools (the
+#: The engagement metric's arguments -- sample ONLY, never the wait tools (the
 #: window is many readings, not one scalar to wait on). The bridge runs EngagementOps' window.
 _ENGAGEMENT_METRIC_PROPS: dict[str, Any] = {
     "metric": {
@@ -280,7 +279,7 @@ _WATCH_HOLD_SCHEMA: dict[str, Any] = {
 }
 
 
-#: Spec 2026-11-20 frame-stats: a start/status/stop collector inside VaM.
+#: A start/status/stop collector inside VaM.
 _FRAMES_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
@@ -313,7 +312,7 @@ _FRAMES_SCHEMA: dict[str, Any] = {
             "required": ["atom", "storable", "startParam", "endAction"],
             "additionalProperties": False,
         },
-        # G-036 (spec 2026-11-27 frame-trace): the raw per-frame pose series, written as CSV.
+        # The raw per-frame pose series, written as CSV.
         "trace": {
             "type": "object",
             "description": (
@@ -356,7 +355,7 @@ def records() -> list[ToolRecord]:
     out: list[ToolRecord] = []
 
     # --- vam_core_sample -------------------------------------------------------------------------
-    # P3-43. READ-ONLY BY CONSTRUCTION, and the declaration here is one of three independent
+    # READ-ONLY BY CONSTRUCTION, and the declaration here is one of three independent
     # proofs -- the others being `source_lint`'s ban on VaM's audio mutators across the whole
     # plugin, and the C# tier's mutation-recording stubs asserting nothing was touched.
     #
@@ -367,10 +366,10 @@ def records() -> list[ToolRecord]:
     #
     # OpClass.READ rather than SLOW: it walks one atom's audio sources plus the scene clip
     # registry, both bounded, with no frame waits.
-    # P4-17. THE SIBLING OF get_transform: handles vs ANATOMY. `transform` reads a
+    # THE SIBLING OF get_transform: handles vs ANATOMY. `transform` reads a
     # FreeControllerV3, which sits at a JOINT CENTRE; nothing in this surface could read where a
-    # body part actually is. Measured live, that gap produced a confidently-wrong result -- two
-    # handles 2mm apart while the bodies were 784mm apart, on a scene with a scale-4.94 atom.
+    # body part actually is. Without it, a read gives a confidently wrong result -- two
+    # handles can sit 2mm apart while the bodies are 784mm apart, on a scaled atom.
     #
     # NOT AN ERGONOMIC WRAPPER, which is the bar for adding a tool here: it exposes a VaM data
     # surface (`Atom.linkableRigidbodies`) with no representation at all today, and its absence
@@ -378,10 +377,9 @@ def records() -> list[ToolRecord]:
     #
     # READ-class and cheap: one bounded array walk, no frame waits, no mutation. `near` makes it the
     # contact-geometry query ("what body part is at this point, and how far") rather than a dump.
-    # P4-22. TEMPORAL PRIMITIVES -- the highest-value gap a live session reported, and the reason is
-    # that a SINGLE-SHOT read of a physics system is inherently unreliable. Two wrong conclusions
-    # came from exactly that: a 16s point sample called slow convergence "no engagement", and a
-    # value read once while swinging +/-1.3cm gave a different answer every time.
+    # TEMPORAL PRIMITIVES, because a SINGLE-SHOT read of a physics system is inherently
+    # unreliable: a short point sample calls slow convergence "no engagement", and a value read
+    # once while it swings gives a different answer every time.
     #
     # TWO TOOLS OVER ONE WIRE OP, the scene_play/scene_stop pattern: "what is this DOING" and "tell
     # me when it has STOPPED" are different questions and a caller must never be unsure which it
@@ -407,7 +405,7 @@ def records() -> list[ToolRecord]:
             "hz",
             "noiseFloor",
             "clock",
-            # P1-14 (a), D-039: the engagement reading is a METRIC of sample, not a tool of its own.
+            # The engagement reading is a METRIC of sample, not a tool of its own.
             # atom = the male, atomB = the receiver; the bridge runs the engagement window.
             "metric",
             "opening",
@@ -479,7 +477,7 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition))
 
     # --- vam_core_wait_until ---------------------------------------------------------------------
-    # P6-02: "hold until this value REACHES a threshold, or time out" -- the third question over the
+    # "Hold until this value REACHES a threshold, or time out" -- the third question over the
     # sampler, after "what is it doing" and "has it stopped". Same machinery and the same rule that
     # a window with no readable sample is indeterminate, never a zero.
     spec = CoreToolSpec(
@@ -521,7 +519,7 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition))
 
     # --- vam_core_watch_hold ---------------------------------------------------------------------
-    # P6-03: "did my write HOLD to the rendered frame?" -- read at END of frame, after animation,
+    # "Did my write HOLD to the rendered frame?" -- read at END of frame, after animation,
     # IK and LateUpdate, for N frames; a count of bad frames, never an average.
     spec = CoreToolSpec(
         "vam_core_watch_hold",
@@ -553,7 +551,7 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition))
 
     # --- vam_core_frames ------------------------------------------------------------------------
-    # Spec 2026-11-20 frame-stats: collects per rendered frame INSIDE VaM, off the serial lane, for
+    # Collects per rendered frame INSIDE VaM, off the serial lane, for
     # up to 20 minutes. MUTATE like vam_core_motion (a run binds VaM, and segments hook another
     # plugin's callbacks); status is a read; any session may stop it; a lease release ends it.
     spec = CoreToolSpec(

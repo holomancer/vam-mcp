@@ -1,10 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Core tool records: VaM's and plugins' UI panels, widgets and the file dialog.
 
-One record per tool (pre-launch spec 6a): its dispatch spec and its published
-definition, moved verbatim from core_tools.py. Assembled by core_tools' loader.
-The tools' schemas are defined here too, above the records (the schema move,
-2026-11-19); pieces several areas share are in schema_parts.py.
+One record per tool: its dispatch spec and its published definition. Assembled by
+core_tools' loader. The tools' schemas are defined here too, above the records; pieces
+several areas share are in schema_parts.py.
 """
 
 from __future__ import annotations
@@ -31,11 +30,11 @@ _UI_TREE_SCHEMA: dict[str, Any] = {
                 "the page is truncated."
             ),
         },
-        # P4-27 item 1. All three are optional and AND together (narrow, never conflict): the
-        # bridge filters its owner-candidate list to matches BEFORE scanning for widgets, so a
-        # scoped call is cheaper, not just narrower. Omitting all three keeps the pre-P4-27
-        # behaviour -- every on-screen widget, including ones with no owner at all (VaM's own
-        # menus), which can never match an owner field once one is given.
+        # All three are optional and AND together (narrow, never conflict): the bridge filters
+        # its owner-candidate list to matches BEFORE scanning for widgets, so a scoped call is
+        # cheaper, not just narrower. Omitting all three returns every on-screen widget,
+        # including ones with no owner at all (VaM's own menus), which can never match an owner
+        # field once one is given.
         "scope": {
             "type": "string",
             "enum": ["session", "scene", "atom"],
@@ -59,7 +58,7 @@ _UI_TREE_SCHEMA: dict[str, Any] = {
                 "recur across different atoms, so pair it with 'atom' to pick one."
             ),
         },
-        # UI gaps (b)/(c), 2026-11-20 (MacGruber's Benchmark shows its results as plain Text).
+        # Some plugins show their results as plain Text widgets.
         "includeText": {
             "type": "boolean",
             "description": (
@@ -363,7 +362,7 @@ def records() -> list[ToolRecord]:
     out: list[ToolRecord] = []
 
     # --- vam_core_ui_tree ------------------------------------------------------------------------
-    # Task 9 (2026-08-21): the five `ui` MCP tools, one wire op (`ui`, bepinex/UiOps.cs +
+    # The `ui` MCP tools share one wire op (`ui`, bepinex/UiOps.cs +
     # UiFileOps.cs) mode-dispatched. Split the SAME way vam_core_sample/vam_core_wait_until_stable
     # already are: one CoreToolSpec per mode, `fixed_args` pins it so `mode` is in NEITHER
     # `required` NOR `optional` -- those two tuples are the argument ALLOWLIST
@@ -377,8 +376,7 @@ def records() -> list[ToolRecord]:
     # is fire-and-forget AFTER the reply is already on the wire, so it never holds the hub's wait
     # the way a genuinely multi-frame op (`screenshot`, `checkpoint`) does. This project's
     # OpClass is about how long the WIRE CALL holds the lane before answering, not about whether
-    # a background effect continues after -- the sibling's `BridgeServer.SlowOps` (a plan
-    # reference that does not exist in this repo) does not apply here for the same reason.
+    # a background effect continues after.
     spec = CoreToolSpec(
         "vam_core_ui_tree",
         "ui",
@@ -387,7 +385,7 @@ def records() -> list[ToolRecord]:
         writes=False,
         audio_gated=False,
         required=(),
-        # P4-27 item 1: 'scope'/'atom'/'storable' narrow the bridge's candidate list BEFORE it
+        # 'scope'/'atom'/'storable' narrow the bridge's candidate list BEFORE it
         # scans for widgets (see UiOps.cs's FilterOwnerCandidates) -- all three are optional and
         # AND together, mirroring vam_core_ui_activate's own scope/atom/storable trio below.
         optional=("keyword", "limit", "scope", "atom", "storable", "includeText", "hierarchy"),
@@ -410,8 +408,8 @@ def records() -> list[ToolRecord]:
         kind=ProviderKind.CORE,
     )
     # In _BATCH_READ_EXCLUDED:
-    # Task 9: ui_* are OpClass.READ / writes=False at the HUB, so without this they would be
-    # DERIVED as batchable -- but the bridge's own batch allow-list (P2-09: the op registry's
+    # ui_* are OpClass.READ / writes=False at the HUB, so without this they would be
+    # DERIVED as batchable -- but the bridge's own batch allow-list (the op registry's
     # batch flags, bepinex/OpRegistry.cs) does not include 'ui' at all, for any mode. Admitting
     # them here would send a batch member the bridge answers `not_batchable` for, rather than the
     # clear hub-level rejection (with the real alternatives) a caller gets from
@@ -459,7 +457,7 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition, batch_excluded=batch_excluded))
 
     # --- vam_core_ui_close -----------------------------------------------------------------------
-    # The other half of activate (user, 2026-11-11). Same class for the same reason: it changes
+    # The other half of activate. Same class for the same reason: it changes
     # only what is ON SCREEN -- VaM's own CloseUI, the panel's Close button -- never scene state.
     spec = CoreToolSpec(
         "vam_core_ui_close",
@@ -493,7 +491,7 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition, batch_excluded=batch_excluded))
 
     # --- vam_core_ui_scroll ----------------------------------------------------------------------
-    # G-024. Same class as ui_close for the same reason: it moves only what is ON SCREEN (a plugin
+    # Same class as ui_close for the same reason: it moves only what is ON SCREEN (a plugin
     # panel's own scroll view), never scene state. In STATE_CHANGING_READS, so it takes the lease
     # and is not advertised read-only.
     spec = CoreToolSpec(
@@ -534,21 +532,19 @@ def records() -> list[ToolRecord]:
     # `target_param_arg` were considered (keying the deny on the recorded label, so a button
     # literally reading "Enable Plugins" would still be caught) and DELIBERATELY REJECTED:
     # `tests/test_audio_reachability.py`'s
-    # `test_every_OTHER_writer_pins_its_param_so_it_cannot_express_an_audio_write` is the project's
-    # standing invariant that a non-audio_gated writer's PARAM must be a LITERAL, full stop -- a
+    # `test_every_OTHER_writer_pins_its_param_so_it_cannot_express_an_audio_write` pins that a
+    # non-audio_gated writer's PARAM must be a LITERAL, full stop -- a
     # free-text param (even one only meant for defense-in-depth) is exactly the shape that lets a
     # writer "express an audio write" the gate never sees. So both the storable AND the param are
     # pinned literals here, matching every other non-audio_gated writer
     # (`wear_item`/`add_atom`/`transform`/...).
     #
-    # NOT audio_gated -- the same reasoning already recorded for vam_core_add_plugin: an opaque
-    # widget's eventual effect has no stable (storable, param) pair to key the routing on before
-    # it fires, so there is nothing to gate ON. THIS IS A REAL RESIDUAL RISK, wider than
-    # add_plugin's (ledger #6 CONTENT-1): a UI click can press ANY reachable button, including one
-    # that plays or unmutes audio, and nothing in this hub layer inspects the label for that the
-    # way `UiLooksDestructive` inspects it for destructive words. Flagged in the task report as a
-    # follow-up candidate (an audio-shaped label heuristic, mirroring Task 6's destructive one),
-    # not built here -- it was not asked for and is a new mechanism, not a wiring task.
+    # NOT audio_gated -- the same reasoning as vam_core_add_plugin: an opaque widget's eventual
+    # effect has no stable (storable, param) pair to key the routing on before it fires, so there
+    # is nothing to gate ON. Instead the label-keyed guard in `_UI_AUDIO_GUARDED_TOOLS` refuses a
+    # label that names audio output state and points at vam_core_audio_output; the bridge applies
+    # its own copy. Residual risk, wider than add_plugin's: a UI click can press ANY reachable
+    # button, and a button whose label does not name sound can still change audio.
     spec = CoreToolSpec(
         "vam_core_ui_click",
         "ui",
@@ -593,7 +589,7 @@ def records() -> list[ToolRecord]:
         # rejecting an ambiguous set at the hub is better than a widget quietly taking a value the
         # caller never intended.
         required=("ref", "label", "value"),
-        # G-021 loose end: `current` identifies an UNLABELLED dropdown by its value from the tree.
+        # `current` identifies an UNLABELLED dropdown by its value from the tree.
         optional=("confirm", "current", "row"),
         target_storable_literal="ui",
         target_param_literal="set",
@@ -617,7 +613,7 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition))
 
     # --- vam_core_ui_file ------------------------------------------------------------------------
-    # `file` has no widget label at all, so this was never tempted toward a free-text param -- both
+    # `file` has no widget label at all, so it has no free-text param -- both
     # halves are pinned literals for the same reason as click/set above.
     spec = CoreToolSpec(
         "vam_core_ui_file",
@@ -646,8 +642,8 @@ def records() -> list[ToolRecord]:
         provider_id=CORE_PROVIDER_ID,
         kind=ProviderKind.CORE,
     )
-    # Refusal audit phase 3 (D-053, #24): goto navigates and writes nothing, so its path is a
-    # CONTENT read confined to the install; the write is scoped where it happens, in the bridge's
-    # select (which needs the file named as `target` outside Saves).
+    # goto navigates and writes nothing, so its path is a CONTENT read confined to the install;
+    # the write is scoped where it happens, in the bridge's select (which needs the file named as
+    # `target` outside Saves).
     out.append(ToolRecord(spec, definition, tables=frozenset({CONTENT_SCOPED})))
     return out

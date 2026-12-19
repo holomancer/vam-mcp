@@ -1,10 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Core tool records: Installed content: packages, clothing and hair, morphs, presets.
 
-One record per tool (pre-launch spec 6a): its dispatch spec and its published
-definition, moved verbatim from core_tools.py. Assembled by core_tools' loader.
-The tools' schemas are defined here too, above the records (the schema move,
-2026-11-19); pieces several areas share are in schema_parts.py.
+One record per tool: its dispatch spec and its published definition. Assembled by
+core_tools' loader. The tools' schemas are defined here too, above the records; pieces
+several areas share are in schema_parts.py.
 """
 
 from __future__ import annotations
@@ -53,7 +52,7 @@ _REMOVE_ALL_WORN_SCHEMA: dict[str, Any] = {
 }
 
 
-#: Refusal audit phase 6b (#40): the gate for a package the user disabled, shown in the prompt.
+#: The gate for a package the user disabled, shown in the prompt.
 _ENABLE_ARG: dict[str, Any] = {
     "type": "boolean",
     "description": (
@@ -101,7 +100,7 @@ _WEAR_ITEM_SCHEMA: dict[str, Any] = {
 }
 
 
-#: G-037 item 5: the most packages one batch mount takes. Mirrored by the bridge's MaxMountBatch
+#: The most packages one batch mount takes. Mirrored by the bridge's MaxMountBatch
 #: (bepinex/MountBatchOps.cs); tests/test_mount_batch.py pins the two together.
 MAX_MOUNT_BATCH = 32
 #: The whole-batch budget the hub fills in per package when the caller sends no timeout, capped at
@@ -242,8 +241,8 @@ _APPLY_PRESET_SCHEMA: dict[str, Any] = {
 }
 
 
-#: D-045: the install is ONE call, given exactly one SOURCE (package, resource or file) plus, with
-#: `file`, its options `version` and `network` (refusal audit phase 5); the executor enforces one
+#: The install is ONE call, given exactly one SOURCE (package, resource or file) plus, with
+#: `file`, its options `version` and `network`; the executor enforces one
 #: source. There is deliberately NO `purchased` argument.
 _INSTALL_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -318,7 +317,7 @@ def _mount_target(arguments: Mapping[str, Any]) -> WriteTarget:
 
 def mount_target_uid(raw: object) -> str:
     """The package a mount argument names: the bridge trims a content path to its package, so the
-    deny list must see that same uid (review M4), never the path form."""
+    deny list must see that same uid, never the path form."""
     return str(raw).split(":/", 1)[0]
 
 
@@ -363,9 +362,9 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(None, definition))
 
     # --- vam_core_find_morphs --------------------------------------------------------------------
-    # P3-13. A bounded morph SEARCH, deliberately not an enumeration: P1-27 settled that
-    # describe_atom must report complete:false for `geometry` rather than dumping ~10k morphs at an
-    # agent, and this is the other half of that answer. READ -- it changes nothing.
+    # A bounded morph SEARCH, deliberately not an enumeration: describe_atom reports
+    # complete:false for `geometry` rather than dumping ~10k morphs at an agent, and this is the
+    # other half of that answer. READ -- it changes nothing.
     spec = CoreToolSpec(
         "vam_core_find_morphs",
         "find_morphs",
@@ -433,7 +432,7 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition))
 
     # --- vam_core_worn_items ---------------------------------------------------------------------
-    # P3-20. The other half of `wear_item`: you cannot dress someone without seeing what they have
+    # The other half of `wear_item`: you cannot dress someone without seeing what they have
     # on. READ -- it changes nothing -- but NOT cheap enough to be OpClass.READ by reflex: it walks
     # the whole available catalog, which is thousands of entries on a real install.
     spec = CoreToolSpec(
@@ -464,23 +463,16 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition))
 
     # --- vam_core_remove_all_worn ----------------------------------------------------------------
-    # P3-20. NOT in IRREVERSIBLE_OPS, and that was weighed rather than skipped.
+    # Deliberately NOT in IRREVERSIBLE_OPS.
     #
     # What it destroys is more than the clothing list: per-item material tuning -- every colour,
     # gloss and texture swap a caller set through set_param -- lives on storables that go away with
-    # the item. That argued for the two-call gate.
-    #
-    # RE-DECIDED 2026-07-30 (P3-39) ON ONE REASON INSTEAD OF TWO. The original note gave two, and
-    # the second has since been REMOVED as a consideration: the irreversible class used to publish a
-    # schema built from `required` alone, so gating would have made `kind` and `includeNonReal`
-    # unpassable -- P3-39 fixed that, and a gated op can now carry optional arguments. The decision
-    # therefore rests entirely on the FIRST reason, which is unaffected and still holds: its real
-    # precedent is `wear_item(worn=false)`, ungated and destroying exactly the same thing one item
-    # at a time. Gating the batch while leaving the loop open is a gate in name only (an agent that
-    # wanted the outfit off would just loop), so it would add friction to the honest case without
-    # preventing the harmful one. The loss stays named in the tool description, pointing at
-    # checkpoint. If the loop is ever gated too, gate this WITH it; a review revisiting this should
-    # know the schema argument is spent.
+    # the item. That argues for the two-call gate. But `wear_item(worn=false)` is ungated and
+    # destroys exactly the same thing one item at a time. Gating the batch while leaving the loop
+    # open is a gate in name only (an agent that wanted the outfit off would just loop), so it
+    # would add friction to the honest case without preventing the harmful one. The loss stays
+    # named in the tool description, pointing at checkpoint. If the loop is ever gated too, gate
+    # this WITH it.
     spec = CoreToolSpec(
         "vam_core_remove_all_worn",
         "remove_all_worn",
@@ -511,7 +503,7 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition))
 
     # --- vam_core_wear_item ----------------------------------------------------------------------
-    # P3-06. Wearing MOUNTS the item's package as part of the same call -- deliberately, because
+    # Wearing MOUNTS the item's package as part of the same call -- deliberately, because
     # mounts were measured live to be NON-CUMULATIVE, so mounting a set of packages up front and
     # dressing afterwards loses all but the last. SLOW: the mount plus the asset load span seconds.
     spec = CoreToolSpec(
@@ -544,8 +536,15 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition))
 
     # --- vam_core_mount_package ------------------------------------------------------------------
-    # G-037 item 5: 'package' OR 'packages' (validate_args enforces exactly one). The single
-    # mount's target is its package, as before; a batch is authorised package by package in the
+    # SLOW because the mount spans frames: an on-demand register lands asynchronously, and
+    # the per-Person catalog rebuilds have to follow it rather than race it.
+    #
+    # It WRITES: it changes VaM's package index and rebuilds catalogs. Nothing about a scene's
+    # content is mutated, but the process-wide state a later apply resolves through certainly is,
+    # so it carries a target and runs the Tier-0/1 deny like any other mutation.
+    #
+    # 'package' OR 'packages' (validate_args enforces exactly one). The single
+    # mount's target is its package; a batch is authorised package by package in the
     # dispatcher, and its own target names the batch.
     spec = CoreToolSpec(
         "vam_core_mount_package",
@@ -579,13 +578,7 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition))
 
     # --- vam_core_apply_preset -------------------------------------------------------------------
-    # P3-03. SLOW because the mount spans frames: an on-demand register lands asynchronously, and
-    # the per-Person catalog rebuilds have to follow it rather than race it.
-    #
-    # It WRITES: it changes VaM's package index and rebuilds catalogs. Nothing about a scene's
-    # content is mutated, but the process-wide state a later apply resolves through certainly is,
-    # so it carries a target and runs the Tier-0/1 deny like any other mutation.
-    # P3-05. One tool for every preset store VaM exposes rather than one per content type: they
+    # One tool for every preset store VaM exposes rather than one per content type: they
     # differ only in WHICH storable's LoadPresetWithPath action runs, and budget.py's standing
     # advice is to compose rather than add an N+1th tool per kind. SLOW because a preset load spans
     # frames -- measured live at more than 8 seconds of texture streaming for a heavy look.
@@ -596,7 +589,7 @@ def records() -> list[ToolRecord]:
         PermissionClass.MUTATE,
         writes=True,
         audio_gated=False,  # a preset load makes no sound
-        # P1-13 (c): `atom` OR `scope:"session"` -- the session host's uid is empty, so only the
+        # `atom` OR `scope:"session"` -- the session host's uid is empty, so only the
         # scope can name its preset manager. The bridge refuses neither-or-both.
         required=(),
         # `path` is OPTIONAL because omitting it is the DISCOVERY call -- it lists which preset

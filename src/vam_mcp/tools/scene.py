@@ -1,10 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Core tool records: Scenes: saving, checking, repairing, and VaM's play/edit modes.
 
-One record per tool (pre-launch spec 6a): its dispatch spec and its published
-definition, moved verbatim from core_tools.py. Assembled by core_tools' loader.
-The tools' schemas are defined here too, above the records (the schema move,
-2026-11-19); pieces several areas share are in schema_parts.py.
+One record per tool: its dispatch spec and its published definition. Assembled by
+core_tools' loader. The tools' schemas are defined here too, above the records; pieces
+several areas share are in schema_parts.py.
 """
 
 from __future__ import annotations
@@ -38,8 +37,8 @@ _REPAIR_SCENE_SCHEMA: dict[str, Any] = {
         "timeout": {
             "type": "number",
             "minimum": 1,
-            # The shared lane's ceiling less the hub's margin (found live 2026-11-20: 300 was
-            # allowed, and the hub abandoned the repair at its 180 s ceiling).
+            # The shared lane's ceiling less the hub's margin: a larger value would make the hub
+            # abandon the repair at its own ceiling.
             "maximum": REPAIR_BUDGET_MAX_S,
             "description": (
                 f"Seconds the whole repair may take, checks included (default "
@@ -151,7 +150,7 @@ _SAVE_LOOK_SCHEMA: dict[str, Any] = {
                 "false to skip it."
             ),
         },
-        # G-040 finding 6 (vamctl live-save-look --physical): VaM's own preset-panel toggle.
+        # VaM's own preset-panel toggle.
         "includePhysical": {
             "type": "boolean",
             "description": (
@@ -161,7 +160,7 @@ _SAVE_LOOK_SCHEMA: dict[str, Any] = {
                 "includeAppearance as stored."
             ),
         },
-        # G-033 ruling 8: the hub composes camera frame -> save -> camera reset.
+        # The hub composes camera frame -> save -> camera reset.
         "frame": {
             "type": "boolean",
             "description": (
@@ -173,7 +172,7 @@ _SAVE_LOOK_SCHEMA: dict[str, Any] = {
                 "all visible). Needs atom; refused in VR."
             ),
         },
-        # G-033 part 2 (live L1, vamctl's --settle): the framing's companions, only with frame.
+        # The framing's companions, only with frame.
         "ignore": {
             "type": "array",
             "items": {"type": "string"},
@@ -224,7 +223,7 @@ _GAME_MODE_SCHEMA: dict[str, Any] = {
 }
 
 
-#: load_scene's and restore's `autoCheckpoint` (P1-12).
+#: load_scene's and restore's `autoCheckpoint`.
 _AUTO_CHECKPOINT_ARG: dict[str, Any] = {
     "type": "boolean",
     "description": (
@@ -255,11 +254,10 @@ def records() -> list[ToolRecord]:
     out: list[ToolRecord] = []
 
     # --- vam_core_diagnose_scene -----------------------------------------------------------------
-    # P3-08, the consumer OUTCOME layer. These answer "my scene is broken" rather than exposing
-    # another primitive, and they compose machinery that already exists: `load_scene` has carried
-    # the intended-vs-rendered check and the gap recovery since P1-24, but only as a side effect of
-    # LOADING -- so a scene that broke afterwards, or one loaded through VaM's own UI, had no way to
-    # be checked or fixed.
+    # The consumer OUTCOME layer. These answer "my scene is broken" rather than exposing another
+    # primitive, and they compose machinery that `load_scene` already runs as a side effect of
+    # LOADING (the intended-vs-rendered check and the gap recovery), so a scene that broke
+    # afterwards, or one loaded through VaM's own UI, can be checked and fixed too.
     spec = CoreToolSpec(
         "vam_core_diagnose_scene",
         "diagnose_scene",
@@ -322,15 +320,12 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition))
 
     # --- vam_core_scene_play ---------------------------------------------------------------------
-    # NAMED vam_core_scene_play/stop, NOT the clause's vam_scene_play/stop: every core tool is
-    # namespaced vam_core_ and a test asserts it. The clause's names predate that convention, and
-    # the capability is identical -- consistency for the agent reading 36 tool names wins over the
-    # exact string in a plan written earlier.
-    # PLAY / STOP wrap the `freeze` op that has existed at the bridge since P3-35 and was never
-    # published. Two named tools rather than one boolean: an agent picks by name, and "did I just
-    # start or stop it" must never be a question. The reply carries `flagMasked` -- VaM's
-    # freezeAnimation is an AGGREGATE (isLoading and autoSimulation also hold it), so a play that
-    # sets the flag while the scene is still loading has NOT started animation, and says so.
+    # Named vam_core_scene_play/stop: every core tool is namespaced vam_core_ and a test asserts
+    # it. PLAY / STOP wrap the bridge's `freeze` op. Two named tools rather than one boolean: an
+    # agent picks by name, and "did I just start or stop it" must never be a question. The reply
+    # carries `flagMasked` -- VaM's freezeAnimation is an AGGREGATE (isLoading and autoSimulation
+    # also hold it), so a play that sets the flag while the scene is still loading has NOT started
+    # animation, and says so.
     spec = CoreToolSpec(
         "vam_core_scene_play",
         "freeze",
@@ -414,7 +409,7 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition))
 
     # --- vam_core_checkpoint ---------------------------------------------------------------------
-    # P3-36. Shaped like `screenshot`, and for the same reason: it is multi-frame enough to deserve
+    # Shaped like `screenshot`, and for the same reason: it is multi-frame enough to deserve
     # the SLOW lane and it writes a FILE, but it changes no scene state -- so it carries no
     # WriteTarget and must not be dragged through the audio/target gates. `slow_read` is the
     # explicit opt-out that keeps the mutating-class invariant's teeth.
@@ -451,7 +446,7 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition))
 
     # --- vam_core_save_scene ---------------------------------------------------------------------
-    # P3-41. The tool `checkpoint` deliberately is not: a caller-named destination. It shares
+    # The tool `checkpoint` deliberately is not: a caller-named destination. It shares
     # `checkpoint`'s serialisation exactly (one `TrySerializeScene` in the plugin, not two copies)
     # and differs only in where the bytes land -- which is the whole reason it needs the WriteScope
     # apparatus `checkpoint` avoided, and why its record declares PATH_SCOPED.
@@ -495,8 +490,8 @@ def records() -> list[ToolRecord]:
     out.append(ToolRecord(spec, definition, tables=frozenset({PATH_SCOPED})))
 
     # --- vam_core_save_look ----------------------------------------------------------------------
-    # P3-42. `apply_preset` loads and nothing stored, so a look an agent assembled lived only until
-    # the scene changed. Same shape as `save_scene` -- SLOW because VaM serialises every storable on
+    # `apply_preset` loads and stores nothing, so a look an agent assembled lasts only until the
+    # scene changes. Same shape as `save_scene` -- SLOW because VaM serialises every storable on
     # the Person, `slow_read` because no SCENE state changes -- and the same no-overwrite rule.
     #
     # DELIBERATELY NOT IN `_PATH_SCOPED`, and that is the stronger position rather than a gap: this
@@ -556,29 +551,23 @@ def two_call_records() -> list[TwoCallRecord]:
     out: list[TwoCallRecord] = []
 
     # --- vam_core_load_scene (two-call) ---------------------------------------------------------
-    # P3-39's first real consumer, and the MEASURE of what the old shortcut cost: the bridge's
-    # `load_scene` has always accepted `timeout`, `recover` and `strict` (read at
-    # `VamMcpBridge.cs` LoadScene), and the published tool could pass NONE of them. Nobody noticed
-    # because every live driver talks to the bridge directly, bypassing the hub -- so the loss only
-    # ever fell on a real MCP client.
+    # The bridge's `load_scene` accepts `timeout`, `recover` and `strict` (read at `VamMcpBridge.cs`
+    # LoadScene), and the published tool passes them through.
     #
-    # `timeout` is a NUMBER (the plugin reads `.AsFloat`). `recover`/`strict` are BOOLEANS as of
-    # P3-40. They shipped as string enums for exactly one iteration, because the plugin compared
-    # them against literal "true"/"false" and a real JSON boolean could have arrived as something
-    # those comparisons rejected -- declaring what the other side reads beat declaring what looked
-    # tidier. P3-40 routed both through `_Truthy` (which lowercases and accepts true/1/yes), so the
-    # honest declaration and the tidy one are now the same thing.
+    # `timeout` is a NUMBER (the plugin reads `.AsFloat`). `recover`/`strict` are BOOLEANS: the
+    # plugin reads both through `_TruthyOr` (true/1/yes, any case), so a real JSON
+    # boolean is understood.
     spec = IrreversibleOpSpec(
         "vam_core_load_scene",
         "load_scene",
-        # P1-7 (c): `path` OR `new` -- see exactly_one_of below.
+        # `path` OR `new` -- see exactly_one_of below.
         (),
         optional=("path", "new", "timeout", "recover", "strict", "merge", "autoCheckpoint"),
         exactly_one_of=("path", "new"),
         arg_schema={
-            # Task eval 2026-11-18 (T12): an agent passed a bare name, VaM skipped it silently.
-            # The preview now checks the file exists; with VPB that check registers an on-demand
-            # package (live: a package refresh), as the load would, so it is said here.
+            # A bare name is skipped silently by VaM, so the preview checks the file exists. With
+            # VPB that check registers an on-demand package (live: a package refresh), as the
+            # load would, so it is said here.
             "path": {
                 "type": "string",
                 "description": (
@@ -604,7 +593,7 @@ def two_call_records() -> list[TwoCallRecord]:
                 ),
             },
             "autoCheckpoint": _AUTO_CHECKPOINT_ARG,
-            # P1-5 (a): VaM's LoadMerge, a mode of this op (D-039).
+            # VaM's LoadMerge, a mode of this op.
             "merge": {
                 "type": "boolean",
                 "description": (
@@ -626,7 +615,7 @@ def two_call_records() -> list[TwoCallRecord]:
     out.append(TwoCallRecord(spec, effect))
 
     # --- vam_core_restore (two-call) ------------------------------------------------------------
-    # P3-36. A restore REPLACES the live scene, discarding everything unsaved -- exactly the
+    # A restore REPLACES the live scene, discarding everything unsaved -- exactly the
     # destructiveness that put `load_scene` in this class, so it is gated the same way rather than
     # being treated as gentle because the word "restore" sounds like recovery. Taking a checkpoint
     # is NOT here: writing a file destroys nothing.
@@ -641,7 +630,7 @@ def two_call_records() -> list[TwoCallRecord]:
     out.append(TwoCallRecord(spec, effect))
 
     # --- vam_core_overwrite_scene (two-call) ----------------------------------------------------
-    # P3-41. The ONLY way to write over an existing scene. `save_scene` refuses on an existing path
+    # The ONLY way to write over an existing scene. `save_scene` refuses on an existing path
     # and always will: overwriting destroys work that is not ours, there is no undo, and "it was
     # only a test scene" is not a judgement a tool can make.
     #
@@ -663,8 +652,8 @@ def two_call_records() -> list[TwoCallRecord]:
     out.append(TwoCallRecord(spec, effect, tables=frozenset({PATH_SCOPED})))
 
     # --- vam_core_overwrite_look (two-call) -----------------------------------------------------
-    # Refusal audit phase 6b (#63): "update my saved look 'Mia'". save_look refuses an existing
-    # name and there was no other route. Its own wire op, for the reason overwrite_scene has one:
+    # "Update my saved look 'Mia'": save_look refuses an existing name, so this is the route.
+    # Its own wire op, for the reason overwrite_scene has one:
     # a token minted for a harmless save must not be redeemable for a replace. The bridge keeps
     # the old .vap and thumbnail under Saves/vam_mcp/replaced/<time>/, so it is not lost.
     look_props = _SAVE_LOOK_SCHEMA["properties"]
@@ -672,7 +661,7 @@ def two_call_records() -> list[TwoCallRecord]:
         "vam_core_overwrite_look",
         "overwrite_look",
         ("name",),
-        # G-033 F12: the framed thumbnail and its companions, as on the save (the token binds them).
+        # The framed thumbnail and its companions, as on the save (the token binds them).
         optional=(
             "atom",
             "scope",

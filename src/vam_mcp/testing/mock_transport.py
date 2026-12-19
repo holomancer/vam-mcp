@@ -49,11 +49,11 @@ class MockVamTransport:
         # did not would make every batched caller look broken for a reason VaM does not have. A
         # test can still override it with on_call("batch", ...) to model a bridge that refuses.
         self._handlers["batch"] = self._batch
-        #: Spec 9b: every AI-session count the hub announced to this VaM, in order.
+        #: Every AI-session count the hub announced to this VaM, in order.
         self.announced: list[int] = []
         #: ... and the update news each of those announcements carried (None: nothing behind).
         self.announced_news: list[UpdateNews | None] = []
-        #: ... and each one as the heartbeat payload the hub's encoder makes of it (1.2 spec B2).
+        #: ... and each one as the heartbeat payload the hub's encoder makes of it.
         self.heartbeats: list[dict[str, Any]] = []
 
     # --- scripting API (test side) ---------------------------------------------------------
@@ -63,7 +63,7 @@ class MockVamTransport:
         self._handlers[tool] = handler
 
     async def _batch(self, arguments: dict[str, Any]) -> VamResponse:
-        """Model the bridge's P2-09 ``batch``: run each sub-op's OWN registered handler, in order.
+        """Model the bridge's ``batch``: run each sub-op's OWN registered handler, in order.
 
         A batch coalesces TRANSPORT only, so a sub-op must reach its handler with exactly the
         arguments it would have arrived with alone. Modelling it here rather than in each test is
@@ -141,13 +141,13 @@ class MockVamTransport:
     async def announce_ai_sessions(self, count: int, update: UpdateNews | None = None) -> None:
         self.announced.append(count)
         self.announced_news.append(update)
-        # What the wire would carry, through the hub's own encoder (1.2 spec B2: the controls).
+        # What the wire would carry, through the hub's own encoder.
         self.heartbeats.append(hub_status_frame(count, update=update).payload)
 
     async def call(
         self, tool: str, arguments: dict[str, Any], *, timeout: float | None = None
     ) -> VamResponse:
-        # Every frame that reached the wire, in order. A ROUND TRIP is the unit P2-09 is about, and
+        # Every frame that reached the wire, in order. A ROUND TRIP is the unit batching saves, and
         # counting them is the only way to measure a batching change rather than assert it.
         self.sent_frames.append((tool, arguments))
         self.sent_timeouts.append(timeout)
@@ -186,7 +186,7 @@ class MockVamTransport:
 
 def plugin_result(arguments: dict[str, Any], body: dict[str, Any]) -> VamResponse:
     """The bridge's answer to a ``plugin-call``: the plugin's result envelope, echoing the hub's
-    ``callId`` from the call's arguments, as the plugin-call ABI requires (D-073)."""
+    ``callId`` from the call's arguments, as the plugin-call ABI requires."""
     try:
         sent = json.loads(str(arguments.get("arguments") or "{}"))
     except ValueError:
