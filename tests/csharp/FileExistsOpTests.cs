@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// Final review 2026-11-18: the hub asks whether a load_scene target exists BEFORE it mints a token
-// or takes a checkpoint. The answer is VaM's own resolver (FileManager.FileExists), the same call
+// The hub asks whether a load_scene target exists BEFORE it mints a commit token or takes a
+// checkpoint. The answer is VaM's own resolver (FileManager.FileExists), the same call
 // SuperController.Load gates on, so a package scene path counts.
 using MVR.FileManagement;
 using SimpleJSON;
@@ -35,7 +35,7 @@ namespace VamMcp.Tests
         {
             using (var w = new VamWorld())
             {
-                JSONNode r = Ask(w, "GothTrad");
+                JSONNode r = Ask(w, "MyScene");
                 Assert.True(r["ok"].AsBool, r.ToString(""));
                 Assert.False(r["content"]["exists"].AsBool);
                 Assert.Equal("false", r["content"]["exists"].Value);

@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// Pre-launch spec 6a (Task 9 step 3): the bridge's op dispatch is ONE registry -- each op's wire
-// name, its handler and whether it may travel in a batch, declared together in OpRegistry.cs.
+// The bridge's op dispatch is ONE registry -- each op's wire name, its handler and whether it may
+// travel in a batch, declared together in OpRegistry.cs.
 //
-// The two frozen lists below are what the bridge dispatched and batched BEFORE the registry
-// replaced the `switch` and the separate BatchableTools allow-list (read from that source on
-// 2026-11-16). They pin the move: an op lost, added or renamed, or a batch flag flipped, fails
-// here. A deliberate change to the op set edits these lists in the same commit, with the reason.
-// The wire fixtures (WireFixtureTests) separately prove each op still answers byte for byte.
+// The two lists below pin it: an op lost, added or renamed, or a batch flag flipped, fails here. A
+// deliberate change to the op set edits these lists in the same commit, with the reason. The wire
+// fixtures (WireFixtureTests) separately pin what recorded requests are answered with.
 using System.Collections.Generic;
 using System.Linq;
 using SimpleJSON;
@@ -16,7 +14,7 @@ namespace VamMcp.Tests
 {
     public class OpRegistryTests
     {
-        static readonly string[] OpsBeforeTheMove = {
+        static readonly string[] ExpectedOps = {
             "ping", "get_param", "set_param", "describe_atom", "list_atoms", "gpu_info", "camera",
             "load_scene", "remove_atom", "screenshot", "transform", "add_atom", "set_atom_state",
             "freeze", "vam_log", "get_state", "command", "storable_json", "game_mode",
@@ -28,22 +26,21 @@ namespace VamMcp.Tests
             "markers", "mesh_delta", "offscreen_capture", "restore", "mount_package", "wear_item",
             "content-status", "package_status", "unregister_package", "find_morphs", "engagement",
             "manifests", "plugin-call", "batch", "ui",
-            // Added after the move (each with its own tests):
-            "audio_import",   // Task 13 item 2
-            "file_exists",    // final review 2026-11-18
-            "overwrite_look", // refusal audit phase 6b (#63)
-            "plugin_unquarantine", // refusal audit phase 6c (#8)
-            "security_pref", // refusal audit phase 6c (#12, #13)
-            "browser", // refusal audit phase 2b (#14)
-            "ui_file",       // argument rename 2026-11-19 (was ui mode file)
-            "last_load",     // scene-load progress 2026-11-20 (G-029)
-            "frames",        // frame-time statistics 2026-11-20 (not batchable: a lifecycle)
+            "audio_import",
+            "file_exists",
+            "overwrite_look",
+            "plugin_unquarantine",
+            "security_pref",
+            "browser",
+            "ui_file",
+            "last_load",
+            "frames",        // not batchable: a lifecycle (start, read, stop)
         };
 
-        static readonly string[] BatchableBeforeTheMove = {
+        static readonly string[] ExpectedBatchableOps = {
             "ping", "get_param", "set_param", "describe_atom", "list_atoms", "gpu_info",
             "set_atom_state", "content-status", "find_morphs", "manifests", "get_state",
-            "last_load", // scene-load progress 2026-11-20: a read, so batchable
+            "last_load", // a read, so batchable
             "list_body_parts", "audio_info", "worn_items", "diagnose_scene", "list_plugins",
             "vam_log", "pose_snapshot", "joint_limits",
         };
@@ -57,10 +54,10 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void The_registry_holds_exactly_the_ops_the_bridge_dispatched_before()
+        public void The_registry_holds_exactly_the_expected_ops()
         {
             string[] names = VamMcpBridge.T_OpNames();
-            Assert.Equal(OpsBeforeTheMove.OrderBy(n => n, System.StringComparer.Ordinal),
+            Assert.Equal(ExpectedOps.OrderBy(n => n, System.StringComparer.Ordinal),
                 names.OrderBy(n => n, System.StringComparer.Ordinal));
         }
 
@@ -72,10 +69,10 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void Exactly_the_ops_that_were_batchable_still_are()
+        public void Exactly_the_expected_ops_are_batchable()
         {
             var batchable = VamMcpBridge.T_OpNames().Where(VamMcpBridge.T_IsBatchable);
-            Assert.Equal(BatchableBeforeTheMove.OrderBy(n => n, System.StringComparer.Ordinal),
+            Assert.Equal(ExpectedBatchableOps.OrderBy(n => n, System.StringComparer.Ordinal),
                 batchable.OrderBy(n => n, System.StringComparer.Ordinal));
         }
 
@@ -138,7 +135,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void The_vpb_tag_ops_still_route_past_the_registry()
+        public void The_vpb_tag_ops_route_past_the_registry()
         {
             // Their names are not in the registry (they carry the adapter's full tool names); an
             // unknown-tool reply here would mean the registry swallowed them.
@@ -188,13 +185,12 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void Each_op_reaches_the_handler_it_reached_before_the_move()
+        public void Each_op_reaches_the_handler_recorded_for_it()
         {
-            // Review I1: an entry running ANOTHER op's handler (content-status -> FindMorphsOp,
-            // package_status <-> unregister_package) passed every other test. Each handler refuses
-            // empty arguments in its own words, so the reply names who answered. Recorded from the
-            // registry right after the move, which re-ran byte for byte from the old switch;
-            // re-record with VAM_OP_EMPTY_RECORD=1.
+            // An entry running ANOTHER op's handler (content-status -> FindMorphsOp, package_status
+            // <-> unregister_package) has the right name and batch flag. Most handlers answer empty
+            // arguments in their own words, so the reply says who answered. Re-record with
+            // VAM_OP_EMPTY_RECORD=1.
             string file = System.IO.Path.Combine(
                 RepoRoot(), "tests", "fixtures", "bridge-empty-argument-replies.json");
             JSONClass got = EmptyArgumentReplies();

@@ -2270,8 +2270,9 @@ namespace VamMcp
                 {
                     foreach (var sc in mp.scriptControllers)
                     {
-                        // A controller exists before its script finishes compiling, so both of
-                        // these are ordinary states, not corruption -- skip, never throw.
+                        // VaM adds a controller only once its script exists (IL), so neither is
+                        // expected -- skip, never throw: one bad entry must not cost the caller the
+                        // other plugins' ids.
                         if (sc == null || sc.script == null) continue;
                         string sid = sc.script.storeId;
                         if (!string.IsNullOrEmpty(sid)) storables.Add(new JSONData(sid));
@@ -3142,10 +3143,11 @@ namespace VamMcp
                 return Err("indeterminate",
                     "VaM is already loading a scene and ignores another load until it "
                     + "finishes. Nothing was started; check vam_core_get_state and retry when loading is false.");
-            // REFUSE A PATH VaM CANNOT FIND. SuperController.Load fails
-            // SILENTLY on one: the previous scene stays up with its committed name, so the settle
-            // gate below would pass at once and the op would report a reload that never happened. VaM's own
-            // resolver decides, so a package scene (Creator.Package.1:/Saves/scene/X.json) counts.
+            // REFUSE A PATH VaM CANNOT FIND. On one, SuperController.Load only logs "json file ... is
+            // missing" and returns (IL): the previous scene stays up with its committed name, so the
+            // settle gate below would pass at once and the op would report a reload that never
+            // happened. VaM's own resolver decides, so a package scene
+            // (Creator.Package.1:/Saves/scene/X.json) counts.
             if (!isNew && !SceneFileExists(scene))
                 return Err("not_found",
                     "no scene file '" + scene + "'. Give the path VaM loads, such as "
@@ -3881,8 +3883,8 @@ namespace VamMcp
         {
             var sc = SuperController.singleton;
             if (sc == null) return Err("indeterminate", "SuperController not ready");
-            // The hub re-sweeps every few seconds, so a load started from VaM's own menu is certain
-            // to be swept MID-LOAD: the old scene torn down, the new one half built. Reporting that
+            // The hub re-sweeps every 10 seconds, so a load started from VaM's own menu can easily
+            // be swept MID-LOAD: the old scene torn down, the new one half built. Reporting that
             // would withdraw every provider and re-add it -- and a withdrawal purges an unidentified
             // provider's grant. "Not now" keeps the hub's previous state.
             if (!Ready()) return Err("indeterminate", "scene loading; sweep again when it settles");
@@ -3963,7 +3965,7 @@ namespace VamMcp
             scanned["managers"].AsInt = managers;
             scanned["plugins"].AsInt = plugins;
             scanned["scripts"].AsInt = scripts;
-            // What THIS sweep cost VaM's main thread. The hub re-sweeps every few seconds and its own
+            // What THIS sweep cost VaM's main thread. The hub re-sweeps every 10 seconds and its own
             // round trip includes frame-queue latency, so only this number measures the cost.
             long end = System.Diagnostics.Stopwatch.GetTimestamp();
             scanned["elapsedMs"] = FloatNode(TicksToMs(end - sweepStart));
@@ -5026,7 +5028,7 @@ namespace VamMcp
         // "PluginManager" storable (atom scope, and CoreControl's = scene scope), plus the session
         // manager, which is off-scene and found once (cached). A per-call
         // Resources.FindObjectsOfTypeAll<MVRPluginManager>() cost ~30 ms of VaM's main thread on a
-        // one-Person scene, measured live, and the hub sweeps every few seconds.
+        // one-Person scene, measured live, and the hub sweeps every 10 seconds.
         static List<MVRPluginManager> LiveManagers(SuperController sc)
         {
             var managers = new List<MVRPluginManager>();

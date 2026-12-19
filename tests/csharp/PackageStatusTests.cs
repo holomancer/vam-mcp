@@ -1,20 +1,19 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 //
-// P2-07: "does VaM RESOLVE this package?" -- the question a REGISTERED-PACKAGE COUNT could not
-// answer on this machine.
+// package_status: "does VaM RESOLVE this package?" -- the question a REGISTERED-PACKAGE COUNT cannot
+// answer.
 //
-// The live install proved every byte of the download half, then graded its last clause by the change
-// in registered package count -- which measured ZERO on the first run and ONE on the two after it.
-// A count is a fact about the REGISTRATION MODEL and its timing (VPB registers on demand: 144
-// registered against 2251 .var files present); resolution is a fact about the PACKAGE, and it is
-// true under either model. That is why the op asks about the package rather than counting.
+// A count is a fact about the REGISTRATION MODEL and its timing: with VPB, packages register on demand,
+// so far fewer are registered than there are .var files, and an install may not change the number at
+// all. Resolution is a fact about the PACKAGE, and it is true under either model. That is why the op
+// asks about the package rather than counting.
 //
 // What these tests actually prove:
 //   * an absent package is a clean `resolved:false`, not an exception and not a lie;
 //   * a registered package resolves AND reports its path, so an install can be confirmed by name;
 //   * REGISTERED IS NOT USABLE -- a package registered while disabled resolves with ZERO file
-//     entries, which is the silent-drop state this codebase exists to catch, so `usable` must be
-//     false there while `resolved` is true;
+//     entries, and content applied from it silently drops, so `usable` must be false there while
+//     `resolved` is true;
 //   * the op MUTATES NOTHING -- asserted by effect, because a "read-only" op that quietly triggers
 //     a refresh would destroy on-demand mounts.
 using MVR.FileManagement;
@@ -25,8 +24,8 @@ namespace VamMcp.Tests
 {
     public class PackageStatusTests
     {
-        const string Pkg = "EWiz.BringAtomToFront.1";
-        const string AddonPath = "C:/Games/VaMX/AddonPackages/EWiz.BringAtomToFront.1.var";
+        const string Pkg = "Creator.Sample.1";
+        const string AddonPath = "C:/Games/VaMX/AddonPackages/Creator.Sample.1.var";
 
         static JSONClass One(string package)
         {
@@ -57,7 +56,7 @@ namespace VamMcp.Tests
         public void AnInstalledPackageRESOLVESAndReportsItsPath()
         {
             // The install-confirmation case: after a .var lands and VaM knows it, the op says so by
-            // NAME -- which is what P2-07's clause needs and what a count cannot give.
+            // NAME, which a count cannot give.
             using (var w = new VamWorld())
             {
                 FileManager.Stub_Install(Pkg, AddonPath, true, 3);
@@ -74,9 +73,8 @@ namespace VamMcp.Tests
         [Fact]
         public void REGISTEREDISNOTUSABLEWhenThePackageHasNoFileEntries()
         {
-            // The failure this whole codebase exists to catch: a package registered while DISABLED
-            // is registered-but-EMPTY, and content applied from it silently drops. Reporting
-            // `resolved` alone would call that state a success.
+            // A package registered while DISABLED is registered-but-EMPTY, and content applied from
+            // it silently drops. Reporting `resolved` alone would call that state a success.
             using (var w = new VamWorld())
             {
                 FileManager.Stub_Install(Pkg, AddonPath, false, 0);

@@ -1,9 +1,8 @@
-// G-037 item 7 (found live 2026-11-27 on VaM's empty startup scene): get_state read frozen=true,
-// autoSimulation=false; set_mode unfreeze replied flagMasked/autoSimulationOff and play_mode left
-// frozenAfter=true, so a Person's bodies never followed their controllers -- and nothing said how
-// to get physics running.
+// On VaM's empty startup scene physics is PAUSED (autoSimulation=false): unfreezing and Play mode both
+// leave the scene frozen, and a Person's bodies never follow their controllers. So freeze, game_mode
+// and get_state say what holds physics and how to get it running.
 //
-// IL (2026-11-27): _autoSimulation starts TRUE and goes false only via PauseAutoSimulation(flag); it
+// From VaM's IL: _autoSimulation starts TRUE and goes false only via PauseAutoSimulation(flag); it
 // comes back once the held flag is raised. ActivateWorldUI holds a "World UI Active" flag that
 // DeactivateWorldUI raises, and LoadCo (every scene load, NewScene included) calls DeactivateWorldUI.
 // The readable holders are worldUIActivated and pauseAutoSimulation; the rest are private.
@@ -24,7 +23,7 @@ namespace VamMcp.Tests
 
         static void StartupScene(VamWorld w)
         {
-            // What the live check saw: no scene, the world UI up, physics paused.
+            // VaM's startup screen: no scene, the world UI up, physics paused.
             w.Controller.autoSimulation = false;
             w.Controller.Stub_SetWorldUi(true);
         }
@@ -140,9 +139,9 @@ namespace VamMcp.Tests
         [Fact]
         public void TheWorldUiFixSaysToCloseItFirstAndLoadOnlyOnTheStartScreen()
         {
-            // Review I8: the world UI is also VaM's Hub or scene browser opened mid-session.
-            // Closing it raises the same flag (CloseHub -> DeactivateWorldUI, IL); a load is only
-            // the route on the startup screen, where nothing else closes it.
+            // The world UI is also VaM's Hub or scene browser opened mid-session. Closing it raises
+            // the same flag (CloseHub -> DeactivateWorldUI, IL); a load is only the route on the
+            // startup screen, where nothing else closes it.
             using (var w = new VamWorld())
             {
                 StartupScene(w);

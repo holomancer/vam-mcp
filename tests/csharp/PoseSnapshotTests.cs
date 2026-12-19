@@ -1,9 +1,9 @@
-// P7-06: ONE read returns a whole pose -- every controller's target, states and hold springs, and
-// where the BODY it drives actually is.
+// pose_snapshot: ONE read returns a whole pose -- every controller's target, states and hold springs,
+// and where the BODY it drives actually is.
 //
-// The posing session (2026-10-09) needed ~30 reads per snapshot, and a snapshot is the "before" of
-// every pose diff and the input to a pose compiler. The target and the body come apart (a spring is
-// not a weld; a frozen body never follows), so both are reported and the gap between them is stated.
+// A snapshot would otherwise take ~30 reads, and it is the "before" of every pose diff and the input to
+// a pose compiler. The target and the body come apart (a spring is not a weld; a frozen body never
+// follows), so both are reported and the gap between them is stated.
 using SimpleJSON;
 using UnityEngine;
 using Xunit;
@@ -77,9 +77,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AN_INACTIVE_BODY_IS_SAID_INACTIVE_NOT_PLACED_AT_THE_ORIGIN()
         {
-            // Live finding F4 (2026-10-09): a female Person's Gen2/Gen3 bodies are inactive; the
-            // snapshot reported them at (0,0,0) with a targetToBodyM of 0.91 m -- a plausible number
-            // for something that was never measured.
+            // A female Person's Gen2/Gen3 bodies are inactive and read (0,0,0). Reported as a position,
+            // that gives a targetToBodyM of 0.91 m -- a plausible number for something never measured.
             using (var w = new VamWorld())
             {
                 var atom = w.AddPerson("Person", "penisMidControl");
@@ -125,7 +124,7 @@ namespace VamMcp.Tests
         [Fact]
         public void THE_BRIDGE_DISPATCHES_POSE_SNAPSHOT_BY_ITS_WIRE_NAME()
         {
-            // The hub sends "pose_snapshot"; without a dispatch case the op exists and is unreachable.
+            // The hub sends "pose_snapshot"; without a registry entry the op exists and is unreachable.
             using (var w = new VamWorld())
             {
                 w.AddPerson("Person", "hipControl");

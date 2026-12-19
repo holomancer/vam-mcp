@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// G-033 F13: vamctl `live-dock-check` (three orthogonal views of a contact point -- top-down plus two
-// sides -- stitched into one image) is ONE view-set call. A profile alone hid a lateral miss live
-// (field note "single-angle verification trap"), so the top-down view is the point of the recipe.
-// docs/recipes/dock-check.md documents the call; this test runs exactly that call.
+// The dock check (docs/recipes/dock-check.md) is ONE view-set call: three orthogonal views of a
+// contact point, top-down plus two sides, stitched into one image. A profile view alone can hide a
+// sideways miss, so the top-down view is the point of the recipe. This test runs exactly the call
+// the recipe documents.
 using System.IO;
 using SimpleJSON;
 using UnityEngine;
@@ -12,8 +12,8 @@ namespace VamMcp.Tests
 {
     public class DockCheckRecipeTests
     {
-        // The recipe, as docs/recipes/dock-check.md writes it (its path: tests/test_recipe_paths.py
-        // runs that through the hub's capture guard, G-040 finding 5).
+        // The recipe, as docs/recipes/dock-check.md writes it. Its documented path is checked by
+        // tests/test_recipe_paths.py, which runs it through the hub's capture guard.
         static JSONClass Recipe(string path)
         {
             var a = new JSONClass();

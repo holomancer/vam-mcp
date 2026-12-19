@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// Audit 2026-11-12, P05-4 item (a): `activeInHierarchy` is COMPUTED, as in real Unity -- the object's
-// own activeSelf AND every ancestor's. It used to be a free flag defaulting true, so a widget under
-// a CLOSED panel still read as visible, and the "panel opened but not showing" defect class the
-// owner kept hitting could not be expressed in a unit test. P1-6 (UI widening) builds on this.
+// The stub's `activeInHierarchy` is COMPUTED, as in real Unity -- the object's own activeSelf AND every
+// ancestor's -- so a widget under a CLOSED panel reads as hidden, and a unit test can stage a panel
+// that is open but not showing.
 using SimpleJSON;
 using UnityEngine;
 using Xunit;

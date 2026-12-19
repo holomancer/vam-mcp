@@ -1,7 +1,8 @@
-// P3-33. A golden diff compares two captures of an untouched scene, so the scene has to actually
-// BE untouched. Measured 2026-07-28 it is not: the unchanged-scene diff on a live Person is 0.0286
-// against a 0.02 tolerance, and a per-pixel breakdown put 100% of that difference on SUBJECT pixels
-// (background mean |diff| 0.0028, max 11 of 255). The capture path is stable; the Person is not.
+// The `freeze` op: VaM's own freeze-animation setter, with the state read back.
+//
+// A golden diff compares two captures of an untouched scene, so the scene has to actually BE
+// untouched. A live Person is not: it breathes and sways, and two captures of an unchanged scene
+// differ by more than the diff's tolerance, all of it on the Person's own pixels.
 using SimpleJSON;
 using Xunit;
 
@@ -77,10 +78,9 @@ namespace VamMcp.Tests
         [Fact]
         public void The_SETTER_works_even_when_the_AGGREGATE_stays_true()
         {
-            // The three-run misdiagnosis, pinned. `freezeAnimation` is
-            // `_freezeAnimation || isLoading || resetSimulation || !autoSimulation`, so with a
-            // holder set the aggregate reads true no matter what this op does -- and the old note
-            // blamed the setter for it.
+            // `freezeAnimation` is `_freezeAnimation || isLoading || resetSimulation ||
+            // !autoSimulation`, so with a holder set the aggregate reads true no matter what this op
+            // does. The note must name the holder, not blame the setter.
             using (var w = new VamWorld())
             {
                 w.Controller.SetFreezeAnimation(true);

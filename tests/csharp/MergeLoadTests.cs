@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// P1-5 (a) (audit 03 rank 2): merge-load -- VaM's LoadMerge, the one native way to drop a file's
-// atoms (authored triggers, UIButtons, AnimationPatterns) into the RUNNING scene without replacing
-// it. A mode of load_scene (D-039: a mode over a new tool), so it keeps load_scene's two-call flow,
-// pre-flight and readiness wait. IL (2026-11-12): Load(path) and LoadMerge(path) both call
-// LoadInternal(path, merge, editMode) -- the same load cycle, so the same readiness gate applies.
-// Content recovery is SKIPPED for a merge: it maps the file's Persons to live Persons by ORDER, and
-// a merged scene has extra Persons, so "recovery" could dress the wrong one.
+// Merge-load -- VaM's LoadMerge, the one native way to drop a file's atoms (authored triggers,
+// UIButtons, AnimationPatterns) into the RUNNING scene without replacing it. A mode of load_scene, so
+// it keeps load_scene's two-call flow, pre-flight and readiness wait: Load(path) and LoadMerge(path)
+// both call LoadInternal(path, merge, editMode) (IL) -- the same load cycle, so the same readiness gate
+// applies. Content recovery is SKIPPED for a merge: it maps the file's Persons to live Persons by
+// ORDER, and a merged scene has extra Persons, so "recovery" could dress the wrong one.
 using SimpleJSON;
 using Xunit;
 
@@ -61,8 +60,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AMergeKeepsTheMarkersOfTheSceneItAddsTo()
         {
-            // Review 2026-11-18: a merge-load runs VaM's same load path and its scene-loaded event;
-            // the open scene stays, so its markers must too.
+            // A merge-load runs VaM's same load path and its scene-loaded event; the open scene stays,
+            // so its markers must too.
             using (var w = new VamWorld())
             {
                 w.Bridge.T_ObserveFrame();
@@ -80,7 +79,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void APlainLoadStillClearsThem()
+        public void APlainLoadClearsTheMarkers()
         {
             using (var w = new VamWorld())
             {
@@ -98,7 +97,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void APlainLoadStillReplaces()
+        public void APlainLoadCallsLoadNotLoadMerge()
         {
             using (var w = new VamWorld())
             {

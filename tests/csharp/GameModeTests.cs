@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// G-014 (Possession Manager session, 2026-11-11): an agent could not switch VaM between Play and
-// Edit mode, so a toolbar change that fit in Play mode overflowed unseen in Edit mode (which adds
-// four toolbar columns). The op wraps VaM's own SuperController.gameMode setter, reads the mode
-// BACK, and reports the animation side effect that setter can have.
+// The `game_mode` op switches VaM between Play and Edit mode (Edit mode shows more toolbar columns,
+// so a plugin's toolbar that fits in one can overflow in the other). It wraps VaM's own
+// SuperController.gameMode setter, reads the mode BACK, and reports the animation side effect that
+// setter can have.
 using SimpleJSON;
 using Xunit;
 
@@ -83,7 +83,7 @@ namespace VamMcp.Tests
         public void SwitchingToPlayWithAutoFreezeOnREPORTSThatAnimationWasUnfrozen()
         {
             // VaM's own setter (IL): with auto-freeze on, SetFreezeAnimation(mode == Edit). So Play
-            // UNFREEZES -- silently undoing a scene_stop an agent did earlier unless it is told.
+            // UNFREEZES -- silently undoing an earlier freeze unless the caller is told.
             using (var w = new VamWorld())
             {
                 var sc = SuperController.singleton;

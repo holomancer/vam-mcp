@@ -1,8 +1,7 @@
-// P1-32. The plugin sends a PROOF of the token (`ts`, `nonce`, `proof`), never the token. The hub's
-// `HandshakeVerifier` refuses a frame with a token and no proof ("no valid credential (proof
-// required)"); the plaintext direct-token path is gone. The original mismatch went unseen because
-// every live driver in this repo calls `serve_vam` WITHOUT a verifier (measured live 2026-07-28,
-// P1-07(d)).
+// The plugin sends a PROOF of the token (`ts`, `nonce`, `proof`), never the token. The hub's
+// `HandshakeVerifier` refuses a frame with no proof ("no valid credential (proof required)") and never
+// reads a token. `serve_vam`'s verifier is optional, so a test driver that passes none would not notice
+// a wrong proof; this does.
 //
 // These tests pin the two things a C# reimplementation of an HMAC can silently get wrong -- hex case
 // and decimal separator -- against a vector produced by the PYTHON side, not by this code.

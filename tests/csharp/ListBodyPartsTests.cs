@@ -1,14 +1,13 @@
-// P4-17 list_body_parts: where a body part IS, not where its handle is.
+// list_body_parts: where a body part IS, not where its handle is.
 //
-// THE MEASUREMENT THAT JUSTIFIES THE TOOL, reproduced as a test below. In a live two-person scene
-// (female scale 1.0, male scale 4.94) the CONTROL HANDLES agreed to 2mm while the ANATOMY was 784mm
-// apart -- so an agent aligning by handles reported success on a visibly broken scene. The
-// handle-to-anatomy offset is small at scale 1.0 and large on a scaled atom, which is precisely
-// where posing precision matters.
+// In a live two-person scene (female scale 1.0, male scale 4.94) the CONTROL HANDLES agreed to 2mm
+// while the ANATOMY was 784mm apart, so an agent aligning by handles would report success on a visibly
+// broken scene. The handle-to-anatomy offset is small at scale 1.0 and large on a scaled atom, which is
+// precisely where posing precision matters.
 //
 // The tests assert the three things the op has to get right: it reads RIGID BODIES (not
 // controllers), `near` RANKS by real distance, and an atom with no linkable bodies is an EXPLAINED
-// empty answer rather than a crash -- the last one because this was verified against a Person only.
+// empty answer rather than a crash.
 using SimpleJSON;
 using UnityEngine;
 using Xunit;
@@ -70,25 +69,23 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void THEREPORTEDFAILURE_TheAnatomyIsFarApartWhileTheHandlesAgree()
+        public void NEARSaysHowFarOnePersonsPartIsFromAPointOnAnother()
         {
-            // The exact numbers from the live report. The point is not that the op does arithmetic
-            // -- it is that these positions are REACHABLE AT ALL, which is what "the handles are 2mm
-            // apart" could never have told anyone.
+            // The positions measured in that two-person scene, where the handles were 2mm apart.
             using (var w = new VamWorld())
             {
                 StagePerson(w, "Fairy", Body("pelvis", 0.324f, 4.958f, 0.174f));
                 StagePerson(w, "Giant", Body("penisTip", 0.032f, 4.397f, -0.290f));
 
                 JSONNode fairy = w.Bridge.T_ListBodyPartsOp(Args.Of("atom", "Fairy"))["content"];
-                // Ask the Giant which of HIS parts is nearest her pelvis -- the contact query.
+                // Which of the Giant's parts is nearest the Fairy's pelvis? The contact query.
                 JSONNode giant = w.Bridge.T_ListBodyPartsOp(
                     ArgsWithNear("Giant", 0.324f, 4.958f, 0.174f))["content"];
 
                 Assert.Equal("pelvis", fairy["parts"][0]["name"].Value);
                 JSONNode tip = giant["parts"][0];
                 Assert.Equal("penisTip", tip["name"].Value);
-                // ~784mm, and REPORTED -- the number the agent needed and could not get.
+                // ~784mm, and REPORTED: the number an agent needs and the handles cannot give.
                 float d = float.Parse(tip["distance"].Value, System.Globalization.CultureInfo.InvariantCulture);
                 Assert.InRange(d, 0.75f, 0.80f);
             }
@@ -149,14 +146,11 @@ namespace VamMcp.Tests
         [Fact]
         public void AnAtomWithNOLinkableBodiesIsAnEXPLAINEDEmptyAnswerNotACrash()
         {
-            // THE SCOPE CAVEAT, handled rather than assumed. The op was verified against a Person;
-            // VaM's getter is a bare field read, so an atom can hand back null. Reporting the atom
-            // TYPE and why it has nothing turns an unverified assumption into an observation the
-            // first caller gets for free.
+            // VaM's getter is a bare field read, so an atom can hand back null. The reply names the
+            // atom TYPE and says why it has nothing.
             //
-            // NOTE WHAT THIS FIXTURE IS AND IS NOT. It stages an atom with NO rigid bodies, which is
-            // a real case -- but it is NOT "a non-Person atom", and reading it that way is how the
-            // published description came to promise something false. See the test below.
+            // This stages an atom with NO rigid bodies, which is NOT the same as "a non-Person atom":
+            // see the test below.
             using (var w = new VamWorld())
             {
                 w.Controller.Stub_Atoms["Empty"] = new Atom { uid = "Empty", type = "Empty" };
@@ -174,18 +168,13 @@ namespace VamMcp.Tests
         [Fact]
         public void ANonPersonAtomThatHASRigidBodiesREPORTSThemAndIsNotCalledUnsupported()
         {
-            // MEASURED LIVE 2026-08-07, and it contradicted the docs. A real VaM Cube reports TWO
-            // linkable rigid bodies -- "object" and "control" -- so `unsupported` never fires for
-            // it. The published description said "Non-Person atoms report unsupported=true", which
-            // was generalised from a fixture that staged a Cube with NO bodies at all; the code was
-            // right and the promise was wrong.
-            //
-            // This pins the real behaviour so the description cannot drift back: what decides the
-            // answer is whether the ATOM HAS BODIES, never whether it is a Person.
+            // A real VaM Cube reports TWO linkable rigid bodies -- "object" and "control" -- so
+            // `unsupported` never fires for it. What decides the answer is whether the ATOM HAS
+            // BODIES, never whether it is a Person.
             using (var w = new VamWorld())
             {
                 var cube = new Atom { uid = "Cube", type = "Cube" };
-                // The two a real Cube actually reports, at the position one actually reported.
+                // The two a real Cube reports, at positions read from one.
                 cube.linkableRigidbodies = new[]
                 {
                     Body("object", 0.6f, 0.2485695f, -1f),
@@ -222,7 +211,7 @@ namespace VamMcp.Tests
         [Fact]
         public void ANULLENTRYInTheArrayIsSkippedRatherThanCrashing()
         {
-            // Unity arrays can carry destroyed entries. One bad element must not lose the other 67.
+            // Unity arrays can carry destroyed entries. One bad element must not lose the others.
             using (var w = new VamWorld())
             {
                 var atom = new Atom { uid = "Person", type = "Person" };
@@ -258,8 +247,7 @@ namespace VamMcp.Tests
         [Fact]
         public void TheReplyWARNSThatControllersAreNotAnatomy()
         {
-            // The one sentence that would have prevented the reported failure, carried where the
-            // agent is already looking.
+            // The warning against aligning by handles, carried where the agent is already looking.
             using (var w = new VamWorld())
             {
                 StagePerson(w, "Person", Body("pelvis", 0f, 1f, 0f));

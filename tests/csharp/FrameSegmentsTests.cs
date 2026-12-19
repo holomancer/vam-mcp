@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// Spec 2026-11-20 frame-stats, Task 3: segments bound to MacGruber's Benchmark storable. MacGruber does
-// not set its callbacks once: each run ASSIGNS StartScene's setCallbackFunction and EndScene's
-// actionCallback (Benchmark.cs 713-717) and its cleanup NULLS them (826-830). So the collector re-wraps
-// whatever is there whenever the field is not ours, restores only what is still ours, and closes an
-// open segment as `aborted` when the callbacks go from set to null (an ESC/HUD abort).
+// Segments bound to MacGruber's Benchmark storable. MacGruber does not set its callbacks once: each run
+// ASSIGNS StartScene's setCallbackFunction and EndScene's actionCallback and its cleanup NULLS them (its
+// Benchmark.cs). So the collector re-wraps whatever is there whenever the field is not ours, restores
+// only what is still ours, and closes an open segment as `aborted` when the callbacks go from set to
+// null (an ESC/HUD abort).
 using System;
 using SimpleJSON;
 using UnityEngine;
@@ -108,7 +108,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void StartedBeforeTheRunTheSegmentsAreStillCaught()
+        public void StartedBeforeTheRunTheSegmentsAreCaught()
         {
             using (var w = new VamWorld())
             {
@@ -217,12 +217,12 @@ namespace VamMcp.Tests
             }
         }
 
-        // ---- final review (frames) ----
+        // ---- reloads, aborts and the cost of a tick ----
 
         [Fact]
         public void APluginReloadedUnderTheSameIdEndsTheRun()
         {
-            // I1: a reloaded plugin is a NEW storable under the same id; the old one is dead, and
+            // A reloaded plugin is a NEW storable under the same id; the old one is dead, and
             // re-wrapping it would record nothing of the new benchmark run.
             using (var w = new VamWorld())
             {
@@ -241,8 +241,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AStopInsideASegmentMarksItAborted()
         {
-            // I3: MacGruber's full run (~671 s) under the default 300 s stops mid-subscene; that
-            // truncated segment must never pass as a full one.
+            // MacGruber's full run (~671 s) under the default 300 s stops mid-subscene; that truncated
+            // segment must never pass as a full one.
             using (var w = new VamWorld())
             {
                 var mg = new FakeBenchmark(w);
@@ -260,8 +260,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ThePluginClearingItsCallbacksIsCounted()
         {
-            // Minor: an abort BETWEEN subscenes leaves no segment open; the report counts the
-            // plugin's cleanups so a short set is visible.
+            // An abort BETWEEN subscenes leaves no segment open; the report counts the plugin's
+            // cleanups so a short set is visible.
             using (var w = new VamWorld())
             {
                 var mg = new FakeBenchmark(w);
@@ -283,9 +283,9 @@ namespace VamMcp.Tests
         [Fact]
         public void AFullTickAllocatesNothing()
         {
-            // Minor: the whole per-frame path (clock, GC count, PerfMon, segment checks), not only Add.
-            // G-041: measured by AllocProbe, which other threads allocating cannot move (the plain
-            // per-thread counter read up to ~8 KB here under machine load with nothing allocated).
+            // The whole per-frame path (clock, GC count, PerfMon, segment checks), not only Add.
+            // Measured by AllocProbe, which other threads allocating cannot move (the plain per-thread
+            // counter can read up to ~8 KB under load with nothing allocated).
             using (var w = new VamWorld())
             {
                 var mg = new FakeBenchmark(w);

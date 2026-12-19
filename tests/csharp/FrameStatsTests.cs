@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// Spec 2026-11-20 frame-stats, Task 1: the pure statistics core behind vam_core_frames. No Unity: frame
-// times, PerfMon samples and GC flags go in; window, segment, series and worst-frame figures come out.
+// The pure statistics core behind vam_core_frames. No Unity: frame times, PerfMon samples and GC flags
+// go in; window, segment, series and worst-frame figures come out.
 using SimpleJSON;
 using Xunit;
 
@@ -154,7 +154,7 @@ namespace VamMcp.Tests
             Assert.Equal(60f, series[0]["maxMs"].AsFloat);
             Assert.Equal(1, series[0]["hitches"].AsInt);
             Assert.Equal(1, series[1]["frames"].AsInt);
-            // Per-point fps (the ruling): frames over that second's own summed frame time.
+            // Per-point fps: frames over that second's own summed frame time.
             Assert.Equal(2f / 0.070f, series[0]["fps"].AsFloat, 2);
         }
 
@@ -178,12 +178,12 @@ namespace VamMcp.Tests
         [Fact]
         public void AddingAFrameAllocatesNothing()
         {
-            // The collector must not change what it measures: no allocation per frame (with the CPU
-            // patch's GC gated off, garbage would pile up for the whole window).
+            // The collector must not change what it measures: no allocation per frame (where a patch
+            // holds the GC off, garbage would pile up for the whole window).
             var s = new FrameStats(20000, 50f, 600);
             s.StartSegment("Baseline 1");
             s.Add(10f, false, P, 0.01f);   // warm the JIT
-            // G-041: AllocProbe, not the bare per-thread counter (which other threads can move).
+            // AllocProbe, not the bare per-thread counter (which other threads can move).
             System.Action adds = () => { for (int i = 1; i < 10000; i++) s.Add(10f + (i % 7), (i % 50) == 0, P, i * 0.01f); };
             Assert.Equal(0, AllocProbe.Measure(adds));
         }

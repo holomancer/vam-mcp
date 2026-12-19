@@ -1,4 +1,4 @@
-// P3-09 plugin management at all three scopes.
+// Plugin management at all three scopes.
 //
 // Wraps VaM's own MVRPluginManager (storable id "PluginManager"): CreatePlugin() then set the
 // returned plugin's pluginURLJSON.val -- the exact path VaM's own UI drives -- and
@@ -6,8 +6,7 @@
 // manager, so scope resolution is one function rather than three code paths.
 //
 // The stub's `plugins` list is declared PRIVATE with the real name, so these tests drive the same
-// reflection helper the manifest sweep uses. Before P3-09 that helper had no offline coverage at
-// all: the field was left undeclared, so nothing could test listing or removal.
+// reflection helper the manifest sweep uses.
 using SimpleJSON;
 using Xunit;
 
@@ -104,21 +103,18 @@ namespace VamMcp.Tests
         [Fact]
         public void ScopeSESSIONResolvesTheMANAGEROBJECTNotAStorableLookup()
         {
-            // REGRESSION for the bug the live run found. The session host's atom has an EMPTY uid
-            // AND no storable called "PluginManager" -- so the atom/scene route
-            // (GetStorableByID("PluginManager")) answers `atom '' has no PluginManager storable`.
-            // The scan enumerates MVRPluginManager objects directly, so the manager is already in
-            // hand. This case was untestable until Resources.FindObjectsOfTypeAll got a backing
-            // registry (P3-08); before that it could only ever be tested by its "found nothing"
-            // branch, which is exactly the branch that hid this.
+            // The session host's atom has an EMPTY uid AND no storable called "PluginManager" -- so
+            // the atom/scene route (GetStorableByID("PluginManager")) would answer `atom '' has no
+            // PluginManager storable`. The scan enumerates MVRPluginManager objects directly, so the
+            // manager is already in hand.
             using (var w = new VamWorld())
             {
                 var host = new Atom { uid = "", type = "SessionPluginManager" };
                 var pm = new MVRPluginManager();
                 pm.containingAtom = host;
                 pm.Stub_ScriptControllersOnCreate = 1;
-                // Deliberately NOT registered as a storable, and NOT in Stub_Atoms -- exactly the
-                // live shape that broke the first implementation.
+                // Deliberately NOT registered as a storable, and NOT in Stub_Atoms: the shape a
+                // running VaM has.
                 UnityEngine.Resources.Stub_Objects.Add(pm);
 
                 JSONNode r = w.Bridge.T_ListPluginsOp(Args.Of("scope", "session"));
@@ -143,7 +139,7 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- reload (P8-04) ------------------------------------------------------------------------
+        // --- reload --------------------------------------------------------------------------------
 
         static MVRPlugin Loaded(MVRPluginManager pm, int controllers)
         {
@@ -259,10 +255,10 @@ namespace VamMcp.Tests
         [Fact]
         public void ADefaultReloadThatNeverCompilesRepliesInsideTheHubsDeadline()
         {
-            // Review P8-04 #1. With no timeout the hub waits its SLOW tier (30 s); a bridge that
-            // also waits 30 s loses the race, and the caller gets a hub TIMEOUT instead of this
-            // reply (with its plugins list). The hub needs 20 s of margin (OP_DEADLINE_MARGIN), so
-            // the bridge's default wait must end by 30 - 20 = 10 s.
+            // With no timeout the hub waits its SLOW tier (30 s); a bridge that also waited 30 s
+            // would lose the race, and the caller would get a hub TIMEOUT instead of this reply (with
+            // its plugins list). The hub needs 20 s of margin (OP_DEADLINE_MARGIN_SECONDS), so the
+            // bridge's default wait must end by 30 - 20 = 10 s.
             using (var w = new VamWorld())
             {
                 MVRPluginManager pm = StageHost(w, "Person", "Person");
@@ -283,7 +279,7 @@ namespace VamMcp.Tests
         [Fact]
         public void ANaNTimeoutCannotHangTheReload()
         {
-            // Review P8-04 #2. Mathf.Min/Max pass NaN through, and "waited >= NaN" is never true.
+            // Mathf.Min/Max pass NaN through, and "waited >= NaN" is never true.
             using (var w = new VamWorld())
             {
                 MVRPluginManager pm = StageHost(w, "Person", "Person");
@@ -304,9 +300,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ADefaultAddThatNeverCompilesRepliesInsideTheHubsDeadline()
         {
-            // P8-08 (P8-04 review): add_plugin's default wait was 30 s -- the hub's SLOW tier -- so
-            // a script that never compiles reached the caller as a hub TIMEOUT, not this reply.
-            // The hub needs 20 s of margin, so the default must end by 30 - 20 = 10 s.
+            // The same for add_plugin: a script that never compiles must reach the caller as this
+            // reply, not as a hub TIMEOUT, so the default must end by 30 - 20 = 10 s.
             using (var w = new VamWorld())
             {
                 StageHost(w, "Person", "Person");
@@ -325,8 +320,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ANaNTimeoutOnAddStillWaitsForThePlugin()
         {
-            // The same parse, shared: "waited < NaN" is never true, so add_plugin used to give up
-            // before its first look and report a compiled plugin as a failure.
+            // The same parse, shared: "waited < NaN" is never true, so with a NaN kept add_plugin would
+            // give up before its first look and report a compiled plugin as a failure.
             using (var w = new VamWorld())
             {
                 MVRPluginManager pm = StageHost(w, "Person", "Person");
@@ -369,9 +364,8 @@ namespace VamMcp.Tests
         [Fact]
         public void AddingREPORTSFAILUREWhenNoScriptControllerAppears()
         {
-            // The by-effect signal the acceptance clause demands: an entry can exist while the
-            // script never compiles, and reporting that as success is the exact defect the clause
-            // names ("not by a loaded=true flag").
+            // Loaded is judged by effect: an entry can exist while the script never compiles, and that
+            // must not be reported as a success.
             using (var w = new VamWorld())
             {
                 MVRPluginManager pm = StageHost(w, "Person", "Person");
@@ -488,10 +482,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ARemovalVaMACCEPTSButDoesNotPerformIsReportedAsAFAILURE()
         {
-            // RemovePluginWithUID returns void, so "VaM did not throw" is not evidence. This is the
-            // case that makes the re-read load-bearing -- and it was added because a mutation
-            // hardcoding removed=true SURVIVED: the stub always really removed, so nothing could
-            // tell a verified result from an asserted one.
+            // RemovePluginWithUID returns void, so "VaM did not throw" is not evidence. Only a removal
+            // that removes nothing can tell a re-read result from a hardcoded removed=true.
             using (var w = new VamWorld())
             {
                 MVRPluginManager pm = StageHost(w, "Person", "Person");
@@ -508,15 +500,13 @@ namespace VamMcp.Tests
             }
         }
 
-        // --- P4-29: the storable id, which is the ONLY way to address a plugin's own params ------
+        // --- the storable id, which is the ONLY way to address a plugin's own params --------------
         //
         // `invoke_action`/`get_param`/`set_param` take a STORABLE id ("plugin#0_BrowserAssist"),
         // never a plugin uid ("plugin#0"). For an ATOM-scoped plugin a caller can discover that id
-        // from `describe_atom`; for a SESSION-scoped one they cannot, because the session host
-        // atom's uid is the EMPTY STRING and `describe_atom` resolves by uid. So a live agent could
-        // see BrowserAssist listed, be told by `ui tree` exactly which action to call, and still
-        // have no way to name the target -- which is what actually happened on the first live run.
-        // Reporting it here closes that chain at the op the caller is already holding.
+        // from `describe_atom`; for a SESSION-scoped one no atom uid reaches it, because the session
+        // host atom's uid is the EMPTY STRING. An agent that sees BrowserAssist listed and is told by
+        // `ui tree` which action to call needs its storable id too, so the listing reports it.
 
         static MVRPlugin StagePluginWithScript(MVRPluginManager pm, params string[] storeIds)
         {
@@ -543,8 +533,8 @@ namespace VamMcp.Tests
 
                 Assert.True(r["ok"].AsBool, r.ToString(""));
                 JSONNode row = r["content"]["plugins"][0];
-                // The uid alone is NOT the answer -- pinning both is what proves the new field
-                // carries different information rather than echoing what was already there.
+                // The uid alone is NOT the answer -- pinning both is what proves `storables` carries
+                // different information rather than echoing the uid.
                 Assert.Equal("plugin#0", row["uid"].Value);
                 Assert.Equal(1, row["storables"].Count);
                 Assert.Equal("plugin#0_BrowserAssist", row["storables"][0].Value);
@@ -554,9 +544,8 @@ namespace VamMcp.Tests
         [Fact]
         public void APluginWithSeveralScriptsReportsEVERYStorableInOrder()
         {
-            // A .cslist can register more than one MVRScript (CheesyPluginSuite and FocusOnMe! both
-            // do on this rig), and each is a SEPARATE storable with its own params. Reporting only
-            // the first would silently hide the rest.
+            // A .cslist can register more than one MVRScript, and each is a SEPARATE storable with
+            // its own params. Reporting only the first would silently hide the rest.
             using (var w = new VamWorld())
             {
                 MVRPluginManager pm = StageHost(w, "Person", "Person");
@@ -602,8 +591,8 @@ namespace VamMcp.Tests
         [Fact]
         public void ANullControllerOrScriptIsSKIPPEDRatherThanThrowingTheWholeListing()
         {
-            // A half-initialised controller is real: VaM creates the controller before the script
-            // finishes compiling. One bad entry must not cost the caller the OTHER plugins' ids.
+            // The listing skips a null controller, or one without a script: one bad entry must not
+            // cost the caller the OTHER plugins' ids.
             using (var w = new VamWorld())
             {
                 MVRPluginManager pm = StageHost(w, "Person", "Person");

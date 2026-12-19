@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// P1-14 (a), G-009: the engagement reading. Spec: docs/superpowers/specs/2026-11-12-engagement-reading-
-// design.md -- ToySerialController's production formula, read from its installed source:
+// The engagement reading, by the formula ToySerialController uses (read from its source):
 //   base = gen1.position - gen1.up * (gen1.height/2 - gen1.radius); up = gen1.up;
 //   L = |base->gen2| + |gen2->gen3a| + |gen3a->gen3bTip|, gen3bTip = gen3b.position + gen3b.right*r;
 //   opening = LabiaTrigger; canal = VaginaTrigger - LabiaTrigger;
@@ -40,7 +39,7 @@ namespace VamMcp.Tests
             atom.Stub_Children.Add(c);
         }
 
-        static void StageFemale(VamWorld w, Vector3 labia, Vector3 vagina, string uid = "Her")
+        static void StageFemale(VamWorld w, Vector3 labia, Vector3 vagina, string uid = "Woman")
         {
             var atom = new Atom { uid = uid, type = "Person" };
             atom.rigidbodies = new[]
@@ -53,7 +52,7 @@ namespace VamMcp.Tests
 
         static JSONNode Read(VamWorld w, params object[] extra)
         {
-            JSONClass a = Args.Of("male", "Man", "receiver", "Her");
+            JSONClass a = Args.Of("male", "Man", "receiver", "Woman");
             for (int i = 0; i + 1 < extra.Length; i += 2) a[(string)extra[i]] = extra[i + 1].ToString();
             var p = new JSONClass();
             p["tool"] = "engagement";
@@ -82,7 +81,7 @@ namespace VamMcp.Tests
         [Fact]
         public void A20mmMoveAlongTheAxisChangesDepthBy20mm()
         {
-            // The T0 acceptance shape, offline: a commanded offset reads back as the same change.
+            // A commanded offset reads back as the same change.
             using (var w = new VamWorld())
             {
                 StageMale(w);
@@ -129,7 +128,7 @@ namespace VamMcp.Tests
                 JSONNode c = Read(w)["content"];
                 Assert.Equal("past-tip", c["clamped"].Value);
                 Assert.False(c["engaged"].AsBool);
-                // Review finding 4: a clamped t is NOT a measured depth -- absent, never 0 or L.
+                // A clamped t is NOT a measured depth -- absent, never 0 or L.
                 string wire = c.ToString();
                 Assert.DoesNotContain("\"alongShaft\"", wire);
                 Assert.DoesNotContain("\"depth\"", wire);
@@ -157,7 +156,7 @@ namespace VamMcp.Tests
         [Fact]
         public void AnAtomThatIsOffIsAnErrorNotAStaleReading()
         {
-            // Review finding 5: an OFF atom's colliders and rigidbodies keep their last positions.
+            // An OFF atom's colliders and rigidbodies keep their last positions.
             using (var w = new VamWorld())
             {
                 StageMale(w);
@@ -172,7 +171,7 @@ namespace VamMcp.Tests
             {
                 StageMale(w);
                 StageFemale(w, new Vector3(0, 0.05f, 0), new Vector3(0, 0.02f, 0));
-                w.Controller.Stub_Atoms["Her"].SetOn(false);
+                w.Controller.Stub_Atoms["Woman"].SetOn(false);
                 Assert.Equal("precondition_failed", Read(w)["category"].Value);
             }
         }
@@ -180,20 +179,20 @@ namespace VamMcp.Tests
         [Fact]
         public void AReceiverTurnedOffMidWindowIsUnreadableTimeNotEngagedTime()
         {
-            // Review finding 1, end to end: engaged for ~0.5 s, then the receiver goes off. The off
-            // time is unreadable -- not charged as engaged -- and the fraction is of the time read.
+            // Engaged for ~0.5 s, then the receiver goes off. The off time is unreadable -- not
+            // charged as engaged -- and the fraction is of the time read.
             using (var w = new VamWorld())
             {
                 StageMale(w);
                 StageFemale(w, new Vector3(0, 0.05f, 0), new Vector3(0, 0.02f, 0));
-                JSONClass a = Args.Of("male", "Man", "receiver", "Her", "mode", "window", "seconds", "1");
+                JSONClass a = Args.Of("male", "Man", "receiver", "Woman", "mode", "window", "seconds", "1");
                 var p = new JSONClass();
                 p["tool"] = "engagement";
                 p["arguments"] = a;
                 Assert.True(VamMcpBridge.T_IsAsyncPending(w.Bridge.T_Dispatch(p, "win-5")));
                 System.Collections.IEnumerator routine = w.Bridge.Stub_StartedCoroutines[0];
                 for (int i = 0; i < 30 && routine.MoveNext(); i++) Time.frameCount += 1;   // 0.5 s
-                w.Controller.Stub_Atoms["Her"].SetOn(false);
+                w.Controller.Stub_Atoms["Woman"].SetOn(false);
                 for (int i = 0; i < 200000 && routine.MoveNext(); i++) Time.frameCount += 1;
                 JSONNode c = w.Bridge.LastReply["content"];
                 Assert.True(c["unreadableReads"].AsInt > 5, c.ToString(""));
@@ -211,14 +210,14 @@ namespace VamMcp.Tests
         [InlineData("reversalMin")]
         public void ANonFiniteNumberIsRefusedBeforeAnyWindowStarts(string arg)
         {
-            // Review finding 6: NaN survives `<= 0` and `> max`; seconds=NaN never ends the loop.
+            // NaN passes a `<= 0` and a `> max` check, and a window of seconds=NaN would never end.
             foreach (string bad in new[] { "NaN", "Infinity", "-Infinity" })
             {
                 using (var w = new VamWorld())
                 {
                     StageMale(w);
                     StageFemale(w, new Vector3(0, 0.05f, 0), new Vector3(0, 0.02f, 0));
-                    JSONClass a = Args.Of("male", "Man", "receiver", "Her", "mode", "window");
+                    JSONClass a = Args.Of("male", "Man", "receiver", "Woman", "mode", "window");
                     a[arg] = bad;
                     var p = new JSONClass();
                     p["tool"] = "engagement";
@@ -245,7 +244,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void JustPastTheTipButWithinTheRadiusIsStillNotEngaged()
+        public void JustPastTheTipButWithinTheRadiusIsNotEngaged()
         {
             // 5 mm beyond the tip, on the axis: lateral (to the clamped closest point) is 5 mm, under
             // the 12 mm capture radius -- yet the opening is not alongside the shaft, so NOT engaged.
@@ -322,10 +321,10 @@ namespace VamMcp.Tests
                 StageMale(w);
                 StageFemale(w, new Vector3(0, 0.05f, 0), new Vector3(0, 0.02f, 0));
                 // Staged out of order, with a mix, so an order or a constant flag cannot pass.
-                Ladder(w, "Her", "DeepVaginaTrigger", true);
-                Ladder(w, "Her", "LabiaTrigger", true);
-                Ladder(w, "Her", "VaginaTrigger", false);
-                Ladder(w, "Her", "DeeperVaginaTrigger", false);
+                Ladder(w, "Woman", "DeepVaginaTrigger", true);
+                Ladder(w, "Woman", "LabiaTrigger", true);
+                Ladder(w, "Woman", "VaginaTrigger", false);
+                Ladder(w, "Woman", "DeeperVaginaTrigger", false);
                 JSONNode lad = Read(w)["content"]["ladder"];
                 Assert.Equal(4, lad.Count);
                 Assert.Equal("LabiaTrigger", lad[0]["name"].Value);
@@ -336,8 +335,8 @@ namespace VamMcp.Tests
                 Assert.True(lad[2]["active"].AsBool);
                 Assert.Equal("DeeperVaginaTrigger", lad[3]["name"].Value);
                 Assert.False(lad[3]["active"].AsBool);
-                // Live 2026-11-12: with collisions off on either atom the ladder stays inactive at any
-                // depth -- the reply must say so, or an all-false ladder reads as "not inside".
+                // With collisions off on either atom the ladder stays inactive at any depth -- the
+                // reply must say so, or an all-false ladder reads as "not inside".
                 Assert.Contains("collisions ON for BOTH", Read(w)["content"]["ladderMeans"].Value);
             }
         }
@@ -349,10 +348,10 @@ namespace VamMcp.Tests
             {
                 StageMale(w);
                 StageFemale(w, new Vector3(0, 0.05f, 0), new Vector3(0, 0.02f, 0));
-                Ladder(w, "Her", "LabiaTrigger", true);
-                Ladder(w, "Her", "VaginaTrigger", null);   // a CollisionTrigger with no trigger
+                Ladder(w, "Woman", "LabiaTrigger", true);
+                Ladder(w, "Woman", "VaginaTrigger", null);   // a CollisionTrigger with no trigger
                 // A storable under the id that is NOT a CollisionTrigger is not a ladder reading.
-                w.Controller.Stub_Atoms["Her"].Stub_Storables["DeepVaginaTrigger"] = new JSONStorable();
+                w.Controller.Stub_Atoms["Woman"].Stub_Storables["DeepVaginaTrigger"] = new JSONStorable();
                 // DeeperVaginaTrigger: not registered at all.
                 JSONNode c = Read(w)["content"];
                 Assert.Equal(1, c["ladder"].Count);
@@ -371,16 +370,16 @@ namespace VamMcp.Tests
             using (var w = new VamWorld())
             {
                 StageMale(w);
-                var her = new Atom { uid = "Her", type = "Person" };
-                her.rigidbodies = new[]
+                var woman = new Atom { uid = "Woman", type = "Person" };
+                woman.rigidbodies = new[]
                 {
                     new Rigidbody { name = "LipTrigger", position = new Vector3(0, 0.05f, 0) },
                     new Rigidbody { name = "MouthTrigger", position = new Vector3(0, 0.02f, 0) },
                 };
-                w.Controller.Stub_Atoms["Her"] = her;
-                Ladder(w, "Her", "ThroatTrigger", true);
-                Ladder(w, "Her", "LipTrigger", false);
-                Ladder(w, "Her", "MouthTrigger", true);
+                w.Controller.Stub_Atoms["Woman"] = woman;
+                Ladder(w, "Woman", "ThroatTrigger", true);
+                Ladder(w, "Woman", "LipTrigger", false);
+                Ladder(w, "Woman", "MouthTrigger", true);
                 JSONNode lad = Read(w, "opening", "mouth")["content"]["ladder"];
                 Assert.Equal(3, lad.Count);
                 Assert.Equal("LipTrigger", lad[0]["name"].Value);
@@ -392,16 +391,16 @@ namespace VamMcp.Tests
 
         static void StageReceiverPart(VamWorld w, string name, Vector3 pos)
         {
-            var her = new Atom { uid = "Her", type = "Person" };
-            her.rigidbodies = new[] { new Rigidbody { name = name, position = pos } };
-            w.Controller.Stub_Atoms["Her"] = her;
+            var woman = new Atom { uid = "Woman", type = "Person" };
+            woman.rigidbodies = new[] { new Rigidbody { name = name, position = pos } };
+            w.Controller.Stub_Atoms["Woman"] = woman;
         }
 
         [Fact]
         public void ACallerNamedLandmarkIsTheOpeningAndIsLabelledCallerChosen()
         {
-            // VaM has no native anal trigger: the caller names a body part (spec), and the reply says
-            // so. One point has no canal, so no canal or angle is invented.
+            // VaM has no native anal trigger: the caller names a body part, and the reply says so.
+            // One point has no canal, so no canal or angle is invented.
             using (var w = new VamWorld())
             {
                 StageMale(w);
@@ -452,7 +451,7 @@ namespace VamMcp.Tests
         /// <summary>Dispatch a window run and crank its coroutine; the stub clock is frameCount/60.</summary>
         static JSONNode RunWindow(VamWorld w, params object[] extra)
         {
-            JSONClass a = Args.Of("male", "Man", "receiver", "Her", "mode", "window");
+            JSONClass a = Args.Of("male", "Man", "receiver", "Woman", "mode", "window");
             for (int i = 0; i + 1 < extra.Length; i += 2)
                 a[(string)extra[i]] = System.Convert.ToString(
                     extra[i + 1], System.Globalization.CultureInfo.InvariantCulture);
@@ -463,15 +462,15 @@ namespace VamMcp.Tests
             Assert.True(VamMcpBridge.T_IsAsyncPending(immediate), immediate.ToString(""));
             System.Collections.IEnumerator routine = w.Bridge.Stub_StartedCoroutines[0];
             for (int i = 0; i < 200000 && routine.MoveNext(); i++) Time.frameCount += 1;
-            // The deferred reply answers the frame that asked for it (Task 9 step 3: the op
-            // registry hands each handler its request id); any other id is a reply the hub drops.
+            // The deferred reply carries the id of the request that asked for it, which the op
+            // registry hands each handler.
             Assert.Equal(1, w.Bridge.ReplyCountFor("win-1"));
             return w.Bridge.LastReply;
         }
 
         static Rigidbody Labia(VamWorld w)
         {
-            foreach (Rigidbody rb in w.Controller.Stub_Atoms["Her"].rigidbodies)
+            foreach (Rigidbody rb in w.Controller.Stub_Atoms["Woman"].rigidbodies)
                 if (rb.name == "LabiaTrigger") return rb;
             return null;
         }
@@ -566,8 +565,8 @@ namespace VamMcp.Tests
             using (var w = new VamWorld())
             {
                 StageMale(w);
-                w.Controller.Stub_Atoms["Her"] = new Atom { uid = "Her", type = "Person" };
-                var a = Args.Of("male", "Man", "receiver", "Her", "mode", "window", "seconds", "5");
+                w.Controller.Stub_Atoms["Woman"] = new Atom { uid = "Woman", type = "Person" };
+                var a = Args.Of("male", "Man", "receiver", "Woman", "mode", "window", "seconds", "5");
                 var p = new JSONClass();
                 p["tool"] = "engagement";
                 p["arguments"] = a;
@@ -587,9 +586,9 @@ namespace VamMcp.Tests
             {
                 StageMale(w);
                 StageFemale(w, new Vector3(0, 0.05f, 0), new Vector3(0, 0.02f, 0));
-                Ladder(w, "Her", "LabiaTrigger", true);
-                var ct = (CollisionTrigger)w.Controller.Stub_Atoms["Her"].Stub_Storables["LabiaTrigger"];
-                JSONClass a = Args.Of("male", "Man", "receiver", "Her", "mode", "window", "seconds", "1");
+                Ladder(w, "Woman", "LabiaTrigger", true);
+                var ct = (CollisionTrigger)w.Controller.Stub_Atoms["Woman"].Stub_Storables["LabiaTrigger"];
+                JSONClass a = Args.Of("male", "Man", "receiver", "Woman", "mode", "window", "seconds", "1");
                 var p = new JSONClass();
                 p["tool"] = "engagement";
                 p["arguments"] = a;
@@ -611,9 +610,9 @@ namespace VamMcp.Tests
         [Fact]
         public void ABatchRefusesEngagementInEitherShapeBeforeAnyCoroutineStarts()
         {
-            // D-039: the published route is sample's engagement metric, never a batch member. The wire
-            // op is sync for a single read and ASYNC for mode=window (the `transform` precedent), so
-            // the bridge's independent allow-list keeps it out entirely.
+            // The op is sync for a single read but ASYNC for mode=window, whose deferred reply would
+            // answer over the batch's request id, so the bridge's own allow-list keeps the op out
+            // entirely. The published route is sample's engagement metric.
             using (var w = new VamWorld())
             {
                 StageMale(w);
@@ -621,11 +620,11 @@ namespace VamMcp.Tests
                 var ops = new JSONArray();
                 var single = new JSONClass();
                 single["tool"] = "engagement";
-                single["arguments"] = Args.Of("male", "Man", "receiver", "Her");
+                single["arguments"] = Args.Of("male", "Man", "receiver", "Woman");
                 ops.Add(single);
                 var win = new JSONClass();
                 win["tool"] = "engagement";
-                win["arguments"] = Args.Of("male", "Man", "receiver", "Her", "mode", "window");
+                win["arguments"] = Args.Of("male", "Man", "receiver", "Woman", "mode", "window");
                 ops.Add(win);
                 var p = new JSONClass();
                 p["tool"] = "batch";
@@ -639,12 +638,12 @@ namespace VamMcp.Tests
             }
         }
 
-        // ---- D-039: the published route is `sample` with metric=engagement (atom = male, atomB =
-        // receiver), which runs the window. ----
+        // ---- the published route: `sample` with metric=engagement (atom = male, atomB = receiver),
+        // which runs the window ----
 
         static JSONNode RunSampleMetric(VamWorld w, params object[] extra)
         {
-            JSONClass a = Args.Of("atom", "Man", "atomB", "Her", "metric", "engagement");
+            JSONClass a = Args.Of("atom", "Man", "atomB", "Woman", "metric", "engagement");
             for (int i = 0; i + 1 < extra.Length; i += 2)
                 a[(string)extra[i]] = System.Convert.ToString(
                     extra[i + 1], System.Globalization.CultureInfo.InvariantCulture);
@@ -655,7 +654,7 @@ namespace VamMcp.Tests
             if (!VamMcpBridge.T_IsAsyncPending(immediate)) return immediate;
             System.Collections.IEnumerator routine = w.Bridge.Stub_StartedCoroutines[0];
             for (int i = 0; i < 200000 && routine.MoveNext(); i++) Time.frameCount += 1;
-            Assert.Equal(1, w.Bridge.ReplyCountFor("s-1"));   // answers the frame that asked
+            Assert.Equal(1, w.Bridge.ReplyCountFor("s-1"));   // answers the request that asked
             return w.Bridge.LastReply;
         }
 
@@ -671,7 +670,7 @@ namespace VamMcp.Tests
                 Assert.Equal(1f, c["window"]["engagedFraction"].AsFloat, 3);
                 Assert.Equal(0.3f, c["window"]["debounceSeconds"].AsFloat, 4);
                 Assert.Equal(L - 0.04f, c["last"]["depth"].AsFloat, 4);
-                Assert.Equal("engagement Man -> Her", c["source"].Value);
+                Assert.Equal("engagement Man -> Woman", c["source"].Value);
             }
         }
 
@@ -696,13 +695,13 @@ namespace VamMcp.Tests
             using (var w = new VamWorld())
             {
                 StageMale(w);
-                var her = new Atom { uid = "Her", type = "Person" };
-                her.rigidbodies = new[]
+                var woman = new Atom { uid = "Woman", type = "Person" };
+                woman.rigidbodies = new[]
                 {
                     new Rigidbody { name = "LipTrigger", position = new Vector3(0, 0.05f, 0) },
                     new Rigidbody { name = "MouthTrigger", position = new Vector3(0, 0.02f, 0) },
                 };
-                w.Controller.Stub_Atoms["Her"] = her;
+                w.Controller.Stub_Atoms["Woman"] = woman;
                 JSONNode c = RunSampleMetric(w, "opening", "mouth", "seconds", 0.5f, "hz", 7f,
                                              "clock", "sim", "reversalMin", 0.009f)["content"];
                 Assert.Equal("mouth", c["last"]["opening"]["kind"].Value);
@@ -757,7 +756,7 @@ namespace VamMcp.Tests
                     new[] { "mode", "hold" },
                 })
                 {
-                    JSONClass a = Args.Of("atom", "Man", "atomB", "Her", "metric", "engagement");
+                    JSONClass a = Args.Of("atom", "Man", "atomB", "Woman", "metric", "engagement");
                     for (int i = 0; i + 1 < extra.Length; i += 2) a[extra[i]] = extra[i + 1];
                     var p = new JSONClass();
                     p["tool"] = "sample";
@@ -776,7 +775,7 @@ namespace VamMcp.Tests
             {
                 StageMale(w);
                 StageFemale(w, new Vector3(0, 0.05f, 0), new Vector3(0, 0.02f, 0));
-                var a = Args.Of("male", "Man", "receiver", "Her", "mode", "window", "clock", "wall");
+                var a = Args.Of("male", "Man", "receiver", "Woman", "mode", "window", "clock", "wall");
                 var p = new JSONClass();
                 p["tool"] = "engagement";
                 p["arguments"] = a;
@@ -803,7 +802,7 @@ namespace VamMcp.Tests
             using (var w = new VamWorld())
             {
                 StageMale(w);
-                w.Controller.Stub_Atoms["Her"] = new Atom { uid = "Her", type = "Person" };
+                w.Controller.Stub_Atoms["Woman"] = new Atom { uid = "Woman", type = "Person" };
                 JSONNode r = Read(w);
                 Assert.Equal("not_found", r["category"].Value);
                 Assert.Contains("LabiaTrigger", r["error"].Value);

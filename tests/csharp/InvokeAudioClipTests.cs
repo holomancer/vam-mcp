@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// P1-13 (a) (audit 03 rank 7): PLAY an audio clip through VaM's own audio-clip action registry.
+// invoke_action PLAYS an audio clip through VaM's own audio-clip action registry.
 //
-// invoke_action used to refuse that registry at every level, under the old "nothing may ever be
-// audible" constraint. D-029 replaced it (the rule is about OUTPUT STATE; playing at the level the
-// user chose is fine), and D-048 routes output state to its own tool, so the action plays with no
-// operator switch (the D-038 refusal by registry KIND is gone).
+// Playing at the level the user chose is an ordinary control. Audio OUTPUT state (mute, volume, device)
+// changes only through vam_core_audio_output, which the user's MCP client gates; this op touches none
+// of it.
 //
 // THE CALL IS VaM's OWN: JSONStorable has no CallAudioClipAction (probe: Register/Deregister/
 // GetNames/Is/Get only), so it is GetAudioClipAction(name).actionCallback(clip). The clip is
@@ -20,7 +19,7 @@ namespace VamMcp.Tests
     {
         static List<string> StageAudioAction(VamWorld w, string action = "PlayNow")
         {
-            var atom = new Atom { uid = "Mia", type = "Person" };
+            var atom = new Atom { uid = "Person", type = "Person" };
             var st = new JSONStorable();
             var played = new List<string>();
             st.Stub_AudioClipActionObjects[action] = new JSONStorableActionAudioClip
@@ -28,7 +27,7 @@ namespace VamMcp.Tests
                 name = action, storable = st, actionCallback = c => played.Add(c.uid),
             };
             atom.Stub_Storables["HeadAudioSource"] = st;
-            w.Controller.Stub_Atoms["Mia"] = atom;
+            w.Controller.Stub_Atoms["Person"] = atom;
             return played;
         }
 
@@ -52,7 +51,7 @@ namespace VamMcp.Tests
 
         static JSONNode Play(VamWorld w, string clip)
         {
-            JSONClass a = Args.Of("atom", "Mia", "storable", "HeadAudioSource", "action", "PlayNow");
+            JSONClass a = Args.Of("atom", "Person", "storable", "HeadAudioSource", "action", "PlayNow");
             if (clip != null) a["value"] = clip;
             return w.Bridge.T_InvokeActionOp(a);
         }
@@ -128,15 +127,15 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void A_stale_blockAudioOutput_flag_no_longer_refuses_a_clip()
+        public void A_blockAudioOutput_flag_does_not_refuse_a_clip()
         {
-            // D-048: the hub never sends it for invoke_action now, and a caller that does is not
-            // refused -- playback is an ordinary control.
+            // The hub does not send it for invoke_action, and a caller that does is not refused --
+            // playback is an ordinary control.
             using (var w = new VamWorld())
             {
                 List<string> played = StageAudioAction(w);
                 SceneClips("greeting.wav");
-                JSONClass a = Args.Of("atom", "Mia", "storable", "HeadAudioSource", "action", "PlayNow");
+                JSONClass a = Args.Of("atom", "Person", "storable", "HeadAudioSource", "action", "PlayNow");
                 a["value"] = "greeting.wav";
                 a["blockAudioOutput"] = "true";
                 JSONNode r = w.Bridge.T_InvokeActionOp(a);
