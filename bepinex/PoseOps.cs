@@ -154,7 +154,7 @@ namespace VamMcp
         /// <summary>
         /// Wait until the BODY stops: a whole quiet window (SettleWindowSimSec) of SIMULATED time in
         /// which no non-kinematic body MOVED more than SettlePathM from where it was at the window's
-        /// start, or TURNED its forward/up axes more than SettlePathDeg -- displacement, not reported
+        /// start, or TURNED any of its three axes more than SettlePathDeg -- displacement, not reported
         /// velocity. A finger body (rIndex2) can report a constant 2.72 deg/s it never acts on
         /// (shots 10 s apart are identical), so a velocity-based judge would say "still moving"
         /// forever. Velocities are still reported, as information only. Simulated time because
@@ -311,8 +311,10 @@ namespace VamMcp
         }
 
         /// <summary>
-        /// EVERYTHING is validated before ANYTHING is touched: one bad name refuses the whole pose,
-        /// so a caller never gets half a pose applied and has to work out which half.
+        /// Every name, vector, state and limit is checked before ANYTHING is touched: one bad name
+        /// refuses the whole pose. A param's VALUE is judged only when it is written, and a refused
+        /// one is reported in its own row. A pose stopped part-way (the atom removed, say) says what
+        /// it had applied.
         /// </summary>
         JSONNode PoseApplyOp(JSONNode args, string requestId)
         {
@@ -351,7 +353,8 @@ namespace VamMcp
                 var t = new PoseTarget { Fc = fc };
                 t.HasPos = TryVec3(c["position"], out t.Pos);
                 t.HasRot = TryVec3(c["rotation"], out t.Rot);
-                // A vector that is PRESENT but unreadable is refused, never silently skipped.
+                // A vector that is PRESENT but unreadable (not an object with an x) is refused, never
+                // silently skipped. y and z are not checked: a missing one reads as 0.
                 if (!t.HasPos && HasNode(c["position"]))
                     return Err("bad_request", name + ".position must be {x, y, z}");
                 if (!t.HasRot && HasNode(c["rotation"]))
@@ -490,8 +493,9 @@ namespace VamMcp
             catch (Exception e) { return e.Message; }
         }
 
-        // C#5: try/FINALLY only around the yields. Every PRIOR state is restored -- in the body on
-        // success, and again in the finally on any failure, each step unable to skip the next.
+        // C#5: try/FINALLY only around the yields. The freeze, collision and animation states are
+        // restored -- in the body on success, and again in the finally on any failure, each step
+        // unable to skip the next. The pose and the params written are not undone.
         IEnumerator PoseApplyCo(AsyncReply reply, PoseRequest req)
         {
             var sc = SuperController.singleton;
@@ -557,9 +561,9 @@ namespace VamMcp
 
                 if (touchedFreeze) { atom.SetFreezePhysics(ownFreezeBefore); touchedFreeze = false; }
 
-                // SETTLE, with collision still off (measured: the unfreeze snap overshoots ~10%).
-                // Not when the body could not move before the call (a user freeze, a temp or grab
-                // freeze).
+                // SETTLE, with collision still off unless the caller kept it on (measured: the
+                // unfreeze snap overshoots ~10%). Not when the body could not move before the call
+                // (a user freeze, a temp or grab freeze).
                 SettleResult settle = null;
                 if (!frozenBefore)
                 {
@@ -569,7 +573,8 @@ namespace VamMcp
                     if (atom == null) throw new InvalidOperationException("the atom was removed mid-pose");
                 }
 
-                // GROUND, still with collision off, and VERIFIED: shift the ROOT by the measured gap,
+                // GROUND, still with collision off (unless the caller kept it on), and VERIFIED:
+                // shift the ROOT by the measured gap,
                 // re-settle, and MEASURE the soles again. Whether moving the root drags a posed body is
                 // not assumed (an On-posed body may hold its targets), so "grounded" is only claimed
                 // from the re-measurement.

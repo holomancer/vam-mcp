@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// Every op the bridge answers, declared in ONE place -- its wire name, whether it may travel inside
-// a `batch`, and the handler that runs it. Dispatch and BatchOp both read this table; there is no
-// second list to keep in step with it.
+// The bridge's own ops, declared in ONE place -- wire name, whether it may travel inside a `batch`,
+// and the handler that runs it. Dispatch and BatchOp both read this table. The VPB tag ops
+// (`vam_adapter_vpb_*`) are not in it: Dispatch passes them to VpbTagDispatch (VpbTagOps.cs), which
+// has its own list, so a batch cannot carry them.
 using System;
 using System.Collections.Generic;
 using SimpleJSON;
@@ -33,7 +34,7 @@ namespace VamMcp
         /// forgets to list it, whereas an op declared `false` is simply not batchable until someone
         /// decides it is. Deliberately narrow -- the synchronous read/write primitives a composite
         /// actually bursts, not every op that happens to be synchronous today. The batchable ops
-        /// come first, as the allow-list did.
+        /// come first.
         /// </summary>
         static readonly Op[] Ops = {
             new Op("ping", true, (b, a, id) => b.Ping()),
@@ -50,12 +51,11 @@ namespace VamMcp
             new Op("get_state", true, (b, a, id) => b.GetStateOp(a)),
             // The last scene load's record, for a hub that stopped listening.
             new Op("last_load", true, (b, a, id) => b.LastLoadOp()),
-            // The reads a live OBSERVER wants in one frame (with audio_info, worn_items,
-            // diagnose_scene and list_plugins beside it). Each is one bounded pass with no
-            // coroutine and no frame waits, so none can register a pending reply that would answer
-            // over the batch's request id. `list_body_parts` is the one that motivated batching at
-            // all: sampling a contact geometry means reading two atoms' body parts AT ONE INSTANT,
-            // which N round trips cannot give you.
+            // The reads a live OBSERVER wants in one frame: the next five ops. Each is one bounded
+            // pass with no coroutine and no frame waits, so none can register a pending reply that
+            // would answer over the batch's request id. `list_body_parts` is the one that motivated
+            // batching at all: sampling a contact geometry means reading two atoms' body parts AT ONE
+            // INSTANT, which N round trips cannot give you.
             new Op("list_body_parts", true, (b, a, id) => b.ListBodyPartsOp(a)),
             new Op("audio_info", true, (b, a, id) => b.AudioInfoOp(a)),
             new Op("worn_items", true, (b, a, id) => b.WornItemsOp(a)),

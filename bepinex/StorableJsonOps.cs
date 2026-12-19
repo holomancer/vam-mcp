@@ -38,14 +38,15 @@ namespace VamMcp
                 if (key != "id") toApply[key] = json[key];
             // A hard rule, not a grant: a value at a URL SPOT takes only a file (UrlScopeError). The
             // spots: a url param's own key; a trigger action aimed at a url param, its stringValue
-            // (firing it calls SetUrlParamValue -- TriggerActionDiscrete.Trigger IL); and a nested
-            // key named "url" (URLAudioClipManager.RestoreFromJSON queues clips[].url, and
-            // QueueClip fetches an http one once the user's web setting is on). Any other text is
-            // text. Checked BEFORE anything is applied, so a refusal writes nothing. A value
-            // ALREADY AT A URL SPOT of this storable (a human put it there) passes, so a
-            // get-then-restore round trip still works -- but only one already at a url spot: text
-            // is free to hold an address, so an address planted as text must not be re-aimed at a
-            // url.
+            // (firing it calls SetUrlParamValue -- TriggerActionDiscrete.Trigger IL); a nested key
+            // named "urlValue" (the same setter, written back under that key); and a nested key
+            // named "url" (URLAudioClipManager.RestoreFromJSON queues clips[].url, and QueueClip
+            // fetches an http one once the user's web setting is on). Any other text is text.
+            // Checked BEFORE anything is applied, so a refusal writes nothing. A nested value
+            // ALREADY AT A URL SPOT of this storable (a human put it there) passes, and a top-level
+            // url param passes when its own key is unchanged, so a get-then-restore round trip
+            // still works -- but only a value already at a url spot: text is free to hold an
+            // address, so an address planted as text must not be re-aimed at a url.
             JSONClass current = st.GetJSON(true, true, true);
             var urlNames = st.GetUrlParamNames();
             var sc = SuperController.singleton;

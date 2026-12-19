@@ -12,10 +12,11 @@
 // report, never a reason for the bridge not to run.
 //
 // THE UPDATE CONTROLS. A 1.2 hub's status heartbeat says it answers a press in VaM
-// (`updateControls: 1`), the two switches as it applies them (`autoUpdate`, `updateCheck`) and the
-// answer to the last press (`updateResult`, one word of a fixed list). Only from such a hub does
-// the bridge draw Update now, Check now and the switches, and only to it does a press send
-// `update_requested`: a 1.0-1.1 hub logs an event it does not know as a traceback.
+// (`updateControls: 1`), the two switches (`updateCheck` as the hub applies it; `autoUpdate` as
+// stored, which waits while the check is off) and the answer to the last press (`updateResult`,
+// one word of a fixed list). Only from such a hub does the bridge draw Update now, Check now and
+// the switches, and only to it does a press send `update_requested`: a 1.0-1.1 hub logs an event
+// it does not know as a traceback.
 // Every word drawn is fixed here; the only outside value is a version that passed LooksLikeVersion.
 using System;
 using System.IO;
@@ -417,9 +418,8 @@ namespace VamMcp
             UpdateStatus s = _updateStatus;
             _guiUpdate = s;
             // Answered (any heartbeat since), or unanswered for PressAnswerMs. Subtraction, not
-            // comparison: the tick counter wraps. The clock is read only while a press waits.
-            // Or its link ended: `_link` is a lone volatile reference, read only while a
-            // press waits.
+            // comparison: the tick counter wraps. The clock is read only while a press waits. Or its
+            // link ended (`_link` is a lone volatile reference, read only while a press waits).
             if (_pressPending
                 && (beats != _pressBeat || !ReferenceEquals(_link, _pressLink)
                     || unchecked(_clockMs() - _pressAtMs) >= PressAnswerMs))

@@ -8,10 +8,10 @@
 // the wrong tags. VPB is usually absent, so a hard reference would stop the bridge loading for
 // everyone without it -- the same unavoidable case as the on-demand loader in ContentOps.
 //
-// ONLY METHODS WHOSE ARGUMENTS THE BRIDGE CAN BUILD. source_lint bans Activator.CreateInstance and
-// GetConstructor, so VPB's `List<GalleryUserTagAssignmentRow>` dump is out of reach. The
-// per-category load takes a plain Dictionary<string, HashSet<string>> keyed
-// `pkgUid + U+001F + internalPath` (VPB's FormatCatMemRowLookupKey, read from its IL).
+// ONLY METHODS WHOSE ARGUMENTS THE BRIDGE CAN NAME are bound here, so these ops read through the
+// per-category load: a plain Dictionary<string, HashSet<string>> keyed
+// `pkgUid + U+001F + internalPath` (VPB's FormatCatMemRowLookupKey, read from its IL). The calls
+// that fill a List<> of VPB's own struct are in VpbTagCategoryOps.cs, which says how it builds one.
 //
 // Members copied from a Cecil probe of VPB.dll 0.32.688; tests/csharp/FakeVpb.cs
 // mirrors them so the real reflection below runs in CI. A member VPB renames shows up in
@@ -26,7 +26,9 @@ using SimpleJSON;
 
 namespace VamMcp
 {
-    /// <summary>VPB's tag store, bound once. Every method throws on a VPB failure; the ops catch.</summary>
+    /// <summary>VPB's tag store, bound once. Every read throws when VPB fails; Assign and Remove
+    /// return VPB's bool, and throw only when VPB throws. The dispatcher turns a throw into
+    /// provider_error.</summary>
     internal sealed class VpbTagBinding
     {
         internal const char KeySeparator = (char)31;
@@ -264,8 +266,8 @@ namespace VamMcp
             }
         }
 
-        /// <summary>`Creator.Package.<version>:/path` -> (package, path). Refuses what VPB cannot key:
-        /// `.latest` (VPB keys concrete versions) and a loose path (no loose-path
+        /// <summary>`Creator.Package.<version>:/path` -> (package, path). Refuses what these ops do
+        /// not support: `.latest` (VPB keys concrete versions) and a loose path (no loose-path
         /// normalisation is bound).</summary>
         static bool TryParseVpbItem(string raw, out string pkg, out string path, out string why)
         {
@@ -574,7 +576,8 @@ namespace VamMcp
                 if (add ? (!had && has) : (had && !has)) continue;
                 if (add ? has : !had)
                 {
-                    // Already there (add) or never there (remove): nothing to do, and said so.
+                    // Already there (add): nothing to do, and not listed. Never there (remove):
+                    // nothing to do, and listed as not carried.
                     if (add) continue;
                     var r = new JSONClass();
                     r["tag"] = t;

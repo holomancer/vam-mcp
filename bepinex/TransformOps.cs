@@ -21,8 +21,10 @@ namespace VamMcp
 {
     public partial class VamMcpBridge
     {
-        // "On"/"Off" are the states where a controller is free to be placed. Everything else is driven
-        // by something (a link, physics, a follow target) and will fight a direct write.
+        // The states no link, physics or follow target drives. "On" can be placed. "Off" counts here
+        // as not driven, but a write to an Off controller (a knee or elbow by default) is ignored:
+        // TransformCo says so in its note, and `freeToMove` does not. Everything else is driven by
+        // something (a link, physics, a follow target) and will fight a direct write.
         static bool IsFreeState(string s) { return s == "On" || s == "Off"; }
 
         // How far the controller may end up from the requested point and still count as "held". Chosen
@@ -59,8 +61,9 @@ namespace VamMcp
             return o;
         }
 
-        // Parse {x,y,z}. Returns false when the node is absent, so "not supplied" stays distinguishable
-        // from "supplied as zero" -- an agent nudging only Y must not silently re-pin X and Z to 0.
+        // Parse {x,y,z}. False when the node is absent or has no x, so "not supplied" stays
+        // distinguishable from "supplied as zero". y and z are NOT checked: a missing one reads as 0.
+        // The hub's schema requires all three, so a partial vector is refused before it gets here.
         static bool TryVec3(JSONNode n, out Vector3 v)
         {
             v = new Vector3();
@@ -119,9 +122,8 @@ namespace VamMcp
             // plus a position and conclude the move happened. `TryVec3` reads x/y/z KEYS, so a
             // LIST is the shape that fails.
             //
-            // The schema published to clients already declares the object shape -- but a schema is
-            // ADVISORY, and `validate_args` checks argument NAMES rather than value shapes, so
-            // nothing else re-checks this. Refusing here is the only place it becomes true.
+            // The hub checks the published schema before it sends a call, so this is the second
+            // check: it keeps the op honest for a frame that did not come through that check.
             string badVec = null;
             if (!sp && HasNode(args["position"])) badVec = "position";
             else if (!sr && HasNode(args["rotation"])) badVec = "rotation";
@@ -134,11 +136,12 @@ namespace VamMcp
                     + "or a string is not accepted, and is refused rather than ignored: returning "
                     + "success for a move that never happened is worse than failing.");
 
-            // WHICH FRAME IS THE DELTA IN? On a rotated body a world-space delta is meaningless: on a
-            // Person at rot (70,180,180) (face-down, 180 yaw) a WORLD +Y "raise the feet" drives the
-            // legs BACKWARD over the spine -- a hyperextension no hip can reach -- and the 180 yaw
-            // mirrors left/right, so "spread apart" pulls each leg across the other. The result is
-            // a pose physics fights every frame.
+            // WHICH FRAME IS THE DELTA IN? On a rotated body a world-space delta does not mean what
+            // an anatomical instruction means: on a Person at rot (70,180,180) (face-down, 180 yaw)
+            // a WORLD +Y "raise the feet" drives the legs BACKWARD over the spine -- a
+            // hyperextension no hip can reach -- and the 180 yaw mirrors left/right, so "spread
+            // apart" pulls each leg across the other. The result is a pose physics fights every
+            // frame.
             //
             // THREE NAMED FRAMES, because the ambiguity IS the problem -- a boolean would only move
             // the guessing. `world` is the DEFAULT.
@@ -169,9 +172,8 @@ namespace VamMcp
             }
             if (frame != null)
             {
-                // Only the POSITION delta is re-framed. A rotation delta is a set of Euler angles
-                // applied to the controller's own orientation, which is already local -- rotating
-                // the angles themselves would be meaningless.
+                // Only the POSITION delta is re-framed. A rotation delta is added to the controller's
+                // world Euler angles (TransformCo), whatever deltaSpace says.
                 if (sdp) dpos = frame.TransformDirection(dpos);
             }
 
@@ -187,7 +189,8 @@ namespace VamMcp
                 content["positionState"] = fc.currentPositionState.ToString();
                 content["rotationState"] = fc.currentRotationState.ToString();
                 // Surfaced on the READ so an agent can find out a move will not hold BEFORE attempting
-                // it, rather than by attempting it and reading the drift.
+                // it, rather than by attempting it and reading the drift. Off reads true here
+                // although a write to it is ignored: read positionState with it.
                 content["freeToMove"].AsBool = IsFreeState(fc.currentPositionState.ToString());
                 // Whether VaM has this controller POSSESSED, and what it is LINKED to -- the
                 // two that tell "a pose load ended the possession" from "it only cut the link".
@@ -335,9 +338,9 @@ namespace VamMcp
                         + "list_body_parts, not from this reply.";
                 else if (triedToMove && pstate == "Off")
                     // NAMED SEPARATELY because it is the DEFAULT on knee and elbow controllers: the
-                    // write is simply ignored, the op honestly says held=false, and the CAUSE is
-                    // invisible. "Off" reads like a fault when it is the shipped configuration of an
-                    // IK HINT.
+                    // write is simply ignored (the reply can still read as if it worked), and the
+                    // CAUSE is invisible. This note is given whatever `held` says. "Off" reads like a
+                    // fault when it is the shipped configuration of an IK HINT.
                     content["note"] = "positionState=Off -- this controller is an IK HINT, not a "
                         + "free controller, and writes to it are ignored. Knee and elbow "
                         + "controllers are Off BY DEFAULT. Set positionState=On first if you really "
@@ -536,7 +539,8 @@ namespace VamMcp
             return state == "ParentLink" || state == "PhysicsLink" || state == "LookAt";
         }
 
-        // The reply is built from VaM's objects, never from the request.
+        // The reply is built from VaM's objects; the atom and the atom part of `linkTo` are the
+        // request's own, already resolved.
         JSONNode LinkReadBack(string atomUid, FreeControllerV3 fc, JSONStorableStringChooser pj,
                               JSONStorableStringChooser rj, Rigidbody wanted, string toAtom,
                               string ps, string rs)

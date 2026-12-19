@@ -88,8 +88,9 @@ namespace VamMcp
         // instance retrying thousands of times an hour.
         const int BaseReconnectMs = 2000;
         const int MaxReconnectMs = 30000;
-        //: How long an IDENTICAL connection error stays quiet. 60s against a 2-30s retry means a
-        //: handful of lines an hour instead of ~1800, while a CHANGED message still prints at once.
+        //: How long an IDENTICAL connection error stays quiet. 60s against a 2-30s retry means at
+        //: most about 60 lines an hour instead of up to ~1800, while a CHANGED message still prints
+        //: at once.
         const int ConnectErrorCooldownMs = 60000;
 
         // volatile: "Check again" resets it from the main thread.

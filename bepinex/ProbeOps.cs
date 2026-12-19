@@ -8,12 +8,13 @@
 //     is destroyed IMMEDIATELY, before any physics step could see it.
 //   * "on top" is REPORTED, not assumed: the ZTest-capable shader may not be in VaM's player build,
 //     and a marker hidden inside a body would answer the landmark question wrongly while looking fine.
-//   * markers do not outlive their use: a TTL (default 120 s), `clear`, or the plugin unloading.
+//   * markers do not outlive their use: a TTL (default 120 s), `clear`, the removal of the atom
+//     they follow, a scene load that is not a merge, or the plugin unloading.
 //   * all-or-nothing: if any point fails to resolve, NOTHING is created.
 //
 // THE PIXEL PROBE answers "is the skin black / is it lit" without a whole image: colours at given
-// screen points, read from the FINISHED frame (end of frame, like a screenshot). A point off screen
-// is reported as such and never as a colour.
+// points (screen, world or body part), read from the FINISHED frame (end of frame, like a
+// screenshot). A point off screen is reported as such and never as a colour.
 //
 // Keep ASCII, Mono-2.0/.NET-3.5, C#5.
 using System;
@@ -321,9 +322,8 @@ namespace VamMcp
             return n >= 1 && n <= _markerSeq;
         }
 
-        /// <summary>The atom left the scene. VaM pools a removed Person,
-        /// so its body parts live on: a marker following one would keep tracking an atom that is
-        /// gone.</summary>
+        /// <summary>The atom left the scene. VaM pools a removed Person, so its body parts live
+        /// on: a marker following one would keep tracking an atom that is gone.</summary>
         void DropMarkersOf(Atom atom)
         {
             for (int i = _markers.Count - 1; i >= 0; i--)

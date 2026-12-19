@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// `get_state` -- ONE read for VaM's session state, the missing
-// "get" half of game_mode, scene_stop/scene_play, ui_activate/ui_close and the selection. Every
-// field is read from VaM's own members; nothing here changes anything.
+// `get_state` -- ONE read of VaM's session state: mode, freeze, scene, UI, selection and
+// possession. Nothing here changes anything.
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -71,9 +70,9 @@ namespace VamMcp
         }
 
         // VaM keeps its possession slots in PRIVATE SuperController fields (IL of ClearPossess)
-        // with no public accessor. READ-only (GetValue, never SetValue),
-        // each name a compile-time literal resolved once (source_lint's REFLECTION_ALLOWLIST). A
-        // field this VaM build lacks reads "unavailable" rather than a confident "".
+        // with no public accessor. READ-only (GetValue, never SetValue), each name a compile-time
+        // literal resolved once (source_lint's REFLECTION_ALLOWLIST). A field this VaM build lacks
+        // reads "unavailable" rather than a confident "".
         static readonly KeyValuePair<string, FieldInfo>[] PossessionSlotFields =
         {
             Slot("head", typeof(SuperController).GetField("headPossessedController", AnyInstance)),

@@ -16,7 +16,8 @@
 // SKIN-BLANK GUARD: the op refuses rather than touch the main camera. If the centre of the frame is
 // near-black while the rest is not, the render lost the skin: the op refuses with the luminance
 // evidence and says to use vam_core_capture mode view. Residual: a subject in black clothing
-// against a bright background can trip it.
+// against a bright background can trip it. It also refuses a wholly black frame, and a frame whose
+// camera was aimed more than half the field of view away from the target.
 //
 // Keep ASCII, Mono-2.0/.NET-3.5, C#5.
 using System;
@@ -37,9 +38,14 @@ namespace VamMcp
         const float LitLuminance = 24f / 255f;
 
         /// <summary>
-        /// Claim the single capture lane, or explain why not. SHARED by every capture (screenshot,
-        /// save_look, zoom_shot): two captures interleaving RenderTexture.active, or two UI hides,
-        /// corrupt each other -- and a lane check with two copies is one that drifts.
+        /// Claim the single capture lane, or refuse while a capture holds it. SHARED by every capture
+        /// (screenshot, save_look, zoom_shot, the view-set captures): two captures interleaving
+        /// RenderTexture.active, or two UI hides, corrupt each other -- and a lane check with two
+        /// copies is one that drifts. A lane held for CaptureBusyMaxMs is taken as stuck and
+        /// reclaimed: DrainPendingCaptures then gives up on the outstanding deferred replies,
+        /// whatever op they belong to, and the coroutines themselves are not stopped. Not every
+        /// pending reply is guaranteed an answer (Send also removes the entry from the list the drain
+        /// walks).
         /// </summary>
         JSONNode TryClaimCaptureLane()
         {

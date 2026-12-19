@@ -44,8 +44,9 @@ namespace VamMcp
 
         JSONNode SecurityPrefOp(JSONNode args)
         {
-            // Any 'value' is a request to CHANGE a setting: refused, whatever it says, and nothing
-            // is read or set. (The published schema has no such argument; this holds on the wire.)
+            // Any 'value' with text in it is a request to CHANGE a setting: refused, whatever it says,
+            // and nothing is read or set. An empty one, an object or a list has no text and is
+            // ignored. (The published schema has no such argument; this holds on the wire.)
             if (args != null && (args["value"].Value ?? "").Length > 0)
                 return Err("permission_denied", "vam_core_security_pref only reads VaM's security "
                     + "settings; it does not change them. " + SecurityPrefUserOnly);

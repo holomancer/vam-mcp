@@ -10,10 +10,10 @@
 // server will hit it. One number cannot distinguish "settled here", "still moving toward here" and
 // "oscillating through here" -- and those demand different next actions.
 //
-// ONE WIRE OP, TWO QUESTIONS (vam_core_watch modes `sample` and `stable`). `sample` answers "what
-// is this value DOING over a window"; `stable` answers "tell me when it has STOPPED". They share
-// every line of machinery but are different questions, and a caller must never be unsure which it
-// asked.
+// ONE WIRE OP, SEVERAL QUESTIONS (the modes of vam_core_watch). `sample` answers "what is this
+// value DOING over a window"; `stable`, "tell me when it has STOPPED"; `until`, "tell me when it
+// passes this threshold"; `hold` (HoldOp) and the engagement metric have op bodies of their own.
+// A caller must never be unsure which it asked.
 //
 // WHAT "STABLE" MEANS, stated rather than implied: the PEAK-TO-PEAK RANGE over a trailing window is
 // within `tolerance`. Peak-to-peak rather than a standard deviation because an oscillation with a
@@ -21,8 +21,7 @@
 // unreliable. A trailing window rather than the whole run because a value that has settled should
 // not stay "unstable" forever because of how it started.
 //
-// IT HOLDS THE SERIAL LANE FOR ITS WHOLE DURATION, which is why the cap is small and stated: this
-// is the one op whose cost is time by design.
+// IT HOLDS THE SERIAL LANE FOR ITS WHOLE DURATION, which is why the cap is small and stated.
 //
 // Keep ASCII, Mono-2.0/.NET-3.5, C#5.
 using System;
@@ -66,7 +65,7 @@ namespace VamMcp
                 {
                     value = Param.val;
                     // A blown-up physics value reads NaN/Infinity. It is a FAILED read, not a value:
-                    // fed into the statistics it becomes a NaN mean, and against a wait_until
+                    // fed into the statistics it becomes a NaN mean, and against an `until`
                     // threshold it compares false forever, so the wait times out quietly.
                     return !float.IsNaN(value) && !float.IsInfinity(value);
                 }
@@ -251,10 +250,10 @@ namespace VamMcp
             return null;
         }
 
-        /// <summary>A NaN survives every `&lt;= 0` / `&gt; max` clamp, and a
-        /// NaN window length never ends the loop (`elapsed >= NaN` is never true) -- the sampler held
-        /// the serial lane forever. Any GIVEN argument among `keys` that is not a finite number is a
-        /// bad request, refused before a coroutine starts.</summary>
+        /// <summary>A NaN survives every `&lt;= 0` / `&gt; max` clamp, and a NaN window length never
+        /// ends the loop (`elapsed >= NaN` is never true) -- the sampler would hold the serial lane
+        /// forever. Any GIVEN argument among `keys` that is not a finite number is a bad request,
+        /// refused before a coroutine starts.</summary>
         static JSONNode NonFiniteArg(JSONNode args, string opName, params string[] keys)
         {
             foreach (string k in keys)
@@ -283,8 +282,8 @@ namespace VamMcp
             content["focused"].AsBool = Application.isFocused;
             if (realCapReached) content["realCapReached"].AsBool = true;
             // A rate needs FRAMES to be a rate. A sampler that ended on its first frame (a
-            // condition already true) saw microseconds of real time and no game time, which read
-            // as "0% sim speed, 0 fps" -- absent, not zero, when unmeasured.
+            // condition already true) sees microseconds of real time and no game time, which would
+            // read as "0% sim speed, 0 fps" -- absent, not zero, when unmeasured.
             bool rated = frames >= 2;
             if (rated)
             {
@@ -366,8 +365,9 @@ namespace VamMcp
             if (window <= 0f) window = DefaultSettleWindowSec;
             // A window as long as the run can NEVER be judged: every reading is taken before the run
             // ends, so none sits at or before the window's start (clamping it to the run would
-            // make a flat value read "NEVER SETTLED"). An explicit one is the caller's error;
-            // a defaulted one shrinks to half the run, and the reply states the window used.
+            // make a flat value read "NEVER SETTLED"). With a tolerance an explicit one is the
+            // caller's error; otherwise it shrinks to half the run, and the reply states the window
+            // used.
             if (window >= seconds)
             {
                 if (windowGiven && tolerance > 0f)
@@ -442,7 +442,7 @@ namespace VamMcp
                 int unreadable = 0;
                 // Resumes of this coroutine, i.e. FRAMES the sampler was alive for. Reported because
                 // it is the one number that separates "the game is slow" from "the read is slow" --
-                // see the achieved-rate note below.
+                // see the achieved-rate note in AppendRunRate.
                 int frames = 0;
                 float lastElapsed = 0f;
 
@@ -580,7 +580,7 @@ namespace VamMcp
                     yield break;
                 }
 
-                // THE INTERPRETATION, because the numbers alone reproduce the original mistake.
+                // THE INTERPRETATION, because the numbers alone invite the point-reading mistake.
                 // A caller reading `mean` and stopping is doing a point reading with extra steps.
                 // JUDGED only if one whole window was watched. A run that ended first (the real
                 // cap under clock:'sim', or a short run) has no stability verdict at all -- calling

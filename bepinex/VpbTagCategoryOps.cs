@@ -6,8 +6,9 @@
 // WHAT IS WRAPPED. VPB's own internal static calls on `VPB.VpbLocalDatabase` (VPB 0.31+, sources
 // VpbLocalDatabase.GalleryUserTagCategories.cs and .GalleryUserTags.cs): category list, create,
 // rename, recolour, delete, the BATCH assign (one transaction; a negative id clears) and the tag ->
-// category read; and the tag rename (with its "tag ..." children, after VPB's own merge-conflict
-// preview), merge and purge. VPB's SQLite file is never touched directly.
+// category read; and the tag rename (with its "tag ..." children, after a merge-conflict check the
+// bridge computes; VPB's own preview runs only for a single target), merge and purge. VPB's SQLite
+// file is never touched directly.
 //
 // BOUND SEPARATELY from the tag store (VpbTagOps.cs), so a VPB older than 0.31 keeps every tag op
 // and answers these with precondition_failed naming the VPB it needs.
@@ -35,8 +36,10 @@ using SimpleJSON;
 
 namespace VamMcp
 {
-    /// <summary>VPB's tag-category calls, bound once. Every method throws on a VPB failure to READ;
-    /// the write methods return VPB's bool, and the ops read back either way.</summary>
+    /// <summary>VPB's tag-category calls, bound once. Every method throws when VPB throws, and the
+    /// reads also when VPB reports failure; the write methods return VPB's bool, and the ops read
+    /// back whether it is true or false. A write that throws is NOT read back: the dispatcher
+    /// answers provider_error.</summary>
     internal sealed class VpbTagCategoryBinding
     {
         public bool Available { get { return Missing.Count == 0; } }
@@ -680,7 +683,7 @@ namespace VamMcp
 
         const string VpbCreateRefused = "VPB did not create the category: its store may be unavailable, "
             + "or it already holds VPB's maximum of 512 categories.";
-        // The bridge names no tool; the mode is enough for the agent to find it.
+        // Names the mode, not the tool.
         const string VpbMayHaveLanded = "The write may have landed: read mode list_tag_categories (or list_tags) "
             + "to check.";
 
@@ -882,7 +885,8 @@ namespace VamMcp
         /// existing tag (that is merge_tags, irreversible) or when renaming back would also catch a tag
         /// that is not one of the renamed ones (so it would not undo it). VPB moves each renamed tag to a
         /// new row, which drops its category; each one is put back in its old category with VPB's batch
-        /// assign, so renaming back undoes it.</summary>
+        /// assign, so renaming back undoes it. A VPB write that throws is not read back: the dispatcher
+        /// answers provider_error, and the tag may already be renamed.</summary>
         JSONNode VpbRenameTag(VpbTagBinding ts, VpbTagCategoryBinding cb, JSONNode args)
         {
             string tag, newName, why;
@@ -1270,7 +1274,7 @@ namespace VamMcp
         }
 
         /// <summary>VPB's own refresh after a category write -- GalleryPanel.AfterTagCategoryChange,
-        /// what its Tag Editor calls -- on every open gallery panel. Never throws: a panel that
+        /// what its Tag Editor calls -- on every gallery panel. Never throws: a panel that
         /// cannot be refreshed is counted, and the database write stands either way.</summary>
         static JSONClass VpbRefreshGallery()
         {

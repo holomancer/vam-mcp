@@ -89,8 +89,8 @@ namespace VamMcp
             return new Frame(FrameType.Response, id, payload);
         }
 
-        // A heartbeat may carry the bridge's runtime status (fps, physicsSpeed, focused); an empty
-        // payload is a heartbeat too.
+        // A heartbeat may carry the bridge's runtime status (fps, sim speed, focus, heap and XR
+        // figures; see RuntimeStatusPayload); an empty payload is a heartbeat too.
         public static Frame Heartbeat(JSONClass status = null)
         {
             return new Frame(FrameType.Heartbeat, null, status ?? new JSONClass());
