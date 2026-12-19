@@ -1,13 +1,14 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Server-side safety policy: the Tier-0/1 target-deny and invoke-flooring.
 
-Enforcement, never advice. There are no grants here: the MCP client's own prompt is the only human
-gate, so this module holds no grants. It enforces meaning, not permission:
+Enforcement, never advice. The MCP client's own prompt is the only human gate, so this module holds
+no grants. It enforces meaning, not permission:
 
 1. **Tier-0/1 structural target-deny (root of trust).** A curated, bounded write-deny set no tool
    may **ever** write, whoever asks: VaM's security prefs (``enablePlugins`` /
-   ``allowPluginsNetworkAccess`` / ``alwaysAllowPluginsDownloadedFromHub`` / terms-accept) and
-   our own bridge/token storables. Reads are fine; writes are denied by construction, inside the
+   ``allowPluginsNetworkAccess`` / ``alwaysAllowPluginsDownloadedFromHub`` / terms-accept), a
+   ``bridgeToken`` param, and the names of a plugin's MCP interface (only the hub's plugin call path
+   uses those). Reads are fine; writes are denied by construction, inside the
    ``set_param``/``invoke_action`` guardrail. (The in-game browser's address is a url param, which
    the bridge's url rule keeps off the network.)
 
@@ -120,7 +121,7 @@ class TargetDenyList:
 
 @dataclass
 class PolicyEngine:
-    """The composed server-side guardrail -- the SINGLE gate every op flows through (deny-first).
+    """The composed server-side guardrail -- the SINGLE gate every targeted op passes (deny-first).
 
     There is deliberately no deny-skipping variant: :meth:`authorize` always runs
     the Tier-0/1 target-deny, so a targeted write/invoke can never dodge the root-of-trust by

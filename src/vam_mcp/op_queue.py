@@ -16,8 +16,9 @@ others, and (c) bound its own memory + a client's share via admission control.
 * **eviction** - each op runs under its per-class timeout tier; a hung op is evicted (the waiter is
   freed with ``serial_queue_timeout``) so it cannot DoS the lane. This assumes ``work`` coroutines
   are cancellation-cooperative (one that swallows ``CancelledError`` holds the lane until it ends).
-  NB: eviction frees the WAITER; a synchronous handler that truly freezes VaM's main thread is the
-  live ``unrecoverable_hang`` case handled by the liveness watchdog, not here.
+  NB: eviction frees the WAITER; a synchronous handler that truly freezes VaM's main thread stays
+  frozen: nothing here can end that. For a plugin call, the bridge's stall watchdog reports which
+  plugin it was.
 
 Cancelling a ``submit`` after the op has been dispatched cancels the *waiter* but does NOT abort the
 side effect - ``work`` runs to completion and its result is discarded, so for a non-idempotent

@@ -10,9 +10,9 @@ depends only on this Protocol so its logic is testable with zero VaM. Two direct
 
 Failure model: transport-level failures (link down, op over its timeout tier) are raised as
 typed exceptions; op-level failures (item missing, readback mismatch, ...) come back inside a
-``VamResponse``. The closed error-category enum, the concrete per-op timeout-tier values,
-and the multi-frame poll/progress protocol are defined by the wire layer - only their
-*shape* is fixed here.
+``VamResponse``. The closed error-category enum and the concrete per-op timeout-tier values
+are in ``vam_mcp.errors`` (``D011Category``, ``TIMEOUT_TIERS``), and the multi-frame
+poll/progress protocol is defined by the wire layer - only their *shape* is fixed here.
 """
 
 from __future__ import annotations
@@ -42,7 +42,7 @@ class VamResponse:
     """The result of a hub->VaM tool call. Callers verify by effect, never a bare success flag.
 
     ``category`` carries the op-level error category on failure (``ok is False``); the
-    closed enum of category values is defined by the wire layer, so it is a free string here.
+    closed enum of category values is ``vam_mcp.errors.D011Category``, so it is a free string here.
     """
 
     ok: bool
@@ -53,10 +53,10 @@ class VamResponse:
 
 # --- VaM -> hub events -------------------------------------------------------------------
 #
-# SECURITY: only third-party manifests arrive as wire events, and they can express *no* trust
-# level - the registry forces them to ProviderKind.PLUGIN. First-party providers (core + the
-# bundled adapters) are registered in-process by the hub via ProviderRegistry.register(), never
-# over this wire, so a relayed manifest cannot spoof CORE/ADAPTER (see ProviderKind docstring).
+# SECURITY: only third-party manifests arrive as wire events, and they can express *no* trust level
+# - the registry forces them to ProviderKind.PLUGIN. The bundled adapter is registered in-process by
+# the hub via ProviderRegistry.register(), never over this wire, so a relayed manifest cannot spoof
+# CORE/ADAPTER (see ProviderKind docstring).
 
 
 @dataclass(frozen=True)
@@ -69,11 +69,12 @@ class PluginManifestRegistered:
     #: `manifest.declaration_is_flagged`. Carried on the event so that `opt_in`'s acknowledgement
     #: requirement can fire: a flag that reaches no human gates nothing.
     quarantined: tuple[str, ...] = ()
-    #: What a grant names -- the plugin's PACKAGE (`Creator.Package`), else its local
-    #: script path, else (no identity) "" meaning the provider id itself. From the bridge's
+    #: What a grant names: ONE SCRIPT (`Creator.Package:path#Class`, or `local:path#Class`), a
+    #: BepInEx plugin's storable, or "" meaning the provider id itself. From the bridge's
     #: `pluginURLJSON`, never from manifest text.
     subject: str = ""
-    #: The package version the grant hash binds ("" when there is none).
+    #: The plugin's version, "" when there is none. A grant does not bind it: it is shown, and used
+    #: to re-key older grants.
     version: str = ""
     #: The in-VaM host key, so a `plugin_stall` -- which names only its host -- can find the
     #: provider, since ids do not derive from the host.

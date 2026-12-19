@@ -257,8 +257,8 @@ HUB_FAULT_DETAIL = "the hub failed while handling this dial-in (a vam-mcp bug); 
 
 class _FaultLog:
     """Hub faults on a link whose peer proved the token: each cause (the exception's class and
-    where it was raised) is logged at ERROR, with its traceback, once per window. VaM redials
-    every few seconds, so a line per dial would bury the hub log."""
+    where it was raised) is logged at ERROR, with its traceback, once per window. VaM keeps
+    redialling, so a line per dial would bury the hub log."""
 
     def __init__(
         self,
@@ -450,8 +450,8 @@ async def serve_vam(
     ``asyncio`` server — the caller controls its lifetime (close it + ``wait_closed``).
 
     Note: ``Server.close`` + ``wait_closed`` stops the *listener* but does not cancel in-flight
-    connection handlers (standard asyncio), so a graceful drain needs handler-side cooperation —
-    as does the event-queue bound (a stalled ``events`` consumer buffers unboundedly here).
+    connection handlers (standard asyncio), so use ``close_vam_server``, which hangs them up.
+    A client's event queue has no bound: a stalled ``events`` consumer buffers without limit.
 
     When ``verifier`` is given, the plugin's FIRST frame must be a valid handshake before
     the session starts: a failed/absent handshake drops the link and ``handler`` is never entered
@@ -481,8 +481,8 @@ async def serve_vam(
             # The backstop: the link is closed whatever broke.
             if progress.accepted:
                 # The peer proved the token: what broke is the hub's own bug. Not a refusal (no
-                # record, no counters, no token advice); an ERROR with the whole traceback, once
-                # per cause per window.
+                # record, no counters, no token advice); an ERROR with its traceback (frames
+                # capped), once per cause per window.
                 if _HUB_FAULTS.should_log(exc):
                     # Frames capped, text one line, the chain by class and frames only: even a
                     # proven peer starts no line of its own.

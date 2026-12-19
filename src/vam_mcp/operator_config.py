@@ -2,10 +2,11 @@
 """Operator configuration, outside the agent's reach: read from the environment (and the config
 file), never from a tool argument, so nothing an agent can say reaches it.
 
-What is left here is small on purpose. The MCP client is the only human gate, so this module
-holds no grants, class switches or package deny list. What remains: whether the hub may write the
-link token into VaM's plugin config (`VAM_MCP_SELF_PROVISION`), and one warning for any
-`VAM_MCP_*` variable that no setting reads.
+It holds three switches: whether the hub may write the link token into VaM's plugin config
+(`VAM_MCP_SELF_PROVISION`), whether it checks for releases (`VAM_MCP_UPDATE_CHECK`) and whether it
+installs them (`VAM_MCP_AUTO_UPDATE`). It also warns about any `VAM_MCP_*` variable no setting
+reads. The MCP client is the only human gate, so there are no grants, class switches or package
+deny list.
 """
 
 from __future__ import annotations
@@ -27,16 +28,16 @@ logger = logging.getLogger(__name__)
 #: someone who did not ask for it, so it is switchable OFF.
 ENV_SELF_PROVISION = "VAM_MCP_SELF_PROVISION"
 
-#: Whether the hub checks for a new release once a day (DEFAULT ON). It
-#: governs only the AUTOMATIC check: a typed `vam-mcp update` always checks.
+#: Whether the hub checks for a new release once a day (DEFAULT ON). It governs only the
+#: AUTOMATIC check: a typed `vam-mcp update` always checks.
 ENV_UPDATE_CHECK = "VAM_MCP_UPDATE_CHECK"
 #: Whether a release the daily check finds is applied without asking. DEFAULT ON, which makes this
-#: project's release process the root of trust for code that runs in VaM, chosen over updates
-#: that wait. The hub's auto-update pass (`auto_update.run_pass`) acts on it, for the release bundle
-#: only. A release applied or staged is not tried again, a failed one is retried
-#: after a day, a rolled-back version is never applied again by auto, and a release of another
-#: wire protocol is never applied while VaM runs. Off whenever `update_check` is. Read live:
-#: an edit to `config.toml` needs no hub restart.
+#: project's release process the root of trust for code that runs in VaM, chosen over updates that
+#: wait. The hub's auto-update pass (`auto_update.run_pass`) acts on it, for the release bundle
+#: only. A release applied or staged is not tried again, a failed one is retried after a day, a
+#: rolled-back version is never applied again by auto, and a release of another wire protocol is
+#: never applied while VaM runs. Off whenever `update_check` is. Read live: an edit to
+#: `config.toml` needs no hub restart.
 ENV_AUTO_UPDATE = "VAM_MCP_AUTO_UPDATE"
 
 
@@ -105,10 +106,8 @@ def _read_bool(source: Mapping[str, str], name: str, *, default: bool) -> bool:
 def load_self_provision(env: Mapping[str, str] | None = None) -> bool:
     """May the hub write the link token into the VaM plugin config on startup?
 
-    DEFAULT ON, unlike every other switch in this module -- and the asymmetry is deliberate. The
-    others gate a CAPABILITY the agent gains, so absence must mean refusal. This one gates a SETUP
-    STEP the user would otherwise have to perform in a terminal, and defaulting it off would
-    reinstate exactly the friction it exists to remove.
+    DEFAULT ON: it gates a SETUP STEP the user would otherwise have to perform in a terminal, and
+    defaulting it off would reinstate exactly the friction it exists to remove.
 
     It is still switchable, because a server writing into a game folder is a surprise to someone who
     did not ask for it, and "I did not know it did that" is a fair complaint.

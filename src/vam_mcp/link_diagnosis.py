@@ -54,8 +54,8 @@ class LinkCause(StrEnum):
     NO_TOKEN = "no_token"  # plugin present, never configured
     TOKEN_MISMATCH = "token_mismatch"  # both configured, with DIFFERENT secrets
     WAITING_FOR_VAM = "waiting_for_vam"  # everything installed: VaM is simply not running yet
-    #: VaM DIALLED and THIS HUB rejected it. The only cause here that is OBSERVED rather than
-    #: inferred, which is why it outranks every check below -- see `diagnose_link`.
+    #: VaM DIALLED and THIS HUB rejected it. OBSERVED rather than inferred (as
+    #: UPDATE_ONLY is), which is why it outranks every check below -- see `diagnose_link`.
     REFUSED_HANDSHAKE = "refused_handshake"
     #: VaM proved the token on ANOTHER wire protocol, and this hub gave it the
     #: update-only link: VaM can take updates, nothing else. Observed, like a refusal.
@@ -275,15 +275,14 @@ HUB_TOKEN = EffectiveToken()
 
 def _protocols_match(refusal: RefusalRecord, hub_protocol: str) -> bool:
     """True unless the peer NAMED a version and it differs from ours. An absent claim is not a
-    mismatch -- reporting one would put the reader back on the version theory."""
+    mismatch -- reporting one would send the reader after a version problem that is not there."""
     return not (refusal.peer_protocol and hub_protocol and refusal.peer_protocol != hub_protocol)
 
 
 def _refusal_action(refusal: RefusalRecord, hub_protocol: str) -> str:
     """What to DO about a refusal, with the hub's own reason in it.
 
-    Saying only "refused" would repeat the original complaint one level down: a state named, and
-    the diagnosis left to the reader.
+    Saying only "refused" names a state and leaves the diagnosis to the reader.
     """
     from vam_mcp.auth import shown_protocol
     from vam_mcp.untrusted_text import one_line

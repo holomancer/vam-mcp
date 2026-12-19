@@ -171,8 +171,8 @@ class SceneLoadTracker:
             if not_run and not_run != "nothing was missing":
                 # A load-time A/B passes recover:false; 0 must not read as done.
                 record.setdefault("reasons", {})["recoveryS"] = f"recovery was not run ({not_run})"
-            # Validation of B: the bridge's uid-settle wait is its own part, so settle + uidSettle +
-            # recovery (+ hub transit) add up to the total.
+            # The bridge's uid-settle wait is its own part, so settle + uidSettle + recovery (+ hub
+            # transit) add up to the total.
             uid = _seconds(body.get("uidSettleSec"))
             if uid is not None:
                 record["uidSettleS"] = uid
@@ -209,8 +209,9 @@ class SceneLoadTracker:
         self._end()
 
     def forget(self) -> None:
-        """A new VaM was launched: the previous VaM's load is not this one's (validation of B --
-        a fresh launch's wait returned the previous process's load). Clears it and its hold."""
+        """A new VaM was launched: the previous VaM's load is not this one's
+        (otherwise a fresh launch's wait would return the previous process's load). Clears it and
+        its hold."""
         self._let_go()
         self._done.set()
         self._record = None

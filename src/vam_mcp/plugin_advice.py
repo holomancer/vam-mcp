@@ -335,7 +335,7 @@ def hosts_to_read(target: Mapping[str, Any]) -> list[tuple[str, dict[str, Any]]]
 def check_status(
     lists: Mapping[str, Sequence[Mapping[str, Any]] | None], why: Mapping[str, str]
 ) -> str:
-    """`done`, `partial: ...` or `skipped: ...` -- an unread list is SAID (P-11), because advice
+    """`done`, `partial: ...` or `skipped: ...` -- an unread list is SAID, because advice
     built on a list that could not be read is silence, not a clean bill."""
     if not lists:
         return "skipped: no plugin host was named to read"

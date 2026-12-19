@@ -6,10 +6,9 @@ A third-party plugin provider is UNTRUSTED. Its tools are:
 * **off by default** - not invocable until the user opts that specific plugin in (per-plugin, not a
   global "trust all plugins" switch);
 * **trust-graduated against a CONTENT HASH, never the bare ``Creator.Package``** - an opt-in is
-  persisted but bound to a hash of the script's DECLARED TOOLS (not its
-  version), so an update that adds, removes or changes a tool lapses the opt-in and RE-PROMPTS,
-  while a release with the same tools keeps it (signing, which would make a bare name verifiable,
-  is not implemented);
+  persisted but bound to a hash of the script's DECLARED TOOLS (not its version), so an update that
+  adds, removes or changes a tool lapses the opt-in and RE-PROMPTS, while a release with the same
+  tools keeps it (signing, which would make a bare name verifiable, is not implemented);
 * **time-bounded ON THE HUB SIDE ONLY** - the op-queue evicts a hung op as
   ``serial_queue_timeout``, which bounds how long the HUB waits. **It does NOT interrupt the
   plugin.** A plugin call executes synchronously on VaM's single Unity main thread, so a handler
@@ -17,8 +16,9 @@ A third-party plugin provider is UNTRUSTED. Its tools are:
 * **watchdogged, NOT interruptible**. The in-VaM bridge's CONNECTION thread keeps running
   while the main thread is wedged, so it detects a call past ``stallMs``, reports which provider
   froze the game (a ``ProviderStalled`` event, delivered DURING the freeze), and QUARANTINES that
-  host so it can never be called again this session; the hub withdraws its tools to match. Be exact
-  about the guarantee: this is **attribution + one-shot containment, not rescue**. The frozen frame
+  host, so it is not called again until VaM restarts or the user clears it (`vam_trust_plugin`
+  mode `clear_quarantine`); the hub withdraws its tools to match. Be exact about the guarantee:
+  this is **attribution + one-shot containment, not rescue**. The frozen frame
   is not recoverable, because managed code cannot preempt Unity's main thread. So the **human
   opt-in remains the only thing standing between a user and the FIRST hang** - which is precisely
   why it is off by default and keyed to the content hash.
@@ -27,10 +27,11 @@ A third-party plugin provider is UNTRUSTED. Its tools are:
 compiler rejects ``System.Reflection`` *specifically*, but ``System.Diagnostics.Process`` and
 ``System.Net``/``UnityWebRequest`` **compile and run fine** in an ordinary ``.cs``/``.cslist``
 (seen working in a shipped third-party plugin). So an opted-in plugin can spawn a process or reach
-the network, and NOTHING in the runtime stops it. The per-plugin **opt-in + the destructive floor +
-the serial queue's bounded timeout are the only real boundaries** -- never reason as though
-"it's only an MVRScript" implies safety. :func:`scan_plugin_risk` surfaces those capabilities so the
-human opting in can see them; it is disclosure, not enforcement.
+the network, and NOTHING in the runtime stops it. The per-plugin **opt-in + the destructive floor
+are the only real boundaries** (the serial queue's timeout bounds only how long the hub waits) --
+never reason as though "it's only an MVRScript" implies safety. :func:`scan_plugin_risk` lists
+those capabilities from source text; nothing in the approval flow calls it, so the approval screen
+does not show them.
 
 Pure logic + in-memory store (the daemon persists it); first-party (CORE/ADAPTER) is always trusted.
 """
@@ -52,8 +53,8 @@ class TrustError(RuntimeError):
     """A trust-store operation that must fail CLOSED (e.g. an unacknowledged injection flag)."""
 
 
-#: Capabilities a third-party MVRScript CAN reach despite the sandbox. Disclosure for the
-#: human opt-in decision -- the sandbox blocks only Reflection, so these are genuinely reachable.
+#: Capabilities a third-party MVRScript CAN reach despite the sandbox, which blocks only
+#: Reflection.
 _RISK_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
         "process",
@@ -81,13 +82,12 @@ def declarations_content_hash(declarations: Iterable[Any]) -> str:
     """Hash the tools a provider ADVERTISES, so any change to them lapses its opt-in.
 
     WHAT THIS IS AND IS NOT, because the difference matters. `var_content_hash` hashes a `.var`'s
-    bytes, which is what this module's docstring describes and what a signed-package world would
-    use. The hub never sees those bytes: a plugin arrives as a manifest over the wire, so the only
-    content it can honestly hash is the DECLARATIONS it was shown. That still delivers the property
-    the opt-in depends on -- "any plugin UPDATE (new or changed tools -> a different hash) lapses
-    the opt-in and RE-PROMPTS" -- but it binds the grant to the ADVERTISED SURFACE, not to the
-    package's identity. A plugin whose tool list is unchanged while its code changed keeps its
-    grant, and signing would close that; it is not implemented.
+    bytes; no grant uses it. The hub never sees those bytes: a plugin arrives as a manifest over the
+    wire, so the only content it can honestly hash is the DECLARATIONS it was shown. That still
+    delivers the property the opt-in depends on -- "any plugin UPDATE (new or changed tools -> a
+    different hash) lapses the opt-in and RE-PROMPTS" -- but it binds the grant to the ADVERTISED
+    SURFACE, not to the package's identity. A plugin whose tool list is unchanged while its code
+    changed keeps its grant, and signing would close that; it is not implemented.
 
     A provider with NO declarations hashes to "" -- never a grant, because `is_opted_in` refuses an
     empty hash. That is deliberate: an unknown provider must not collide with an empty-set hash.
@@ -299,8 +299,8 @@ class TrustStore:
         # The injection flags STAY: dropping them here would let `trust opt-out` wash a flag
         # out, so the next opt-in would need no --acknowledge-flagged. Every registration re-records
         # the flags, so a stale one costs at most one needless acknowledgement.
-        # Only a real revocation fires: every stall or withdrawal of a never-granted plugin lands
-        # here, and telling every client to re-list for those would be noise.
+        # Only a real revocation fires: every stall, and every withdrawal of an unidentified plugin,
+        # lands here, and telling every client to re-list for those would be noise.
         if had_grant:
             self._fire_change()
 
@@ -400,9 +400,9 @@ class TrustStore:
 def scan_plugin_risk(source: str) -> list[str]:
     """Capabilities this third-party plugin source can reach (sorted, de-duplicated).
 
-    DISCLOSURE, not enforcement: the result is shown to the human deciding whether to opt a plugin
-    in. An empty list means "no risky pattern matched", NOT "this plugin is safe" -- a determined
-    plugin can obfuscate, and the sandbox does not contain any of these anyway.
+    A listing, not enforcement, and not shown during approval. An empty list means "no risky pattern
+    matched", NOT "this plugin is safe" -- a determined plugin can obfuscate, and the sandbox does
+    not contain any of these anyway.
     """
     found: set[str] = set()
     for line in source.splitlines():

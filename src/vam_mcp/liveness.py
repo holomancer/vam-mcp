@@ -1,12 +1,15 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Reloading-vs-down discriminant for the VaM link.
 
+A standalone state machine the hub does not use: today every dropped link clears the plugin
+catalog (``ProviderRegistry.apply_event``).
+
 A dropped link is ambiguous: VaM restarts/reloads constantly (a scene load is ~60s), and a crash
 gives no TCP FIN, so "no heartbeat" alone cannot tell a RELOAD from a DEATH. Clearing the catalog on
 every blip would churn ``tools/list_changed`` for every connected client several times a session;
 never clearing would leave a dead VaM advertising tools forever.
 
-So the link has three states and a **grace window**:
+So it gives the link three states and a **grace window**:
 
 * ``UP`` -- connected and within the heartbeat window;
 * ``UNAVAILABLE`` -- the link dropped (or heartbeats lapsed) but we are inside ``grace_ttl``: the

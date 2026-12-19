@@ -1,21 +1,23 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 r"""Path/scope gating for agent writes - Windows-hardened.
 
-Every agent-initiated write must land inside the one writable scope (``<vam_root>/Saves``) and
-nowhere else. ``os.path.realpath`` alone is insufficient on Windows, so
+A path an agent names for a save or a capture must land inside the one writable scope
+(``<vam_root>/Saves``). The installers write elsewhere and have their own checks (``hub_install``,
+``legacy_install``). ``os.path.realpath`` alone is insufficient on Windows, so
 ``WriteScope.validate`` rejects the dangerous *forms* lexically first - UNC / ``\\?\`` device paths,
 alternate data streams (``file:stream``), 8.3 short names (``PROGRA~1``), drive-relative (``C:foo``)
 and explicit ``..`` - then resolves (collapsing ``..`` and following any symlink) and prefix-checks
 against the writable root with case-insensitive matching. A symlink or junction that points out of
-the scope fails the post-resolve prefix check. Two hard exclusions on top: the
-``AddonPackages`` and ``BepInEx`` trees are never writable (a session-plugin/autoload write =
-persistence), and the bridge/token/audit store is relocated OUT of ``Saves/`` via ``hub_store_dir``
-so the agent can neither tamper with the token nor delete the audit log.
+the scope fails the post-resolve prefix check. Two exclusions on top: ``WriteScope`` refuses any
+path with an ``AddonPackages`` or ``BepInEx`` segment (a session-plugin or autoload write =
+persistence), and the bridge info file, which carries the link token, is placed OUTSIDE ``Saves/``
+via ``hub_store_dir`` so the agent cannot overwrite the token.
 
 Pure validation - no file I/O of its own (only ``resolve`` touches the fs to canonicalize). The
 actual write must still refuse to write through a link at the I/O boundary, to close the
-validate->write TOCTOU: the writers create with ``O_CREAT | O_EXCL``, which fails on
-any existing path, a link or junction included (``hub_install._write_new_file``). Windows only.
+validate->write TOCTOU: the hub's own writers create with ``O_CREAT | O_EXCL``, which fails on
+any existing path, a link or junction included (``hub_install._write_new_file``); a save or
+capture that passed ``WriteScope`` is written by the bridge. Windows only.
 """
 
 from __future__ import annotations
@@ -26,7 +28,7 @@ import stat
 from dataclasses import dataclass
 from pathlib import Path
 
-#: Path segments that are NEVER agent-writable, even under a misconfigured root. Lowercased;
+#: Path segments ``WriteScope`` refuses, even under a misconfigured root. Lowercased;
 #: matched against every segment of the resolved path as defense-in-depth behind the scope check.
 #: The Scripts-autoload paths are not listed: under the Saves-only scope they live under
 #: ``vam_root/Custom`` (outside Saves), already blocked by ``_check_scope``, and excluding "scripts"
@@ -42,8 +44,8 @@ HUB_OWNED_SUBDIR = "vam_mcp"
 #: off-filesystem. The stem is the part before the first dot, so ``CON.json`` maps to ``CON`` too.
 #: Every name Windows opens as a DEVICE rather than a file (Microsoft, "Naming Files, Paths, and
 #: Namespaces"; the same set as Python's `ntpath.isreserved`): the console pair CONIN$/CONOUT$ and
-#: the superscript COM/LPT digits too (a write to `Saves/COM<sup1>.png` reached a
-#: device). Escaped, because the source stays ASCII.
+#: the superscript COM/LPT digits too (a write to `Saves/COM<sup1>.png` would reach a
+#: device).
 _SUPERSCRIPT_DIGITS = "¹²³"
 _RESERVED_DOS_NAMES: frozenset[str] = frozenset(
     {"con", "prn", "aux", "nul", "conin$", "conout$"}
@@ -198,11 +200,11 @@ def _resolve_against(vam_root: Path, raw: str) -> Path:
 
 
 def hub_store_dir(vam_root: Path) -> Path:
-    """Where bridge-info / token / audit live - a sibling of ``Saves/``, OUTSIDE the scope.
+    """Where ``bridge_info.json``, which carries the link token, lives: a sibling of ``Saves/``,
+    OUTSIDE the scope.
 
-    Under ``Saves/`` they would let the agent tamper with the token or delete the audit log.
-    Placing them here means ``WriteScope.validate`` structurally refuses
-    any agent write to them (they are not under the writable root).
+    Under ``Saves/`` an agent could overwrite the token. Placed here, ``WriteScope.validate``
+    structurally refuses any agent write to it (it is not under the writable root).
     """
     return (vam_root / "claude_mcp").resolve()
 

@@ -1,17 +1,19 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """VaM supervisor/watchdog: launch -> ready -> crash-detect -> capture log -> relaunch.
 
+A standalone state machine: the hub does not run this lifecycle itself. ``vam_process`` follows its
+capture-before-relaunch rule for its own launches.
+
 VaM dies (native crashes are routine on heavy scenes) and an unattended run must recover without
 losing the evidence. The lifecycle this owns:
 
 ``IDLE -> LAUNCHING -> READY`` and, on a death, ``CRASHED -> (capture the log) -> LAUNCHING ...``
 up to ``max_retries``, then ``PARKED`` (escalate to a human; never a hot relaunch loop).
 
-**Capture-before-relaunch is the load-bearing rule** (learned the hard way in the sibling project):
-a relaunch TRUNCATES VaM's ``-logFile``, so the crash stacktrace is destroyed by the very act of
-recovering. :meth:`note_crash` therefore copies the log aside FIRST and only then allows a relaunch;
-a supervisor that cannot preserve the log refuses to relaunch (fail-closed) so evidence is never
-traded for uptime.
+**Capture-before-relaunch is the load-bearing rule**: a relaunch TRUNCATES VaM's ``-logFile``, so
+the crash stacktrace is destroyed by the very act of recovering. :meth:`note_crash` therefore
+copies the log aside FIRST and only then allows a relaunch; a supervisor that cannot preserve the
+log refuses to relaunch (fail-closed) so evidence is never traded for uptime.
 
 Pure state machine + injected effects (``launch``/``is_alive``/``capture_log``/``clock``), so the
 whole policy is unit-testable with zero VaM. The live wiring passes the real launch script, a

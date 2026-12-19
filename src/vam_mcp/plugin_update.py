@@ -12,9 +12,9 @@ the VaM lease taken, VaM checked again under it, and the lease given back.
 VaM running, or the lease held or queued for by anyone else, leaves the update staged: that is an
 answer, not an error.
 
-RE-CHECKED WHEN APPLIED. The staged bytes are hashed again against `pending.json` (VPB's
-apply-time gap, closed), and their own version read again. A staged file that changed, shrank or
-went is discarded and nothing else is touched.
+RE-CHECKED WHEN APPLIED. The staged bytes are hashed again against `pending.json`, and their own
+version read again. A staged file that changed, shrank or went is discarded and nothing else is
+touched.
 
 THE OLD BYTES ARE KEPT OUTSIDE `BepInEx/plugins`, in `<VaM>/vam-mcp/previous/` with their sha256,
 so a rollback puts back exactly what was there. Any failure between the backup and the record puts

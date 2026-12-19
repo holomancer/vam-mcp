@@ -150,7 +150,7 @@ def _admit_hub_keys(schema: dict[str, Any]) -> dict[str, Any]:
 def checkable_input_schema(declared: Any) -> dict[str, Any] | None:
     """What the hub checks a plugin tool's ARGUMENTS against: the declared input schema rebuilt
     from the same allow-list (no regex runs on the hub's event loop), or None when it cannot be
-    rebuilt -- then the hub does not check, and the plugin validates its own input as before."""
+    rebuilt -- then the hub does not check, and the plugin validates its own input."""
     if not isinstance(declared, dict):
         return None
     try:

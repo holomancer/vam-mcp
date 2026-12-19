@@ -164,7 +164,7 @@ async def invoke(
     ``authorize`` (REQUIRED - the gate fails closed) is called with the tool name and the RESOLVED
     floored permission BEFORE the transport call, so the guardrail sees the target's class
     (``destructive`` for a plugin tool), never ``vam_invoke``'s own weaker one. It must RAISE to
-    block; a returned awaitable is rejected (an async gate would otherwise never run - MAJOR-2).
+    block; a returned awaitable is rejected (an async gate would otherwise never run).
     """
     target = _resolve(registry, name)
     permission = invoke_target_permission(target)

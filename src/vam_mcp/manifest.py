@@ -146,7 +146,7 @@ def _parse_tool(entry: Any) -> tuple[ToolDeclaration, bool]:
     if not isinstance(entry, dict):
         raise ManifestError("each tool must be a JSON object")
     name = entry.get("name")
-    # fullmatch: `$` also matches before a trailing "\n", which let "abc\n" through.
+    # fullmatch: `$` also matches before a trailing "\n", which would let "abc\n" through.
     if not isinstance(name, str) or not _NAME_RE.fullmatch(name) or len(name) > MAX_NAME_LEN:
         raise ManifestError(f"tool name {name!r} is missing or violates the charset/length rule")
 
@@ -170,7 +170,8 @@ def _parse_tool(entry: Any) -> tuple[ToolDeclaration, bool]:
 
 
 def _parse_permission(raw_value: Any) -> PermissionClass:
-    """Fail-closed: unknown/absent/``unsafe`` -> ``destructive`` (a plugin never gets ``read``)."""
+    """Fail-closed: unknown/absent/``unsafe`` -> ``destructive``. A declared ``read`` is kept here
+    and floored by ``effective_permission``."""
     try:
         perm = PermissionClass(str(raw_value).strip().lower())
     except ValueError:

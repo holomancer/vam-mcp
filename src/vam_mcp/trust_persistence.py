@@ -6,7 +6,7 @@ not a fail-safe inconvenience: a user re-prompted daily for a decision they alre
 click through, which erodes the one control standing between them and the first malicious plugin
 call.
 
-WHY A SEPARATE MODULE, for the same reason as `operator_config.py`. `trust.py`'s
+WHY A SEPARATE MODULE. `trust.py`'s
 docstring promises "Pure logic + in-memory store", exactly as `policy.py` promises "no I/O". Reading
 and writing a file is I/O, so a loader living there would break a property that module advertises
 and that its tests rely on. The state crosses the boundary through `TrustStore.snapshot` /
@@ -25,12 +25,12 @@ FAILURE DIRECTION, deliberately NOT the same in both directions:
   * `restore` is WHOLESALE, so a half-parsed file can never leave a partially-trusted store. Either
     every entry loads or none does.
 
-WHAT IS PERSISTED, and what deliberately is NOT. The opt-ins and the injection flags are
-saved. The flags matter as much as the grants: `opt_in` REFUSES without an explicit acknowledgement
-when a provider's tools tripped the flag, so a reload that dropped the flags would silently turn a
-required acknowledgement into no acknowledgement -- a weakening, not a reset. The stall
-quarantine is NOT here: it is session-scoped by design in `trust.py`, and making it durable would
-be a behaviour change of its own.
+WHAT IS PERSISTED, and what deliberately is NOT. The opt-ins, the injection flags and the approved
+tools (``approvedTools``) are saved. The flags matter as much as the grants: `opt_in` REFUSES
+without an explicit acknowledgement when a provider's tools tripped the flag, so a reload that
+dropped the flags would silently turn a required acknowledgement into no acknowledgement -- a
+weakening, not a reset. The stall quarantine is NOT here: it is session-scoped by design in
+`trust.py`, and making it durable would be a behaviour change of its own.
 """
 
 from __future__ import annotations
@@ -76,8 +76,8 @@ TRUST_LOCK_STALE_SEC = 30.0
 def trust_file_lock(path: str | os.PathLike[str], *, timeout: float = 2.0) -> Iterator[None]:
     """Hold `<trust file>.lock` around a read-modify-write.
 
-    Two processes write the trust file: the hub (a stall's revocation, injection flags) and the
-    human's CLI (grants). Without a lock, either could load, the other save, and the first save
+    Two processes write the trust file: the hub (approvals, revocations, injection flags) and the
+    human's CLI. Without a lock, either could load, the other save, and the first save
     over it -- silently losing a grant, or writing a revoked one back. An O_EXCL lock file works the
     same on Windows and POSIX; a stale one (its writer died) is broken after
     ``TRUST_LOCK_STALE_SEC``.
@@ -200,7 +200,7 @@ def write_pending(path: str | os.PathLike[str], entries: list[dict[str, Any]]) -
 def trust_path_from_env(env: dict[str, str] | None = None) -> Path | None:
     """The operator's configured trust-file path, or None when they have not set one.
 
-    None means "do not persist", which keeps today's in-memory behaviour available rather than
+    None means "do not persist", which keeps trust in memory only rather than
     forcing a file on an operator who has not asked for one.
     """
     source = os.environ if env is None else env

@@ -72,8 +72,8 @@ def process_started(pid: int) -> int | None:
     time."""
     # A pid past 32 bits (a hand-edited lease file) is no process's -- a
     # Windows pid is a DWORD. Checked HERE, not left to ctypes: with the argument declared a DWORD,
-    # ctypes MASKS a wider int, so 2**32 + n would open pid n (and raising failed every session's
-    # lease check before that).
+    # ctypes MASKS a wider int, so 2**32 + n would open pid n (and raising instead would fail every
+    # session's lease check).
     if not 0 < pid < 2**32:
         return None
     import ctypes

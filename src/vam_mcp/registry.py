@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """The provider registry - the hub logic between the MCP server and the VaM transport.
 
-Core control is the FIRST provider; adapters and third-party plugins register via the
-same ``register()`` path. The registry owns the flat, provider-namespaced tool space,
-floors third-party permissions, reserves first-party adapter ids against
-the third-party slug space, and fires an on-change callback the MCP server turns
-into ``notifications/tools/list_changed``.
+The bundled VPB adapter and third-party plugins register here via ``register()``; the core tools are
+published by the router and are not in this registry. The registry owns the flat,
+provider-namespaced tool space, floors third-party permissions, reserves first-party adapter ids
+against the third-party slug space, and fires an on-change callback the MCP server turns into
+``notifications/tools/list_changed``.
 
 Scope: this registry models the VaM-side provider catalog only. The always-present hub
 meta-tools (health, capability listing) live in the server layer so they survive a VaM
@@ -85,8 +85,9 @@ class ProviderRegistry:
         It does not wait for a CORE/ADAPTER provider to be registered: core is never in the
         registry, and VPB only when its tag store binds, so waiting would leave it unopenable.
         What actually stops a squat is the RESERVED-ID set: fixed at construction, grown by
-        each adapter registration, never shrunk by :meth:`clear`, and checked at :meth:`register`.
-        A plugin's id is also hub-derived (slug + digest), never chosen by its manifest.
+        each adapter registration, never shrunk by :meth:`clear`, and checked at :meth:`register`. A
+        plugin's id is also hub-derived (a readable slug of its identity, plus a digest when that is
+        long, reserved or ambiguous), never chosen by its manifest.
         """
         self._relay_open = True
 
@@ -112,12 +113,13 @@ class ProviderRegistry:
         return self._kinds.get(provider_id)
 
     def subject_of(self, provider_id: str) -> str:
-        """What a trust grant for this provider names (its package); the id itself when unknown."""
+        """What a trust grant for this provider names (one script of a package, a BepInEx plugin, or
+        the id itself when unknown)."""
         origin = self._origins.get(provider_id)
         return origin[0] if origin is not None and origin[0] else provider_id
 
     def is_identified(self, provider_id: str) -> bool:
-        """True when the provider's grant names a PACKAGE identity rather than its host slot."""
+        """True when the provider's grant names the plugin itself rather than its host slot."""
         stated = self._identified.get(provider_id)
         if stated is not None:
             return stated
@@ -125,7 +127,8 @@ class ProviderRegistry:
         return origin is not None and bool(origin[0]) and origin[0] != provider_id
 
     def version_of(self, provider_id: str) -> str:
-        """The package version a grant binds; "" when there is none."""
+        """The plugin's version, "" when there is none. A grant does not bind it: it is shown, and
+        used to re-key older grants."""
         origin = self._origins.get(provider_id)
         return origin[1] if origin is not None else ""
 
@@ -244,7 +247,7 @@ class ProviderRegistry:
         """
         if isinstance(event, PluginManifestRegistered):
             if not self._relay_open:
-                # A plugin arriving before first-party registration is refused (can't squat, 19.1).
+                # The relay is not open yet (`open_relay`), so no plugin is accepted.
                 raise RegistrationError(
                     f"third-party relay is closed; refusing plugin {event.provider_id!r}"
                 )
