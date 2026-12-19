@@ -1,4 +1,4 @@
-"""P4-03: a plugin opt-in must survive a restart, and must not survive anything else.
+"""A plugin opt-in must survive a restart, and must not survive a change of the plugin's hash.
 
 Every test here asserts through the REAL gate -- `authorize_provider` against a reloaded store --
 rather than reading the store's fields back. Reading back what you just wrote proves serialisation;
@@ -52,7 +52,7 @@ class TestARestartKeepsTheDecision:
         assert decision.needs_opt_in is True
 
     def test_an_opt_OUT_survives_too(self, tmp_path: Path) -> None:
-        # A revoked grant that came back after a restart would be the worst failure in this module.
+        # A revoked grant must not come back after a restart.
         store = TrustStore()
         store.opt_in(PLUGIN, HASH)
         store.opt_out(PLUGIN)
@@ -61,10 +61,10 @@ class TestARestartKeepsTheDecision:
         assert allowed(load_trust(tmp_path / "trust.json")) is False
 
 
-class TestTheGrantIsStillBoundToTheVERSION:
-    def test_a_CHANGED_plugin_does_not_inherit_the_old_approval(self, tmp_path: Path) -> None:
-        # The acceptance clause that makes persistence safe rather than dangerous: persisting the
-        # decision must not persist it for a DIFFERENT build of the plugin.
+class TestTheReloadedGrantIsBoundToItsHASH:
+    def test_a_CHANGED_plugin_does_not_inherit_the_approval(self, tmp_path: Path) -> None:
+        # What makes persistence safe rather than dangerous: persisting the decision must not
+        # persist it for a plugin whose hash (of its declared tools) has changed.
         store = TrustStore()
         store.opt_in(PLUGIN, HASH)
         save_trust(store, tmp_path / "trust.json")
@@ -121,8 +121,8 @@ class TestABadFileFailsLOUDAndGrantsNOTHING:
 
     def test_INVALID_JSON_raises_rather_than_starting_empty(self, tmp_path: Path) -> None:
         # Starting empty would be indistinguishable from a first run, so a user whose grants
-        # silently vanished would just re-approve everything -- the habit this task exists to
-        # prevent -- and a TAMPERED file would look the same.
+        # silently vanished would just re-approve everything -- the habit persistence exists
+        # to prevent -- and a TAMPERED file would look the same.
         path = tmp_path / "trust.json"
         path.write_text("{not json", encoding="utf-8")
 
@@ -133,9 +133,9 @@ class TestABadFileFailsLOUDAndGrantsNOTHING:
     def test_a_NON_OBJECT_file_is_a_trust_error_not_a_crash(
         self, tmp_path: Path, payload: str
     ) -> None:
-        # P3-4 sweep survivor: valid JSON that is not an object must raise the TYPED error. Every
-        # caller (the hub's live re-read, the CLI) catches TrustPersistenceError; an AttributeError
-        # from `[].get` escaped both, so a tampered file crashed the hub's watcher instead.
+        # Valid JSON that is not an object must raise the TYPED error: the hub's live re-read and
+        # the CLI catch only TrustPersistenceError, so an AttributeError from `[].get` would escape
+        # both.
         path = tmp_path / "trust.json"
         path.write_text(payload, encoding="utf-8")
 
@@ -200,14 +200,15 @@ class TestTheWriteIsSafeAndOperatorControlled:
         assert allowed(load_trust(target)) is True
 
     def test_the_path_comes_from_the_ENVIRONMENT_not_a_tool_argument(self) -> None:
-        # Same stance as operator_config: a safety input an agent could choose is not a safety
-        # input. Nothing here reads a tool argument.
+        # As in operator_config: a safety input an agent could choose is not a safety input. Nothing
+        # here reads a tool argument.
         assert trust_path_from_env({ENV_TRUST_FILE: "C:/tmp/trust.json"}) == Path(
             "C:/tmp/trust.json"
         )
 
-    def test_no_configured_path_means_DO_NOT_PERSIST(self) -> None:
-        # Not a silent default location: an operator who has not asked for a file keeps today's
-        # in-memory behaviour instead of getting one written somewhere they did not choose.
+    def test_no_configured_path_is_None(self) -> None:
+        # None keeps a hub made with `build_hub` in memory only, so a test that builds one cannot
+        # land on a real trust file. The running hub and the CLI use `resolve_trust_path`, which
+        # falls back to the hub's state folder.
         assert trust_path_from_env({}) is None
         assert trust_path_from_env({ENV_TRUST_FILE: "   "}) is None

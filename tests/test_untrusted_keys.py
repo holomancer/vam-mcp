@@ -1,10 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The output scan reads dict KEYS too (final security review, finding I3).
+"""The output scan reads dict KEYS too.
 
-A plugin registers its own storable and param names, and they come back as KEYS (a storable_json
-document, a describe page keyed by name, a plugin's result). The scan walked values only, so a key
-holding hidden or instruction-like text produced no `untrusted` row. A key is flagged now with an
-escaped copy, the way a name is, and left exactly as it was so a round-trip still matches.
+A plugin registers its own storable and param names, and they can come back as KEYS (a storable_json
+document, a plugin's result). A key holding hidden or instruction-like text is flagged with an
+escaped copy, the way a name is, and left exactly as it is so that a round-trip matches.
 """
 
 from __future__ import annotations

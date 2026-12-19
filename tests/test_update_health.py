@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Where the news of a release shows: `vam_health` (update-channel spec 7.4.1; plan Task 4).
+"""Where the news of a release shows: `vam_health`.
 
-`versions` is always there: the hub's, the installed plugin's and the protocol. `update` appears
-only when the last check found a release newer than one of the halves. Only parsed version numbers
-and hub-written text go in (the D-023 parse gate), health never waits for the network, and a
+`versions` is always there: the hub's, the installed and the running plugin's, and the protocol.
+`update` appears only when the last check found a release newer than one of the halves. Only
+version numbers that parse and hub-written text go in, health never waits for the network, and a
 tampered state file puts nothing of its own into a tool result.
 """
 
@@ -34,7 +34,7 @@ def _ser(s: str) -> bytes:
 
 
 #: The `[BepInPlugin]` blob's start, built from the updater's own identity so a rename cannot leave
-#: these fake DLLs behind (review of D-084, C2).
+#: these fake DLLs behind.
 _ATTR_PREFIX = b"\x01\x00" + _ser(PLUGIN_GUID) + _ser(PLUGIN_NAME)
 
 
@@ -108,8 +108,8 @@ async def test_plugin_running_is_the_bridges_loaded_marker_while_it_is_attached(
 async def test_plugin_running_is_the_marker_while_a_vam_from_this_install_runs_unattached(
     env: dict[str, str], tmp_path: Path
 ) -> None:
-    # G-069: VaM is up (the image-path check found a VaM.exe under this root) but the bridge has
-    # not dialled in yet, or its link dropped: the build it loaded is still the marker's.
+    # VaM is up (the image-path check found a VaM.exe under this root) but the bridge has not
+    # dialled in yet, or its link dropped: the build it loaded is the one the marker names.
     root = _marked(tmp_path)
     info = lambda: health_info(  # noqa: E731
         env, hub="1.0.0", vam_root=root, vam_starts=lambda: [NOW], attached=lambda: False
@@ -121,8 +121,8 @@ async def test_plugin_running_is_the_marker_while_a_vam_from_this_install_runs_u
 async def test_plugin_running_is_null_once_vam_is_closed(
     env: dict[str, str], tmp_path: Path
 ) -> None:
-    # G-069: the marker outlives VaM. With no bridge attached and no VaM.exe under this root, no
-    # plugin is running, whatever the marker still says.
+    # The marker outlives VaM. With no bridge attached and no VaM.exe under this root, no plugin is
+    # running, whatever the marker says.
     root = _marked(tmp_path)
     info = lambda: health_info(  # noqa: E731
         env, hub="1.0.0", vam_root=root, vam_starts=lambda: [], attached=lambda: False
@@ -148,7 +148,7 @@ async def test_plugin_running_is_null_when_the_process_table_cannot_be_read(
 async def test_the_runtime_reports_plugin_running_only_while_the_bridge_is_attached(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    # G-069, the wiring: the hub's own health view asks ITS link whether the bridge is attached.
+    # The wiring: the hub's own health view asks ITS link whether the bridge is attached.
     from tests.test_plugin_update import FakeVaM
     from vam_mcp import plugin_update, runtime
 
@@ -222,7 +222,7 @@ async def test_behind_names_which_half(
     update = h["update"]
     assert update["latest"] == "1.1.0"
     assert (update["hub_behind"], update["plugin_behind"]) == (hub_behind, plugin_behind)
-    assert update["auto_update"] is True  # D-095: on by default
+    assert update["auto_update"] is True  # on by default
     assert "update_check" in update["turn_off"]
     assert update["how"]
 
@@ -242,10 +242,9 @@ async def test_auto_update_on_is_reported(
 async def test_update_auto_update_is_false_where_auto_update_cannot_act(
     env: dict[str, str], monkeypatch: pytest.MonkeyPatch, kind: str, setting: str | None
 ) -> None:
-    # D-095 review: on by default, a pip, uvx, source or extension hub would say
-    # `update.auto_update: true` beside a release it will never install by itself (D-089: the
-    # bundle only). It says false, as VaM's screen shows no switch; the `auto_update` block
-    # keeps saying the switch is on and why it is blocked.
+    # Auto-update is on by default but acts only in the release bundle. A pip, source or extension
+    # hub that said `update.auto_update: true` would promise an install that never comes. It says
+    # false; the `auto_update` block says that the switch is on and why it is blocked.
     _kind(monkeypatch, kind)
     write_state(state_path(env), CheckState(checked_at=NOW, latest="2.0.0"))
     seen = env if setting is None else {**env, "VAM_MCP_AUTO_UPDATE": setting}
@@ -316,16 +315,16 @@ def test_how_matches_this_install(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     env_python = tmp_path / "checkout env" / "python.exe"
     monkeypatch.setattr(sys, "executable", str(env_python))
     source = update_check.how_to_update("source", hub_behind=True, plugin_behind=True)
-    # Review round 1, I1: the checkout's own Python runs the command; `vam-mcp` may not be on PATH.
-    # Round 2: its path has a space, so it is quoted and called with `&` (PowerShell).
+    # The checkout's own Python runs the command; `vam-mcp` may not be on PATH. Its path has a
+    # space, so it is quoted and called with `&` (PowerShell).
     assert "git pull" in source and f"`& '{env_python}' -m vam_mcp update --apply`" in source
     assert "`vam-mcp update" not in source
 
-    # Review of PR 1: a Claude Desktop extension is replaced in Claude Desktop, never git-pulled.
+    # A Claude Desktop extension is replaced in Claude Desktop, never git-pulled.
     mcpb = update_check.how_to_update("mcpb", hub_behind=True, plugin_behind=True)
     assert "Claude Desktop" in mcpb and ".mcpb" in mcpb and "Extensions" in mcpb
     assert "git pull" not in mcpb and "uvx" not in mcpb
-    # Review round 1, I1: the extension has no terminal command a person can run.
+    # The extension has no terminal command a person can run.
     assert "update --apply" not in mcpb and "vam_mcp_update" in mcpb
 
     monkeypatch.setattr(update_check, "editable_root", lambda: None)
@@ -338,7 +337,7 @@ def test_how_matches_this_install(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     monkeypatch.setattr(sys, "executable", str(root / "python" / "python.exe"))
     assert update_check.install_kind() == "bundle"
     bundle = update_check.how_to_update("bundle", hub_behind=True, plugin_behind=True)
-    # G11 of the 1.2.0 live run: the release zip's routes, never a download by hand.
+    # The release zip's routes, never a download by hand.
     assert "vam_mcp_update" in bundle and f"{root / 'boot.py'} update --apply`" in bundle
     assert "extract" not in bundle and "download" not in bundle
     (tmp_path / "python314._pth").write_text("python314.zip\n.\n", encoding="utf-8")
@@ -348,7 +347,7 @@ def test_how_matches_this_install(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     monkeypatch.setattr(sys, "executable", str(tmp_path / "elsewhere" / "python.exe"))
     assert update_check.install_kind() == "package"
     package = update_check.how_to_update("package", hub_behind=True, plugin_behind=False)
-    # Review round 3, I1: VaM MCP is not on PyPI, so nothing that fetches from it.
+    # VaM MCP is not on PyPI, so nothing that fetches from it.
     assert package == (
         "reinstall VaM MCP from the new release's source the way you installed this one (its "
         "Source code archive on https://github.com/holomancer/vam-mcp/releases, or git pull in "
@@ -371,7 +370,7 @@ async def test_the_runtime_wires_the_update_view_into_health(
     async with runtime.running_hub(port=0) as running:
         assert running.hub.router.update_info is not None
         info = running.hub.router.update_info()
-        # G8 (D-098): the restart the daemon was asked for reaches `update.how`.
+        # The restart the daemon was asked for reaches `update.how`.
         wired: Any = running.hub.router.update_info
         assert wired.keywords["restart_asked"]() is False  # no daemon: none asked
         running.hub.router.restart_asked = lambda: True
@@ -383,8 +382,9 @@ async def test_the_runtime_wires_the_update_view_into_health(
 async def test_health_reads_the_install_the_hub_resolved_at_start(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    # G-067: with VAM_MCP_VAM_ROOT unset, every vam_health call searched for the VaM folder again
-    # (ProgramFiles, LOCALAPPDATA, C:/D:/E:), and a disconnected mapped drive stalled each reply.
+    # With VAM_MCP_VAM_ROOT unset, finding the VaM folder means searching the usual places on
+    # several drives, and a disconnected mapped drive can stall that. So the hub searches at start,
+    # and a health call never does.
     from vam_mcp import configure, runtime
 
     root = _vam(tmp_path / "VaM", "0.0.7")
@@ -407,7 +407,7 @@ async def test_health_reads_the_install_the_hub_resolved_at_start(
         assert len(calls) == before, "a health call searched for the VaM folder again"
 
 
-# -- auto-update in health (1.2 spec A7; plan Task 5) ---------------------------------------------
+# -- auto-update in health -------------------------------------------------------------------------
 
 #: NOW and a day later, written out: a literal, not the formatter under test (evidence rule 2).
 NOW_ISO = "2027-01-15T08:00:00Z"
@@ -427,7 +427,7 @@ async def test_health_has_no_auto_update_block_when_off_and_nothing_was_done(
 ) -> None:
     _kind(monkeypatch, "bundle")
     h = await _health(_auto({**env, "VAM_MCP_AUTO_UPDATE": "false"}))
-    assert "auto_update" not in h  # off, and nothing done: nothing new in health
+    assert "auto_update" not in h  # off, and nothing done: nothing to say
 
 
 async def test_health_has_auto_update_block_by_default(
@@ -435,7 +435,7 @@ async def test_health_has_auto_update_block_by_default(
 ) -> None:
     _kind(monkeypatch, "bundle")
     h = await _health(_auto(env))
-    assert h["auto_update"] == {"on": True}  # D-095: on by default
+    assert h["auto_update"] == {"on": True}  # on by default
 
 
 async def test_health_has_auto_update_block_when_on(
@@ -477,7 +477,7 @@ async def test_health_shows_why_a_release_is_held_and_a_record_even_when_off(
     held = auto_update.Last("1.2.0", NOW, "held", reason="vam_running")
     auto_update.write_state(auto_update.state_path(env), auto_update.AutoState(last=held))
     off = {**env, "VAM_MCP_AUTO_UPDATE": "false"}
-    h = await _health(_auto(off))  # turned off since: what it did is still said
+    h = await _health(_auto(off))  # off, but what it did is said
     assert h["auto_update"] == {
         "on": False,
         "last": {"version": "1.2.0", "result": "held", "at": NOW_ISO, "reason": "vam_running"},
@@ -542,11 +542,11 @@ async def test_a_non_bundle_with_auto_update_off_shows_nothing_blocked(
 
 
 @pytest.mark.parametrize("on", [True, False])
-async def test_update_auto_update_boolean_is_unchanged(
+async def test_update_auto_update_is_a_plain_boolean_beside_the_block(
     env: dict[str, str], monkeypatch: pytest.MonkeyPatch, on: bool
 ) -> None:
-    # AGENTS.md Compatibility: `update.auto_update` keeps its key and its boolean shape; the new
-    # block sits beside it, never inside it.
+    # `update.auto_update` is a boolean that clients of released versions read (AGENTS.md,
+    # Compatibility); the `auto_update` block sits beside `update`, never inside it.
     _kind(monkeypatch, "bundle")
     write_state(state_path(env), CheckState(checked_at=NOW, latest="2.0.0"))
     h = await _health(_auto({**env, "VAM_MCP_AUTO_UPDATE": "true" if on else "false"}))
@@ -571,9 +571,9 @@ def _config(env: dict[str, str], text: str) -> Path:
 async def test_health_reads_the_update_settings_live(
     env: dict[str, str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Controller ruling 1: health says what the pass will do. The proxy merged `auto_update =
-    # true` from config.toml into the hub's environment at start (VAM_MCP_FILE_KEYS says so); the
-    # owner then edits the file. The pass reads the file again, and so does health.
+    # Health says what the auto-update pass will do. The proxy merged `auto_update = true` from
+    # config.toml into the hub's environment at start (VAM_MCP_FILE_KEYS says so); then the file is
+    # edited. The pass reads the file again, and so does health.
     _kind(monkeypatch, "bundle")
     write_state(state_path(env), CheckState(checked_at=NOW, latest="2.0.0"))
     _config(env, "auto_update = true\n")
@@ -593,8 +593,8 @@ async def test_health_reads_the_update_settings_live(
 async def test_health_names_a_broken_config_file_not_the_switch(
     env: dict[str, str], monkeypatch: pytest.MonkeyPatch, text: str
 ) -> None:
-    # Controller ruling 1: a broken config.toml turns the switches off; health says the FILE is
-    # broken and names it, never a value, and never blames a switch the owner did not touch.
+    # A broken config.toml turns the switches off; health says the FILE is broken and names it,
+    # never a value, and never blames a switch the user did not touch.
     _kind(monkeypatch, "bundle")
     write_state(state_path(env), CheckState(checked_at=NOW, latest="2.0.0"))
     path = _config(env, text)
@@ -632,7 +632,7 @@ async def test_a_tampered_auto_update_file_puts_no_text_in_health(
     h = await _health(_auto({**env, "VAM_MCP_AUTO_UPDATE": "false"}))
     assert "auto_update" not in h
     assert "SYSTEM" not in json.dumps(h)
-    h = await _health(_auto(env))  # on (D-095): the block is shown, still without the text
+    h = await _health(_auto(env))  # on: the block is shown, without the text
     assert h["auto_update"]["on"] is True
     assert "SYSTEM" not in json.dumps(h)
 
@@ -640,7 +640,8 @@ async def test_a_tampered_auto_update_file_puts_no_text_in_health(
 async def test_health_says_a_restart_waits_for_ai_apps_to_disconnect(
     env: dict[str, str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Controller ruling 2: the new version is switched in but waits for every AI app to detach.
+    # The new version is switched in but waits for every AI app to detach. That is said even with
+    # auto-update off.
     _kind(monkeypatch, "bundle")
     off = {**env, "VAM_MCP_AUTO_UPDATE": "false"}
     h = await _health(_auto(off, restart_pending=lambda: False))
@@ -650,9 +651,9 @@ async def test_health_says_a_restart_waits_for_ai_apps_to_disconnect(
     assert "AI app" in pending and "disconnect" in pending
 
 
-# -- G8 of the 1.2.0 live run (D-098): what `update` says after a rollback, and mid-restart -------
+# -- what `update` says after a rollback, and while a restart waits --------------------------------
 
-#: The keys and types `update` has always had (AGENTS.md Compatibility): G8 adds none.
+#: The keys of `update`, which clients of released versions read (AGENTS.md, Compatibility).
 UPDATE_KEYS = {"latest", "hub_behind", "plugin_behind", "auto_update", "how", "turn_off"}
 
 
@@ -678,7 +679,7 @@ async def test_a_release_you_rolled_back_from_says_auto_update_leaves_it_alone(
     _rolled_back(env, "2.0.0", pending=pending)
     update = (await _health(_auto(env)))["update"]
     assert update["auto_update"] is False  # the pass skips it (rolled_back)
-    # D-098's words, then G11's routes (no plugin is known here, so no Update now).
+    # Why it is left alone, then the routes (no plugin is known here, so no Update now).
     assert update["how"] == (
         "2.0.0 is the version you rolled back from, so auto-update leaves it alone; you can "
         "still install it: ask your AI app to update VaM MCP (its vam_mcp_update tool), or with "
@@ -790,7 +791,7 @@ async def test_a_switched_hub_with_the_plugin_still_behind_says_both(
     assert update["how"].endswith("update --apply`, then start VaM")
 
 
-# -- G11 of the 1.2.0 live run: `update.how` names the easy routes this install has ---------------
+# -- `update.how` names the easy routes this install has ------------------------------------------
 
 #: The routes, written out (evidence rule 2): Update now in VaM, then the agent's tool.
 UPDATE_NOW = (
@@ -825,9 +826,8 @@ async def test_a_waiting_release_names_update_now_the_agent_and_the_command(
     plugin: str,
     auto: str,
 ) -> None:
-    # Run 3, A1: with auto-update off, `how` named only a download and extract by hand, while
-    # VaM's message log named Update now, vam_mcp_update and boot.py. Whichever half is behind,
-    # and whether or not auto-update will act, the routes are the same three.
+    # The same three routes as VaM's message-log line, whichever half is behind and whether or not
+    # auto-update will act.
     root = _vam(tmp_path / "VaM", plugin)
     command = _in_a_bundle(root, monkeypatch)
     write_state(state_path(env), CheckState(checked_at=NOW, latest="9.0.0"))
@@ -841,7 +841,7 @@ async def test_a_waiting_release_names_update_now_the_agent_and_the_command(
 async def test_update_now_is_named_only_where_vams_plugin_has_it(
     env: dict[str, str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch, plugin: str | None
 ) -> None:
-    # A plugin older than 1.2.0 has no Updates section (CHANGELOG 1.2.0), and without a plugin
+    # A plugin older than 1.2.0 has no Updates section in its setup screen, and without a plugin
     # there is no setup screen to press it in.
     root = _vam(tmp_path / "VaM", plugin)
     command = _in_a_bundle(root, monkeypatch)
@@ -853,7 +853,7 @@ async def test_update_now_is_named_only_where_vams_plugin_has_it(
 @pytest.mark.parametrize(
     ("running", "vam_runs", "has_button"),
     [
-        ("1.1.0", True, False),  # 1.2.0 installed while VaM still runs the 1.1 plugin it loaded
+        ("1.1.0", True, False),  # 1.2.0 installed while VaM runs the 1.1 plugin it loaded
         ("1.1.0", False, True),  # VaM closed: the old marker says nothing; the installed 1.2.0 does
         ("1.2.0", True, True),
     ],
@@ -866,8 +866,8 @@ async def test_update_now_is_judged_by_the_plugin_vam_runs_when_that_is_known(
     vam_runs: bool,
     has_button: bool,
 ) -> None:
-    # Review round 1, M2: the button is in the setup screen of the plugin VaM has LOADED. A 1.2.0
-    # DLL installed under a VaM that still runs 1.1 has no Update now until VaM restarts.
+    # The button is in the setup screen of the plugin VaM has LOADED. A 1.2.0 DLL installed under a
+    # VaM that runs 1.1 has no Update now until VaM restarts.
     root = _vam(tmp_path / "VaM", "1.2.0")
     command = _in_a_bundle(root, monkeypatch)
     (root / "vam-mcp" / "loaded.json").write_text(f'{{"version": "{running}"}}', encoding="utf-8")
@@ -884,11 +884,11 @@ async def test_update_now_is_judged_by_the_plugin_vam_runs_when_that_is_known(
 
 
 def _plugin_step(kind: str, exe: str) -> str:
-    """Each install kind's plugin step, written out (review round 1, I1): a terminal command only
-    where that install can run it. `vam-mcp` is on PATH for none of them for certain."""
+    """Each install kind's plugin step, written out: a terminal command only where that install can
+    run it. `vam-mcp` is on PATH for none of them for certain."""
     if kind == "mcpb":  # Claude Desktop's extension has no command a person runs
         return f"update VaM's plugin: {UPDATE_NOW}or {ASK}"
-    # The test's path needs no quotes. Review round 3, I1: no uvx form (not on PyPI).
+    # The test's path needs no quotes. No uvx form: VaM MCP is not on PyPI.
     run = f"`{exe} -m vam_mcp update --apply`"
     return f"update VaM's plugin: {UPDATE_NOW}{ASK}, or with VaM closed run {run}"
 
@@ -897,9 +897,9 @@ def _plugin_step(kind: str, exe: str) -> str:
 async def test_an_install_that_does_not_update_itself_names_the_routes_for_the_plugin(
     env: dict[str, str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch, kind: str
 ) -> None:
-    # The hub half is updated the way it was installed; the plugin half has the same routes as
-    # the release zip, with a command this install can really run (review round 1, I1: uvx and
-    # the extension put no `vam-mcp` on PATH, and pip --user often does not either).
+    # The hub half is updated the way it was installed; the plugin half has the same routes as the
+    # release zip, with a command this install can really run, if it has one (the extension puts no
+    # `vam-mcp` on PATH, and pip --user often does not either).
     _kind(monkeypatch, kind)
     exe = str(tmp_path / "elsewhere" / "python.exe")
     monkeypatch.setattr(sys, "executable", exe)
@@ -918,8 +918,8 @@ async def test_an_install_that_does_not_update_itself_names_the_routes_for_the_p
 async def test_the_extension_without_update_now_names_only_the_agent(
     env: dict[str, str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Review round 1, I1: no terminal route for Claude Desktop's extension; with a plugin older
-    # than Update now, the agent's tool is the one route left.
+    # No terminal route for Claude Desktop's extension; with a plugin older than Update now, the
+    # agent's tool is the one route left.
     _kind(monkeypatch, "mcpb")
     monkeypatch.setattr(sys, "executable", str(tmp_path / "elsewhere" / "python.exe"))
     write_state(state_path(env), CheckState(checked_at=NOW, latest="9.0.0"))
@@ -929,8 +929,8 @@ async def test_the_extension_without_update_now_names_only_the_agent(
 
 
 def test_the_release_notes_say_the_advice_shows_the_full_path_of_your_python() -> None:
-    # Review round 1, M3: `how` spells the install's own Python by its real path, which can hold
-    # the Windows user name (a pasted health report carries it). The release notes say so.
+    # `how` spells the install's own Python by its real path, which can hold the Windows user name,
+    # so a pasted health report can carry it. The release notes tell the user about the path.
     text = (Path(__file__).resolve().parents[1] / "CHANGELOG.md").read_text(encoding="utf-8")
     entry = " ".join(text.split("\n## [1.2.0]", 1)[1].split("\n## [", 1)[0].split())
     assert "`vam_health`'s update advice now shows the full path of your install's Python" in entry
@@ -951,8 +951,8 @@ def test_no_advice_fetches_from_pypi(
     hub_behind: bool,
     plugin_behind: bool,
 ) -> None:
-    # Review round 3, I1: `uvx vam-mcp@latest` and `pip install -U vam-mcp` fail: VaM MCP is not
-    # on PyPI. No update text, nor auto-update's why-not line, may name them.
+    # `uvx vam-mcp@latest` and `pip install -U vam-mcp` fail: VaM MCP is not on PyPI. No update
+    # text, nor auto-update's why-not line, may name them.
     from vam_mcp import auto_update
 
     monkeypatch.setattr(sys, "executable", str(tmp_path / "venv" / "python.exe"))

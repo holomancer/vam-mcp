@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Found in validation 2026-11-20: `ui_tree {atom}` matched only plugin owners, so a plain row
-whose hostAtom was that atom (MacGruber's Benchmark canvas) never matched. The bridge now matches
-it (UiPlainButtonTests / UiTextTests); the schema must say so, or a caller still reaches for
-`hierarchy` instead.
+"""`ui_tree {atom}` matches a plugin's widgets on that atom, and also plain rows whose hostAtom is
+that atom, such as a canvas a plugin builds under it. The bridge does the matching
+(UiPlainButtonTests / UiTextTests); the schema must say so, or a caller reaches for `hierarchy`
+instead.
 """
 
 from __future__ import annotations

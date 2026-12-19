@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The bundled hub updates itself beside itself, checks, then switches; and rolls back
-(update-channel spec 7.2, plan Task 7). No network: every fetch here is a fake."""
+"""The bundled hub unpacks a new version beside its own, tries it out, then switches; and rolls
+back. No network: every fetch here is a fake."""
 
 from __future__ import annotations
 
@@ -62,9 +62,9 @@ def no_try(_bundle: Bundle, _version: str) -> None:
 
 @pytest.fixture(autouse=True)
 def _running_version_outside_the_rig(monkeypatch: pytest.MonkeyPatch) -> None:
-    # prune() keeps the version THIS process runs; an apply refuses a release not newer than it. The
-    # rigs use 1.0.0..5.0.0 as made-up versions, so the running one sits below all of them:
-    # once the package itself was 1.0.0, prune kept 1.0.0 for a reason no test meant.
+    # prune() keeps the version THIS process runs. The package's own version may be one of the rigs'
+    # made-up ones, and prune would then keep that folder for a reason no test means, so the running
+    # version is set to one no rig has a folder for.
     monkeypatch.setattr("vam_mcp.__version__", "0.9.0")
 
 
@@ -178,17 +178,17 @@ def test_an_earlier_unswitched_folder_of_the_same_version_is_replaced(bundle: Bu
 
 
 def _earlier_complete(rig: Rig) -> Path:
-    """A complete `app/<NEW>` from an earlier apply (apply, roll back, apply again: G-071), with a
-    file the new zip does not have, so "kept as it was" is visible."""
+    """A complete `app/<NEW>` from an earlier apply (apply, roll back, apply again), with a file the
+    new zip does not have, so "kept as it was" is visible."""
     folder = fake_app(rig, NEW)
     (folder / "from-the-earlier-apply.txt").write_text("kept", encoding="utf-8")
     return folder
 
 
 def test_a_folder_a_live_process_holds_is_kept_whole_and_reused(rig: Rig, bundle: Bundle) -> None:
-    """G-071: a live proxy runs from the earlier `app/<NEW>`, so it cannot be renamed aside. It
-    used to be deleted in place, file by file, around the ones held open: a gutted folder that
-    `boot.py` still takes for complete. Now it is left whole, and the try-out decides."""
+    """A live process holds a file open in the earlier `app/<NEW>`, so it cannot be renamed aside.
+    Deleting it in place would remove every file but the ones held open, a gutted folder that
+    `boot.py` can take for complete. So it is left whole, and the try-out decides."""
     folder = _earlier_complete(rig)
     before = tree(folder)
     with (folder / "vam_mcp" / "__init__.py").open("rb"):
@@ -214,8 +214,8 @@ def test_an_incomplete_folder_a_live_process_holds_is_refused_and_left_alone(
 def test_a_failed_final_rename_puts_the_earlier_folder_back(
     rig: Rig, bundle: Bundle, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """G-071: the earlier folder is moved aside, not deleted, before the new one is renamed into
-    its place; when that rename fails (antivirus scanning a fresh .pyd), it is put back."""
+    """The earlier folder is moved aside, not deleted, before the new one is renamed into its place;
+    when that rename fails (antivirus scanning a fresh .pyd), it is put back."""
     folder = _earlier_complete(rig)
     before = tree(folder)
     real_rename = Path.rename
@@ -248,7 +248,7 @@ def test_apply_unpacks_tries_out_then_switches(bundle: Bundle) -> None:
     seen: list[tuple[str | None, bool]] = []
 
     def try_out(b: Bundle, version: str) -> None:
-        # Review Focus 5: tried BEFORE current.json names it, from the unpacked folder.
+        # Tried BEFORE current.json names it, from the unpacked folder.
         seen.append((read_current(b), (b.app / version / "vam_mcp" / "__main__.py").is_file()))
 
     result = apply_hub(bundle, release(data), Fetches(data), try_out=try_out)
@@ -328,7 +328,7 @@ def test_a_release_without_the_app_zip_says_which_file_is_missing(bundle: Bundle
 
 
 @pytest.mark.parametrize("version", ["1.0.0", "0.9.0", "1.0"])
-def test_an_older_release_is_not_applied(bundle: Bundle, version: str) -> None:
+def test_a_release_that_is_not_newer_is_not_applied(bundle: Bundle, version: str) -> None:
     data = app_zip(version)
     fetch = Fetches(data)
     before = tree(bundle.root)
@@ -338,7 +338,7 @@ def test_an_older_release_is_not_applied(bundle: Bundle, version: str) -> None:
 
 
 def test_only_this_hubs_own_install_is_touched(tmp_path: Path, bundle: Bundle) -> None:
-    other = make_bundle(tmp_path / "Second VaM", version="1.0.0")  # Review Focus 4
+    other = make_bundle(tmp_path / "Second VaM", version="1.0.0")
     fake_app(other, "1.0.0")
     before = tree(other.vam_root)
     data = app_zip()
@@ -362,7 +362,7 @@ def unwritable(rig: Rig) -> Iterator[Path]:
 
 def test_an_unwritable_folder_is_named_before_any_download(
     bundle: Bundle, unwritable: Path
-) -> None:  # Review Focus 1
+) -> None:
     with pytest.raises(PermissionError):  # the ACL is real: a plain write fails
         (unwritable / "probe.txt").write_text("x", encoding="utf-8")
     data = app_zip()
@@ -371,7 +371,7 @@ def test_an_unwritable_folder_is_named_before_any_download(
         apply_hub(bundle, release(data), fetch, try_out=no_try)
     assert fetch.urls == []
     assert str(unwritable) in str(e.value) and "nothing was downloaded" in str(e.value)
-    # Flipping the pointer there fails at once too: a write error, never a retry loop.
+    # Flipping the pointer there is a plain write error too.
     with pytest.raises(PermissionError):
         set_current(bundle, NEW)
 
@@ -387,13 +387,13 @@ def test_outside_a_bundle_apply_refuses_and_says_what_to_run(
     with pytest.raises(ApplyError) as e:
         apply_hub(None, release(data), fetch, try_out=no_try)
     assert fetch.urls == []
-    # Review round 3, I1: the new release's source, never PyPI (VaM MCP is not published there).
+    # The new release's source, never PyPI: VaM MCP is not published there.
     assert "the new release's source" in str(e.value) and "uvx" not in str(e.value)
     with pytest.raises(ApplyError, match="the new release's source"):
         rollback_hub(None)
 
 
-# -- the release's protocol (spec A5, F2) ---------------------------------------------------------
+# -- the release's protocol -----------------------------------------------------------------------
 
 
 def _with_protocol(data: bytes | None) -> bytes:
@@ -414,8 +414,8 @@ def test_release_protocol_reads_a_good_file() -> None:
 
 def _corrupt_lzma_package() -> bytes:
     """An update package whose `protocol.json` is a ZIP_LZMA member with its filter properties
-    overwritten by 0xFF: opening it raises `_lzma.LZMAError`, which is neither an OSError nor a
-    zip error (review of Task 1, finding 1)."""
+    overwritten by 0xFF: reading it raises `_lzma.LZMAError`, which is neither an OSError nor a zip
+    error."""
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
         z.writestr("vam_mcp/__init__.py", "")
@@ -433,7 +433,7 @@ def _corrupt_lzma_package() -> bytes:
     return bytes(data)
 
 
-#: Exactly the cap: 4 KiB of file, which still reads.
+#: Exactly the cap: 4 KiB of file, which is read.
 _HEAD = b'{"wire": "1", "attach": 1, "pad": "'
 _AT_CAP = _HEAD + b"x" * (4096 - len(_HEAD) - 2) + b'"}'
 
@@ -561,7 +561,7 @@ def test_try_out_refuses_a_version_that_does_not_say_it_runs(
 
 def test_antivirus_removing_a_file_after_unpacking_is_caught_by_the_try_out(
     rig: Rig, bundle: Bundle, monkeypatch: pytest.MonkeyPatch
-) -> None:  # Review Focus 5, with the real try-out
+) -> None:  # with the real try-out
     data = app_zip()
     real_unpack = update_apply.unpack_app
 
@@ -612,7 +612,9 @@ def test_prune_keeps_two_and_anything_a_live_process_started_from(rig: Rig, bund
     for version in ("2.0.0", "3.0.0", "4.0.0"):
         fake_app(rig, version)
     set_current(bundle, "4.0.0", previous="3.0.0")
-    # 1.0.0 has no file open (a lock would not protect it anyway, spec 5.1): only `in_use` does.
+    # 1.0.0 is neither current nor previous, so only `in_use` protects it. A library that a process
+    # has loaded from it would not: Windows lets the folder be renamed aside all the same, and the
+    # files nobody has loaded are then deleted.
     removed = prune(bundle, in_use={"1.0.0"})
     assert removed == ["2.0.0"]
     assert _version_folders(bundle) == ["1.0.0", "3.0.0", "4.0.0"]
@@ -631,7 +633,8 @@ def test_prune_never_removes_the_current_version_even_after_a_rollback(
 
 
 def test_prune_reports_only_the_folders_that_are_gone(rig: Rig, bundle: Bundle) -> None:
-    """G-073: a folder a live process holds cannot be removed; it is not reported as removed."""
+    """A folder in which a live process holds a file open cannot be removed; it is not reported as
+    removed."""
     for version in ("2.0.0", "3.0.0", "4.0.0", "5.0.0"):
         fake_app(rig, version)
     set_current(bundle, "5.0.0", previous="4.0.0")
@@ -645,8 +648,8 @@ def test_prune_reports_only_the_folders_that_are_gone(rig: Rig, bundle: Bundle) 
 
 
 def test_prune_sweeps_what_an_earlier_removal_left_behind(rig: Rig, bundle: Bundle) -> None:
-    """G-073: a folder renamed aside whose files could not all be deleted then (about 45 MB
-    each) is swept by the next prune."""
+    """A folder renamed aside whose files could not all be deleted then (up to about 45 MB) is swept
+    by the next prune."""
     leftover = bundle.app / ".removing-0.9.0-0a1b2c3d"
     (leftover / "vam_mcp").mkdir(parents=True)
     (leftover / "vam_mcp" / "_speedups.pyd").write_bytes(b"MZ")
@@ -655,8 +658,9 @@ def test_prune_sweeps_what_an_earlier_removal_left_behind(rig: Rig, bundle: Bund
 
 
 def _set_aside(rig: Rig, version: str, *, complete: bool = True) -> Path:
-    """What a crash between G-071's two renames leaves: `app/.replacing-<v>-<hex>`, the earlier
-    copy of ``version``, with a file that says which copy it is."""
+    """What a crash between the two renames (the earlier folder aside, the new one into its place)
+    leaves: `app/.replacing-<v>-<hex>`, the earlier copy of ``version``, with a file that says
+    which copy it is."""
     folder = fake_app(rig, version)
     if not complete:
         (folder / "vam_mcp" / "__main__.py").unlink()
@@ -674,8 +678,8 @@ def _which(folder: Path) -> str | None:
 def test_a_set_aside_copy_is_swept_once_its_version_is_back_in_place(
     rig: Rig, bundle: Bundle
 ) -> None:
-    """#312 review, minor 5: a `.replacing-*` copy (about 45 MB) was never swept. It is, once a
-    complete `app/<v>` stands in its place: then it is not the only copy."""
+    """A `.replacing-*` copy (about 45 MB) is swept once a complete `app/<v>` stands in its place:
+    then it is not the only copy."""
     aside = _set_aside(rig, NEW)
     fake_app(rig, NEW)  # the new folder made it into place
     set_current(bundle, NEW, previous="1.0.0")
@@ -714,9 +718,8 @@ def test_prune_leaves_what_is_not_a_version_folder(rig: Rig, bundle: Bundle) -> 
 def test_a_pointer_held_open_throughout_is_an_apply_error_not_a_raw_one(
     bundle: Bundle, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """M4 (review of the bundle PR): the switch is the last step; when current.json cannot be
-    replaced, the apply says so as an ApplyError, nothing is switched, and the version it
-    unpacked is removed again."""
+    """The switch is the last step; when current.json cannot be replaced, the apply says so as an
+    ApplyError, nothing is switched, and the version it unpacked is removed again."""
     from vam_mcp import bundle as bundle_module
 
     monkeypatch.setattr(bundle_module, "REPLACE_RETRY_S", 0.2)

@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Audit 2026-11-12, P0-1 (01 I1, 02 C1, 04 I1): every tool carries MCP tool annotations.
+"""Every tool carries MCP tool annotations.
 
-Without them the spec's defaults apply -- readOnlyHint false, destructiveHint TRUE, openWorldHint
-TRUE -- so every tool, `vam_core_get_param` included, reached clients as a destructive, open-world
-action. Clients use these hints: e.g. to run reads in parallel or auto-approve them. The hub already
-knows each tool's real permission class; this test pins that it says so, through the REAL server.
+Without them the MCP spec's defaults apply -- readOnlyHint false, destructiveHint TRUE,
+openWorldHint TRUE -- so every tool, `vam_core_get_param` included, would reach clients as a
+destructive, open-world action. A client that goes by the hints can run reads in parallel or approve
+them without asking. The hub knows each tool's real permission class; the last test pins that it
+says so, through the REAL server.
 """
 
 from __future__ import annotations
@@ -52,8 +53,7 @@ def test_an_irreversible_COMMIT_is_destructive() -> None:
 
 
 def test_a_PREVIEW_changes_nothing_so_it_is_read_only() -> None:
-    # The first half of a two-call commit only mints a token (audit 01 M4: it was classed
-    # destructive though it changes nothing).
+    # The first half of a two-call op only mints a commit token.
     for name in ("vam_core_remove_atom", "vam_core_load_scene", "vam_core_restore"):
         a = _ann(name)
         assert a.read_only_hint is True, name
@@ -63,21 +63,22 @@ def test_a_PREVIEW_changes_nothing_so_it_is_read_only() -> None:
 @pytest.mark.parametrize(
     "name",
     [
-        "vam_core_ui_panel",  # open / close (Task 10)
-        "vam_core_save",  # scene / look (Task 10)
-        # vam_core_checkpoint left this list in PM-2: it prunes restore points past the newest 20,
-        # so it is destructive (tests/test_annotation_audit.py).
+        "vam_core_ui_panel",  # open / close
+        "vam_core_save",  # scene / look
+        # Not vam_core_checkpoint: it prunes the oldest restore points, so it is destructive
+        # (tests/test_annotation_audit.py).
     ],
 )
 def test_a_state_changing_read_class_tool_is_not_claimed_read_only(name: str) -> None:
-    # P0-5: they change the screen or write files, so readOnlyHint would be a false promise.
+    # They change the screen or write files, so readOnlyHint would be a false promise.
     a = _ann(name)
     assert a.read_only_hint is False, name
     assert a.destructive_hint is False, name
 
 
-def test_only_the_hub_install_reaches_outside_the_machine() -> None:
-    # D-045: ONE call that downloads -- open-world, and (additive, reversible) not destructive.
+def test_the_hub_install_is_open_world_and_not_destructive() -> None:
+    # ONE call that downloads, so open-world. It only adds files, never over a different one, so it
+    # is not destructive. A scene load stays on this computer.
     install = _ann("vam_core_install_package")
     assert install.open_world_hint is True
     assert install.destructive_hint is False
@@ -93,7 +94,7 @@ def test_every_published_tool_has_all_four_hints(name: str) -> None:
 
 
 def test_a_third_party_plugin_tool_is_never_claimed_safe() -> None:
-    # Plugins are floored to destructive (D-009); its manifest cannot buy a read-only hint.
+    # Plugin tools are floored to destructive; a manifest cannot buy a read-only hint.
     from vam_mcp.models import ProviderKind, ToolDefinition
 
     plugin = ToolDefinition(
@@ -112,9 +113,9 @@ def test_a_third_party_plugin_tool_is_never_claimed_safe() -> None:
 
 
 def test_a_plugin_tool_with_a_commit_SIBLING_is_not_read_as_a_safe_preview() -> None:
-    # P3-4 sweep survivor: a first-party `x` beside `x_commit` is a two-call PREVIEW and so
-    # read-only. A plugin names its own tools, so `load` + `load_commit` must not buy `load` a
-    # read-only hint -- the destructive floor still applies.
+    # A first-party `x` beside `x_commit` is a two-call PREVIEW and so read-only. A plugin names its
+    # own tools, so `load` + `load_commit` must not buy `load` a read-only hint: the destructive
+    # floor applies to it.
     from vam_mcp.annotations import COMMIT_SUFFIX
     from vam_mcp.models import ProviderKind, ToolDefinition
 

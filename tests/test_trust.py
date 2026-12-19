@@ -1,4 +1,4 @@
-"""P2-03 third-party trust boundary: off-by-default, per-plugin opt-in keyed to the .var hash."""
+"""The third-party trust boundary: off by default, opt-in per plugin, bound to a content hash."""
 
 from __future__ import annotations
 
@@ -15,6 +15,8 @@ from vam_mcp.trust import (
     var_content_hash,
 )
 
+# The store only compares hashes. What the hub hashes is a plugin's declared tools
+# (declarations_content_hash, the last test below), not its .var.
 HASH_V1 = var_content_hash("acme-plugin-v1-bytes")
 HASH_V2 = var_content_hash("acme-plugin-v2-bytes")
 
@@ -35,7 +37,7 @@ def test_opt_in_is_bound_to_the_content_hash() -> None:
     assert not store.is_opted_in("acme", HASH_V1)  # off by default
     store.opt_in("acme", HASH_V1)
     assert store.is_opted_in("acme", HASH_V1)
-    assert not store.is_opted_in("acme", HASH_V2)  # a different .var version is NOT covered
+    assert not store.is_opted_in("acme", HASH_V2)  # another hash is NOT covered
 
 
 def test_opt_out_revokes() -> None:
@@ -62,25 +64,25 @@ def test_un_opted_in_plugin_tool_is_refused() -> None:
     assert decision.category is D011Category.PERMISSION_DENIED
 
 
-def test_opted_in_plugin_is_allowed_for_that_version() -> None:
+def test_opted_in_plugin_is_allowed_for_that_hash() -> None:
     store = TrustStore()
     store.opt_in("acme", HASH_V1)
     assert authorize_provider(ProviderKind.PLUGIN, "acme", HASH_V1, store).allowed
 
 
-def test_a_var_hash_change_requires_re_opt_in() -> None:
-    # Opted in for v1; the plugin updates (v2 hash) -> refused until the user opts the new version.
+def test_a_hash_change_requires_re_opt_in() -> None:
+    # Opted in at v1's hash; an update changes it -> refused until the user opts in again.
     store = TrustStore()
     store.opt_in("acme", HASH_V1)
     updated = authorize_provider(ProviderKind.PLUGIN, "acme", HASH_V2, store)
     assert not updated.allowed
     assert updated.needs_opt_in
-    store.opt_in("acme", HASH_V2)  # user re-opts-in the new version
+    store.opt_in("acme", HASH_V2)  # the user opts in at the new hash
     assert authorize_provider(ProviderKind.PLUGIN, "acme", HASH_V2, store).allowed
 
 
-def test_downgrade_to_a_previously_trusted_var_is_refused() -> None:
-    # Opted into v2; an attacker re-serves the once-trusted OLD v1 -> refused (only v2 remembered).
+def test_an_earlier_hash_is_not_covered_by_a_grant_for_a_later_one() -> None:
+    # Opted in at v2's hash; serving v1 instead is refused.
     store = TrustStore()
     store.opt_in("acme", HASH_V2)
     assert not authorize_provider(ProviderKind.PLUGIN, "acme", HASH_V1, store).allowed
@@ -101,19 +103,20 @@ def test_an_empty_content_hash_is_never_a_valid_grant() -> None:
 
 
 def test_kind_is_trusted_so_the_caller_must_pass_the_registry_kind() -> None:
-    # Documents the MAJOR-2 caller contract: CORE/ADAPTER are trusted UNCONDITIONALLY, so a plugin
-    # presented (wrongly) as CORE would be allowed -> the caller MUST pass registry.provider_kind.
+    # The caller's contract: CORE/ADAPTER are trusted UNCONDITIONALLY, so a plugin presented
+    # (wrongly) as CORE would be allowed -> the caller MUST pass registry.provider_kind.
     store = TrustStore()  # 'acme' is NOT opted in
     assert authorize_provider(ProviderKind.CORE, "acme", HASH_V1, store).allowed  # trusts the kind
     assert not authorize_provider(ProviderKind.PLUGIN, "acme", HASH_V1, store).allowed
 
 
-# --- per-call timeout: a hung plugin call cannot DoS the serial lane ---------------------------
+# --- per-call timeout: a hung plugin call cannot hold the hub's serial lane --------------------
 
 
 async def test_a_hung_plugin_call_is_cancelled_by_the_queue_timeout() -> None:
-    # The trust boundary requires plugin calls run under a bounded timeout so a hung handler is
-    # evicted rather than freezing the single serial VaM lane.
+    # A plugin call runs under a bounded timeout, so one that never answers is evicted instead of
+    # holding the hub's single serial lane. That bounds how long the HUB waits; it does not stop the
+    # plugin's own code inside VaM.
     q = SerialOpQueue()
     q.start()
 
@@ -132,12 +135,12 @@ async def _ok() -> str:
     return "ok"
 
 
-# --- P1-28: the MVRScript sandbox is NOT a containment boundary ----------------------------------
+# --- the MVRScript sandbox is NOT a containment boundary -----------------------------------------
 
 
 def test_risk_scan_surfaces_process_network_and_filesystem_reach() -> None:
-    # The sandbox blocks Reflection SPECIFICALLY; Process and System.Net compile and run fine, so an
-    # opted-in plugin genuinely reaches them. Disclosure for the human opt-in decision.
+    # The sandbox blocks Reflection SPECIFICALLY; Process and System.Net compile and run fine, so a
+    # plugin can reach them. The scan only lists them: nothing in the approval flow calls it.
     from vam_mcp.trust import scan_plugin_risk
 
     src = """
@@ -163,7 +166,7 @@ def test_a_clean_plugin_scans_empty_but_that_is_not_a_safety_claim() -> None:
     assert scan_plugin_risk("float x = GetFloatParamValue('a');") == []
 
 
-# --- Phase 5 E-2 (grounding found it): the hash must cover tool NAMES and PERMISSIONS ---------
+# --- the hash covers tool NAMES and PERMISSIONS ------------------------------------------------
 
 
 def _definition(name: str, permission: str) -> object:
@@ -181,9 +184,9 @@ def _definition(name: str, permission: str) -> object:
 
 
 def test_the_PRODUCTION_hash_input_covers_tool_names_and_permissions() -> None:
-    # The hub hashes the registry's ToolDefinitions, whose fields are `name` / `permission`; the
-    # hash read `local_name` / `declared_permission` with "" defaults, so a plugin could RENAME a
-    # tool or RAISE its permission class without lapsing the human's grant.
+    # The hub hashes the registry's ToolDefinitions, whose fields are `name` / `permission`; a
+    # plugin's own declarations have `local_name` / `declared_permission`. A hash that read only
+    # those would let a plugin RENAME a tool or RAISE its permission class and keep the grant.
     from vam_mcp.trust import declarations_content_hash
 
     base = declarations_content_hash([_definition("vam_plugin_p_go", "read")])

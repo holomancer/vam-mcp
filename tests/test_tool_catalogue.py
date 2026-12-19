@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P6-08: the committed tool catalogue (`docs/TOOLS.md`) matches the code, and its evidence column
-reports what it says it does.
+"""The committed tool catalogue (`docs/TOOLS.md`) matches the code.
 
 The catalogue exists for sessions whose MCP server is NOT connected -- they cannot ask the server,
 so a stale file would be believed. Hence the first test: the committed file IS the generator's
-output, byte for byte. The rest pin the parts of the generator a byte-compare cannot judge: what
-counts as live evidence, and which registry a tool's effect is read from.
+output. The rest pin the parts of the generator that comparison cannot judge: which registry a
+tool's effect is read from, and which tools a recorded live run counts as evidence for (kept on
+each row, not shown in the table).
 """
 
 from __future__ import annotations
@@ -31,15 +31,6 @@ class TestTheCommittedCatalogueIsCurrent:
             "docs/TOOLS.md is stale: run `python scripts/tool_catalogue.py` and commit the result"
         )
 
-    def test_the_published_catalogue_does_not_depend_on_internal_run_records(
-        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-    ) -> None:
-        # docs/evidence stays in the private repo (P3-2): the public repo's catalogue must be the
-        # same file, so nothing in it may come from there.
-        assert "docs/evidence" not in generate()
-        monkeypatch.setattr(tool_catalogue, "EVIDENCE_DIR", tmp_path / "absent")
-        assert generate() == OUTPUT.read_text(encoding="utf-8")
-
     def test_every_published_tool_has_exactly_one_row(self) -> None:
         # Derived from the SAME function the server lists from, so a tool added or removed in code
         # cannot be absent from (or invented in) the catalogue.
@@ -48,12 +39,12 @@ class TestTheCommittedCatalogueIsCurrent:
             assert text.count(f"| `{d.name}` |") == 1, d.name
 
 
-class TestTheEvidenceColumn:
+class TestTheEvidenceIndex:
     NAMES = ["vam_core_remove_atom", "vam_core_remove_atom_commit", "vam_core_get_param"]
 
     def test_a_tool_LISTING_is_not_evidence_of_running_each_tool(self) -> None:
-        # The 2026-07-28 phase-exit record carries a 24-name `tools/list` array: a whole-file
-        # threshold cannot see it as a listing, so the array itself has to be recognised.
+        # A record of a real run can also carry a `tools/list` array. That array may name too few of
+        # the tools for the whole-file threshold, so the array itself has to be recognised.
         listing = (
             '{"detail": ["vam_core_get_param", "vam_core_remove_atom", "vam_a", "vam_b", "vam_c"]}'
         )
@@ -75,7 +66,7 @@ class TestTheEvidenceColumn:
         assert index["vam_core_remove_atom"] == ()
 
     def test_a_distinctive_WIRE_name_counts_and_a_generic_one_does_not(self) -> None:
-        # Most live runs were recorded at the bridge level, by wire op.
+        # A live run recorded at the bridge level names the wire op, not the tool.
         index = evidence_index(
             {"run.json": '{"op": "remove_atom"} and we will get there'},
             self.NAMES,
@@ -85,7 +76,7 @@ class TestTheEvidenceColumn:
         assert index["vam_core_get_param"] == ()  # "get" is prose, not a call
 
     def test_a_file_naming_most_of_the_surface_is_a_listing_whatever_its_shape(self) -> None:
-        # The P5-04 cost table names every tool as an object KEY, which the array rule cannot see.
+        # A cost table names every tool as an object KEY, which the array rule cannot see.
         text = '{"vam_core_remove_atom": 1, "vam_core_remove_atom_commit": 2}'
         index = evidence_index({"cost.json": text}, self.NAMES, listing_fraction=0.5)
         assert index["vam_core_remove_atom"] == ()
@@ -95,18 +86,17 @@ class TestTheOtherColumns:
     def test_effect_comes_from_the_REGISTRIES(self) -> None:
         assert effect_of("vam_core_set_param")[0].startswith("writes")
         assert effect_of("vam_core_get_param") == ("read", "get_param")
-        # The column's reason to exist: the wire op is NOT the tool name minus its prefix. Read from
-        # the C# dispatch, these two look like one op -- one reads, one waits on a condition.
+        # The column's reason to exist: the wire op is NOT always the tool name minus its prefix.
         assert effect_of("vam_core_wait_until_stable")[1] == "sample"
         assert effect_of("vam_core_scene_stop")[1] == "freeze"
         assert effect_of("vam_core_screenshot")[0] == "slow read"
         assert effect_of("vam_core_remove_atom")[0].startswith("irreversible: PREVIEW")
         assert effect_of("vam_core_remove_atom_commit")[0].startswith("irreversible: COMMIT")
-        # A commit needs the preview's token and nothing else (the arm is gone).
+        # The effect names the preview's token, and no separate arming step: there is none.
         commit = effect_of("vam_core_remove_atom_commit")[0]
         assert "token" in commit and "arm" not in commit
         assert effect_of("vam_core_camera")[0].startswith("composite")
-        # Review of Task 13 item 2: a hub-side copy then ONE wire op, not a composite.
+        # A hub-side copy then ONE wire op, not a composite.
         assert effect_of("vam_core_audio_import") == (
             "hub copies the file into Saves/, then writes",
             "audio_import",
@@ -135,10 +125,9 @@ class TestCheckMode:
 
 
 class TestTheCatalogueSaysWhatACommitNeeds:
-    # P8-08 (P8-01 review): the table keeps a description's FIRST sentence, and the arm note used
-    # to be the second -- so the install commit's "human-granted arm" never reached the catalogue.
-    def test_every_commits_first_sentence_names_the_token_and_no_arm(self) -> None:
-        # D-044: what a commit needs by default is its preview's token -- not an arm.
+    # The table keeps only a description's FIRST sentence, so what a commit needs has to be in it.
+    def test_every_commits_first_sentence_names_the_token_and_no_arming_step(self) -> None:
+        # A commit needs its preview's token; there is no separate arming step.
         commits = {d.name: d for d in hub_tool_definitions() if d.name.endswith("_commit")}
         assert commits
         for name, d in commits.items():
@@ -148,8 +137,8 @@ class TestTheCatalogueSaysWhatACommitNeeds:
 
 
 class TestHubStateMetaToolsAreNotShownAsPlainReads:
-    # P8-08 (P8-01 review): a hub meta-tool's class IS read for VaM (it touches nothing there),
-    # but the catalogue must say when it changes hub state.
+    # vam_lease's class IS read for VaM (it touches nothing there), but the catalogue must say that
+    # it changes hub state.
     @pytest.mark.parametrize("name", ["vam_lease"])
     def test_the_effect_column_says_it_changes_hub_state(self, name: str) -> None:
         effect, _wire = effect_of(name)
@@ -157,9 +146,9 @@ class TestHubStateMetaToolsAreNotShownAsPlainReads:
 
 
 def test_a_shared_WIRE_name_credits_only_the_tool_named_after_it() -> None:
-    # PM-3a: vam_core_audio_output shares set_param's wire op, so a record naming `set_param` is
-    # evidence for set_param's past runs, not for a tool that never ran live. Review M8: dropping
-    # it for BOTH cost load_scene, remove_atom and set_param their real evidence.
+    # vam_core_audio_output shares set_param's wire op, so a record naming `set_param` is evidence
+    # for set_param, not for the audio tool. Crediting NEITHER would lose the real evidence of every
+    # tool whose wire op is shared (a two-call preview and its commit share one).
     from vam_mcp.core_tools import core_tool_definitions
 
     defs = core_tool_definitions()  # the whole surface: two names alone read as a "listing"
@@ -169,8 +158,8 @@ def test_a_shared_WIRE_name_credits_only_the_tool_named_after_it() -> None:
 
 
 def test_a_merged_tool_is_catalogued_by_its_members_not_as_a_composite() -> None:
-    # Review of Task 10 step 3 (I-6): vam_core_watch was listed "composite / wire - / evidence
-    # none"; a writing merge would also have hidden that it writes.
+    # Listed as a composite, a merged tool would show no wire op, and one with a mode that writes
+    # would hide that it writes.
     effect, wire = tool_catalogue.effect_of("vam_core_watch")
     assert "composite" not in effect and "slow read" in effect and "4 modes" in effect
     assert wire == "sample"
@@ -180,8 +169,8 @@ def test_a_merged_tool_is_catalogued_by_its_members_not_as_a_composite() -> None
 
 
 def test_a_merged_tool_is_credited_by_a_members_wire_op_too() -> None:
-    # Review of step 4 (M-6): live runs recorded at the bridge level name the wire op
-    # (game_mode), which credited vam_core_game_mode before the merge.
+    # A live run recorded at the bridge level names the wire op of the member it ran (game_mode),
+    # and a member's evidence counts for the merged tool that publishes it.
     texts = {"bridge-run.json": '{"op": "game_mode", "arguments": {"mode": "edit"}}'}
     rows = {r.name: r for r in tool_catalogue.build_rows(hub_tool_definitions(), texts)}
     assert rows["vam_core_set_mode"].evidence == ("bridge-run.json",)

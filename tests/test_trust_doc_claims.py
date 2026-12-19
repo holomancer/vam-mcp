@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """What the docs say an agent sees of a WAITING (unapproved) third-party plugin.
 
-Since Task 8b, ``vam_trust_list`` shows a waiting plugin's declared tool names, titles and
-descriptions (scanned, and flagged when they look like instructions), so a person knows what they
-approve. README, SECURITY and PERMISSIONS kept saying the agent sees "never the plugin's own text"
-(final review, 2026-11-18). These checks pin the corrected claim against the code it describes.
+``vam_trust_list`` shows a waiting plugin's declared tool names, titles and descriptions (scanned,
+and flagged when they look like instructions), so a person knows what they approve. Saying that the
+agent never sees the plugin's own text would be false. These checks pin the claim in the docs and in
+the published text, and the code it describes.
 """
 
 from __future__ import annotations
@@ -19,8 +19,8 @@ from vam_mcp.router import hub_tool_definitions
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ["docs/DEVELOPMENT.md", "SECURITY.md", "docs/PERMISSIONS.md"]
 
-#: The old claim, in each wording it took. None may come back.
-STALE = [
+#: Wordings of that false claim. None may appear.
+FALSE_CLAIMS = [
     "never the plugin's own text",
     "never by its own text",
     "sees none of the plugin's MCP tool text",
@@ -28,9 +28,8 @@ STALE = [
     "projects it down to identity, counts and a fingerprint",
 ]
 
-#: Where agents and clients read the claim: the tool's published description and hint (and the
-#: snapshot and catalogue generated from them), and the trust module's own docstrings (review of
-#: this branch, 2026-11-18).
+#: Where else the claim is made: the tool's published description and hint (and the snapshot and
+#: catalogue generated from them), and the trust module's own docstrings.
 SOURCES = [
     "src/vam_mcp/router.py",
     "src/vam_mcp/annotations.py",
@@ -48,10 +47,10 @@ def _text(name: str) -> str:
 
 
 @pytest.mark.parametrize("doc", DOCS + SOURCES)
-def test_the_doc_no_longer_says_the_agent_sees_none_of_the_plugins_text(doc: str) -> None:
+def test_the_doc_never_says_the_agent_sees_none_of_the_plugins_text(doc: str) -> None:
     text = _text(doc)
-    for stale in STALE:
-        assert stale not in text, f"{doc} still says {stale!r}"
+    for claim in FALSE_CLAIMS:
+        assert claim not in text, f"{doc} says {claim!r}"
 
 
 def test_the_published_description_and_hint_say_what_the_list_shows() -> None:
@@ -79,9 +78,8 @@ def test_the_doc_says_output_schemas_come_only_after_approval(doc: str) -> None:
 
 
 def test_the_code_matches_the_claim() -> None:
-    # Behaviour, not the listing's source (security review M1 moved the row into a helper): a
-    # waiting tool's row carries its title, description and flag; a flagged INPUT schema's text
-    # comes escaped; an OUTPUT schema's text never comes before approval, only that it was flagged.
+    # A waiting tool's row carries its title, description and flag, and a flagged INPUT schema's
+    # text. An OUTPUT schema's text never comes before approval, only that it was flagged.
     from vam_mcp.plugin_trust import _tool_row
 
     entry = {

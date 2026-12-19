@@ -1,10 +1,9 @@
-"""The same-weight rule for merged tools (pre-launch spec 6b, principle 4; Task 10 step 2).
+"""The same-weight rule for merged tools.
 
 A merged tool's members must share their four MCP hints (read-only, destructive, idempotent,
-open-world): a client that prompts for a destructive tool must not be asked once for a tool that
-is sometimes a read and sometimes a delete. Each group below lists the tools a merge joins: its
-members' hints (published, or once merged kept as unpublished records) are checked against each
-other and against the merged tool's once it ships.
+open-world): the hints are published per tool, not per mode, so one tool must never be a read in one
+mode and a delete in another. Each group below lists the tools a merge joins: its members' hints are
+checked against each other and against the merged tool's.
 """
 
 from __future__ import annotations
@@ -19,12 +18,12 @@ from vam_mcp.tools.merges import member_names
 
 C = "vam_core_"
 
-#: merged tool -> the tools it replaces. Add a row BEFORE merging; the test refuses a mixed row.
+#: merged tool -> its members. Add a row BEFORE merging; the test refuses a mixed row.
 MERGES: dict[str, tuple[str, ...]] = {
     C + "watch": (C + "sample", C + "wait_until", C + "wait_until_stable", C + "watch_hold"),
     C + "set_mode": (C + "scene_play", C + "scene_stop", C + "game_mode"),
-    # ui_scroll is NOT here: it is not idempotent (each page-down moves again). Spec 6b's
-    # ui_panel row is split by this rule; test_ui_scroll_stays_out_of_ui_panel pins why.
+    # ui_scroll is NOT in ui_panel: it is not idempotent (each page-down moves again);
+    # test_ui_scroll_stays_out_of_ui_panel pins it.
     C + "ui_panel": (C + "ui_activate", C + "ui_close"),
     # remove_plugin stays separate: it runs no code, so it is not open-world.
     C + "plugin": (C + "add_plugin", C + "reload_plugin"),
@@ -32,7 +31,7 @@ MERGES: dict[str, tuple[str, ...]] = {
     C + "capture": (C + "screenshot", C + "zoom_shot"),
     # checkpoint stays separate: it deletes the oldest restore points beyond 20 (destructive).
     C + "save": (C + "save_scene", C + "save_look"),
-    # Refusal audit phase 4b: every way VaM changes audio output state, behind the one tool.
+    # The ways to change audio OUTPUT state, behind the one tool a client can gate by name.
     C + "audio_output": (
         C + "audio_param",
         C + "audio_action",
@@ -46,8 +45,8 @@ MERGES: dict[str, tuple[str, ...]] = {
 
 
 def _hints() -> dict[str, types.ToolAnnotations]:
-    """Every published tool's hints, and every merged tool's MEMBER's (unpublished once merged, but
-    its reviewed hints are what the merged tool publishes)."""
+    """Every published tool's hints, and every merged tool's MEMBER's (not published, but the
+    merged tool must publish the same four)."""
     defs = hub_tool_definitions()
     names = {d.name for d in defs}
     found = records()
@@ -61,7 +60,7 @@ def _four(a: types.ToolAnnotations) -> tuple[object, ...]:
 
 
 def test_every_shipped_merge_is_in_this_table_with_the_same_members() -> None:
-    # Review I-2: a NEW merged tool cannot skip the same-weight check by not being listed here.
+    # A merged tool cannot skip the same-weight check by not being listed here.
     from vam_mcp.tools.merges import MERGES as SHIPPED
 
     for name, merge in SHIPPED.items():
@@ -89,7 +88,7 @@ def test_ui_scroll_stays_out_of_ui_panel() -> None:
     "outside, group",
     [(C + "remove_plugin", C + "plugin"), (C + "checkpoint", C + "save")],
 )
-def test_the_tools_spec_6b_keeps_separate_really_differ_in_weight(outside: str, group: str) -> None:
+def test_the_tools_kept_separate_really_differ_in_weight(outside: str, group: str) -> None:
     hints = _hints()
     inside = next(hints[n] for n in (group, *MERGES[group]) if n in hints)
     assert hints[outside] != inside

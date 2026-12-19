@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The five UI tools share one wire op, so the MODE must be pinned by the table."""
+"""The UI tools. Several share the `ui` wire op, so each one's MODE is pinned by the table."""
 
 from __future__ import annotations
 
@@ -65,8 +65,8 @@ def test_each_ui_tool_PINS_its_mode_so_a_caller_cannot_choose(name: str, mode: s
 
 
 def test_ui_file_is_its_own_wire_op_and_takes_mode_like_every_tool() -> None:
-    # Argument rename (2026-11-19): as `ui` mode `file` it needed a SECOND selector (`action`);
-    # its own op frees `mode` for the operation, the name every other tool uses for it.
+    # As a mode of the `ui` op it would need a SECOND selector beside the pinned `mode`; its own op
+    # leaves `mode` free to name the operation, as in the other tools with modes.
     spec = CORE_TOOLS["vam_core_ui_file"]
     assert spec.wire_tool == "ui_file"
     assert dict(spec.fixed_args) == {}
@@ -92,13 +92,11 @@ def test_click_requires_the_recorded_label_not_just_a_ref() -> None:
 
 
 def test_set_requires_the_recorded_label_too() -> None:
-    # 'set' reuses click's exact recycling guard (ValidateUiActionTarget), so it needs the same
-    # protection -- a widget uncriticisable for click is uncriticisable for set for the same
-    # reason.
+    # 'set' uses click's recycling guard (ValidateUiActionTarget), which compares the label.
     assert "label" in CORE_TOOLS["vam_core_ui_set"].required
 
 
-def test_declared_permission_matches_the_design_table() -> None:
+def test_declared_permission_of_each_ui_tool() -> None:
     # tree/activate: read. click/set/file: mutate (write) -- destructive-looking widgets escalate
     # per-call via 'confirm', not via a whole-tool destructive class.
     assert CORE_TOOLS["vam_core_ui_tree"].declared is PermissionClass.READ
@@ -116,26 +114,23 @@ def test_activate_is_read_class_not_slow() -> None:
 
 
 def test_click_set_and_file_take_a_confirm_argument() -> None:
-    # This is the hub-side half of the destructive-label gate (Task 6 built the bridge-side half
-    # only, since the tools did not exist yet): a caller must be ABLE to pass confirm:true through
-    # the published tool, or the bridge's confirm_required refusal has no way to be satisfied.
+    # The hub-side half of the destructive-label gate: a caller must be ABLE to pass confirm:true
+    # through the published tool, or the bridge's confirm_required refusal cannot be satisfied.
     for name in ("vam_core_ui_click", "vam_core_ui_set", "vam_core_ui_file"):
         assert "confirm" in CORE_TOOLS[name].optional, name
 
 
-def test_activate_atom_scope_requires_storable_in_the_schema() -> None:
-    # Atom scope targets ONE named plugin's panel, not the atom's general plugins area -- there is
-    # no atom-wide tab the way session/scene have one.
+def test_activate_takes_an_optional_atom_and_storable() -> None:
+    # Atom scope needs 'atom'; with 'storable' it opens that plugin's panel, without it the atom's
+    # built-in panels. The other scopes need neither, so the spec keeps both optional.
     spec = CORE_TOOLS["vam_core_ui_activate"]
-    assert "storable" in spec.optional  # conditionally required, allowed for every scope
+    assert "storable" in spec.optional
     assert "atom" in spec.optional
 
 
 def test_activate_tells_agents_storable_opens_a_session_or_scene_plugins_own_panel() -> None:
-    # G-013: the schema used to say 'storable' was IGNORED for session/scene, so an agent could
-    # only ever open the plugin LIST there -- each plugin's own panel stayed closed
-    # (activeWidgets: 0). The bridge now honours it; the published text must say so, or nobody
-    # will pass it.
+    # Without 'storable', session/scene opens only the plugin LIST; with it, that plugin's own
+    # panel. The published text must say so, or nobody will pass it.
     storable = _UI_ACTIVATE_SCHEMA["properties"]["storable"]["description"]
     assert "ignored" not in storable.lower()
     assert "session" in storable and "scene" in storable
@@ -144,21 +139,20 @@ def test_activate_tells_agents_storable_opens_a_session_or_scene_plugins_own_pan
 
 
 def test_ui_close_takes_a_scope_and_optionally_narrows_to_an_atom_or_one_plugin() -> None:
-    # User, 2026-11-11: the MCP must close panels as well as open them. Scope alone closes every
-    # open plugin panel in it; storable narrows to one; atom narrows atom scope.
+    # Scope alone closes every open plugin panel in it; storable narrows to one; atom narrows atom
+    # scope.
     spec = CORE_TOOLS["vam_core_ui_close"]
     assert spec.required == ("scope",)
     assert set(spec.optional) == {"atom", "storable"}
-    # Non-empty: batch_read_rejection returns "" for a batchable tool, never None (review of
-    # Task 10 step 5, M-3).
+    # Non-empty: batch_read_rejection returns "" for a batchable tool, never None.
     assert batch_read_rejection("vam_core_ui_close")
     described = _core_description("vam_core_ui_panel")  # ui_close is its mode close
     assert "CloseUI" in described or "Close button" in described
 
 
 def test_tree_and_click_say_vams_own_buttons_are_reachable() -> None:
-    # G-015: VaM's chrome (Open Custom UI..., Reload, a panel's Close, menu tabs) is plain Unity
-    # Buttons; the tree lists them now, and an agent must know it can.
+    # VaM's chrome (Open Custom UI..., Reload, a panel's Close, menu tabs) is plain Unity Buttons.
+    # The tree lists them and click presses them; an agent must know it can.
     assert "vam's own" in _core_description("vam_core_ui_tree").lower()
     click = _core_description("vam_core_ui_click").lower()
     assert "vam's own" in click
@@ -167,8 +161,9 @@ def test_tree_and_click_say_vams_own_buttons_are_reachable() -> None:
 
 
 def test_click_takes_an_optional_context_for_identical_looking_rows() -> None:
-    # VaM's plugin list shows 24 rows that all read "Open Custom UI..."; ui_tree reports each
-    # row's plugin as `context`, and click re-checks it when given so a recycled row is refused.
+    # VaM's plugin list shows a row per plugin, and they all read "Open Custom UI..."; ui_tree
+    # reports each row's plugin as `context`, and click re-checks it when given, so a recycled row
+    # is refused.
     spec = CORE_TOOLS["vam_core_ui_click"]
     assert "context" in spec.optional
     assert "context" not in spec.required
@@ -183,21 +178,21 @@ def test_activate_says_it_closes_other_open_panels_in_that_scope() -> None:
 
 
 def test_the_label_argument_says_an_unlabelled_widget_goes_through_set_param() -> None:
-    # G-013 (b): click/set refuse a widget whose tree label is "" (every guard keys on the
-    # label). The caller must learn the working route from the schema, not by trial.
+    # click/set refuse a widget whose tree label is "" (every guard keys on the label), except a
+    # dropdown identified another way. The caller must learn the working route from the schema, not
+    # by trial.
     for name in ("vam_core_ui_click", "vam_core_ui_set"):
         schema = next(d.input_schema for d in core_tool_definitions() if d.name == name)
         label = schema["properties"]["label"]["description"]
         assert "no label" in label and "vam_core_set_param" in label, name
 
 
-# === P4-27 item 1: `ui tree` owner scoping (scope/atom/storable) ================================
+# === `ui tree` owner scoping (scope/atom/storable) ==============================================
 
 
 def test_ui_tree_scope_atom_storable_are_optional_not_required() -> None:
-    # The owner filter narrows, it does not gate: ui_tree must remain valid with none of these
-    # three given -- the pre-P4-27 default behaviour (every on-screen widget, ownerless menus
-    # included) must still be reachable with an empty call.
+    # The owner filter narrows, it does not gate: an empty call is valid and lists every on-screen
+    # widget, ownerless menus included.
     spec = CORE_TOOLS["vam_core_ui_tree"]
     assert "scope" in spec.optional
     assert "atom" in spec.optional
@@ -207,20 +202,20 @@ def test_ui_tree_scope_atom_storable_are_optional_not_required() -> None:
     assert "storable" not in spec.required
 
 
-def test_ui_tree_scope_enum_matches_activates_own() -> None:
+def test_ui_tree_and_activate_share_their_owner_scopes() -> None:
     # The two owner-facing UI tools should read consistently to a caller switching between them --
     # a scope value one accepts and the other does not would be a silent trap.
     tree_scope = _UI_TREE_SCHEMA["properties"]["scope"]["enum"]
     activate_scope = _UI_ACTIVATE_SCHEMA["properties"]["scope"]["enum"]
     assert tree_scope == ["session", "scene", "atom"]
-    # P1-6 (b): activate (and close) ALSO take "menu" -- VaM's own main menu, not a plugin-owner
-    # scope; ui_tree already lists VaM's chrome when given no scope. The owner scopes stay shared.
+    # activate (and close) ALSO take "menu" -- VaM's own main menu, not a plugin-owner scope;
+    # ui_tree lists VaM's chrome when given no scope.
     assert activate_scope == [*tree_scope, "menu"]
 
 
 async def test_ui_tree_forwards_scope_atom_and_storable_to_the_wire() -> None:
-    # The hub-side half of the fix: the three owner arguments must actually reach the bridge's
-    # 'ui' wire op alongside the pinned mode, or the schema addition would be decorative.
+    # The three owner arguments must actually reach the bridge's 'ui' wire op alongside the pinned
+    # mode, or the schema would offer a filter that does nothing.
     t = MockVamTransport()
     calls = _counting(t, "ui")
     disp, queue = _make(t)
@@ -241,10 +236,8 @@ async def test_ui_tree_forwards_scope_atom_and_storable_to_the_wire() -> None:
     assert calls[0]["storable"] == "plugin#0_Thing"
 
 
-async def test_ui_tree_still_works_with_no_owner_arguments_at_all() -> None:
-    # The default call shape (vam_core_ui_tree{}) is the exact one BACKLOG.md's P4-27 flags as
-    # "has never run against a real VaM" -- the hub-side contract for it must not regress once
-    # scope/atom/storable exist as optional extras: no owner key reaches the wire unasked.
+async def test_ui_tree_works_with_no_owner_arguments_at_all() -> None:
+    # The default call shape (vam_core_ui_tree{}): no owner key reaches the wire unasked.
     t = MockVamTransport()
     calls = _counting(t, "ui")
     disp, queue = _make(t)
@@ -262,20 +255,19 @@ def test_ui_tree_and_activate_are_excluded_from_batching() -> None:
     # on-screen side effect besides, which is not what a batch of READS is for.
     reads = batchable_core_reads()
     assert "vam_core_ui_tree" not in reads
-    # ui_activate is ui_panel's mode open since Task 10: the list names members by their merged
-    # tool and mode, so check that form (the member name can never appear -- review M-3).
+    # ui_activate is ui_panel's mode open: the list names a member by its merged tool and mode, so
+    # check that form (the member's own name can never appear).
     assert not [r for r in reads if r.startswith("vam_core_ui_panel")]
     assert batch_read_rejection("vam_core_ui_tree")
     assert batch_read_rejection("vam_core_ui_activate")
 
 
-# === Fix round 1 (review findings on the initial submission) ====================================
+# === guards that refuse BEFORE the wire =========================================================
 #
-# Both findings below are closed with the SAME shape: a guard that runs inside `CoreDispatcher.
-# dispatch()`, BEFORE the wire, using something only the hub -- not the bridge -- has in hand
-# (the caller's raw arguments) before the op is ever sent. Covered two ways: a pure check on the
-# helper/table (fast, deterministic), and an end-to-end `dispatch()` proof that the refusal
-# actually happens BEFORE the transport is touched (a mock counts wire calls).
+# The audio-label guard and goto's path scope both run inside `CoreDispatcher.dispatch()`, on the
+# caller's raw arguments, before the op is sent. Each is covered two ways: a pure check on the
+# helper/table, and an end-to-end `dispatch()` proof that the refusal happens BEFORE the transport
+# is touched (a mock counts wire calls).
 
 
 def _counting(
@@ -283,8 +275,8 @@ def _counting(
 ) -> list[dict[str, object]]:
     """Registers a handler on `tool` that records every call it receives and answers ok=True.
 
-    Reused, not reinvented: the exact shape `tests/test_save_scene.py` already uses to prove a
-    guard fired BEFORE the wire (zero calls recorded), not merely that the reply came back denied.
+    Zero calls recorded proves a guard fired BEFORE the wire, not merely that the reply came back
+    denied.
     """
     calls: list[dict[str, object]] = []
 
@@ -318,7 +310,7 @@ async def _run(coro: Awaitable[VamResponse], queue: SerialOpQueue) -> VamRespons
         await queue.aclose()
 
 
-# --- Finding 1 (CRITICAL): the audio-label guard on ui_click/ui_set -----------------------------
+# --- the audio-label guard on ui_click/ui_set ---------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -334,9 +326,8 @@ async def _run(coro: Awaitable[VamResponse], queue: SerialOpQueue) -> VamRespons
         ("Output-Device", "output device"),  # hyphen folds to a space
         ("Sound Device Settings", "sound device"),
         ("OUTPUT DEVICE", "output device"),  # case-insensitive
-        # Final whole-branch review: VaM's OWN control is labelled exactly "Audio Output", and it
-        # matched NONE of the four device phrasings above -- a real output-state control walking
-        # straight past a guard written for it.
+        # VaM's OWN control is labelled exactly "Audio Output", which none of the device phrasings
+        # above would match.
         ("Audio Output", "audio output"),
         ("Audio Output Device", "audio output"),  # order: the first pattern named wins
     ],
@@ -350,7 +341,7 @@ def test_ui_audio_state_match_catches_output_state_words(label: str, expected_ma
     [
         "Open Settings",
         "Delete scene",
-        "Play Ambient Sound",  # firing a clip needs no arm -- must NOT be caught
+        "Play Ambient Sound",  # playing a clip is not output state -- must NOT be caught
         "Play",
         "Autoplay Animation",
         "Enable Plugins",
@@ -361,7 +352,8 @@ def test_ui_audio_state_match_catches_output_state_words(label: str, expected_ma
 )
 def test_ui_audio_state_match_does_not_catch_everything(label: object) -> None:
     # The word list is deliberately narrow: OUTPUT STATE (mute/volume/device), never "makes sound
-    # at all". Banning "play" would refuse legitimate playback controls for no safety gain.
+    # at all". Output state changes only through vam_core_audio_output, so a client can gate that
+    # one tool; playing a sound is an ordinary control, so "play" must pass.
     assert _ui_audio_state_match(label) is None
 
 
@@ -398,12 +390,12 @@ async def test_ui_set_refuses_a_volume_labelled_widget_before_the_wire() -> None
     assert res.category == D011Category.PERMISSION_DENIED.value
     assert "Master Volume" in (res.error or "")
     assert calls == []
-    # The refusal must not IMPLY audio work is impossible -- it points somewhere real.
-    # Refusal audit phase 4b: the pointer is the audio tool's mode that sets this control.
+    # The refusal must not IMPLY audio work is impossible: it names the audio tool's mode that sets
+    # this control.
     assert "vam_core_audio_output (mode 'ui')" in (res.error or "")
 
 
-async def test_ui_click_still_reaches_the_wire_for_an_ordinary_or_play_labelled_widget() -> None:
+async def test_ui_click_reaches_the_wire_for_an_ordinary_or_play_labelled_widget() -> None:
     # The flip side of the guard: it must not become a blanket write-block on click/set.
     t = MockVamTransport()
     calls = _counting(t, "ui")
@@ -421,12 +413,10 @@ async def test_ui_click_still_reaches_the_wire_for_an_ordinary_or_play_labelled_
 
 
 def test_the_audio_label_guard_covers_every_tool_whose_target_is_a_caller_chosen_NAME() -> None:
-    # tree/activate/file take no widget label at all (file's destructive gate is Finding 2's
-    # unconditional path-scope check, not a label match) -- this pins the guard to exactly the
-    # tools whose write target is a free-text name the caller chose, and NAMES THE FIELD each one
-    # carries it in. `vam_core_invoke_binding` joined them in P4-29: a Keybindings command is
-    # addressed purely by its name, and MasterVolume-class plugins publish commands like
-    # "Toggle Mute" that no param-keyed gate would ever see.
+    # tree/activate/close/file take no widget label at all. This pins the guard to exactly the tools
+    # whose write target is a free-text name the caller chose, and NAMES THE FIELD each one carries
+    # it in. `vam_core_invoke_binding` is one: a Keybindings command is addressed purely by its
+    # name, and a plugin can publish a command like "Toggle Mute" that no param-keyed check sees.
     assert _UI_AUDIO_GUARDED_TOOLS == {
         "vam_core_ui_click": "label",
         "vam_core_ui_set": "label",
@@ -490,12 +480,11 @@ def test_listing_bindings_is_a_READ_and_invoking_one_is_a_MUTATE() -> None:
     assert CORE_TOOLS["vam_core_invoke_binding"].writes
 
 
-# --- vam_core_ui_file's goto path is confined to the INSTALL (refusal audit phase 3) -----------
-# It used to be WriteScope-confined (Finding 2: goto chooses where a later select writes). Phase 3
-# (D-053, #24): navigating writes nothing, and the write is scoped where it happens -- the bridge's
-# select checks the dialog's own target, and outside Saves it needs that file named as `target`.
-# So goto may open any folder in the install (Custom/Atom/Person/Appearance, Custom/Scripts), as a
-# read path is, and nothing outside it.
+# --- vam_core_ui_file's goto path is confined to the INSTALL -------------------------------------
+# Navigating writes nothing, and the write is scoped where it happens: the bridge's select checks
+# the dialog's own target, and outside Saves it needs that file named as `target`. So goto may open
+# a folder in the install outside Saves (Custom/Atom/Person/Appearance, Custom/Scripts), as a read
+# path may, and nothing outside the install.
 
 
 def test_ui_file_goto_is_a_content_read_not_a_write() -> None:
@@ -551,7 +540,7 @@ async def test_ui_file_goto_path_is_scoped_and_a_traversal_never_reaches_vam(
             assert not escape.ok
             assert escape.category == D011Category.PERMISSION_DENIED.value
             if escape_path.startswith(str(root.parent)):
-                # D-053 rule 3: the refusal names the route.
+                # The refusal names a route that works.
                 assert "VaM's own dialogs" in (escape.error or "")
         assert len(calls) == 2
     finally:
@@ -560,20 +549,16 @@ async def test_ui_file_goto_path_is_scoped_and_a_traversal_never_reaches_vam(
 
 async def test_ui_file_select_and_state_need_no_path_even_when_scoped(tmp_path: Path) -> None:
     """`path` is OPTIONAL on this tool (only 'goto' takes one), so a configured write_scope must
-    not refuse 'select'/'state' with "empty path" for carrying none at all. THAT PREMISE IS RIGHT
-    AND IS UNCHANGED.
+    not refuse 'select'/'state' with "empty path" for carrying none at all.
 
-    WHAT CHANGED IS THE CONCLUSION (final whole-branch review, CRITICAL C1). This test used to
-    stop at "select passes the hub", which read as "select is scoped" -- and it is not, HERE.
-    `_scope_path` short-circuits on a missing `path` key, and `select` sends none, so the hub has
-    literally nothing to check on the one `ui file` call that WRITES. The assertion below pins
-    that absence deliberately: it is the reason the real guard has to live where the browser's own
-    `SelectedPath`/`CurrentPath` are readable (`UiFileSelect`, bepinex/UiFileOps.cs, which runs
-    both through `ResolveUnderSaves`). Covered by
-    `SelectIsREFUSEDWhenTheDialogSitsOUTSIDETheWritableScope` and
+    Passing the hub does NOT mean that a select is scoped: it sends no `path`, so the hub has
+    nothing to check on a call that can WRITE. The last assertion pins that absence deliberately. It
+    is why the guard lives in the bridge, where the dialog's own `SelectedPath`/`CurrentPath` are
+    readable (`UiFileSelect`, bepinex/UiFileOps.cs), covered by
+    `SelectOutsideSavesNeedsTheTargetNamedSoTheClientShowsIt` and
     `SelectIsREFUSEDWhenTheDIRECTORYIsOutsideScopeEvenIfTheSelectedFileIsNot` in
-    tests/csharp/UiFileTests.cs. Widening THIS check instead (defaulting a missing key to `""`)
-    would refuse every `state` call to close a gap that does not live here.
+    tests/csharp/UiFileTests.cs. Treating a missing key as `""` HERE would refuse every `state` call
+    and still not see the file a select writes.
     """
     root = Path(str(tmp_path))
     (root / "Saves").mkdir()
@@ -598,28 +583,25 @@ async def test_ui_file_select_and_state_need_no_path_even_when_scoped(tmp_path: 
         await queue.aclose()
 
 
-# === Final whole-branch review ==================================================================
+# === what the published descriptions say ========================================================
 
 
 def test_the_ui_tree_description_offers_only_the_EXACT_prefer_route(tmp_path: Path) -> None:
-    # IMPORTANT I3. `prefer`'s fuzzy matcher was loose enough that the label "Set" matched the
-    # param "Reset" (tightened bridge-side: >=4 chars AND a word boundary), and the description
-    # then told the agent `prefer` names a better route "when one is confidently matched" -- so an
-    # agent would take the fuzzy route and `invoke_action` would fire whatever it named. The
-    # description must now grade the two differently: `exact` is a route, `fuzzy` is a hint.
+    # `prefer` GUESSES which param or action a widget drives. An agent that followed a fuzzy match
+    # would have `invoke_action` fire whatever a wrong guess named, so the description must grade
+    # the two: `exact` is a route, `fuzzy` is a hint to verify.
     desc = _core_description("vam_core_ui_tree")
     assert "exact" in desc
     assert "fuzzy" in desc
     assert "verify" in desc.lower()
 
 
-def test_the_ui_file_description_no_longer_claims_a_verification_it_cannot_do(
+def test_the_ui_file_description_says_what_can_hide_gotos_read_back(
     tmp_path: Path,
 ) -> None:
-    # IMPORTANT I7. It asserted "verified by CurrentPath read-back, not just call success" -- a
-    # mechanism the live run could not exercise even once, and one that CANNOT confirm a
-    # navigation a plugin's `gotoDirectoryHandler` took over (VaM then never updates CurrentPath
-    # at all -- see the IL in UiFileOps.cs). The claim is softened and the limits doc is named.
+    # goto is checked by reading CurrentPath back, but that CANNOT confirm a navigation a plugin's
+    # `gotoDirectoryHandler` took over: VaM then does not update CurrentPath (UiFileOps.cs). So the
+    # description must not promise the check, and must name the handler and the limits doc.
     desc = _core_description("vam_core_ui_file")
     assert "verified by CurrentPath read-back" not in desc
     assert "gotoDirectoryHandler" in desc
@@ -627,11 +609,9 @@ def test_the_ui_file_description_no_longer_claims_a_verification_it_cannot_do(
 
 
 def test_the_ui_file_description_keeps_the_overwrite_warning_inside_budget() -> None:
-    # P4-27 item 7. The warning that 'select' OVERWRITES on a SAVE dialog fell out of this
-    # description at some point to stay under MAX_DESCRIPTION_CHARS -- the bridge refusal text and
-    # the limits doc still carried it, so the agent only learned it on refusal rather than before
-    # the call. Cut something else to fit it back in; the cap itself must not move (budget_check.py
-    # already enforces MAX_DESCRIPTION_CHARS -- this pins the CONTENT, not just the length).
+    # An agent must learn that 'select' OVERWRITES on a SAVE dialog before the call, not from the
+    # bridge's refusal. When the description is full, cut something else: this pins the CONTENT, not
+    # just the length.
     desc = _core_description("vam_core_ui_file")
     assert "OVERWRITES" in desc
     assert "confirm:true" in desc
@@ -639,16 +619,10 @@ def test_the_ui_file_description_keeps_the_overwrite_warning_inside_budget() -> 
 
 
 def test_ui_tree_description_warns_that_a_bare_call_shows_only_VaMs_own_chrome() -> None:
-    """MEASURED LIVE 2026-08-21, on the first bare call ever made against a real VaM.
-
-    `vam_core_ui_tree{}` returned total=52, 40 rows, and **not one row had a resolvable owner** --
-    the whole default view was VaM's own chrome (a clock button, a "Keep Open" toggle, glyph
-    buttons). That is CORRECT behaviour: no plugin panel was open, so no plugin widget was on
-    screen. But every argument is optional, which makes the bare call the obvious first thing an
-    agent tries, and nothing told it that a panel must be opened first.
-
-    A tool whose most natural first call returns nothing useful, without saying why, teaches the
-    caller that the tool does not work.
+    """With no plugin panel open, a bare `vam_core_ui_tree{}` lists only VaM's own chrome (buttons
+    and toggles with no owner), because no plugin widget is on screen. Every argument is optional,
+    so the bare call is the obvious first thing an agent tries: the description must say that a
+    panel has to be opened first, or the agent concludes that the tool does not work.
     """
     spec = [d for d in _definitions() if d.name == "vam_core_ui_tree"][0]
     lowered = spec.description.lower()
@@ -658,22 +632,21 @@ def test_ui_tree_description_warns_that_a_bare_call_shows_only_VaMs_own_chrome()
     )
 
 
-# --- G-023: ui_file cancel / name / pick -------------------------------------------------------
+# --- ui_file cancel / name / pick --------------------------------------------------------------
 
 
 @pytest.mark.parametrize("action", ["cancel", "name", "pick"])
-def test_ui_file_schema_offers_the_g023_actions(action: str) -> None:
-    # A peer session left VaM's file dialog open until it closed VaM: it could not type a save
-    # name, pick a file, or cancel. The bridge now does all three (bepinex/UiFileOps.cs); the
-    # schema must let a caller reach them, or the bridge work is unreachable.
+def test_ui_file_schema_offers_cancel_name_and_pick(action: str) -> None:
+    # Without these a caller cannot type a save name, pick a file, or close the dialog. The bridge
+    # does all three (bepinex/UiFileOps.cs); the schema must let a caller reach them.
     from vam_mcp.tools.ui import _UI_FILE_SCHEMA
 
     assert action in _UI_FILE_SCHEMA["properties"]["mode"]["enum"]
 
 
 def test_ui_file_accepts_a_name_argument_end_to_end() -> None:
-    # Schema AND the dispatcher's own optional-args table: one without the other drops `name`
-    # before it reaches VaM (the schema allows it, the table never forwards it).
+    # Schema AND the dispatcher's own optional-args table: with the schema alone, the dispatcher
+    # refuses `name` as an unexpected argument.
     from vam_mcp.tools.ui import _UI_FILE_SCHEMA
 
     assert _UI_FILE_SCHEMA["properties"]["name"]["type"] == "string"
@@ -681,7 +654,7 @@ def test_ui_file_accepts_a_name_argument_end_to_end() -> None:
     validate_args("vam_core_ui_file", {"mode": "name", "name": "MyProfile"})
 
 
-def test_the_ui_file_description_names_the_new_actions_inside_budget() -> None:
+def test_the_ui_file_description_names_cancel_name_and_pick_inside_budget() -> None:
     desc = _core_description("vam_core_ui_file")
     for action in ("'cancel'", "'name'", "'pick'"):
         assert action in desc
@@ -709,7 +682,7 @@ async def test_ui_file_name_and_pick_forward_their_name_to_the_bridge() -> None:
     assert calls[1]["name"] == "Old.json" and calls[1]["confirm"] is True
 
 
-# --- G-021: open a dropdown's list; find an unlabelled one by its value -------------------------
+# --- open a dropdown's list; find an unlabelled one by its value --------------------------------
 
 
 def test_ui_click_schema_offers_open_and_a_value_recheck() -> None:
@@ -745,7 +718,7 @@ async def test_ui_click_forwards_open_and_value_to_the_bridge() -> None:
     assert calls[0]["value"] == "Embody Full"
 
 
-# --- G-021 loose end: ui_set on an unlabelled dropdown, identified by its CURRENT value ---------
+# --- ui_set on an unlabelled dropdown, identified by its CURRENT value ---------------------------
 
 
 def test_ui_set_schema_offers_current_for_an_unlabelled_dropdown() -> None:
@@ -776,14 +749,14 @@ async def test_ui_set_forwards_current_to_the_bridge() -> None:
 
 
 def test_ui_set_current_doc_says_the_audio_check_reads_the_whole_control() -> None:
-    # Review I1 changed the rule: with no label, the audio check reads the control's current value
-    # and every choice (a "Muted" dropdown is refused either way), not only the choice being made.
+    # With no label, the audio check reads the control's current value and every choice (a dropdown
+    # with a "Muted" choice is refused whichever is being made), not only the choice being made.
     schema = next(d.input_schema for d in core_tool_definitions() if d.name == "vam_core_ui_set")
     doc = schema["properties"]["current"]["description"]
     assert "every choice" in doc
 
 
-# --- G-026: an unlabelled dropdown whose value is EMPTY, identified by its ROW ------------------
+# --- an unlabelled dropdown whose value is EMPTY, identified by its ROW --------------------------
 
 
 def test_ui_set_and_click_schemas_offer_row_for_an_unlabelled_dropdown() -> None:
@@ -831,7 +804,7 @@ async def test_ui_click_forwards_row_to_the_bridge() -> None:
     assert calls[0]["open"] is True
 
 
-# --- G-025: steer the file dialog into a PACKAGE through its own shortcut buttons --------------
+# --- steer the file dialog into a PACKAGE through its own shortcut buttons ----------------------
 
 
 def test_ui_file_offers_the_shortcut_action_and_says_how_to_find_one() -> None:
@@ -862,7 +835,7 @@ async def test_ui_file_shortcut_forwards_its_name_and_needs_no_write_scope(tmp_p
     assert calls[0]["shortcut"] == "Holomancer.PossessionManager.1"
 
 
-# --- G-024: scroll a plugin panel ---------------------------------------------------------------
+# --- scroll a plugin panel ----------------------------------------------------------------------
 
 
 def test_ui_scroll_is_published_and_counted_as_changing_the_screen() -> None:
@@ -873,8 +846,8 @@ def test_ui_scroll_is_published_and_counted_as_changing_the_screen() -> None:
     props = tool.input_schema["properties"]
     assert set(props) >= {"ref", "to", "scope", "atom", "storable", "label"}
     assert props["to"]["enum"] == ["top", "bottom", "up", "down"]
-    # Review of 85a4f59: the readback is same-frame only, and a widget is brought to the TOP,
-    # clamped at the ends -- the description must not promise more.
+    # A widget is brought to the TOP of the view, clamped at the ends, so it may not get there: the
+    # description must say so.
     assert "clamped" in tool.description
     assert "vam_core_ui_scroll" in STATE_CHANGING_READS  # it moves what is on screen
 
@@ -895,7 +868,7 @@ async def test_ui_scroll_forwards_its_arguments_to_the_bridge() -> None:
     assert calls[0]["label"] == "Hands"  # the recycled-ref re-check reaches the bridge
 
 
-# --- Review of phase 3: goto into Saves is still held to the write scope -----------------------
+# --- goto into Saves is held to the write scope -------------------------------------------------
 # A typed save in a Saves folder needs no `target`, so where goto may LEAD inside Saves matters:
 # not the hub's own folder (Saves/vam_mcp), not an excluded tree, and not out of Saves through a
 # junction (WriteScope follows links; the bridge's check is lexical).
@@ -962,7 +935,7 @@ async def test_ui_file_goto_sends_a_package_to_its_shortcut(tmp_path: Path) -> N
 
 
 async def test_a_content_scoped_tool_cannot_be_batched(tmp_path: Path) -> None:
-    # Review minor 6: the batch path never runs the content scope, so it must refuse the tool.
+    # The batch path never runs the content scope, so it must refuse the tool.
     t = MockVamTransport()
     disp, queue = _make(t, write_scope=WriteScope(vam_root=Path(str(tmp_path))))
     try:
@@ -974,7 +947,7 @@ async def test_a_content_scoped_tool_cannot_be_batched(tmp_path: Path) -> None:
         await queue.aclose()
 
 
-# --- UI gaps (b)/(c), 2026-11-20: plain Text rows and the hierarchy filter ----------------------
+# --- plain Text rows and the hierarchy filter ----------------------------------------------------
 
 
 def test_ui_tree_include_text_and_hierarchy_are_optional() -> None:

@@ -1,9 +1,9 @@
-"""vam_core_ui_panel (pre-launch spec 6b, Task 10 step 5): open or close a panel.
+"""vam_core_ui_panel: open or close a panel.
 
-One merged tool over ui_activate (open) and ui_close (close). ui_scroll stays separate: it is not
-idempotent (tests/test_tool_merges.py). Every mode must send the bridge exactly the frame its old
-tool sent; both change what is ON SCREEN, so both take the lease (state-changing reads), directly
-and through vam_invoke, and a batch refuses them.
+One merged tool over two members, ui_activate (open) and ui_close (close). ui_scroll stays separate:
+it is not idempotent (tests/test_tool_merges.py). Each mode must send the bridge exactly the frame
+its member sends; both change what is ON SCREEN, so both take the lease (state-changing reads),
+directly and through vam_invoke, and a batch refuses them.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from vam_mcp.transport import VamResponse
 C = "vam_core_"
 PANEL = C + "ui_panel"
 
-#: mode -> (old tool, a valid call's arguments, minus mode)
+#: mode -> (member, a valid call's arguments, minus mode)
 CALLS: dict[str, tuple[str, dict[str, Any]]] = {
     "open": (C + "ui_activate", {"scope": "atom", "atom": "Person", "storable": "plugin#0_P"}),
     "close": (C + "ui_close", {"scope": "atom", "atom": "Person", "storable": "plugin#0_P"}),
@@ -42,7 +42,7 @@ def _hub() -> tuple[Any, MockVamTransport]:
 def test_ui_panel_is_published_with_open_and_close_and_its_members_are_not() -> None:
     defs = {d.name: d for d in hub_tool_definitions()}
     assert PANEL in defs
-    assert not {old for old, _a in CALLS.values()} & set(defs)
+    assert not {member for member, _a in CALLS.values()} & set(defs)
     schema = defs[PANEL].input_schema
     assert schema["properties"]["mode"]["enum"] == list(CALLS)
     assert schema["required"] == ["mode", "scope"]
@@ -51,16 +51,16 @@ def test_ui_panel_is_published_with_open_and_close_and_its_members_are_not() -> 
 
 
 def test_the_merge_is_declared() -> None:
-    assert dict(MERGES[PANEL].modes) == {m: old for m, (old, _a) in CALLS.items()}
+    assert dict(MERGES[PANEL].modes) == {m: member for m, (member, _a) in CALLS.items()}
 
 
 @pytest.mark.parametrize("mode", list(CALLS))
-async def test_each_mode_sends_the_bridge_exactly_the_frame_its_old_tool_sent(mode: str) -> None:
-    old, args = CALLS[mode]
+async def test_each_mode_sends_the_bridge_exactly_the_frame_its_member_sends(mode: str) -> None:
+    member, args = CALLS[mode]
     hub, t = _hub()
     await hub.router.route_scanned("p", "c", PANEL, {"mode": mode, **args})
     hub2, t2 = _hub()
-    await hub2.dispatcher.dispatch("p", "c", old, dict(args))
+    await hub2.dispatcher.dispatch("p", "c", member, dict(args))
     assert t.sent_frames[-1] == t2.sent_frames[-1]
     assert t.sent_frames[-1][0] == "ui"
 
@@ -75,12 +75,12 @@ async def test_tab_is_an_open_only_argument() -> None:
     assert t.sent_frames == []
 
 
-@pytest.mark.parametrize("old", sorted({old for old, _a in CALLS.values()}))
-async def test_a_members_own_name_is_refused(old: str) -> None:
+@pytest.mark.parametrize("member", sorted({member for member, _a in CALLS.values()}))
+async def test_a_members_own_name_is_refused(member: str) -> None:
     hub, t = _hub()
     with pytest.raises(HubToolError) as err:
-        await hub.router.route_scanned("p", "c", old, {"scope": "session"})
-    assert str(err.value) == unpublished_refusal(old)
+        await hub.router.route_scanned("p", "c", member, {"scope": "session"})
+    assert str(err.value) == unpublished_refusal(member)
     assert t.sent_frames == []
 
 
@@ -88,8 +88,8 @@ async def test_both_modes_take_the_lease_directly_and_through_vam_invoke() -> No
     # They only move what is ON SCREEN, but that is VaM's state another session is looking at.
     hub, _t = _hub()
     needs = hub.router._needs_lease
-    for mode, (old, args) in CALLS.items():
-        assert needs(old, args) is True, mode
+    for mode, (member, args) in CALLS.items():
+        assert needs(member, args) is True, mode
         assert needs("vam_invoke", {"name": PANEL, "arguments": {"mode": mode, **args}}) is True
 
 
@@ -102,16 +102,15 @@ async def test_a_batch_refuses_ui_panel_naming_the_merged_tool() -> None:
 
 
 def test_the_description_says_close_shuts_plugin_panels_only() -> None:
-    # Review of step 5 (I-1): close is VaM's CloseUI on PLUGIN panels; an atom's built-in panel
-    # (Clothing...) stays up and the reply is still ok with closed: []. Promising "close undoes
-    # open" sends an agent away believing a panel is gone.
+    # close is VaM's CloseUI on PLUGIN panels; an atom's built-in panel (Clothing...) stays up.
+    # Promising "close undoes open" would send an agent away believing that panel is gone.
     text = {d.name: d for d in hub_tool_definitions()}[PANEL].description
     assert "plugin panels only" in text.lower()
     assert "built-in" in text and "closedOthers" in text and "refused" in text
 
 
 async def test_a_batch_refusal_names_the_mode_without_nested_quotes() -> None:
-    # Review of step 5 (M-7): "'vam_core_ui_panel (mode 'close')'".
+    # Not "'vam_core_ui_panel (mode 'close')'": the mode has its own quotes.
     hub, _t = _hub()
     ops = [{"tool": PANEL, "arguments": {"mode": "close", "scope": "session"}}]
     with pytest.raises((HubToolError, CoreToolError)) as err:

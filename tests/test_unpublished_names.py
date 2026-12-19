@@ -1,13 +1,16 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""A name the hub does not publish runs nothing (pre-release cleanup A, D1 and D2).
+"""A name the hub does not publish runs nothing.
 
 A merged tool's MEMBERS are ordinary core records that are not published. Calling one by its own
 name would walk round the client's permission for the merged tool (vam_core_audio_param instead of
-vam_core_audio_output, D-048), so every route an agent has refuses it, before the lease and before
-VaM, with one text that names nothing but what the caller sent.
+vam_core_audio_output), so every route an agent has refuses it, before the lease and before VaM,
+with one text that names no tool but vam_list_tools and what the caller sent, after the batch tool's
+own name when the call came in a batch.
 
-The refusal is the router's, NEVER the lease classifier's: `_needs_lease` is asked about the
-RESOLVED member of a merged call, so it stays fail-closed for members and unknown names alike.
+The refusal is the router's, NEVER the lease classifier's. `_needs_lease` is asked about the
+RESOLVED member of a merged call, and classes a member by its own permission: READ needs no lease,
+except for the few in `STATE_CHANGING_READS` (they open or close a panel, or save a scene or a
+look), and anything else does. A name it does not know counts as a write.
 """
 
 from __future__ import annotations
@@ -69,7 +72,7 @@ READ_MEMBERS = {
 }
 WRITE_MODES = [(t, m) for t, m in MODES if MERGES[t].modes[m] not in READ_MEMBERS]
 WRITE_MEMBERS = [m for m in MEMBERS if m not in READ_MEMBERS]
-#: Names nothing publishes: one that never existed, and a retired VPB tool's.
+#: Names nothing publishes: one that names nothing at all, and one of the VPB adapter's wire ops.
 NOBODY = [C + "nope", "vam_adapter_vpb_list_tags"]
 PLUGIN_TOOL = "vam_plugin_acme_do"
 
@@ -125,7 +128,7 @@ VPB_CALLS: dict[tuple[str, str], tuple[str, dict[str, Any]]] = {
 
 def _by_both_routes(modes: list[tuple[str, str]]) -> list[tuple[str, str, str]]:
     """Each (tool, mode) direct, and through vam_invoke except the client-gated tools, which it
-    refuses whatever they carry (D-048)."""
+    refuses whatever they carry."""
     invoked = [(t, m) for t, m in modes if t not in CLIENT_GATED_TOOLS]
     return [("direct", t, m) for t, m in modes] + [("vam_invoke", t, m) for t, m in invoked]
 
@@ -254,7 +257,7 @@ def lease_state(request: pytest.FixtureRequest, rig: Rig) -> str:
     return str(request.param)
 
 
-# ------------------------------------------------------------------ a member, by every route (D1)
+# ----------------------------------------------------------------------- a member, by every route
 ROUTES = ["direct", "vam_invoke", "batch_read", "dispatcher.invoke"]
 
 
@@ -268,8 +271,8 @@ def _not_published(name: str) -> str:
 async def test_a_member_is_refused_by_its_own_name(rig: Rig, member: str, route: str) -> None:
     with pytest.raises((HubToolError, CoreToolError)) as err:
         await rig.by(route, member, _member_call(member))
-    # D-073: a refusal starts with the tool called; for a name the hub does not publish, that name
-    # is already the subject. batch_read is the tool called on its route.
+    # A refusal starts with the tool called; for a name the hub does not publish, that name is
+    # already the subject. batch_read is the tool called on its route.
     prefix = "vam_core_batch_read: " if route == "batch_read" else ""
     assert str(err.value) == prefix + _not_published(member)
     assert rig.sent == []
@@ -280,14 +283,14 @@ async def test_a_member_is_refused_by_its_own_name(rig: Rig, member: str, route:
 
 
 @pytest.mark.parametrize("member", MEMBERS)
-async def test_the_dispatcher_itself_still_takes_a_member(rig: Rig, member: str) -> None:
+async def test_the_dispatcher_itself_takes_a_member(rig: Rig, member: str) -> None:
     # The router dispatches a merged call AS its member: only `invoke` (a name an agent gave) and
     # the router refuse one. Also proves each member call above would have reached VaM.
     await rig.dispatcher.dispatch("session-1", "session-1", member, _member_call(member))
     assert rig.sent != []
 
 
-# ------------------------------------------------------- an unpublished name and the lease (D1)
+# ------------------------------------------------------------ an unpublished name and the lease
 @pytest.mark.parametrize("route", ["direct", "vam_invoke"])
 @pytest.mark.parametrize("name", [*NOBODY, "", "  ", *MEMBERS])
 async def test_an_unpublished_name_never_touches_the_lease(
@@ -415,7 +418,7 @@ ANY_ARGUMENTS: list[dict[str, Any]] = [
 NEVER_INVOKED = [
     *((name, f"vam_invoke: {name} must be called directly") for name in sorted(CLIENT_GATED_TOOLS)),
     *((name, _not_published(name)) for name in [*NOBODY, *MEMBERS]),
-    # A client-gated VPB tool (D-080's delete) is listed once, above: the gate refuses it through
+    # A client-gated VPB tool (the tag delete) is listed once, above: the gate refuses it through
     # vam_invoke whether or not VPB is bound.
     *(
         (n, vpb_adapter.unbound_refusal(n))
@@ -553,9 +556,9 @@ async def test_the_dispatchers_invoke_delegates_a_published_core_tool(rig: Rig) 
     assert [tool for tool, _args in rig.sent] == ["get_param"]
 
 
-# ------------------------------------------------------ vam_invoke's target's arguments (D2)
-#: (target, arguments its own schema refuses, what the refusal starts with). All but the first
-#: WRITE, so without the check each takes, or queues for, the lease before it is refused.
+# ----------------------------------------------------------- vam_invoke's target's arguments
+#: (target, arguments its own schema refuses, what the refusal starts with). Each needs the lease,
+#: so without the check it would take it, or queue for it, before being refused.
 BAD_ARGUMENTS: list[tuple[str, dict[str, Any], str]] = [
     (C + "motion", {"action": "stop"}, C + "motion: "),
     (C + "set_param", {"atom": 5, "storable": "s", "param": "p", "value": 1}, C + "set_param: "),
@@ -611,9 +614,10 @@ async def test_vam_invokes_own_arguments_are_refused_before_the_lease(
     assert rig.lease_bytes() == before and rig.sent == []
 
 
-# ------------------------------------------------- an argument name the tool does not have (D2)
-#: (tool, an argument name it does not have), WRITTEN OUT. These were real once, so a client may
-#: send them. Not one may be taken for the argument the tool does have, or for no argument at all.
+# ------------------------------------------------------ an argument name the tool does not have
+#: (tool, an argument name it does not have), WRITTEN OUT. Each is a likely guess at the name of
+#: an argument the tool does have. Not one may be taken for that argument, or for no argument at
+#: all.
 NO_SUCH_ARGUMENT: list[tuple[str, str]] = [
     (C + "markers", "action"),
     (C + "motion", "action"),
@@ -650,7 +654,7 @@ async def test_an_argument_a_tool_does_not_have_is_refused_before_the_lease(
     assert rig.sent == [] and rig.lease_bytes() == before
     assert "renamed" not in said
     if route == "vam_invoke" and tool in CLIENT_GATED_TOOLS:
-        assert "must be called directly" in said  # whatever it carries (D-048)
+        assert "must be called directly" in said  # whatever it carries
         return
     if route == "batch_read" and tool not in core_tools.batchable_core_reads():
         return  # refused for its own reason: a batch does not carry this tool
@@ -668,8 +672,8 @@ def test_a_batch_carries_four_of_those_tools() -> None:
 
 @pytest.mark.parametrize("route", ["direct", "vam_invoke"])
 async def test_a_lease_release_spelt_another_way_is_not_a_status_read(rig: Rig, route: str) -> None:
-    # vam_lease's `mode` is optional and means status: {action: "release"} read as one would tell
-    # a session it had let the lease go while it still held it.
+    # vam_lease's `mode` is optional and defaults to status: {action: "release"} taken as one would
+    # answer ok, and the session would believe it had let go of a lease it still holds.
     await rig.call("vam_lease", {"mode": "acquire", "label": "mine"})
     before = rig.lease_bytes()
     with pytest.raises(HubToolError) as err:
@@ -680,7 +684,7 @@ async def test_a_lease_release_spelt_another_way_is_not_a_status_read(rig: Rig, 
     assert read_doc(rig.lease_path)["holder"]["session"] == ME.session
 
 
-# ----------------------------------------------------------- a merged tool without a `mode` (D3)
+# ---------------------------------------------------------------- a merged tool without a `mode`
 MERGED = [*MERGES, *(f"vam_adapter_vpb_{local}" for local in vpb_adapter.MODES)]
 
 
@@ -718,7 +722,7 @@ async def test_a_merged_tool_without_a_mode_is_refused_and_nothing_is_sent(
         assert f"{tool}: 'mode' must be one of: " in str(err.value)
 
 
-# --------------------------------------------------- no refusal or hint names a member (D-048)
+# ------------------------------------------------------------ no refusal or hint names a member
 _MEMBER_NAME = re.compile(
     r"\b(" + "|".join(sorted([*MEMBERS, *vpb_adapter.wire_ops()], key=len, reverse=True)) + r")\b"
 )
@@ -768,28 +772,28 @@ async def test_a_modes_own_refusal_does_not_name_its_member(
     assert rig.sent == []
 
 
-# --------------------------------------------------------------- what must still get through
+# --------------------------------------------------------------------- what must get through
 @pytest.mark.parametrize("route", ["direct", "vam_invoke"])
 async def test_a_plugin_tool_that_is_not_opted_in_gets_its_trust_denial(
     rig: Rig, route: str, lease_state: str
 ) -> None:
-    # G-060: the denial comes BEFORE the lease. With another session holding it, the caller got
-    # lease_held (retriable, so it waited), and with it free, the call took it.
+    # The denial comes BEFORE the lease. After it, a caller would be told lease_held (retriable, so
+    # it would wait) while another session holds the lease, and would take the lease when it is
+    # free.
     rig.add_plugin(opted_in=False)
     before = rig.lease_bytes()
     with pytest.raises(HubToolError) as err:
         await rig.by(route, PLUGIN_TOOL, {})
     assert err.value.category == "permission_denied"
     assert "no published tool" not in str(err.value)
-    # D-073: named as the tool the agent called, like every other refusal (it is the target of a
-    # vam_invoke too), and only once.
+    # Named as the tool the agent asked for (it is the target of a vam_invoke too), and only once.
     assert str(err.value).startswith(f"{PLUGIN_TOOL}: ") and str(err.value).count(PLUGIN_TOOL) == 1
     assert rig.sent == []
     assert rig.lease_bytes() == before
 
 
 @pytest.mark.parametrize("route", ["direct", "vam_invoke"])
-async def test_an_opted_in_plugin_tool_still_routes(rig: Rig, route: str) -> None:
+async def test_an_opted_in_plugin_tool_routes(rig: Rig, route: str) -> None:
     rig.add_plugin(opted_in=True)
     rig.transport.on_call("plugin-call", echoing_plugin({"status": "ok", "content": "done"}))
     assert (await rig.by(route, PLUGIN_TOOL, {"storable": "S", "action": "do"})).content == "done"
@@ -797,7 +801,7 @@ async def test_an_opted_in_plugin_tool_still_routes(rig: Rig, route: str) -> Non
 
 
 @pytest.mark.parametrize(("route", "tool", "mode"), _by_both_routes(MODES))
-async def test_every_mode_of_every_merged_tool_still_routes(
+async def test_every_mode_of_every_merged_tool_routes(
     rig: Rig, route: str, tool: str, mode: str
 ) -> None:
     try:
@@ -814,15 +818,15 @@ def test_every_vpb_mode_has_a_call() -> None:
 
 @pytest.mark.parametrize("route", ["direct", "vam_invoke"])
 @pytest.mark.parametrize(("tool", "mode"), list(VPB_CALLS))
-async def test_every_mode_of_every_vpb_tool_still_routes(
+async def test_every_mode_of_every_vpb_tool_routes(
     rig: Rig, tool: str, mode: str, route: str
 ) -> None:
     await rig.bind_vpb()
     wire_op, args = VPB_CALLS[(tool, mode)]
     rig.transport.set_response(wire_op, {"ok": "true"})
     if route == "vam_invoke" and tool in CLIENT_GATED_TOOLS:
-        # D-080: the client-gated tag_delete is reached only by its own name, never through
-        # vam_invoke -- its modes route directly (the other route of this test).
+        # The client-gated tag_delete is reached only by its own name, never through vam_invoke --
+        # its modes route directly (the other route of this test).
         with pytest.raises(HubToolError) as err:
             await rig.by(route, tool, args)
         assert "must be called directly" in str(err.value)
@@ -841,7 +845,7 @@ async def test_every_mode_of_every_vpb_tool_still_routes(
         if d.name not in CLIENT_GATED_TOOLS and d.name != "vam_invoke"
     ],
 )
-async def test_every_published_hub_tool_still_routes(
+async def test_every_published_hub_tool_routes(
     rig: Rig, monkeypatch: pytest.MonkeyPatch, route: str, tool: str
 ) -> None:
     # Stopped where the lease and the tool would begin, so none of them acts on this machine.
@@ -868,7 +872,7 @@ async def test_an_unbound_vpb_tool_keeps_its_own_refusal(rig: Rig, lease_state: 
             with pytest.raises(HubToolError) as err:
                 await rig.by(route, name, {})
             if route == "vam_invoke" and name in CLIENT_GATED_TOOLS:
-                # D-080: the client gate comes first, bound or not -- a gated name is never invoked.
+                # The client gate comes first, bound or not -- a gated name is never invoked.
                 assert str(err.value).startswith(f"vam_invoke: {name} must be called directly")
                 assert err.value.category == "permission_denied"
                 continue
@@ -878,7 +882,7 @@ async def test_an_unbound_vpb_tool_keeps_its_own_refusal(rig: Rig, lease_state: 
 
 
 # --------------------------------------------- the tables keyed on a member's name or a wire op
-#: A row naming a tool or op that no longer exists guards nothing, silently. Each row must be live,
+#: A row naming a tool or op that does not exist guards nothing, silently. Each row must be live,
 #: and where a table covers a whole group, the group is read from MERGES, so a renamed or added
 #: member that misses its row fails here.
 LIVE_NAMES = set(records()) | {d.name for d in hub_tool_definitions()}

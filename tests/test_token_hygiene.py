@@ -1,11 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Audit 2026-11-12, P0-12 (04 M2): the link token stays out of logs, and the cfg holding it is
-owner-only.
+"""The link token stays out of logs, and the cfg holding it is owner-only.
 
-(a) When self-provisioning did not happen, the hub LOGGED the generated token (`runtime.py`),
-    against SPEC section 6 "never in URLs/logs". Logs are copied into bug reports and chats.
-(b) Self-provisioning wrote the token into `BepInEx/config/vam.mcp.bridge.cfg` at default
-    permissions, unlike the hub's own token files (`auth.write_owner_only_json`).
+(a) When the hub could not write its generated token where the plugin reads it, the warning says how
+    to connect and never shows the token: logs are copied into bug reports and chats.
+(b) `BepInEx/config/vam.mcp.bridge.cfg` carries the token, so it is restricted to its owner, like
+    the hub's own token files.
 """
 
 from __future__ import annotations

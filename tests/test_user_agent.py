@@ -1,7 +1,7 @@
-"""Every web request vam-mcp makes names vam-mcp and its version (owner, 2026-12-08).
+"""The hub's web requests (to the VaM Hub and to GitHub) name vam-mcp and its version.
 
-The Hub API only accepts source=VaM, so the User-Agent header is where vam-mcp says who it is:
-the Hub's admins can see the traffic is vam-mcp, and which version.
+The VaM Hub's API only accepts source=VaM, so the User-Agent header is where vam-mcp says who it is:
+the Hub's admins can see that the traffic is vam-mcp's, and which version.
 """
 
 from __future__ import annotations

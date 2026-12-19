@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The tool-record loader (pre-launch spec 6a): CORE_TOOLS and core_tool_definitions() are built
-from one record per tool, and the loader refuses a set of records that does not add up.
+"""The tool-record loader: CORE_TOOLS and core_tool_definitions() are built from one record per
+tool, and the loader refuses a set of records that does not add up.
 
 What each record SAYS is pinned elsewhere: the surface snapshot (every published fact) and the
 dispatch equivalence recording (every spec's behaviour). These tests pin the loader itself.
@@ -43,7 +43,7 @@ def _patch_area(
     monkeypatch.setattr(module, "records", lambda: change(original()))
 
 
-#: The tools the hub composes itself (camera, light rig, install, batch): published, with no
+#: The tools the hub handles itself (the camera, the light rig, an install, ...): published, with no
 #: dispatch spec. Pinned, because a spec lost from a record would otherwise just drop that tool out
 #: of the dispatch table without a word from the loader.
 HUB_COMPOSED = {
@@ -79,8 +79,7 @@ def test_only_the_hub_composed_tools_have_no_spec() -> None:
 
 
 def test_definitions_are_built_fresh_on_every_call() -> None:
-    # core_tool_definitions() always built new objects; a caller that edits one must not
-    # change what the next caller is published.
+    # A caller that edits a definition must not change what the next caller is given.
     first, second = core_tools.core_tool_definitions(), core_tools.core_tool_definitions()
     assert all(a is not b for a, b in zip(first, second, strict=True))
 
@@ -150,8 +149,8 @@ def test_a_tool_listed_twice_in_the_published_order_is_refused(
 def test_a_merged_tools_member_also_published_on_its_own_is_refused(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Task 10: a member is reached only through its merged tool; listed on its own as well, it
-    # would be published AND dispatched twice.
+    # A member is reached only through its merged tool; listed on its own as well, it would be
+    # published AND dispatched twice.
     member = next(iter(MERGES["vam_core_watch"].modes.values()))
     monkeypatch.setattr(tools, "PUBLISHED_ORDER", (*orders.PUBLISHED_ORDER, member))
     with pytest.raises(ValueError, match="PUBLISHED_ORDER lists a tool twice"):
@@ -176,7 +175,7 @@ def test_a_record_that_is_neither_published_nor_a_member_is_refused(
         tools.records()
 
 
-def test_the_published_order_is_the_recorded_one_not_file_order() -> None:
+def test_the_published_order_is_PUBLISHED_ORDER_not_file_order() -> None:
     # The area files group tools differently from the published order; the loader follows
     # PUBLISHED_ORDER, so moving a record between files cannot reorder the surface.
     file_order = [r.name for r in tools._area_records()]
@@ -186,7 +185,7 @@ def test_the_published_order_is_the_recorded_one_not_file_order() -> None:
     assert list(tools.specs()) == with_spec
 
 
-# --- step 2b: the per-tool tables come from the records ------------------------------------
+# --- the per-tool tables come from the records ---------------------------------------------
 
 
 def test_each_core_table_is_exactly_the_records_that_declare_it() -> None:
@@ -201,7 +200,7 @@ def test_each_core_table_is_exactly_the_records_that_declare_it() -> None:
     ):
         assert built == {n for n, r in found.items() if const in r.tables}, const
     declared = {n for n, r in found.items() if rec.PATH_SCOPED in r.tables}
-    # The two-call ops have no records yet (step 2c): overwrite_scene is the one listed by hand.
+    # overwrite_scene is a two-call op: its own record puts it in the table, not one of `found`.
     assert core_tools._PATH_SCOPED == declared | {"vam_core_overwrite_scene"}
     assert core_tools._BATCH_READ_EXCLUDED == {
         n: r.batch_excluded for n, r in found.items() if r.batch_excluded is not None
@@ -231,7 +230,7 @@ def test_an_unknown_table_cannot_be_asked_for() -> None:
 def test_a_record_with_no_spec_naming_an_unknown_table_is_refused(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Review M3: the camera has no dispatch spec; the check must not depend on one.
+    # The camera has no dispatch spec; the check must not depend on one.
     def misspell(rs: list[ToolRecord]) -> list[ToolRecord]:
         bad = frozenset({"capture_paths"})  # misspelt on purpose
         return [
@@ -245,8 +244,7 @@ def test_a_record_with_no_spec_naming_an_unknown_table_is_refused(
 
 
 def test_every_table_name_is_one_core_tools_builds() -> None:
-    # Review M3: a name added to TABLES that no core_tools table is built from would be a
-    # membership nothing reads.
+    # A name in TABLES that no core_tools table is built from would be a membership nothing reads.
     from vam_mcp.tools import record as rec
 
     built = {
@@ -276,7 +274,7 @@ def test_a_batch_exclusion_with_no_reason_is_refused(monkeypatch: pytest.MonkeyP
 
 
 def test_every_record_field_reaches_what_the_loader_builds(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Review M8: a ToolRecord field the loader ignored would be a declaration nothing reads.
+    # A ToolRecord field the loader ignored would be a declaration nothing reads.
     assert [f.name for f in dataclasses.fields(ToolRecord)] == [
         "spec",
         "definition",
@@ -317,7 +315,7 @@ def test_every_record_field_reaches_what_the_loader_builds(monkeypatch: pytest.M
         assert after != before, field_name
 
 
-# --- step 2c: the two-call ops are records too -------------------------------------------------
+# --- the two-call ops are records too ----------------------------------------------------------
 
 
 def test_the_two_call_ops_are_built_from_their_records_in_order() -> None:
@@ -438,8 +436,8 @@ def test_a_two_call_op_naming_an_unknown_table_is_refused(monkeypatch: pytest.Mo
 def test_a_two_call_op_naming_a_table_its_path_does_not_enforce_is_refused(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Review I1: preview/commit enforce path scope only. A CONTENT_SCOPED two-call op would look
-    # guarded and send any path to the bridge unchecked.
+    # Preview and commit enforce only the tables in TWO_CALL_TABLES. A CONTENT_SCOPED two-call op
+    # would look guarded and send any path to the bridge unchecked.
     from vam_mcp.tools import record as rec
 
     _patch_two_call(
@@ -457,8 +455,8 @@ def test_a_two_call_op_naming_a_table_its_path_does_not_enforce_is_refused(
 
 
 def test_two_two_call_ops_sharing_a_wire_op_are_refused(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Review M3: tokens bind to the wire op, so each would accept the other's commit token, and
-    # their effect texts would silently merge.
+    # Commit tokens bind to the wire op, so each would accept the other's token, and one effect text
+    # would silently replace the other.
     def share(rs: list[object]) -> list[object]:
         return [
             dataclasses.replace(r, spec=dataclasses.replace(r.spec, wire_tool="load_scene"))  # type: ignore[type-var,attr-defined]
