@@ -1,21 +1,21 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// Update channel (spec 2026-11-27, 7.2): the bridge's own small part of a plugin update.
+// Update channel: the bridge's own small part of a plugin update.
 //
 // THE LOADED MARKER. Once per start, in Awake, the bridge writes `<VaM>/vam-mcp/loaded.json` =
 // {"version": "<its BepInPlugin version>"}. The hub reads it for `vam_health.versions.plugin_running`
 // and to tell "VaM started but the plugin it installed did not load" (a new DLL that fails to load
 // runs no code at all, so the marker staying at the old version IS the signal).
 //
-// No reflection (MVRScript/BepInEx sandbox rules, AGENTS.md): the version is a constant beside the
-// attribute, pinned equal to it by a test. No JSON library: the only value written is that constant,
-// digits and dots. A failure to write is one log line and nothing else: the marker is a report,
-// never a reason for the bridge not to run.
+// No reflection (source_lint bans it outside a short allow-list): the version is a constant beside
+// the attribute, pinned equal to it by a test. No JSON library: the only value written is that
+// constant, digits and dots. A failure to write is one log line and nothing else: the marker is a
+// report, never a reason for the bridge not to run.
 //
-// THE UPDATE CONTROLS (1.2 spec B1-B4, D-092). A 1.2 hub's status heartbeat says it answers a press
-// in VaM (`updateControls: 1`), the two switches as it applies them (`autoUpdate`, `updateCheck`)
-// and the answer to the last press (`updateResult`, one word of a fixed list). Only from such a hub
-// does the bridge draw Update now, Check now and the switches, and only to it does a press send
-// `update_requested`: a 1.0-1.1 hub logs an event it does not know as a traceback (Review Focus 4).
+// THE UPDATE CONTROLS. A 1.2 hub's status heartbeat says it answers a press in VaM
+// (`updateControls: 1`), the two switches as it applies them (`autoUpdate`, `updateCheck`) and the
+// answer to the last press (`updateResult`, one word of a fixed list). Only from such a hub does
+// the bridge draw Update now, Check now and the switches, and only to it does a press send
+// `update_requested`: a 1.0-1.1 hub logs an event it does not know as a traceback.
 // Every word drawn is fixed here; the only outside value is a version that passed LooksLikeVersion.
 using System;
 using System.IO;
@@ -57,7 +57,7 @@ namespace VamMcp
             }
         }
 
-        /// <summary>Review M1: write `text` to a temp file beside `path`, then swap it in whole
+        /// <summary>Write `text` to a temp file beside `path`, then swap it in whole
         /// (File.Replace over an existing file, File.Move otherwise). A reader sees the old file or
         /// the new one, never an empty or half-written one with a fresh mtime.</summary>
         static void WriteWhole(string path, string text)
@@ -76,11 +76,11 @@ namespace VamMcp
             }
         }
 
-        // --- the one line in VaM's message log (spec 7.4.2) ------------------------------------
+        // --- the one line in VaM's message log -------------------------------------------------
 
         //: Where the bridge remembers the last version and state it announced, so a reconnect or a
-        //: VaM restart never repeats the line. 1.2 adds keys beside `version` and `state` (Not now,
-        //: and what the compact panel was last opened for); the 1.1 reader reads those two and
+        //: VaM restart never repeats the line. Newer keys sit beside `version` and `state` (Not
+        //: now, and what the compact panel was last opened for); a 1.1 bridge reads those two and
         //: nothing else, so the file stays its file too.
         internal const string AnnouncedName = "announced.json";
         //: The longest `latestRelease` believed (the hub sends no longer one either).
@@ -96,7 +96,7 @@ namespace VamMcp
         string _announcedState;
 
         /// <summary>Connection thread, every heartbeat of a verified hub: keep `latestRelease` +
-        /// `updateState` if both are well-formed, and (1.2) what it says about the controls.
+        /// `updateState` if both are well-formed, and what it says about the controls.
         /// Anything else is ignored, never echoed.</summary>
         void NoteUpdateStatus(SimpleJSON.JSONNode payload)
         {
@@ -136,7 +136,7 @@ namespace VamMcp
         void SayNotice(UpdateNotice n)
         {
             _noticeSeen = n;
-            // Review I3: news can be up to a minute old. Never tell this bridge to install or
+            // News can be up to a minute old. Never tell this bridge to install or
             // restart for a version it already is (or is newer than), nor that a version failed to
             // load when it IS that version. Dropped news is not remembered either.
             if (!AboutAnotherBuild(n)) return;
@@ -157,8 +157,8 @@ namespace VamMcp
 
         /// <summary>Is this news about a build other than the one running? "failed" names the
         /// version that did NOT load, so it is wrong only when this bridge is that version;
-        /// "restarting" is about the HUB, which may be behind a plugin already at that version
-        /// (D-092); the other states announce a version to move to, so it must be newer.</summary>
+        /// "restarting" is about the HUB, which may be behind a plugin already at that version;
+        /// the other states announce a version to move to, so it must be newer.</summary>
         internal static bool AboutAnotherBuild(string version, string state)
         {
             if (ReferenceEquals(state, UpdateText.Restarting)) return true;
@@ -210,7 +210,7 @@ namespace VamMcp
                 string dir = UpdateFolderPath();
                 Directory.CreateDirectory(dir);
                 // A fixed writer: every value passed LooksLikeVersion / KnownState. `version` and
-                // `state` first, as the 1.1 writer put them.
+                // `state` first, as a 1.1 bridge reads them.
                 string json = "{";
                 if (_announcedVersion != null)
                     json += Field("version", _announcedVersion) + ", " + Field("state", _announcedState);
@@ -232,9 +232,9 @@ namespace VamMcp
             return "\"" + key + "\": \"" + value + "\"";
         }
 
-        // --- the update controls (1.2 spec B1-B4) -----------------------------------------------
+        // --- the update controls ------------------------------------------------------------------
 
-        //: `update_requested`'s modes and switches (spec B3): the hub's dispatch accepts these words
+        //: `update_requested`'s modes and switches: the hub's dispatch accepts these words
         //: and no others (tests/fixtures/wire/events/update_requested_*.json are this builder's bytes).
         internal const string UpdateRequestedEvent = "update_requested";
         internal const string UpdateModeCheck = "check";
@@ -247,28 +247,28 @@ namespace VamMcp
         //: (a 1.0-1.1 hub) or there is no link. Written on the connection thread, read on the main
         //: one: a lone reference, so `volatile`.
         volatile UpdateStatus _updateStatus;
-        //: Verified heartbeats heard (connection thread writes, main thread reads). D-092: a press
-        //: is answered by the first heartbeat after it, whatever that says.
+        //: Verified heartbeats heard (connection thread writes, main thread reads). A press is
+        //: answered by the first heartbeat after it, whatever that says.
         volatile int _hubBeats;
         //: Main thread: Update was pressed at beat `_pressBeat`, and no heartbeat has come since.
         bool _pressPending;
-        //: Main thread: the link the pending press went to. The press ends with it (final review
-        //: M5): a link that ended before the hub read the press can never answer it.
+        //: Main thread: the link the pending press went to. The press ends with it: a link that
+        //: ended before the hub read the press can never answer it.
         HubLink _pressLink;
-        //: Tests only: run between a press's read of the controls and its write (final review
-        //: M5). Null in the plugin: one null check, no allocation.
+        //: Tests only: run between a press's read of the controls and its write. Null in the
+        //: plugin: one null check, no allocation.
         Action _midPress;
         int _pressBeat;
         int _pressAtMs;
-        //: How long Update waits for the heartbeat that answers a press (D-092) before it comes
-        //: back anyway: a hub that dropped the press, or a beat lost on the way, must not leave it
+        //: How long Update waits for the heartbeat that answers a press before it comes back
+        //: anyway: a hub that dropped the press, or a beat lost on the way, must not leave it
         //: disabled for the session. The hub sends a heartbeat when something it carries changes
         //: (an answer, the news, the AI-session count), not on a timer, so this is the only bound.
         internal const int PressAnswerMs = 120000;
         //: Main thread: the version Not now closed the panel for (kept in announced.json).
         string _notNowVersion;
         //: Main thread: the (version, state) the compact panel last opened for (kept in
-        //: announced.json): spec B4, once per version and state, a VaM restart included.
+        //: announced.json): once per version and state, a VaM restart included.
         string _panelShownVersion, _panelShownState;
         //: Main thread: the (version, state) the compact panel is open for now; null: closed.
         string _panelVersion, _panelState;
@@ -286,12 +286,11 @@ namespace VamMcp
             int auto = WireSwitch(payload["autoUpdate"]);
             int check = WireSwitch(payload["updateCheck"]);
             string result = UpdateText.KnownResult(payload["updateResult"].Value);
-            // D-093: the text "true". VaM's SimpleJSON keeps a JSON true as that text (no bool
-            // node), so the JSON string "true" counts too; only a proven hub's heartbeat gets
-            // here (security wave B, M6).
+            // The text "true". VaM's SimpleJSON keeps a JSON true as that text (no bool node), so
+            // the JSON string "true" counts too; only a proven hub's heartbeat gets here.
             bool rolledBack = payload["updateRolledBack"].Value == "true";
             // The link this heartbeat came on (the read loop's own, set before its first frame):
-            // a press goes to that link only (final review M5). A kept status is always this
+            // a press goes to that link only. A kept status is always this
             // link's: NoteLinkEnded clears it before the next link's first heartbeat.
             HubLink link = _link;
             UpdateStatus current = _updateStatus;
@@ -317,14 +316,14 @@ namespace VamMcp
             {
                 p["setting"] = setting;
                 // VaM's SimpleJSON has no JSON bool to write: this is the text it writes for one,
-                // which the hub accepts as well as a bool (D-092).
+                // which the hub accepts as well as a bool.
                 p["on"] = on ? "true" : "false";
             }
             return p;
         }
 
         /// <summary>A press: send `update_requested`, only to a hub whose last heartbeat offered
-        /// the controls (Review Focus 4), whatever drew the button. False when nothing was sent:
+        /// the controls, whatever drew the button. False when nothing was sent:
         /// no controls, or no open link (Send writes nothing then, and says nothing).</summary>
         bool SendUpdateRequest(string mode, string setting, bool on)
         {
@@ -333,7 +332,7 @@ namespace VamMcp
 
         /// <summary>The press itself; returns the link it went to, or null. ONE read of the
         /// controls, and the write goes to the link THEY came on, never to whatever link is
-        /// current by then (final review M5): if that link ended and a new one proved itself
+        /// current by then: if that link ended and a new one proved itself
         /// in between -- a 1.1 hub that offers no controls -- the press does not reach it. A
         /// write to the ended link's closed socket throws and is logged, as any lost write.</summary>
         HubLink SendUpdateRequestOn(string mode, string setting, bool on)
@@ -353,7 +352,7 @@ namespace VamMcp
             }
         }
 
-        /// <summary>Update now: one press, then disabled until the hub answers (D-092: the next
+        /// <summary>Update now: one press, then disabled until the hub answers (the next
         /// heartbeat, not a changed value), or for PressAnswerMs at most. The beat is read BEFORE
         /// the send: a hub on this machine can answer before the write returns, and that answer
         /// must still count.</summary>
@@ -380,7 +379,7 @@ namespace VamMcp
         }
 
         /// <summary>Does Not now keep the panel shut for this news? For its version, except
-        /// "failed" (review minor 6): that one says how to put the previous version back, so a Not
+        /// "failed": that one says how to put the previous version back, so a Not
         /// now given to the version's earlier news never hides it. It can be closed itself; the
         /// panel's own memory of (version, state) then keeps it shut.</summary>
         bool NotNowCovers(string version, string state)
@@ -389,13 +388,13 @@ namespace VamMcp
         }
 
         /// <summary>Main thread, each frame: open the compact panel for news it has not opened
-        /// for (spec B4). Only while no AI app is attached, and once that has HELD like the setup
-        /// panel's states (a hub restart reads 0 for a moment); an attached app tells the person
-        /// itself (server instruction 10). Drawing still follows the live count.</summary>
+        /// for. Only while no AI app is attached, and once that has HELD like the setup panel's
+        /// states (a hub restart reads 0 for a moment); an attached app tells the person itself
+        /// (the server's instructions say to). Drawing still follows the live count.</summary>
         void ObserveUpdatePanel()
         {
             UpdateStatus s = _updateStatus;
-            // D-093: never by itself for a version the person rolled back from (the setup screen
+            // Never by itself for a version the person rolled back from (the setup screen
             // still offers it), and that news does not spend the panel either.
             if (s == null || !s.News || s.RolledBack) return;
             if (s.Version == _panelVersion && ReferenceEquals(s.State, _panelState)) return;
@@ -419,7 +418,7 @@ namespace VamMcp
             _guiUpdate = s;
             // Answered (any heartbeat since), or unanswered for PressAnswerMs. Subtraction, not
             // comparison: the tick counter wraps. The clock is read only while a press waits.
-            // Or its link ended (M5): `_link` is a lone volatile reference, read only while a
+            // Or its link ended: `_link` is a lone volatile reference, read only while a
             // press waits.
             if (_pressPending
                 && (beats != _pressBeat || !ReferenceEquals(_link, _pressLink)
@@ -488,7 +487,7 @@ namespace VamMcp
         GUILayoutOption[] _updateOptions;
         float _updateOptionsWidth;
 
-        /// <summary>Spec B4: the compact update panel. Where the setup window opens (left, 12% of
+        /// <summary>The compact update panel. Where the setup window opens (left, 12% of
         /// the height; the two are never drawn together), on the same opaque fill, dragged by its
         /// heading, and kept off VaM's own UI like the setup window.</summary>
         void DrawUpdatePanel()
@@ -560,7 +559,7 @@ namespace VamMcp
         }
     }
 
-    /// <summary>One verified heartbeat's update controls (1.2 spec B2), with what the panel draws
+    /// <summary>One verified heartbeat's update controls, with what the panel draws
     /// worked out once, here, on the connection thread: OnGUI only reads it.</summary>
     internal sealed class UpdateStatus
     {
@@ -578,13 +577,13 @@ namespace VamMcp
         internal readonly bool CanUpdate;
         internal readonly string Line;
         internal readonly string ResultLine;
-        //: D-093: the news names a version the person rolled back from, so the compact panel
+        //: The news names a version the person rolled back from, so the compact panel
         //: does not open by itself for it (the setup screen still shows it).
         internal readonly bool RolledBack;
-        //: The auto-update line when it is on: it waits while the daily check is off (D-093).
+        //: The auto-update line when it is on: it waits while the daily check is off.
         internal readonly string AutoOnLine;
 
-        //: The link whose heartbeat said all this: a press goes to it alone (final review M5).
+        //: The link whose heartbeat said all this: a press goes to it alone.
         internal readonly VamMcpBridge.HubLink Link;
 
         internal UpdateStatus(string version, string state, int auto, int check, string result,
@@ -622,10 +621,10 @@ namespace VamMcp
         internal const string Staged = "staged";
         internal const string Applied = "applied";
         internal const string Failed = "failed";
-        //: D-092: the hub has the release and restarts into it once idle.
+        //: The hub has the release and restarts into it once idle.
         internal const string Restarting = "restarting";
 
-        // `updateResult` (1.2 spec B3, F2; wire.UPDATE_RESULTS): the hub's answer to a press.
+        // `updateResult` (wire.UPDATE_RESULTS): the hub's answer to a press.
         // "failed" is the same word as the state above, and the same constant.
         internal const string Checked = "checked";
         internal const string UpToDate = "up_to_date";
@@ -645,7 +644,7 @@ namespace VamMcp
         internal const string SettingsLabel = "Update settings";
         internal const string AutoUpdateOn = "Auto-update is on: new releases install by themselves.";
         internal const string AutoUpdateOff = "Auto-update is off: new releases wait for you.";
-        //: D-093: the hub sends auto_update as stored; with the daily check off it installs nothing.
+        //: The hub sends auto_update as stored; with the daily check off it installs nothing.
         internal const string AutoUpdateWaits =
             "Auto-update is on, but waits for the daily check: nothing installs while the check is off.";
         internal const string UpdateCheckOn = "The daily update check is on.";
@@ -712,8 +711,8 @@ namespace VamMcp
                 case Failed:
                     return "That did not work. The VaM MCP server's log says why.";
                 case EnvOverride:
-                    // Review minor 8: a hub a 1.1 proxy started has no VAM_MCP_FILE_KEYS, so a
-                    // value the file supplied reads as the environment's (D-090).
+                    // A hub a 1.1 proxy started has no VAM_MCP_FILE_KEYS, so a value the file
+                    // supplied reads as the environment's.
                     return "That switch cannot be changed here: an environment variable sets it "
                         + "(VAM_MCP_AUTO_UPDATE or VAM_MCP_UPDATE_CHECK, where your AI app starts "
                         + "VaM MCP), or VaM MCP was started by an older version; restart your AI app.";
@@ -761,15 +760,15 @@ namespace VamMcp
         }
 
         /// <summary>The message-log line. `controls`: the hub offers the update controls, so the
-        /// line names the setup screen's Update button (spec B4); without them there is no such
+        /// line names the setup screen's Update button; without them there is no such
         /// button, and the line says only what a 1.1 bridge said.</summary>
         internal static string For(string state, string version, bool controls)
         {
             switch (state)
             {
                 case Available:
-                    // Review of #310, I2: the release zip ships no `vam-mcp` command, so this names
-                    // the agent's tool and spells the zip's own command, run from the VaM folder.
+                    // The release zip ships no `vam-mcp` command, so this names the agent's tool and
+                    // spells the zip's own command, run from the VaM folder.
                     return "VaM MCP " + version + " is available. To install it, "
                         + (controls ? WhereTheButtonIs + ", " : "")
                         + "ask your AI app to update VaM MCP (its vam_mcp_update tool), or with VaM "

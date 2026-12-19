@@ -1,17 +1,18 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// vam-mcp P7-06: a WHOLE POSE in one read.
+// A WHOLE POSE in one read (pose_snapshot), and a whole pose written in one call (pose_apply).
 //
-// THE NEED (scene-builder posing session, 2026-10-09): a pose snapshot took ~30 reads -- transform
-// per controller (not batchable: its wire op is shared with the async write), plus states, plus
-// springs -- and it is the "before" of every pose diff and the input to a pose compiler.
+// THE NEED: a pose snapshot would otherwise take ~30 reads -- transform per controller (not
+// batchable: its wire op is shared with the async write), plus states, plus springs -- and it is the
+// "before" of every pose diff and the input to a pose compiler.
 //
 // TARGET AND BODY ARE DIFFERENT THINGS, and both are reported. A controller's transform is where it
 // is TOLD to be; `followWhenOffRB` is the body part it drives, which a spring pulls toward the target
-// but need not reach (a 15 deg chest lean came out -0.8 deg live, because the chest's rotation spring
-// lost to stiffer neighbours), and a frozen body does not move at all. `targetToBodyM` states the gap
-// so nobody reads the target as the pose.
+// but need not reach (a 15 deg chest lean can come out -0.8 deg, because the chest's rotation spring
+// loses to stiffer neighbours), and a frozen body does not move at all. `targetToBodyM` states the
+// gap so nobody reads the target as the pose.
 //
-// READ ONLY: nothing here assigns to VaM. Keep ASCII, Mono-2.0/.NET-3.5, C#5.
+// pose_snapshot is READ ONLY: nothing in it assigns to VaM. pose_apply (below) writes.
+// Keep ASCII, Mono-2.0/.NET-3.5, C#5.
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -54,9 +55,9 @@ namespace VamMcp
             return Ok(content);
         }
 
-        // ---- P7-07: apply a whole pose atomically -------------------------------------------------
+        // ---- apply a whole pose -------------------------------------------------------------------
 
-        // VaM's own enum names (probe_api.ps1 -Type FreeControllerV3/PositionState, /RotationState).
+        // VaM's own enum names (FreeControllerV3.PositionState / RotationState in Assembly-CSharp).
         // Validated HERE because VaM's string setters only LogError on a bad name (IL): passing one
         // through would report a state change that never happened.
         static readonly string[] PositionStateNames =
@@ -65,20 +66,21 @@ namespace VamMcp
             { "On", "Off", "Following", "Hold", "Lock", "LookAt", "ParentLink", "PhysicsLink", "Comply" };
         const int MaxPoseControllers = 64;
         const int MaxPoseParams = 128;
-        // Live: a 15 deg chest lean settled at 3.01 simulated s -- a 3 s default only just held it,
+        // A 15 deg chest lean settles at about 3.01 simulated s -- a 3 s default only just held it,
         // since the 1 s quiet window comes AFTER the motion. Within the 20 s real budget.
         const float DefaultPoseSettleSeconds = 5f;
         // Settled = a whole QUIET WINDOW of simulated time in which no body MOVED more than
         // SettlePathM or TURNED more than SettlePathDeg from where the window began (displacement --
-        // a reported velocity can be nonzero on a body that never moves; see SettleCo). PoseSwap Lite's criterion -- linear speed under 0.1 m/s for 3 frames -- reported
-        // "settled after 0.22 s" live while the chest leaned on 10.18 -> 10.79 deg (finding F5): a
-        // lean pivots near its own body, so its LINEAR speed is tiny, and 3 frames is ~55 ms.
+        // a reported velocity can be nonzero on a body that never moves; see SettleCo). A
+        // speed-based criterion (linear speed under 0.1 m/s for 3 frames) reports "settled" while
+        // the chest is still leaning (10.18 -> 10.79 deg): a lean pivots near its own body, so its
+        // LINEAR speed is tiny, and 3 frames is ~55 ms.
         const float SettleWindowSimSec = 1f;
         const float SettlePathM = 0.002f;
         const float SettlePathDeg = 0.25f;
         const int SettleLeadFrames = 3;
-        // ONE real-time budget for the WHOLE op (review of P7-07: two 20 s settles could outlive the
-        // hub's 30 s SLOW deadline, and a timed-out call kept running while a retry captured its
+        // ONE real-time budget for the WHOLE op (two 20 s settles could outlive the hub's 30 s
+        // SLOW deadline, and a timed-out call would keep running while a retry captured its
         // collision-off as "prior" state). Kept under the deadline with margin.
         const float PoseOpRealBudgetSec = 20f;
         // After collision returns, a short re-judge: interpenetration shoves bodies apart. Longer
@@ -103,11 +105,11 @@ namespace VamMcp
             public bool NonFinite;
         }
 
-        // The foot ANATOMY bodies a VaM Person reported live (2026-10-09, atom.rigidbodies). An exact
-        // list, not a name rule: the earlier "contains foot/toe" rule also matched the controller
-        // HANDLE bodies (rFootControl, rFootLink, rToeControl...), whose larger colliders reached
-        // 0.1 m below the real soles -- the person was lifted ~0.2 m and the after-check re-measured
-        // the same handles (live finding F6). An unlisted rig fails CLOSED: "unavailable", no lift.
+        // The foot ANATOMY bodies a VaM Person reports in atom.rigidbodies. An exact list, not a
+        // name rule: a "contains foot/toe" rule also matches the controller HANDLE bodies
+        // (rFootControl, rFootLink, rToeControl...), whose larger colliders reach 0.1 m below the
+        // real soles -- the Person would be lifted ~0.2 m and the after-check would re-measure the
+        // same handles. An unlisted rig fails CLOSED: "unavailable", no lift.
         static readonly string[] SoleBodyNames =
         {
             "lFoot", "rFoot", "lToe", "rToe", "lBigToe", "rBigToe",
@@ -153,10 +155,10 @@ namespace VamMcp
         /// Wait until the BODY stops: a whole quiet window (SettleWindowSimSec) of SIMULATED time in
         /// which no non-kinematic body MOVED more than SettlePathM from where it was at the window's
         /// start, or TURNED its forward/up axes more than SettlePathDeg -- displacement, not reported
-        /// velocity. Live 2026-10-09: a finger body (rIndex2) reported a constant 2.72 deg/s it never
-        /// acted on (zoom shots 10 s apart identical), so a velocity-based judge said "still moving"
+        /// velocity. A finger body (rIndex2) can report a constant 2.72 deg/s it never acts on
+        /// (shots 10 s apart are identical), so a velocity-based judge would say "still moving"
         /// forever. Velocities are still reported, as information only. Simulated time because
-        /// physics runs ~40% speed unfocused (P7-05); bounded by the op's ONE real-time deadline.
+        /// physics runs ~40% speed unfocused; bounded by the op's ONE real-time deadline.
         /// Kinematic bodies are moved by script, not physics, so they say nothing about settling. A
         /// simulation that is not advancing is never "settled".
         /// </summary>
@@ -366,7 +368,7 @@ namespace VamMcp
                 if (t.RState != "" && !KnownState(t.RState, RotationStateNames))
                     return Err("bad_request", "unknown rotationState '" + t.RState + "' on "
                         + name + "; VaM's are " + string.Join(", ", RotationStateNames));
-                // P8-09: refused with the rest of validation, so nothing is applied. A state equal
+                // Refused with the rest of validation, so nothing is applied. A state equal
                 // to the one it already has is a no-op, not a change -- dropped, so a pose_snapshot
                 // replay (which lists EVERY controller's state) is not refused over a fixed one.
                 if (StateIsFixed(fc))
@@ -496,12 +498,12 @@ namespace VamMcp
             var atom = req.Atom;
             float realDeadline = Time.realtimeSinceStartup + PoseOpRealBudgetSec;
             // freezeAnimation is an AGGREGATE (flag || loading || resetSimulation || !autoSimulation,
-            // IL), so its prior
-            // VALUE cannot be written back. Already frozen => leave it entirely alone.
+            // IL), so its prior VALUE cannot be written back. Already frozen => leave it entirely
+            // alone.
             bool animWasFrozen = sc.freezeAnimation;
             bool collisionBefore = atom.collisionEnabled;
             // isPhysicsFrozen is ALSO an aggregate (temp || own || grab, IL): it answers "can the body
-            // move", while only the atom's OWN flag may be written back (review of P7-07).
+            // move", while only the atom's OWN flag may be written back.
             bool frozenBefore = atom.isPhysicsFrozen;
             bool ownFreezeBefore = atom.freezePhysicsJSON.val;
             bool touchedAnim = false, touchedCollision = false, touchedFreeze = false;
@@ -513,8 +515,8 @@ namespace VamMcp
                 if (req.CollisionOff) { touchedCollision = true; atom.SetCollisionEnabled(false); }
                 if (req.Freeze) { touchedFreeze = true; atom.SetFreezePhysics(true); }
 
-                // ROOT FIRST, then a frame, then the limbs (PoseSwap Lite's order): limbs placed in
-                // the same frame as a moving root are placed relative to where it WAS.
+                // ROOT FIRST, then a frame, then the limbs: limbs placed in the same frame as a
+                // moving root are placed relative to where it WAS.
                 PoseTarget rootT = null;
                 for (int i = 0; i < req.Targets.Count; i++)
                     if (req.Targets[i].Fc == atom.mainController) rootT = req.Targets[i];
@@ -535,7 +537,7 @@ namespace VamMcp
                 yield return null;
                 if (atom == null) throw new InvalidOperationException("the atom was removed mid-pose");
 
-                // VERIFY each target now, before anything else can move it (spec step 7): a link or
+                // VERIFY each target now, before anything else can move it: a link or
                 // state that yanks it back shows here; grounding later must not blur this check.
                 for (int i = 0; i < req.Targets.Count; i++) CheckPoseTarget(req.Targets[i]);
 
@@ -555,8 +557,9 @@ namespace VamMcp
 
                 if (touchedFreeze) { atom.SetFreezePhysics(ownFreezeBefore); touchedFreeze = false; }
 
-                // SETTLE, with collision still off (the unfreeze snap overshoots ~10%, live). Not when
-                // the body could not move before the call (a user freeze, a temp or grab freeze).
+                // SETTLE, with collision still off (measured: the unfreeze snap overshoots ~10%).
+                // Not when the body could not move before the call (a user freeze, a temp or grab
+                // freeze).
                 SettleResult settle = null;
                 if (!frozenBefore)
                 {
@@ -568,8 +571,8 @@ namespace VamMcp
 
                 // GROUND, still with collision off, and VERIFIED: shift the ROOT by the measured gap,
                 // re-settle, and MEASURE the soles again. Whether moving the root drags a posed body is
-                // an open live question (a field note says an On-posed body holds its targets), so
-                // "grounded" is only claimed from the re-measurement.
+                // not assumed (an On-posed body may hold its targets), so "grounded" is only claimed
+                // from the re-measurement.
                 JSONClass grounded = null;
                 if (req.Ground)
                 {
@@ -746,7 +749,7 @@ namespace VamMcp
         {
             var r = new JSONClass();
             try { r["freezeAnimation"].AsBool = sc.freezeAnimation; } catch (Exception) { r["freezeAnimation"] = "unreadable"; }
-            // Live finding F7: it read TRUE while only an atom's own physics freeze paused the scene.
+            // freezeAnimation can read TRUE while only an atom's own physics freeze is on.
             r["freezeAnimationIs"] = "VaM's scene-wide aggregate (IL: the freeze flag OR a scene load "
                 + "OR a simulation reset OR autoSimulation off) -- not only the flag pose_apply set and "
                 + "cleared. Observed true while an atom's own physics freeze was on.";
@@ -783,7 +786,7 @@ namespace VamMcp
                 var b = new JSONClass();
                 b["name"] = body.name;
                 // An INACTIVE body has no physics body and reads (0,0,0): no position, no gap --
-                // live finding F4 reported a female's Gen2/Gen3 at the origin, 0.91 m off target.
+                // a female's Gen2/Gen3 can read at the origin, 0.91 m off target.
                 bool active = body.gameObject != null && body.gameObject.activeInHierarchy;
                 b["active"].AsBool = active;
                 if (active)

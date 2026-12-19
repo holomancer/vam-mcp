@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// vam-mcp G-034 (spec docs/superpowers/specs/2026-11-28-undo-design.md): the bridge half of a
-// per-change undo. The undo STACK is the hub's (it knows whose session a change was); the bridge
-// knows the SCENE, so it does the two things only it can do in the frame it writes:
+// The bridge half of a per-change undo. The undo STACK is the hub's (it knows whose session a
+// change was); the bridge knows the SCENE, so it does the two things only it can do in the frame it
+// writes:
 //
 //  * on a write the hub flags (`undoRecord`), report what the write REPLACED -- read in the same
 //    main-thread step, before the write, so nothing can land between the read and the set -- and
@@ -11,12 +11,12 @@
 //    Person and can hand the same object back under the same uid -- MeshOps' removal count sees
 //    that), the same morph, and the value the change left (someone changed it since).
 //
-// THE PROTOTYPE'S DEFECTS THIS EXISTS NOT TO REPEAT (lessons U-02, U-03, U-06): vamctl's stack had
-// no scene key, so a revert after a load wrote into another scene; and a morph revert restored the
-// value but left the slider range VaM had widened. Range order, from the IL of JSONStorableFloat:
-// set_min/set_max only store the bound and set the sliders' min/maxValue -- they never touch val --
-// so the value goes back FIRST (it lies inside the widened range) and the bounds SECOND; with the
-// value inside the old range, no Unity slider clamps it.
+// TWO HAZARDS THE DESIGN AVOIDS: a revert after a scene load must not write into another scene
+// (hence the scene epoch), and a morph revert must put back the slider range VaM widened, not only
+// the value. Range order, from the IL of JSONStorableFloat: set_min/set_max only store the bound
+// and set the sliders' min/maxValue -- they never touch val -- so the value goes back FIRST (it
+// lies inside the widened range) and the bounds SECOND; with the value inside the old range, no
+// Unity slider clamps it.
 //
 // Keep ASCII, Mono-2.0/.NET-3.5, C#5.
 using System;
@@ -34,7 +34,7 @@ namespace VamMcp
         //: Moves when a load STARTS and when one COMPLETES. Even reloading the same file is a new
         //: generation: the atoms an entry pointed at are gone.
         int _sceneGeneration;
-        //: Review I1: an atom OBJECT's serial, minted the first time an undo sees it. A removal
+        //: An atom OBJECT's serial, minted the first time an undo sees it. A removal
         //: count alone is 0 for a NEW object that takes a freed uid (a Cube re-added, an atom
         //: renamed onto it) -- the same 0 the original had. Bounded by the atoms a session makes.
         readonly Dictionary<Atom, int> _undoAtomSerials = new Dictionary<Atom, int>();
@@ -121,7 +121,7 @@ namespace VamMcp
         }
 
         /// <summary>A stale refusal, with the CURRENT epochs: the hub drops every entry not under
-        /// them (review m3), not only the one it tried.</summary>
+        /// them, not only the one it tried.</summary>
         JSONNode UndoRefusal(string stale, Atom atom, string message)
         {
             var c = new JSONClass();
@@ -262,8 +262,8 @@ namespace VamMcp
                                 expected);
         }
 
-        /// <summary>set_param with the undo half around it. Unflagged and unguarded, it is exactly
-        /// the old op. Flagged, the reply is always an object with `before` and the epochs;
+        /// <summary>set_param with the undo half around it. Unflagged and unguarded, it is just
+        /// SetParamCore. Flagged, the reply is always an object with `before` and the epochs;
         /// guarded, the guards run first and a pass says `undoGuarded`.</summary>
         JSONNode SetParam(JSONNode args)
         {
@@ -309,7 +309,7 @@ namespace VamMcp
             return r;
         }
 
-        /// <summary>U-06: a revert of a change VaM widened puts the old range back, after the value
+        /// <summary>A revert of a change VaM widened puts the old range back, after the value
         /// (see the header), and only around a value it can hold.</summary>
         static void RestoreUndoRange(JSONNode args, JSONStorable st, string param, JSONClass content)
         {
@@ -343,7 +343,7 @@ namespace VamMcp
             content["max"] = FloatNode(f.max);
         }
 
-        /// <summary>U-07: a colour from the object get_param returns ({h, s, v}; `rgb` is ignored
+        /// <summary>A colour from the object get_param returns ({h, s, v}; `rgb` is ignored
         /// when all three are there), set exactly in HSV; anything else through the text parser.</summary>
         static bool TryParseColorNode(JSONNode raw, out HSVColor hsv, out string why)
         {

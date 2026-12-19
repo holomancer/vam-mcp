@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// P1-10 (audit 02 I3a, 08; D-039): `get_state` -- ONE read for VaM's session state, the missing
+// `get_state` -- ONE read for VaM's session state, the missing
 // "get" half of game_mode, scene_stop/scene_play, ui_activate/ui_close and the selection. Every
 // field is read from VaM's own members; nothing here changes anything.
 using System;
@@ -21,14 +21,14 @@ namespace VamMcp
             // IL), so `frozen` answers "is the scene frozen", whatever froze it.
             content["frozen"].AsBool = sc.freezeAnimation;
             content["autoSimulation"].AsBool = sc.autoSimulation;
-            JSONClass paused = PhysicsPausedNode(sc);   // G-037 item 7: what holds it, and the route
+            JSONClass paused = PhysicsPausedNode(sc);   // what holds it, and the route
             if (paused != null) content["physicsPaused"] = paused;
             content["loading"].AsBool = sc.isLoading;
             content["ready"].AsBool = Ready();
             content["scene"] = sc.LoadedSceneName ?? "";
-            // P1-7 (b): the state `command show_hidden_atoms` sets.
+            // The state `command show_hidden_atoms` sets.
             content["showHiddenAtoms"].AsBool = sc.showHiddenAtoms;
-            // G-018: the sphere pick VaM is waiting on (Off when none), so a caller can see a plugin
+            // The sphere pick VaM is waiting on (Off when none), so a caller can see a plugin
             // started one before answering it with `command select_target`, and see it end after.
             content["selectMode"] = SelectModeName(sc) ?? "unknown";
             string activeUI = sc.activeUI.ToString();
@@ -65,13 +65,13 @@ namespace VamMcp
                 panels.Add(row);
             }
             content["openPanels"] = panels;
-            // G-028: which controller each of VaM's possession SLOTS holds.
+            // Which controller each of VaM's possession SLOTS holds.
             content["possession"] = PossessionSlots(sc);
             return Ok(content);
         }
 
-        // G-028: VaM keeps its possession slots in PRIVATE SuperController fields (IL of
-        // ClearPossess, 2026-11-14) with no public accessor. READ-only (GetValue, never SetValue),
+        // VaM keeps its possession slots in PRIVATE SuperController fields (IL of ClearPossess)
+        // with no public accessor. READ-only (GetValue, never SetValue),
         // each name a compile-time literal resolved once (source_lint's REFLECTION_ALLOWLIST). A
         // field this VaM build lacks reads "unavailable" rather than a confident "".
         static readonly KeyValuePair<string, FieldInfo>[] PossessionSlotFields =
@@ -92,7 +92,7 @@ namespace VamMcp
         };
 
         /// <summary>A slot whose field is missing, or is not a FreeControllerV3 in this VaM build,
-        /// keeps a NULL FieldInfo -- it reads "unavailable", never a confident "" (review 4).</summary>
+        /// keeps a NULL FieldInfo -- it reads "unavailable", never a confident "".</summary>
         static KeyValuePair<string, FieldInfo> Slot(string key, FieldInfo f)
         {
             if (f != null && !typeof(FreeControllerV3).IsAssignableFrom(f.FieldType)) f = null;

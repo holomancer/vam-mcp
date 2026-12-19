@@ -2,7 +2,7 @@
 // vam-mcp in-VaM wire codec: length-framed, correlation-id-multiplexed frames (mirrors src/vam_mcp/wire.py).
 // Mono-2.0/.NET-3.5 safe (VaM's runtime): no ConcurrentQueue/Span; List<byte> buffer + manual big-endian
 // length prefix (BitConverter is little-endian on x86, so the 4-byte length is written/read by hand).
-// SimpleJSON (bundled in Assembly-CSharp) carries the payload. Keep ASCII. See BACKLOG P1-06.
+// SimpleJSON (bundled in Assembly-CSharp) carries the payload. Keep ASCII.
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -63,9 +63,9 @@ namespace VamMcp
             return framed;
         }
 
-        /// <summary>Final review (UI gaps) I1: VaM's SimpleJSON escapes only \\ " \b \t \n \f \r
-        /// and writes every other C0 character RAW, which Python's strict json.loads rejects -- a
-        /// connection-fatal WireError, so one plugin Text holding \x01 dropped the shared link.
+        /// <summary>VaM's SimpleJSON escapes only \\ " \b \t \n \f \r and writes every other C0
+        /// character RAW, which Python's strict json.loads rejects -- a connection-fatal WireError,
+        /// so one plugin Text holding \x01 would drop the shared link.
         /// SimpleJSON already escapes \t \n \r inside strings, so any other raw C0 character can
         /// only be inside one: written as \u00XX here.</summary>
         internal static string EscapeControlChars(string json)
@@ -89,8 +89,8 @@ namespace VamMcp
             return new Frame(FrameType.Response, id, payload);
         }
 
-        // P7-05: a heartbeat may carry the bridge's runtime status (fps, physicsSpeed, focused); an
-        // empty payload is a heartbeat too.
+        // A heartbeat may carry the bridge's runtime status (fps, physicsSpeed, focused); an empty
+        // payload is a heartbeat too.
         public static Frame Heartbeat(JSONClass status = null)
         {
             return new Frame(FrameType.Heartbeat, null, status ?? new JSONClass());

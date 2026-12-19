@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// vam-mcp P6-07: MARKERS and the PIXEL PROBE -- two small instruments for "which point" and "what
-// colour", each answering a failure class already paid for in live work.
+// MARKERS and the PIXEL PROBE -- two small instruments for "which point" and "what colour".
 //
-// MARKERS. The worst measurement errors so far were LANDMARK errors: two plugins' idea of the same
-// orifice 5.8 cm and 9.5 cm apart, each reported with confidence. A marker drawn ON TOP of everything
-// at the point a tool is actually using makes WHICH point visible in a screenshot. Rules:
+// MARKERS. LANDMARK errors are easy to make: two plugins' idea of the same point can sit
+// centimetres apart, each reported with confidence. A marker drawn ON TOP of everything at the
+// point a tool is actually using makes WHICH point visible in a screenshot. Rules:
 //   * NO COLLIDER, ever -- a marker must not be able to shove a body. CreatePrimitive adds one and it
 //     is destroyed IMMEDIATELY, before any physics step could see it.
 //   * "on top" is REPORTED, not assumed: the ZTest-capable shader may not be in VaM's player build,
@@ -51,7 +50,7 @@ namespace VamMcp
         bool _markerLoopRunning;
 
         /// <summary>A probe/marker point on the WIRE: a world [x,y,z] list (published to agents
-        /// as {x,y,z}; the hub converts, P7-13), or {atom, bodyPart}.</summary>
+        /// as {x,y,z}; the hub converts), or {atom, bodyPart}.</summary>
         bool ResolvePoint(JSONNode p, out Vector3 world, out Rigidbody body, out JSONNode error)
         {
             world = new Vector3();
@@ -105,9 +104,9 @@ namespace VamMcp
             var sc = SuperController.singleton;
             if (sc == null) return Err("indeterminate", "SuperController not ready");
             string action = args["mode"].Value;
-            // 'ids' (Task 13 follow-up and its review): SUPPLIED means it is a real list, or the
-            // call is refused -- a malformed one used to fall through to clear-all. A missing key is
-            // SimpleJSON's lazy creator, which Supplied() tells apart.
+            // 'ids': SUPPLIED means it is a real list, or the call is refused -- a malformed one
+            // must not fall through to clear-all. A missing key is SimpleJSON's lazy creator, which
+            // Supplied() tells apart.
             JSONNode idsNode = args["ids"];
             bool idsGiven = Supplied(idsNode);
             if (action == "clear")
@@ -322,7 +321,7 @@ namespace VamMcp
             return n >= 1 && n <= _markerSeq;
         }
 
-        /// <summary>The atom left the scene (final review 2026-11-18). VaM pools a removed Person,
+        /// <summary>The atom left the scene. VaM pools a removed Person,
         /// so its body parts live on: a marker following one would keep tracking an atom that is
         /// gone.</summary>
         void DropMarkersOf(Atom atom)

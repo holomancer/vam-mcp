@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// vam-mcp G-037 item 7: when VaM's physics is PAUSED (autoSimulation off), say what holds it and
-// how to get it running. Found live 2026-11-27 on VaM's empty startup scene: unfreeze and play_mode
-// both left the scene frozen, and a Person's bodies never followed their controllers.
+// When VaM's physics is PAUSED (autoSimulation off), say what holds it and how to get it running.
+// On VaM's empty startup scene, unfreeze and play_mode both leave the scene frozen, and a Person's
+// bodies never follow their controllers.
 //
-// THE MECHANISM, from Assembly-CSharp IL (2026-11-27), not from the symptom:
+// THE MECHANISM, from Assembly-CSharp IL, not from the symptom:
 //   * SuperController._autoSimulation starts TRUE (ctor). It goes false ONLY through
 //     PauseAutoSimulation(AsyncFlag), which adds the flag to a private waitResumeAutoSimulationFlags
 //     list; CheckResumeAutoSimulation (every Update) turns it back on once a held flag is RAISED.
@@ -26,7 +26,7 @@ namespace VamMcp
     {
         // CloseHub and the scene browser's own picks call DeactivateWorldUI (IL), so CLOSING the
         // world UI is the first route; a load is the route only on VaM's startup screen, where
-        // nothing else closes it (review I8: a load replaces the user's scene).
+        // nothing else closes it (a load replaces the user's scene).
         const string PhysicsLoadRoute =
             "Close VaM's world UI (the Hub or scene browser) if one is open: closing it restarts "
             + "physics. On VaM's startup screen, with no scene loaded, load one instead: "
@@ -36,8 +36,8 @@ namespace VamMcp
 
         /// <summary>`{by, fix[, also]}` while autoSimulation is off, else null (no field at all).
         /// The world UI is named first because its routes (close it, or load on the startup screen)
-        /// are ones an agent can take; a
-        /// second readable holder is named in `also` so it is not hidden behind the first.</summary>
+        /// are ones an agent can take; a second readable holder is named in `also` so it is not
+        /// hidden behind the first.</summary>
         static JSONClass PhysicsPausedNode(SuperController sc)
         {
             if (sc == null || sc.autoSimulation) return null;

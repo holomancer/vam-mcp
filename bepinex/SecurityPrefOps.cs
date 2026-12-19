@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 // vam_core_security_pref: READ VaM's own security preferences. It changes none of them, in either
-// direction: switching one on or off is the user's own act in VaM's preferences. (An earlier
-// version set them, and reached a private toggle with System.Reflection to do it for the one whose
-// setter is private; VaM guards three of these setters with FileManager.AssertNotCalledFromPlugin,
-// so that worked around a guard VaM put there on purpose. The Hub's security screening rejected
-// it, and the owner ruled the agent may only read.)
+// direction: switching one on or off is the user's own act in VaM's preferences. VaM guards three
+// of these setters with FileManager.AssertNotCalledFromPlugin on purpose, so a plugin must not
+// work around them.
 //
 // GROUNDED, NOT GUESSED. Each value is read through UserPreferences' own public bool property
 // getter (Mono.Cecil on Assembly-CSharp): typed, one case per name, no reflection. Only these nine

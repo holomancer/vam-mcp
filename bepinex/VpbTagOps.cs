@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 //
-// G-012 / D-037: VPB's gallery USER TAGS, as a first-party adapter (`vam_adapter_vpb_*`).
+// VPB's gallery USER TAGS, as a first-party adapter (`vam_adapter_vpb_*`).
 //
 // WHY REFLECTION, AND WHY THESE MEMBERS. VPB keeps the gallery's tags in its internal static
 // `VPB.VpbLocalDatabase` (SQLite). Nothing about it is public: the public `VPB.TagsManager` is a
@@ -11,9 +11,9 @@
 // ONLY METHODS WHOSE ARGUMENTS THE BRIDGE CAN BUILD. source_lint bans Activator.CreateInstance and
 // GetConstructor, so VPB's `List<GalleryUserTagAssignmentRow>` dump is out of reach. The
 // per-category load takes a plain Dictionary<string, HashSet<string>> keyed
-// `pkgUid + U+001F + internalPath` (VPB's FormatCatMemRowLookupKey, IL-read 2026-11-11).
+// `pkgUid + U+001F + internalPath` (VPB's FormatCatMemRowLookupKey, read from its IL).
 //
-// Members copied from the Cecil probe of the INSTALLED VPB.dll 0.32.688; tests/csharp/FakeVpb.cs
+// Members copied from a Cecil probe of VPB.dll 0.32.688; tests/csharp/FakeVpb.cs
 // mirrors them so the real reflection below runs in CI. A member VPB renames shows up in
 // `ping`'s vpb.tags.missing and the hub withdraws the tools rather than publishing broken ones.
 //
@@ -210,7 +210,7 @@ namespace VamMcp
             return b;
         }
 
-        // ---- the five ops -----------------------------------------------------------------------
+        // ---- the tag ops ------------------------------------------------------------------------
 
         internal const string VpbToolPrefix = "vam_adapter_vpb_";
         const int VpbMaxTagsPerCall = 8;
@@ -226,10 +226,10 @@ namespace VamMcp
             string op = tool.Substring(VpbToolPrefix.Length);
             if (op != "list_tags" && op != "get_item_tags" && op != "find_tagged"
                 && op != "add_item_tags" && op != "remove_item_tags"
-                // G-090: VPB's tag CATEGORIES (VpbTagCategoryOps.cs).
+                // VPB's tag CATEGORIES (VpbTagCategoryOps.cs).
                 && op != "list_tag_categories" && op != "create_tag_category"
                 && op != "set_tag_category" && op != "clear_tag_category"
-                // D-080: tag rename / delete / merge, category rename / recolour / delete.
+                // Tag rename / delete / merge, category rename / recolour / delete.
                 && op != "rename_tag" && op != "delete_tag" && op != "merge_tags"
                 && op != "rename_tag_category" && op != "set_tag_category_color"
                 && op != "delete_tag_category")
@@ -265,8 +265,8 @@ namespace VamMcp
         }
 
         /// <summary>`Creator.Package.<version>:/path` -> (package, path). Refuses what VPB cannot key:
-        /// `.latest` (VPB keys concrete versions) and a loose path (v1 binds no loose-path
-        /// normalisation).</summary>
+        /// `.latest` (VPB keys concrete versions) and a loose path (no loose-path
+        /// normalisation is bound).</summary>
         static bool TryParseVpbItem(string raw, out string pkg, out string path, out string why)
         {
             pkg = path = why = null;
@@ -292,9 +292,9 @@ namespace VamMcp
                 return false;
             }
             // A PACKAGE UID, exactly as VaM names one: Creator.Package.<digits>. Without this a
-            // Windows path ("C:/Games/...") split at its first ":/" and was accepted as package "C"
-            // -- a row the gallery never shows, reported with knownToVaM=true because the re-joined
-            // address is a real file (final review, 2026-11-11). SELF: and versionless uids too.
+            // Windows path ("C:/Games/...") would split at its first ":/" and be accepted as
+            // package "C" -- a row the gallery never shows, reported with knownToVaM=true because
+            // the re-joined address is a real file. SELF: and versionless uids too.
             string[] parts = pkg.Split('.');
             bool shaped = parts.Length == 3 && pkg.IndexOfAny(new[] { ':', '/', '\\' }) < 0;
             if (shaped)
@@ -529,8 +529,8 @@ namespace VamMcp
             string cat = args["category"].Value;
             if (!TryVpbCategory(b, cat, out why)) return Err("bad_request", why);
             // VPB's "All" tab lists whole .var packages and keys their rows to <pkg>:/meta.json, so
-            // a tag on an ITEM filed there is stored but never shown (VPB source check,
-            // 2026-11-11). Removing stays allowed so such rows can be cleaned up.
+            // a tag on an ITEM filed there is stored but never shown (from VPB's source). Removing
+            // stays allowed so such rows can be cleaned up.
             if (add && string.Equals(cat, VpbPackageListCategory, StringComparison.Ordinal))
                 return Err("bad_request", "VPB's '" + VpbPackageListCategory + "' tab lists whole "
                     + "packages, not items, so a tag filed there would never be shown. Use the item's own "
@@ -559,7 +559,7 @@ namespace VamMcp
 
             // What CHANGED is reported in VPB's STORED spelling (it lowercases every name), taken
             // from the read-back sets -- not the caller's spelling, which would disagree with
-            // `after` (final review, 2026-11-11).
+            // `after`.
             var requested = new HashSet<string>(tags, StringComparer.OrdinalIgnoreCase);
             var changed = new List<string>();
             foreach (string stored in VpbSorted(add ? after : before))

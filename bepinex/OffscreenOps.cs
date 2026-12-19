@@ -1,22 +1,21 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// vam-mcp P6-05: zoom_shot -- a zoomed shot from the USER's viewpoint, WITHOUT moving the user's
-// camera.
+// zoom_shot: a zoomed shot from the USER's viewpoint, WITHOUT moving the user's camera.
 //
-// WHY: contact is best checked from the viewpoint the user is looking from, zoomed in -- and every
-// alternative failed in practice. Orbit cameras land inside bodies (the spring-arm clamped inside an
-// 8 m scaled body); moving the main camera moves the user's view.
+// WHY: contact is best checked from the viewpoint the user is looking from, zoomed in. Orbit cameras
+// can land inside bodies (the spring-arm clamps inside an 8 m scaled body), and moving the main
+// camera moves the user's view.
 //
-// MECHANISM = VaM's OWN screenshot path, IL-verified 2026-10-09. VaM never calls Camera.Render() to
-// take a screenshot (SuperController.ProcessSaveScreenshot / ProcessHiResScreenshot): it ENABLES its
-// screenshot camera so that camera renders in the NORMAL pipeline into its targetTexture, then reads
-// that texture. A manual Render() is what drops Person skin (the black-silhouette trap this project
-// already paid for), so this op borrows hiResScreenshotCamera and does exactly what VaM does: place it
-// where the user's camera is (at VaM's menu-closed rig, as screenshots render), aim it at the target, narrow the field of view, let it render, read its
+// MECHANISM = VaM's OWN screenshot path. VaM never calls Camera.Render() to take a screenshot
+// (SuperController.ProcessSaveScreenshot / ProcessHiResScreenshot): it ENABLES its screenshot camera
+// so that camera renders in the NORMAL pipeline into its targetTexture, then reads that texture. A
+// manual Render() drops Person skin (a black silhouette), so this op borrows hiResScreenshotCamera
+// and does what VaM does: place it where the user's camera is (at VaM's menu-closed rig, as
+// screenshots render), aim it at the target, narrow the field of view, let it render, read its
 // texture at end of frame -- and put every property it touched back, in a finally.
 //
-// SKIN-BLANK GUARD (user decision 2026-10-09: REFUSE, never touch the main camera). If the centre of
-// the frame is near-black while the rest is not, the render lost the skin: the op refuses with the
-// luminance evidence and says to use vam_core_screenshot. Residual, stated: a subject in black clothing
+// SKIN-BLANK GUARD: the op refuses rather than touch the main camera. If the centre of the frame is
+// near-black while the rest is not, the render lost the skin: the op refuses with the luminance
+// evidence and says to use vam_core_capture mode view. Residual: a subject in black clothing
 // against a bright background can trip it.
 //
 // Keep ASCII, Mono-2.0/.NET-3.5, C#5.
@@ -86,7 +85,7 @@ namespace VamMcp
 
             float fov = args["fov"] != null && args["fov"].Value != "" ? args["fov"].AsFloat
                 : DefaultZoomFov;
-            // G-017: camera's range (CameraOps MinFovDeg/MaxFovDeg). The hub's schema refuses
+            // The camera's range (CameraOps MinFovDeg/MaxFovDeg). The hub's schema refuses
             // anything outside it before it gets here.
             if (!(fov >= MinFovDeg && fov <= MaxFovDeg)) fov = DefaultZoomFov;
             int size = args["size"] != null && args["size"].Value != "" ? args["size"].AsInt
@@ -105,7 +104,7 @@ namespace VamMcp
 
             // The CANONICAL viewpoint, as screenshots and camera place/get use: VaM slides the
             // desktop view sideways while its HUD is open (MonitorRig x), so the live position is
-            // not where a screenshot beside this zoom renders from (camera review I2 follow-up).
+            // not where a screenshot beside this zoom renders from.
             // The rig is put back at once: the user's view does not move. After the lane claim,
             // so a refused call writes nothing (Normalize/Restore never throw: the lane is safe).
             Vector3 live = main.transform.position;
@@ -151,12 +150,11 @@ namespace VamMcp
             RenderTexture wasTarget = cam.targetTexture;
             RenderTexture rt = null;
             Texture2D tex = null;
-            // LIVE FINDING (2026-10-09): VaM re-poses its screenshot camera EVERY FRAME (it follows
-            // the user's view), so a pose set from this coroutine -- which resumes after Update and
-            // BEFORE LateUpdate -- was gone by render time: a shot aimed at the head came back
-            // centred on the waist, and was returned as a success. So the pose is PINNED in
-            // Camera.onPreCull, which runs for this camera after every script's update, immediately
-            // before it renders.
+            // VaM re-poses its screenshot camera EVERY FRAME (it follows the user's view), so a pose
+            // set from this coroutine -- which resumes after Update and BEFORE LateUpdate -- is gone
+            // by render time (a shot aimed at the head comes back centred on the waist). So the pose
+            // is PINNED in Camera.onPreCull, which runs for this camera after every script's update,
+            // immediately before it renders.
             Camera.CameraCallback pin = c =>
             {
                 if (c != cam) return;
