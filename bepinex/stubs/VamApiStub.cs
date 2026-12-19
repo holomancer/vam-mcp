@@ -2710,10 +2710,10 @@ public class JSONStorableParam
 
 // A PARAM THAT ALWAYS STORES EXACTLY WHAT IT WAS GIVEN CANNOT EXERCISE A READ-BACK CHECK.
 // Real VaM params do two things a faithful store would not model: a JSONStorableFloat CLAMPS to its
-// range when `constrained`, and some params silently IGNORE a write (a value outside a chooser's
-// list, a url VaM normalises or refuses, a param backed by something read-only). With a stub that
-// stored faithfully, a set_param test could not tell "verified" from "unverifiable" -- so every
-// test of the read-back would pass for the wrong reason.
+// range when `constrained`, and some params do not keep what was written (a param's own callback
+// puts another value back, a url is normalised, a param is backed by something read-only). With a
+// stub that stored faithfully, a set_param test could not tell "verified" from "unverifiable" -- so
+// every test of the read-back would pass for the wrong reason.
 //
 // `Stub_Transform` is a single SEAM covering both, and deliberately makes no claim about the real
 // type's member list (`Stub_` members are exempt from stub_freshness for exactly that reason):
@@ -3189,9 +3189,9 @@ public class JSONStorable : UnityEngine.MonoBehaviour
     public readonly Dictionary<string, JSONStorableStringChooser> Stub_ChooserParams =
         new Dictionary<string, JSONStorableStringChooser>();
 
-    /// <summary>A chooser's legal values. Separate from the param so a test can stage the two
-    /// DIFFERENT chooser failures: a value that is not in the list, and a value that IS in the list
-    /// and still does not take.</summary>
+    /// <summary>A chooser's listed values. Separate from the param so a test can stage the two
+    /// DIFFERENT chooser failures set_param reports: the value that did not stay is not in the
+    /// list, or it IS in the list.</summary>
     public readonly Dictionary<string, List<string>> Stub_ChooserChoices =
         new Dictionary<string, List<string>>();
 
@@ -3210,8 +3210,9 @@ public class JSONStorable : UnityEngine.MonoBehaviour
     public void SetStringChooserParamValue(string paramName, string value)
     {
         JSONStorableStringChooser ch = GetStringChooserJSONParam(paramName);
-        // VaM's chooser SILENTLY IGNORES a value outside its list. Modelling that is the whole point:
-        // a stub that stored anything could never produce the disagreement the op checks for.
+        // VaM itself stores any string and checks no list (InternalSetVal's IL). This stub refuses a
+        // value outside Stub_ChooserChoices, to stage a chooser that puts the old value back: the
+        // disagreement the op's read-back checks for.
         if (ch == null) return;
         List<string> choices;
         if (Stub_ChooserChoices.TryGetValue(paramName, out choices)

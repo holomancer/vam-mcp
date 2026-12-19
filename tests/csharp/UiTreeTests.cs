@@ -737,10 +737,10 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void OwnerlessWidgetsAreEXCLUDEDOnceAnOwnerFilterIsActive()
+        public void OwnerlessWidgetsAreEXCLUDEDByAStorableFilter()
         {
-            // The other half: when ANY owner field is given, an ownerless widget cannot match it, so
-            // it drops out along with every other non-matching owner.
+            // The other half: an ownerless widget has no storable, so a `storable` filter drops it.
+            // (An `atom` filter alone can match a plain row by its `hostAtom`: UiPlainButtonTests.)
             using (var w = new VamWorld())
             {
                 var pm = new MVRPluginManager();

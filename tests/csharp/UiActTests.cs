@@ -970,7 +970,8 @@ namespace VamMcp.Tests
         [InlineData("Reset pose")]
         [InlineData("Clear all")]
         [InlineData("Erase preset")]
-        // VaM's own File-tab buttons: each of these throws away the scene or the session.
+        // VaM's own File-tab buttons: each of these throws away the scene, adds to it (Merge Load)
+        // or ends the session.
         [InlineData("Quit")]
         [InlineData("Exit")]
         [InlineData("New Scene")]
@@ -1142,11 +1143,11 @@ namespace VamMcp.Tests
         }
 
         // --- audio output state: the bridge's copy of the hub's label guard -------------------------
-        // Output state (mute, unmute, volume, device) changes only through vam_core_audio_output,
-        // the one tool the user's client can gate on its own. The hub sends blockAudioOutput:true
-        // with every guarded click, set and binding, and the bridge then judges the control itself.
-        // A caller that bypasses the hub and sends no flag gets no audio guard, as it gets none of
-        // the hub's other rules.
+        // Output state (mute, unmute, volume, device) changes only through vam_core_audio_output, a
+        // tool of its own, so the user's client can gate it. The hub sends blockAudioOutput:true
+        // with every vam_core_ui_click, vam_core_ui_set and vam_core_invoke_binding, and the bridge
+        // then judges the control itself. A caller that bypasses the hub and sends no flag gets no
+        // audio guard, as it gets none of the hub's other rules.
 
         [Fact]
         public void AClickOnAWidgetLabelledMuteIsRefusedByTheBRIDGEItselfNotJustTheHub()
@@ -1501,8 +1502,9 @@ namespace VamMcp.Tests
         [Fact]
         public void APopupsChooserThatIgnoresTheValueReportsReadbackMismatchNotAFalseSuccess()
         {
-            // A chooser SILENTLY IGNORES a value outside its list, same hazard `set_param`'s chooser
-            // branch already guards -- a plain "ok" here would report a change that did not happen.
+            // VaM's chooser stores whatever string it is given (InternalSetVal's IL checks no list),
+            // but a plugin's own callback can put the old value back. A plain "ok" here would then
+            // report a change that did not happen.
             using (var w = new VamWorld())
             {
                 var atom = new Atom { uid = "Person", type = "Person" };
@@ -1979,7 +1981,8 @@ namespace VamMcp.Tests
         // the label, so with "" all three would pass anything. "'label' is required" could never be
         // satisfied by a caller who passed exactly what the tree reported, so the refusal names the
         // real cause and the route that works (the owning param, via set_param). The exception is an
-        // unlabelled dropdown named by its current value or its row (UiSetUnlabelledPopupTests).
+        // unlabelled dropdown named by its current value (UiSetUnlabelledPopupTests) or its row
+        // (UiRowContextTests).
 
         [Fact]
         public void SetOnAnUNLABELLEDWidgetIsRefusedWithTheReasonAndTheParamRouteNotLabelRequired()

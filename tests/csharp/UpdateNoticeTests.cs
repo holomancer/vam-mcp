@@ -413,6 +413,7 @@ namespace VamMcp.Tests
         [Fact]
         public void EVERY_LINE_IS_ASCII()
         {
+            // "restarting" is in Every_result_word_has_fixed_ascii_text_and_nothing_else_does.
             foreach (string state in new[] { "available", "staged", "applied", "failed" })
             {
                 string line = UpdateText.For(state, Newer);
@@ -450,8 +451,9 @@ namespace VamMcp.Tests
         // === the update controls ===============================================================
         //
         // A 1.2 hub's heartbeat says it answers a press (`updateControls: 1`), the two switches
-        // as it applies them, and the answer to the last press (`updateResult`). Only then does
-        // the bridge draw controls, and only then does a press send `update_requested`.
+        // (`updateCheck` as it applies it, `autoUpdate` as stored), and the answer to the last press
+        // (`updateResult`). Only then does the bridge draw controls, and only then does a press send
+        // `update_requested`.
 
         //: Newer than this bridge whatever it is released as, so a release never edits these tests.
         const string Newer = "99.0.0";
@@ -568,7 +570,7 @@ namespace VamMcp.Tests
                 Assert.Null(s.State);
                 Assert.Null(s.Result);
 
-                // The capability is the number 1 and nothing else.
+                // Only the text "1" counts, which is also how the number 1 reads here.
                 foreach (string cap in new[] { "2", "true", "", "1.0" })
                 {
                     JSONClass p = Controls(Newer, "available", "1");
@@ -1244,7 +1246,7 @@ namespace VamMcp.Tests
                 same["updateRolledBack"] = "true";
                 w.Bridge.T_HandleHubFrame(trust, F(FrameType.Heartbeat, same));
                 Assert.True(w.Bridge.T_UpdateStatus.RolledBack);
-                // Only a JSON true counts.
+                // Only the text "true" counts (VaM's SimpleJSON keeps a JSON true as that text).
                 foreach (string v in new[] { "1", "yes", "True", "" })
                 {
                     JSONClass p = Controls(Newer, "available");

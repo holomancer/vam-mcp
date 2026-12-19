@@ -224,11 +224,11 @@ namespace VamMcp
                 // valid range, so the requested INTENT partially succeeded), "go to X" that did not
                 // go to X did not partially succeed at all: the call did not land where asked, as
                 // far as this read-back can tell.
-                // This is the same "the call was accepted, VaM declined the effect" shape
-                // NoEffectErr already treats as readback_mismatch for a chooser/colour param that
-                // silently ignores an out-of-list value, so it gets the same category: a caller (or
-                // a later 'select' in the same session) proceeding on the belief this landed would
-                // be acting on the wrong directory, which is worse than a refusal that stops here.
+                // This is the same "the call was accepted, the effect did not hold" shape that
+                // NoEffectErr reports as readback_mismatch for a chooser/colour param whose own
+                // callback puts the old value back, so it gets the same category: a caller (or a
+                // later 'select' in the same session) proceeding on the belief this landed would be
+                // acting on the wrong directory, which is worse than a refusal that stops here.
                 string note = "requested '" + path + "' did not land -- the browser's directory "
                     + "reads '" + actual + "' instead (nothing was thrown). TWO CAUSES ARE "
                     + "POSSIBLE AND THIS CANNOT TELL THEM APART: either VaM's FileManager does not "

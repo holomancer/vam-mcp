@@ -41,7 +41,7 @@ namespace VamMcp.Tests
             // Per the real IL, GotoDirectory on a path FileManager.DirectoryExists rejects LOGS AN
             // ERROR AND SILENTLY RESETS CurrentPath to empty rather than throwing or refusing the
             // call -- so `ok: true` alone would tell a caller nothing. This is the same "the call
-            // was accepted, VaM declined the effect" shape NoEffectErr already treats as
+            // was accepted, the effect did not hold" shape that NoEffectErr reports as
             // readback_mismatch for a chooser/colour param; goto gets the same treatment rather than
             // a soft note, because a failed navigation did not partially land anywhere useful.
             using (var w = new VamWorld())
@@ -130,9 +130,11 @@ namespace VamMcp.Tests
         }
 
         // --- where a confirm may read and write ---------------------------------------------------
-        // A confirm inside Saves goes ahead. Elsewhere in the install it goes ahead only when the
-        // caller names the file as 'target', which the user's client shows in its prompt. A save
-        // that would write outside Saves and Custom, and anything outside the install, is refused.
+        // A confirm inside Saves goes ahead, and so does loading a file inside a package. Elsewhere
+        // in the install, Saves/vam_mcp (the hub's own folder) included, it goes ahead only when the
+        // caller names the file as 'target', which the user's client shows in its prompt. Refused: a
+        // save that would write outside Saves and Custom or into Saves/vam_mcp, and anything outside
+        // the install.
         [Fact]
         public void SelectOutsideSavesNeedsTheTargetNamedSoTheClientShowsIt()
         {
@@ -275,7 +277,8 @@ namespace VamMcp.Tests
         {
             // The directory can be the write target too: one branch of SelectButtonClicked's IL
             // builds its path as `currentPath + slash + fileEntryField.text` -- a save dialog where
-            // a name was TYPED. So CurrentPath is checked on every confirm, not only SelectedPath.
+            // a name was TYPED. So `select` checks CurrentPath too (when it is not empty), not only
+            // SelectedPath.
             using (var w = new VamWorld())
             {
                 var fb = w.Controller.Stub_ShowFileBrowser(true);
@@ -312,9 +315,9 @@ namespace VamMcp.Tests
         [Fact]
         public void SelectWithNOTHINGSelectedIsREFUSEDRatherThanReportedAsASuccessfulNoOp()
         {
-            // SelectedPath is null when no file is selected (get_SelectedPath's IL), and
-            // SelectButtonClicked then does nothing. `ok: true, selectedPath: ""` would report that
-            // no-op as a success.
+            // SelectedPath is null when no file is selected (get_SelectedPath's IL). On a dialog
+            // that confirms the selection, as this one does, SelectButtonClicked then does nothing.
+            // `ok: true, selectedPath: ""` would report that no-op as a success.
             using (var w = new VamWorld())
             {
                 var fb = w.Controller.Stub_ShowFileBrowser(true);

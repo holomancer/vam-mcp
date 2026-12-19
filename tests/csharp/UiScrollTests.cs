@@ -127,7 +127,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void APageIsNineTenthsOfAViewSoTheBoundaryRowIsInBothShots()
+        public void APageStepIsNineTenthsOfAViewAndStopsAtTheBottom()
         {
             // 1400 content, 400 view -> 1000 scrollable; a page (0.9 x 400 = 360) is 0.36 of it.
             using (var w = new VamWorld())

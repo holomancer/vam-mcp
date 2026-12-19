@@ -337,7 +337,7 @@ namespace VamMcp.Tests
         [InlineData("Custom", "CON.json")]
         [InlineData("CustomX", "x.json")]
         [InlineData("Custom.bak", "x.json")]
-        public void ASaveOutsideTheRealCustomFolderIsRefused(string dir, string name)
+        public void ASaveOutsideTheRealCustomFolderOrToADeviceNameIsRefused(string dir, string name)
         {
             using (var w = new VamWorld())
             {
@@ -729,8 +729,9 @@ namespace VamMcp.Tests
         [Fact]
         public void PickOfAFileOnAFolderPickingDialogIsAReadbackMismatchNotASuccess()
         {
-            // SelectFile's IL opens with `if (!isDir && selectDirectory) return;`: on a dialog that
-            // picks FOLDERS, VaM ignores a file click. The selection is read back, so this is caught.
+            // SelectFile's IL returns without selecting a FILE when `selectDirectory` is set: on a
+            // dialog that picks FOLDERS, VaM ignores a file click. The selection is read back, so
+            // this is caught.
             using (var w = new VamWorld())
             {
                 var fb = SaveDialog(w, "Saves/PluginData");

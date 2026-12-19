@@ -2,10 +2,11 @@
 // `ui set` on a DROPDOWN with no label. Like `ui click`, it accepts one identified by its current
 // value, given in `current` (`value` is the NEW choice), or by its row (UiRowContextTests).
 //
-// The destructive and audio guards have no label to read, so they read the CHOICE instead: choosing
-// "Delete all" from an unlabelled dropdown needs confirm, and with `blockAudioOutput` (which the hub
-// always sends) a dropdown whose choices or current value name output state is refused. Output state
-// changes only through vam_core_audio_output.
+// The destructive and audio guards have no label to read, so they read the CHOICE and the row
+// instead: choosing "Delete all" from an unlabelled dropdown needs confirm, and with
+// `blockAudioOutput` (which the hub sends with every vam_core_ui_set) a dropdown whose choices,
+// current value or row name output state is refused. Output state changes only through
+// vam_core_audio_output. The row's own tests are in UiRowContextTests.
 using SimpleJSON;
 using UnityEngine;
 using Xunit;
@@ -293,8 +294,8 @@ namespace VamMcp.Tests
         [Fact]
         public void TheSameAudioControlIsSettableWithoutTheAudioFlag()
         {
-            // The bridge guards only when the caller sends blockAudioOutput. The hub always does; a
-            // direct caller without the flag gets no audio guard.
+            // The bridge guards only when the caller sends blockAudioOutput. The hub sends it with
+            // every vam_core_ui_set; a direct caller without the flag gets no audio guard.
             using (var w = new VamWorld())
             {
                 var p = StagePopup("Muted", "Muted", "Normal");

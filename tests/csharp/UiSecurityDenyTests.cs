@@ -228,7 +228,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void ANetworkNamedTogglePluginsOwnUiIsRefusedToo()
+        public void ANetworkNamedToggleInAPluginsOwnUiIsRefusedToo()
         {
             // The name rule errs toward refusing (documented on IsNetworkAccessToggleByName).
             using (var w = new VamWorld())
