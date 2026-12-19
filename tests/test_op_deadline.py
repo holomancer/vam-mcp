@@ -2,7 +2,7 @@
 
 A SLOW op held to the MUTATE tier would get a TIMEOUT while VaM is still doing the work, and a tool
 that tells its caller to RAISE `timeout` (such as wearing an item) would give advice that changes
-nothing.
+nothing if the hub's deadline ignored that `timeout`.
 
 The caller's `timeout` is the budget the PLUGIN spends waiting for a mesh, and the hub's deadline is
 how long it waits for the plugin's reply. Two different clocks. If they are equal the hub gives up

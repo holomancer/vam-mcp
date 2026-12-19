@@ -124,8 +124,8 @@ class TestTheIdIsStableWhereItShouldBe:
         assert pid not in ("core", "vpb")
 
 
-class TestTheSubjectIsThePackage:
-    def test_two_hosts_of_one_package_share_ONE_subject(self) -> None:
+class TestTheSubjectIsTheScript:
+    def test_two_hosts_of_one_script_share_ONE_subject(self) -> None:
         (reg,) = _sweep(_row(atom="Person"), _row(atom="Person#2"), registrations=1)
         assert reg.subject == SUBJECT
         assert reg.host_keys == ("4:atom|6:Person|plugin#0_Echo", "4:atom|8:Person#2|plugin#0_Echo")

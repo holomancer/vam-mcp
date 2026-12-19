@@ -86,7 +86,7 @@ class TestTheHints:
         assert hints.read_only_hint is True
         assert hints.destructive_hint is False
 
-    def test_approving_is_destructive_and_open_world_so_every_client_asks(self) -> None:
+    def test_approving_is_destructive_and_open_world(self) -> None:
         names = {d.name for d in hub_tool_definitions()}
         hints = tool_annotations(_def(TRUST), names)
         assert hints.read_only_hint is False
@@ -615,8 +615,8 @@ class TestTheScan:
 
 class TestClearQuarantine:
     """A plugin that blocked VaM's main thread is quarantined until VaM restarts. vam_trust_plugin
-    mode clear_quarantine (the client asks by name) clears that, as a restart would, and says how
-    long each had blocked it."""
+    mode clear_quarantine (a client can gate the tool by name) clears that, as a restart would, and
+    says how long each had blocked it."""
 
     async def test_clear_quarantine_asks_the_bridge_and_reports_it(self, tmp_path: Path) -> None:
         transport = MockVamTransport()

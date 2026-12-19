@@ -2,8 +2,8 @@
 """The manifest of what VamMcpBridge.dll references is recorded from the build against VaM and
 nothing else, and the build against the committed stand-in makes exactly those references.
 
-The last two tests need no VaM, only the .NET SDK that bepinex/refs/stand-in.json names; without
-that exact SDK they are skipped.
+The last two tests build the stand-in for real: they need no VaM, only the .NET SDK that
+bepinex/refs/stand-in.json names, and are skipped without that exact SDK.
 """
 
 from __future__ import annotations

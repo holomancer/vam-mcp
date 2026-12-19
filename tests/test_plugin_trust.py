@@ -39,7 +39,7 @@ def _grant(app: HubApp, provider_id: str) -> None:
     app.trust.opt_in(SUBJECT, resolver(provider_id))
 
 
-def test_ONE_grant_covers_every_host_of_the_package() -> None:
+def test_ONE_grant_covers_every_host_of_the_script() -> None:
     app = _app()
     a = _register(app, atom="Person")
     b = _register(app, atom="Person#2")
@@ -103,7 +103,7 @@ def _wire_stall(atom: str = "Person", storable: str = "plugin#0_Echo") -> Any:
     )
 
 
-def test_a_WIRE_stall_finds_a_package_provider_and_purges_the_PACKAGE_grant() -> None:
+def test_a_WIRE_stall_finds_a_package_provider_and_purges_the_SCRIPTS_grant() -> None:
     # The wire names only the host; the provider id is package-derived, so the host-derived id the
     # translator computes matches nothing. The registry's host index resolves it.
     app = _app()
@@ -131,7 +131,7 @@ def test_a_stall_on_a_copy_that_is_not_the_lead_withdraws_the_plugin_and_its_gra
     assert not _visible(app, event.provider_id)  # the approval went with it
 
 
-async def test_invoke_is_authorized_by_the_package_grant() -> None:
+async def test_invoke_is_authorized_by_the_scripts_grant() -> None:
     app = _app()
     event = _register(app)
     tool = f"vam_plugin_{event.provider_id}_echo_upper"
@@ -142,7 +142,7 @@ async def test_invoke_is_authorized_by_the_package_grant() -> None:
     assert routed.ok is False and "no invocation route" in (routed.error or "")  # past the gate
 
 
-def test_an_injection_flag_is_keyed_like_the_grant_by_PACKAGE() -> None:
+def test_an_injection_flag_is_keyed_like_the_grant_by_SCRIPT() -> None:
     # The flag is what makes `opt_in` demand an explicit acknowledgement. Recorded under the
     # provider id, while the grant names the script, the demand would never fire.
     import json
@@ -198,7 +198,7 @@ def test_a_clean_script_cannot_wash_out_a_flagged_scripts_acknowledgement() -> N
     assert _visible(app, a.provider_id) and _visible(app, b.provider_id)  # neither evicts the other
 
 
-def test_a_withdrawn_UNIDENTIFIED_provider_still_loses_its_grant() -> None:
+def test_a_withdrawn_UNIDENTIFIED_provider_loses_its_grant() -> None:
     # A grant is kept on withdrawal because no other package can carry the same id -- true only for
     # a provider with a package identity. A url-less one is keyed to its SLOT, which another plugin
     # can occupy next scene, so its grant goes with it.

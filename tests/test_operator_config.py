@@ -97,7 +97,7 @@ class TestAnUnknownSettingIsNamed:
     gets ONE warning at hub start, naming the variable and never its value (a value may be a
     token)."""
 
-    SECRET = "s3cr3t-value-prea4"
+    SECRET = "s3cr3t-value-0123"
 
     def test_each_unknown_variable_is_warned_about_once_by_name(self, caplog: Any) -> None:
         env = {

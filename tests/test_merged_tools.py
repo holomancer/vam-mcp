@@ -64,8 +64,8 @@ def _hub() -> tuple[Any, MockVamTransport]:
 def test_watch_is_published_and_its_members_are_not() -> None:
     published = _published()
     assert WATCH in published
-    for _mode, (old, _args) in WATCH_CALLS.items():
-        assert old not in published
+    for _mode, (member, _args) in WATCH_CALLS.items():
+        assert member not in published
     assert WATCH in {d.name for d in core_tool_definitions()}
 
 
@@ -83,8 +83,8 @@ def test_watch_schema_carries_every_members_property() -> None:
 
     found = records()
     props = _published()[WATCH].input_schema["properties"]
-    for _mode, (old, _args) in WATCH_CALLS.items():
-        assert set(found[old].definition.input_schema["properties"]) <= set(props)
+    for _mode, (member, _args) in WATCH_CALLS.items():
+        assert set(found[member].definition.input_schema["properties"]) <= set(props)
 
 
 def test_a_shared_property_says_which_mode_each_description_is_for() -> None:
@@ -119,20 +119,20 @@ def test_member_of_names_the_merged_tool_and_mode() -> None:
 # -------------------------------------------------------------------------- every member reached
 @pytest.mark.parametrize("mode", list(WATCH_CALLS))
 async def test_each_mode_sends_the_bridge_exactly_the_frame_its_member_sends(mode: str) -> None:
-    old, args = WATCH_CALLS[mode]
+    member, args = WATCH_CALLS[mode]
     hub, t = _hub()
     await hub.router.route_scanned("p", "c", WATCH, {"mode": mode, **args})
     via_merged = t.sent_frames[-1]
     # The member has its own dispatch spec, unpublished: what it sends is the reference.
     hub2, t2 = _hub()
-    await hub2.dispatcher.dispatch("p", "c", old, dict(args))
+    await hub2.dispatcher.dispatch("p", "c", member, dict(args))
     assert via_merged == t2.sent_frames[-1]
     assert via_merged[0] == "sample"
 
 
 async def test_vam_invoke_reaches_a_mode_too() -> None:
     hub, t = _hub()
-    old, args = WATCH_CALLS["stable"]
+    member, args = WATCH_CALLS["stable"]
     await hub.router.route_scanned(
         "p", "c", "vam_invoke", {"name": WATCH, "arguments": {"mode": "stable", **args}}
     )
@@ -142,21 +142,21 @@ async def test_vam_invoke_reaches_a_mode_too() -> None:
 # ------------------------------------------------------------------------- a member is refused
 @pytest.mark.parametrize("mode", list(WATCH_CALLS))
 async def test_a_members_own_name_is_refused(mode: str) -> None:
-    old, args = WATCH_CALLS[mode]
+    member, args = WATCH_CALLS[mode]
     hub, t = _hub()
     with pytest.raises(HubToolError) as err:
-        await hub.router.route_scanned("p", "c", old, dict(args))
-    assert str(err.value) == unpublished_refusal(old)
+        await hub.router.route_scanned("p", "c", member, dict(args))
+    assert str(err.value) == unpublished_refusal(member)
     assert err.value.category == "not_found"
     assert t.sent_frames == []
 
 
 async def test_a_members_own_name_is_refused_through_vam_invoke_too() -> None:
     hub, t = _hub()
-    old, args = WATCH_CALLS["sample"]
+    member, args = WATCH_CALLS["sample"]
     with pytest.raises(HubToolError) as err:
-        await hub.router.route_scanned("p", "c", "vam_invoke", {"name": old, "arguments": args})
-    assert str(err.value) == unpublished_refusal(old)
+        await hub.router.route_scanned("p", "c", "vam_invoke", {"name": member, "arguments": args})
+    assert str(err.value) == unpublished_refusal(member)
     assert t.sent_frames == []
 
 
@@ -210,7 +210,7 @@ async def test_batch_read_judges_a_merged_tool_by_its_member() -> None:
 
 
 def test_merges_table_lists_watch_with_its_modes_in_order() -> None:
-    assert dict(MERGES[WATCH].modes) == {m: old for m, (old, _a) in WATCH_CALLS.items()}
+    assert dict(MERGES[WATCH].modes) == {m: member for m, (member, _a) in WATCH_CALLS.items()}
 
 
 # ---------------------------------------------------------------------------------- output schema
@@ -250,8 +250,8 @@ async def test_a_merged_reads_member_needs_no_lease(mode: str) -> None:
     # member is not published, so its own declared class decides; without that, every watch read
     # would count as a write that needs the lease.
     hub, _t = _hub()
-    old, args = WATCH_CALLS[mode]
-    assert hub.router._needs_lease(old, args) is False
+    member, args = WATCH_CALLS[mode]
+    assert hub.router._needs_lease(member, args) is False
     assert hub.router._needs_lease(WATCH, {"mode": mode, **args}) is False
 
 
@@ -561,8 +561,10 @@ def test_no_agent_facing_string_names_a_merges_member() -> None:
     import tokenize
 
     root = Path(__file__).resolve().parents[1]
-    retired = sorted({m for g in MERGES.values() for m in g.modes.values()}, key=len, reverse=True)
-    pat = re.compile(r"\b(" + "|".join(map(re.escape, retired)) + r")\b")
+    unpublished = sorted(
+        {m for g in MERGES.values() for m in g.modes.values()}, key=len, reverse=True
+    )
+    pat = re.compile(r"\b(" + "|".join(map(re.escape, unpublished)) + r")\b")
     hits: list[str] = []
     for f in sorted((root / "src" / "vam_mcp").rglob("*.py")):
         source = f.read_text(encoding="utf-8")
@@ -582,7 +584,7 @@ def test_no_agent_facing_string_names_a_merges_member() -> None:
 def test_the_security_and_development_docs_name_no_merges_member() -> None:
     # A permission rule for vam_core_screenshot would gate nothing: that name is not published.
     root = Path(__file__).resolve().parents[1]
-    retired = {m for g in MERGES.values() for m in g.modes.values()}
+    unpublished = {m for g in MERGES.values() for m in g.modes.values()}
     for doc in ("docs/DEVELOPMENT.md", "SECURITY.md"):
         text = (root / doc).read_text(encoding="utf-8")
-        assert not [m for m in sorted(retired) if m in text], doc
+        assert not [m for m in sorted(unpublished) if m in text], doc

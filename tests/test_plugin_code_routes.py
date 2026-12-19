@@ -4,8 +4,9 @@
 A `storable_json` restore of a PluginManager's `plugins`, and an `apply_preset` load of a plugin or
 session preset, both run plugin code. Neither is refused: `vam_core_plugin add` loads a script with
 DEFAULT settings, so these are the way to load plugins with their settings, and a general preset or
-a scene load runs the plugins it carries too. Both tools are destructive-hinted, so the user's
-client asks before each; the reply tells the user exactly which plugins the call added or removed.
+a scene load runs the plugins it carries too. Both tools are destructive-hinted, so a client that
+goes by hints asks before each; the reply tells the user exactly which plugins the call added or
+removed.
 """
 
 from __future__ import annotations

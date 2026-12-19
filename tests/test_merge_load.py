@@ -2,7 +2,7 @@
 """Merge-load is an argument of load_scene, so it runs inside that tool's two-call flow.
 
 Both calls publish `merge`: the commit must state merge:true itself, because the commit is what the
-user's MCP client shows.
+user's MCP client shows, and a commit whose `merge` differs from the preview's is refused.
 """
 
 from __future__ import annotations

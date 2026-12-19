@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Plugin tools that declare audio or network use need no server switch.
 
-A third-party plugin's tools are already destructive and open-world for the client, so the user's
-client prompt is the gate. `VAM_MCP_ALLOW_AUDIO` and `VAM_MCP_ALLOW_NETWORK_EGRESS` are not read: a
-switch beside that prompt would stop such a tool however the user answered their client.
+A third-party plugin's tools are already marked destructive and open-world, and the user's client
+is the gate. `VAM_MCP_ALLOW_AUDIO` and `VAM_MCP_ALLOW_NETWORK_EGRESS` are not read: a switch beside
+the client would stop such a tool even when the user allowed it there.
 """
 
 from __future__ import annotations
@@ -117,8 +117,8 @@ async def test_a_pending_call_is_polled_to_completion(perm: PermissionClass) -> 
 
 
 def test_a_plugin_declaring_audio_or_network_is_floored_like_any_plugin() -> None:
-    # The client gates every plugin tool the same way, so the declared class carries no extra
-    # weight server-side: it is floored to destructive like `read` or `mutate`.
+    # The declared class carries no extra weight server-side: it is floored to destructive like
+    # `read` or `mutate`.
     from vam_mcp.models import effective_permission
 
     for perm in (PermissionClass.AUDIO, PermissionClass.NETWORK_EGRESS):

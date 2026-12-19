@@ -65,17 +65,17 @@ def test_browser_url_is_left_to_the_bridges_url_rule() -> None:
 
 def test_a_bridge_token_param_is_write_denied() -> None:
     deny = TargetDenyList()
-    assert deny.denies(WriteTarget("ClaudeBridge", "bridgeToken")) is not None
+    assert deny.denies(WriteTarget("VamBridge", "bridgeToken")) is not None
     assert deny.denies(WriteTarget("anything", "BridgeToken")) is not None
 
 
-def test_the_users_own_claudebridge_plugin_and_atoms_are_writable() -> None:
+def test_a_users_plugin_or_atom_named_like_a_bridge_is_writable() -> None:
     # The bridge registers no storable (the token is a file outside Saves), so a match on a bridge's
     # name would only block the user's own plugins, storables and atoms that carry it.
     deny = TargetDenyList()
-    assert deny.denies(WriteTarget("claude_bridge", "port")) is None
-    assert deny.denies(WriteTarget("plugin#0_ClaudeBridge", "enabled")) is None
-    assert deny.denies(WriteTarget("ClaudeBridgeLamp", "on")) is None
+    assert deny.denies(WriteTarget("my_bridge", "port")) is None
+    assert deny.denies(WriteTarget("plugin#0_MyBridge", "enabled")) is None
+    assert deny.denies(WriteTarget("VamBridgeLamp", "on")) is None
 
 
 def test_narrowed_token_match_does_not_false_deny_legit_targets() -> None:
@@ -111,7 +111,7 @@ def test_an_ordinary_target_is_allowed_with_no_grant() -> None:
     assert PolicyEngine().authorize(WriteTarget("Person", "scale")).allowed
 
 
-def test_no_target_and_no_package_is_allowed() -> None:
+def test_no_target_is_allowed() -> None:
     assert PolicyEngine().authorize(None).allowed
 
 

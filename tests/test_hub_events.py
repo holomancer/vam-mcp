@@ -39,7 +39,7 @@ def test_a_withdrawal_KEEPS_the_trust_grant() -> None:
     # names the package script and binds its declared tools, so a different plugin cannot inherit
     # it by landing on the same id.
     # An IDENTIFIED provider (a package script); an unidentified one still purges -- see
-    # tests/test_plugin_trust.py::test_a_withdrawn_UNIDENTIFIED_provider_still_loses_its_grant.
+    # tests/test_plugin_trust.py::test_a_withdrawn_UNIDENTIFIED_provider_loses_its_grant.
     subject = "Acme.Pack:Custom/Scripts/Acme/Go.cs#Go"
     reg, trust = _opened(), TrustStore()
     registered = PluginManifestRegistered("acme", (_decl(),), subject=subject, version="3")

@@ -241,7 +241,7 @@ async def test_the_PRODUCTION_path_discovers_gates_calls_and_keeps_the_grant(
         app.trust.opt_in(SUBJECT, resolver(pid))
         assert tool in {t.name for t in app.router.published_tools()}
 
-        # A plugin tool is floored to destructive; the user's client asks before it.
+        # A plugin tool is floored to destructive; the user's client decides whether to ask.
         await app.router.route("p", "c", tool, {"text": "hi"})
         assert calls and calls[-1]["storable"] == "plugin#0_Echo"  # routed to the real host
         assert calls[-1]["url"] == URL  # with the plugin it must still be running

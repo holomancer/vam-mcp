@@ -31,7 +31,7 @@ from vam_mcp import hub_install, legacy_install, private_files, shared_hub
 from vam_mcp.errors import D011Category
 from vam_mcp.transport import VamResponse
 
-TOKEN = "g052-fake-token-0123456789"
+TOKEN = "fake-token-0123456789"
 WAV = b"RIFF\x24\x00\x00\x00WAVEfmt " + TOKEN.encode()
 CLEAN_WAV = b"RIFF\x24\x00\x00\x00WAVEfmt " + b"\0" * 32
 #: The hub's real environment reader (tests/conftest.py replaces it for every other test).
@@ -125,7 +125,7 @@ async def rig(
     for path in (
         vam / "claude_mcp" / "bridge_info.json",
         vam / "claude_mcp" / "bridge_info.json.tmp",
-        vam / "claude_mcp" / "bridge_info.pre_p1_07d",
+        vam / "claude_mcp" / "bridge_info.backup",
         vam / "BepInEx" / "config" / "vam.mcp.bridge.cfg",
         vam / "BepInEx" / "config" / "vam.mcp.bridge.cfg.tmp",
         state / "hub-8760.json",
@@ -765,7 +765,7 @@ class TestSwappedAfterTheCheck:
 
     async def test_an_entry_of_a_folder(self, rig: Rig, monkeypatch: pytest.MonkeyPatch) -> None:
         clean = b"x" * len(TOKEN)
-        _source, swap = self._pair(rig, "bridge_info.pre_p1_07d", clean)
+        _source, swap = self._pair(rig, "bridge_info.backup", clean)
         _write(rig.elsewhere / "a.vap", "clean")
         real = legacy_install.place
 
@@ -1073,7 +1073,7 @@ class TestLegitimateInstalls:
 
 # --- a live token anywhere ------------------------------------------------------------------------
 
-STALE = "g052-stale-token-9876543210"
+STALE = "stale-token-9876543210"
 
 
 def _deflated(files: dict[str, bytes | str]) -> bytes:
@@ -1168,7 +1168,7 @@ class TestALiveTokenAnywhere:
         self, rig: Rig, monkeypatch: pytest.MonkeyPatch, where: str
     ) -> None:
         # Only one source holds the live token; the others hold another.
-        other = "g052-other-token-5555555555"
+        other = "other-token-5555555555"
         keep = {
             "carrier": rig.store / "bridge_info.json",
             "plugin config": rig.vam / "BepInEx" / "config" / "vam.mcp.bridge.cfg",
@@ -1185,7 +1185,7 @@ class TestALiveTokenAnywhere:
 
     async def test_the_default_state_folders_hub_too(self, rig: Rig) -> None:
         # A hub the user runs with no VAM_MCP_STATE_DIR keeps its attach token there.
-        live = "g052-default-hub-token-424242"
+        live = "default-hub-token-424242"
         state = {
             "pid": 1,
             "vam_port": 8761,

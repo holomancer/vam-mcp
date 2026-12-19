@@ -96,10 +96,11 @@ def test_a_minimal_sdist_passes(tmp_path: Path) -> None:
     [
         "tests/test_x.py",
         ".env",
+        "docs/DEVELOPMENT.md",
         "src/vam_mcp_internal/notes.py",  # a sibling of the package folder is not the package
     ],
 )
-def test_an_sdist_carrying_internal_material_fails(tmp_path: Path, leak: str) -> None:
+def test_an_sdist_carrying_a_file_off_the_list_fails(tmp_path: Path, leak: str) -> None:
     problems = pc.check_sdist(_sdist(tmp_path, extra=leak))
     assert any(leak in p for p in problems)
 

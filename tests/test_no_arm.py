@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""There is no "arm": no extra step or tool an agent must use before an irreversible commit.
+"""There is no "arm": no separate permission step an agent must take before an irreversible commit.
 
-The MCP client's own prompt is the only human gate. What the hub adds is not a permission: the
-preview and its single-use token, the refusal when atoms were added, removed or renamed since, and
-the automatic checkpoint.
+The MCP client is the only human gate. What the hub adds is not a permission: the preview and its
+single-use token, the refusal when atoms were added, removed or renamed since, and the automatic
+checkpoint.
 
 A user may still set `VAM_MCP_REQUIRE_ARM`, which nothing reads. That must not stop a working
 install: it is ignored, with the one warning any unknown `VAM_MCP_*` variable gets. A config file
@@ -45,7 +45,7 @@ _CURRENT = [
     ROOT / "docs" / "PERMISSIONS.md",
     ROOT / "docs" / "TOOLS.md",
     ROOT / "docs" / "SUPPORT.md",
-    ROOT / "docs" / "lease" / "SPEC.md",
+    ROOT / "docs/lease/SPEC.md",
     ROOT / "examples" / "README.md",
     ROOT / "examples" / "VamMcpExampleTool.cs",
     ROOT / "scripts" / "tool_catalogue.py",

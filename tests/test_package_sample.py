@@ -131,7 +131,7 @@ def test_verify_reports_a_file_that_is_not_a_package(tmp_path: Path) -> None:
     assert problems and "zip" in problems[0].lower()
 
 
-# --- constructs VaM's compiler cannot take -------------------------------------------------------
+# --- constructs banned for VaM's script compiler -------------------------------------------------
 @pytest.mark.parametrize(
     ("code", "said"),
     [
@@ -140,11 +140,12 @@ def test_verify_reports_a_file_that_is_not_a_package(tmp_path: Path) -> None:
     ],
     ids=["enum", "auto-property"],
 )
-def test_a_construct_that_crashes_vams_compiler_is_refused(
+def test_a_construct_banned_for_vams_compiler_is_refused(
     tmp_path: Path, code: str, said: str
 ) -> None:
-    # These compile with csc and crash VaM's compiler. The packaging check applies source_lint's
-    # MVRScript rules, so no such .var is built.
+    # csc compiles both. An enum crashes VaM's script compiler; an auto-property was never tested
+    # alone, so it is banned with enums. The packaging check applies source_lint's MVRScript rules,
+    # so no such .var is built.
     src = _copy(tmp_path)
     (src / PLUGIN / "MCPToolsSample.cs").write_text(code, encoding="utf-8")
     with pytest.raises(ps.PackageError, match=said):
