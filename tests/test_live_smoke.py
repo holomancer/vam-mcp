@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The live smoke suite judges by an INDEPENDENT after-state, never by the action's report.
+"""The live smoke suite judges by an INDEPENDENT after-state wherever another reader can see it, not
+by the action's own report.
 
 These drive the checks against a fake `call` so the judgement itself is tested without VaM: an
 action that answers ok but did nothing must FAIL. The live run (scripts/live_smoke.py) is what

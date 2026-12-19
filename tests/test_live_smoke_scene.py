@@ -1257,7 +1257,8 @@ def test_the_audio_check_removes_the_copy_it_made(tmp_path: Path) -> None:
 
 
 def test_no_checkpoint_means_no_import(tmp_path: Path) -> None:
-    # Without a checkpoint the clip could not be taken out of the user's scene again.
+    # Without a checkpoint the clip could not be taken out of the scene again, so nothing is
+    # imported.
     vam = SceneVaM(tmp_path)
     vam.faults.add("checkpoint_errs")
     got = run_family(vam)

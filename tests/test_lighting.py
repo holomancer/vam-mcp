@@ -1,8 +1,8 @@
 """Lighting geometry. Pure -- no VaM, no transport.
 
 The properties worth pinning are the ones an agent cannot check for itself: that every light
-actually POINTS AT the subject, and that the setting which silently degrades lighting on someone
-else's machine is always present.
+actually POINTS AT the subject, and that the setting whose absence silently degrades the lighting on
+someone else's machine is always present.
 """
 
 from __future__ import annotations

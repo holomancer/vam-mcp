@@ -5,10 +5,11 @@ The fake answers in shapes recorded from a live run
 (tests/fixtures/smoke/live-shapes-ui-2026-11-16.json). The harness installs the repo's UI fixture
 plugin (tests/fixtures/vam/VamMcpUiFixture.cs) into Custom/Scripts/vam_mcp_smoke_ui/ and hosts it on
 the smoke Cube at ATOM scope (session-scope panels stay hidden on a profile with BrowserAssist). The
-checks judge by an independent reader: the panel by get_state.openPanels, a click or a set by
-get_param on the fixture's own params, the file dialog by get_state.fileBrowserOpen, a button press
-by the count its authored trigger bumps. Only ui_scroll has no other reader: it is judged by its
-read-back moving between, and agreeing across, three modes.
+checks judge by an independent reader where there is one: the panel by get_state.openPanels, a click
+or a set by get_param on the fixture's own params, the file dialog opening and closing by
+get_state.fileBrowserOpen, a button press by the count its authored trigger bumps. ui_tree's rows,
+the folder ui_file moved to and ui_scroll have only their own read-back; ui_scroll's must move
+between, and agree across, three modes.
 """
 
 from __future__ import annotations

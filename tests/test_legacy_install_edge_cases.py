@@ -459,8 +459,8 @@ def test_the_attached_file_opener_carries_the_https_redirect_check() -> None:
     assert any(type(h).__name__ == "_ValidatingRedirects" for h in handlers)
 
 
-def test_written_is_reported_by_the_unused_helper(tmp_path: Path) -> None:
-    # `_written`, shared with test_legacy_install.py, finds nothing in a fresh VaM folder.
+def test_the_written_helper_finds_nothing_in_a_fresh_vam_folder(tmp_path: Path) -> None:
+    # `_written` is shared with test_legacy_install.py.
     assert _written(_vam(tmp_path)) == []
 
 

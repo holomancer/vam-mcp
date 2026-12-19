@@ -3,10 +3,11 @@
 retry window, how long a best-effort lease call may wait, and what a session that leaves while a
 lease call runs may leave behind.
 
-The file is made unreadable for real, from every thread (the hub reads the lease in worker
-threads, which `tests.lease_reads.unreadable_here` deliberately does not reach): on Windows an open
-handle that shares nothing -- exactly a foreign process holding the file without read sharing. The
-rule under test: refuse retriably, or say "unreadable", never answer as if the lease were free.
+Where a test needs the file unreadable, it is mostly made so for real, from every thread (the hub
+reads the lease in worker threads, which `tests.lease_reads.unreadable_here` deliberately does not
+reach): on Windows an open handle that shares nothing -- exactly a foreign process holding the file
+without read sharing. The rule there: refuse retriably, or say "unreadable", never answer as if the
+lease were free.
 """
 
 from __future__ import annotations
@@ -1280,4 +1281,5 @@ def test_touch_unbind_and_the_background_release_pass_the_short_windows(
     assert seen[0] == ("heartbeat", {"now": gate.now, **full})
     # A proxy (not a one-shot call) releases its session's lease whatever hold it is.
     assert seen[1] == ("release", {**full, "only": None})  # unbind, on the event loop
-    assert seen[2] == ("release", {"lock_timeout": w, "only": None})  # background: the full waits
+    # The background release: the short lock wait, the full read and replace windows.
+    assert seen[2] == ("release", {"lock_timeout": w, "only": None})

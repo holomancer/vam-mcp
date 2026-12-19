@@ -1061,8 +1061,8 @@ def test_test_env_isolates_the_test_hub(
 def test_test_env_keeps_the_test_hub_up_without_a_session(
     roots: tuple[Path, Path], tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # With no AI app attached, a hub stops 120 s after it starts, before its first auto-update pass.
-    # So test-env sets a day's linger and says why.
+    # With no AI app attached, a hub stops 120 s after it starts, long before a run is over. So
+    # test-env sets a day's linger and says why.
     from vam_mcp import shared_hub
 
     vam, _state = roots

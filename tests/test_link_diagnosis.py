@@ -179,8 +179,9 @@ class TestReadingThePluginsOwnConfig:
         assert d.cause is LinkCause.NO_TOKEN
 
     def test_a_hub_with_NO_token_does_not_claim_a_mismatch(self, tmp_path: Path) -> None:
-        # An unset hub token means the hub generates one per start (documented), so it cannot be
-        # compared. Claiming MISMATCH would be an accusation the evidence does not support.
+        # The diagnosis was given no hub token, so there is nothing to compare. (The hub itself
+        # passes the one it generated: see the last test.) Claiming MISMATCH would be an accusation
+        # the evidence does not support.
         root = _with_token(_with_plugin(_with_bepinex(_vam_root(tmp_path))))
         d = diagnose_link(connected=False, vam_root=root, hub_token=None)
         assert d.cause is LinkCause.WAITING_FOR_VAM

@@ -4,7 +4,8 @@
 A known sine drives the smoke Cube's root; the check must recover its peak-to-peak and period from
 the CSV, see nothing off the axis and a rising clock, and find the trace's first pose where
 get_transform read the controller before anything moved. It must FAIL when the file was not written,
-is flat, has the wrong period, or a call errs -- and both runs are stopped either way.
+is flat, has the wrong period, or when a start or the trace's stop errs -- and both runs are stopped
+either way.
 """
 
 from __future__ import annotations

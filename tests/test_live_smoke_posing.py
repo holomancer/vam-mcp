@@ -888,8 +888,8 @@ def test_link_with_an_unreadable_hand_before_links_nothing() -> None:
 
 
 def test_the_cube_goes_back_where_it_was_after_the_link() -> None:
-    # Carried up with the hand, the Cube sat where the next check raises the hand (live: it
-    # blocked the mesh_delta raise to 9.7 cm of 20 cm).
+    # Left where the hand carried it, the Cube is in the way when the next check raises the hand
+    # (live, it stops the mesh_delta raise at 9.7 cm of 20 cm).
     vam = PoseVaM()
     ctx = _with_person(vam)
     home = vam.atoms["SmokeCube"]

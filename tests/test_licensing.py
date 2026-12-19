@@ -60,7 +60,7 @@ class TestTheLicenceIsTheVamMcpLicence:
 
 
 class TestTheChosenTermsAreAllThere:
-    """One test per choice the licence makes, so an edit that drops one fails by name."""
+    """One test per term checked here, so an edit that drops one fails by name."""
 
     def test_use_is_for_anyone_personal_or_business_commercial_included(self, licence: str) -> None:
         text = _flat(licence)
@@ -144,7 +144,7 @@ class TestNothingItMustNotContain:
     def test_no_personal_details(self, licence: str) -> None:
         # Every copy carries this file. The creator name is the only identity it may name.
         assert re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", licence) is None, "an email address"
-        # (Account names are test_privacy_scrub.py's check; it scans code and tests, not LICENSE.)
+        # (test_privacy_scrub.py's check for user-profile paths does not read LICENSE.)
 
     def test_no_mention_of_the_licence_it_was_modelled_on(self, licence: str) -> None:
         # Its texts may be adapted only if the result drops every mention of its name and site.

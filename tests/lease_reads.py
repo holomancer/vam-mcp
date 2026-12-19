@@ -2,14 +2,15 @@
 """A test seam for a lease read that meets a write.
 
 `lease.write_doc` ends in `os.replace`, and on Windows a read that meets the replace fails with
-`PermissionError`. A tight read loop beside a writer that rewrites the doc meets such failures
-often, and the lenient `lease.read_doc` turns them into an empty doc. A test that POLLS the lease
-while a monitor tick or a hub thread writes it must treat an unreadable read as "not yet", or it
-fails on timing alone (a `KeyError: 'monitor'` under load).
+`PermissionError`. `lease.read_doc` and `lease.read_doc_strict` read again for a moment, then raise
+`LeaseUnreadable`; they never answer an unreadable file with an empty doc. A test that POLLS the
+lease while a monitor tick or a hub thread writes it must treat that error as "not yet", or it can
+fail on timing alone.
 
 The race itself cannot be scheduled from Python, so `unreadable_here` stands in for it: the next
 reads of one file, from the CALLING thread only, fail exactly as the real one does. Monitor ticks
-and hub daemons read from their own threads, so the code under test never sees the fault.
+and hub daemons read from their own threads, so a fault set for a test's own poll never reaches
+them; code a test calls on its own thread does meet it.
 """
 
 from __future__ import annotations

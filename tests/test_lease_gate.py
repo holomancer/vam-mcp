@@ -143,9 +143,10 @@ class TestMutatingCallsNeedTheLease:
         assert rig.calls == []
 
     async def test_an_UNKNOWN_tool_counts_as_mutating(self, rig: Rig) -> None:
-        # A tool this router cannot classify: registered, so it has a trust denial to give, but
-        # not approved, so not published. (A name nothing registers is refused before the lease:
-        # tests/test_unpublished_names.py.)
+        # A tool this router cannot classify: it is in the router's registry but not published.
+        # This rig's dispatcher has a registry of its own without it, so no trust denial comes
+        # first (with one shared registry, that denial comes before the lease). (A name nothing
+        # registers is refused before the lease: tests/test_unpublished_names.py.)
         tool = ToolDeclaration("do_thing", "t", "d", {"type": "object"}, PermissionClass.MUTATE)
         rig.router.registry.register("acme", ProviderKind.PLUGIN, [tool])
         rig.other_holds()

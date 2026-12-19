@@ -1,6 +1,6 @@
-"""The reloading-vs-down state machine in `vam_mcp.liveness`: a ~60s drop keeps the catalog, a
-longer one clears it once. The hub does not use this module; a dropped link clears the plugin
-catalog at once."""
+"""The reloading-vs-down state machine in `vam_mcp.liveness`: a drop within the grace window (90 s
+by default) keeps the catalog, a longer one clears it once. The hub does not use this module; a
+dropped link clears the plugin catalog at once."""
 
 from __future__ import annotations
 

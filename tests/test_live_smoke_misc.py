@@ -8,6 +8,7 @@ its own reply:
 - audio_info by a head-audio pitch set through set_param (nothing is ever played);
 - command by get_state (selection, hidden atoms, the physics hold), list_atoms (a rename) and by
   EFFECT for set_parent (the child follows its parent's move, and stops following once cleared);
+  exit_isolate_edit alone has only its own reply;
 - add_light_rig by the rendered frame: a Cube parked where the scene's lights do not reach gets
   brighter, and falls back once the rig's own lights are switched off.
 """

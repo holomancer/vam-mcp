@@ -3,7 +3,8 @@
 
 It must PASS when the collector reports a full window at stop, and FAIL when the report lacks
 percentiles, when the run stopped by itself instead of by the stop, when the units do not say
-PerfMon's total is not the frame time, or when a call errs. Its stop runs even when start errs.
+PerfMon's total is not the frame time, or when the start or the stop errs. Its stop runs even when
+start errs.
 """
 
 from __future__ import annotations

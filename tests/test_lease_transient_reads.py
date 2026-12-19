@@ -4,12 +4,13 @@
 On Windows a read of `vam_lease.json` that meets `write_doc`'s `os.replace` fails with
 PermissionError for a few milliseconds (scripts/lease_read_race.py measures it: every window under
 9 ms). Read as "FREE, nothing recorded", a read-modify-write would then write `empty_doc()` plus its
-own change. Under load the read can also find the file MISSING mid-replace; that section drives the
-real gap state on disk.
+own change. Under load the read can also find the file MISSING mid-replace; a section below covers
+that.
 
-The first test drives the REAL mechanism (a child process rewriting the file). The others make the
-fault happen on cue, most with `tests.lease_reads.unreadable_here`, which fails the next N reads
-exactly as the race does, so each rule is checked without depending on timing.
+The first test drives the REAL mechanism (a child process rewriting the file). The others do not
+wait for the race: where one needs a read that meets a write, `tests.lease_reads.unreadable_here`
+fails the next N reads exactly as the race does, and where one needs the file missing, the file is
+moved away or the read is patched.
 """
 
 from __future__ import annotations
