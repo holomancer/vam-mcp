@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 // The fixed-point number formatter the frame trace's CSV writes with. It lives in its own
-// file so there is ONE formatter: two copies are two chances for one to round differently.
+// file so there is ONE formatter for the trace's numbers: two copies are two chances for one to
+// round differently.
 //
 // Why not ToString("R"): in VaM's own Mono mscorlib it clones a NumberFormatter, builds strings
 // and re-parses per value (~0.4 GB of garbage for a 300 s trace on a Boehm heap that never
-// shrinks), and a current-culture ToString writes "1,5" on a comma-decimal locale. This writes into the caller's char buffer, allocates nothing per number and uses no
-// culture. One instance per THREAD: its digit buffer is its own.
+// shrinks), and a current-culture ToString writes "1,5" on a comma-decimal locale. This writes
+// into the caller's char buffer, allocates nothing per number and uses no culture. One instance
+// per THREAD: its digit buffer is its own.
 //
 // Keep ASCII, Mono-2.0/.NET-3.5, C#5.
 using System;

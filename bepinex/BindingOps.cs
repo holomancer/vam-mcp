@@ -68,9 +68,10 @@ namespace VamMcp
             // it: a binding is an opaque delegate with no readable value, so no outcome (such as
             // lowering the volume) can ever be proven harmless.
             //
-            // The hub sends `blockAudioOutput: true` with every binding call; audio output state
-            // changes only through vam_core_audio_output. See UiOps' guard for the gap this
-            // leaves for callers that bypass the hub.
+            // The hub sends `blockAudioOutput: true` with every vam_core_invoke_binding call, and
+            // leaves it out for vam_core_audio_output's binding mode, the one route that may change
+            // audio output state. See UiOps' guard for the gap this leaves for callers that bypass
+            // the hub.
             if (!string.IsNullOrEmpty(name) && _TruthyOr(args["blockAudioOutput"], false))
             {
                 string audioMatch = UiAudioStateMatch(name);
@@ -332,8 +333,9 @@ namespace VamMcp
         }
 
         /// <summary>
-        /// Ask one storable for its bindings. Returns null when it does not answer -- which is the
-        /// NORMAL case, since most storables are not actions providers.
+        /// Ask one storable for its bindings. Returns an empty list when it does not answer -- which
+        /// is the NORMAL case, since most storables are not actions providers (null only for a null
+        /// storable).
         ///
         /// `SendMessageOptions.DontRequireReceiver` is what makes a sweep safe: with RequireReceiver
         /// Unity throws for every object lacking the method, which here would be almost all of them.
@@ -355,8 +357,7 @@ namespace VamMcp
             catch (Exception)
             {
                 // A provider whose OnBindingsListRequested throws must not take the whole sweep
-                // with it.
-                // Whatever it managed to add before throwing is still real, so it is kept.
+                // with it. Whatever it managed to add before throwing is still real, so it is kept.
             }
             foreach (object o in raw)
             {

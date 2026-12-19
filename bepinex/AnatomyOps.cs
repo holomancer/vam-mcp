@@ -1,24 +1,24 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 // list_body_parts -- WHERE A BODY PART ACTUALLY IS, as opposed to where its handle is.
 //
-// THE GAP, AND THE FAILURE IT PRODUCED. `transform` reads a FreeControllerV3: a HANDLE at a joint
-// centre, not the anatomy. Nothing in this server could read a body part's world position at all.
-// Measured live in a two-person scene (female scale 1.0, male scale 4.94):
+// WHY IT EXISTS. `transform` reads a FreeControllerV3: a HANDLE at a joint centre, not the
+// anatomy. This op reads a body part's world position. Measured live in a two-person scene (female
+// scale 1.0, male scale 4.94):
 //
 //     hipControl      (0.325, 5.023, 0.159)      -- the handles agreed to 2 MILLIMETRES
 //     penisTipControl (0.325, 5.023, 0.161)
-//     Fairy pelvis    (0.324, 4.958, 0.174)      -- the ANATOMY was 784mm apart,
-//     Giant penis tip (0.032, 4.397, -0.290)        561mm of it vertical
+//     female pelvis   (0.324, 4.958, 0.174)      -- the ANATOMY was 784mm apart,
+//     male penis tip  (0.032, 4.397, -0.290)        561mm of it vertical
 //
-// So an agent aligning by handles reports success while the render is visibly wrong, and has no way
-// to notice except by eye. The handle-to-anatomy offset is small at scale 1.0 and LARGE on a scaled
-// atom -- it bites hardest in exactly the scenes where precision matters.
+// So an agent aligning by handles reports success while the render is visibly wrong, and has no
+// way to notice except by eye. The handle-to-anatomy offset is small at scale 1.0 and LARGE on a
+// scaled atom -- it bites hardest in exactly the scenes where precision matters.
 //
 // WHY `linkableRigidbodies`. VaM exposes three arrays: `rigidbodies` (~452 on a Person, mostly
 // colliders -- noise for this question), `linkableRigidbodies` (~68, the named set VaM itself offers
 // as link targets, which is the anatomy an agent reasons about) and `realRigidbodies`. The linkable
-// set is the one that answers "what body part is here"; the others are named in the reply's
-// `source` field so the choice is inspectable rather than implicit.
+// set is the one that answers "what body part is here"; the reply's `source` field names the
+// array used, so the choice is inspectable rather than implicit.
 //
 // `near` IS THE POINT OF THE TOOL, not a convenience. "How far is her pelvis from his tip" and
 // "what body part is at this world point" are THE contact-geometry questions, and they are what made
@@ -26,8 +26,7 @@
 // answer.
 //
 // READ-ONLY. It reads `Rigidbody.position` and writes nothing. Positioning stays with
-// `set_transform`, which acts on controllers -- see the note this op returns about physics-driven
-// targets.
+// `set_transform`, which acts on controllers.
 //
 // Keep ASCII, Mono-2.0/.NET-3.5, C#5.
 using System;
@@ -77,11 +76,10 @@ namespace VamMcp
             content["source"] = "linkableRigidbodies";
 
             // NULL AND EMPTY ARE DIFFERENT ANSWERS AND BOTH ARE REPORTED. VaM's getter is a bare
-            // field read, so an atom with no rigid bodies can hand back null -- and this op was
-            // verified against a Person only. Rather than assume an array and NRE on the first Cube
-            // somebody points it at, the unsupported case is a normal, explained reply: the tool
-            // says which atom TYPE it was asked about and that the type carries no linkable bodies,
-            // which is a fact about the scene rather than a failure of the call.
+            // field read, so an atom with no rigid bodies can hand back null. That is a normal,
+            // explained reply: the tool says which atom TYPE it was asked about and that the type
+            // carries no linkable bodies, which is a fact about the scene rather than a failure of
+            // the call.
             Rigidbody[] bodies = atom.linkableRigidbodies;
             if (bodies == null || bodies.Length == 0)
             {

@@ -4,7 +4,8 @@
 // here, on VaM's physics tick (FixedUpdate), OFF the serial lane: `start` returns at once and
 // other calls keep working while it runs.
 //
-// ONE driver at a time. It moves ONE target -- a controller along an axis, or a float param by an
+// ONE driver at a time: a start is refused while a driver runs, not while one eases back. It
+// moves ONE target -- a controller along an axis, or a float param by an
 // offset -- by a MotionProfile value(t), and STOPS by itself on: completion, the stop action, a
 // grab or possession of the driven controller (the user's hand is the brake), the target going
 // away, a scene load, the hub link dropping (nothing moves things when no one is in control), or
@@ -141,7 +142,6 @@ namespace VamMcp
                     return Err("not_found", "atom '" + atom.uid + "' has no controller '" + args["controller"].Value + "'");
                 // Only On moves: Off is an IK hint that IGNORES writes (they echo back looking like success),
                 // and a link state follows its link and would fight the driver.
-                // An enum is never null, so the state is compared by name.
                 string state = fc.currentPositionState.ToString();
                 if (state != "On")
                     return Err("precondition_failed", "controller '" + fc.name + "' has positionState "

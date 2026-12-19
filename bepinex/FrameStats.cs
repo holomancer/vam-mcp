@@ -83,7 +83,7 @@ namespace VamMcp
             _gc = new byte[capacity];
             _at = new float[capacity];
             _hitchMs = hitchMs;
-            // +1: the run's last frame lands at `seriesSeconds` exactly.
+            // +1: the run's last frame lands at or just past `seriesSeconds`.
             _seriesFrames = new int[Math.Max(1, seriesSeconds) + 1];
             _seriesHitches = new int[_seriesFrames.Length];
             _seriesMax = new float[_seriesFrames.Length];
@@ -132,11 +132,13 @@ namespace VamMcp
             return true;
         }
 
-        /// <summary>A segment starts (closing an open one, as MacGruber's StartScene does). False when
-        /// the segment table is full.</summary>
+        /// <summary>A segment starts; when one is open it stops being the open one, as MacGruber's
+        /// StartScene does. False when the segment table is full: nothing starts and the previous
+        /// segment stays open.</summary>
         public bool StartSegment(string name)
         {
-            // The open segment (if any) simply stops being the open one: its frames end here.
+            // A full table starts nothing, so the open segment (if any) stays open. Otherwise it
+            // simply stops being the open one: its frames end here.
             if (_segmentCount >= MaxSegments) return false;
             _segments[_segmentCount] = new Segment { Name = name ?? "" };
             _open = _segmentCount++;

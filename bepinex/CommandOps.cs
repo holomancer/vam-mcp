@@ -156,8 +156,9 @@ namespace VamMcp
         }
 
         // VaM's select-mode state and its click path are PRIVATE (from the IL): the mode in
-        // `selectMode`, the spheres in `selectionInstances` (List<SelectTarget>, each named
-        // "<atom uid>:<controller name>"), and the click in ProcessSelectDoSelect(List<SelectTarget>).
+        // `selectMode`, the spheres in
+        // `selectionInstances` (List<Transform>, each carrying a SelectTarget named "<atom uid>:<controller
+        // name>"), and the click in ProcessSelectDoSelect(List<SelectTarget>).
         // BepInEx code is outside the MVRScript sandbox. Each lookup's literal stays on the SAME line
         // as GetField/GetMethod (source_lint's reflection exemption is line-based).
         const BindingFlags AnyInstance = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;

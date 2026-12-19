@@ -2,7 +2,7 @@
 // vam-mcp capture ops: the MULTI-FRAME (coroutine) op path plus the backbuffer capture it exists for.
 // Keep ASCII, Mono-2.0/.NET-3.5, C#5.
 //
-// WHY A COROUTINE AT ALL. Every other op answers inside the same Update() that dequeued it. A capture
+// WHY A COROUTINE AT ALL. Most ops answer inside the same Update() that dequeued them. A capture
 // cannot: ReadPixels only returns the composited frame AFTER `WaitForEndOfFrame`, cloth/hair need settle
 // frames to stop moving, and HideMonitorUI does not take effect until the next frame is drawn. So the
 // capture op returns AsyncPending from Dispatch and answers LATER over the same request id.
@@ -36,16 +36,19 @@ namespace VamMcp
         // A stuck busy flag would deny EVERY future capture for the rest of the session, so it self-heals.
         // This is not theoretical: Unity does not reliably Dispose an abandoned coroutine's iterator, so a
         // coroutine parked on a yield when its MonoBehaviour is destroyed may never run its finally block.
-        // Rather than trust that it does, bound how long "busy" may last.
-        // The ceiling is far above any legal capture (120 settle frames + readback + encode).
+        // Rather than trust that it does, bound how long "busy" may last. The ceiling is far above
+        // any legal capture (120 settle frames, a burst of up to 16 frames spaced up to 30 frames
+        // apart, readback and encode).
         const int CaptureBusyMaxMs = 90000;
 
-        // Outstanding deferred replies, so a teardown can still answer them instead of leaving the hub to
-        // time out with no diagnosis. Main-thread only (Dispatch and coroutine steps both run there).
+        // Outstanding deferred replies, so a teardown can try to answer them instead of leaving the hub
+        // to time out with no diagnosis. Main-thread only (Dispatch and coroutine steps both run there).
         readonly List<AsyncReply> _pendingReplies = new List<AsyncReply>();
 
-        // Force-answer anything still in flight. Called from OnDestroy: best-effort, because the socket may
-        // already be gone -- but clearing the flag and logging beats a silent hang either way.
+        // Try to answer what is still in flight, then clear the list and the busy flag. Called from
+        // OnDestroy and from the lane reclaim: best-effort, because the socket may already be gone.
+        // Each Send removes its own entry from the list this loop is walking, so not every pending
+        // reply is guaranteed an answer here.
         void DrainPendingCaptures(string why)
         {
             for (int i = 0; i < _pendingReplies.Count; i++)
@@ -63,8 +66,9 @@ namespace VamMcp
         // being destroyed, StopAllCoroutines. In every one of those the hub is left holding a request id
         // that will never be answered, and it can only discover that by timing out -- with no diagnosis.
         // So the reply is a first-class object with an idempotent Send, and the coroutine's finally block
-        // always calls it. On the happy path that call is a no-op; on every abnormal path it is the only
-        // thing that answers.
+        // calls it whenever that block runs. On the happy path that call is a no-op; on an abnormal
+        // path it is the only thing that answers. When the finally never runs, DrainPendingCaptures
+        // tries to answer what is left.
         sealed class AsyncReply
         {
             readonly VamMcpBridge _bridge;
@@ -145,9 +149,10 @@ namespace VamMcp
             if (settle < 0) settle = 0;
             if (settle > MaxSettleFrames) settle = MaxSettleFrames;
 
-            // Both UI modes, per call. Default TRUE = include the UI, the choice that never touches
-            // what the user is looking at. An agent that wants an unobstructed view of the scene
-            // passes includeUi=false.
+            // Both UI modes, per call. Default TRUE = include the UI, the choice that never hides
+            // the user's UI. (Either way the desktop view is pinned to VaM's un-offset position for
+            // the capture and put back afterwards: see NormalizeMonitorRig.) An agent that wants an
+            // unobstructed view of the scene passes includeUi=false.
             bool includeUi = args["includeUi"] == null || args["includeUi"].Value == ""
                 ? true
                 : _Truthy(args["includeUi"]);
@@ -182,12 +187,12 @@ namespace VamMcp
         /// typed error if the lane could not be taken.
         /// </summary>
         /// <remarks>
-        /// SHARED with `save_look` rather than copied, and the lane discipline is exactly
-        /// why. The flag and its clear must be PAIRED, and the clear lives in the coroutine's
-        /// finally -- which never runs if the routine never starts. Setting the flag and failing to
-        /// start would wedge the lane forever, and `queue_full` is retriable, so the hub would retry
-        /// against a guard that can never clear itself. A second copy of
-        /// that reasoning is a second chance to get it wrong.
+        /// SHARED with `save_look` rather than copied, and the lane discipline is exactly why.
+        /// The flag and its clear must be PAIRED, and the clear lives in the coroutine's finally --
+        /// which never runs if the routine never starts. Setting the flag and failing to
+        /// start would block the lane until the 90 s reclaim, and `queue_full` is retriable, so the
+        /// hub would keep retrying against it. A second copy of that reasoning is a second chance
+        /// to get it wrong.
         ///
         /// Ordering matters twice over: StartCoroutine runs the body SYNCHRONOUSLY up to the first
         /// yield, so a throw before that yield executes the finally DURING this call. Claiming the
@@ -199,9 +204,9 @@ namespace VamMcp
         /// screenshot op resolves under Saves/, and save_look writes beside a .vap in a directory
         /// VaM itself named. Passing a caller-chosen path through here unscoped would be the hole.
         ///
-        /// `extraContent` is merged into a successful reply, so an op whose capture is only PART of
-        /// what it did (save_look also stored a preset) can answer with ONE message instead of
-        /// discarding its own result.
+        /// `extraContent` goes into the reply either way, so an op whose capture is only PART of
+        /// what it did (save_look also stored a preset) answers with ONE message; a failed capture
+        /// is reported there as `thumbnail: failed`.
         /// </remarks>
         JSONNode BeginCapture(string requestId, string relPath, string fullPath, int settle,
                               bool includeUi, float scale, int quality, bool square, int size,
@@ -346,9 +351,8 @@ namespace VamMcp
                 if (rc != null && _Truthy(rc["ok"]))
                 {
                     rc["content"]["monitorRigOffsetNormalized"].AsFloat = rigPrevX;
-                    // Merged rather than replaced, and only on SUCCESS: a caller whose capture
-                    // failed must not receive a reply that still carries its other results as if
-                    // the whole op had worked.
+                    // Merged rather than replaced. When the capture failed, the branch below
+                    // sends these results with `thumbnail: failed` instead.
                     //
                     // A LIST OF PAIRS rather than a JSONClass, deliberately: merging would need to
                     // enumerate the node's keys, and this plugin does not get to assume what VaM's
@@ -363,8 +367,8 @@ namespace VamMcp
                     // The capture was the LAST step of an op that already did its main work
                     // (save_look / overwrite_look stored the preset). An error reply here would
                     // tell the caller the op failed -- and for overwrite_look invite a second
-                    // overwrite that pushes the new look aside too. It
-                    // is the op's success, without a picture, as the synchronous branch says.
+                    // overwrite that pushes the new look aside too. It is the op's success,
+                    // without a picture, as the synchronous branch says.
                     var ok = new JSONClass();
                     for (int i = 0; i < extraContent.Count; i++)
                         ok[extraContent[i].Key] = extraContent[i].Value;
@@ -381,8 +385,8 @@ namespace VamMcp
                 // order means we never leave the rig somewhere we put it even if the show below fails.
                 RestoreMonitorRig(rigPrevX);
                 // A failed restore leaves the user staring at a game with no UI, so it must never be
-                // swallowed silently. Log it, and confirm by EFFECT rather
-                // than trusting the call: ShowMonitorUI can no-op the same way HideMonitorUI does.
+                // swallowed silently. Log it, and confirm by EFFECT rather than trusting the call:
+                // ShowMonitorUI can no-op the same way HideMonitorUI does.
                 if (weHidIt)
                 {
                     try { SuperController.singleton.ShowMonitorUI(); }
@@ -482,9 +486,9 @@ namespace VamMcp
 
                 // Encode to match the requested EXTENSION. Writing JPEG bytes to a `.png` path is
                 // simply wrong: a decoder reading the capture as PNG fails the magic-byte check and
-                // returns zero samples, so the guard refuses to grade -- reporting a decode failure
-                // as if it were a render failure. PNG is lossless, so `quality` does
-                // not apply to it; `format` is reported so the caller never has to infer it.
+                // returns zero samples, so a check on the image reports a decode failure as a
+                // render failure. PNG is lossless, so `quality` does not apply to it; `format` is
+                // reported so the caller never has to infer it.
                 bool wantPng = fullPath.EndsWith(".png", StringComparison.OrdinalIgnoreCase);
                 byte[] bytes = wantPng ? outTex.EncodeToPNG() : outTex.EncodeToJPG(quality);
                 string dir = Path.GetDirectoryName(fullPath);
@@ -595,8 +599,7 @@ namespace VamMcp
         /// actually wrote.
         ///
         /// `sep` is a PARAMETER rather than Path.DirectorySeparatorChar so the POSIX behaviour can
-        /// be asserted from a Windows dev machine, which cannot otherwise observe it -- the same
-        /// reason auth.owner_only_mode is its own function.
+        /// be asserted from a Windows dev machine, which cannot otherwise observe it.
         /// </summary>
         internal static string NormalizeSeparators(string rel, char sep)
         {
@@ -629,9 +632,9 @@ namespace VamMcp
         // junction under Saves/ pointing outside it would pass here and be followed by the OS at
         // write time. The hub's WriteScope uses Python's Path.resolve(), which DOES follow links, and
         // it remains the authoritative gate; this one is defense in depth for the case the hub is
-        // bypassed entirely. .NET 3.5 has no realpath equivalent,
-        // so closing that last gap here would mean hand-rolling reparse-point walking -- deliberately
-        // not done; the limitation is documented rather than papered over.
+        // bypassed entirely. .NET 3.5 has no realpath equivalent, so closing that last gap here
+        // would mean hand-rolling reparse-point walking -- deliberately not done; the limitation
+        // is documented rather than papered over.
         string ResolveUnderSaves(string rel)
         {
             try

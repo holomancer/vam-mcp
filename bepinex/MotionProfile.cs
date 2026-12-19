@@ -158,9 +158,9 @@ namespace VamMcp
             public static MotionProfile Parse(JSONNode p, out string error)
             {
                 error = null;
-                // The seed is parsed EXACTLY as a non-negative int: through
-                // a float, 7.9 == 7, -7 == 7 (Random takes Abs), seeds past 2^24 collided and past 2^31
-                // overflowed.
+                // The seed is parsed EXACTLY as a non-negative int: through a
+                // float, 7.9 == 7, -7 == 7 (Random takes Abs), seeds past 2^24 would collide and
+                // past 2^31 would overflow.
                 int seed;
                 string seedText = p["seed"] == null ? "" : p["seed"].Value.Trim();
                 if (!int.TryParse(seedText, NumberStyles.None, CultureInfo.InvariantCulture, out seed))

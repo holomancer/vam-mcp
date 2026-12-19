@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 // The ENGAGEMENT reading -- "is the male inside the receiver, how deep, how far off-axis?".
-// The formula is the one a widely used third-party device plugin uses in production (read from its
-// source); the formula is used, no code is copied. Landmarks are VaM's OWN: the male's Gen1..Gen3b
+// The formula is the one ToySerialController uses in production (read from its source); the
+// formula is used, no code is copied. Landmarks are VaM's OWN: the male's Gen1..Gen3b
 // capsule colliders and the receiver's CollisionTrigger rigidbodies -- never a control handle,
 // never a third-party plugin's private state. Anything missing is an error naming it, never a zero.
 //
-// Two modes over one wire op: a single read, and mode=window (published as its own SLOW tool) that
-// samples the same reading over time and hands each one to EngagementWindow for the analysis.
+// Two modes over one wire op: a single read (wire-only), and mode=window, which samples the same
+// reading over time and hands each one to EngagementWindow for the analysis. The published route
+// is vam_core_watch mode sample with metric engagement (EngagementMetricOp).
 // Landmarks are RESOLVED ONCE and MEASURED per reading, so a window does not re-search the hierarchy
 // every frame and a single read and a window cannot disagree about what was measured.
 using System;
@@ -31,7 +32,7 @@ namespace VamMcp
         const float DefaultReversalMinM = 0.003f;
 
         /// <summary>opening name -> (entrance trigger, deeper trigger) on the receiver. `vagina` is
-        /// the pair the third-party device plugin uses; `mouth` follows VaM's same trigger pattern
+        /// the pair ToySerialController uses; `mouth` follows VaM's same trigger pattern
         /// (verified live).
         /// VaM has no native anal trigger.</summary>
         static bool OpeningTriggers(string opening, out string entrance, out string deeper)
@@ -45,7 +46,7 @@ namespace VamMcp
         }
 
         /// <summary>The receiver's native CollisionTrigger ladder for an opening, entrance first. Names
-        /// OBSERVED as storable ids in saved scenes (Saves/scene/*.json), not guessed.</summary>
+        /// are VaM's own storable ids.</summary>
         static string[] LadderFor(string opening)
         {
             if (opening == "caller-chosen") return new string[0];   // no native ladder to read

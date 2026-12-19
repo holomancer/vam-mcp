@@ -9,7 +9,8 @@
 //   1. STRUCTURALLY -- `scripts/source_lint.py` bans VaM's audio MUTATORS across the whole plugin
 //      (PlayNow/PlayNext/QueueClip/TestClip/... and assignment to an audio mute/volume), except two
 //      reviewed call sites in other files (invoke_action's clip call, audio_import's QueueClip).
-//      A future edit that reaches a write path in this file fails CI, not review.
+//      A future edit that uses one of those in this file fails CI. Bare Stop()/Pause() are not on
+//      the list; proof 2 covers them.
 //   2. BY EFFECT -- the stub's AudioSourceControl / AudioSource / NamedAudioClip record EVERY
 //      mutation, and a test asserts the record is empty after this op runs. Without the recording
 //      setters a read-only op and one that plays a clip would look identical offline.

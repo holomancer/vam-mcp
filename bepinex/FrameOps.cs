@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 // `frames` start/status/stop. A collector that runs INSIDE VaM, one sample
 // per rendered frame from the bridge's Update(), so a 30-60 s (or a full 11-minute) window is
-// not bound by the hub's op lane. Frame time is the WALL CLOCK between ticks (realtimeSinceStartup,
-// never clamped); the statistics live in FrameStats (pure, preallocated). The motion driver is the
-// lifecycle template (single state, mode switch, report, stop causes, try/catch-once).
+// not bound by the hub's op lane. Frame time is the WALL CLOCK between ticks (a Stopwatch,
+// never clamped); the statistics live in FrameStats (pure, preallocated). Same lifecycle as the
+// motion driver (single state, mode switch, report, stop causes, try/catch-once).
 using System;
 using SimpleJSON;
 using UnityEngine;
@@ -118,7 +118,7 @@ namespace VamMcp
                 if (refusal != null) return refusal;
             }
 
-            // VaM's own cap is 300 FPS; size for the higher of it and the target.
+            // Size for the higher of the target frame rate and FramesFloorFps (500; VaM's own cap is 300).
             int fps = Math.Max(Application.targetFrameRate, FramesFloorFps);
             // x1.1 margin, in decimal steps (fps * seconds * 1.1 in floats rounds 3300 up to 3301).
             _framesCapacity = (int)Math.Ceiling(fps * (double)seconds * 11.0 / 10.0);
@@ -235,8 +235,9 @@ namespace VamMcp
             _framesStopReason = reason;
             _framesEndUptime = Time.realtimeSinceStartup;
             _framesEnd = _framesHasLast ? FramesClock() : _framesT0;
-            // A run that ends inside a segment (max-seconds on a ~671 s
-            // run, a stop, a lost link) leaves that segment PARTIAL -- marked, never passed as full.
+            // A run that ends inside a segment (max-seconds on a run as long as MacGruber's ~671 s
+            // benchmark, a stop, a lost link) leaves that segment PARTIAL -- marked, never passed
+            // as full.
             if (_frames != null && _frames.SegmentOpen) _frames.EndSegment(true);
             UnwrapSegments();
             TraceEnd();   // whatever ended the run, the rows are written
@@ -290,7 +291,8 @@ namespace VamMcp
             if (cleared)
             {
                 // Counted whether or not a segment is open: an abort BETWEEN subscenes leaves none
-                // open, and the count (vs. MacGruber's one cleanup per run) shows the short set.
+                // open, and the count (vs. MacGruber's one cleanup per run) shows that the
+                // benchmark's set was cut short.
                 _fsCleared++;
                 if (_frames.SegmentOpen) _frames.EndSegment(true);
             }

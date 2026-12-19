@@ -24,7 +24,8 @@ namespace VamMcp
 {
     public partial class VamMcpBridge
     {
-        /// <summary>A trace run's longest window: 165,001 rows (about 11 MB) at the 500 FPS floor.</summary>
+        /// <summary>A trace run's longest window: 165,001 rows (about 13 MB in memory) at the 500 FPS
+        /// floor.</summary>
         internal const float TraceMaxSeconds = 300f;
         const string TraceDir = "Saves/vam_mcp/traces";
         const string CameraRigPrefix = "[CameraRig]:";
@@ -58,8 +59,8 @@ namespace VamMcp
         TraceEndpoint _traceSrc, _traceTgt;
         WaitForEndOfFrame _traceEof;
 
-        /// <summary>Parse and resolve a start's `trace`; null when it is fine (or absent), else the
-        /// refusal. Commits nothing: `TraceBegin` does, once the whole start has been accepted.</summary>
+        /// <summary>Parse and resolve a start's `trace`; null when it is fine, else the refusal.
+        /// Commits nothing: `TraceBegin` does, once the whole start has been accepted.</summary>
         JSONNode TraceCheck(JSONNode trace, float seconds, out TraceEndpoint src, out TraceEndpoint tgt,
                             out string path, out string full)
         {

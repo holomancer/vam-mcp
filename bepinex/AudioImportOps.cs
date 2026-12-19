@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// audio_import -- put a sound file into the scene's
-// clip library so the scene can play it.
+// audio_import -- put a sound file into the scene's clip library so the scene can play it.
 //
 // THE HUB DOES THE FILE WORK. It copies the user's file into Saves/vam_mcp/audio/ (the write scope)
 // and only then sends this op with that Saves/ path. So this op never touches the disk: it hands the
@@ -129,7 +128,7 @@ namespace VamMcp
                         + "and import it again");
                 // The same file, imported before. VaM never removes a clip that failed, and one may
                 // still be loading: it is judged exactly like a new one, never
-                // reported ready on its say-so.
+                // reported ready just because it is listed.
                 clip = same;
                 already = true;
             }

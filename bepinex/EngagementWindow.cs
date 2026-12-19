@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 // Window mode: the ANALYSIS of a run of engagement readings. Pure (no Unity calls), fed one
-// reading at a time by the sampling coroutine in EngagementOps.cs, so every rule here is unit-tested
+// reading at a time (by the sampling coroutine in EngagementOps.cs and by the motion driver's tick),
+// so every rule here is unit-tested
 // with hand-staged timestamps.
 //
 // TIME-WEIGHTED, not sample-counted: a reading stands for the interval until the next one (the last
 // until the window ends). The sampler reads on frames, and frames are uneven -- a stall would
 // otherwise over-weight whatever was true either side of it.
 //
-// ONE CLOCK for everything: a state change is judged by the same time the report
-// charges for it -- from the first differing reading to the reading that reverts it (or to the end of
-// the window). Counting readings instead made a single 0.5 s drop-out at 2 Hz a "flicker" while the
-// report charged it 0.5 s out.
+// ONE CLOCK for everything: a state change is judged by the same time the report charges for it --
+// from the first differing reading to the reading that reverts it (or to the end of the window).
+// Counting readings instead would make a single 0.5 s drop-out at 2 Hz a "flicker" while the report
+// charged it 0.5 s out.
 //
 // UNREADABLE TIME is never credited to the last state: Gap() closes the last
 // reading's interval and the time until the next reading is reported as unreadableSeconds. Fractions
@@ -64,10 +65,10 @@ namespace VamMcp
             _ladderSeconds = new float[_ladder.Length];
         }
 
-        /// <summary>Write a float only when it is finite. JSON
-        /// cannot carry NaN or Infinity, and the hub's self-check refuses them, so one blown-up value
-        /// turned a working call -- a STOP included -- into an error. An ABSENT key says "not measured";
-        /// writing 0 would be a lie. Shared with MotionOps.</summary>
+        /// <summary>Write a float only when it is finite. JSON cannot carry NaN or Infinity, and
+        /// the hub's self-check refuses them, so one blown-up value would turn a working call -- a
+        /// STOP included -- into an error. An ABSENT key says "not measured";
+        /// writing 0 would be a lie. Shared by every op that reports measured floats.</summary>
         public static void PutFinite(JSONClass o, string key, float v)
         {
             if (!float.IsNaN(v) && !float.IsInfinity(v)) o[key].AsFloat = v;

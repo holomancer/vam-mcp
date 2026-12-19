@@ -6,7 +6,7 @@
 // (Reset, Remove, presets, the trigger's Test buttons) and any child atom's button.
 //
 // A trigger can do anything its author wired -- load a scene, play audio, navigate a browser. The hub
-// classes this MUTATE, like invoke_action.
+// classes this MUTATE, like invoke_action: it presses only what a user could click.
 using SimpleJSON;
 
 namespace VamMcp

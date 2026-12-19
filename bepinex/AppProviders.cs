@@ -24,7 +24,8 @@ namespace VamMcp
         // Seams because the unit tier compiles stubs, bridge and tests into ONE assembly.
         internal static readonly Func<object, Assembly> DefaultAssemblyOfType = o => o.GetType().Assembly;
         internal static Func<object, Assembly> AssemblyOfType = DefaultAssemblyOfType;
-        // A DynamicMethod has no DeclaringType: null, which AppCallbackProblem refuses by name.
+        // A DynamicMethod has no DeclaringType: null, which AppCallbackProblem refuses because null
+        // is not the storable's assembly.
         internal static readonly Func<Delegate, Assembly> DefaultAssemblyOfDelegate =
             d => d.Method == null || d.Method.DeclaringType == null ? null : d.Method.DeclaringType.Assembly;
         internal static Func<Delegate, Assembly> AssemblyOfDelegate = DefaultAssemblyOfDelegate;
@@ -62,9 +63,10 @@ namespace VamMcp
 
         /// <summary>Every app host, found by the app-host rule: a storable outside every atom, on a
         /// plugin GameObject, whose class's assembly belongs to exactly one plugin (the bridge is not
-        /// one), carrying a manifest, and the only one of its plugin with its storeId. Rejected hosts
-        /// go to `skipped` when it is given. The sweep lists these and a call re-finds its host
-        /// here, so a call can never reach a host the sweep would refuse.</summary>
+        /// one), carrying a manifest, and the only one of its plugin with its storeId. Hosts rejected as
+        /// ambiguous or duplicate go to `skipped` when it is given; one with no owning plugin or no
+        /// readable manifest is left out silently. The sweep lists these and a call re-finds its
+        /// host here, so both use the same ownership rule.</summary>
         List<AppHost> AppHosts(JSONArray skipped)
         {
             var plugins = new List<PluginInfo>();

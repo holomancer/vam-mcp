@@ -125,8 +125,9 @@ namespace VamMcp
         }
 
         /// <summary>With enable:true, the user-disabled packages first (their Enable refreshes the
-        /// index); otherwise the caller's order. Reads only the index (GetPackage), never an item
-        /// catalog: an availability probe before a mount trips VPB's cooldown.</summary>
+        /// index); otherwise the caller's order. Reads only the index (GetPackage) and the
+        /// `.disabled` marker file on disk, never an item catalog: an availability probe before a
+        /// mount trips VPB's cooldown.</summary>
         static List<string> MountOrder(List<string> pkgs, bool enable)
         {
             if (!enable) return new List<string>(pkgs);
@@ -194,8 +195,9 @@ namespace VamMcp
                         continue;
                     }
                     var outcome = new MountOutcome { EnableUserDisabled = enable, FailFastIfUnknown = true };
-                    // Each package gets its SHARE of what is left (at least the single
-                    // mount's 8 s), so one package whose entries never appear cannot starve the rest.
+                    // Each package gets its SHARE of what is left (at least the single mount's 8 s),
+                    // so one package whose entries never appear cannot starve the rest (several
+                    // slow ones can still use up the deadline).
                     int left = order.Count - i;
                     float share = Mathf.Min(remaining, Mathf.Max(MountTimeoutSec, remaining / left));
                     yield return StartCoroutine(MountCoreCo(pkg, only, share, null, false, row,
