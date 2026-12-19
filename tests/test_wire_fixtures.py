@@ -184,7 +184,8 @@ def test_the_bridges_plugin_stall_event_is_read_by_the_hub() -> None:
 
 def test_the_bridges_app_plugin_stall_names_the_provider_discovery_made() -> None:
     # App scope: the bridge's own stall frame for a BepInEx plugin's host (GUID in `atom`) must
-    # derive the id the sweep row got, or the stalled plugin keeps its tools.
+    # carry the host key discovery recorded for it. The id the hub derives from this frame is not
+    # the id discovery gave, so without that key the stalled plugin would keep its tools.
     from tests.test_discovery import _manifest
     from vam_mcp.discovery import diff_manifests
 

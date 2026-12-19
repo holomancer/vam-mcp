@@ -228,7 +228,7 @@ def test_no_serial_or_user_reaches_the_block() -> None:
 
 
 @pytest.mark.parametrize("what", ["processes", "openvr", "log", "vd", "steamvr", "now", "all"])
-def test_every_failing_read_is_a_reason_never_an_exception(what: str) -> None:
+def test_a_failing_read_never_raises_and_an_unknown_headset_has_a_reason(what: str) -> None:
     b = vr_block(fake_ops(raising=what))
     if what in ("processes", "openvr", "log", "all"):
         assert b["hmd"] == "unknown"

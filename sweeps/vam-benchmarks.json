@@ -1,5 +1,5 @@
 {
-  "why": "Spec 2026-11-20 vam-benchmarks: the nine names only, alone (no scene/VR), the .bat args + our log, the old log emptied (no stale line), the record names the benchmark and the prefs hash; wait reads only a benchmark launch's own log, fails on a dead VaM, says when its time is an upper bound, reports prefs and memory; close parses the log into lastRun with how VaM stopped and prefs at close; the parser keeps unknown fields and names missing ones.",
+  "why": "Spec 2026-11-20 vam-benchmarks: the nine names only, alone (no scene/VR), the .bat args + our log, the old log emptied (no stale line), the record names the benchmark and the prefs hash; wait reads only a benchmark launch's own log, fails on a dead VaM, says when its time is an upper bound, reports prefs and memory; close parses the log into lastRun with how VaM stopped and prefs at close; the parser keeps unknown fields and names missing ones; the default wait is twice the slowest measured benchmark, rounded up to 30 s.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -40,6 +40,13 @@
       "find": "        result[\"targetFramerate\"] = int(target[\"value\"])\n",
       "replace": "        pass\n",
       "within": "parse_result"
+    },
+    {
+      "name": "the default wait is shorter than the slowest benchmark",
+      "file": "src/vam_mcp/vam_benchmark.py",
+      "find": "BENCHMARK_WAIT_DEFAULT_S = 300.0\n",
+      "replace": "BENCHMARK_WAIT_DEFAULT_S = 120.0\n",
+      "within": "BENCHMARK_WAIT_DEFAULT_S"
     },
     {
       "name": "an unknown benchmark launches",

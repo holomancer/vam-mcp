@@ -7,13 +7,20 @@ milliseconds per frame (PerfMon's averages); `fps` is the mean of per-frame FPS,
 
 from __future__ import annotations
 
+import math
 import os
 import re
 from pathlib import Path
 
 import pytest
 
-from vam_mcp.vam_benchmark import FIELD_NAMES, NAMES, find_result, parse_result
+from vam_mcp.vam_benchmark import (
+    BENCHMARK_WAIT_DEFAULT_S,
+    FIELD_NAMES,
+    NAMES,
+    find_result,
+    parse_result,
+)
 
 LINES = (
     (Path(__file__).parent / "fixtures" / "benchmark" / "lines.txt").read_text("utf-8").splitlines()
@@ -237,6 +244,15 @@ def test_an_ordinary_close_has_no_benchmark(root: Path) -> None:
     _bench(root, fake)
     _close(root, fake)
     assert "benchmark" not in _last(root)
+
+
+# --- the default wait --------------------------------------------------------------------------
+
+
+def test_the_default_wait_is_twice_the_slowest_measured_benchmark_rounded_up() -> None:
+    # BenchmarkClothSim took 146.3 s to its result line, the longest of the nine measured. Doubled
+    # for margin, and rounded up to the next 30 s.
+    assert math.ceil(146.3 * 2 / 30) * 30 == BENCHMARK_WAIT_DEFAULT_S
 
 
 # --- never a truncated number ------------------------------------------------------------------

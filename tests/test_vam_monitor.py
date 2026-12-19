@@ -240,12 +240,12 @@ async def test_resume_uses_a_doc_its_caller_already_read_and_reads_nothing_itsel
 async def test_it_records_past_600_seconds_with_a_capped_curve_and_exact_peaks(
     tmp_path: Path,
 ) -> None:
-    rig = Rig(tmp_path, [1.0] * 400 + [9.0] + [1.0] * 500)
+    rig = Rig(tmp_path, [1.0] * 100 + [9.0] + [1.0] * 800)
     m = rig.monitor()
     await _run_reads(m, rig, 900)
     state = _state(m)
     assert state["readings"] >= 900
-    assert state["peak"]["privateBytes"] == 9 * GIB  # the peak was at reading 401
+    assert state["peak"]["privateBytes"] == 9 * GIB  # reading 101, gone from the curve
     assert len(state["curve"]) == 600
 
 
@@ -449,7 +449,7 @@ def _human() -> dict[str, Any]:
     }
 
 
-async def test_nothing_counts_toward_a_trip_while_the_user_holds_vam(tmp_path: Path) -> None:
+async def test_after_a_blocked_trip_nothing_counts_until_the_user_lets_go(tmp_path: Path) -> None:
     # Exact count: tripped (blocked) at reading 3; the user lets go during reading 10, whose tick
     # had already seen the hold; readings 11, 12, 13 are the TRIP_STREAK fresh ones.
     rig = Rig(tmp_path, [30.0] * 40, maxPrivateGiB=28.0)

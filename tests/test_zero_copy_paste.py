@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """The hub writes the link token where the plugin reads it, so the user need not paste one.
 
-The hub provisions when it knows the VaM root, and the plugin prefers the provisioned token over the
-one in its BepInEx config. Covered here: how the root is read, `auth.provision`, and where the file
-lives and what is in it.
+The hub writes its token into the VaM install it knows; a pinned token, only when VAM_MCP_VAM_ROOT
+names that install. The plugin prefers that token over the one in its BepInEx config. Covered here:
+how the root is read, `auth.provision`, and where the file lives and what is in it.
 
 Covered elsewhere: the plugin's PREFERENCE for the provisioned token, behaviourally, in the C# tier
 (`tests/csharp/ZeroCopyTokenTests.cs`), and the runtime's own `_provision_token` in
@@ -44,13 +44,16 @@ class TestVamRootFromEnv:
 
 
 class TestProvisioningPrecedence:
-    """Three tiers: a pinned token, a provisioned one, a generated one."""
+    """The order in `_run`, this test's own outline: a pinned token, else one that `provision` makes
+    and writes when the root is set, else a generated one. The runtime has two sources only, pinned
+    or generated; writing the token where the plugin reads it is a later step, `_provision_token`
+    (tests/test_runtime_auth.py)."""
 
     @staticmethod
     def _run(env: dict[str, str]) -> tuple[str, Path | None]:
         """This test's own outline of the order, over an injected env and without a server. The
         runtime's code is `_provision_token`, which also writes the file for a pinned token when the
-        root is known."""
+        root is set."""
         from vam_mcp.auth import provision
         from vam_mcp.runtime import PROTOCOL_VERSION, token_from_env
 
