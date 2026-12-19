@@ -15,7 +15,7 @@ from vam_mcp.registry import ProviderRegistry
 from vam_mcp.router import HubToolError
 from vam_mcp.testing import MockVamTransport
 
-#: A word that is no longer a general argument name survives only where it means something else.
+#: A word that is not a general argument name survives only where it means something else.
 _NOUN_ACTION = {"vam_core_invoke_action", "vam_core_audio_output"}  # a VaM action's NAME
 _ENUM_MATCH = {"vam_adapter_vpb_tags"}  # all / any
 

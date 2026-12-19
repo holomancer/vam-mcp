@@ -84,10 +84,10 @@ def test_the_production_hub_supplies_EVERY_dependency_its_irreversible_ops_need(
 def test_every_published_irreversible_op_can_reach_its_PREVIEW_on_a_production_hub(
     tmp_path: Any,
 ) -> None:
-    """The end-to-end version, and the one that actually answers the user's question.
+    """The end-to-end version.
 
     Asserting the fields are non-None is necessary but not sufficient -- a resolver that raises, or
-    a store that refuses to issue, would pass that and fail in a real session exactly as before. So
+    a store that refuses to issue, would pass that and fail in a real session. So
     every irreversible op the hub PUBLISHES is previewed for real, and must come back with a token.
     """
     app = build_hub(

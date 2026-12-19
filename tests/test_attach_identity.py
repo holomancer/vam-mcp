@@ -216,7 +216,7 @@ BAD_IDENTITIES: list[tuple[str, dict[str, Any], str]] = [
     ("a string pid", {"session": "claude:1", "session_pid": "4242"}, "pid"),
     ("a float pid", {"session": "claude:1", "session_pid": 4242.0}, "pid"),
     # No Windows process id is wider than 32 bits (a DWORD), and a holder pid
-    # that wide made pid_alive raise in every other session's lease check.
+    # that wide would make pid_alive raise in every other session's lease check.
     ("a pid past 32 bits", {"session": "claude:1", "session_pid": 2**32}, "pid"),
     ("a huge pid", {"session": "claude:1", "session_pid": 10**30}, "pid"),
 ]

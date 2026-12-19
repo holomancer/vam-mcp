@@ -105,7 +105,7 @@ def test_the_two_paged_reads_are_not_rejected_at_all() -> None:
     assert batch_read_rejection("vam_core_describe_atom") == ""
 
 
-def test_the_bespoke_set_is_DERIVED_so_a_sixth_one_cannot_regress() -> None:
+def test_the_bespoke_set_is_DERIVED_so_a_new_one_cannot_regress() -> None:
     # A hand-kept list would let the next bespoke tool quietly go back to "unknown". Compared
     # against the published surface, which is the thing that would change.
     from vam_mcp.core_tools import CORE_TOOLS, core_tool_definitions
@@ -124,8 +124,7 @@ def test_an_absent_name_in_OUR_OWN_namespace_is_unknown_not_someone_elses_tool()
 
 
 def test_the_get_transform_refusal_names_its_REASON_and_points_somewhere() -> None:
-    # This one is good and must stay good. It also names the tool that is the right instrument
-    # for contact work anyway, which is where the constraint was pushing the caller regardless.
+    # This refusal names its reason, and the tool that is the right instrument for contact work.
     message = batch_read_rejection("vam_core_get_transform")
 
     assert "set_transform" in message

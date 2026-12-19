@@ -95,7 +95,7 @@ async def test_several_DIFFERENT_reads_travel_as_ONE_frame() -> None:
 
 async def test_a_MUTATING_tool_is_REFUSED_and_nothing_is_sent() -> None:
     # The safety boundary. Refusing removes the N-writes-under-one-authorization question rather
-    # than answering it, and costs the motivating use case nothing -- it wanted to OBSERVE.
+    # than answering it, and costs a caller who only wants to observe nothing.
     t = MockVamTransport()
     frames = _frames(t)
     disp, queue = _make(t)
@@ -142,7 +142,7 @@ def test_the_read_only_rule_is_derived_from_the_TABLE_not_a_hand_kept_list() -> 
     }
     assert accepted, "the batch would accept nothing at all"
     assert all(CORE_TOOLS[n].writes is False for n in accepted)
-    # And the two reads that motivated batching are in it.
+    # And vam_core_list_body_parts and vam_core_audio_info are in it.
     assert "vam_core_list_body_parts" in accepted
     assert "vam_core_audio_info" in accepted
 
@@ -318,8 +318,8 @@ def test_EVERY_tool_the_hub_will_batch_is_ALSO_batchable_at_the_BRIDGE() -> None
 
     They live in different languages and cannot share a constant, so this reads the bridge's list
     out of the C# source (the op registry's batch flags, via scripts/wire_ops.py) and compares.
-    That is exactly the drift this project keeps being bitten by -- a guard on one side of a
-    boundary that the other side does not honour.
+    That is the drift to guard against: a guard on one side of a boundary that the other side
+    does not honour.
     """
     from scripts.wire_ops import batchable_ops
     from vam_mcp.core_tools import (

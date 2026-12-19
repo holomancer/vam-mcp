@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The plugin build works off any machine, and FAILS when it cannot.
+"""The plugin build works on any machine, and FAILS when it cannot.
 
 The VaM folder comes from `--vam-root`, then `VAM_MCP_VAM_ROOT`, then detection. A missing
 compiler, folder or reference is a non-zero exit that names it, not a 0 with no DLL or hundreds of

@@ -127,7 +127,7 @@ def test_cli_launch_monitor_is_refused_with_the_reason(
 
 
 def test_cli_launch_benchmark(root: Path, patched: FakeOS) -> None:
-    # CLI parity for the launch.
+    # The CLI launch takes `--benchmark`, as the tool does.
     _write(root, lease.empty_doc())
     assert (
         run_cli(["vam", "launch", "--benchmark", "BenchmarkCrypt", "--vam-root", str(root)], env={})

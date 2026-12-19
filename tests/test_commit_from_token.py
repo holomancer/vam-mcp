@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""A commit may leave out the preview's auxiliary arguments; they are taken from the token. The
-TARGET (the scene, the atom, the checkpoint, the path) stays required on the commit, so the
-client's prompt shows the person what will be replaced or deleted -- and it must be the previewed
-one.
+"""A commit may leave out the preview's auxiliary arguments; they are taken from the token. Two
+things must still be stated, so the client's prompt shows the person what they approve: the
+TARGET (the scene, the atom, the checkpoint, the path), which must be the previewed one, and an
+option that changes what is approved (`autoCheckpoint: false`, `merge: true`).
 
 An agent that had to repeat every preview argument exactly would trip over it: a commit that left
-out `autoCheckpoint: false` would be refused as `wrong_op`.
+out `recover: false` would be refused as `wrong_op`.
 """
 
 from __future__ import annotations

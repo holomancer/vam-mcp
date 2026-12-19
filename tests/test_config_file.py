@@ -218,7 +218,7 @@ def test_the_ways_OUT_still_work_with_a_bad_file(
     capsys: pytest.CaptureFixture[str],
     argv: list[str],
 ) -> None:
-    # A bad file must not block `hub stop` and `uninstall` too -- the commands a person
+    # A bad file must not block `hub stop` and `uninstall` -- the commands a person
     # reaches for when the setup is broken.
     from vam_mcp import runtime
 

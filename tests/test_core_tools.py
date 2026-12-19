@@ -348,7 +348,7 @@ async def test_set_param_routes_unmute_and_device_reenable_to_the_audio_tool() -
 
 
 async def test_a_non_audio_mutate_is_not_routed_to_the_audio_tool() -> None:
-    # An audio-looking policy must not reclassify or gate a non-audio write.
+    # A write whose target is not audio output state goes straight through vam_core_set_param.
     t = MockVamTransport()
     calls = _counting(t, "set_param", content="ok")
     policy = PolicyEngine()
@@ -827,7 +827,7 @@ def test_a_caller_CANNOT_turn_play_into_stop_by_passing_on() -> None:
 def test_play_and_stop_carry_DISTINCT_write_targets_from_literals() -> None:
     # They take NO arguments, so there is nothing to read a target out of -- and inventing a fake
     # argument to satisfy the signature is what target_storable_literal exists to avoid. The params
-    # differ so an operator can deny stopping without denying starting.
+    # differ so a target names which of the two it is.
     assert _write_target(CORE_TOOLS["vam_core_scene_play"], {}) == WriteTarget(
         storable="scene", param="play"
     )
@@ -871,7 +871,7 @@ def test_diagnose_and_repair_default_to_the_LOADED_scene() -> None:
 
 
 def test_a_plugin_write_target_names_the_INDIVIDUAL_plugin() -> None:
-    # So an operator can refuse ONE plugin rather than the whole capability.
+    # So the target names the ONE plugin, not the whole capability.
     add = _write_target(
         CORE_TOOLS["vam_core_add_plugin"],
         {"scope": "scene", "url": "Creator.Pack.1:/Custom/Scripts/x/y.cslist"},
@@ -953,7 +953,7 @@ def test_every_tool_DECLARES_the_permission_it_is_PUBLISHED_with() -> None:
 
 def test_exactly_the_tools_whose_TARGET_NAME_is_caller_chosen_are_audio_gated() -> None:
     # These are the ops whose NAME cannot tell you whether they make a sound, so they run the
-    # mandatory audio chokepoint. Asserting the EXCLUSIVITY too, because a third tool joining
+    # mandatory audio chokepoint. Asserting the EXCLUSIVITY too, because another tool joining
     # must be a deliberate decision, not a copy-paste.
     #
     # `vam_core_invoke_binding`: a Keybindings command is addressed by a free-text name, so it can
@@ -978,8 +978,8 @@ def test_exactly_the_tools_whose_TARGET_NAME_is_caller_chosen_are_audio_gated() 
 
 
 def test_invoke_actions_write_target_carries_the_ACTION_NAME_not_a_literal() -> None:
-    # An operator must be able to deny ONE action rather than every action on its host storable, so
-    # the target's param is the action name supplied per call.
+    # The target must name the ONE action, not only its host storable, so the target's param is
+    # the action name supplied per call.
     spec = CORE_TOOLS["vam_core_invoke_action"]
     target = _write_target(spec, {"atom": "P", "storable": "geometry", "action": "SaveToStore1"})
     assert target == WriteTarget(storable="geometry", param="SaveToStore1")
@@ -997,8 +997,8 @@ def test_invoke_actions_DISCOVERY_call_has_a_storable_target_and_no_param() -> N
 #
 # A SESSION plugin's host atom has an EMPTY uid (`bepinex/VamMcpBridge.cs`'s `ResolveAtom`), so
 # `atom` can never name it -- `scope='session'`/`'scene'` is the only address that reaches it.
-# `atom` moved out of `required` into `optional` on the CoreToolSpec table to make room for that;
-# these tests are what proves the move did not just make `atom` silently unpassable-required.
+# `atom` is optional on the CoreToolSpec table to make room for that; these tests prove it is
+# still refused when missing.
 
 _SCOPE_TOOLS_AND_ARGS: tuple[tuple[str, dict[str, object]], ...] = (
     ("vam_core_get_param", {"storable": "S", "param": "p"}),
@@ -1020,9 +1020,8 @@ def test_scope_session_or_scene_needs_no_atom_at_all(name: str, rest: dict[str, 
 def test_atom_is_still_required_when_scope_is_atom_or_omitted(
     name: str, rest: dict[str, object]
 ) -> None:
-    # `atom` moving to `optional` must not make it silently skippable in the ordinary case --
-    # that is the overwhelmingly common call shape, and this is the "did not weaken validation"
-    # half of the acceptance clause.
+    # `atom` being optional must not make it silently skippable in the ordinary case -- the
+    # overwhelmingly common call shape, where validation must still demand it.
     with pytest.raises(CoreToolError, match="atom.*required|required.*atom"):
         validate_args(name, dict(rest))  # scope omitted (defaults to 'atom'), no atom given
     with pytest.raises(CoreToolError, match="atom.*required|required.*atom"):
@@ -1039,8 +1038,7 @@ def test_atom_and_a_host_selecting_scope_together_is_refused_not_silently_resolv
     name: str, rest: dict[str, object]
 ) -> None:
     # THE DELIBERATE DECISION: naming both is ambiguous (scope selects the host atom itself), so
-    # it is refused rather than one silently winning -- the "picking would be right only by
-    # accident" trap this project names as its own root cause elsewhere (fixed_args).
+    # it is refused rather than one silently winning.
     for scope in ("session", "scene"):
         with pytest.raises(CoreToolError, match="ambiguous"):
             validate_args(name, {"atom": "Person", "scope": scope, **rest})
@@ -1346,9 +1344,8 @@ def test_wear_item_is_published_as_a_mutation() -> None:
 
 async def test_positions_come_back_as_numbers_so_tools_compose() -> None:
     # THE defect this exists for: VaM's SimpleJSON sends every scalar as a quoted
-    # string, so headPosition arrived as {"x": "0", "y": "1.62", ...}. Feeding that straight into a
-    # tool whose schema says `number` -- the obvious agent move -- failed validation. It stayed
-    # invisible because every driver here happened to call float() by hand first.
+    # string, so headPosition arrives as {"x": "0", "y": "1.62", ...}. Feeding that straight into a
+    # tool whose schema says `number` -- the obvious agent move -- would fail validation.
     t = MockVamTransport()
     t.set_response(
         "list_atoms",
@@ -1498,7 +1495,7 @@ async def test_a_bad_aim_or_preset_is_a_caller_error() -> None:
         await queue.aclose()
 
 
-# --- describe_atom introspection (mandatory narrowing + pagination + budget guard) ----------------
+# --- describe_atom introspection (narrowing + pagination + budget guard) -------------------------
 
 
 async def test_describe_atom_requires_an_atom() -> None:
@@ -1691,14 +1688,14 @@ def test_the_bindings_tools_are_scope_capable_at_the_HUB_not_only_at_the_bridge(
 
 async def test_vam_invoke_on_a_CORE_tool_goes_through_the_SAME_gated_dispatch() -> None:
     """`vam_invoke` forwards ANY name to `invoke()`, core names included, so `invoke()` must not
-    have its own second path with two defects:
+    have a second path of its own, which could go wrong in two ways:
 
     * sending `target_def.name` as the wire tool ("a first-party tool's name IS its wire op"),
       which is true of NO core tool -- every one is `vam_core_x` against a wire op `x`. A core
       tool called this way would reach the bridge as an op that does not exist.
     * skipping the name-keyed audio guard that lives in `dispatch`, so
       `vam_core_invoke_binding{name: "Toggle Mute"}` would walk past it. A guard that holds by
-      accident (here, because of the routing bug above) is not a guard.
+      accident is not a guard.
 
     Both close the same way: a core name delegates to `dispatch`, which is the path the router uses
     for every other caller. One gated path, not two.
@@ -1784,7 +1781,7 @@ def test_the_PUBLISHED_describe_atom_schema_actually_offers_scope() -> None:
         d.input_schema for d in core_tool_definitions() if d.name == "vam_core_describe_atom"
     )
     assert "scope" in schema["properties"]
-    # `atom` must no longer be schema-REQUIRED, or scope='session' is unreachable; the shared
+    # `atom` must not be schema-REQUIRED, or scope='session' is unreachable; the shared
     # validator is what still demands it whenever scope is 'atom'.
     assert "atom" not in schema.get("required", [])
 
@@ -1943,8 +1940,8 @@ async def test_invoke_opted_in_plugin_runs_once_opted_in() -> None:
     disp, queue = _make_invoke(t, reg, trust, policy=policy)
     args = {"storable": "S", "action": "do"}
     try:
-        # A plugin READ is floored to DESTRUCTIVE (the client asks before it); once opted in, an
-        # opted-in plugin's tool simply runs.
+        # A plugin READ is floored to DESTRUCTIVE (the client asks before it); an
+        # opted-in plugin's tool then runs.
         assert reg.get_tool("vam_plugin_acme_do").permission is PermissionClass.DESTRUCTIVE  # type: ignore[union-attr]
         allowed = await disp.invoke("p", "c", "vam_plugin_acme_do", args)
         assert allowed.ok and len(calls) == 1
@@ -2179,7 +2176,7 @@ async def test_irreversible_unknown_op_and_missing_deps_raise() -> None:
     try:
         with pytest.raises(CoreToolError):
             await disp.preview_irreversible("p", "vam_core_nope", {})
-        with pytest.raises(CoreToolError):  # missing required 'scene'
+        with pytest.raises(CoreToolError):  # neither 'path' nor 'new'
             await disp.preview_irreversible("p", "vam_core_load_scene", {})
     finally:
         await queue.aclose()
@@ -2225,7 +2222,7 @@ async def test_the_rig_costs_NINE_frames_carrying_the_SAME_thirty_ops() -> None:
 
     frames = t.sent_frames
     carried = sum(len(args.get("ops", [])) if tool == "batch" else 1 for tool, args in frames)
-    # Round trips fell from 30 to 9 (3 add_atom + 3 batch + 3 transform)...
+    # 9 round trips, not 30 (3 add_atom + 3 batch + 3 transform)...
     assert len(frames) == 9, [tool for tool, _ in frames]
     # ...while the WORK did not shrink. Without this, an "optimisation" that silently dropped
     # parameters would look like a win.
@@ -2526,7 +2523,7 @@ async def test_an_illegal_controller_state_is_rejected_AT_THE_REAL_GATE() -> Non
     assert t.sent_frames == []
 
 
-class TestP320OutfitWorkflowSurface:
+class TestOutfitWorkflowSurface:
     """The two outfit tools, and the gating decision that shaped them."""
 
     def test_worn_items_names_the_RECOLOUR_route_an_agent_cannot_infer(self) -> None:
@@ -2791,8 +2788,8 @@ def test_preset_tools_take_SESSION_scope_instead_of_an_atom(tool: str) -> None:
 
 
 async def test_a_SESSION_preset_apply_has_a_deny_target_and_reaches_the_wire() -> None:
-    # `_write_target` keyed the deny on `atom`, which a session call does not have -- it must not
-    # crash, and must still give the operator something to deny ("session").
+    # A session call has no `atom`, so `_write_target` must not crash without one and must still
+    # name its host ("session").
     t = MockVamTransport()
     t.set_response("apply_preset", {"presetStorables": ["PluginManagerPresets"]})
     disp, queue = _make(t)
@@ -2850,7 +2847,7 @@ async def test_press_button_reaches_the_press_button_wire_op_unchanged() -> None
     disp, queue = _make(t)
     disp.registry = None
     try:
-        # No client gate is needed here -- the same footing as invoke_action.
+        # It is an ordinary control -- the same footing as invoke_action.
         res = await disp.invoke("p", "c", "vam_core_press_button", {"atom": "Btn"})
         assert res.ok, res.error
         assert seen == [{"atom": "Btn"}]

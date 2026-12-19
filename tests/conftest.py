@@ -1,11 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Test-suite guards. These exist because a test once reached out and broke a real machine.
+"""Test-suite guards. A test that reaches out can break a real machine, so these stop it.
 
 Self-provisioning makes the hub write the link token into the VaM plugin's config on startup, so
-nobody needs a terminal for that step. It defaults ON, because a general user never opens one. The
-test suite then ran the startup path with its own ephemeral port, and the code did exactly what it
-was built to do: it found a real VaM install and wrote `port = 0` into
-`BepInEx/config/vam.mcp.bridge.cfg`.
+nobody needs a terminal for that step. It defaults ON, because a general user never opens one. A
+test that runs the startup path with its own ephemeral port would therefore find a real VaM
+install and write `port = 0` into `BepInEx/config/vam.mcp.bridge.cfg`.
 
 So there are TWO independent guards, because either alone is a single point of failure:
   * HERE -- every test runs with self-provisioning OFF, so no test can touch a game folder even if
@@ -81,7 +80,7 @@ def network_tripwire(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[str]]:
 @pytest.fixture(autouse=True)
 def _no_test_leaves_a_hub_daemon_running() -> Iterator[None]:
     """AUTOUSE: every hub a test registered with `hub_cleanup.track` is stopped -- see that module
-    for the incident (immortal daemons left behind by a mutation sweep)."""
+    for why (immortal daemons left behind by a mutation sweep)."""
     yield
     hub_cleanup.stop_all()
 
@@ -135,8 +134,8 @@ def _no_test_writes_a_real_installs_link_files(monkeypatch: pytest.MonkeyPatch) 
     """AUTOUSE PREVENTION: a test's write to a real install's link files raises.
 
     A guard a helper can strip is a single point of failure: a test helper that copied the
-    environment WITHOUT every VAM_MCP_* variable (the self-provision guard included) let test hubs
-    self-provision into a real VaM and write a TEST PORT into `vam.mcp.bridge.cfg`.
+    environment WITHOUT every VAM_MCP_* variable (the self-provision guard included) would let test
+    hubs self-provision into a real VaM and write a TEST PORT into `vam.mcp.bridge.cfg`.
 
     And a guard that snapshots the files and writes them back after each test is unsafe too: the
     user's live hub rewrites `claude_mcp/bridge_info.json` whenever it starts, and the restore

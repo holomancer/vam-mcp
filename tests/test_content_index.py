@@ -41,7 +41,7 @@ from vam_mcp.content_index import (
 )
 
 CLOTHING_VAM = "Custom/Clothing/Female/Creator/Summer Dress/Summer Dress.vam"
-HAIR_VAM = "Custom/Hair/Female/vs1/Olivia/Olivia.vam"
+HAIR_VAM = "Custom/Hair/Female/Maker/SampleHair/SampleHair.vam"
 
 
 def make_var(path: Path, entries: dict[str, str], meta: dict[str, Any] | None = None) -> str:
@@ -73,7 +73,7 @@ class TestClassify:
         # Custom/Hair too (measured: 92 of them in a 120-package sample), and handing one back as a
         # wearable would return an answer that CANNOT work.
         assert classify("Custom/Clothing/Female/OtherCreator/Outfit/Outfit.vap") is None
-        assert classify("Custom/Hair/Female/vs1/Long.vap") is None
+        assert classify("Custom/Hair/Female/Maker/Long.vap") is None
 
     def test_a_morph_is_the_vmi_not_its_binary_pair_or_daz_source(self) -> None:
         base = "Custom/Atom/Person/Morphs/female/MyCreator/Cheekbones"
@@ -88,9 +88,9 @@ class TestClassify:
         assert classify("Custom/Atom/Person/Pose/Sitting.vap") == (KIND_POSE, "")
 
     def test_scenes_plugins_and_assets(self) -> None:
-        assert classify("Saves/scene/Nial/Party.json") == (KIND_SCENE, "")
+        assert classify("Saves/scene/SomeCreator/Party.json") == (KIND_SCENE, "")
         assert classify("Custom/Scripts/Creator/Life/Life.cslist") == (KIND_PLUGIN, "")
-        assert classify("Custom/Assets/TGC/room.assetbundle") == (KIND_ASSET, "")
+        assert classify("Custom/Assets/SomeCreator/room.assetbundle") == (KIND_ASSET, "")
 
     def test_male_content_is_gendered_male(self) -> None:
         assert classify("Custom/Clothing/Male/Creator/Suit/Suit.vam") == (KIND_CLOTHING, "male")
@@ -536,7 +536,7 @@ class TestLooseScenesAreFound:
         scene_dir = tmp_path / "Saves" / "scene"
         (scene_dir / "sub").mkdir(parents=True)
         (scene_dir / "SampleScene.json").write_text("{}", encoding="utf-8")
-        (scene_dir / "sub" / "Office Doggy.json").write_text("{}", encoding="utf-8")
+        (scene_dir / "sub" / "Sample Office.json").write_text("{}", encoding="utf-8")
         # A thumbnail beside it, not a scene.
         (scene_dir / "SampleScene.jpg").write_text("thumb", encoding="utf-8")
         (tmp_path / "AddonPackages").mkdir()
@@ -553,7 +553,7 @@ class TestLooseScenesAreFound:
     def test_a_scene_in_a_SUBFOLDER_gets_a_forward_slash_ref(self, tmp_path: Path) -> None:
         library = ContentLibrary(vam_root=str(self._root(tmp_path)))
         items, _ = library.ensure().find(kind="scene", match="office")
-        assert [i.ref for i in items] == ["Saves/scene/sub/Office Doggy.json"]
+        assert [i.ref for i in items] == ["Saves/scene/sub/Sample Office.json"]
 
     def test_only_json_files_are_scenes(self, tmp_path: Path) -> None:
         library = ContentLibrary(vam_root=str(self._root(tmp_path)))
@@ -612,7 +612,8 @@ class TestTheLooseScanStaysInItsLane:
         assert refs == ["Saves/scene/z_real/Real.json"]
 
     def test_a_junction_back_to_its_own_parent_lists_each_scene_once(self, tmp_path: Path) -> None:
-        # A link loop must not be followed until the path gets too long: one scene, not 64 times.
+        # A link loop must be noticed, not followed until the path gets too long: one scene, not
+        # 64 times.
         root = tmp_path / "VaM"
         scene_dir = root / "Saves" / "scene"
         (scene_dir / "Mine").mkdir(parents=True)

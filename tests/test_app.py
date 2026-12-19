@@ -1,9 +1,9 @@
-"""The composition root, and the persistence clause that only it can make testable.
+"""The composition root, and the persistence that only it can make testable.
 
-The headline test is `test_an_opt_in_SURVIVES_a_restart`. Persistence cannot verify its own
-acceptance ("an opt-in survives a hub restart") unless something in src/ constructs a TrustStore
-and loads it. Building the hub twice around one file IS a restart at the application level, and
-the assertion goes through the REAL visibility gate rather than reading the store back.
+The headline test is `test_an_opt_in_SURVIVES_a_restart`. An opt-in survives a hub restart only
+if something in src/ constructs a TrustStore and loads it. Building the hub twice around one
+file IS a restart at the application level, and the assertion goes through the REAL visibility
+gate rather than reading the store back.
 """
 
 from __future__ import annotations
@@ -92,7 +92,7 @@ class TestTheHubIsActuallyAssembled:
 
 class TestTrustSurvivesARestart:
     def test_an_opt_in_SURVIVES_a_restart(self, tmp_path: Path) -> None:
-        # THE PERSISTENCE ACCEPTANCE CLAUSE. Building the hub twice around
+        # An opt-in must survive a restart. Building the hub twice around
         # one file is a restart at the application level. Asserted through the real visibility
         # gate -- a third-party tool is INVISIBLE until its plugin is opted in -- rather than by
         # reading the store back, which would only prove serialisation.

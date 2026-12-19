@@ -143,7 +143,8 @@ async def test_the_driver_passes_all_twelve_checks_against_a_fake_vam(
     # removal.
     assert len(state["plugin_calls"]) == 1
     assert state["removed"] == [{"scope": "atom", "atom": "Girl", "uid": "plugin#2"}]
-    (grant,) = [c for c in checks if c["check"] == "tools_withdrawn_and_grant_follows_d042"]
+    name = "tools_withdrawn_and_grant_kept_only_when_identified"
+    (grant,) = [c for c in checks if c["check"] == name]
     assert grant["detail"]["identified"] is keeps_grant
     assert grant["detail"]["grant_kept"] is keeps_grant
 
@@ -202,7 +203,7 @@ async def test_the_driver_never_reads_or_writes_the_operators_trust_file(
 
 
 def test_the_watchdog_driver_checks_the_echo_not_a_correlated_flag() -> None:
-    # The bridge no longer sends `correlated`; a live check reading it fails every run.
+    # The bridge does not send `correlated`, so a live check reading it would fail every run.
     from pathlib import Path
 
     script = Path(__file__).resolve().parents[1] / "scripts" / "plugin_watchdog_live.py"

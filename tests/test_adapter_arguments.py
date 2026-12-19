@@ -2,10 +2,10 @@
 """A FIRST-PARTY adapter tool's arguments are checked against its schema.
 
 SDK 1.x checked every `tools/call` against the published inputSchema; 2.x checks nothing, and the
-hub's own check covers only the fixed hub surface. So the VPB adapter tools (first-party, two
-of them writing) would take `limit: "lots"` or an unknown key straight to the wire. Third-party
-PLUGIN tools are checked against their schema REBUILT without regex keywords (an attacker-supplied
-schema can be a ReDoS).
+hub's own check covers only the fixed hub surface. Without `check_registry_arguments` the VPB
+adapter tools (first-party, two of them writing) would take `limit: "lots"` or an unknown key
+straight to the wire. Third-party PLUGIN tools are checked against their schema REBUILT without
+regex keywords (an attacker-supplied schema can be a ReDoS).
 """
 
 from __future__ import annotations
@@ -58,7 +58,7 @@ def test_good_adapter_arguments_pass() -> None:
 
 @pytest.mark.parametrize("args", [{"limit": "lots"}, {"bogus": 1}, {}])
 def test_a_plugin_tool_refuses_arguments_its_declared_schema_forbids(args: dict[str, Any]) -> None:
-    # A missing required argument must not reach the plugin, which would refuse it itself.
+    # A missing required argument is refused by the hub, before the plugin is called.
     schema = {**SCHEMA, "required": ["limit"]}
     with pytest.raises(HubToolError) as err:
         check_registry_arguments(_tool(ProviderKind.PLUGIN, schema), args)

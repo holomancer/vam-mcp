@@ -90,8 +90,8 @@ def test_the_cli_lists_clients_and_refuses_an_unsupported_one(
     assert run_cli(["connect", "chatgpt"], env={}) == 1
     err = capsys.readouterr().err
     assert "unsupported" in err.lower() and "expose VaM control to the internet" in err
-    assert not re.search(r"\b[DG]-\d{3}\b", err)  # no internal record label
-    assert re.search(r"\b[DG]-\d{3}\b", "see " + "D" + "-047")  # the pattern does catch one
+    assert not re.search(r"\b(?:[DG]-\d{3}|P\d+-\d{2})", err)  # no internal record label
+    assert re.search(r"\b(?:[DG]-\d{3}|P\d+-\d{2})", "see " + "D" + "-047")  # it can match
 
 
 def test_the_cli_prints_the_uvx_snippet(capsys: pytest.CaptureFixture[str]) -> None:
@@ -213,7 +213,7 @@ def test_a_vam_root_that_is_not_a_VaM_install_is_WARNED(
 
 
 def test_a_non_ASCII_path_does_not_crash_a_cp1252_stdout(monkeypatch: pytest.MonkeyPatch) -> None:
-    # `> out.txt` on Windows is cp1252; a Cyrillic path raised UnicodeEncodeError.
+    # `> out.txt` on Windows is cp1252; a Cyrillic path would raise UnicodeEncodeError.
     import io
     import sys
 

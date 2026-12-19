@@ -4,8 +4,8 @@
 load_scene and restore throw away whatever was in the open scene. With a checkpoint taken just
 before -- through the ordinary vam_core_checkpoint dispatch -- that loss becomes undoable (restore
 the auto checkpoint). A checkpoint that FAILS refuses the commit (an undo point you cannot take is
-a destruction you cannot undo), BEFORE the token is redeemed, so the caller can retry. checkpoint:
-false (`autoCheckpoint`) opts out, and the commit token binds that choice like any other argument.
+a destruction you cannot undo), BEFORE the token is redeemed, so the caller can retry.
+`autoCheckpoint: false` opts out, and the commit token binds that choice like any other argument.
 """
 
 from __future__ import annotations

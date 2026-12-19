@@ -183,10 +183,10 @@ class TestConfigureCommand:
     def test_the_SAME_token_reaches_BOTH_sides_so_nothing_is_copied_by_hand(
         self, tmp_path: Path
     ) -> None:
-        # THE POINT OF THE COMMAND. The plugin reads its token from the BepInEx cfg
-        # (`Config.Bind("bridge", "token", ...)`); the hub reads VAM_MCP_TOKEN. Both must carry the
-        # SAME value or the link silently refuses to authenticate. Asserting only one side would
-        # have missed that `auth.provision` writes bridge_info.json, which NOTHING reads.
+        # THE POINT OF THE COMMAND. `configure` writes the token to the plugin's BepInEx cfg
+        # (which the plugin uses when there is no bridge_info.json) and to the client entry's
+        # VAM_MCP_TOKEN, which the hub reads. Both must carry the SAME value or the link refuses
+        # to authenticate.
         from vam_mcp.cli import run_cli
         from vam_mcp.configure import bridge_cfg_path
 
@@ -218,7 +218,7 @@ class TestConfigureCommand:
     def test_REPLACING_an_entry_names_it_but_never_prints_its_token(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        # The entry must not be printed whole, VAM_MCP_TOKEN included, into the terminal.
+        # The replaced entry must not be printed whole, VAM_MCP_TOKEN included, into the terminal.
         from vam_mcp.cli import run_cli
 
         root = self._fake_vam_root(tmp_path)
@@ -480,12 +480,9 @@ class TestThePluginSourceIsCheckedBeforeAnythingIsWritten:
         with pytest.raises(ConfigureError, match="not a Windows assembly"):
             check_plugin_source(src)
 
-    def test_A_TINY_DLL_IS_REFUSED_because_this_project_has_produced_one(
-        self, tmp_path: Path
-    ) -> None:
-        # `build_plugin.py` takes its output path POSITIONALLY, so a mistyped flag is read as the
-        # destination and it writes a ~3 KB assembly with exit code 0. That DLL loads in VaM and
-        # does nothing -- the worst kind of failure: silent. Refusing it here is the cheap catch.
+    def test_a_DLL_too_small_to_be_a_real_build_is_refused(self, tmp_path: Path) -> None:
+        # A ~3 KB assembly loads in VaM and does nothing -- the worst kind of failure: silent.
+        # Refusing it here is the cheap catch.
         src = tmp_path / "VamMcpBridge.dll"
         src.write_bytes(_fake_dll(3 * 1024))
         with pytest.raises(ConfigureError, match="only 3072 bytes"):
@@ -600,7 +597,8 @@ class TestTheInstallItself:
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         # Verified by effect: an antivirus quarantine or a filter driver can let the replace
-        # "succeed" and leave other bytes behind. Deleting the read-back would pass without it.
+        # "succeed" and leave other bytes behind. Without this test, deleting the read-back
+        # would pass.
         import os
 
         root = _vam_install(tmp_path)
@@ -674,7 +672,7 @@ class TestTheDllInstallIsWIREDIntoTheConfigureCommand:
 
         root = self._root(tmp_path)
         bad = tmp_path / "VamMcpBridge.dll"
-        bad.write_bytes(_fake_dll(3 * 1024))  # the tiny-build failure
+        bad.write_bytes(_fake_dll(3 * 1024))  # too small to be a real build
         cfg = tmp_path / "client.json"
 
         code = run_cli(
@@ -697,7 +695,7 @@ class TestTheDllInstallIsWIREDIntoTheConfigureCommand:
     def test_WITHOUT_the_flag_the_command_STILL_WORKS_and_says_the_dll_is_pending(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        # A FIX MUST NOT BREAK THE DEFAULT: someone who already copied the DLL by hand must still
+        # The flag is optional: someone who already copied the DLL by hand must still
         # be able to re-run configure to re-provision a token. And the remaining step is stated,
         # because a missing DLL shows up only as connected:false forever.
         from vam_mcp.cli import run_cli

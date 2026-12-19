@@ -638,7 +638,8 @@ def test_a_mapped_share_refusal_from_audio_import_does_not_offer_network(
 
 def test_a_sound_under_a_short_named_folder_is_imported(tmp_path: Path) -> None:
     # %TEMP% on a CI runner is C:\Users\RUNNER~1\..., and any user whose Windows
-    # name is over 8 characters has one like it. Nothing is sent to VaM for a file there.
+    # name is over 8 characters has one like it, so a sound in such a folder must be imported
+    # like any other.
     vam = _vam(tmp_path)
     src = tmp_path / "RUNNER~1" / "moan_01.wav"
     src.parent.mkdir()

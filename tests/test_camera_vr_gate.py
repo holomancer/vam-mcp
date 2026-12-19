@@ -629,8 +629,8 @@ async def test_both_camera_tools_refuse_a_capture_path_that_is_not_an_image(
 
 
 async def test_every_camera_refusal_names_the_tool_that_was_called(tmp_path: Path) -> None:
-    # The view-set-only refusal, the VR capture refusal and the VR gate must not say 'camera:'
-    # for camera_vr, which would name a tool the agent did not call.
+    # The view-set-only refusal and the VR capture refusal must start with the name of the tool
+    # that was called, not 'camera:' for camera_vr.
     (tmp_path / "Saves").mkdir()
     cases: list[tuple[dict[str, Any], str]] = [
         ({"mode": "get", "path": "Saves/x.jpg"}, "false"),
@@ -650,8 +650,9 @@ async def test_every_camera_refusal_names_the_tool_that_was_called(tmp_path: Pat
 
 
 async def test_the_capture_hints_do_not_advise_what_vr_refuses(tmp_path: Path) -> None:
-    # "Place one and screenshot it" cannot work in VR (the view is put back after every
-    # call), and "auto_reset=false" is refused there.
+    # A view-set capture is refused in VR, and the refusal must not give the desktop advice
+    # ("place one and screenshot it"). It names the route that works there: vam_core_capture
+    # (mode view).
     (tmp_path / "Saves").mkdir()
     t, _calls = _rig(vr="true")
     disp, queue = _scoped(t, tmp_path)

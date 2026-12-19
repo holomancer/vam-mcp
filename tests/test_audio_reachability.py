@@ -68,7 +68,7 @@ async def _run(coro: Awaitable[VamResponse], queue: SerialOpQueue) -> VamRespons
 
 
 def test_every_tool_that_can_NAME_an_arbitrary_target_is_audio_gated() -> None:
-    """The acceptance criterion, derived rather than listed.
+    """Derived from the table rather than listed.
 
     A tool reaches an arbitrary audio target only if the caller supplies BOTH the storable and the
     param -- anything with a literal param can only ever produce ("something", "wear_item"). So the
@@ -112,7 +112,7 @@ def test_every_OTHER_writer_pins_its_param_so_it_cannot_express_an_audio_write()
 
 def test_irreversible_ops_carry_no_target_at_all() -> None:
     # They are a separate table with no `audio_gated` field, which looks like a gap until you check
-    # what they can address: a scene path, a checkpoint, an atom uid, a package. None is a
+    # what they can address: a scene path, a checkpoint, an atom uid, a look. None is a
     # (storable, param) pair, so none can express an audio write. (A scene it LOADS may of course
     # contain audio -- that is content, governed by the destructive two-call flow, not a targeted
     # audio write.)

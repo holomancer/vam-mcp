@@ -6,7 +6,6 @@ When VaM is killed (or crashes), Windows reports the socket as reset (`Connectio
 and `aclose()` -- joining that task -- would re-raise it out of the connection handler as
 asyncio's "Unhandled exception in client_connected_cb". A VaM that goes away is the most ordinary
 event this link has; it must end the session the same way a clean EOF does.
-does.
 """
 
 from __future__ import annotations

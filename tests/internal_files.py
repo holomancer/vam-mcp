@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def internal(path: Path) -> Path:
-    """`path`, or skip the test: it is a private-repo file and this checkout does not have it."""
+    """`path`, or skip the test: this checkout does not have that file."""
     if not path.exists():
         pytest.skip(f"{path.relative_to(ROOT).as_posix()} stays in the private repo")
     return path

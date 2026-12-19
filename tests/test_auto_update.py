@@ -70,7 +70,7 @@ def _full() -> AutoState:
     )
 
 
-def test_the_names_are_the_specs() -> None:
+def test_the_names_are_pinned() -> None:
     # Literals, never the constants under test (AGENTS.md evidence rule 2).
     assert auto_update.STATE_NAME == "auto-update.json"
     assert auto_update.RESULTS == ("applied", "staged", "held", "failed")
@@ -1501,7 +1501,7 @@ async def test_the_runner_waits_a_minute_then_passes_on_each_wake(
     assert waits[0] == 60.0  # the first pass waits the check's first minute
     assert len(passes) == 4  # at start, then one per wake
     assert passes == sorted(passes)
-    # One memory for the hub's lifetime the same object every pass.
+    # One memory for the hub's lifetime: the same object every pass.
     assert all(m is memories[0] for m in memories)
     assert isinstance(memories[0], auto_update.Memory)
 
