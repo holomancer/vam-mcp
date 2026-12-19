@@ -1,12 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P3-4: a packaging check -- what a `pip install vam-mcp` would actually get.
+"""A packaging check: what a `pip install vam-mcp` would actually get.
 
-Found when it was first run (2026-11-15): the sdist shipped EVERYTHING git tracks -- docs/evidence,
-docs/audit, archive/, BACKLOG.md, REVIEW-LOG.md, every test -- 2.7 MB of internal material that
-P3-2 says must not go public, and a PyPI upload would have published it. The sdist is now an
-explicit include list, and this check refuses anything outside it. The wheel must carry the whole
-committed package (incl. the manifest schema and py.typed), the `vam-mcp` entry point and the
-pyproject's version; `--install` then installs it into a fresh venv and runs it.
+An sdist holds EVERYTHING git tracks unless told otherwise, and a PyPI upload publishes it. So the
+sdist is an explicit include list, and this check refuses anything outside it. The wheel must carry
+the whole committed package (incl. the manifest schema and py.typed), the `vam-mcp` entry point and
+the pyproject's version; `--install` then installs it into a fresh venv and runs it.
 """
 
 from __future__ import annotations
@@ -96,9 +94,6 @@ def test_a_minimal_sdist_passes(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     "leak",
     [
-        "docs/evidence/live-2026.json",
-        "BACKLOG.md",
-        "archive/SPEC.md",
         "tests/test_x.py",
         ".env",
         "src/vam_mcp_internal/notes.py",  # a sibling of the package folder is not the package
@@ -119,7 +114,8 @@ def test_the_project_declares_the_sdist_include_list() -> None:
     data = tomllib.loads((pc.ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     include = data["tool"]["hatch"]["build"]["targets"]["sdist"]["include"]
     assert "/src/vam_mcp" in include
-    # Anchored: gitignore-style patterns, so a bare "README.md" also took docs/eval/README.md.
+    # Anchored: these are gitignore-style patterns, so a bare "README.md" would take one in any
+    # subfolder too.
     assert all(i.startswith("/") for i in include)
     assert not any(i.lstrip("/").startswith(("docs", "tests", "archive")) for i in include)
 
@@ -131,7 +127,7 @@ def test_the_REAL_build_passes_the_checks(tmp_path: Path) -> None:
     assert pc.check_sdist(sdist) == []
 
 
-# --- review of the first cut -------------------------------------------------------------------
+# --- the install check, and what an archive may hold --------------------------------------------
 
 
 class _FakeRun:
@@ -153,15 +149,15 @@ class _FakeRun:
 
 
 def test_install_runs_pip_check_so_an_unlocked_dependency_fails(tmp_path: Path) -> None:
-    # Review I1: a dependency added to pyproject without re-locking installed UNPINNED for users
-    # while this check said OK. `uv pip check` catches a requirement the lock did not supply.
+    # A dependency added to pyproject without re-locking installs UNPINNED for users. `uv pip check`
+    # catches a requirement the lock did not supply.
     run = _FakeRun(fail="pip check")
     problems = pc.install_check(tmp_path / "x.whl", tmp_path, run=run)
     assert problems and "pip check" in problems[0] and "colorama" in problems[0]
 
 
 def test_install_proves_the_schema_file_is_readable_not_just_importable(tmp_path: Path) -> None:
-    # Review I3: the schema loads lazily, so `import vam_mcp.manifest` never touched the file.
+    # The schema loads lazily, so `import vam_mcp.manifest` alone never touches the file.
     run = _FakeRun()
     assert pc.install_check(tmp_path / "x.whl", tmp_path, run=run) == []
     smoke = next(c for c in run.calls if "-c" in c)

@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The plugin DLL's half of the update channel (update-channel spec 7.2; plan Task 10, variant A
-trimmed for launch): staged by the hub, re-checked when applied, swapped only while VaM is closed
-and under the VaM lease, with the exact previous bytes kept outside `BepInEx/plugins`.
+"""The plugin DLL's half of the update channel: staged by the hub, re-checked when applied, swapped
+only while VaM is closed and under the VaM lease, with the exact previous bytes kept outside
+`BepInEx/plugins`.
 
-Every test runs against a temporary VaM folder and a temporary lease file; process effects are
+The tests run against a temporary VaM folder and a temporary lease file; process effects are
 injected, so no test looks at this PC's real VaM or its processes.
 """
 
@@ -40,7 +40,7 @@ def _ser(s: str) -> bytes:
 
 
 #: The `[BepInPlugin]` blob's start, built from the updater's own identity so a rename cannot leave
-#: these fake DLLs behind (review of D-084, C2).
+#: these fake DLLs behind.
 _ATTR_PREFIX = b"\x01\x00" + _ser(PLUGIN_GUID) + _ser(PLUGIN_NAME)
 
 
@@ -239,7 +239,7 @@ def test_no_installed_plugin_stages_nothing(tmp_path: Path) -> None:
 def test_a_dll_holding_a_live_link_token_is_refused(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # D-071: every byte an install is about to place is checked for a live token.
+    # Every byte an install is about to place is checked for a live token.
     token = "t" * 43
     monkeypatch.setenv("VAM_MCP_TOKEN", token)
     root = vam(tmp_path / "VaM", OLD)
@@ -348,11 +348,9 @@ def test_the_users_own_hold_leaves_it_staged(tmp_path: Path, lease_file: Path) -
     assert target(root).read_bytes() == OLD
 
 
-def test_the_users_hold_that_ran_out_still_leaves_it_staged(
-    tmp_path: Path, lease_file: Path
-) -> None:
-    # Review I2 of the lease: the user may still be at VaM. `acquire` alone would take a lapsed
-    # human hold over, so this is the check before it that keeps the swap away.
+def test_the_users_hold_that_ran_out_leaves_it_staged(tmp_path: Path, lease_file: Path) -> None:
+    # The user may still be at VaM. `acquire` alone would take a lapsed human hold over, so it is
+    # the check before it that keeps the swap away.
     from datetime import timedelta
 
     root = staged_root(tmp_path)
@@ -574,9 +572,9 @@ _LOCK_HOLDER = (
 async def test_the_applier_skips_its_pass_while_another_process_holds_the_update_lock(
     tmp_path: Path, lease_file: Path
 ) -> None:
-    # G-077: `vam_mcp_update` / `vam-mcp update --apply` stage under `update-apply.lock`. An applier
-    # pass that ran meanwhile could discard what they had just staged. Here the staged DLL no longer
-    # matches its record, which a pass WOULD discard: with the lock held, nothing may be touched.
+    # `vam_mcp_update` / `vam-mcp update --apply` stage under `update-apply.lock`. An applier pass
+    # that ran meanwhile could discard what they had just staged. Here the staged DLL does not match
+    # its record, which a pass WOULD discard: with the lock held, nothing may be touched.
     import subprocess
     import sys
 
@@ -624,10 +622,10 @@ async def test_the_applier_skips_its_pass_while_another_process_holds_the_update
 def test_the_launch_hook_skips_its_install_while_an_update_holds_the_lock(
     tmp_path: Path, lease_file: Path
 ) -> None:
-    """#312 review, minor 3: `vam_process launch`'s last-moment install (`apply_quietly`) ran
-    without `update-apply.lock`, so G-077's race stayed there: it could swap in or discard a DLL
-    while `vam_mcp_update` was staging one. It takes the lock without waiting now; while an update
-    holds it, the launch's install is skipped and nothing is touched."""
+    """`vam_process launch`'s last-moment install (`apply_quietly`) takes `update-apply.lock` too,
+    without waiting. Without the lock, the launch could swap in or discard a DLL while
+    `vam_mcp_update` is staging one. While an update holds it, the launch's install is skipped and
+    nothing is touched."""
     from vam_mcp import update_apply
 
     root = staged_root(tmp_path)
@@ -647,7 +645,7 @@ def test_the_launch_hook_skips_its_install_while_an_update_holds_the_lock(
     assert target(root).read_bytes() != OLD and not pending.exists()
 
 
-# --- G7 (the 1.2.0 live run, D-097): auto-update's record follows the applier's install ----------
+# --- auto-update's record follows the applier's install ------------------------------------------
 
 
 def _auto_record(tmp_path: Path, last: Any) -> tuple[dict[str, str], Path]:
@@ -738,10 +736,9 @@ def test_a_torn_record_reads_as_no_staged_record_and_is_left_alone(
 def test_a_record_made_damaged_by_its_pending_note_is_never_written_over(
     tmp_path: Path, lease_file: Path
 ) -> None:
-    # Review round 1, ruling 5: `last` reads `staged` for this version, but the pending
-    # rollback note beside it is damaged, so what it listed is unknown (PR A residual 2). The
-    # record passes the look and reaches `update_state_held`, whose damaged-record gate must
-    # write nothing: neither the record nor the note changes.
+    # `last` reads `staged` for this version, but the pending rollback note beside it is damaged, so
+    # what it listed is unknown. The record passes the look and reaches `update_state_held`, whose
+    # damaged-record gate must write nothing: neither the record nor the note changes.
     from vam_mcp import auto_update
 
     env, path = _auto_record(tmp_path, auto_update.Last("1.1.0", 1000.0, "staged"))
@@ -772,7 +769,7 @@ def test_a_record_that_cannot_be_written_never_fails_the_install(
     assert out is not None and out.state == "applied" and target(root).read_bytes() == NEW
 
 
-# --- G-070: at once when VaM exits, and backing off a failure that lasts --------------------------
+# --- at once when VaM exits, and backing off a failure that lasts ---------------------------------
 
 
 @dataclasses.dataclass
@@ -947,8 +944,8 @@ async def test_a_newly_staged_update_resets_the_backoff(
 async def test_the_running_hub_applies_when_vam_disconnects(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # G-070, the wiring: the hub's link dropping (VaM exited) wakes the applier, long before the
-    # next minute's pass.
+    # The wiring: the hub's link dropping (VaM exited) wakes the applier, long before the next
+    # minute's pass.
     import asyncio
 
     from vam_mcp import runtime
@@ -977,8 +974,8 @@ async def test_the_running_hub_applies_when_vam_disconnects(
 
 async def _until_swapped(root: Path, lease_file: Path, *, tries: int) -> None:
     """Poll a hub's applier without opening the DLL it replaces: a read that held the file at the
-    instant of `os.replace` failed the swap (PermissionError, seen in a full 3.12 run). The staged
-    record goes only after a successful swap; then the lease is handed back."""
+    instant of `os.replace` would fail the swap (PermissionError). The staged record goes only after
+    a successful swap; then the lease is handed back."""
     import asyncio
 
     pending = staged_files(root)[1]
@@ -1132,7 +1129,7 @@ def test_no_news_is_no_block(tmp_path: Path) -> None:
 
 
 def test_the_markers_name_and_folder_match_the_bridge() -> None:
-    # Two clocks: the bridge writes it (bepinex/UpdateNotice.cs), the hub reads it.
+    # Two sides of one file: the bridge writes it (bepinex/UpdateNotice.cs), the hub reads it.
     src = (Path(__file__).parents[1] / "bepinex" / "UpdateNotice.cs").read_text("utf-8")
     assert f'UpdateFolder = "{plugin_update.FOLDER}"' in src
     assert f'LoadedMarkerName = "{plugin_update.LOADED_NAME}"' in src
@@ -1153,7 +1150,7 @@ def test_the_markers_version_constant_is_the_attributes() -> None:
     assert attr.group(1) == const.group(1)
 
 
-# --- review I1: a record of an update that is no longer the installed plugin --------------------
+# --- a record of an update that is not the installed plugin --------------------------------------
 
 
 def test_a_plugin_installed_since_the_update_is_never_did_not_load(
@@ -1237,7 +1234,7 @@ def test_the_status_block_reads_only_this_installs_vam_by_default(
     assert seen == [root]
 
 
-# --- review I2: a staged update is never applied over a newer plugin -----------------------------
+# --- a staged update is never applied over a plugin that is not older ----------------------------
 
 
 @pytest.mark.parametrize("installed", ["1.2.0", "1.1.0"])
@@ -1268,7 +1265,7 @@ def test_a_staged_update_over_a_plugin_with_no_readable_version_is_discarded(
     assert not staged_files(root)[1].exists()
 
 
-# --- review M1: a marker caught mid-write --------------------------------------------------------
+# --- a marker caught mid-write; an update that fails to replace the plugin -----------------------
 
 
 @pytest.mark.parametrize("partial", ["", '{"vers', "{}"])
@@ -1286,9 +1283,8 @@ def test_a_marker_that_is_there_but_unreadable_is_cannot_tell(
 def test_a_failed_second_update_keeps_the_first_ones_backup_and_record(
     tmp_path: Path, lease_file: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Review of #310, M2: the backup of the installed DLL was written over the older one BEFORE
-    # the replace, and a failed replace then deleted applied.json, so the user lost the way back
-    # to 1.0.0 and a rollback said the installed plugin was "not ours".
+    # A failed replace must not cost the user the way back to 1.0.0: the older backup and
+    # applied.json both stay as they were.
     root = staged_root(tmp_path)
     assert apply(root, lease_file).state == "applied"  # 1.0.0 -> 1.1.0, 1.0.0 kept
     newer = dll("1.2.0", salt=b"newer")
@@ -1313,13 +1309,13 @@ def test_a_failed_second_update_keeps_the_first_ones_backup_and_record(
     assert rollback(root, lease_file).state == "applied" and plugin.read_bytes() == OLD
 
 
-# --- G-068: an atomic write reaches the disk before its rename -----------------------------------
+# --- an atomic write reaches the disk before its rename ------------------------------------------
 
 
 def test_an_atomic_write_is_flushed_and_synced_before_the_replace(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # G-068: after a power cut NTFS can keep the rename but not the data, leaving a broken
+    # After a power cut NTFS can keep the rename but not the data, leaving a broken
     # VamMcpBridge.dll. The bytes are flushed and fsync'd BEFORE the replace names them.
     events: list[str] = []
     real_fdopen, real_fsync, real_replace = os.fdopen, os.fsync, os.replace

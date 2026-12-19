@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""scripts/package_sample.py: the "MCP Tools Sample" .var (pre-launch Task 12)."""
+"""scripts/package_sample.py: the "MCP Tools Sample" .var."""
 
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ def test_the_same_sources_give_a_byte_identical_var(tmp_path: Path) -> None:
 
 
 def test_auto_numbering_takes_the_next_number_in_the_output_folder(tmp_path: Path) -> None:
-    # Every build bumps the version, which is what makes users re-approve a changed plugin.
+    # A build beside an earlier one takes the next number: one number must name one content.
     (tmp_path / f"Holomancer.MCPToolsSample.{NEXT + 3}.var").write_bytes(b"x")
     (tmp_path / f"Holomancer.MCPToolsSample.{NEXT + 1}.var").write_bytes(b"x")
     assert ps.build(ps.SOURCE, tmp_path).name == f"Holomancer.MCPToolsSample.{NEXT + 4}.var"
@@ -97,13 +97,13 @@ def test_verify_rechecks_a_built_var(tmp_path: Path) -> None:
 
 
 def test_every_entry_carries_the_fixed_timestamp(tmp_path: Path) -> None:
-    # Sweep package-sample: two builds a second apart can still be byte-identical by luck, so the
-    # determinism test alone let an unfixed clock through. Each entry's own time is pinned instead.
+    # Two builds a second apart can be byte-identical by luck, so the byte-identical test above
+    # could let an unfixed clock through. Each entry's own time is pinned here.
     with zipfile.ZipFile(ps.build(ps.SOURCE, tmp_path, number=NEXT)) as z:
         assert {info.date_time for info in z.infolist()} == {ps.ZIP_TIME}
 
 
-# --- review of Task 12 (I-7, M-9) ----------------------------------------------------------------
+# --- release numbers, and a file that is not a package -------------------------------------------
 def test_a_number_at_or_below_the_last_release_is_refused(tmp_path: Path) -> None:
     # dist/ is gitignored, so on a fresh clone auto-numbering alone would rebuild an already
     # released number with different code -- and one released number must name one content.
@@ -131,7 +131,7 @@ def test_verify_reports_a_file_that_is_not_a_package(tmp_path: Path) -> None:
     assert problems and "zip" in problems[0].lower()
 
 
-# --- review of the Task 12 live fix (I-2) --------------------------------------------------------
+# --- constructs VaM's compiler cannot take -------------------------------------------------------
 @pytest.mark.parametrize(
     ("code", "said"),
     [
@@ -143,8 +143,8 @@ def test_verify_reports_a_file_that_is_not_a_package(tmp_path: Path) -> None:
 def test_a_construct_that_crashes_vams_compiler_is_refused(
     tmp_path: Path, code: str, said: str
 ) -> None:
-    # The packaging check used to look only for .Keys/.Values, so it built the .var whose enum
-    # crashed VaM (live, 2026-11-18). It now applies source_lint's MVRScript rules.
+    # These compile with csc and crash VaM's compiler. The packaging check applies source_lint's
+    # MVRScript rules, so no such .var is built.
     src = _copy(tmp_path)
     (src / PLUGIN / "MCPToolsSample.cs").write_text(code, encoding="utf-8")
     with pytest.raises(ps.PackageError, match=said):

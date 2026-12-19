@@ -1,4 +1,4 @@
-"""P1-09 path/scope gating: Windows-hardened canonicalization + Saves/-scope + hard exclusions."""
+"""Path/scope gating: Windows-hardened canonicalization + Saves/-scope + hard exclusions."""
 
 from __future__ import annotations
 
@@ -115,7 +115,7 @@ def test_reserved_dos_device_names_are_rejected(scope: WriteScope, bad: str) -> 
 @pytest.mark.parametrize("bad", ["Saves/scene/CON .json", "Saves/NUL .txt", "Saves/AUX "])
 def test_a_device_name_PADDED_with_a_space_is_still_a_device(scope: WriteScope, bad: str) -> None:
     # Windows drops trailing spaces from the stem, so "CON .json" opens the console just as
-    # "CON.json" does (`ntpath.isreserved` agrees). P3-4 sweep: dropping the `.strip()` survived.
+    # "CON.json" does (`ntpath.isreserved` agrees).
     with pytest.raises(PathScopeError, match="reserved DOS device"):
         scope.validate(bad)
 
@@ -131,8 +131,8 @@ def test_a_device_name_PADDED_with_a_space_is_still_a_device(scope: WriteScope, 
     ],
 )
 def test_the_OTHER_reserved_device_names_are_refused_too(scope: WriteScope, bad: str) -> None:
-    # P3-4 sweep found the console pair and the superscript COM/LPT digits missing; Windows opens
-    # all of them as devices (Python's ntpath.isreserved agrees).
+    # The console pair and the superscript COM/LPT digits: Windows opens all of them as devices
+    # (Python's ntpath.isreserved agrees).
     with pytest.raises(PathScopeError):
         scope.validate(bad)
 
@@ -158,7 +158,7 @@ def test_a_file_named_like_a_device_with_more_stem_is_allowed(scope: WriteScope)
 
 
 def test_the_writable_root_itself_is_not_a_valid_write_target(scope: WriteScope) -> None:
-    # F3: a write always names a file beneath the scope, never the Saves dir itself.
+    # A write always names a file beneath the scope, never the Saves dir itself.
     with pytest.raises(PathScopeError):
         scope.validate("Saves")
 
@@ -183,8 +183,8 @@ def test_traversal_is_refused_even_when_it_RESOLVES_back_inside_the_scope(
     # The callers validate, then forward the RAW string to VaM, never the resolved path (and
     # ContentScope returns the raw string by design). So the meaning of `..` must not depend on
     # how THIS host resolves it -- VaM joins it against its own base. Every escape test above ends
-    # outside Saves, where the scope check refuses it anyway; P3-4 sweep: deleting the lexical
-    # `..` refusal survived the whole suite.
+    # outside Saves, where the scope check refuses it anyway, so only this one needs the lexical
+    # `..` refusal.
     with pytest.raises(PathScopeError, match="parent traversal"):
         scope.validate(bad)
 
@@ -204,9 +204,8 @@ def test_the_dangerous_FORMS_are_refused_BEFORE_anything_is_resolved(
     # Resolving is not free. `resolve()` on `\\attacker\share` makes Windows open an SMB session
     # to that host -- and send the user's NTLM credentials -- before any scope check can see where
     # the path landed; a drive-relative path resolves against a per-drive CWD this process does
-    # not control. So these forms are refused LEXICALLY, and nothing reaches the resolver. P3-4
-    # sweep: deleting the UNC check (and the drive-relative check) survived the whole suite,
-    # because the scope check after resolution refused every case the tests tried.
+    # not control. So these forms are refused LEXICALLY, and nothing reaches the resolver. The
+    # scope check after resolution refuses them too, so the resolver itself is watched here.
     import vam_mcp.paths as paths
 
     def resolver_reached(*_args: object) -> Path:
@@ -257,11 +256,9 @@ def test_excluded_dir_defense_even_when_under_the_writable_root(tmp_path: Path) 
     # If the writable scope were the whole vam_root, the excluded-dir check still denies BepInEx/
     # AddonPackages (defense-in-depth), case-insensitively.
     #
-    # P3-4 sweep: this root was `os.getcwd()`, which is the REPO, and the repo has a real
-    # lowercase `bepinex/` directory. On Windows `resolve()` returns an existing directory's real
-    # case, so "BEPINEX/evil" came back as ".../bepinex/evil" and the case-INSENSITIVE match was
-    # never exercised: a case-sensitive exclusion survived the whole suite. A fresh root has no
-    # such directory, so the case variant reaches the check as typed.
+    # The root must be a fresh folder, not the repo: on Windows `resolve()` returns an existing
+    # directory's real case, so with the repo's own lowercase `bepinex/` there "BEPINEX/evil" would
+    # come back as ".../bepinex/evil" and the case-INSENSITIVE match would never be exercised.
     root = tmp_path
     wide = WriteScope(vam_root=root, writable_subdir=".")
     for name in ("BepInEx", "BEPINEX", "addonpackages"):
@@ -270,7 +267,7 @@ def test_excluded_dir_defense_even_when_under_the_writable_root(tmp_path: Path) 
 
 
 def test_hub_store_dir_is_outside_the_writable_scope(scope: WriteScope, vam_root: Path) -> None:
-    # R-B: bridge/token/audit must not be agent-writable.
+    # It holds bridge_info.json, which carries the link token: an agent must not write there.
     store = hub_store_dir(vam_root)
     assert store == (vam_root / "claude_mcp").resolve()
     with pytest.raises(PathScopeError):
@@ -302,12 +299,12 @@ def test_junction_escape_is_rejected(scope: WriteScope, vam_root: Path, tmp_path
         scope.validate("Saves/jescape/evil.txt")
 
 
-# --- ContentScope: a READ path, confined to the install root (P3-05) ------------------------------
+# --- ContentScope: a READ path, confined to the install root --------------------------------------
 #
 # WriteScope cannot express this. It admits only Saves/, but appearance presets live in
-# Custom/Atom/Person/Appearance -- verified on the real install -- and its ADS check rejects every
-# `Creator.Pack.1:/...` package ref as a stray colon. Scoping a preset read through it would have
-# denied the standard location and every package ref, so the boundary here is the INSTALL ROOT.
+# Custom/Atom/Person/Appearance, and its ADS check rejects every `Creator.Pack.1:/...` package ref
+# as a stray colon. Scoping a preset read through it would deny the standard location and every
+# package ref, so the boundary here is the INSTALL ROOT.
 
 
 @pytest.fixture
@@ -317,37 +314,33 @@ def content(vam_root: Path) -> ContentScope:
 
 
 def test_the_STANDARD_preset_location_is_accepted(content: ContentScope) -> None:
-    # The case WriteScope would have denied: Custom/ is outside Saves/, and it is where VaM
-    # actually keeps appearance presets.
-    got = content.validate("Custom/Atom/Person/Appearance/Mia.vap")
-    assert got == "Custom/Atom/Person/Appearance/Mia.vap"
+    # The case WriteScope would deny: Custom/ is outside Saves/, and it is where VaM keeps
+    # appearance presets.
+    got = content.validate("Custom/Atom/Person/Appearance/Sample.vap")
+    assert got == "Custom/Atom/Person/Appearance/Sample.vap"
 
 
 def test_a_package_ref_is_accepted_and_forwarded_UNCHANGED(content: ContentScope) -> None:
     # The colon is a package separator here, not an alternate data stream -- and the ref must reach
     # VaM verbatim, since resolving it to a filesystem path would change what VaM is asked to load.
-    ref = "Creator.Looks.1:/Custom/Atom/Person/Appearance/Mia.vap"
+    ref = "Creator.Looks.1:/Custom/Atom/Person/Appearance/Sample.vap"
     assert content.validate(ref) == ref
 
 
 @pytest.mark.parametrize(
     ("raw", "absolute"),
     [
-        # WINDOWS-SHAPED, and they must read as ABSOLUTE on every host. VaM is Windows-only, so
-        # these are the paths a caller sends -- and on POSIX `Path("C:/Windows/...")` is NOT
-        # absolute, so it was being joined UNDER the install root and sailed through the escape
-        # check as an ordinary relative name. The gate then means something different depending on
-        # where the hub runs, which is the one thing a confinement check must never do.
+        # Drive paths, and a path rooted at the current drive. Python calls that last form NOT
+        # absolute on Windows (`Path("/etc/passwd").is_absolute()` is False), so trusting it would
+        # take such a path for one relative to the install root.
         ("C:/Windows/System32/config/SAM", True),
         ("d:/other/place.vap", True),
         (r"C:\Users\someone\.ssh\id_rsa", True),
         (r"\Windows\System32", True),
-        # POSIX-shaped: the MIRROR of the same bug. On Windows `Path("/etc/passwd").is_absolute()`
-        # is False (it is drive-relative there), so trusting the host's notion of "absolute" leaks
-        # in both directions.
+        # The same form with a forward slash.
         ("/etc/passwd", True),
         # ...and an ordinary install-relative path stays relative, or the gate refuses everything.
-        ("Custom/Atom/Person/Appearance/Mia.vap", False),
+        ("Custom/Atom/Person/Appearance/Sample.vap", False),
         ("Saves/scene/x.json", False),
         ("x.vap", False),
     ],
@@ -359,10 +352,10 @@ def test_absoluteness_is_decided_LEXICALLY_not_by_the_host_platform(
 
 
 def test_a_path_OUTSIDE_the_install_is_refused(content: ContentScope) -> None:
-    # REGRESSION. The first version tested `PACKAGE_REF_SEP in raw`, and this exact path PASSED:
-    # "C:/Users/..." contains ":/", so it parsed as a ref to a package named "C" and skipped the
-    # install-root check altogether -- a package ref needs no filesystem confinement, so the escape
-    # was total rather than partial. A drive letter is one alpha char and a package uid never is.
+    # "C:/Users/..." contains ":/". Testing for that separator alone would parse it as a ref to a
+    # package named "C" and skip the install-root check altogether -- a package ref gets no
+    # filesystem confinement, so the escape would be total. A drive letter is one alpha char and a
+    # package uid never is.
     with pytest.raises(PathScopeError):
         content.validate("C:/Users/someone/.ssh/id_rsa")
 
@@ -370,9 +363,8 @@ def test_a_path_OUTSIDE_the_install_is_refused(content: ContentScope) -> None:
 def test_the_outside_refusal_says_VaM_refuses_it_and_how_to_bring_it_in(
     content: ContentScope,
 ) -> None:
-    # Refusal audit phase 2 (#26, KEEP): VaM itself refuses a preset from outside its folder
-    # ("non-secure path", live probe 2026-11-18), so the refusal stays -- and D-053 rule 3 says it
-    # must tell the user how to get the outcome.
+    # VaM itself refuses a preset from outside its folder ("non-secure path"), so the refusal must
+    # tell the user how to get the outcome.
     with pytest.raises(PathScopeError) as caught:
         content.validate("C:/Users/someone/Downloads/look.vap")
     message = str(caught.value)
@@ -384,8 +376,8 @@ def test_a_DRIVE_LETTER_is_not_mistaken_for_a_package(content: ContentScope) -> 
     for bad in ("C:/Windows/System32/config/SAM", "d:/other/place.vap"):
         with pytest.raises(PathScopeError):
             content.validate(bad)
-    # ...while a real package uid, which is never one character, still resolves as a ref.
-    ref = "Creator.Looks.1:/Custom/Atom/Person/Appearance/Mia.vap"
+    # ...while a real package uid, which is never one character, resolves as a ref.
+    ref = "Creator.Looks.1:/Custom/Atom/Person/Appearance/Sample.vap"
     assert content.validate(ref) == ref
 
 
@@ -402,7 +394,7 @@ def test_traversal_INSIDE_a_package_ref_is_refused(content: ContentScope) -> Non
 
 def test_a_package_ref_with_no_package_is_refused(content: ContentScope) -> None:
     with pytest.raises(PathScopeError):
-        content.validate(":/Custom/Atom/Person/Appearance/Mia.vap")
+        content.validate(":/Custom/Atom/Person/Appearance/Sample.vap")
 
 
 def test_the_dangerous_FORMS_are_refused_for_reads_too(content: ContentScope) -> None:
@@ -458,8 +450,8 @@ def test_a_missing_path_is_no_link_and_an_unreadable_one_is_an_error(
 
 
 def test_a_real_junction_is_a_link_on_every_python(tmp_path: Path) -> None:
-    # CI 2026-12-01: audio_import asked Path.is_junction, which exists only from Python 3.12, so on
-    # 3.11 (the floor) a junction inside Saves was followed.
+    # Path.is_junction exists only from Python 3.12, and 3.11 is supported: a check built on it
+    # would follow a junction inside Saves there.
     winapi: Any = importlib.import_module("_winapi")
     (tmp_path / "real").mkdir()
     winapi.CreateJunction(str(tmp_path / "real"), str(tmp_path / "j"))

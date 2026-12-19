@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""D-081: the manifest of what VamMcpBridge.dll references is recorded from the build against VaM
-and nothing else, and the build against the committed stand-in makes exactly those references.
+"""The manifest of what VamMcpBridge.dll references is recorded from the build against VaM and
+nothing else, and the build against the committed stand-in makes exactly those references.
 
-The last test is the one a hosted runner relies on: it needs only a .NET SDK, no VaM.
+The last two tests need no VaM, only the .NET SDK that bepinex/refs/stand-in.json names; without
+that exact SDK they are skipped.
 """
 
 from __future__ import annotations
@@ -97,7 +98,7 @@ def test_record_writes_the_manifest_from_the_REAL_build(
     # The stand-in folder is replaced by what gen wrote: a stale file does not linger.
     assert sorted(p.name for p in plugin_refs.STAND_IN.glob("*.cs")) == ["mscorlib.cs"]
     assert (plugin_refs.STAND_IN / "mscorlib.cs").read_text(encoding="utf-8") == "// regenerated\n"
-    # Review I1/I2: the SDK the proof used and the hash of every stand-in source it wrote.
+    # The SDK the proof used and the hash of every stand-in source it wrote.
     lock = json.loads(plugin_refs.LOCK.read_text(encoding="utf-8"))
     digest = hashlib.sha256((plugin_refs.STAND_IN / "mscorlib.cs").read_bytes()).hexdigest()
     assert lock == {"sdk": "9.9.9", "sources": {"mscorlib.cs": digest}}
@@ -123,7 +124,7 @@ _ALLOWED_BODIES = {"", "throw null;", "get;", "set;", "get; set;", "add; remove;
 
 def test_every_stand_in_body_is_throw_null_or_empty_as_its_header_says() -> None:
     # The EULA line: declarations only. Each innermost one-line `{ ... }` is checked, and the
-    # header says exactly what it holds (review minor: it claimed `throw null` for every body).
+    # header must say what the bodies hold.
     for path in sorted(plugin_refs.STAND_IN.glob("*.cs")):
         text = path.read_text(encoding="utf-8")
         assert "every body is `throw null` or empty" in text, path.name
@@ -164,7 +165,7 @@ def _digests(files: dict[str, bytes]) -> dict[str, str]:
 def test_record_writes_the_assemblies_it_built_against(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    # 2026-12-17: what stub_freshness grades against. Each reference DLL by its path under VaM.
+    # What stub_freshness grades against: each reference DLL by its path under VaM.
     _setup(monkeypatch, tmp_path, compare_rc=0)
     files = _fake_vam(tmp_path / "VaM", b"stock Assembly-CSharp")
     assert plugin_refs.record(tmp_path / "VaM", None) == 0
@@ -216,9 +217,9 @@ def test_record_takes_a_stock_assembly_from_the_stock_folder(
 def test_record_refuses_an_assembly_with_a_backup_beside_it(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # Review M1: unasked, record would build the PATCHED assembly into the stand-in and its hash
-    # into the record, and from then on the gate would pass against the patch. A backup beside a
-    # reference means "maybe patched": record from stock only when told which file that is.
+    # Unasked, record would build the PATCHED assembly into the stand-in and its hash into the
+    # record, and from then on the gate would pass against the patch. A backup beside a reference
+    # means "maybe patched": record from stock only when told which file that is.
     tool = _setup(monkeypatch, tmp_path, compare_rc=0)
     _fake_vam(tmp_path / "VaM", b"patched Assembly-CSharp")
     managed = tmp_path / "VaM" / "VaM_Data" / "Managed"
@@ -245,8 +246,8 @@ def test_the_stand_in_build_makes_exactly_the_recorded_references(tmp_path: Path
 def test_a_stand_in_constant_edited_by_hand_fails_the_check(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # Review Focus 1 / review I1: Mathf.Deg2Rad is inlined into the plugin, so this edit makes the
-    # SAME references and a DIFFERENT DLL. The check must still fail, naming the file.
+    # Mathf.Deg2Rad is inlined into the plugin, so this edit makes the SAME references and a
+    # DIFFERENT DLL. The check must still fail, naming the file.
     edited = tmp_path / "src"
     shutil.copytree(plugin_refs.STAND_IN, edited)
     core = edited / "UnityEngine.CoreModule.cs"

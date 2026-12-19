@@ -89,7 +89,7 @@ async def test_call_honors_timeout() -> None:
 
 
 async def test_in_flight_call_surfaces_typed_error_on_disconnect_not_hang() -> None:
-    # The Risk-8 / NFR-3 guarantee: a call blocked mid-await when VaM drops raises, never hangs.
+    # A call blocked mid-await when VaM drops raises, never hangs.
     mock = MockVamTransport()
     gate = asyncio.Event()
 

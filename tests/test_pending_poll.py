@@ -1,4 +1,4 @@
-"""P2-11: a plugin's ``"pending"`` result is re-polled to completion, with a bounded budget."""
+"""A plugin's ``"pending"`` result is re-polled to completion, with a bounded budget."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ def _wire(*bodies: str, correlated: bool = True) -> tuple[MockVamTransport, list
     """A transport that returns each body in turn, then repeats the last.
 
     ``correlated``: the plugin echoes the hub's callId in each body, as the plugin-call ABI
-    requires (D-073); False models a plugin, or a stale slot, that does not.
+    requires; False models a plugin, or a stale slot, that does not.
     """
     calls: list[dict[str, Any]] = []
     seq = list(bodies)
@@ -88,7 +88,7 @@ async def test_a_pending_result_is_polled_to_completion() -> None:
     try:
         res = await disp.invoke("p", "c", "vam_plugin_acme_slow", {})
         assert res.ok
-        # Task 11: the plugin's envelope is opened -- the agent gets its content, not a string.
+        # The plugin's envelope is opened: the agent gets its content, not a string.
         assert res.content == "FINISHED"
         assert len(calls) == 3  # the invoke + two re-reads
         # The follow-ups must RE-READ, never re-invoke: running a slow handler again would double
@@ -142,7 +142,7 @@ async def test_an_unreadable_body_ends_the_loop_rather_than_holding_the_lane() -
         disp, queue = _dispatcher(transport)
         try:
             res = await disp.invoke("p", "c", "vam_plugin_acme_slow", {})
-            # Not polled, and (Task 11) only a body with status "ok" is a success.
+            # Not polled, and only a body with status "ok" is a success.
             assert res.ok is (body == json.dumps({"status": "ok"})), body
             assert len(calls) == 1, f"{body!r} should not have been polled"
         finally:
@@ -164,8 +164,8 @@ async def test_a_failed_call_is_not_treated_as_pending() -> None:
 
 
 async def test_an_uncorrelated_pending_is_refused_not_polled_blind() -> None:
-    # P2-18: a poll RE-READS a storable holding whatever was last written to it. Without the callId
-    # echo there is nothing separating THIS call's answer from a stale one an abandoned earlier call
+    # A poll RE-READS a storable holding whatever was last written to it. Without the callId echo
+    # there is nothing separating THIS call's answer from a stale one an abandoned earlier call
     # finished writing later -- so the pending contract requires correlation.
     transport, calls = _wire(PENDING, DONE, correlated=False)
     disp, queue = _dispatcher(transport)
@@ -179,8 +179,8 @@ async def test_an_uncorrelated_pending_is_refused_not_polled_blind() -> None:
 
 
 async def test_an_unechoed_result_is_refused_even_without_pending() -> None:
-    # D-073: the echo is required on every result, not only across a polling loop. A single call's
-    # slot can hold an earlier call's answer just the same.
+    # The echo is required on every result, not only across a polling loop: a single call's slot can
+    # hold an earlier call's answer just the same.
     transport, _ = _wire(DONE, correlated=False)
     disp, queue = _dispatcher(transport)
     try:
@@ -192,9 +192,9 @@ async def test_an_unechoed_result_is_refused_even_without_pending() -> None:
 
 
 async def test_a_final_result_that_lost_the_correlation_is_refused() -> None:
-    # Review of Task 12 (M-1): another writer can overwrite the single result slot mid-job with a
-    # body that carries NO callId (args that did not parse). Without this check call 1 would be
-    # handed someone else's answer as its own.
+    # Another writer can overwrite the single result slot mid-job with a body that carries NO callId
+    # (args that did not parse). Without this check call 1 would be handed someone else's answer as
+    # its own.
     replies = [(PENDING, True), (DONE, False)]
     calls: list[dict[str, Any]] = []
 

@@ -1,4 +1,4 @@
-"""Models: D-009 namespacing + charset, D-005 permission flooring/trust, provenance, hashing."""
+"""Models: tool name prefixes and charset, plugin permission flooring, trust by kind, hashing."""
 
 from __future__ import annotations
 
@@ -38,8 +38,8 @@ def test_plugin_permission_floored_to_destructive() -> None:
 
 
 def test_plugin_audio_and_network_are_floored_like_any_class() -> None:
-    # Pre-launch spec section 3: every plugin tool is gated by the user's client the same way, so a
-    # declared audio/network class carries no extra weight server-side.
+    # Every plugin tool is gated by the user's client the same way, so a declared audio/network
+    # class carries no extra weight server-side.
     for perm in (PermissionClass.AUDIO, PermissionClass.NETWORK_EGRESS):
         assert effective_permission(ProviderKind.PLUGIN, perm) is PermissionClass.DESTRUCTIVE
 
@@ -59,7 +59,7 @@ def test_first_party_keeps_declared_permission() -> None:
 
 def test_tool_definition_rejects_bad_charset() -> None:
     with pytest.raises(ValueError, match="charset"):
-        _tool("vam.core.bad", ProviderKind.CORE)  # dots are illegal per D-009
+        _tool("vam.core.bad", ProviderKind.CORE)  # a tool name may hold no dots
 
 
 def test_tool_definition_trusted_reflects_kind() -> None:

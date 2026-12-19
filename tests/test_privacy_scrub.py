@@ -1,10 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Code and tests name no personal account: no old GitHub login, no Windows user-profile path.
 
-Final review (2026-11-18): a C# test used the owner's old GitHub login as a plugin's creator
-name, a dated live probe hard-coded the owner's home folder, and an evidence file kept a crash
-path under it. Code, scripts and tests are scanned here; the remaining evidence records and the
-audit are the owner's to decide on and are not.
+A fixture's creator name or a path pasted from a local run can carry one in. The code, scripts,
+tests, plugins and examples folders are scanned (SCANNED); the docs are not.
 """
 
 from __future__ import annotations
@@ -23,12 +21,11 @@ OLD_LOGIN = "strut" + "63"
 PROFILE_PATH = re.compile(r"Users[/\\]+" + "User" + r"[/\\]")
 
 SCANNED = ("src", "scripts", "bepinex", "tests", "plugins", "examples")
-SCRUBBED_EVIDENCE = ("docs/evidence/vam-crash-2026-07-26-ab-run.json",)
 
 
 def _tracked() -> list[Path]:
     out = subprocess.run(
-        ["git", "ls-files", "--", *SCANNED, *SCRUBBED_EVIDENCE],
+        ["git", "ls-files", "--", *SCANNED],
         cwd=ROOT,
         capture_output=True,
         text=True,

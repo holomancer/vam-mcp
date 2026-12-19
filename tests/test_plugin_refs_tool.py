@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""D-081: the Cecil tool (scripts/plugin_refs_tool) on a tiny library + app pair.
+"""The Cecil tool (scripts/plugin_refs_tool) on a tiny library + app pair.
 
 The fixtures stand in for VaM: tests/fixtures/plugin_refs/corlib.cs is a hand-written "mscorlib",
 lib.cs the "real" assembly, app.cs the "plugin". Every one is compiled with the build's own Roslyn

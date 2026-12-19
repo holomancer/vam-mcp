@@ -1,9 +1,9 @@
-"""Operator configuration that is left, and what a leftover setting does.
+"""The operator's configuration, and what a setting nothing reads does.
 
-The MCP client is the only human gate (pre-launch spec sections 1-2) and installs have no operator
-package list (section 4), so the arm, the class switches and the deny list are gone. A leftover
-line in an operator's environment must still start the hub and mean nothing; the hub names it in
-one warning, as it names any `VAM_MCP_*` variable no setting reads (pre-release cleanup A, D8).
+The MCP client is the only human gate, so there is no setting that asks for an "arm", allows a class
+of tools, or denies packages. With a line naming one in an operator's environment the hub must still
+start, and the line means nothing; the hub names it in one warning, as it names any `VAM_MCP_*`
+variable no setting reads.
 """
 
 from __future__ import annotations
@@ -21,8 +21,8 @@ from vam_mcp.operator_config import (
     load_update_settings,
 )
 
-#: The settings that were removed (pre-launch spec section 2; D-048 for the audio-output block).
-REMOVED = (
+#: Names an operator may have set, which no setting reads (docs/PERMISSIONS.md lists them).
+UNREAD = (
     "VAM_MCP_REQUIRE_ARM",
     "VAM_MCP_ALLOW_AUDIO",
     "VAM_MCP_ALLOW_NETWORK_EGRESS",
@@ -33,10 +33,9 @@ REMOVED = (
 )
 
 
-class TestTheRetiredSwitches:
-    """The arm and the operator class switches are gone (pre-launch spec section 2): a leftover line
-    in an operator's environment must start the hub and mean nothing (tests/test_no_arm.py pins
-    the warning)."""
+class TestSwitchesThatDoNotExist:
+    """There is no arm and no operator class switch: a line naming one in an operator's environment
+    must start the hub and mean nothing (tests/test_no_arm.py pins the warning)."""
 
     def test_they_build_the_same_policy_as_none(self) -> None:
         stale = build_policy(
@@ -53,13 +52,13 @@ class TestTheRetiredSwitches:
         assert not hasattr(stale, "armory")
 
     async def test_NO_SWITCH_LETS_SET_PARAM_CHANGE_AUDIO_OUTPUT(self) -> None:
-        """D-048: audio output state has ONE route, whatever the operator allows. With every
-        out-of-band class allowed, set_param on a volume is still refused with a pointer to
-        vam_core_audio_output -- the tool the user's client gates."""
+        """Audio output state has ONE route, whatever the operator's environment says. With every
+        such variable set, set_param on a volume is refused with a pointer to
+        vam_core_audio_output, the tool the user's client gates."""
         from tests.test_core_tools import _counting, _make, _run
         from vam_mcp.testing import MockVamTransport
 
-        every = {name: "true" for name in REMOVED}
+        every = {name: "true" for name in UNREAD}
         t = MockVamTransport()
         calls = _counting(t, "set_param")
         disp, queue = _make(t, policy=build_policy(every))
@@ -68,36 +67,35 @@ class TestTheRetiredSwitches:
         assert not res.ok and "vam_core_audio_output" in (res.error or "") and calls == []
 
 
-class TestTheAudioOutputBlockSwitchIsGone:
-    """D-048 (applying D-047): VAM_MCP_BLOCK_AUDIO_OUTPUT (D-038) is removed. Audio output state is
-    its own tool, and the user's client setting on it is the rule; no server switch remains."""
+class TestThereIsNoAudioOutputBlockSwitch:
+    """Audio output state has its own tool, and the user's client setting on that tool is the rule.
+    There is no server switch for it."""
 
-    def test_the_switch_no_longer_exists(self) -> None:
+    def test_there_is_no_such_switch(self) -> None:
         from vam_mcp import operator_config
 
         assert not hasattr(operator_config, "ENV_BLOCK_AUDIO_OUTPUT")
         assert not hasattr(operator_config, "load_block_audio_output")
 
     def test_setting_it_changes_nothing(self) -> None:
-        # A leftover line in an operator's environment must not quietly mean something.
+        # A line naming it in an operator's environment must not quietly mean something.
         plain = build_policy({})
         stale = build_policy({"VAM_MCP_BLOCK_AUDIO_OUTPUT": "true"})
         assert not hasattr(stale.deny_list, "audio_output_blocked")
         assert stale.deny_list == plain.deny_list
 
     def test_setting_it_WARNS_like_any_unknown_setting(self, caplog: Any) -> None:
-        # Final security review M2: an operator who still sets it believes it blocks audio output
-        # changes; the hub must say it does not (no replacement setting exists: the client's gate
-        # on vam_core_audio_output is the rule now). D8: it is named like any unknown variable.
+        # An operator who sets it believes it blocks audio output changes; the hub must say it does
+        # not. (No setting does: the client's gate on vam_core_audio_output is the rule.)
         with caplog.at_level(logging.WARNING, logger="vam_mcp.operator_config"):
             build_policy({"VAM_MCP_BLOCK_AUDIO_OUTPUT": "true"})
         assert "VAM_MCP_BLOCK_AUDIO_OUTPUT" in caplog.text
 
 
 class TestAnUnknownSettingIsNamed:
-    """Pre-release cleanup A (D8): the retired-settings list is gone. Any `VAM_MCP_*` variable
-    no setting reads -- a typo, or a line left from an earlier version -- gets ONE warning at hub
-    start, naming the variable and never its value (a value may be a token)."""
+    """Any `VAM_MCP_*` variable no setting reads (a typo, or a line left from an earlier version)
+    gets ONE warning at hub start, naming the variable and never its value (a value may be a
+    token)."""
 
     SECRET = "s3cr3t-value-prea4"
 
@@ -129,14 +127,14 @@ class TestAnUnknownSettingIsNamed:
     def test_the_known_variables_are_every_setting_the_file_takes_and_its_own_three(self) -> None:
         from vam_mcp import config_file as cf
 
-        # The file's own path, where it lives, and the marker naming the keys it supplied (F1).
+        # The file's own path, where it lives, and the marker naming the keys it supplied.
         assert cf.known_variables() == {f"VAM_MCP_{k.upper()}" for k in cf.KEYS} | {
             "VAM_MCP_CONFIG",
             "VAM_MCP_STATE_DIR",
             "VAM_MCP_FILE_KEYS",
         }
 
-    def test_nothing_else_lists_retired_settings(self) -> None:
+    def test_there_is_no_list_of_unread_settings(self) -> None:
         from vam_mcp import config_file, operator_config
 
         for gone in ("RETIRED_SETTINGS", "retired_settings", "retired_report", "RETIRED_NOTE"):
@@ -146,8 +144,8 @@ class TestAnUnknownSettingIsNamed:
 
 
 class TestTheUpdateSettings:
-    """Update-channel spec 7.1: `update_check` (default ON) governs only the automatic check;
-    `auto_update` (default ON since D-095) means nothing while the check is off."""
+    """`update_check` (default ON) governs only the automatic check; `auto_update` (default ON)
+    means nothing while the check is off."""
 
     def test_the_check_and_auto_update_are_on_by_default(self) -> None:
         assert load_update_settings({}) == UpdateSettings(
@@ -175,7 +173,7 @@ class TestTheUpdateSettings:
     def test_auto_update_without_the_check_is_off(self) -> None:
         s = load_update_settings({"VAM_MCP_UPDATE_CHECK": "off", "VAM_MCP_AUTO_UPDATE": "on"})
         assert s.auto is False
-        # D-093: what was set is kept beside it, for VaM's switch to show.
+        # What was set is kept beside it, for VaM's switch to show.
         assert s.auto_stored is True
         # Unset, it is stored on (the default), so VaM's switch says it waits for the check.
         s = load_update_settings({"VAM_MCP_UPDATE_CHECK": "off"})
@@ -193,10 +191,10 @@ class TestTheUpdateSettings:
 
 
 class TestTheUpdateSettingsAreLive:
-    """Spec A6 / F1: the auto-update pass re-reads `update_check` and `auto_update` each time. A
-    value that came from `config.toml` (the proxy names those keys in `VAM_MCP_FILE_KEYS`) is read
-    from the file again now; a value from the real environment wins; with no marker (an older proxy
-    started this hub) every value present counts as the environment's."""
+    """The auto-update pass re-reads `update_check` and `auto_update` each time. A value that came
+    from `config.toml` (the proxy names those keys in `VAM_MCP_FILE_KEYS`) is read from the file
+    again; a value from the real environment wins; with no marker (an older proxy started this hub)
+    every value present counts as the environment's."""
 
     def _start(self, tmp_path: Path, text: str, env: dict[str, str] | None = None) -> Any:
         """What the entry point does at start: merge the file into the environment."""
@@ -234,7 +232,7 @@ class TestTheUpdateSettingsAreLive:
         from vam_mcp.operator_config import live_update_settings
 
         env, path = self._start(tmp_path, "")
-        assert live_update_settings(env, config_path=path).auto is True  # D-095: on by default
+        assert live_update_settings(env, config_path=path).auto is True  # on by default
         path.write_text("auto_update = false\n", encoding="utf-8")
         assert live_update_settings(env, config_path=path).auto is False
 
@@ -335,6 +333,5 @@ class TestTheUpdateSettingsAreLive:
         }
         listed = "VAM_MCP_AUTO_UPDATE" in marker
         assert env_overrides(env, "VAM_MCP_AUTO_UPDATE") is (not listed)
-        # Listed: read from the (absent) file, so the default (on, D-095); else the
-        # environment's false.
+        # Listed: read from the (absent) file, so the default (on); else the environment's false.
         assert live_update_settings(env, config_path=tmp_path / "none.toml").auto is listed

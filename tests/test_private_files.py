@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""G-052 / D-071: an install or an audio import never copies vam-mcp's own private files.
+"""An install or an audio import never copies vam-mcp's own private files.
 
-Both guarded where a copy LANDS, never where it came from: installing `<VaM>/claude_mcp` with
-`into: "Custom/Mine"` copied `bridge_info.json`, the link token, into Custom. Every case here runs
-the real tool on real files in a temporary VaM folder, with a fake token, and checks that nothing in
-the VaM folder changed and that the token is in no reply and no log.
+Guarding only where a copy LANDS is not enough: installing `<VaM>/claude_mcp` with
+`into: "Custom/Mine"` would copy `bridge_info.json`, the link token, into Custom. Most cases here
+run the real tool on real files in a temporary VaM folder, with a fake token; a refusal must change
+nothing in the VaM folder and put the token in no reply and no log.
 """
 
 from __future__ import annotations
@@ -436,7 +436,7 @@ class TestThePathIsCheckedBeforeTheFileIsOpened:
         (folder / "deep").mkdir()
         os.link(rig.store / "bridge_info.json", folder / "deep" / "sub.vap")
         error = await rig.refused(folder, names="claude_mcp", **INTO)
-        # G-058 (M4): the refusal names the entry, by its path in the folder.
+        # The refusal names the entry, by its path in the folder.
         assert "'deep/sub.vap' in that source" in error
 
     async def test_an_entry_whose_link_count_is_unknown_is_checked_too(
@@ -459,8 +459,9 @@ class TestThePathIsCheckedBeforeTheFileIsOpened:
     async def test_only_a_hard_linked_entry_is_checked_before_placing(
         self, rig: Rig, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        # G-058 (M1): ~0.7 ms per entry. A plain file in a folder that is not private cannot be a
-        # private file; only another name for one (st_nlink > 1) can. The open-time check stays.
+        # Checking every entry would be slow for nothing: a plain file in a folder that is not
+        # private cannot be a private file; only another name for one (st_nlink > 1) can. Each file
+        # is checked again when it is opened.
         checked: list[str] = []
         real = private_files.PrivateFiles.check
 
@@ -689,7 +690,7 @@ class TestEverySpelling:
         os.link(rig.store / "sound.wav", rig.elsewhere / "nice.wav")
         await rig.refused(rig.elsewhere / "nice.wav", names="claude_mcp", audio=True)
 
-    async def test_a_drive_with_no_file_identities_is_still_checked_by_path(
+    async def test_a_drive_with_no_file_identities_is_checked_by_path(
         self, rig: Rig, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.setattr(private_files, "_identity", lambda _st: None)
@@ -870,7 +871,7 @@ class TestAPathThatCannotBeResolved:
 
         monkeypatch.setattr(private_files, "_real", broken)
         error = await rig.refused(source, names="could not be", **INTO)
-        # G-058 (M4): which side failed, and no "Try again" for an error that never clears.
+        # Which side failed, and no "Try again" for an error that does not clear by itself.
         assert "that source could not be read" in error
         assert "Try again" not in error
 
@@ -933,13 +934,13 @@ class TestAPathThatCannotBeResolved:
         with pytest.raises(OSError):
             private_files._final_path(os.open("NUL", os.O_RDONLY))
 
-    async def test_a_file_that_is_not_there_is_still_not_found(self, rig: Rig) -> None:
+    async def test_a_file_that_is_not_there_is_not_found(self, rig: Rig) -> None:
         for name in ("gone.zip", "A.B.2.var"):
             reply = await rig.call({"file": str(rig.elsewhere / name)})
             assert reply.category == D011Category.NOT_FOUND
 
 
-# --- every legitimate install still works ---------------------------------------------------------
+# --- every legitimate install works ---------------------------------------------------------------
 
 
 class TestLegitimateInstalls:
@@ -1065,12 +1066,12 @@ class TestLegitimateInstalls:
         # Without the operator's own files, the state folder holds both: its neighbours stay free.
         monkeypatch.delenv("VAM_MCP_TRUST_FILE")
         monkeypatch.delenv("VAM_MCP_CONFIG")
-        for path in (rig.tmp / "operator").iterdir():  # not a token now: the content check
+        for path in (rig.tmp / "operator").iterdir():  # no token: the content check passes
             path.write_text("clean")
         await rig.installed(rig.tmp / "operator", **INTO)
 
 
-# --- a live token anywhere (security review of #302, I1) ------------------------------------------
+# --- a live token anywhere ------------------------------------------------------------------------
 
 STALE = "g052-stale-token-9876543210"
 
@@ -1237,7 +1238,7 @@ class TestALiveTokenAnywhere:
         await rig.installed(source, **args)
 
 
-# --- a package the scan cannot read, or that unpacks too far (re-review of #302) -----------------
+# --- a package the scan cannot read, or that unpacks too far --------------------------------------
 
 
 def _patched(raw: bytes, name: str, local_at: int, central_at: int, fmt: str, value: int) -> bytes:
@@ -1265,7 +1266,8 @@ MEMBER = "Custom/x.bin"
 
 def _broken(how: str) -> bytes:
     """A .var whose meta.json reads but whose other file the scan cannot: Deflate64 (Python has
-    no decoder), encrypted, or a stored file whose bytes do not match their CRC."""
+    no decoder), encrypted, a stored file whose bytes do not match their CRC, or a broken zlib or
+    LZMA stream."""
     meta = json.dumps({"creatorName": "A", "packageName": "B"})
     method = {"zlib": zipfile.ZIP_DEFLATED, "lzma": zipfile.ZIP_LZMA}.get(how, zipfile.ZIP_STORED)
     buf = io.BytesIO()
@@ -1355,7 +1357,7 @@ class TestAPackageTheScanCannotRead:
         assert rig.snapshot() == before
 
 
-# --- a private file that is itself a link (re-review of #302) ------------------------------------
+# --- a private file that is itself a link ---------------------------------------------------------
 
 
 class TestANamedPrivateFileThatIsALink:
@@ -1367,7 +1369,7 @@ class TestANamedPrivateFileThatIsALink:
         _symlink(grants, target)
         await rig.refused(dot, names="trust file", **INTO)
 
-    async def test_a_link_in_a_private_folder_still_does_not(self, rig: Rig) -> None:
+    async def test_a_link_in_a_private_folder_does_not(self, rig: Rig) -> None:
         _write(rig.elsewhere / "nice" / "a.vap", "clean")
         _symlink(rig.tmp / "state" / "linked.vap", rig.elsewhere / "nice" / "a.vap")
         await rig.installed(rig.elsewhere / "nice", **INTO)

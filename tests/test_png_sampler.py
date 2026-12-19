@@ -1,14 +1,9 @@
-"""The capture sampler is a MEASURING TOOL, and it had no tests at all.
+"""The capture sampler is a MEASURING TOOL: its sample set must COVER the frame.
 
-Measured 2026-07-28: three consecutive image diffs came back as EXACTLY 0.0 across a change that
-had visibly altered the frame. The decode was correct -- an independent decoder (Pillow) agreed on
-every pixel. What was wrong was the SAMPLE SET: the sampler stepped by a fixed BYTE stride
-(997 columns x 3 channels = 2991 bytes), which on a 1280-wide frame lands on exactly two columns,
-pixel 0 and pixel 997, and on the SAME two columns of every frame at that width. Both were
-legitimately black, so 1600 samples all read 0.0 and the instrument reported silence.
-
-A tool that returns a confident number over a degenerate sample is worse than one that fails, so
-these tests pin the property that matters: the sample set must COVER the frame.
+A sampler that steps by a fixed BYTE stride does not. 997 columns x 3 channels = 2991 bytes lands,
+on a 1280-wide frame, on exactly two columns, pixel 0 and pixel 997, and on the SAME two columns of
+every frame at that width. Where both are black, an image diff reads 0.0 across a visible change. A
+tool that returns a confident number over a degenerate sample is worse than one that fails.
 """
 
 from __future__ import annotations
@@ -40,9 +35,9 @@ def _write_png(path: Path, width: int, height: int, bright_columns: range) -> No
     path.write_bytes(b"\x89PNG\r\n\x1a\n" + body)
 
 
-def test_a_bright_band_the_OLD_stride_stepped_over_is_seen(tmp_path: Path) -> None:
-    # Columns 0 and 997 stay black -- exactly the two the byte-stride sampler used to read -- while
-    # a third of the frame is pure white. The old sampler scored this frame as perfectly black.
+def test_a_bright_band_a_byte_stride_steps_over_is_seen(tmp_path: Path) -> None:
+    # Columns 0 and 997 stay black -- exactly the two a 2991-byte stride reads -- while a third of
+    # the frame is pure white. Such a sampler scores this frame as perfectly black.
     png = tmp_path / "band.png"
     _write_png(png, 1280, 800, range(400, 800))
     samples = _png_grey_samples(str(png))

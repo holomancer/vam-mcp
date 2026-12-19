@@ -1,13 +1,12 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Plugin tools appear even when NONE of our tools changed the scene.
 
-Found live 2026-11-13 (Phase 5 exit proof). Discovery swept on VaM ATTACH and after our own
-plugin/scene tools -- and nowhere else. On a cold launch VaM attaches before its scene exists (the
-bridge answers "SuperController not ready"), so the attach sweep found nothing and nothing swept
-again: an opted-in plugin's tool never appeared. The same blind spot covers the user loading a
-scene from VaM's own menu, or adding a plugin through VaM's UI -- the ordinary ways a scene changes.
+Discovery sweeps on VaM ATTACH and after our own plugin/scene tools, and that is not enough. On a
+cold launch VaM attaches before its scene exists (the bridge answers "SuperController not ready"),
+so the attach sweep finds nothing. And the user can load a scene from VaM's own menu, or add a
+plugin through VaM's UI -- the ordinary ways a scene changes.
 
-The fix is a periodic re-sweep while VaM is connected. A sweep that changes nothing posts nothing,
+So there is a periodic re-sweep while VaM is connected. A sweep that changes nothing posts nothing,
 so the steady state is one cheap bridge read per interval.
 """
 
@@ -110,8 +109,8 @@ class TestThePeriodicSweep:
         assert isinstance(second, PluginManifestRegistered) and second.version == "13"
 
     async def test_a_sweep_whose_link_DROPPED_before_its_posts_changes_nothing(self) -> None:
-        # Review Minor 4: the reply arrives, VaM drops, and the posts land AFTER the disconnect in
-        # the queue -- publishing tools with no VaM behind them until it returns.
+        # The reply arrives, then VaM drops: posts would land AFTER the disconnect in the queue and
+        # publish tools with no VaM behind them until it returns.
         bridge = MockVamTransport()
 
         async def manifests(_a: dict[str, Any]) -> VamResponse:
@@ -125,9 +124,8 @@ class TestThePeriodicSweep:
         assert sink.routes == {"stale": {"x": {"atom": "x"}}}  # untouched
 
     async def test_a_FORCED_sweep_re_posts_what_is_unchanged(self) -> None:
-        # Review Minor 3: the attach sweep can run before a queued VamDisconnected is applied, see
-        # "registered and unchanged", post nothing -- and then the disconnect wipes it. The attach
-        # sweep is forced, as every sweep was before the change filter.
+        # The attach sweep can run before a queued VamDisconnected is applied. Unforced, it would
+        # see "registered and unchanged" and post nothing, and then the disconnect wipes it.
         sink = _Sink()
         service = PluginDiscovery(
             _bridge([_row()]), post=sink.post, set_routes=sink.set_routes, is_registered=_always
@@ -141,8 +139,8 @@ class TestThePeriodicSweep:
     async def test_the_BRIDGES_own_cost_is_what_gets_logged(
         self, caplog: pytest.LogCaptureFixture
     ) -> None:
-        # Review Minor 11: the hub's round trip includes frame-queue latency; only the bridge can
-        # say what a sweep cost VaM's main thread.
+        # The hub's round trip includes frame-queue latency; only the bridge can say what a sweep
+        # cost VaM's main thread.
         bridge = MockVamTransport()
         bridge.set_response(
             "manifests", {"providers": [], "scanned": {"managers": 1, "elapsedMs": "3.25"}}
@@ -261,12 +259,12 @@ async def test_the_PRODUCTION_hub_brings_a_plugin_BACK_after_VaM_reconnects(
             await again
 
 
-async def test_a_reconnect_RACING_its_own_disconnect_still_keeps_the_plugin(
+async def test_a_reconnect_RACING_its_own_disconnect_keeps_the_plugin(
     tmp_path: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Review Minor 3: the new connection's sweep can run while the OLD connection's disconnect is
-    still queued. The registry still has the plugin, so an unforced sweep posts nothing -- and the
-    disconnect, applied next, wipes it. The attach sweep is forced so it re-posts behind it."""
+    """The new connection's sweep can run while the OLD connection's disconnect is still queued. The
+    registry still has the plugin, so an unforced sweep would post nothing -- and the disconnect,
+    applied next, wipes it. The attach sweep is forced so it re-posts behind it."""
     from vam_mcp.link import VamLink
     from vam_mcp.transport import VamDisconnected
 
@@ -324,7 +322,7 @@ async def test_the_PRODUCTION_hub_finds_a_plugin_from_a_scene_loaded_IN_VAM(
     vam = MockVamTransport()
 
     async def manifests(_a: dict[str, Any]) -> VamResponse:
-        if not ready:  # exactly what the live bridge said at attach
+        if not ready:  # what the bridge answers while VaM is loading
             return VamResponse(ok=False, content=None, error="SuperController not ready")
         return VamResponse(ok=True, content={"providers": list(rows)})
 

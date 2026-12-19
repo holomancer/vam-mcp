@@ -1,10 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Plugin tools that declare audio or network use need no server switch (pre-launch spec, sec. 3).
+"""Plugin tools that declare audio or network use need no server switch.
 
 A third-party plugin's tools are already destructive and open-world for the client, so the user's
-client prompt is the gate. The operator switches `VAM_MCP_ALLOW_AUDIO` and
-`VAM_MCP_ALLOW_NETWORK_EGRESS` used to be required as well, and with them off (the default) such a
-tool could never run at all, however the user answered their client.
+client prompt is the gate. `VAM_MCP_ALLOW_AUDIO` and `VAM_MCP_ALLOW_NETWORK_EGRESS` are not read: a
+switch beside that prompt would stop such a tool however the user answered their client.
 """
 
 from __future__ import annotations
@@ -82,7 +81,7 @@ async def test_a_plugin_tool_declaring_it_runs_with_no_operator_switch(
 
 
 @pytest.mark.parametrize("perm", [PermissionClass.NETWORK_EGRESS, PermissionClass.AUDIO])
-def test_it_is_still_published_destructive_and_open_world(perm: PermissionClass) -> None:
+def test_it_is_published_destructive_and_open_world(perm: PermissionClass) -> None:
     reg = ProviderRegistry()
     reg.open_relay()
     reg.register("acme", ProviderKind.PLUGIN, [_decl("tool", perm)], replace=True)
@@ -91,15 +90,15 @@ def test_it_is_still_published_destructive_and_open_world(perm: PermissionClass)
     assert hints.destructive_hint is True and hints.open_world_hint is True
 
 
-def test_the_operator_switches_are_no_longer_read() -> None:
+def test_no_operator_switch_is_read() -> None:
     env = {"VAM_MCP_ALLOW_AUDIO": "true", "VAM_MCP_ALLOW_NETWORK_EGRESS": "true"}
     assert build_policy(env).deny_list == build_policy({}).deny_list
 
 
 @pytest.mark.parametrize("perm", [PermissionClass.NETWORK_EGRESS, PermissionClass.AUDIO])
 async def test_a_pending_call_is_polled_to_completion(perm: PermissionClass) -> None:
-    # Review of this change: the poll loop re-checked the class on its own and abandoned every
-    # pending audio/network call on the first poll ("the arm lapsed").
+    # The poll loop does not check the class again: that would abandon a pending audio or network
+    # call on its first poll.
     disp, queue, calls = _dispatcher(perm)
     replies = [json.dumps({"status": "pending"}), json.dumps({"status": "ok", "content": "done"})]
 

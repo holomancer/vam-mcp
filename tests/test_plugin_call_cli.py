@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""`vam-mcp plugin call <provider> <tool> '<json>'` (pre-launch spec 7, plan Task 11).
+"""`vam-mcp plugin call <provider> <tool> '<json>'`.
 
 For plugin AUTHORS: call one of their plugin's tools through the running hub -- the same gates an
 agent meets (approval, lease, scan) -- and print what came back. The hub call is injected here
@@ -93,8 +93,8 @@ def test_arguments_that_are_not_a_json_object_are_refused_before_any_call(
     "raised",
     [
         OSError("connection refused"),
-        # Review of Task 11 (I-5): what the MCP client actually raises when the hub process exits
-        # at once -- an exception group wrapping the closed connection.
+        # What the MCP client raises when the hub process exits at once: an exception group
+        # wrapping the closed connection.
         ExceptionGroup("unhandled", [ExceptionGroup("inner", [RuntimeError("Connection closed")])]),
     ],
     ids=["os-error", "exception-group"],
@@ -114,8 +114,8 @@ def test_no_hub_to_reach_is_a_clear_error_not_a_traceback(
 
 
 def test_the_hub_is_started_with_the_authors_environment(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Review of Task 11 (I-6): the MCP client's default child environment drops VAM_MCP_*, so a
-    # hub started from here would miss its state dir, token and VaM root.
+    # The MCP client's default child environment drops VAM_MCP_*, so a hub started with it would
+    # miss its state dir, token and VaM root.
     seen: list[dict[str, str]] = []
 
     async def hub_call(

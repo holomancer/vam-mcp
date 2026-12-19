@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P7-07 hub side: `vam_core_pose_apply` -- one call, N targets, EVERY target authorized.
+"""The hub side of `vam_core_pose_apply` -- one call, N targets, EVERY target authorized.
 
-A whole-pose call carries many writes through one wire frame. D-033 refused a general sequencer
-because a script op would carry several writes past the gates each is meant to pass on its own; this
-tool exists anyway (spring averaging makes one-at-a-time writes produce the WRONG pose), so the hub
-authorizes every controller and every param through the `_authorize_op` the single-op tools use,
-before anything is sent. One denial refuses the whole call.
+A whole-pose call carries many writes through one wire frame (spring averaging makes one-at-a-time
+writes produce the WRONG pose), and none of them may slip past the gate it would meet on its own. So
+the hub authorizes every controller and every param through the `_authorize_op` the single-op tools
+use, before anything is sent. One denial refuses the whole call; an audio output param is left out
+instead, and named in the reply.
 """
 
 from __future__ import annotations
@@ -84,9 +84,8 @@ class TestShape:
     @pytest.mark.parametrize(
         "bad",
         [
-            # Live finding F2: ONE vector shape across the tools -- {x,y,z}, as set_transform,
-            # camera and add_atom take. The list form is refused, not silently accepted as a second
-            # dialect (the old "object = silent no-op" trap belonged to ClaudeBridge, not vam-mcp).
+            # ONE vector shape across the tools -- {x,y,z}, as set_transform, camera and add_atom
+            # take. The list form is refused, not silently accepted as a second dialect.
             {"controller": "control", "position": [0, 0, 1]},
             {"controller": "control", "position": {"x": 0, "y": 0}},
             {"controller": "control", "position": {"x": 0, "y": "a", "z": 1}},
@@ -113,8 +112,7 @@ class TestShape:
 
 class TestHoldSpringsRideInParams:
     async def test_a_controller_hold_spring_is_an_ordinary_param(self) -> None:
-        # A controller's springs are params on its own storable (live via set_param, 2026-10-09):
-        # chestControl.holdRotationSpring 1000 took a lone 15 deg lean from 20% to 65% achieved.
+        # A controller's springs are params on its own storable, so they ride in `params`.
         spring = {"storable": "chestControl", "param": "holdRotationSpring", "value": 1000}
         resp, calls = await _dispatch(_pose(params=[spring]))
         assert resp.ok, resp
@@ -126,7 +124,7 @@ class TestHoldSpringsRideInParams:
 
 
 class TestOptionsAreTypedNotSilentlyIgnored:
-    """Review of P7-07: a mistyped option was silently ignored (ground:true did nothing)."""
+    """A mistyped option is refused: silently ignored, ground:true would do nothing."""
 
     @pytest.mark.parametrize(
         "extra",
@@ -137,7 +135,7 @@ class TestOptionsAreTypedNotSilentlyIgnored:
             {"freeze": "yes"},
             {"collisionOff": 1},
             {"settleSeconds": 0},
-            # Live finding F5: settled needs a 1 s quiet window, so a shorter ceiling never settles.
+            # Settled needs a 1 s quiet window, so a shorter ceiling never settles.
             {"settleSeconds": 0.5},
             {"settleSeconds": 25},
             {"settleSeconds": "3"},
@@ -241,8 +239,8 @@ class TestEveryTargetIsAuthorized:
     async def test_an_audio_param_is_LEFT_OUT_and_the_rest_of_the_pose_applies(
         self, param: dict[str, Any]
     ) -> None:
-        # Refusal audit phase 4 (#45, INFORM): the controllers move; the audio output-state param
-        # is left as it was and named in the reply, with the tool that sets it (D-048).
+        # The controllers move; the audio output-state param is left as it was and named in the
+        # reply, with the tool that sets it.
         resp, calls = await _dispatch(_pose(params=[param]))
         assert resp.ok, resp.error
         assert len(calls) == 1 and calls[0]["params"] == []

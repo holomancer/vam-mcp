@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P1-7 (c): load_scene {new: true} -- VaM's own NewScene(), as a MODE of load_scene (D-039).
+"""load_scene {new: true}: VaM's own NewScene(), as an argument of load_scene.
 
-A mode, not a tool, because it throws away the open scene exactly as a load does: it inherits the
-two-call gate, the DESTRUCTIVE arm and P1-12's auto-checkpoint without a second copy of any of them.
-Exactly one of `scene` / `new` -- refused hub-side before a token is ever minted.
+Not a tool of its own, because it throws away the open scene exactly as a load does: it inherits the
+two-call gate, the destructive class and the auto-checkpoint without a second copy of any of them.
+Exactly one of `path` / `new`, refused hub-side before a token is ever minted.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ NAME = "vam_core_load_scene"
         {"path": "Saves/scene/A.json", "merge": True},
     ],
 )
-def test_exactly_one_of_scene_or_new_is_accepted(args: dict[str, Any]) -> None:
+def test_exactly_one_of_path_or_new_is_accepted(args: dict[str, Any]) -> None:
     _validate_irreversible(NAME, args)
 
 
@@ -53,8 +53,8 @@ def test_the_published_schema_offers_new_and_names_the_rule() -> None:
 
 
 async def test_a_new_scene_is_auto_checkpointed_like_any_load() -> None:
-    # It throws the open scene away exactly as a load does, so P1-12's checkpoint must run first --
-    # inherited by being a mode of load_scene, which is the point of making it one.
+    # It throws the open scene away exactly as a load does, so the auto-checkpoint must run first,
+    # inherited by being an argument of load_scene.
     from vam_mcp.commit_token import CommitTokenStore
     from vam_mcp.core_tools import CoreDispatcher
     from vam_mcp.op_queue import SerialOpQueue

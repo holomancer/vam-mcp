@@ -1,11 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""`scripts/mutate.py` -- the mutation harness, made repeatable.
+"""`scripts/mutate.py`, the mutation harness.
 
-WHY IT EXISTS. Every mutation sweep this project has run lived in a throwaway script and is gone.
-The strongest check in the repo -- "break the production code one way at a time and confirm a test
-notices" -- was therefore a HABIT, reproducible only by whoever remembered to do it, and a future
-reader inherits the CLAIM with no way to re-execute it. A committed harness turns it into something
-anyone can run and CI could gate on.
+WHY IT EXISTS. "Break the production code one way at a time and confirm a test notices" is the
+strongest check in the repo, and a committed harness lets anyone run it again.
 
 WHY THE HARNESS ITSELF NEEDS TESTS, and why they are the paranoid kind. A broken mutation tool is
 worse than none: it reports KILLED for mutations it never applied, and a green sweep is exactly the
@@ -71,8 +68,8 @@ def test_a_DIRTY_baseline_aborts_before_anything_is_mutated() -> None:
 
 
 def test_the_baseline_is_run_ONCE_not_per_mutation(tmp_path: Path) -> None:
-    # Cheap to get wrong, and expensive: this suite's baseline is ~1s in python and ~15s in C#, so
-    # a per-mutation baseline would triple the cost of every sweep for no information.
+    # Cheap to get wrong, and expensive: a per-mutation baseline would double the runs of every
+    # sweep for no information.
     path = _write(tmp_path, "prod.py", "value = 1\n")
     runs: list[str] = []
 
@@ -95,8 +92,8 @@ def test_the_baseline_is_run_ONCE_not_per_mutation(tmp_path: Path) -> None:
 
 
 def test_an_ANCHOR_THAT_IS_NOT_THERE_is_an_error_not_a_silent_skip(tmp_path: Path) -> None:
-    # The failure mode this exists for: a `find` string that has drifted out of the source. A
-    # harness that skips it quietly prints one fewer line, and the summary still reads "all killed".
+    # A `find` string can drift out of the source. A harness that skips it quietly prints one fewer
+    # line, and the summary still reads "all killed".
     _write(tmp_path, "prod.py", "value = 1\n")
     spec = _spec(
         tmp_path, Mutation(name="stale", file="prod.py", find="value = 99", replace="value = 2")
@@ -136,8 +133,7 @@ def test_only_the_FIRST_occurrence_is_replaced(tmp_path: Path) -> None:
         text = path.read_text(encoding="utf-8")
         seen.append(text)
         # A clean baseline is the harness's own precondition, so this has to model a real suite:
-        # passing on the original, failing on the mutant. An always-failing stub aborts the sweep --
-        # which is the harness refusing an incoherent test, and it did exactly that here.
+        # passing on the original, failing on the mutant. An always-failing stub aborts the sweep.
         return 0 if text == "x = 1\ny = 1\n" else 1
 
     spec = _spec(tmp_path, Mutation(name="one", file="prod.py", find="= 1", replace="= 2"))
@@ -177,17 +173,14 @@ def test_the_file_is_restored_even_when_the_RUNNER_RAISES(tmp_path: Path) -> Non
 
 
 def test_a_RAISING_runner_is_never_counted_as_a_KILL(tmp_path: Path) -> None:
-    """FOUND BY THE HARNESS RUNNING ON ITSELF, and it is the hole that mattered most.
+    """A harness with `except BaseException: failed = True` in place of the `finally` passes the
+    KeyboardInterrupt test above: it still restores the file, and the interrupt still escapes --
+    just from the restore CHECK a few lines later instead of from the mutation.
 
-    A mutation replacing the `finally` with `except BaseException: failed = True` SURVIVED every
-    other test here. The KeyboardInterrupt test above could not see it: the mutant still restores
-    the file, and the interrupt still escapes -- just from the restore CHECK a few lines later
-    instead of from the mutation. Same observable outcome, different mechanism.
-
-    What the mutant really does is turn a CRASHED RUNNER into a kill. A test host that dies on every
-    mutation would then report a perfect sweep, which is the exact false green this harness exists
-    to prevent -- and it would be quoted as evidence. So: a runner that raises ONCE, then behaves.
-    The real code propagates; the mutant records a kill and carries on.
+    What it really does is turn a CRASHED RUNNER into a kill: a test host that dies on every
+    mutation would report a perfect sweep, the false green the harness must not give. So: a runner
+    that raises ONCE, then behaves. The real code propagates; that version records a kill and
+    carries on.
     """
     _write(tmp_path, "prod.py", "value = 1\n")
     state = {"raised": False}
@@ -264,9 +257,7 @@ def _unmutated(spec: MutationSpec) -> bool:
 
 
 def test_a_RELATIVE_interpreter_is_resolved_against_the_repo_root(tmp_path: Path) -> None:
-    """Found by running the harness, not by reasoning about it.
-
-    Every CI gate in this repo names `.venv/Scripts/python.exe`, so that is what a spec will say --
+    """A spec names its interpreter relative to the repo root, as `.venv/Scripts/python.exe`,
     and on Windows `subprocess.run(cwd=...)` applies cwd to the CHILD's working directory, NOT to
     the executable lookup. The launch fails with a bare `FileNotFoundError: [WinError 2] The system
     cannot find the file specified`, which names neither the file nor the spec. Resolving argv[0]
@@ -296,8 +287,8 @@ def test_a_command_that_cannot_be_LAUNCHED_aborts_with_a_readable_error(tmp_path
 
 
 def test_output_the_console_code_page_cannot_decode_still_reports(tmp_path: Path) -> None:
-    # #315 found it: a mutant made a test print CJK and emoji, the text decoder failed on bytes
-    # the Windows code page lacks, `stdout` came back None and the harness crashed mid-sweep.
+    # A mutant can make a test print CJK or emoji. Decoded strictly, bytes the Windows code page
+    # lacks leave `stdout` None, and the harness would crash mid-sweep.
     import sys
 
     script = tmp_path / "noisy.py"
@@ -362,9 +353,7 @@ def test_a_MALFORMED_spec_is_refused_rather_than_half_understood(
 
 
 def test_an_outcome_names_every_mutation_exactly_once(tmp_path: Path) -> None:
-    # A mutation that lands in NO bucket is invisible, which is the same defect
-    # `scripts/backlog_status.py` exists to prevent in the backlog: a category nothing matches
-    # reads as "nothing to report".
+    # A mutation that lands in NO bucket is invisible: it reads as "nothing to report".
     _write(tmp_path, "prod.py", "a = 1\nb = 2\n")
     spec = _spec(
         tmp_path,
@@ -386,8 +375,8 @@ def test_an_outcome_names_every_mutation_exactly_once(tmp_path: Path) -> None:
 
 
 def test_a_kill_names_the_test_that_failed() -> None:
-    # Review of Task 9 step 2c, M5: a rare flaky failure counted as a kill. Naming the failing test
-    # on the KILLED line makes such a kill visible (its test has nothing to do with the mutation).
+    # A rare flaky failure counts as a kill. Naming the failing test on the KILLED line makes such a
+    # kill visible (its test has nothing to do with the mutation).
     from scripts.mutate import failure_summary
 
     pytest_out = (
@@ -406,10 +395,10 @@ def test_a_kill_names_the_test_that_failed() -> None:
     assert len(failure_summary("FAILED " + "x" * 500)) == 160
 
 
-# --- a mutant that hangs (security wave A, round 2) ----------------------------------------------
-# A mutation that made a test wait forever stalled a sweep for four hours: nothing bounded a
-# mutant's run. Now each one is stopped at a multiple of the baseline's time, with a floor, and
-# counted KILLED with a TIMEOUT label (a hang is the mutation being noticed, loudly).
+# --- a mutant that hangs -------------------------------------------------------------------------
+# A mutation can make a test wait forever. So each mutant's run is stopped at a multiple of the
+# baseline's time, with a floor, and counted KILLED with a TIMEOUT label (a hang is the mutation
+# being noticed, loudly).
 
 
 class _Clock:
@@ -439,7 +428,7 @@ def test_a_mutant_run_gets_a_multiple_of_the_baseline_as_its_timeout(tmp_path: P
     assert seen == [None, 500.0, 500.0]  # the baseline unbounded; the mutant and the restore check
 
 
-def test_a_fast_baseline_still_gets_the_floor(tmp_path: Path) -> None:
+def test_a_fast_baseline_gets_the_floor(tmp_path: Path) -> None:
     from scripts.mutate import TIMEOUT_FLOOR_S
 
     _write(tmp_path, "prod.py", "a = 1\n")
@@ -510,7 +499,7 @@ def test_the_real_runner_stops_a_command_at_its_timeout(tmp_path: Path) -> None:
     assert time.monotonic() - started < 30
 
 
-# --- round 3: an interrupted sweep, a child that will not die, and shared build servers ---------
+# --- an interrupted sweep, a child that will not die, and shared build servers ------------------
 
 #: Sleeps while the swept file holds the mutation, exits 0 otherwise.
 _SLEEPS_WHEN_MUTATED = (
@@ -521,8 +510,8 @@ _SLEEPS_WHEN_MUTATED = (
 def test_an_INTERRUPTED_run_kills_its_child_and_still_restores(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Ctrl-C during a mutant's run: the source is restored (rule 5) AND the run's process is
-    # stopped -- before, it was left running, still reading the mutated tree.
+    # Ctrl-C during a mutant's run: the source is restored AND the run's process is stopped, not
+    # left running with the mutated code.
     import subprocess
 
     prod = _write(tmp_path, "prod.py", "a = 1\n")
@@ -586,7 +575,7 @@ def test_a_run_never_reuses_a_shared_build_server(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # taskkill /T stops a run's whole tree; an MSBuild node or the compiler server another session
-    # shares would be in it. So no run starts or reuses one (round 3).
+    # shares would be in it. So no run starts or reuses one.
     # The opposite values first: under a sweep this test runs in a child of mutate.py, which
     # already set them, so a run that merely inherited its parent's would pass by accident.
     monkeypatch.setenv("MSBUILDDISABLENODEREUSE", "0")

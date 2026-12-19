@@ -1,9 +1,8 @@
-"""Merged tools (pre-launch spec 6b, Task 10): one published tool with a `mode`, over its members.
+"""Merged tools: one published tool with a `mode`, over its members.
 
 A merged tool is a published ALIAS: `mode` picks a member, whose record (dispatch spec, tables,
-gating) runs unchanged. The members are no longer published and cannot be called by name. Every
-old behaviour must be reachable through the merged tool, sending the bridge EXACTLY the frame the
-old tool sent.
+gating) runs unchanged. The members are not published and cannot be called by name. A mode must
+send the bridge EXACTLY the frame its member sends, checked here on `vam_core_watch`.
 """
 
 from __future__ import annotations
@@ -24,7 +23,7 @@ from vam_mcp.transport import VamResponse
 C = "vam_core_"
 WATCH = C + "watch"
 
-#: mode -> (old tool, a valid call's arguments, minus mode)
+#: mode -> (member, a valid call's arguments, minus mode)
 WATCH_CALLS: dict[str, tuple[str, dict[str, Any]]] = {
     "sample": (C + "sample", {"atom": "Person", "storable": "s", "param": "x", "seconds": 1}),
     "until": (
@@ -117,14 +116,14 @@ def test_member_of_names_the_merged_tool_and_mode() -> None:
     assert member_of(C + "get_param") is None
 
 
-# --------------------------------------------------------------------- every old behaviour reached
+# -------------------------------------------------------------------------- every member reached
 @pytest.mark.parametrize("mode", list(WATCH_CALLS))
-async def test_each_mode_sends_the_bridge_exactly_the_frame_its_old_tool_sent(mode: str) -> None:
+async def test_each_mode_sends_the_bridge_exactly_the_frame_its_member_sends(mode: str) -> None:
     old, args = WATCH_CALLS[mode]
     hub, t = _hub()
     await hub.router.route_scanned("p", "c", WATCH, {"mode": mode, **args})
     via_merged = t.sent_frames[-1]
-    # The old tool's own dispatch spec still exists, unpublished: what it sends is the reference.
+    # The member has its own dispatch spec, unpublished: what it sends is the reference.
     hub2, t2 = _hub()
     await hub2.dispatcher.dispatch("p", "c", old, dict(args))
     assert via_merged == t2.sent_frames[-1]
@@ -162,7 +161,7 @@ async def test_a_members_own_name_is_refused_through_vam_invoke_too() -> None:
 
 
 # --------------------------------------------------------------------------------------- errors
-async def test_a_members_argument_error_names_the_merged_tool_and_mode_not_the_old_name() -> None:
+async def test_a_members_argument_error_names_the_merged_tool_and_mode_not_the_member() -> None:
     hub, t = _hub()
     with pytest.raises((HubToolError, CoreToolError)) as err:
         await hub.router.route_scanned("p", "c", WATCH, {"mode": "until", "atom": "Person"})
@@ -247,9 +246,9 @@ def test_merging_output_schemas_that_clash_is_refused() -> None:
 # ----------------------------------------------------------------------------------------- lease
 @pytest.mark.parametrize("mode", list(WATCH_CALLS))
 async def test_a_merged_reads_member_needs_no_lease(mode: str) -> None:
-    # Found by the dispatch-equivalence re-record: the lease rule classified a tool by the
-    # PUBLISHED list, where a member no longer is, so it failed closed and treated every watch
-    # read as a write that needs the lease.
+    # The lease rule classifies a tool by the PUBLISHED list and fails closed for any other name. A
+    # member is not published, so its own declared class decides; without that, every watch read
+    # would count as a write that needs the lease.
     hub, _t = _hub()
     old, args = WATCH_CALLS[mode]
     assert hub.router._needs_lease(old, args) is False
@@ -282,9 +281,9 @@ def test_a_merged_tool_whose_members_hints_differ_is_refused(
         annotations.tool_annotations(watch, names)
 
 
-# ------------------------------------------------- the mechanism, for the merges still to come
-#: set_mode's shape (review I-1): game_mode takes its OWN `mode`, so it is reached as two modes,
-#: each fixing that argument; scene_stop is lease-exempt (review I-2).
+# --------------------------------------------------------------- the mechanism, on made-up merges
+#: The shape of vam_core_set_mode: game_mode takes its OWN `mode`, so it is reached as two modes,
+#: each fixing that argument.
 FAKE = merges.Merge(
     C + "fake",
     "t",
@@ -325,8 +324,8 @@ def test_a_fixed_argument_is_hidden_from_the_published_schema() -> None:
 
 
 def test_a_property_whose_shape_differs_per_mode_is_published_as_any_of() -> None:
-    # Review I-3: plugin (timeout), wear (kind) and capture (settle) differ; the member's own
-    # schema still checks the resolved call exactly.
+    # vam_core_audio_output's `value` is one. The member's own schema still checks the resolved call
+    # exactly.
     a = {"type": "object", "properties": {"x": {"type": "string", "description": "A"}}}
     b = {"type": "object", "properties": {"x": {"type": "number", "description": "B"}}}
     prop = merges.union_schema({"a": a, "b": b})["properties"]["x"]
@@ -335,7 +334,7 @@ def test_a_property_whose_shape_differs_per_mode_is_published_as_any_of() -> Non
 
 
 def test_the_mode_description_lists_each_modes_required_arguments() -> None:
-    # Review M-4: the union's `required` cannot say what one mode needs; the description does.
+    # The union's `required` cannot say what one mode needs; the description does.
     text = _published()[WATCH].input_schema["properties"]["mode"]["description"]
     assert "until: atom, op, value" in text and "hold: atom, expected, tolerance" in text
 
@@ -348,10 +347,10 @@ def test_differing_descriptions_are_separated() -> None:
 async def test_vam_invoke_of_a_merged_tool_classifies_the_lease_by_the_member(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Review I-2: through vam_invoke, the lease is the MEMBER's, not the merged name's -- a mode
-    # whose member only reads needs no lease, a writing mode does, an unresolvable one fails closed.
-    # (A merge never mixes weights in practice -- the same-weight rule -- but the classification
-    # must not depend on that.)
+    # Through vam_invoke, the MEMBER decides whether the lease is needed, not the merged name: a
+    # mode whose member only reads needs none, a writing mode does, an unresolvable one fails
+    # closed. (A published merge never mixes the two, by the same-weight rule of
+    # tests/test_tool_merges.py, but the classification must not depend on that.)
     mixed = merges.Merge(
         C + "fake_rw", "t", "d", {"read": C + "get_param", "write": C + "set_param"}
     )
@@ -386,9 +385,9 @@ def test_batch_reads_wire_name_hint_never_names_a_member() -> None:
 
 def test_no_merged_member_is_batchable() -> None:
     # dispatch_batch_read checks a batched op's arguments under its MEMBER's name, which is right
-    # only while no member gets past the batch gate. Final fix wave: this used to check
-    # batchable_core_reads(), which names a member by its merged LABEL, so it could never fail.
-    # The unlabelled table, and the gate itself.
+    # only while no member gets past the batch gate. batchable_core_reads() names a member by its
+    # merged LABEL, so a check of that list could never fail: this checks the unlabelled table, and
+    # the gate itself.
     from vam_mcp.core_tools import batch_read_rejection, batchable_core_names
 
     assert not set(batchable_core_names()) & merges.member_names()
@@ -397,9 +396,9 @@ def test_no_merged_member_is_batchable() -> None:
 
 
 def test_no_merge_joins_a_client_gated_or_grant_tool() -> None:
-    # Review M-5: those are gated by NAME, so a merged name would walk around the gate. The one
-    # exception keeps the gate whole: a merge whose OWN name is the gated one (refusal audit phase
-    # 4b: vam_core_audio_output's modes), so the single name a client gates covers every mode.
+    # Those are gated by NAME, so a merged name would walk around the gate. The one exception keeps
+    # the gate whole: a merge whose OWN name is the gated one (vam_core_audio_output), so the single
+    # name a client gates covers every mode.
     from vam_mcp.router import CLIENT_GATED_TOOLS
 
     for merge in MERGES.values():
@@ -422,13 +421,13 @@ async def test_vam_invoke_cannot_reach_a_gated_merges_mode_by_any_name() -> None
                 await hub.router.route_scanned(
                     "p", "c", "vam_invoke", {"name": name, "arguments": {"mode": "action"}}
                 )
-            # The gate itself, not a schema error (review of phase 4b, minor 7).
+            # The gate itself, not a schema error.
             text = str(caught.value)
             assert "directly" in text or "no published tool" in text, text
 
 
-def test_a_capture_merge_would_still_return_its_image() -> None:
-    # Review I-4: images are keyed on the member the mode names.
+def test_a_capture_merge_returns_its_image() -> None:
+    # Images are keyed on the member the mode names.
     from vam_mcp.server import IMAGE_TOOLS
 
     capture = merges.Merge(C + "capture", "t", "d", {"shot": C + "screenshot"})
@@ -445,7 +444,7 @@ def test_a_capture_merge_would_still_return_its_image() -> None:
 def test_a_merged_capture_mode_returns_its_image_inline(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Review I-4, through the real _capture_images: keyed on the member the mode names.
+    # The same through the real _capture_images.
     from types import SimpleNamespace
 
     from vam_mcp.paths import WriteScope
@@ -474,8 +473,8 @@ def test_batchable_reads_name_a_batchable_member_by_its_merged_tool(
 async def test_vam_invoke_of_unpublished_members_uses_their_own_declared_class(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Review of step 4 (M-5): the mixed test above uses published members, so the unpublished
-    # branch (a member's own declared class) needs members that ARE unpublished.
+    # A member's own declared class decides only when the member is NOT published, so this merge has
+    # two of those.
     mixed = merges.Merge(
         C + "fake_unpub", "t", "d", {"read": C + "sample", "write": C + "scene_play"}
     )
@@ -488,9 +487,8 @@ async def test_vam_invoke_of_unpublished_members_uses_their_own_declared_class(
 
 
 def test_string_enums_that_differ_merge_into_ONE_enum_saying_each_modes_values() -> None:
-    # Task 10 step 7: wear_item's kind is clothing|hair, remove_all_worn's adds both. anyOf is
-    # avoided on the published surface (some clients and strict adapters reject it; review of
-    # step 6, M-1): one enum of every value, each mode's description naming the values it takes.
+    # wear_item's kind is clothing|hair, and remove_all_worn's adds both. Some clients reject anyOf,
+    # so one enum of every value is published, each mode's description naming the values it takes.
     # The member's own schema still refuses a value its mode does not take.
     from vam_mcp.tools.merges import union_schema
 
@@ -512,8 +510,8 @@ def test_string_enums_that_differ_merge_into_ONE_enum_saying_each_modes_values()
 
 
 def test_an_enum_with_more_than_type_and_enum_is_NOT_merged() -> None:
-    # Review of step 7 (M-7): merging is only for plain string enums; an enum with a default (or
-    # any other key) keeps its own shape under anyOf, so no mode's default is silently dropped.
+    # Merging is only for plain string enums; an enum with a default (or any other key) keeps its
+    # own shape under anyOf, so no mode's default is silently dropped.
     from vam_mcp.tools.merges import union_schema
 
     a = {"properties": {"k": {"type": "string", "enum": ["x"], "default": "x"}}}
@@ -523,9 +521,9 @@ def test_an_enum_with_more_than_type_and_enum_is_NOT_merged() -> None:
 
 
 def test_number_ranges_that_differ_merge_into_ONE_widest_range_saying_each_modes_range() -> None:
-    # Task 10 step 8: screenshot's size is 16..4096, zoom_shot's 64..2048. No anyOf (some clients
-    # reject it): one range covering both, each mode's description naming its own; the member's
-    # schema still refuses a value outside ITS range.
+    # screenshot's size is 16..4096, zoom_shot's 64..2048. No anyOf (some clients reject it): one
+    # range covering both, each mode's description naming its own; the member's schema still refuses
+    # a value outside ITS range.
     from vam_mcp.tools.merges import union_schema
 
     a = {
@@ -555,11 +553,9 @@ def test_ranges_of_different_types_or_extra_keys_are_NOT_merged() -> None:
     assert "anyOf" in union_schema({"x": a, "y": c})["properties"]["n"]
 
 
-def test_no_agent_facing_string_names_a_retired_tool() -> None:
-    # Review of step 8 (I-1): camera refusals, invoke_binding's verifyMeans and zoom_shot's own
-    # errors still told the agent to "use vam_core_screenshot" -- a name it cannot call, outside
-    # anything the rewording reaches. Any prose literal (with a space) in the hub or the bridge
-    # that names a merged-away member fails here.
+def test_no_agent_facing_string_names_a_merges_member() -> None:
+    # "Use vam_core_screenshot" would send the agent to a name it cannot call. A prose literal (one
+    # with a space) in the hub or the bridge that names a merge's member fails here.
     import io
     import re
     import tokenize
@@ -583,9 +579,8 @@ def test_no_agent_facing_string_names_a_retired_tool() -> None:
     assert hits == []
 
 
-def test_the_user_docs_name_no_retired_tool() -> None:
-    # Review of step 8 (M-5): SECURITY.md told a user writing permission rules to target
-    # vam_core_screenshot / vam_core_zoom_shot -- names that no longer exist.
+def test_the_security_and_development_docs_name_no_merges_member() -> None:
+    # A permission rule for vam_core_screenshot would gate nothing: that name is not published.
     root = Path(__file__).resolve().parents[1]
     retired = {m for g in MERGES.values() for m in g.modes.values()}
     for doc in ("docs/DEVELOPMENT.md", "SECURITY.md"):

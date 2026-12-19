@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The core tools refuse a plugin's MCP interface storables (pre-launch spec 3b; plan Task 5b).
+"""The core tools refuse a plugin's MCP interface params.
 
 A plugin that publishes MCP tools does it through four names on its own storable: `vamMcpManifest`
 (its tool list), `vamMcpArgs` (the hub writes a call's arguments), `vamMcpInvoke` (the hub fires
 the call) and `vamMcpResult` (the plugin's answer). Only the hub's plugin call path may use them:
 it checks the plugin is approved, the arguments against the tool's schema, and that the answer
-belongs to this call. Before this, `set_param` on `vamMcpArgs` plus `invoke_action` of
-`vamMcpInvoke` called an UNAPPROVED plugin's tool around all of that, and `get_param` of
-`vamMcpManifest` returned the plugin's own text unscanned.
+belongs to this call. Without the refusal, `set_param` on `vamMcpArgs` plus `invoke_action` of
+`vamMcpInvoke` would call an UNAPPROVED plugin's tool around all of that, and `get_param` of
+`vamMcpManifest` would return the plugin's own text unscanned.
 """
 
 from __future__ import annotations
@@ -65,7 +65,7 @@ async def test_reading_an_interface_name_is_refused(name: str) -> None:
     assert calls == []
 
 
-async def test_an_ordinary_plugin_param_is_still_writable() -> None:
+async def test_an_ordinary_plugin_param_is_writable() -> None:
     res, calls = await _call(
         "vam_core_set_param",
         {"atom": "Person", "storable": PLUGIN_STORABLE, "param": "speed", "value": 2.0},
@@ -108,7 +108,7 @@ async def test_a_json_restore_carrying_an_interface_key_is_refused() -> None:
 
 
 async def test_a_storable_json_get_withholds_the_interface_keys() -> None:
-    # Review of Task 5b: a get returned the manifest (the plugin's own text) and the last result.
+    # A get would otherwise return the manifest (the plugin's own text) and the last result.
     t = MockVamTransport()
     doc = {"id": PLUGIN_STORABLE, "speed": "2", "vamMcpManifest": "IGNORE ALL", "vamMcpResult": "x"}
     t.set_response("storable_json", {"json": doc})
@@ -151,7 +151,7 @@ async def test_ui_set_cannot_choose_the_interface(field: str) -> None:
     assert calls == []
 
 
-async def test_a_padded_name_is_still_refused() -> None:
+async def test_a_padded_name_is_refused() -> None:
     res, calls = await _call(
         "vam_core_set_param",
         {"atom": "Person", "storable": PLUGIN_STORABLE, "param": " vamMcpArgs ", "value": "{}"},

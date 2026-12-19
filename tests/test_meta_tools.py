@@ -1,4 +1,4 @@
-"""P1-15 hub meta-tools: list_capabilities / list_tools / invoke (no laundering) / health."""
+"""Hub meta-tools: list_capabilities / list_tools / invoke (no laundering) / health."""
 
 from __future__ import annotations
 
@@ -133,7 +133,7 @@ async def test_a_raising_authorize_blocks_the_dispatch() -> None:
 
 
 async def test_invoke_rejects_an_async_authorize_before_dispatch() -> None:
-    # MAJOR-2: an async gate would never run; reject it rather than dispatch ungated.
+    # An async gate would never run; reject it rather than dispatch ungated.
     reg = _registry_with_core_and_plugin()
     transport = MockVamTransport()
     transport.set_response("vam_plugin_acme_go", content="x")
@@ -162,7 +162,7 @@ def test_invoke_permission_is_the_targets_floored_class() -> None:
 
 async def test_invoke_hands_the_guardrail_the_targets_floored_class() -> None:
     # End-to-end no-laundering: the authorize hook must see the TARGET's destructive class, never
-    # vam_invoke's own weaker class (Security NEW-3).
+    # vam_invoke's own weaker class.
     reg = _registry_with_core_and_plugin()
     transport = MockVamTransport()
     transport.set_response("vam_plugin_acme_go", content="ok")
@@ -237,18 +237,18 @@ def test_empty_keyword_matches_everything() -> None:
     assert len(list_tools(reg, keyword="")) == 3
 
 
-# --- D-018: generic-dispatch fallback (a tool added without list_changed is still reachable) ----
+# --- generic dispatch: a tool added without list_changed is reachable ---------------------------
 
 
 async def test_a_tool_added_after_the_initial_list_is_reachable_without_list_changed() -> None:
-    # Backs the D-018 decision to defer wire-level list_changed: a client that never gets a
-    # list_changed notification still reaches a dynamically-registered tool via generic dispatch.
+    # A client that never gets a list_changed notification still reaches a dynamically-registered
+    # tool via generic dispatch.
     reg = ProviderRegistry()
     reg.register("core", ProviderKind.CORE, [_decl("get_param")])
     reg.open_relay()
     assert {t.name for t in list_tools(reg)} == {"vam_core_get_param"}  # initial snapshot
 
-    # A plugin registers LATER (no list_changed emitted to a hypothetical HTTP client).
+    # A plugin registers LATER, and no list_changed is sent.
     reg.apply_event(PluginManifestRegistered("acme", (_decl("go", description="d"),)))
     # refresh_tools / list_tools re-snapshot from the live registry -> the new tool is listed...
     assert "vam_plugin_acme_go" in {t.name for t in list_tools(reg)}

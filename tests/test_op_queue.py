@@ -1,4 +1,4 @@
-"""P1-14 serial op-queue: serialization, read>mutate + round-robin fairness, admission, eviction."""
+"""Serial op-queue: serialization, read>mutate + round-robin fairness, admission, eviction."""
 
 from __future__ import annotations
 
@@ -100,8 +100,8 @@ async def test_queue_full_is_rejected() -> None:
     q.start()
     lane = _Lane()
     blocker = asyncio.create_task(q.submit("gate", OpClass.READ, lane.work))
-    await lane.started.wait()  # blocker is running (not counted in depth once dispatched? it is)
-    # depth counts queued+running; blocker occupies 1, one more fills to max_depth=2.
+    await lane.started.wait()  # the blocker is running
+    # depth counts queued+running: the blocker occupies 1, one more fills to max_depth=2.
     filler = asyncio.create_task(q.submit("c", OpClass.READ, _recorder([], "f")))
     await _settle()
     with pytest.raises(OpQueueError) as exc:
@@ -119,7 +119,7 @@ async def test_per_client_cap_is_rate_limited() -> None:
     lane = _Lane()
     blocker = asyncio.create_task(q.submit("gate", OpClass.READ, lane.work))
     await lane.started.wait()
-    # "hog" already has the running blocker? no - blocker is client "gate". hog fills its own 2.
+    # The running blocker is client "gate", so "hog" fills its own 2.
     t1 = asyncio.create_task(q.submit("hog", OpClass.READ, _recorder([], "h1")))
     t2 = asyncio.create_task(q.submit("hog", OpClass.READ, _recorder([], "h2")))
     await _settle()
@@ -175,7 +175,7 @@ async def test_capacity_is_released_after_completion() -> None:
 
 
 async def test_aclose_fails_both_in_flight_and_queued_ops() -> None:
-    # F1: aclose must resolve the IN-FLIGHT op's future (not just queued ones), or its caller hangs.
+    # aclose must resolve the IN-FLIGHT op's future (not just queued ones), or its caller hangs.
     q = SerialOpQueue()
     q.start()
     lane = _Lane()
@@ -185,13 +185,13 @@ async def test_aclose_fails_both_in_flight_and_queued_ops() -> None:
     await _settle()
     await q.aclose()
     with pytest.raises(OpQueueError):
-        await asyncio.wait_for(in_flight, 1.0)  # would hang before the F1 fix
+        await asyncio.wait_for(in_flight, 1.0)  # a hang fails here
     with pytest.raises(OpQueueError):
         await asyncio.wait_for(queued, 1.0)
 
 
 async def test_worker_death_fails_outstanding_ops_instead_of_hanging() -> None:
-    # F2: if the worker dies while the queue is open, supervision must fail outstanding submits.
+    # If the worker dies while the queue is open, supervision must fail outstanding submits.
     q = SerialOpQueue()
     q.start()
     lane = _Lane()
@@ -263,7 +263,7 @@ async def test_submit_after_close_is_rejected() -> None:
     assert exc.value.category is D011Category.VAM_NOT_CONNECTED
 
 
-# --- P1-11: hard human-stop preempts the serial queue ------------------------------------------
+# --- a hard human stop preempts the serial queue -----------------------------------------------
 
 
 async def test_hard_stop_preempts_in_flight_and_queued() -> None:
@@ -297,7 +297,7 @@ async def test_agent_resume_cannot_clear_a_human_stop_on_the_queue() -> None:
     q = SerialOpQueue()
     q.start()
     q.hard_stop()
-    assert q.agent_resume() is False  # the agent CANNOT lift a human stop (D-005)
+    assert q.agent_resume() is False  # the agent CANNOT lift a human stop
     with pytest.raises(OpQueueError):
         await q.submit("c", OpClass.READ, _recorder([], "x"))  # still stopped
     q.clear_hard_stop()  # only a human clears it
@@ -321,8 +321,8 @@ async def test_agent_pause_gates_the_lane_and_agent_can_resume() -> None:
 
 
 async def test_hard_stop_releases_capacity_so_resume_admits_a_full_batch() -> None:
-    # Review MAJOR #3 accounting: after preempting an in-flight + queued op, depth/inflight must
-    # return to zero so the lane admits max_depth ops again once a human clears the stop.
+    # After preempting an in-flight + queued op, depth/inflight must return to zero so the lane
+    # admits max_depth ops again once a human clears the stop.
     q = SerialOpQueue(max_depth=3, per_client_cap=3)
     q.start()
     lane = _Lane()
