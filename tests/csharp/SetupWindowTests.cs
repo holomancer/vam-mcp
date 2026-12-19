@@ -16,7 +16,8 @@ namespace VamMcp.Tests
             SetupState.Skew, SetupState.NoAiApp,
         };
 
-        /// <summary>Every sentence a person reads in game, commands taken out.</summary>
+        /// <summary>The sentences a person reads in game, commands taken out. Not the update-only
+        /// screen's, nor the panel's button labels.</summary>
         static IEnumerable<string> Prose()
         {
             foreach (SetupState s in Every)
@@ -85,7 +86,7 @@ namespace VamMcp.Tests
         }
 
         [Fact]
-        public void THE_LOG_TEXT_AND_THE_BADGE_LEAD_WITH_VaM_MCP()
+        public void THE_LOG_TEXT_LEADS_WITH_VaM_MCP()
         {
             SetupMessage m = SetupText.For(SetupState.NoHub, null, "1", 8760);
             Assert.StartsWith("VaM MCP: " + m.Title, m.AsText());

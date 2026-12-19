@@ -1,9 +1,9 @@
 // What the plugin SAYS when the hub will not link, and what it must not give away.
 //
 // THE SHAPE OF THE PROBLEM. The plugin refuses a hub that does not prove itself, and the refusal is
-// DELIBERATELY VAGUE ("hub did not prove itself"), so a local impostor cannot learn whether it
-// failed on role or on proof. But a legitimate VERSION SKEW (the plugin and the server installed at
-// different versions) must not look like an attack: the user needs to be told to update.
+// DELIBERATELY VAGUE ("the server did not prove itself"), so a local impostor cannot learn whether
+// it failed on role or on proof. But a legitimate VERSION SKEW (the plugin and the server installed
+// at different versions) must not look like an attack: the user needs to be told to update.
 //
 // WHAT THE PLUGIN CAN SEE. The hub verifies OUR handshake before answering it. If we prove the
 // token on another protocol, it offers the update-only link; any other mismatch it answers by
@@ -270,8 +270,8 @@ namespace VamMcp.Tests
         [Fact]
         public void THE_INDICATOR_SHOWS_THE_REFUSAL_INSTEAD_OF_WAITING_FOR_THE_HUB()
         {
-            // "Waiting for the hub" is actively misleading once a hub has answered and refused us: it
-            // sends the user to check whether the hub is running, which it is.
+            // "Connecting" would mislead once a hub has answered and refused us: it sends the user
+            // to check whether the hub is running, which it is.
             using (var w = new VamWorld())
             {
                 GUI.Stub_Reset();
@@ -282,7 +282,7 @@ namespace VamMcp.Tests
 
                 Assert.Single(GUI.Stub_Labels);
                 Assert.Contains("the hub refused us", GUI.Stub_Labels[0]);
-                Assert.DoesNotContain("waiting for the hub", GUI.Stub_Labels[0]);
+                Assert.DoesNotContain("Connecting", GUI.Stub_Labels[0]);
             }
         }
 

@@ -427,8 +427,7 @@ namespace VamMcp.Tests
 
         // VPB finds a tag with `name=?` (a BINARY compare) after lowercasing the request. A stored
         // name that is not lowercase therefore does not match, and VPB would create a lowercase
-        // twin
-        // -- so the guard must compare the normalised name ordinally, too.
+        // twin -- so the guard must compare the normalised name ordinally, too.
         [Fact]
         public void Set_ANonLowercaseStoredTagIsUnknownToVpbsLookup_SoNothingIsWritten()
         {

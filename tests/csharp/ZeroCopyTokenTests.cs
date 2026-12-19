@@ -38,8 +38,8 @@ namespace VamMcp.Tests
         [Fact]
         public void WithNoProvisionedFileTheCONFIGTokenIsUsed()
         {
-            // The direction that keeps every existing install working: no file is the ORDINARY
-            // case for anyone who never ran `vam-mcp configure`.
+            // The config token keeps an install working when the hub provisioned no file, for
+            // example because it does not know the VaM folder.
             using (var w = new VamWorld())
             {
                 w.Bridge.T_SetConfigToken("from-config");

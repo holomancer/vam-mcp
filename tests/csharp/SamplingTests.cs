@@ -624,10 +624,9 @@ namespace VamMcp.Tests
         [Fact]
         public void TheFRAMECountIsReportedSoASlowGameIsDistinguishableFromASlowREAD()
         {
-            // The two causes of a sparse window need different fixes -- a slow game is nothing the
-            // caller can do anything about, an expensive read is. One number separates them: if
-            // frames is high and samples is low the READ is dropping them; if frames is low the game
-            // is.
+            // The two causes of a sparse window need different fixes: a slow game is not the read's
+            // fault, an expensive read is. One number separates them: if frames is high and samples
+            // is low the READ is dropping them; if frames is low the game is.
             using (var w = new VamWorld())
             {
                 StageParam(w, t => 5f);

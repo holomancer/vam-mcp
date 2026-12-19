@@ -1,7 +1,7 @@
 // vam_core_security_pref READS VaM's nine security preferences and changes none of them. Changing
-// one is the user's own act in VaM's preferences: VaM guards three of the setters against calls
-// from plugins, and this plugin must not work around that. Every value is read through
-// UserPreferences' own public getter, without reflection.
+// one is the user's own act in VaM's preferences: VaM guards these setters against calls from
+// plugins (FileManager.AssertNotCalledFromPlugin), and this plugin must not work around that. Every
+// value is read through UserPreferences' own public getter, without reflection.
 using SimpleJSON;
 using Xunit;
 

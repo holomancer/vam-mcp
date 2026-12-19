@@ -214,8 +214,9 @@ namespace VamMcp.Tests
         [Fact]
         public void ASlowItemGetsTheLeftoverBudgetAfterThePerItemCap()
         {
-            // A slow mount (~30 s) must be recovered under a 300 s repair: the 20 s cap per item is
-            // a FIRST pass, and what remains goes to the items that timed out in it.
+            // A slow mount (~30 s) must be recovered by a repair with its longest budget (a longer
+            // `timeout` is capped at 160 s): the 20 s cap per item is a FIRST pass, and what
+            // remains goes to the items that timed out in it.
             using (var w = new VamWorld())
             {
                 FileManager.Stub_Install(Pkg, OnDemandPath, true, 4);

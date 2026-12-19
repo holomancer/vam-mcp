@@ -36,7 +36,7 @@ namespace VamMcp.Tests
             return geo;
         }
 
-        /// <summary>The HAIR analogue -- the whole point of the kind:"hair" gap.</summary>
+        /// <summary>The same for HAIR, which has its own catalog.</summary>
         static DAZCharacterSelector Haired(VamWorld w, out Atom atom)
         {
             MVR.FileManagement.FileManager.Stub_Install(HairPkg, HairVarPath, true, 6);

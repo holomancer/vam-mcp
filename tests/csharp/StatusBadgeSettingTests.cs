@@ -1,6 +1,6 @@
 // The F1 row "Status badge" (Always, With Menu, Off) and what each choice draws. The setting
-// governs the small badge only: the setup panel keeps its own rules (it opens by itself, or from
-// F1).
+// governs the small badge only: the setup panel keeps its own rules (it opens by itself, from F1,
+// or from the badge's Details button).
 using System.Collections.Generic;
 using BepInEx.Configuration;
 using UnityEngine;

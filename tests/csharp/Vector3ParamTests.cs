@@ -111,8 +111,9 @@ namespace VamMcp.Tests
         [Fact]
         public void A_SET_THAT_CANNOT_MOVE_is_a_READBACK_MISMATCH()
         {
-            // Already pinned at the clamp: asking for more leaves it where it was. "after == before
-            // and != want" is the one genuine failure, as for every other kind.
+            // Already pinned at the clamp: asking for more leaves it where it was, which is NO
+            // EFFECT, a failure. (A float clamped at the bound it already held counts as a success;
+            // a vector3 does not.)
             using (var w = new VamWorld())
             {
                 Wind(w, new Vector3(1f, 1f, 1f), constrained: true);

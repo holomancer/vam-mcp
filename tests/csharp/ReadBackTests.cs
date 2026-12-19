@@ -5,8 +5,9 @@
 // report ok with its unchanged value.
 //
 // The op measures the transition: after==want is VERIFIED, after!=want but moved is ADJUSTED (a
-// clamp or a normalisation -- still a success, because the write landed), and after==before is NO
-// EFFECT, the one real failure, reported as `readback_mismatch`. A value that is not one of a
+// clamp or a normalisation -- still a success, because the write landed), and after!=want with
+// after==before is NO EFFECT, a failure, reported as `readback_mismatch` (except a constrained
+// float clamped at the bound it already held, see SetParamRangeTests). A value that is not one of a
 // chooser's choices is the caller's mistake and a `bad_request`. Neither is `item_missing`, a
 // retriable category that says the PARAM is missing.
 using SimpleJSON;

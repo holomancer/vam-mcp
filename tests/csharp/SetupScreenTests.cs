@@ -1,7 +1,6 @@
 // The in-VaM setup screen. Someone who installed only the VaM half needs to be told what VaM MCP
 // is, what is missing and how to get it. The bridge tells the link states apart; these tests pin
-// what each one SAYS, when the panel opens and closes, and the three things a user can do from it
-// (copy a command, check again, reopen it).
+// what each one SAYS, when the panel opens and closes, and what its buttons do.
 using System.Collections.Generic;
 using System.IO;
 using SimpleJSON;
@@ -652,8 +651,8 @@ namespace VamMcp.Tests
         [Fact]
         public void A_BRIDGE_THE_USER_DISABLED_DRAWS_NOTHING()
         {
-            // With `bridge / enabled` off nothing dials, so "waiting for the hub (retrying every
-            // 2s)" would name a retry that never happens.
+            // With `bridge / enabled` off nothing dials, so "Connecting (checking every 2s)" would
+            // name a check that does not happen.
             using (var w = new VamWorld())
             {
                 GUI.Stub_Reset();
@@ -983,7 +982,8 @@ namespace VamMcp.Tests
         {
             // The panel waits out the hold; the one-line status does not need to. Otherwise the
             // long refusal sentence, which runs off the screen, would show for the first 3 s of
-            // every refusal, and a linked VaM would read "the two halves do not match" after one.
+            // every refusal, and a linked VaM would read "The plugin and the server do not match"
+            // after one.
             using (var w = new VamWorld())
             {
                 w.Bridge.T_SetConnected(false);

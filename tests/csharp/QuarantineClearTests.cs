@@ -1,7 +1,7 @@
 // A plugin that blocks VaM's main thread past the stall deadline is quarantined, and a slow but
-// correct tool can be caught too. The refusal says how long it blocked and names the way out:
-// `plugin_unquarantine` clears every quarantine, as a VaM restart would. The hub sends that op only
-// for vam_trust_plugin mode clear_quarantine, a tool the user's client can gate by name.
+// correct tool can be caught too. The refusal says how long it blocked and names the way out,
+// vam_trust_plugin mode clear_quarantine, a tool the user's client can gate by name. The hub then
+// sends `plugin_unquarantine`, which clears every quarantine, as a VaM restart would.
 using SimpleJSON;
 using Xunit;
 

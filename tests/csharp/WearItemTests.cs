@@ -341,8 +341,8 @@ namespace VamMcp.Tests
             // registering a material storable. Its skin is NO help: DAZDynamicItem.skin exists the
             // frame an item activates, before a dress's materials have registered, so trusting it
             // would call items worn before they load. A slow item and a material-less one look the
-            // same at the timeout
-            // -- so the verdict is load_timeout and the failure SAYS which case it may be.
+            // same at the timeout -- so the verdict is load_timeout and the failure SAYS which case
+            // it may be.
             using (var w = new VamWorld())
             {
                 Atom atom;

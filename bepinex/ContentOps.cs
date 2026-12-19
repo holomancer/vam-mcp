@@ -151,8 +151,8 @@ namespace VamMcp
         //    session's temporary override, which is all a mount needs.
         //  * bypassStartupDefer is FALSE -- VPB's own default -- so its deferral policy (startup, and a
         //    startup preset bootstrap) still governs.
-        // The loader is a PARAMETER so a test can hand it a fake without one named
-        // VPB.VamOnDemandLoader leaking into every other mount test.
+        // The loader is a PARAMETER so a test can hand it a fake under another name. One named
+        // VPB.VamOnDemandLoader would make ping report VPB as present in every other test.
         internal static string VpbRegisterWith(Type loader, string packageUid, out string note)
         {
             note = null;

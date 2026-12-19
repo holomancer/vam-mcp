@@ -8,8 +8,8 @@
 //
 // WHAT IT CAN TELL, and what it says for each:
 //   NoHub    nothing answers on the hub's port      -> the AI half is not running or not installed
-//   Refused  the hub hung up on us, or did not prove -> the two halves do not match (or another
-//                                                       program holds the port)
+//   Refused  the hub hung up on us, or did not prove -> the plugin and the server do not match (or
+//                                                       another program holds the port)
 //   Skew     the hub acked on another protocol      -> the two halves are different versions
 //   NoAiApp  linked, and the hub says 0 AI sessions  -> the hub runs, but no AI app uses it
 //   Linked   linked, and an AI app is attached      -> nothing: the screen goes away

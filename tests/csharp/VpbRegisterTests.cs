@@ -2,8 +2,8 @@
 // VPB's on-demand register has two shapes: TryRegisterPackageOnDemand(string,bool) in older
 // versions, and one with a third flag. A bridge that looked only for the first would find nothing
 // and never call a current VPB. The real loader is found by NAME among loaded assemblies, so these
-// fakes carry other names and are handed to the lookup directly -- a fake named
-// VPB.VamOnDemandLoader would change every mount test.
+// fakes carry other names and are handed to the register call directly -- a fake named
+// VPB.VamOnDemandLoader would make ping report VPB as present in every other test.
 using Xunit;
 
 namespace VamMcp.Tests

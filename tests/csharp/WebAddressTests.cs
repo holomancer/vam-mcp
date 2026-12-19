@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// No url param, trigger or text box may take a web address. Web pages go through vam_core_browser,
-// which a client can gate by name; these other routes would go round that gate. Every route to a
-// URL SPOT (a url param, a url param's own text box, a trigger action aimed at one, the audio
-// library's clips[].url) refuses one; other text is text. A WebBrowser's url is a registered
+// Outside vam_core_browser, a url param takes a file, never a new web address. Web pages go through
+// that tool, which a client can gate by name; any other route would go round the gate. So the other
+// routes to a URL SPOT (a url param, a url param's own text box, a trigger action aimed at one, the
+// audio library's clips[].url) refuse a web address, except that a storable_json restore may put
+// back one that is already at a url spot. Other text is text. A WebBrowser's url is a registered
 // JSONStorableUrl (VRWebBrowser.Init), so set_param, a storable_json restore and a typed UI field
 // all reach it.
 //
@@ -478,7 +479,7 @@ namespace VamMcp.Tests
         public void TheSceneAudioLibraryRefusesAWebClip()
         {
             // URLAudioClipManager.RestoreFromJSON queues clips[].url, and QueueClip fetches an http
-            // address once the user's web setting is on.
+            // address once the user's web setting is on and VaM's site list allows it.
             using (var w = new VamWorld())
             {
                 JSONStorable st = Storable(w);
