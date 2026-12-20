@@ -2455,8 +2455,8 @@ class TestControllerState:
         asyncio.run(run())
 
     def test_LookAt_is_valid_for_ROTATION_but_not_POSITION(self) -> None:
-        # The asymmetry is real in VaM's enums and is exactly the mistake a caller makes; VaM
-        # answers it with a silent no-op that only a read-back would catch.
+        # The asymmetry is real in VaM's enums and is exactly the mistake a caller makes; VaM's
+        # chooser stores any string without a word.
         validate_controller_state("rotationState", "LookAt")  # must not raise
         with pytest.raises(CoreToolError) as excinfo:
             validate_controller_state("positionState", "LookAt")

@@ -846,8 +846,8 @@ def core_tool_definitions() -> list[ToolDefinition]:
 #: the controller storable -- and needs no op of its own.
 #:
 #: Values read off the real enums via Cecil, NOT guessed. Note the ASYMMETRY: rotation has `LookAt`
-#: and position does not, which is exactly the mistake a caller makes and VaM answers with a silent
-#: no-op that only a read-back would catch.
+#: and position does not, which is exactly the mistake a caller makes, and VaM's chooser stores any
+#: string without a word.
 POSITION_STATES: frozenset[str] = frozenset(
     {"On", "Off", "Following", "Hold", "Lock", "ParentLink", "PhysicsLink", "Comply"}
 )
@@ -863,9 +863,8 @@ CONTROLLER_STATE_PARAMS: dict[str, frozenset[str]] = {
 def validate_controller_state(param: str, value: Any) -> None:
     """Reject an illegal controller-state value BEFORE it reaches VaM.
 
-    Without this the write still fails safely -- `set_param` reads back, so a rejected value shows
-    up as a mismatch -- but a mismatch only says "it did not take". Naming the legal values says
-    what to do instead, which is the difference between an agent retrying blindly and correcting.
+    The bridge checks a chooser's choices too. Checked here, the refusal needs no round trip and
+    says how two-body contact is really driven, which a list of choices cannot.
     """
     allowed = CONTROLLER_STATE_PARAMS.get(param)
     if allowed is None:

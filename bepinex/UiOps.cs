@@ -2488,8 +2488,8 @@ namespace VamMcp
         /// GUARANTEE: a badly-named destructive control (whatever the author called it) evades it
         /// exactly like any string match would. It still catches the overwhelmingly common case,
         /// where a destructive control's own label says so -- see <see cref="UiClick"/>'s guard 5.
-        /// It reads the text it is given: a label, or for `ui set` on an unlabelled dropdown the
-        /// option chosen or its row (see UiSet).
+        /// It reads the text it is given: a label, or for `ui set` on a dropdown also the option
+        /// chosen or its row (see UiSet).
         /// </summary>
         static bool UiLooksDestructive(string label, bool opensPicker = false)
         {
@@ -2798,14 +2798,23 @@ namespace VamMcp
             JSONNode valueArg = args["value"];
 
             // What each kind of dropdown is checked on.
-            //   Destructive words (`confirm`): a LABELLED dropdown by its label only -- the option
-            //   chosen is not read. An UNLABELLED one by the option chosen (raw value and the text
-            //   the list shows for it) and by its `row`.
+            //   Destructive words (`confirm`): the option chosen (raw value and the text the list
+            //   shows for it), and what names the dropdown: its label, or its `row` without one.
             //   Audio words (only when `blockAudioOutput` is sent): the hub reads a labelled
             //   dropdown's label and chosen value, an unlabelled one's value, `current` and `row`.
             //   The bridge reads a labelled one's label only; an unlabelled one's chosen option,
             //   current value and every choice, and its row.
             string guardText = expectedLabel;
+            // The checks below read the list, and many lists are filled only when they are opened:
+            // a choice it does not have yet could not be read as the list shows it. A greyed-out one
+            // cannot be opened, so it is judged by the list it has.
+            UIPopup dropdown = PopupOf(widget);
+            string fillFailed = null;
+            if (dropdown != null
+                && (dropdown.topButton == null || dropdown.topButton.interactable)
+                && (dropdown.popupValues == null
+                    || Array.IndexOf(dropdown.popupValues, valueArg.Value ?? "") < 0))
+                fillFailed = FillList(dropdown.onOpenPopupHandlers);
             if (string.IsNullOrEmpty(expectedLabel))
             {
                 guardText = PopupChoiceText(widget, valueArg.Value ?? "");
@@ -2849,11 +2858,16 @@ namespace VamMcp
                             + "confirm: true to proceed (its value was NOT changed)");
                 }
             }
+            // "Action" says nothing; choosing "Delete all" in it is what acts.
+            else if ((widget is UIDynamicPopup || widget is UIPopup)
+                     && !UiLooksDestructive(expectedLabel))
+                guardText = PopupChoiceText(widget, valueArg.Value ?? "");
 
             // Guard 5, shared with click: a slider labelled "Reset pose" is exactly as
             // destructive as a button by the same name. Checked ONCE here, before the per-type
             // dispatch below, rather than duplicated into every branch. `guardText` is the label,
-            // or for an unlabelled dropdown the option chosen (its row was checked above).
+            // or for a dropdown the option chosen (unless its label is already destructive; an
+            // unlabelled one's row was checked above).
             if (UiLooksDestructive(guardText) && !_TruthyOr(args["confirm"], false))
                 return Err("confirm_required",
                     "'" + guardText + "' looks destructive -- resend with confirm: true "
@@ -2874,13 +2888,14 @@ namespace VamMcp
 
             var plainPopup = widget as UIPopup;
             if (plainPopup != null)
-                return UiSetPopupWidget(refId, expectedLabel, plainPopup, valueArg.Value ?? "");
+                return UiSetPopupWidget(refId, expectedLabel, plainPopup, valueArg.Value ?? "",
+                    fillFailed);
 
             var textField = widget as UIDynamicTextField;
             if (textField != null) return UiSetTextField(refId, expectedLabel, textField, valueArg);
 
             var popup = widget as UIDynamicPopup;
-            if (popup != null) return UiSetPopup(refId, expectedLabel, popup, valueArg);
+            if (popup != null) return UiSetPopup(refId, expectedLabel, popup, valueArg, fillFailed);
 
             var colorPicker = widget as UIDynamicColorPicker;
             if (colorPicker != null)
@@ -2999,11 +3014,13 @@ namespace VamMcp
         /// <summary>Popup: the owner's
         /// <see cref="JSONStorableStringChooser"/> matching the widget's label, if one resolves, is
         /// set via VaM's own <c>SetStringChooserParamValue</c> (wrapping VaM rather than reimplementing
-        /// its popup) and verified by read-back (<see cref="NoEffectErr"/>): VaM stores any string,
-        /// but the param's own callback can put another value back, which `set_param` checks for
-        /// too. Otherwise the widget's own <see cref="UIPopup.currentValue"/> is written
+        /// its popup). As in `set_param`, a value that is not one of its choices is refused before
+        /// the write (<see cref="ChooserChoiceRefusal"/>), and the write is verified by read-back
+        /// (<see cref="NoEffectErr"/>), since the param's own callback can put another value back.
+        /// Otherwise the widget's own <see cref="UIPopup.currentValue"/> is written
         /// directly.</summary>
-        JSONNode UiSetPopup(string refId, string label, UIDynamicPopup popup, JSONNode valueArg)
+        JSONNode UiSetPopup(string refId, string label, UIDynamicPopup popup, JSONNode valueArg,
+            string fillFailed)
         {
             string want = valueArg.Value ?? "";
             Atom ownerAtom;
@@ -3016,6 +3033,8 @@ namespace VamMcp
             var content = UiSetContentBase(refId, label);
             if (chooser != null)
             {
+                JSONNode refusal = ChooserChoiceRefusal(ownerStorable, label, chooser, want);
+                if (refusal != null) return refusal;
                 ownerStorable.SetStringChooserParamValue(label, want);
                 if (chooser.val != want) return NoEffectErr(label, want, chooser.val ?? "");
                 content["value"] = StrNode(chooser.val);
@@ -3025,7 +3044,7 @@ namespace VamMcp
             {
                 if (popup.popup == null)
                     return Err("bad_request", "'" + label + "' has no live popup to set");
-                return UiSetPopupWidget(refId, label, popup.popup, want);
+                return UiSetPopupWidget(refId, label, popup.popup, want, fillFailed);
             }
             return Ok(content);
         }
@@ -3042,7 +3061,8 @@ namespace VamMcp
         /// before anything is written, and the refusal lists the real choices. A popup with no
         /// popupValues has no choice that could be checked, so it is refused too.
         /// </summary>
-        static JSONNode UiSetPopupWidget(string refId, string label, UIPopup popup, string want)
+        static JSONNode UiSetPopupWidget(string refId, string label, UIPopup popup, string want,
+            string fillFailed)
         {
             string[] choices = popup.popupValues;
             if (choices == null || Array.IndexOf(choices, want) < 0)
@@ -3050,7 +3070,8 @@ namespace VamMcp
                     "'" + want + "' is not one of the choices of '" + label + "' ("
                     + (choices == null || choices.Length == 0 ? "it has none"
                         : string.Join(", ", choices)) + ") -- nothing was written. VaM's popup "
-                    + "would accept any string and pass it to its handlers, so this is checked here.");
+                    + "would accept any string and pass it to its handlers, so this is checked here."
+                    + FillFailedNote(fillFailed));
 
             popup.currentValue = want;
             if (popup.currentValue != want) return NoEffectErr(label, want, popup.currentValue ?? "");

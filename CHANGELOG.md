@@ -11,6 +11,17 @@ release.
 ### Changed
 
 - Messages and tool descriptions no longer cite internal reference numbers.
+- `vam_core_ui_set` on a dropdown that has a label now asks for `confirm: true` when the choice being
+  set reads destructive ("Delete all"), as it already did for a dropdown without one. Before, only the
+  label was checked.
+
+### Fixed
+
+- `vam_core_set_param`, and `vam_core_ui_set` on a dropdown, no longer report success for a value that
+  isn't one of the choices. VaM stores any text there, so a typo read back as if it had worked. The
+  value is now refused before anything is written, with the list of choices. A list that is only filled
+  when you open it is filled first. The param's default is still accepted, and a param whose list is
+  empty or offers only "None" (an asset's name while its file loads) still takes any text.
 
 ## [1.2.0] - 2026-12-17
 

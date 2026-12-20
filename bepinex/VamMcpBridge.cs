@@ -4701,6 +4701,67 @@ namespace VamMcp
             return null;
         }
 
+        /// <summary>Null when `want` may be written to the chooser, else the refusal, with the
+        /// choices. Shared by set_param and a dropdown's `ui set`.
+        ///
+        /// THE CHECK IS OURS BECAUSE VaM HAS NONE: a chooser stores any string (InternalSetVal's IL
+        /// looks at no list) and reads it back, so a read-back alone calls a value that means
+        /// nothing a success.
+        ///
+        /// Accepted without being listed: the value the chooser already holds, and its default (what
+        /// VaM's own reset puts back, and often "" or a "None" the list leaves out). For any other
+        /// value the list is first filled as opening it does -- an atom or file list is often
+        /// brought up to date only then. A chooser that offers nothing even so, or only "None", has
+        /// nothing to check against and takes any value: a CustomUnityAsset's assetName offers only
+        /// "None" until its bundle has loaded, and VaM then applies the name it holds.</summary>
+        static JSONNode ChooserChoiceRefusal(JSONStorable st, string param,
+            JSONStorableStringChooser ch, string want)
+        {
+            if (want == (ch.val ?? "") || want == (ch.defaultVal ?? "")) return null;
+            List<string> choices = st.GetStringChooserJSONParamChoices(param);
+            if (choices != null && choices.Contains(want)) return null;
+            // The popup's handlers include the chooser's own PopupOpen (set_popup's IL adds it).
+            UIPopup popup = ch.popup != null ? ch.popup : ch.popupAlt;
+            string failed = popup != null ? FillList(popup.onOpenPopupHandlers)
+                                          : FillList(ch.PopupOpen);
+            choices = st.GetStringChooserJSONParamChoices(param);
+            if (choices == null || choices.Count == 0 || choices.Contains(want)
+                || (choices.Count == 1 && choices[0] == "None")) return null;
+            return WithChoices(Err("bad_request",
+                "'" + want + "' is not one of the choices of '" + param + "' ("
+                + string.Join(", ", choices.ToArray()) + ") -- nothing was written. VaM would store "
+                + "any string here, so this is checked first."
+                + FillFailedNote(failed)), choices, ch.val);
+        }
+
+        static string FillFailedNote(string failed)
+        {
+            return failed == null ? ""
+                : " The list may be out of date: filling it failed with " + failed + ".";
+        }
+
+        /// <summary>Run what opening a dropdown runs to fill its list, without showing it. The
+        /// owner's own code runs here, so a throw is caught: the exception's type, or null.</summary>
+        static string FillList(UIPopup.OnOpenPopup fill)
+        {
+            if (fill == null) return null;
+            try { fill(); }
+            catch (Exception e) { return e.GetType().Name; }
+            return null;
+        }
+
+        /// <summary>A chooser's refusal with its `choices` and `current` value: a caller cannot
+        /// guess an enum's members, and a bare "no" leaves it retrying.</summary>
+        static JSONNode WithChoices(JSONNode err, List<string> choices, string current)
+        {
+            var list = new JSONArray();
+            if (choices != null)
+                foreach (string c in choices) list.Add(new JSONData(c));
+            ((JSONClass)err)["choices"] = list;
+            ((JSONClass)err)["current"] = current ?? "";
+            return err;
+        }
+
         JSONNode SetParamCore(JSONNode args)
         {
             string err;
@@ -4748,46 +4809,26 @@ namespace VamMcp
             var ch = st.GetStringChooserJSONParam(param);
             if (ch != null)
             {
-                string want = value.Value;
+                // Two different failures. A value that is not a choice is the caller's mistake, which
+                // a retry cannot fix and the choices can: refused before the write. A value that may
+                // be set but does not stay (the param's callback put another one back) is the failure
+                // the scalar kinds report. `item_missing` would be wrong for both: it is RETRIABLE,
+                // and it says the PARAM is missing.
+                //
+                // A revert skips the check: it puts back the value the param held, and a scene file
+                // can leave a chooser on one its list does not have.
+                string want = value.Value ?? "";
+                if (!UndoGuarded(args))
+                {
+                    JSONNode refusal = ChooserChoiceRefusal(st, param, ch, want);
+                    if (refusal != null) return refusal;
+                }
                 st.SetStringChooserParamValue(param, want);
                 string got = st.GetStringChooserParamValue(param);
                 if (got != want)
-                {
-                    // VaM stores any string in a chooser (InternalSetVal's IL checks no list), then
-                    // runs the param's callback, which can put another value back: that is what the
-                    // read-back catches. Report the valid choices rather than just "no" -- an agent
-                    // cannot guess an enum's members, and a bare refusal leaves it retrying.
-                    //
-                    // THE TWO CASES, in the list or not, ARE REPORTED SEPARATELY. `item_missing`
-                    // would be wrong for both: it is RETRIABLE, and it says the PARAM is missing
-                    // when the param plainly exists.
-                    var choices = new JSONArray();
-                    bool listed = false;
-                    try
-                    {
-                        var list = st.GetStringChooserJSONParamChoices(param);
-                        if (list != null)
-                            for (int i = 0; i < list.Count; i++)
-                            {
-                                choices.Add(new JSONData(list[i]));
-                                if (list[i] == want) listed = true;
-                            }
-                    }
-                    catch (Exception) { }
-                    // In the list = a LEGAL value did not stay: the same failure the scalar kinds
-                    // report. Not in the list = the caller sent something invalid, which a retry
-                    // cannot fix and which the choices DO fix.
-                    var e = listed
-                        ? Err("readback_mismatch",
-                            "chooser '" + param + "' lists '" + want + "' but still reads '"
-                            + (got ?? "") + "' after the set")
-                        : Err("bad_request",
-                            "chooser '" + param + "' does not accept '" + want
-                            + "' -- it is not one of its choices");
-                    ((JSONClass)e)["choices"] = choices;
-                    ((JSONClass)e)["current"] = got ?? "";
-                    return e;
-                }
+                    return WithChoices(Err("readback_mismatch",
+                        "chooser '" + param + "' was set to '" + want + "' but still reads '"
+                        + (got ?? "") + "'"), st.GetStringChooserJSONParamChoices(param), got);
                 return Ok(StrNode(got));
             }
             // URL. A url param points VaM at a FILE, so it is a read-surface: an unscoped one

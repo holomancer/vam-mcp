@@ -203,7 +203,8 @@ _UI_REF_PROPS: dict[str, Any] = {
     "confirm": {
         "type": "boolean",
         "description": (
-            "Required (true) when the label reads destructive (delete/remove/overwrite/save/"
+            "Required (true) when the label, or the dropdown choice being set, reads destructive "
+            "(delete/remove/overwrite/save/"
             "reset/clear/erase/quit/exit/new scene/new empty/load, case-insensitive substring; "
             "'preset' is not 'reset'; a CLICK on 'Load ...' ending in an ellipsis opens a "
             "picker, so it passes and reports pickerOpened). "
@@ -271,8 +272,8 @@ _UI_SET_SCHEMA: dict[str, Any] = {
             "type": "string",
             "description": (
                 'For a dropdown the tree lists with label "": its CURRENT value from the tree, '
-                "re-checked in place of the missing label. With no label, the destructive check "
-                "reads your choice, and the audio check reads every choice of the control."
+                "re-checked in place of the missing label. With no label, the audio check reads "
+                "every choice of the control."
             ),
         },
         "value": {

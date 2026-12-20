@@ -456,7 +456,9 @@ control's own label says what it does. Neither is a guarantee.
 
 **Destructive gate** (bridge-side, `ui click` and `ui set`): a label containing `delete`, `remove`,
 `overwrite`, `save`, `reset`, `clear`, `erase`, `quit`, `exit`, `new scene`, `new empty` or `load`,
-case-insensitively and as a plain substring, requires `confirm: true`.
+case-insensitively and as a plain substring, requires `confirm: true`. For a dropdown, `ui set` also
+reads the choice being made (its raw value and the text the list shows for it), so "Delete all" in a
+dropdown labelled "Action" needs `confirm` too.
 Two narrow exceptions (G-021, 2026-11-13), each pinned by tests both ways:
 - `preset` is blanked before matching, so "Manage Presets..." is not read as `reset`. "Reset
   Presets" and "Delete Preset..." are still gated. *Trade, deliberate:* "Apply Preset" or "Random
