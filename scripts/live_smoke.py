@@ -1988,7 +1988,7 @@ MESH_RADIUS_M = 0.1
 #: (about 8.5 mm at the foot for 193 mm at the hand, 4.4%). A region filter that is ignored reports
 #: the global maximum for the foot too -- a ratio near 1.
 STILL_RATIO = 0.1
-#: The hand's surface must move between half and twice as far as the hand body (usually about 1.2x).
+#: The hand's surface must move between half and twice as far as the hand body (one run: 1.19x).
 SURFACE_RATIO = (0.5, 2.0)
 NO_BEFORE = "no 'before' snapshot"
 
@@ -4411,7 +4411,7 @@ RESET_POLLS = 15
 DARK_AT = (6.0, 1.0, 6.0)
 DARK_FROM = (6.0, 1.0, 7.5)
 LIGHT_PREFIX = "SmokeLight"
-#: The parked Cube must get at least this much brighter under the rig (a typical rise is 0.13).
+#: The parked Cube must get at least this much brighter under the rig (one run: 0.13).
 LIT_RISE = 0.05
 #: Every atom the misc checks add or rename starts with this, so ONE keyword listing (list_atoms
 #: is paged, and a big user scene can push the smoke atoms off its first page) sees them all.

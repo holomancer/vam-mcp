@@ -3,6 +3,7 @@
 
 The C# tests run these ops against a hand-written stand-in for VaM's UI; this script runs them
 against the real one. It drives the VaM that is already running and never launches or stops it.
+Stop the shared hub first (`python -m vam_mcp hub stop`): this script serves the bridge port itself.
 
 THE FIXTURE. All the widgets it drives, except in check 3, belong to
 `tests/fixtures/vam/VamMcpUiFixture.cs`, a small plugin copied to VaM's `Custom/Scripts/` and added
@@ -17,6 +18,8 @@ Adding the Person and activating the fixture is check 8, and the setup for check
 
 CHECK 3 NEEDS BrowserAssist loaded as a session plugin. It checks that the session-plugins tab stays
 selected, so it watches a widget whose visibility depends on that tab: BrowserAssist's "Load Scene".
+CHECK 7 NEEDS THE OPPOSITE: it drives VaM's own file dialog, which never opens in a VaM started with
+BrowserAssist. So no single run passes both.
 
 THE TEXT FIELD (`grade_text_field`). `ui set` finds the string param behind a text field by the
 widget's label, and a text field's label IS its current text. The fixture's field starts with the

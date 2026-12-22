@@ -12,7 +12,8 @@ called ``ClaudeMcpScratch``, ``Empty`` or ``Empty#2`` is removed on the way (it 
 the scene file has it).
 
 Prints a JSON summary and exits 0 on a clean round-trip, 1 otherwise. Launch VaM (with the built
-VamMcpBridge.dll deployed) AFTER this is listening; the plugin retries the dial every 2s.
+VamMcpBridge.dll deployed) AFTER this is listening; the plugin retries the dial every 2s. Stop the
+shared hub first (``python -m vam_mcp hub stop``): this script serves the bridge port itself.
 
 Usage: python scripts/live_verify.py  [--port 8760] [--ready-timeout 150]
 """

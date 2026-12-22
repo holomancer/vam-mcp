@@ -5,13 +5,13 @@ BrowserAssist (BA) replaces VaM's own scene-load dialog with its own UI, so with
 `ui_file` op, which drives VaM's dialog, has nothing to drive. BA can still be controlled: it
 publishes its commands ("Open UI", "Close UI", "Open UI: Scenes", "Next Results Page", ...) through
 the Keybindings protocol, and the `bindings` op lists and runs them. That needs no open panel and
-no pixel. `invoke_action` does not see them: BA registers about one action of its own and publishes
-about 42 commands.
+no pixel. `invoke_action` does not see them: BA registers almost none of them as actions.
 
 BA is a SESSION plugin, and a session plugin's host atom has an EMPTY uid, so it is addressed by
 `scope` instead of `atom`.
 
 It needs BA enabled as a session plugin. With no scene open it loads VaM's stock default scene.
+Stop the shared hub first (`python -m vam_mcp hub stop`): this script serves the bridge port itself.
 
 HOW THE EFFECT IS JUDGED. Not by `ok:true` alone. Two independent observations are recorded:
   1. `ui tree` counts only widgets that are `activeInHierarchy`, so BA's panel appearing or
@@ -194,7 +194,7 @@ async def run(vam: Any) -> None:
             "registered": len(reg_names),
             "published": len(cmd_names),
             "sample": cmd_names[:12],
-            "means": "BA registers ~1 of its own actions and publishes 42 through the protocol",
+            "means": "BA publishes its commands through the protocol, not as registered actions",
         },
     )
     chk(
@@ -310,7 +310,7 @@ async def run(vam: Any) -> None:
         "the_reverse_action_also_works_so_control_is_not_one_way", closed.ok, OUT["data"]["closeUi"]
     )
 
-    # 8. The ambiguity refusal, live: `atom` AND `scope` together must be REFUSED, never silently
+    # 8. The ambiguity refusal: `atom` AND `scope` together must be REFUSED, never silently
     #    resolved to whichever one the implementation happens to read first.
     both = await vam.call(
         "bindings",

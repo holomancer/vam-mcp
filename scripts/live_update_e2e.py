@@ -81,11 +81,11 @@ itself, is logged to `fetch-log.jsonl` beside `serve/`: the evidence that the hu
 the override. The test release's own app folder has no override, so once the hub runs the test
 release it asks the real GitHub, as an installed release would.
 
-EXIT CODES: 0 done and checked; 1 a check ran and FAILED (a release zip holds
-the override, the served release is refused, a restore left differences); 2 CANNOT RUN (bad
-arguments, a missing file or tool, no network, a refused folder, VaM or the test hub running or
-not knowable, any unexpected error: nothing was checked); 3 DRY RUN (nothing was changed). The
-printed verdict's first word says the same, on one line.
+EXIT CODES: 0 done and checked; 1 a check ran and FAILED (a release zip holds the override, the
+served release is refused, a restore left differences); 2 CANNOT RUN (bad arguments, a missing file
+or tool, no network, a refused folder, VaM or the test hub running or not knowable, any unexpected
+error: nothing was checked); 3 DRY RUN (nothing was changed). The printed verdict's first word says
+the same, on one line.
 
 How a run goes (all but `prepare` while holding the real VaM lease, the user's own hub stopped;
 S is the user's state folder, `%LOCALAPPDATA%\\vam-mcp`; <snap> is <dir>/snapshot):
@@ -1136,7 +1136,7 @@ def load_snapshot(into: Path) -> Manifest:
             )
         )
     ):
-        raise HarnessError(f"{into}: the manifest's owner hub record is malformed")
+        raise HarnessError(f"{into}: the manifest's record of the user's own hub is malformed")
     owner_log = None if log_doc is None else (log_doc["size"], log_doc["mtime_ns"])
     return Manifest(
         dict(roots_doc),

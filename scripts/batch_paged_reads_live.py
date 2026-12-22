@@ -9,6 +9,8 @@ at ONE INSTANT, the mixed read a batch is for.
 Nothing in the scene is created, moved, written or invoked. But when no scene is open, or the open
 one has no Person, it loads VaM's stock default scene in its place, and unsaved changes are lost.
 The result goes to `live-evidence/batch-paged-reads.json`.
+
+Stop the shared hub first (`python -m vam_mcp hub stop`): this script serves the bridge port itself.
 """
 
 from __future__ import annotations

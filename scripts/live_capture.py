@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
 """Helpers that measure how much two captures of an unchanged live scene differ.
 
-Each function takes the caller's output dict and log function, so scripts can share one noise-floor
-routine. The constants live here for the same reason: floors measured with a different warm-up or
-sample count cannot be compared.
+`capture` and `noise_floor` take the caller's output dict and log function, so scripts can share one
+noise-floor routine. The constants live here for the same reason: floors measured with a different
+warm-up or sample count cannot be compared.
 """
 
 from __future__ import annotations

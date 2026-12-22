@@ -163,11 +163,11 @@ async def run(vam: VamTransport) -> None:
                 {"tool": tool_name, "approval": approval},
             )
 
-            called = await client.call_tool(tool_name, {"text": "exit-criteria"})
+            called = await client.call_tool(tool_name, {"text": "live check"})
             text = "".join(getattr(b, "text", "") for b in called.content if hasattr(b, "text"))
             chk(
                 "mcp_client_called_the_plugin_end_to_end",
-                (not called.is_error) and "EXIT-CRITERIA" in text.upper(),
+                (not called.is_error) and "LIVE CHECK" in text.upper(),
                 {"isError": called.is_error, "text": text[:300]},
             )
 
@@ -255,7 +255,7 @@ async def main() -> int:
             DONE.set()
 
     server = await serve_vam_authenticated(handler, port=8760)
-    print("[exit] listening on 8760", flush=True)
+    print("[client] listening on 8760", flush=True)
     try:
         await asyncio.wait_for(DONE.wait(), 420.0)
     except TimeoutError:

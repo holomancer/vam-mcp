@@ -11,7 +11,8 @@ Nothing here is a mock: the transport is the real socket the plugin dials, and e
 verify-by-effect (a read-back, a captured PNG's luminance, a refusal that never reached VaM).
 
 Run: start this, then launch VaM; pass `--preset` with a look preset you have. Exits 0 only if every
-criterion passed.
+criterion passed. Stop the shared hub first (``python -m vam_mcp hub stop``): this script serves the
+bridge port itself.
 """
 
 from __future__ import annotations
