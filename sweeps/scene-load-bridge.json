@@ -1,5 +1,5 @@
 {
-  "why": "Spec 2026-11-20 scene-load-progress (G-029), bridge side: the scene-load ceiling, the caller's timeout, recoverySec, and the last-load record (loadId, op, state, result) behind last_load.",
+  "why": "The bridge's half of following a long scene load: the ceiling, the caller's timeout, recoverySec, and the last-load record (loadId, op, state, result) behind last_load.",
   "command": [
     "dotnet",
     "test",
@@ -9,7 +9,7 @@
   ],
   "mutations": [
     {
-      "name": "no timeout means the old 300s cap",
+      "name": "no timeout means a 300 s cap",
       "file": "bepinex/VamMcpBridge.cs",
       "find": "                return SceneLoadCeilingSec;\n",
       "replace": "                return 300f;\n",
@@ -65,14 +65,14 @@
       "within": "RestoreOp"
     },
     {
-      "name": "I3: a coroutine exception is not answered",
+      "name": "a coroutine exception is not answered",
       "file": "bepinex/VamMcpBridge.cs",
       "find": "                if (failure != null)\n                {\n                    Logger.LogError(\"[vam-mcp] the scene load coroutine failed: \" + failure);\n",
       "replace": "                if (false)\n                {\n                    Logger.LogError(\"[vam-mcp] the scene load coroutine failed: \" + failure);\n",
       "within": "GuardLoad"
     },
     {
-      "name": "M11: an unstarted load stays loading",
+      "name": "an unstarted load stays loading",
       "file": "bepinex/VamMcpBridge.cs",
       "find": "            rec[\"state\"] = \"failed\";\n            rec[\"finishedUtc\"] = UtcStamp();\n",
       "replace": "            rec[\"state\"] = \"loading\";\n            rec[\"finishedUtc\"] = UtcStamp();\n",

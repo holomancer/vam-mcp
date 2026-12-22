@@ -1,5 +1,5 @@
 {
-  "why": "G-034 (spec 2026-11-28-undo-design.md, D-059), bridge side: a flagged set_param / move reports the value or ABSOLUTE pose it replaced and the scene and atom epochs (the scene generation moves on a load's start and completion, the atom epoch on a removal); a revert's guards -- same scene, same atom object, same morph, the value or pose the change left (per kind; 0.02 m / 2 degrees wrapped) -- run before anything is written; a widened range is put back after the value, only around a value inside it; a colour sets exactly from get's {h,s,v}.",
+  "why": "The bridge's half of undo. A flagged set_param or move reports the value or ABSOLUTE pose it replaced, with the scene and atom epochs it was made under. A revert is checked before anything is written: the same scene, atom object and morph, and still the value or pose the change left. A range VaM widened is put back after the value, and only around a value inside it.",
   "command": [
     "dotnet",
     "test",

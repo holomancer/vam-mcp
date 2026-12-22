@@ -1,5 +1,5 @@
 {
-  "why": "Refusal audit phase 6b (D-053), hub side: vam_process close with force (only when nobody else uses VaM and one VaM runs; a stale record is never named), launch with vr, and the informs S2 (pruned screenshots), S6 (cut items), S7 (a clamped limit, single and batched), S9 (another session's motion stop leaves the pose); enable reaches mount/wear. The bridge side is pinned by its C# tests and the live evidence.",
+  "why": "vam_process close with force acts only when nobody else uses VaM and one VaM runs, and names no stale launch record. launch takes vr, and enable reaches mount and wear. A reply says what the caller would otherwise miss: pruned screenshots, cut items, a clamped limit (single and batched), and a pose that another session's motion stop left as it was. The bridge side is pinned by its C# tests.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -143,7 +143,7 @@
       "within": "_dispatch"
     },
     {
-      "name": "careful allows mount_package again",
+      "name": "careful allows mount_package unasked",
       "file": "scripts/permission_profiles.py",
       "find": "ALWAYS_ASK = CLIENT_GATED_TOOLS | frozenset({\"vam_invoke\", \"vam_core_mount_package\"})",
       "replace": "ALWAYS_ASK = CLIENT_GATED_TOOLS | frozenset({\"vam_invoke\"})",

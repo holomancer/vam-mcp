@@ -1,5 +1,5 @@
 {
-  "why": "G-038 residual + G-038d (spec 2026-11-28-g038-residual-daemon-owns-its-log-design.md, D-063): the hub daemon re-opens whichever of its fds 1/2 is the hub log as OS-append, flushing first, whatever handle its spawner gave it, and keeps the inherited handle with one WARNING when it cannot; a start-race loser that finds a shared hub on the port (a live claim, or the live PID the attach file records) says so at INFO, a hub advertised before it started is a WARNING, and a foreign holder keeps the ERROR; _explain_exit and `hub status` share the classifier. The positioned-handle legs die on every OS; the pre-291 'ab' leg only on Windows.",
+  "why": "The hub daemon re-opens whichever of its stdout and stderr is the hub log in append mode, flushing first, whatever handle its spawner gave it, and keeps the inherited handle with one WARNING when it cannot. A start-race loser that finds a shared hub on the port (a live claim, or the live PID the attach file records) says so at INFO, a hub advertised before it started is a WARNING, and a foreign holder keeps the ERROR. A session's exit explanation and `hub status` use the same classifier.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -16,7 +16,7 @@
   ],
   "mutations": [
     {
-      "name": "the daemon trusts its spawner's handle again (no reopen)",
+      "name": "the daemon trusts its spawner's handle (no reopen)",
       "file": "src/vam_mcp/shared_hub.py",
       "find": "    failed = _reopen_std_appending(log)  # whichever of stdout/stderr is the log\n",
       "replace": "    failed = None\n",
@@ -107,7 +107,7 @@
       "within": "holder_is_shared_hub"
     },
     {
-      "name": "the loser never classifies the holder (the live G-038d defect)",
+      "name": "the loser never classifies the holder",
       "file": "src/vam_mcp/shared_hub.py",
       "find": "            if owner is not None and holder_is_shared_hub(source, vam_port, owner):\n",
       "replace": "            if False:\n",
@@ -156,7 +156,7 @@
       "within": "hub_was_up_before"
     },
     {
-      "name": "a lost race is logged as an error again",
+      "name": "a lost race is logged as an error",
       "file": "src/vam_mcp/shared_hub.py",
       "find": "        logger.info(\"%s\", exc)\n",
       "replace": "        logger.error(\"%s\", exc)\n",

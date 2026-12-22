@@ -1,5 +1,5 @@
 {
-  "why": "G-033 ruling 8: vam_core_save mode look frame:true frames the thumbnail with the camera (the thumbnail recipe, through the camera's own gates), saves, and always resets a move; refuses frame without an atom or with thumbnail false; reports framing and a warning when not all visible.",
+  "why": "vam_core_save mode look with frame:true frames the thumbnail with the camera (the thumbnail recipe, through the camera's own gates), saves, and always resets a move. It refuses frame without an atom or with thumbnail false, and reports the framing with a warning when not all of it is visible.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

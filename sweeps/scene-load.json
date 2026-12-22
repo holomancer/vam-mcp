@@ -1,5 +1,5 @@
 {
-  "why": "Spec 2026-11-20 scene-load-progress (G-029): a long load_scene/restore commit detaches with a loadId (shielded reply, the bridge's worst-case listening budget, a queue margin), the tracker records done/failed/lost with settle/recovery/total split and memory at the end (off the loop), writes wait and reads do not, a second load is refused at once, status/wait/health report it, and the VPB adapter's load-stats parser (tags not columns, +- deltas, periodic PERF excluded, start-less loads grouped by scene, phase absence named).",
+  "why": "A load_scene or restore commit that takes long detaches with a loadId, and its outcome is never lost: the hub keeps listening for the bridge's worst case, records done, failed or lost with the times split, and asks the bridge when it cannot tell. Writes wait for the load and reads do not, a second load is refused at once, and status, wait and vam_health report it. The VPB adapter's load-stats parser keeps signs and scenes right and names what is absent.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -22,7 +22,7 @@
       "within": "work"
     },
     {
-      "name": "the reply is no longer awaited after detaching",
+      "name": "the reply is not awaited after detaching",
       "file": "src/vam_mcp/core_tools.py",
       "find": "                return await asyncio.wait_for(asyncio.shield(task), budget)\n",
       "replace": "                return await asyncio.wait_for(task, budget)\n",
@@ -239,119 +239,119 @@
       "within": "finish"
     },
     {
-      "name": "I1: wait forgets a detached load that already finished",
+      "name": "wait forgets a detached load that already finished",
       "file": "src/vam_mcp/router.py",
       "find": "            tracker.in_flight() is not None or tracker.undelivered() is not None\n",
       "replace": "            tracker.in_flight() is not None\n",
       "within": "_wait_for_vam"
     },
     {
-      "name": "I1: a detached load is delivered again and again",
+      "name": "a detached load is delivered again and again",
       "file": "src/vam_mcp/router.py",
       "find": "                            tracker.mark_delivered(str(view[\"loadId\"]))\n",
       "replace": "                            pass\n",
       "within": "_wait_for_vam"
     },
     {
-      "name": "I1: a detach is not marked",
+      "name": "a detach is not marked",
       "file": "src/vam_mcp/core_tools.py",
       "find": "                tracker.mark_detached(load_id)  # a `wait` now owes the caller its outcome\n",
       "replace": "                pass\n",
       "within": "work"
     },
     {
-      "name": "I2: no reservation",
+      "name": "no reservation",
       "file": "src/vam_mcp/core_tools.py",
       "find": "            self.scene_load.reserve()\n",
       "replace": "            None\n",
       "within": "commit_irreversible"
     },
     {
-      "name": "I2: no atomic re-check before begin",
+      "name": "no atomic re-check before begin",
       "file": "src/vam_mcp/core_tools.py",
       "find": "            other = tracker.in_flight()\n            if other is not None:\n",
       "replace": "            other = None\n            if other is not None:\n",
       "within": "work"
     },
     {
-      "name": "I2: a reservation does not count as busy",
+      "name": "a reservation does not count as busy",
       "file": "src/vam_mcp/scene_load.py",
       "find": "        return \"a load being committed\" if self._reserved is not None else None\n",
       "replace": "        return None\n",
       "within": "busy"
     },
     {
-      "name": "I3: a bridge-finished load is never reconciled",
+      "name": "a bridge-finished load is never reconciled",
       "file": "src/vam_mcp/router.py",
       "find": "        if record.get(\"state\") == \"done\":\n",
       "replace": "        if False:\n",
       "within": "_reconcile_load"
     },
     {
-      "name": "I3: a bridge-failed load is never reconciled",
+      "name": "a bridge-failed load is never reconciled",
       "file": "src/vam_mcp/router.py",
       "find": "        elif record.get(\"state\") == \"failed\":\n",
       "replace": "        elif False:\n",
       "within": "_reconcile_load"
     },
     {
-      "name": "I3: wait never asks the bridge",
+      "name": "wait never asks the bridge",
       "file": "src/vam_mcp/router.py",
       "find": "            await self._reconcile_load(await self._bridge_last_load())\n",
       "replace": "            pass\n",
       "within": "_wait_for_load"
     },
     {
-      "name": "M4: done waits for the memory reading",
+      "name": "done waits for the memory reading",
       "file": "src/vam_mcp/scene_load.py",
       "find": "        self.finish(reply, load_id=load_id, reading=_LATER)\n        if self.end_reading is None:\n            return\n        reading = await asyncio.to_thread(self.end_reading)\n",
       "replace": "        reading = await asyncio.to_thread(self.end_reading) if self.end_reading else None\n        self.finish(reply, load_id=load_id, reading=reading)\n        if True:\n            return\n",
       "within": "finish_with_reading"
     },
     {
-      "name": "M5: NaN reaches the JSON",
+      "name": "NaN reaches the JSON",
       "file": "src/vam_mcp/vpb_load_stats.py",
       "find": "            figures[key] = number if math.isfinite(number) else val\n",
       "replace": "            figures[key] = number\n",
       "within": "_perf"
     },
     {
-      "name": "M6: one load per scene, however many",
+      "name": "one load per scene, however many",
       "file": "src/vam_mcp/vpb_load_stats.py",
       "find": "                (ld for ld in reversed(loads) if ld[\"scene\"] == scene and section not in ld), None\n",
       "replace": "                (ld for ld in reversed(loads) if ld[\"scene\"] == scene), None\n",
       "within": "parse"
     },
     {
-      "name": "M6: another scene's line splits a load",
+      "name": "another scene's line splits a load",
       "file": "src/vam_mcp/vpb_load_stats.py",
       "find": "                (ld for ld in reversed(loads) if ld[\"scene\"] == scene and section not in ld), None\n",
       "replace": "                (ld for ld in loads[-1:] if ld[\"scene\"] == scene and section not in ld), None\n",
       "within": "parse"
     },
     {
-      "name": "M7: VPB's log lines scanned as hub-authored",
+      "name": "VPB's log lines scanned as hub-authored",
       "file": "src/vam_mcp/untrusted_text.py",
       "find": "        Kind.PROSE, \"VPB's own log (BepInEx/VPB/logs)\", hub_authored=False\n",
       "replace": "        Kind.PROSE, \"VPB's own log (BepInEx/VPB/logs)\", hub_authored=True\n",
       "within": "ADAPTER_TEXT"
     },
     {
-      "name": "M8: the second opinion is named without VPB",
+      "name": "the second opinion is named without VPB",
       "file": "src/vam_mcp/router.py",
       "find": "        if \"settleS\" in load and self.registry.get_tool(vpb_adapter.LOAD_STATS_TOOL) is not None:\n",
       "replace": "        if \"settleS\" in load:\n",
       "within": "_with_second_opinion"
     },
     {
-      "name": "M9: a disconnected commit begins a load",
+      "name": "a disconnected commit begins a load",
       "file": "src/vam_mcp/core_tools.py",
       "find": "            if not self.transport.connected:  # nothing would be sent\n",
       "replace": "            if False:\n",
       "within": "work"
     },
     {
-      "name": "M10: a write admitted before a load runs during it",
+      "name": "a write admitted before a load runs during it",
       "file": "src/vam_mcp/core_tools.py",
       "find": "                began = tracker.in_flight()\n",
       "replace": "                began = None\n",

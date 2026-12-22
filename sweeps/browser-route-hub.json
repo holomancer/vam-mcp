@@ -1,5 +1,5 @@
 {
-  "why": "Refusal audit phase 2b (#14), hub side: vam_core_browser is the one route for a web page in a VaM browser; vam_invoke refuses it, even the development profile asks, it is open-world, and the address is a required argument so the client prompt shows it.",
+  "why": "vam_core_browser is the one route for a web page in a VaM browser, so the user's client can gate it by name: vam_invoke refuses it, even the development profile asks, it is marked open-world, and the address is a required argument so the client's prompt shows it.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

@@ -1,5 +1,5 @@
 {
-  "why": "Final review 2026-11-18 (bridge I1): the hub refuses a scene VaM cannot find at preview and at commit before the checkpoint.",
+  "why": "The hub refuses a scene VaM cannot find, at the preview before a token is minted and at the commit before the checkpoint. A question it cannot get answered does not count as missing.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

@@ -1,5 +1,5 @@
 {
-  "why": "G-045 / D-064 (2026-11-28): a lease read that meets a writer's os.replace on Windows (PermissionError for ~1.5 ms) is retried, bounded, and a read that stays unreadable is NEVER treated as FREE: read-modify-writes refuse with the file untouched, unlocked readers say 'unreadable' or refuse retriably. Each mutation is a way back to the old wipe-or-wrong-answer while tests stay green: no retry, an unbounded or mis-paced retry, an unreadable read read as missing or free, the strict read accepting a corrupt file, a reader that drops the 'unreadable' answer, a refusal that is not retriable, a waiting acquire that gives up at the first unreadable poll. Review fold: a lease read back ON the hub's event loop (one held file stalls every session), unbind's short window lost, a release that could not be made swallowed silently, the unreadable view or CLI exit that stops saying so, a keepLogs refusal that hides the logs it kept, a worker-thread release hook run off the loop. Second review: unbind's LOCK wait unbounded on the loop again, a touch that holds the lock for the whole read window, a lock timeout escaping unmapped, a lease granted to a session that left during the worker-thread acquire, a ghost binding, a cancelled close that keeps the lease it took. Re-review: a left session's QUEUE entry kept, a departed principal acting as the fallback id, the left give-back during a hub close, an unbind's blocked replace escaping or waiting, no background retry, a reattached session released, a touch's full lock wait, a give-back by the wrong session. Final review: a fallback identity's queue entry left behind, a background release that gives up at one unreadable read, a touch or give-back whose blocked replace escapes or waits, a left give-back that releases a reattached session. Not mutated, on purpose (said at the site): the background release's two hub-closing stops; dropping the loop condition is equivalent, dropping `unless` is killable only by timing. Convergence review: a close-caused detach marked as an ordinary departure (or not at all). D-064 amended (2026-12-16): a file found MISSING while a replace is in flight (its .tmp fresh, or the file back by the look) read as no file, one miss settled without the second read, a missing file made to wait, a leftover .tmp read as a write under way, a leftover judged by the caller's window or a drifted age, a look that cannot be made read as nothing there, the wait's message losing how long it tried.",
+  "why": "A lease read that meets a writer's os.replace on Windows fails for a moment. It is retried within a bounded window, and a read that stays unreadable is NEVER treated as free: a write refuses with the file untouched, a status says 'unreadable', and the refusal is retriable. Nothing waits on the hub's event loop for longer than the short best-effort window, and a session that leaves during a lease call keeps neither a lease nor a queue place. (Not mutated: the background release's two stops when the hub closes. Dropping one is equivalent, and the other can be killed only by timing.)",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -57,7 +57,7 @@
       "within": "READ_TIMEOUT_S"
     },
     {
-      "name": "a read still failing after the window reads as NO FILE (the old wipe)",
+      "name": "a read still failing after the window reads as NO FILE",
       "file": "src/vam_mcp/lease.py",
       "find": "                continue\n            raise LeaseUnreadable(_unreadable_message(path, exc, window)) from exc\n",
       "replace": "                continue\n            return None\n",
@@ -71,14 +71,14 @@
       "within": "read_raw"
     },
     {
-      "name": "a file missing mid-replace reads as NO FILE again (D-064 amended)",
+      "name": "a file missing mid-replace reads as NO FILE",
       "file": "src/vam_mcp/lease.py",
       "find": "            if isinstance(exc, FileNotFoundError) and not _replace_in_flight(path):\n",
       "replace": "            if isinstance(exc, FileNotFoundError):\n",
       "within": "read_raw"
     },
     {
-      "name": "one miss with no write in sight is settled as missing (no second read, #361 I2)",
+      "name": "one miss with no write in sight is settled as missing (no second read)",
       "file": "src/vam_mcp/lease.py",
       "find": "                if missing_once:\n",
       "replace": "                if True:\n",
@@ -113,7 +113,7 @@
       "within": "_replace_in_flight"
     },
     {
-      "name": "a leftover is judged by the caller's window again: a short one reads as free (#361 I1)",
+      "name": "a leftover is judged by the caller's window: a short one reads as free",
       "file": "src/vam_mcp/lease.py",
       "find": "LEFTOVER_TMP_S = REPLACE_TIMEOUT_S + 1.0\n",
       "replace": "LEFTOVER_TMP_S = 0.05\n",
@@ -134,14 +134,14 @@
       "within": "_modified"
     },
     {
-      "name": "a missing-file wait no longer says how long it tried",
+      "name": "a missing-file wait does not say how long it tried",
       "file": "src/vam_mcp/lease.py",
       "find": "isinstance(exc, (PermissionError, FileNotFoundError))",
       "replace": "isinstance(exc, PermissionError)",
       "within": "_unreadable_message"
     },
     {
-      "name": "read_doc treats an unreadable file as FREE again",
+      "name": "read_doc treats an unreadable file as FREE",
       "file": "src/vam_mcp/lease.py",
       "find": "    except ValueError:\n        return empty_doc()\n",
       "replace": "    except (ValueError, LeaseUnreadable):\n        return empty_doc()\n",
@@ -155,7 +155,7 @@
       "within": "read_doc_strict"
     },
     {
-      "name": "the gate's status no longer catches an unreadable lease",
+      "name": "the gate's status does not catch an unreadable lease",
       "file": "src/vam_mcp/lease_gate.py",
       "find": "        except LeaseUnreadable as exc:\n",
       "replace": "        except KeyError as exc:\n",
@@ -183,7 +183,7 @@
       "within": "lease_file_error"
     },
     {
-      "name": "vam_process maps an unreadable lease to precondition_failed again",
+      "name": "vam_process maps an unreadable lease to precondition_failed",
       "file": "src/vam_mcp/router.py",
       "find": "        except (LeaseUnreadable, LeaseLockTimeout) as exc:  # retriable, unlike the rest\n",
       "replace": "        except KeyError as exc:\n",
@@ -225,7 +225,7 @@
       "within": "_run_lease"
     },
     {
-      "name": "doctor reads the lease raw again (no retry)",
+      "name": "doctor reads the lease raw (no retry)",
       "file": "src/vam_mcp/doctor.py",
       "find": "        text = read_raw(path)\n",
       "replace": "        text = path.read_text(encoding=\"utf-8\") if path.exists() else None\n",
@@ -246,7 +246,7 @@
       "within": "read_raw"
     },
     {
-      "name": "unbind reads with the full window again (stalls the loop)",
+      "name": "unbind reads with the full window (stalls the loop)",
       "file": "src/vam_mcp/lease_gate.py",
       "find": "                read_timeout=BEST_EFFORT_TIMEOUT_S,\n                lock_timeout=BEST_EFFORT_TIMEOUT_S,\n",
       "replace": "                lock_timeout=BEST_EFFORT_TIMEOUT_S,\n",
@@ -281,56 +281,56 @@
       "within": "_run_lease"
     },
     {
-      "name": "a keepLogs close refusal no longer names the logs it kept",
+      "name": "a keepLogs close refusal does not name the logs it kept",
       "file": "src/vam_mcp/vam_process.py",
       "find": "        if logs is None:\n            raise\n",
       "replace": "        raise\n",
       "within": "close_vam"
     },
     {
-      "name": "the gate's require runs on the event loop again",
+      "name": "the gate's require runs on the event loop",
       "file": "src/vam_mcp/router.py",
       "find": "        acquiring = asyncio.ensure_future(asyncio.to_thread(gate.require, principal))\n",
       "replace": "        acquiring = asyncio.ensure_future(asyncio.sleep(0, gate.require(principal)))\n",
       "within": "_require_lease"
     },
     {
-      "name": "the give-back runs on the event loop again",
+      "name": "the give-back runs on the event loop",
       "file": "src/vam_mcp/router.py",
       "find": "                        await asyncio.to_thread(self.lease.give_back, principal, session)\n",
       "replace": "                        self.lease.give_back(principal, session)\n",
       "within": "_route_raw"
     },
     {
-      "name": "a READ call's heartbeat touch runs on the event loop again",
+      "name": "a READ call's heartbeat touch runs on the event loop",
       "file": "src/vam_mcp/router.py",
       "find": "                await asyncio.to_thread(self.lease.touch, principal)\n",
       "replace": "                self.lease.touch(principal)\n",
       "within": "_route_raw"
     },
     {
-      "name": "vam_health's lease status runs on the event loop again",
+      "name": "vam_health's lease status runs on the event loop",
       "file": "src/vam_mcp/router.py",
       "find": "                out[\"lease\"] = await asyncio.to_thread(self.lease.status, principal)\n",
       "replace": "                out[\"lease\"] = self.lease.status(principal)\n",
       "within": "_route_raw"
     },
     {
-      "name": "the human lease runs on the event loop again",
+      "name": "the human lease runs on the event loop",
       "file": "src/vam_mcp/router.py",
       "find": "                return await asyncio.to_thread(\n                    self.lease.set_human,\n",
       "replace": "                return self.lease.set_human(\n",
       "within": "_route_raw"
     },
     {
-      "name": "a plain vam_lease call runs on the event loop again",
+      "name": "a plain vam_lease call runs on the event loop",
       "file": "src/vam_mcp/router.py",
       "find": "            return await asyncio.to_thread(gate.tool, principal, arguments)\n",
       "replace": "            return gate.tool(principal, arguments)\n",
       "within": "_lease_tool"
     },
     {
-      "name": "a waiting acquire's polls run on the event loop again",
+      "name": "a waiting acquire's polls run on the event loop",
       "file": "src/vam_mcp/router.py",
       "find": "                result = await asyncio.to_thread(gate.tool, principal, arguments)\n",
       "replace": "                result = gate.tool(principal, arguments)\n",
@@ -379,7 +379,7 @@
       "within": "BEST_EFFORT_TIMEOUT_S"
     },
     {
-      "name": "unbind waits the full lock timeout on the event loop again",
+      "name": "unbind waits the full lock timeout on the event loop",
       "file": "src/vam_mcp/lease_gate.py",
       "find": "                read_timeout=BEST_EFFORT_TIMEOUT_S,\n                lock_timeout=BEST_EFFORT_TIMEOUT_S,\n",
       "replace": "                read_timeout=BEST_EFFORT_TIMEOUT_S,\n",
@@ -484,7 +484,7 @@
       "within": "touch"
     },
     {
-      "name": "a give-back looks the session up at the END of the call again",
+      "name": "a give-back looks the session up at the END of the call",
       "file": "src/vam_mcp/lease_gate.py",
       "find": "        if session is None:\n            session = self.identity_of(principal)\n            if session is None:\n",
       "replace": "        session = self.identity_of(principal)\n        if True:\n            if session is None:\n",
@@ -561,7 +561,7 @@
       "within": "unbind"
     },
     {
-      "name": "a detach the hub's own close causes is not marked closed-out (undoes G-022)",
+      "name": "a detach the hub's own close causes is not marked closed-out",
       "file": "src/vam_mcp/lease_gate.py",
       "find": "            if self._hub_closing:\n                self._closed_out.add(principal)\n",
       "replace": "            if False:\n                self._closed_out.add(principal)\n",

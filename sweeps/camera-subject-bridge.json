@@ -1,5 +1,5 @@
 {
-  "why": "G-033 (spec docs/superpowers/specs/2026-11-27-camera-framing-design.md): camera frames a subject by name -- body parts not handle bodies, crown headroom 0.24 m x the subject's own scale along neck->head, shot sizes, a camera-plane fit recentred on the box, topFrac cut centred on the hip, one-part focus at the body a controller drives, facing the subject from its shoulders, view-set per angle; every framing argument refused where it cannot apply.",
+  "why": "camera frames a subject by name: body parts, not handle bodies; crown headroom of 0.24 m times the subject's own scale, along neck to head; shot sizes; a camera-plane fit recentred on the box; a topFrac cut centred on the hip; one-part focus at the body a controller drives; facing taken from the subject's shoulders; all of it per angle in a view-set. Every framing argument is refused where it cannot apply.",
   "command": [
     "dotnet",
     "test",

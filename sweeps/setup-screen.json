@@ -1,5 +1,5 @@
 {
-  "why": "Task 13b (spec 9b) and its review: each link state maps to its screen; a state must hold before it opens the panel or reaches the message log, and nothing is observed before VaM's SuperController exists; drawing follows the LIVE state so an attaching AI app clears the screen at once; the panel opens the first time a state needs help, stays closed for a state the user closed, reopens from the status line and honours the openAutomatically setting; a count is believed only from a verified hub; Check again resets the back-off, wakes the retry without doubling, and shows Checking...; shutdown wakes the wait; Copy puts the exact (durable) command on the clipboard; the mismatch screen names the port. 1.2 (spec B1-B4, D-092): the update controls -- drawn and sent only for a hub that offered updateControls, values outside the fixed vocabularies ignored, Update one press and disabled until the next heartbeat (or while an apply runs), restarting worded and never dropped by the own-build filter, the compact panel only while no AI app is attached (held and live), never mid-capture, once per version and state, Not now per version, and announced.json readable by 1.1 and never echoing a tampered value. Task 8 review: Update comes back after PressAnswerMs with no answer (measured from the press, across the tick wrap); a press with no open link sends nothing and leaves Update enabled; the record is read once, not every frame. D-093 (the final review): auto-update on with the check off is worded as waiting for the check (only a check stated off); news marked updateRolledBack (a JSON true only, and a change of the mark alone is a new status) never opens the compact panel by itself; Not now never hides failed, and failed can be closed itself; restarting never says now; env_override names a hub an older version started.",
+  "why": "The in-game setup screen tells the user what is wrong with the link and what to do. Each link state maps to its own screen, a state must hold before it opens the panel, drawing follows the LIVE state, a closed panel stays closed for that state, and a session count is believed only from a verified hub. The update controls appear only for a hub that offered them, take only values from their fixed vocabularies, never open over an attached AI app or during a capture, and honour Not now per version (never for a failed update). announced.json stays readable by version 1.1, and a tampered value in it is not believed or written back.",
   "command": [
     "dotnet",
     "test",
@@ -247,7 +247,7 @@
       "within": "DrawSetupStatusLine"
     },
     {
-      "name": "the commands go back to uvx, which finds nothing (vam-mcp is not on PyPI)",
+      "name": "the commands use uvx, which finds nothing (vam-mcp is not on PyPI)",
       "file": "bepinex/SetupScreen.cs",
       "find": "const string Zip = @\"vam-mcp\\python\\python.exe vam-mcp\\boot.py \";",
       "replace": "const string Zip = \"uvx vam-mcp \";",
@@ -338,7 +338,7 @@
       "within": "StatusLineFor"
     },
     {
-      "name": "the status line goes back to the bottom, under VaM's toolbar",
+      "name": "the status line sits at the bottom, under VaM's toolbar",
       "file": "bepinex/SetupScreen.cs",
       "find": "        const float StatusLineTop = 0.025f;\n",
       "replace": "        const float StatusLineTop = 0.9f;\n",
@@ -359,7 +359,7 @@
       "within": "StatusLineFor"
     },
     {
-      "name": "the reopen button goes back to the bottom",
+      "name": "the reopen button sits at the bottom, away from the status line",
       "file": "bepinex/SetupScreen.cs",
       "find": "                && GUI.Button(new Rect(8f + 2f * pad + textW, top + pad * 0.5f, buttonW, h),\n",
       "replace": "                && GUI.Button(new Rect(8f + 2f * pad + textW, Screen.height - 2f * h - 6f, buttonW, h),\n",

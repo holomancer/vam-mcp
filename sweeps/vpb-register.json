@@ -1,5 +1,5 @@
 {
-  "why": "P8-11(a): the VPB register prefers the current (string,bool,bool) overload, never persists the uid into the user's scan whitelist, keeps VPB's startup deferral, falls back to an older VPB's (string,bool), and reports a decline as a decline.",
+  "why": "Registering a package through VPB prefers the current (string,bool,bool) overload and falls back to an older VPB's (string,bool). It never writes the package into the user's scan whitelist, keeps VPB's startup deferral, and reports a decline as a decline.",
   "command": [
     "dotnet",
     "test",
@@ -37,7 +37,7 @@
       "within": "VpbRegisterWith"
     },
     {
-      "name": "the old overload is no longer a fallback",
+      "name": "the older overload is not a fallback",
       "file": "bepinex/ContentOps.cs",
       "find": "                reg = loader.GetMethod(\"TryRegisterPackageOnDemand\", flags,\n                    null, new Type[] { typeof(string), typeof(bool) }, null);\n",
       "replace": "",

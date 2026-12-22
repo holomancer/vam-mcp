@@ -1,5 +1,5 @@
 {
-  "why": "Task 12: the helper library plugin authors copy (VamMcpTools.cs) and the MCP Tools Sample, run by the C# tests on the stubs.",
+  "why": "The helper library plugin authors copy (VamMcpTools.cs) and the MCP Tools Sample, run by the C# tests on the stubs. A mistake here ends up in every plugin built on it.",
   "command": [
     "dotnet",
     "test",

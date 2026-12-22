@@ -1,5 +1,5 @@
 {
-  "why": "Task 10 step 11 (pre-launch spec 6b): every published tool's first sentence opens with the task as an imperative verb, so a catalogue skim and an agent picking a tool see what it is FOR. The tool-choice misses (set_mode, watch's hold) name their task first.",
+  "why": "Every published tool's first sentence opens with the task as an imperative verb, so a person skimming the catalogue and an agent picking a tool see what it is FOR. set_mode and watch's hold check are easy to miss, so they name that task first.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -12,21 +12,21 @@
   ],
   "mutations": [
     {
-      "name": "the tool catalogue opens with a noun phrase again",
+      "name": "the tool catalogue opens with a noun phrase",
       "file": "src/vam_mcp/router.py",
       "find": "        \"List the LIVE tool catalogue, filterable. With {name}: that one tool's current input \"\n",
       "replace": "        \"The LIVE tool catalogue, filterable. With {name}: that one tool's current input \"\n",
       "within": "_META_TOOL_DESCRIPTIONS"
     },
     {
-      "name": "set_mode no longer names Freeze first",
+      "name": "set_mode does not name Freeze first",
       "file": "src/vam_mcp/tools/merges.py",
       "find": "            \"Freeze VaM while you edit or let it run again, or switch Play (viewer: no handles or \"\n",
       "replace": "            \"Change how VaM runs, or switch Play (viewer: no handles or \"\n",
       "within": "MERGES"
     },
     {
-      "name": "watch no longer names the HELD check first",
+      "name": "watch does not name the HELD check first",
       "file": "src/vam_mcp/tools/merges.py",
       "find": "            \"Watch a value over time, or check that a write HELD, instead of trusting one read of \"\n",
       "replace": "            \"Watch a value over time, instead of trusting one read of \"\n",
@@ -47,7 +47,7 @@
       "within": "records"
     },
     {
-      "name": "set_atom_state says hidden hides it from view",
+      "name": "set_atom_state does not say that 'on' is what stops it rendering",
       "file": "src/vam_mcp/tools/atoms.py",
       "find": "            \"Turn an atom off or on ('on': this is what stops it rendering), or hide it from \"\n",
       "replace": "            \"Turn an atom off or on ('on'), or hide it from \"\n",

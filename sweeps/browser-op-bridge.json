@@ -1,5 +1,5 @@
 {
-  "why": "Refusal audit phase 2b (#14), bridge side: the browser op opens only an http(s) page (printable ASCII, no credentials, a real site name, port 1-65535, scheme lowercased) or a local file:///<drive>:/ page (no share, no device) in a VRWebBrowser, after VaM's web browser setting and its site list checked on BOTH the address and the parsed site (VaM's own matcher is spoofable), reads it back, and the url refusals on a browser's address (set_param, ui set, storable_json) name vam_core_browser.",
+  "why": "The browser op opens only an http(s) page (printable ASCII, no credentials, a real site name, port 1-65535, scheme lowercased) or a local file:///<drive>:/ page (no share, no device), and only in a VRWebBrowser. VaM's web browser setting comes first, then its site list, checked on BOTH the address and the parsed site because VaM's own matcher can be spoofed, and the address is read back. The url refusals on a browser's address (set_param, ui set, storable_json) name vam_core_browser.",
   "command": [
     "dotnet",
     "test",

@@ -1,5 +1,5 @@
 {
-  "why": "Follow-ups to perf requests A/B (2026-11-20): a one-shot close gives back a lease it took implicitly and keeps one held before; VPB's settle parentheticals qualify the field before them (percent, k:v, note), a range is from/to, and a lone or stray token stays unparsed. Validation of B: a launch forgets the previous VaM's load (and its hold); the done view splits out uidSettleS; status shows the bridge's phase; a load lost to a watchdog stop during it says so (not one from before it); a missing PERF line is named.",
+  "why": "What the hub says about a scene load must be about THIS load. A launch forgets the load of the VaM before it, status shows the bridge's phase, a watchdog stop is named only when it ended the load, and the time spent settling is split out. A one-shot close gives back only a lease it took itself. VPB's load stats keep each parenthetical with its field, and what cannot be parsed or is missing is named.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -58,7 +58,7 @@
       "within": "_annotate"
     },
     {
-      "name": "a parenthetical goes to unparsed again",
+      "name": "a parenthetical goes to unparsed",
       "file": "src/vam_mcp/vpb_load_stats.py",
       "find": "                    out[last_key] = _annotate(out[last_key], token[1:-1])\n",
       "replace": "                    unparsed.append(token)\n",
@@ -135,7 +135,7 @@
       "within": "_finish"
     },
     {
-      "name": "the hub listens on the old formula",
+      "name": "the hub listens for twice the load's wait, not for the wait plus the two budgets",
       "file": "src/vam_mcp/errors.py",
       "find": "    return settle + min(settle, UID_SETTLE_BUDGET_S) + min(settle, RECOVERY_BUDGET_S) + 60.0",
       "replace": "    return 2 * settle + 60.0",
@@ -191,7 +191,7 @@
       "within": "finish"
     },
     {
-      "name": "the units still say totTime is the frame time minus the wait",
+      "name": "the units say totTime is the frame time minus the wait",
       "file": "src/vam_mcp/vam_benchmark.py",
       "find": "    \"main-thread preRender + render time, not the frame time: on a GPU-bound scene fps is far \"\n",
       "replace": "    \"time, which leaves out the wait for the frame cap: on a GPU-bound scene fps is far \"\n",

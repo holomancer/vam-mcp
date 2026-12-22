@@ -1,5 +1,5 @@
 {
-  "why": "P7-05 hub side: the heartbeat's runtime status reaches vam_health, untrusted values are refused, and a slow sim is said.",
+  "why": "The heartbeat's runtime status reaches vam_health, untrusted values are refused, and a slow simulation is said.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

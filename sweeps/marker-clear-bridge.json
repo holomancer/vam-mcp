@@ -1,5 +1,5 @@
 {
-  "why": "Task 13 follow-ups (bridge) and their review: markers 'clear' with a real list of ids removes only those (an empty list none, a missing key all), refuses a malformed or oversized 'ids' and 'ids' with add, reports remaining (never past ttl), gone (issued, no longer up) and unknown ids; the smoke check clears its own marker; the VPB bad-item refusal names the op that was sent.",
+  "why": "Markers 'clear' with a real list of ids removes only those (an empty list none, a missing key all), refuses a malformed or oversized 'ids' and 'ids' with add, and reports the remaining markers (never past their ttl), the gone ones (issued, not up now) and unknown ids. The VPB bad-item refusal names no tool of its own, because several ops share it.",
   "command": [
     "dotnet",
     "test",

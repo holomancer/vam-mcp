@@ -1,5 +1,5 @@
 {
-  "why": "G-043 (D-065): a hub stop waits for running CALLS, never for a session's open subscriptions/listen stream; a real call that outlives the drain is still the WARNING; a listen's late answer or cancel never ends a call it did not begin; the shutdown line names its cause.",
+  "why": "A hub stop waits for running CALLS, never for a session's open subscriptions/listen stream. A real call that outlives the drain is still the WARNING, a listen's late answer or cancel never ends a call it did not begin, and the shutdown line names its cause.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -20,7 +20,7 @@
       "within": "socket_reader"
     },
     {
-      "name": "every request is counted again (the G-043 bug)",
+      "name": "every request is counted, the open-ended ones too",
       "file": "src/vam_mcp/shared_hub.py",
       "find": "                        and message.method not in OPEN_ENDED_METHODS\n",
       "replace": "                        and True\n",

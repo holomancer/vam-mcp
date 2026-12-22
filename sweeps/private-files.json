@@ -1,5 +1,5 @@
 {
-  "why": "D-071 (G-052): an install or a sound import copied vam-mcp's own private files -- the link token among them -- into the VaM folder. One mutant per lane (the check on the path, and the check on the open file), per private place and per spelling defence. Security review of #302 (I1): a live link token in any file an install would place, after decompression and inside a .var, from each source of a live token. Re-review: a file the scan cannot read is a clean refusal, a package that declares too much is refused before it is unpacked, and a named private file that is a link still protects its target.",
+  "why": "An install or a sound import must never copy vam-mcp's own private files, the link token among them, into the VaM folder. There is a mutant per lane (the check on the path, and the check on the open file), per private place and per spelling. A live link token in any file an install would place is found too, after decompression and inside a .var. A file the scan cannot read is a clean refusal, a package that unpacks to too much is refused, and a named private file that is a link still protects its target.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -551,7 +551,7 @@
       "within": "scan"
     },
     {
-      "name": "a named private file that is a link no longer protects its target",
+      "name": "a named private file that is a link does not protect its target",
       "file": "src/vam_mcp/private_files.py",
       "find": "                    if place.name is None and is_link(Path(item.path)):\n",
       "replace": "                    if is_link(Path(item.path)):\n",

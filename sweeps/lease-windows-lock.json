@@ -1,5 +1,5 @@
 {
-  "why": "A Windows pending-delete lock (PermissionError) is retried as contention, bounded by the lock timeout (the POSIX rule that raised it went with G-049).",
+  "why": "A Windows pending-delete lock (PermissionError) is retried as contention, bounded by the lock timeout.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

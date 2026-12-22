@@ -1,5 +1,5 @@
 {
-  "why": "P3-4 packaging check: the wheel must be the whole committed package and nothing else, and the sdist must never carry internal material (it once shipped docs/evidence and the tests).",
+  "why": "The wheel must be the whole committed package and nothing else, and the sdist must carry only the files on its include list, never tests or development material.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

@@ -1,5 +1,5 @@
 {
-  "why": "P2-3 gate step 1: the surface snapshot must record every section and refuse values that would collide, or a pure move could break a tool unseen.",
+  "why": "The surface snapshot must record every section of the published surface and refuse values that would collide, or moving code could change a tool unseen.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

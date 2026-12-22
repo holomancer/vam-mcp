@@ -1,5 +1,5 @@
 {
-  "why": "Live 2026-11-19 + review: the per-run carrier (claude_mcp/bridge_info.json, which the plugin reads first) can no longer shadow a newer token. Written whenever the install is known (named, or found by self-provisioning) for a generated or pinned token, with the hub's pid, and removed at stop if still its own; a pinned token with no root writes no token but removes (switch on) or names (off) a stale carrier, never a live other hub's; a failed write removes the stale carrier, and a named root falls back to the config.",
+  "why": "The per-run token file, or carrier (claude_mcp/bridge_info.json, which the plugin reads first), must never shadow a newer token. It is written with the hub's pid whenever the install is known, and removed at stop if it is still that hub's own. With a pinned token and no root, a stale file is removed (switch on) or named (off), never a live other hub's. A failed write removes the stale file, and a named root falls back to the config.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -103,7 +103,7 @@
       "within": "_retire_own_carrier"
     },
     {
-      "name": "the hub removes a carrier that is no longer its own",
+      "name": "the hub removes a carrier that is not its own",
       "file": "src/vam_mcp/runtime.py",
       "find": "    if info.token != token or info.pid != os.getpid():",
       "replace": "    if False:",

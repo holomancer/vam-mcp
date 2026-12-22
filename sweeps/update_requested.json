@@ -1,5 +1,5 @@
 {
-  "why": "1.2 spec B2/B3 (plan Task 7): a press in VaM reaches the hub only as a re-gated update_requested, only from the attached connection that was offered the controls; a malformed one is said once, never with a traceback. Check has a five-minute floor on top of GitHub's rate limit; one apply at a time, off the event loop, as the hub on the lease, both halves; set refuses an environment override and writes config.toml where the hub reads it. The heartbeat offers the controls only from a hub that answers them, with results from the fixed list. Review fixes (D-092): a press re-downloads nothing staged or switched (update_apply.left_to_do), a hub that cannot update itself is hub_first, one runner call a minute, the floors start only on a request, a newer release than shown is checked not installed, the runner's reply picks the word, sets take turns, and older news never replaces newer. Round 2: a switched hub's news is restarting and a press answers started; a refusal before any download gives the apply floor back; a refresh that raises is failed; the check floor is taken before the request; a protocol refusal is remembered per release. Round 3: a press on a switched hub asks for the restart (kept detached while one waits), under the apply floor; NotLatest gives the floor back only when its refresh asked; a check that raises keeps the floor and is failed. Task 8 review: an apply whose plan raises is answered failed and logged (a catch-all under the narrower catches); a switch read that fails keeps the controls with the last switches read, or none yet: the switches are left out and VaM draws none. D-093 (the final review): update_check governs automatic requests only, so a person's Check now is marked by_person and shown while the switch is off (a mark that is not true reads as the daily check's); the heartbeat carries auto_update as stored; Check now asks from a source checkout; started keeps the slot while an apply runs; a news change clears the last answer but never started; a set has a 3 s floor per switch; news about a version rolled back from is marked updateRolledBack, beside the controls and sendable news only.",
+  "why": "A press in VaM reaches the hub only as a checked update_requested, and only from the attached connection that was offered the controls. Floors on check, apply and set, and GitHub's own rate limit, bound what a plugin that presses without stopping can cause. One apply runs at a time, off the event loop, and downloads nothing that is already staged or switched. Every press the hub accepts gets an answer from a fixed list, and none ends in a traceback. Turning update_check off stops only the automatic requests, so a person's own Check now still asks and is shown.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -58,7 +58,7 @@
       "within": "_update_requested"
     },
     {
-      "name": "a press is routed the old way",
+      "name": "a press is routed as an ordinary event",
       "file": "src/vam_mcp/client.py",
       "find": "            if frame.payload.get(\"event\") == UPDATE_REQUESTED:",
       "replace": "            if False:",
@@ -842,7 +842,7 @@
       "within": "switches"
     },
     {
-      "name": "D-095: a hub that is not the bundle sends an auto-update switch",
+      "name": "a hub that is not the bundle sends an auto-update switch",
       "file": "src/vam_mcp/update_controls.py",
       "find": "auto = settings.auto_stored if self._the_bundle() is not None else None",
       "replace": "auto = settings.auto_stored",

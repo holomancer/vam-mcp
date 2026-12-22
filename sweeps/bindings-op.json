@@ -1,5 +1,5 @@
 {
-  "why": "P4-29's `bindings` op: the Keybindings actions-provider surface, its audio and destructive guards, and the two-source candidate union. Every mutation here was run by hand while the op was built (14/14 killed) and the harness that ran them was thrown away -- this file is that sweep, made re-runnable. The DontRequireReceiver mutation is the one worth keeping honest about: it survived every test in the class until a test was written that pins the SendMessage option explicitly, because the op swallows exceptions and the wrong option is invisible in behaviour.",
+  "why": "The `bindings` op: the Keybindings actions-provider surface, its audio and destructive guards, and its candidates from two places, the atom's storables and the PluginManager's scripts. The op swallows exceptions, so a wrong SendMessage option is invisible in behaviour and one test pins that option directly.",
   "command": [
     "dotnet",
     "test",
@@ -26,7 +26,7 @@
       "within": "BindingsOp"
     },
     {
-      "name": "audio guard slides back behind the storable check",
+      "name": "the audio guard is skipped when the named storable is not found",
       "file": "bepinex/BindingOps.cs",
       "find": "            if (!string.IsNullOrEmpty(name) && _TruthyOr(args[\"blockAudioOutput\"], false))\n",
       "replace": "            if (!string.IsNullOrEmpty(name) && _TruthyOr(args[\"blockAudioOutput\"], false)\n                && (string.IsNullOrEmpty(wantStorable) || BindingCandidates(atom, wantStorable).Count > 0))\n",
@@ -40,7 +40,7 @@
       "within": "BindingsInvoke"
     },
     {
-      "name": "confirm read with AsBool instead of _TruthyOr (the P3-40 trap: \"no\" reads TRUE)",
+      "name": "confirm read with AsBool instead of _TruthyOr (\"no\" reads TRUE)",
       "file": "bepinex/BindingOps.cs",
       "find": "            if (UiLooksDestructive(name) && !_TruthyOr(args[\"confirm\"], false))",
       "replace": "            if (UiLooksDestructive(name) && !args[\"confirm\"].AsBool)",
@@ -131,7 +131,7 @@
       "within": "BindingCandidates"
     },
     {
-      "name": "the invoke resolves by GetStorableByID again, not the shared candidate set",
+      "name": "the invoke resolves by GetStorableByID, not the shared candidate set",
       "file": "bepinex/BindingOps.cs",
       "find": "            foreach (JSONStorable candidate in BindingCandidates(atom, storableId))\n            {\n                storable = candidate;\n                break;\n            }",
       "replace": "            storable = atom.GetStorableByID(storableId);",

@@ -1,5 +1,5 @@
 {
-  "why": "Pre-launch spec 8: every published tool has a live smoke check, a stated reason, or an open pending entry.",
+  "why": "Every published tool has a live smoke check, a stated reason for having none, or an open pending entry, so a new tool cannot slip in unchecked.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

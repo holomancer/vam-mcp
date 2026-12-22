@@ -1,5 +1,5 @@
 {
-  "why": "vam_core_install_package installs a package's Hub dependencies in the same call (spec 2026-12-12): paid, off-Hub and unknown ones are skipped without a request, installed ones are not fetched again, every download goes through the main package's own query_package/install_package, at most 150 installs and a stop after 5 failures, a failed dependency makes the reply not ok while the package stays, and dependencies:false and an exact older version install the package alone.",
+  "why": "vam_core_install_package installs a package's Hub dependencies in the same call. Paid, off-Hub and unknown ones are skipped without a request, installed ones are not fetched again, and there are at most 150 installs and a stop after 5 failures. A failed dependency makes the reply not ok while the package stays, and dependencies:false and an exact older version install the package alone.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

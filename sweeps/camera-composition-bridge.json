@@ -1,5 +1,5 @@
 {
-  "why": "G-033 part 2 (spec 2026-11-27-camera-framing-design.md, Part 2 rulings): view-set angles, per-angle autoSearch and fixed distance, the one-row move capture, group shots, controller focus at the listed body, headroom by shot size, thirds, depth of field on the component only, pov, scene-camera, and the reference lessons (in-frame margin, straight-down look, droppedTargets, angle cap, search hint, uiHidden, throughIgnored).",
+  "why": "The bridge's shot composition: view-set angles, per-angle autoSearch and fixed distance, the one-row move capture, group shots, controller focus at the listed body, headroom by shot size, thirds, depth of field on the component only, pov and scene-camera. A report says what a shot really shows (the in-frame margin, dropped targets, a blocker that was ignored, a hidden UI), and an argument that cannot apply is refused.",
   "command": [
     "dotnet",
     "test",
@@ -359,14 +359,14 @@
       "within": "ResolveVantage"
     },
     {
-      "name": "the viewer blocks his own view",
+      "name": "the viewer blocks their own view",
       "file": "bepinex/CameraVantageOps.cs",
       "find": "                if (!InSubjects(viewer, skip)) skip.Add(viewer);\n",
       "replace": "",
       "within": "ResolveVantage"
     },
     {
-      "name": "pov never looks at her head",
+      "name": "pov never looks at the subject's head",
       "file": "bepinex/CameraVantageOps.cs",
       "find": "                    if (hasSubjectHead) { aim = subjectHead; aimSource = \"subjectHead\"; }\n                    else\n                    {\n                        FreeControllerV3 eye",
       "replace": "                    if (false) { aim = subjectHead; aimSource = \"subjectHead\"; }\n                    else\n                    {\n                        FreeControllerV3 eye",
@@ -457,7 +457,7 @@
       "within": "PointVisible"
     },
     {
-      "name": "an ignored collider behind her counts",
+      "name": "an ignored collider behind the point counts",
       "file": "bepinex/CameraOps.cs",
       "find": "                if (hits[i].distance >= seenAt) continue;\n",
       "replace": "",

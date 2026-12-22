@@ -1,5 +1,5 @@
 {
-  "why": "G-025 reopened (PM session, live 2026-11-15): a package folder has two VaM spellings (AddonPackages/X.var:/... and X:/...); pick must treat them as one folder -- only for a real package .var directly in a package store (never C.var into drive C:), the package root included, and only for the SAME package.",
+  "why": "A package folder has two spellings in VaM (AddonPackages/X.var:/... and X:/...), and the file dialog's pick must treat them as one folder. That holds only for a real package .var directly in a package store (never C.var as drive C:), the package root included, and only for the SAME package.",
   "command": [
     "dotnet",
     "test",

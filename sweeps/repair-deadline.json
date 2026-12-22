@@ -1,5 +1,5 @@
 {
-  "why": "repair_scene's budget fits the shared lane (found live 2026-11-20): with no timeout the hub waits out the bridge's 160 s default instead of the 30 s SLOW tier; a caller's own timeout still sizes the deadline; the schema caps the timeout at 160 (was 300, past the hub's 180 s ceiling).",
+  "why": "repair_scene's budget fits the lane all ops share. With no timeout the hub waits out the bridge's 160 s default instead of the 30 s SLOW tier, a caller's own timeout still sizes the deadline, and the schema caps the timeout at 160 s, inside the hub's 180 s ceiling.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

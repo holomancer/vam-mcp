@@ -1,5 +1,5 @@
 {
-  "why": "The checkpoint-order review: a restore's auto-checkpoint must protect the checkpoint being restored.",
+  "why": "A restore's auto-checkpoint must protect the checkpoint being restored, or making room for the new one can delete it.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

@@ -1,5 +1,5 @@
 {
-  "why": "Task 8b: one scan of every external text, by kind; each kind's branch a mutant.",
+  "why": "Every external text passes one scan before an agent reads it, because a package, a plugin or a log can carry instructions aimed at the agent. What the scan does depends on the kind: prose is stripped, capped and flagged, identifiers are returned unchanged and flagged, and documents are only flagged. Each kind's branch, and each route a text can take, is a mutant.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

@@ -1,5 +1,5 @@
 {
-  "why": "Review round 2 of the 1.2.0 update wording: every command line the hub shows a person (bundle.shell_command, under command_line, module_command_line and readable_command) runs where it is pasted. A path that needs no quotes is shown bare, so the line runs in PowerShell and cmd; a quoted path starts the line with `& `, without which PowerShell reads it as a parse error. test_bundle runs the lines in the real shells.",
+  "why": "Every command line the hub shows a person (bundle.shell_command, under command_line, module_command_line and readable_command) runs where it is pasted. A path that needs no quotes is shown bare, so the line runs in PowerShell and cmd. A quoted path starts the line with `& `, without which PowerShell reads it as a parse error. test_bundle runs the lines in the real shells.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -13,7 +13,7 @@
   ],
   "mutations": [
     {
-      "name": "a quoted path is shown without PowerShell's call operator again",
+      "name": "a quoted path is shown without PowerShell's call operator",
       "file": "src/vam_mcp/bundle.py",
       "find": "        line = f\"& {line}\"",
       "replace": "        pass",
@@ -41,14 +41,14 @@
       "within": "python_command_line"
     },
     {
-      "name": "review round 3, M2: a quoted path goes in double quotes again, where PowerShell expands $",
+      "name": "a quoted path goes in double quotes, where PowerShell expands $",
       "file": "src/vam_mcp/bundle.py",
       "find": "    words = [p if _BARE_WORD.fullmatch(p) else \"'\" + p.replace(\"'\", \"''\") + \"'\" for p in paths]",
       "replace": "    words = [p if _BARE_WORD.fullmatch(p) else f'\"{p}\"' for p in paths]",
       "within": "shell_command"
     },
     {
-      "name": "review round 3, M2: a quote in a path is not doubled",
+      "name": "a quote in a path is not doubled",
       "file": "src/vam_mcp/bundle.py",
       "find": "    words = [p if _BARE_WORD.fullmatch(p) else \"'\" + p.replace(\"'\", \"''\") + \"'\" for p in paths]",
       "replace": "    words = [p if _BARE_WORD.fullmatch(p) else \"'\" + p + \"'\" for p in paths]",

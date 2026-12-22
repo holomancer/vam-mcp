@@ -1,5 +1,5 @@
 {
-  "why": "Task 13 item 1: the engagement reading (`sample`'s `last`, metric engagement) is typed field by field, so an agent gets engaged: true and depth: 0.0512, not quoted strings.",
+  "why": "The engagement reading (`sample`'s `last`, metric engagement) is typed field by field, so an agent gets engaged: true and depth: 0.0512, not quoted strings.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -9,7 +9,7 @@
   ],
   "mutations": [
     {
-      "name": "last is untyped again",
+      "name": "last is untyped",
       "file": "src/vam_mcp/tools/sampling.py",
       "find": "    last={**ENGAGEMENT_READING_OUTPUT, \"type\": [\"number\", \"object\"]},",
       "replace": "    last={\"type\": [\"number\", \"object\"]},",

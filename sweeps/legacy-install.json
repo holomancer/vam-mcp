@@ -1,5 +1,5 @@
 {
-  "why": "Pre-launch spec section 5: older content (.vac scene bundles, loose Custom/Saves archives, Hub resources with an attached file) is unpacked by vam-mcp itself under rules stricter than VaM's. Every refusal reason, the old-folder mapping, the never-overwrite rule, the rollback, the resource-id routing and the content search for loose items are pinned here.",
+  "why": "Older content (.vac scene bundles, loose Custom/Saves archives, Hub resources with an attached file) is unpacked by vam-mcp itself, under rules stricter than VaM's. Every refusal reason, the mapping of old folders, the never-overwrite rule, the rollback, the resource-id routing and the content search for loose items are pinned here.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

@@ -1,5 +1,5 @@
 {
-  "why": "P7-11, hub side: the camera schema is CLOSED (additionalProperties false), so the bridge's `ignore` is reachable only if the schema lists it; its description states the cost, and lookAt's states the new default. P7-14 review: the P3-32 hint also fires from a key-point blocker when no subjects were given, because the outward cast from inside the subject may never name her at top level. Second review: a shot that cannot see the subject (noClearShot, or pulled in and still 0 visible) carries a next-step hint; a shot that sees her does not; the missing-subjects explanation is never overwritten.",
+  "why": "The hub's half of camera framing. The camera schema is closed (additionalProperties false), so the bridge's `ignore` is reachable only if the schema lists it, and its cost and lookAt's default are stated there. A shot that cannot see the subject (noClearShot, or pulled in with nothing visible) carries a next-step hint and one that sees it does not; the missing-subjects explanation, which also reads a key point's blocker, is never overwritten.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

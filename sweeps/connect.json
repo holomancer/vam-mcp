@@ -1,5 +1,5 @@
 {
-  "why": "P3-3: `vam-mcp connect` prints each client's exact snippet; a wrong snippet fails silently in the user's client, so each format leg is pinned.",
+  "why": "`vam-mcp connect` prints each client's exact snippet. A wrong snippet fails silently in the user's client, so each part of each format is pinned.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -56,42 +56,42 @@
       "within": "launch_entry"
     },
     {
-      "name": "trailing backslashes are not doubled (review I1)",
+      "name": "trailing backslashes are not doubled",
       "file": "src/vam_mcp/connect.py",
       "find": "    out.append(\"\\\\\" * (2 * backslashes))",
       "replace": "    out.append(\"\\\\\" * backslashes)",
       "within": "_q"
     },
     {
-      "name": "an apostrophe counts as safe (review I2)",
+      "name": "an apostrophe counts as safe",
       "file": "src/vam_mcp/connect.py",
       "find": "_SAFE = re.compile(r\"[A-Za-z0-9_\\-.:\\\\/=+,]+\")",
       "replace": "_SAFE = re.compile(r\"[A-Za-z0-9_\\-.:\\\\/=+,']+\")",
       "within": "_SAFE"
     },
     {
-      "name": "$ is quoted instead of refused (review I2)",
+      "name": "$ is quoted instead of refused",
       "file": "src/vam_mcp/connect.py",
       "find": "_UNQUOTABLE = frozenset(\"$`%!\")",
       "replace": "_UNQUOTABLE = frozenset(\"`%!\")",
       "within": "_UNQUOTABLE"
     },
     {
-      "name": "the vam root keeps its trailing separator (review I1)",
+      "name": "the vam root keeps its trailing separator",
       "file": "src/vam_mcp/connect.py",
       "find": "str(Path(vam_root).expanduser().resolve())",
       "replace": "vam_root",
       "within": "launch_entry"
     },
     {
-      "name": "uvx is not pinned (review I4)",
+      "name": "uvx is not pinned",
       "file": "src/vam_mcp/connect.py",
       "find": "            \"args\": [\"--from\", f\"vam-mcp=={__version__}\", \"vam-mcp\"],",
       "replace": "            \"args\": [\"vam-mcp\"],",
       "within": "launch_entry"
     },
     {
-      "name": "vscode leads with the deprecated format (review I5)",
+      "name": "vscode leads with the deprecated format",
       "file": "src/vam_mcp/connect.py",
       "find": "            + _servers_json(\"mcpServers\", vscode_entry)\n            + \"\\n\\nOlder",
       "replace": "            + _servers_json(\"servers\", vscode_entry)\n            + \"\\n\\nOlder",

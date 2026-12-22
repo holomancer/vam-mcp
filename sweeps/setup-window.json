@@ -1,5 +1,5 @@
 {
-  "why": "The in-game redesign (2026-12-04, D-084): the setup panel is an opaque, draggable window; the status badge sits on an opaque fill, waits while the panel is open, and follows F1's Status badge setting (Always, With Menu, Off; With Menu follows VaM's main HUD; an unknown value counts as Always, as BepInEx clamps it). Review of D-084: the text area asks for its text's height (a scroll view with only a MaxHeight lays out 32 px tall), capped at 60% of the screen; a drag sticks; a newly shown window comes to the front; the badge clips its text; the window and badge styles use the opaque fill. Live 2026-12-04: a click on the window or badge no longer reaches VaM's own UI (Input.ResetInputAxes while the mouse is over them, as Configuration Manager does), and the fill is fully opaque. Review of the click fix: only a mouse press, release or wheel over the window or badge is kept from VaM, so resting the mouse there leaves VaM's held keys and wheel zoom alone.",
+  "why": "The setup panel is an opaque, draggable window sized to its text and capped at 60% of the screen. The status badge has an opaque fill, waits while the panel is open, and follows its F1 setting (Always, With Menu, Off), where an unknown value counts as Always. A click or a wheel turn over either never reaches VaM's own UI underneath, while resting the mouse there leaves VaM's held keys and wheel zoom alone.",
   "command": [
     "dotnet",
     "test",
@@ -121,7 +121,7 @@
       "within": "MeasurePanel"
     },
     {
-      "name": "a short screen keeps the old height",
+      "name": "a resized screen keeps the height measured before",
       "file": "bepinex/SetupScreen.cs",
       "find": "                && Screen.height == _measuredScreenHeight && _scrollOptions != null)\n",
       "replace": "                && _scrollOptions != null)\n",
@@ -177,7 +177,7 @@
       "within": "EnsureSetupStyles"
     },
     {
-      "name": "a refusal reads as an impostor again",
+      "name": "a refusal reads as an impostor",
       "file": "bepinex/SetupScreen.cs",
       "find": "\", but the link was refused. Usually \"",
       "replace": "\" but could not prove it is your server. Usually \"",

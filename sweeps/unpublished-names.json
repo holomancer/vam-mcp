@@ -1,5 +1,5 @@
 {
-  "why": "Pre-release cleanup A, D1 and D2: a name the hub does not publish runs nothing, by any of the four routes (direct, vam_invoke, batch_read, CoreDispatcher.invoke), is refused before the lease, and a vam_invoke target's arguments are checked before the lease. The lease classifier stays fail-closed (it is asked about the RESOLVED member), and the tables keyed on a member's name stay live. No refusal or hint names a member, an argument a tool does not have is refused before the lease, and a merged tool requires its mode (D3).",
+  "why": "A name the hub does not publish runs nothing by any of the four routes (direct, vam_invoke, batch_read, CoreDispatcher.invoke) and is refused before the lease, as are a vam_invoke target's bad arguments. The lease classifier fails closed, the tables keyed on a member's name match live tools, no refusal names a member, and a merged tool requires its mode.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -33,14 +33,14 @@
       "within": "_refuse_invoke_target"
     },
     {
-      "name": "G-060 DIRECT: an unapproved plugin tool takes the lease before its trust denial",
+      "name": "DIRECT: an unapproved plugin tool takes the lease before its trust denial",
       "file": "src/vam_mcp/router.py",
       "find": "            self._refuse_untrusted(name)\n",
       "replace": "",
       "within": "route_scanned"
     },
     {
-      "name": "G-060 VAM_INVOKE: an unapproved plugin target takes the lease before its trust denial",
+      "name": "VAM_INVOKE: an unapproved plugin target takes the lease before its trust denial",
       "file": "src/vam_mcp/router.py",
       "find": "        self._refuse_untrusted(target)\n",
       "replace": "",
@@ -327,7 +327,7 @@
       "within": "_needs_lease"
     },
     {
-      "name": "LEASE: an old spelling of a motion stop is answered False",
+      "name": "LEASE: a vam_invoke whose arguments say 'action' is answered False",
       "file": "src/vam_mcp/router.py",
       "find": "            inner = arguments.get(\"arguments\")\n            # `!=",
       "replace": "            inner = arguments.get(\"arguments\")\n            if isinstance(inner, Mapping) and \"action\" in inner:\n                return False\n            # `!=",
@@ -362,7 +362,7 @@
       "within": "resolve"
     },
     {
-      "name": "MODE: only the audio tool still has a default",
+      "name": "MODE: the audio tool alone has a default",
       "file": "src/vam_mcp/tools/merges.py",
       "find": "    mode = arguments.get(\"mode\")\n",
       "replace": "    mode = arguments.get(\"mode\")\n    if mode is None and name == C + \"audio_output\":\n        mode = \"param\"\n",

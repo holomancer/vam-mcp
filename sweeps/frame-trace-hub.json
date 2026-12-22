@@ -1,5 +1,5 @@
 {
-  "why": "G-036 frame trace (hub + smoke): trace only on start, exactly source+target, non-empty and at most 256 chars, the hub names a fresh file, prunes only its own traces only after an accepted start keeping 19, reports absolutePath; the smoke's CSV reader recovers period, off-axis and lag, reads an unreadable figure as None, and its check needs the first pose, the period and a written file, and stops the motion.",
+  "why": "The hub starts a trace only on `start`, with exactly source and target, each non-empty and at most 256 chars. It names a fresh file, prunes only its own traces and only after an accepted start (keeping 19), and reports absolutePath. The smoke check's CSV reader recovers period, off-axis and lag and reads an unreadable figure as None, and the check needs the first pose, the period and a written file, and stops the motion.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

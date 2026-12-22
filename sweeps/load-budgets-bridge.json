@@ -1,5 +1,5 @@
 {
-  "why": "Validation of B (2026-11-20): the 3600 s ceiling is for the commit only; uid settle gets 60 s and recovery 120 s, so an unresolvable dependency cannot hold the load (and every write) for an hour; last_load says its phase and drops it when finished.",
+  "why": "A scene load's one-hour ceiling is for VaM's own load only. Waiting for the atoms' ids to settle gets 60 s and recovering missing content 120 s, so a dependency nobody has cannot hold the load, and every write behind it, for an hour. last_load says which phase it is in, and drops that when it is finished.",
   "command": [
     "dotnet",
     "test",

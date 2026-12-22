@@ -1,5 +1,5 @@
 {
-  "why": "The harness on itself. A mutation tool that reports KILLED for mutations it never applied is worse than none, because a green sweep is exactly the evidence someone quotes to justify shipping -- so every rule in its own docstring is broken here on purpose, and something must notice. `command` names the venv interpreter explicitly, as every CI gate in this repo does; a bare `python` on this machine is a system 3.14 without the test dependencies. Security wave A, round 2: each mutant's run is stopped at TIMEOUT_FACTOR times the baseline's run time (never under TIMEOUT_FLOOR_S) and counted KILLED with a TIMEOUT label; a restore check that hangs is a failed restore.",
+  "why": "The harness on itself. A mutation tool that reports KILLED for mutations it never applied is worse than none, because a green sweep is exactly the evidence someone quotes to justify shipping, so every rule in its own docstring is broken here on purpose. A mutant's run is stopped at TIMEOUT_FACTOR times the baseline's run time (never under TIMEOUT_FLOOR_S) and counted KILLED with a TIMEOUT label, and a restore check that hangs is a failed restore. `command` names the venv's interpreter, because a bare `python` may lack the test dependencies.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -52,14 +52,14 @@
       "within": "run_sweep"
     },
     {
-      "name": "a survivor no longer fails the sweep",
+      "name": "a survivor does not fail the sweep",
       "file": "scripts/mutate.py",
       "find": "        return not self.survived and not self.errors and self.restored_clean",
       "replace": "        return not self.errors and self.restored_clean",
       "within": "ok"
     },
     {
-      "name": "an unanswerable mutation no longer fails the sweep",
+      "name": "an unanswerable mutation does not fail the sweep",
       "file": "scripts/mutate.py",
       "find": "        return not self.survived and not self.errors and self.restored_clean",
       "replace": "        return not self.survived and self.restored_clean",

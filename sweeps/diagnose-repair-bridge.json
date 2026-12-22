@@ -1,5 +1,5 @@
 {
-  "why": "diagnose_scene's healthy and repair_scene's fixed are ONE verdict (SceneHealthy): content checked and complete, and no plugin listed-but-not-running (live 2026-11-16: repair said fixed=true beside a stalled plugin). contentFixed is the part repair can fix.",
+  "why": "diagnose_scene's healthy and repair_scene's fixed are ONE verdict (SceneHealthy): content checked and complete, and no plugin listed but not running, so repair never says fixed beside a stalled plugin. contentFixed is the part repair can fix.",
   "command": [
     "dotnet",
     "test",

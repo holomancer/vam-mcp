@@ -1,5 +1,5 @@
 {
-  "why": "Task 14a (pre-launch spec 9): the release workflow runs only on a manual trigger, publishes nothing, attests both the plugin and the Python packages with only the permissions attestation needs, builds the plugin with the reproducible default (D-081: on a hosted runner against the stand-in, with the SDK it was proven with, checked against the manifest and the stand-in record before it is attested), and attests exactly the packages it checked. Final review (2026-11-18): every job runs only from main or a tag, and both build jobs need a test job that runs pytest, the C# tests and release_check. On a tag the tag must be v + the version, the CHANGELOG section cut (release_check --release) and the commit already on main.",
+  "why": "The release workflow runs only on a manual trigger, from main or a tag, after the tests and the release checklist pass, and publishes nothing. It builds the plugin reproducibly on a hosted runner against the stand-in, with the SDK it was proven with, and attests exactly the plugin and packages it checked, with only the permissions that needs. On a tag, the tag must be v + the version, the CHANGELOG section must be cut, and the commit must already be on main.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -89,7 +89,7 @@
       "within": "check_tag"
     },
     {
-      "name": "the release run keeps the lenient CHANGELOG check",
+      "name": "the release run uses the lenient CHANGELOG check",
       "file": "scripts/release_check.py",
       "find": "        checks.append(lambda: check_changelog_section(release=True))\n",
       "replace": "        checks.append(check_changelog_section)\n",
@@ -131,21 +131,21 @@
       "within": "<file>"
     },
     {
-      "name": "D-081: the plugin is built against a VaM, not the stand-in",
+      "name": "the plugin is built against a VaM, not the stand-in",
       "file": ".github/workflows/release.yml",
       "find": "        run: python scripts/build_plugin.py --stand-in dist/VamMcpBridge.dll bepinex/*.cs\n",
       "replace": "        run: python scripts/build_plugin.py dist/VamMcpBridge.dll bepinex/*.cs\n",
       "within": "<file>"
     },
     {
-      "name": "D-081: the manifest check does nothing",
+      "name": "the manifest check does nothing",
       "file": ".github/workflows/release.yml",
       "find": "        run: python scripts/plugin_refs.py check dist/VamMcpBridge.dll\n",
       "replace": "        run: echo checked\n",
       "within": "<file>"
     },
     {
-      "name": "D-081 review I2: the plugin job takes whatever 10.0 SDK is newest",
+      "name": "the plugin job takes whatever 10.0 SDK is newest",
       "file": ".github/workflows/release.yml",
       "find": "          dotnet-version: \"10.0.302\"\n",
       "replace": "          dotnet-version: \"10.0.x\"\n",
@@ -166,7 +166,7 @@
       "within": "<file>"
     },
     {
-      "name": "D-081: the plugin builds on a self-hosted runner again",
+      "name": "the plugin builds on a self-hosted runner",
       "file": ".github/workflows/release.yml",
       "find": "    name: VaM plugin (attested, reproducible)\n    needs: test\n    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')\n    runs-on: windows-latest\n",
       "replace": "    name: VaM plugin (attested, reproducible)\n    needs: test\n    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')\n    runs-on: [self-hosted, windows, vam]\n",
@@ -285,21 +285,21 @@
       "within": "<file>"
     },
     {
-      "name": "G-049: the test job runs on ubuntu, where vam-mcp refuses to start",
+      "name": "the test job runs on ubuntu, where vam-mcp refuses to start",
       "file": ".github/workflows/release.yml",
       "find": "    # Windows, as ci.yml: vam-mcp runs on Windows only and refuses to start elsewhere.\n    runs-on: windows-latest\n",
       "replace": "    # Windows, as ci.yml: vam-mcp runs on Windows only and refuses to start elsewhere.\n    runs-on: ubuntu-latest\n",
       "within": "<file>"
     },
     {
-      "name": "G-049: the python build runs on ubuntu",
+      "name": "the python build runs on ubuntu",
       "file": ".github/workflows/release.yml",
       "find": "    name: Python packages (attested)\n    needs: test\n    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')\n    runs-on: windows-latest\n",
       "replace": "    name: Python packages (attested)\n    needs: test\n    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')\n    runs-on: ubuntu-latest\n",
       "within": "<file>"
     },
     {
-      "name": "G-049: the tag step runs in PowerShell, where \"$TAG\" is empty",
+      "name": "the tag step runs in PowerShell, where \"$TAG\" is empty",
       "file": ".github/workflows/release.yml",
       "find": "        shell: bash\n        run: python scripts/release_check.py --release --tag \"$TAG\"\n",
       "replace": "        run: python scripts/release_check.py --release --tag \"$TAG\"\n",

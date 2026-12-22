@@ -1,5 +1,5 @@
 {
-  "why": "P3-4: setup must never damage what it does not own. Merge-not-clobber of the client config and the BepInEx cfg, fail-closed VaM detection, the non-positive-port refusal, owner-only token files, the plugin-DLL checks (PE header, size floor, BepInEx present, backup, read-back), dry runs that write nothing, and an uninstall that removes only ours. Server key, legacy keys and VAM_MCP_VAM_ROOT resolution are in connect.json/mcpb.json.",
+  "why": "Setup must never damage what it does not own: it merges into the client config and the BepInEx cfg instead of overwriting them, fails closed on VaM detection, refuses a non-positive port, keeps token files owner-only, checks the plugin DLL (PE header, size floor, BepInEx present, backup, read-back), writes nothing on a dry run, and uninstalls only its own entries. The other checks of the server key and VAM_MCP_VAM_ROOT are in connect.json and mcpb.json.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

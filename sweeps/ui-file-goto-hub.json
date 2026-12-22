@@ -1,5 +1,5 @@
 {
-  "why": "Refusal audit phase 3 hub side: ui_file goto is a content read confined to the install, with a refusal naming the route; a capture reply also gives the file's absolute path.",
+  "why": "ui_file's goto browses content, so it is confined to the VaM install and its refusal names the way in. A capture reply also gives the file's absolute path, so the caller can open it.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

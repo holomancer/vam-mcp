@@ -1,5 +1,5 @@
 {
-  "why": "P3-6 doctor: each check must report the real state, a failure must fail the exit code, and the fix must reach the person.",
+  "why": "Each doctor check must report the real state, a failure must fail the exit code, and the fix must reach the person.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -99,14 +99,14 @@
       "within": "run_checks"
     },
     {
-      "name": "C1: the hub probe re-parses the port unguarded",
+      "name": "the hub probe re-parses the port unguarded",
       "file": "src/vam_mcp/doctor.py",
       "find": "    except ValueError as exc:  # the settings check reports it; never crash the report\n        return HubProbe(\"unknown\", f\"cannot look for the hub: {exc}\")",
       "replace": "    except KeyError as exc:\n        return HubProbe(\"unknown\", f\"cannot look for the hub: {exc}\")",
       "within": "_hub_probe"
     },
     {
-      "name": "C2: only an explicit trust file is checked",
+      "name": "only an explicit trust file is checked",
       "file": "src/vam_mcp/doctor.py",
       "find": "        load_trust(resolve_trust_path(env))",
       "replace": "        pass",
@@ -127,28 +127,28 @@
       "within": "_settings"
     },
     {
-      "name": "I1: the cfg token is read before bridge_info",
+      "name": "the cfg token is read before bridge_info",
       "file": "src/vam_mcp/doctor.py",
       "find": "    if provisioned is not None:\n        return provisioned, \"the hub-provisioned bridge_info.json\"",
       "replace": "    if False:\n        return provisioned, \"the hub-provisioned bridge_info.json\"",
       "within": "_plugin_token"
     },
     {
-      "name": "I2: a hub with other settings is not flagged",
+      "name": "a hub with other settings is not flagged",
       "file": "src/vam_mcp/doctor.py",
       "find": "        if probe.fingerprint and probe.fingerprint != config_fingerprint(env):",
       "replace": "        if False:",
       "within": "_hub_check"
     },
     {
-      "name": "I3: the hub probe attaches",
+      "name": "the hub probe attaches",
       "file": "src/vam_mcp/doctor.py",
       "find": "        answer = shared_hub.ping_hub(state)",
       "replace": "        answer = \"alive\" if shared_hub.try_attach(state) else \"no answer\"",
       "within": "_hub_probe"
     },
     {
-      "name": "I4: our own silent hub is called foreign",
+      "name": "our own silent hub is called foreign",
       "file": "src/vam_mcp/doctor.py",
       "find": "        if owner is None or owner.pid == state.pid:",
       "replace": "        if owner is None:",
@@ -239,42 +239,42 @@
       "within": "_unknown_settings"
     },
     {
-      "name": "G11/D-100: a waiting release gets an empty fix again",
+      "name": "a waiting release gets an empty fix",
       "file": "src/vam_mcp/doctor.py",
       "find": "    return Check(\"updates\", \"info\", news + detail, update[\"how\"], update_waiting=True)",
       "replace": "    return Check(\"updates\", \"info\", news + detail, \"\", update_waiting=True)",
       "within": "_update_check"
     },
     {
-      "name": "G11/D-100: a waiting release is a warning",
+      "name": "a waiting release is a warning",
       "file": "src/vam_mcp/doctor.py",
       "find": "    return Check(\"updates\", \"info\", news + detail, update[\"how\"], update_waiting=True)",
       "replace": "    return Check(\"updates\", \"warn\", news + detail, update[\"how\"], update_waiting=True)",
       "within": "_update_check"
     },
     {
-      "name": "G11/D-100: a waiting release fails the exit code",
+      "name": "a waiting release fails the exit code",
       "file": "src/vam_mcp/doctor.py",
       "find": "    return 1 if any(c.status == \"fail\" for c in checks) else 0",
       "replace": "    return 1 if any(c.status == \"fail\" or c.update_waiting for c in checks) else 0",
       "within": "exit_code"
     },
     {
-      "name": "G11/D-100: the verdict reads all good beside a waiting release",
+      "name": "the verdict reads all good beside a waiting release",
       "file": "src/vam_mcp/doctor.py",
       "find": "        verdict += \"; an update is waiting\"  # news beside the verdict, never a problem",
       "replace": "        pass",
       "within": "render"
     },
     {
-      "name": "G11/D-100: the update line does not name the plugin behind",
+      "name": "the update line does not name the plugin behind",
       "file": "src/vam_mcp/doctor.py",
       "find": "        behind.append(f\"VaM's plugin ({waiting.plugin})\")",
       "replace": "        pass",
       "within": "_update_check"
     },
     {
-      "name": "review round 1, M2: doctor never learns the plugin VaM runs",
+      "name": "doctor never learns the plugin VaM runs",
       "file": "src/vam_mcp/update_check.py",
       "find": "            plugin_update.running_now(vam_root, attached=False, vam_starts=vam_starts)",
       "replace": "            None",

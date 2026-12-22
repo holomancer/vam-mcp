@@ -1,5 +1,5 @@
 {
-  "why": "Pre-launch spec 8, ui family: the repo's UI fixture plugin on the smoke Cube; panels judged by get_state.openPanels, clicks and sets by get_param, the file dialog by get_state.fileBrowserOpen, a scene button by the count its trigger bumps; ui_scroll by its read-back moving across modes; everything removed.",
+  "why": "The live checks of the UI tools use the repo's UI fixture plugin on the smoke Cube. Panels are judged by get_state's openPanels, clicks and sets by get_param, the file dialog by get_state's fileBrowserOpen, a scene button by the count its trigger bumps, and ui_scroll by a read-back that moves between its modes. Everything is removed.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

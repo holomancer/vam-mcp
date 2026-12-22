@@ -1,5 +1,5 @@
 {
-  "why": "G-017 (spec docs/superpowers/specs/2026-11-27-camera-fov-design.md): one fov on the surface -- vertical degrees, 1..120 -- on vam_core_camera(_vr) and capture zoom, from one shared schema piece; refused in VR (undetectable = VR) before anything moves, naming the zoom route.",
+  "why": "One fov on the surface, vertical degrees from 1 to 120, on vam_core_camera, vam_core_camera_vr and capture zoom, from one shared schema piece. In VR (and when VR cannot be detected) it is refused before anything moves, naming the zoom route.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -31,14 +31,14 @@
       "within": "fov_schema"
     },
     {
-      "name": "the camera's fov is unbounded again",
+      "name": "the camera's fov is unbounded",
       "file": "src/vam_mcp/tools/capture.py",
       "find": "        \"fov\": fov_schema(\n            \"Vertical field of view, degrees, to SET",
       "replace": "        \"fov\": (lambda d: {\"type\": \"number\", \"description\": d})(\n            \"Vertical field of view, degrees, to SET",
       "within": "_CAMERA_SCHEMA"
     },
     {
-      "name": "zoom keeps its old 90 cap",
+      "name": "zoom is capped at 90",
       "file": "src/vam_mcp/tools/capture.py",
       "find": "        \"fov\": fov_schema(\n            \"Vertical field of view of the shot",
       "replace": "        \"fov\": (lambda d: dict(fov_schema(d), maximum=90))(\n            \"Vertical field of view of the shot",
@@ -66,7 +66,7 @@
       "within": "camera"
     },
     {
-      "name": "fov on get in VR is a VR refusal again",
+      "name": "fov on get in VR is a VR refusal",
       "file": "src/vam_mcp/core_tools.py",
       "find": "        if \"fov\" in arguments and vr_active and moves:\n",
       "replace": "        if \"fov\" in arguments and vr_active:\n",

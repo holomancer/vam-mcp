@@ -1,5 +1,5 @@
 {
-  "why": "The schema move (owner 2026-11-19, 'hard to maintain, move'): every tool schema lives in the record module that publishes it; core_tools defines no schema or schema fragment, hands no record a schema dict or schema builder, and owns no published schema object; schema_parts is a leaf; one scope vocabulary feeds both enums and the validator; each record module builds its records when imported first.",
+  "why": "Every tool schema lives in the record module that publishes it, so a tool can be changed in one place. core_tools defines no schema or schema fragment, hands no record a schema dict or builder, and owns no published schema object. schema_parts is a leaf, one scope vocabulary feeds both enums and the validator, and each record module builds its records when it is imported first.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -13,7 +13,7 @@
   ],
   "mutations": [
     {
-      "name": "a schema fragment is defined in core_tools again",
+      "name": "a schema fragment is defined in core_tools",
       "file": "src/vam_mcp/core_tools.py",
       "find": "_SCOPE_VALUES: frozenset[str] = frozenset(SCOPE_VALUES)\n",
       "replace": "_SCOPE_VALUES: frozenset[str] = frozenset(SCOPE_VALUES)\n_LEFT_BEHIND_ARG: dict[str, Any] = {\"type\": \"boolean\"}\n",

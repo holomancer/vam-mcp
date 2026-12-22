@@ -1,5 +1,5 @@
 {
-  "why": "PR #15 code review (2026-10-09): four outputs still claimed what they had not checked -- targetStored under a freeze, a window that could never be judged reported NEVER SETTLED, a 0% SLOW SIM from a first-frame exit, and stale runtime numbers shown as current.",
+  "why": "The bridge claims only what it checked: a target is stored under a freeze only when it was read back, a settle window that can never be judged is refused or shortened instead of reported NEVER SETTLED, a run of a single frame claims no simulation speed, and stale runtime numbers are not sent as current.",
   "command": [
     "dotnet",
     "test",
@@ -9,7 +9,7 @@
   ],
   "mutations": [
     {
-      "name": "targetStored claimed without checking (review #1)",
+      "name": "targetStored claimed without checking",
       "file": "bepinex/TransformOps.cs",
       "find": "if (frozen) content[\"targetStored\"].AsBool = held;",
       "replace": "if (frozen) content[\"targetStored\"].AsBool = true;",
@@ -23,14 +23,14 @@
       "within": "TransformCo"
     },
     {
-      "name": "an unjudgeable explicit window is accepted (review #2)",
+      "name": "an unjudgeable explicit window is accepted",
       "file": "bepinex/SamplingOps.cs",
       "find": "if (windowGiven && tolerance > 0f)",
       "replace": "if (false)",
       "within": "SampleOp"
     },
     {
-      "name": "a defaulted window is clamped to the run again",
+      "name": "a defaulted window is cut to the whole run, not to half of it",
       "file": "bepinex/SamplingOps.cs",
       "find": "window = seconds * 0.5f;",
       "replace": "window = seconds;",
@@ -51,14 +51,14 @@
       "within": "SampleCo"
     },
     {
-      "name": "a first-frame exit claims a sim speed (review #3)",
+      "name": "a first-frame exit claims a sim speed",
       "file": "bepinex/SamplingOps.cs",
       "find": "bool rated = frames >= 2;",
       "replace": "bool rated = true;",
       "within": "AppendRunRate"
     },
     {
-      "name": "a stale bridge measurement is sent as current (review #4)",
+      "name": "a stale bridge measurement is sent as current",
       "file": "bepinex/RuntimeClockOps.cs",
       "find": "if (ago > RuntimeClockStaleWindows * RuntimeClockWindowSec) return p;",
       "replace": "",

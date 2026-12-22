@@ -1,5 +1,5 @@
 {
-  "why": "G-012: the VPB tag adapter is published only when ping says VPB's tag store bound, withdrawn when a later connection says it is gone, its mutators are MUTATE (lease), and a stale sync from a dead connection is cancelled.",
+  "why": "The VPB tag tools are published only while the bridge says VPB's tag store is bound, and withdrawn when a later connection says it is gone. A stale sync from a dead connection is cancelled. Their writes take the lease, tag_delete is destructive and gated by name in the user's client, and each mode reaches its own wire op.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -70,14 +70,14 @@
       "within": "pump_connection"
     },
     {
-      "name": "the category argument no longer says a tag shows only in its own tab",
+      "name": "the category argument does not say a tag shows only in its own tab",
       "file": "src/vam_mcp/vpb_adapter.py",
       "find": "        \"valid ones under 'categories'. A tag shows only in \"\n",
       "replace": "        \"valid ones under 'categories'. A tag shows in \"\n",
       "within": "_CATEGORY"
     },
     {
-      "name": "tag_edit no longer says a new name stays until tag_delete removes it",
+      "name": "tag_edit does not say a new name stays until tag_delete removes it",
       "file": "src/vam_mcp/vpb_adapter.py",
       "find": "                \"read back. add_tags/remove_tags: on one item (a new name stays until \"\n",
       "replace": "                \"read back. add_tags/remove_tags: on one item (a new name is kept until \"\n",
@@ -91,28 +91,28 @@
       "within": "MODES"
     },
     {
-      "name": "G-090: set_tag_category reaches clear's wire op",
+      "name": "set_tag_category reaches clear's wire op",
       "file": "src/vam_mcp/vpb_adapter.py",
       "find": "        \"set_tag_category\": \"set_tag_category\",\n",
       "replace": "        \"set_tag_category\": \"clear_tag_category\",\n",
       "within": "MODES"
     },
     {
-      "name": "D-080: the category delete is no longer client-gated",
+      "name": "tag_delete is not client-gated",
       "file": "src/vam_mcp/router.py",
       "find": "        \"vam_adapter_vpb_tag_delete\",\n",
       "replace": "",
       "within": "CLIENT_GATED_TOOLS"
     },
     {
-      "name": "D-080: the category delete is declared non-destructive",
+      "name": "tag_delete is declared non-destructive",
       "file": "src/vam_mcp/vpb_adapter.py",
       "find": "            declared_permission=PermissionClass.DESTRUCTIVE,",
       "replace": "            declared_permission=PermissionClass.MUTATE,",
       "within": "tool_declarations"
     },
     {
-      "name": "G-090: create_category takes any colour string",
+      "name": "create_category takes any colour string",
       "file": "src/vam_mcp/vpb_adapter.py",
       "find": "    \"pattern\": \"^#[0-9A-Fa-f]{6}$\",\n",
       "replace": "",
@@ -168,7 +168,7 @@
       "within": "batch_read_rejection"
     },
     {
-      "name": "D-080: merge_tags reaches delete_tag's wire op",
+      "name": "merge_tags reaches delete_tag's wire op",
       "file": "src/vam_mcp/vpb_adapter.py",
       "find": "        \"merge_tags\": \"merge_tags\",\n",
       "replace": "        \"merge_tags\": \"delete_tag\",\n",

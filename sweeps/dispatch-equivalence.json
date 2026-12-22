@@ -1,5 +1,5 @@
 {
-  "why": "Task 9 step 1: dispatch equivalence catches a changed op, argument, class, write target, audio gate, policy deny, path scope, client gate, batch exclusion, validator, error category or message (review 2026-11-16, I1-I4).",
+  "why": "The dispatch-equivalence check catches a changed op, argument, class, write target, audio gate, policy deny, path scope, client gate, batch exclusion, validator, error category or message.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -19,7 +19,7 @@
       "within": "records"
     },
     {
-      "name": "an optional argument is no longer forwarded",
+      "name": "an optional argument is not forwarded",
       "file": "src/vam_mcp/tools/params.py",
       "find": "        required=(\"storable\", \"param\"),\n        optional=(\"atom\", \"scope\"),\n    )\n    definition = ToolDefinition(\n        name=\"vam_core_get_param\",",
       "replace": "        required=(\"storable\", \"param\"),\n        optional=(\"scope\",),\n    )\n    definition = ToolDefinition(\n        name=\"vam_core_get_param\",",
@@ -159,7 +159,7 @@
       "within": "_dispatch"
     },
     {
-      "name": "a merged tool's member is called by its old name",
+      "name": "a merged tool's member is called by its unpublished name",
       "file": "scripts/dispatch_equivalence.py",
       "find": "    found = merges.modes_of(name)\n    if found is None:\n        return name, \"\", _default(name)\n",
       "replace": "    found = None\n    if found is None:\n        return name, \"\", _default(name)\n",
@@ -201,7 +201,7 @@
       "within": "_tool_cases"
     },
     {
-      "name": "the selector `mode` takes a one-per-type slot again (it has its own case)",
+      "name": "the selector `mode` takes a one-per-type slot (it has its own case)",
       "file": "scripts/dispatch_equivalence.py",
       "find": "    for prop in sorted(p for p in props if p in mine and p != \"mode\"):\n",
       "replace": "    for prop in sorted(p for p in props if p in mine | {\"mode\"}):\n",

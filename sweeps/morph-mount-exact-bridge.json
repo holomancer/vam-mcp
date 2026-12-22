@@ -1,5 +1,5 @@
 {
-  "why": "P8-06: find_morphs exact matches the whole name or uid and says whether it is unique; mount_package verifies a package morph in the Person's rebuilt morph banks.",
+  "why": "find_morphs with exact matches the whole name or uid and says whether it is unique. mount_package verifies a package morph in the Person's rebuilt morph banks.",
   "command": [
     "dotnet",
     "test",

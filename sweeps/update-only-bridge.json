@@ -1,5 +1,5 @@
 {
-  "why": "D-094 bridge side (Task 11, spec C3, F3, F4): role, proof, THEN protocol, so updateOnly is believed only from a proven ack; a proven ack on another protocol with updateOnly (a JSON true, nothing else) is the update-only link, on ours the 1.1 link whatever else it says; the update-only link never dispatches a request and is never upgraded by a later ack; the hub's version and protocol are kept only when they look like versions; a heartbeat goes AT ONCE on the update-only ack (the hub's peer_spoke) and on every read timeout after, past the unproven peer's deadline; the link that ends is no refusal and resets the back-off; one guard on the write path lets only a heartbeat and update_requested out; the guard follows the link's own trust, registered by the read loop before the first frame, so it holds from the moment the update-only ack is accepted and lets go when the link ends (Round 1), held with its stream as ONE link reference, so a send writes only to the stream of the trust it judged by: a send racing the teardown never writes a stale response (Round 2) and a proven old link's response never reaches the next connection's socket (wave B round 2); VaM shows the UpdateOnly state (never NoAiApp/Linked); Update is offered only when the news offers it (CanUpdate), in either version order, never on version order alone, never without the controls, never beside staged or applied; with no news the screen points to Check now (only when it is drawn) and the manual step; 'restart VaM to finish' only for staged or applied news about another build (Round 1); before the hub proves itself only the handshake goes out, by its own path to its own connection's stream and never through the guard (wave B round 2), and a request queued on a link that ended is dropped with it (Task 12 wave B, M1/M2); a press goes only to the link whose heartbeat offered the controls, never to a link proven after the press read them, and a press ends with that link rather than waiting for a heartbeat (final review M5); the link's end is pinned by what production does, the ended link's own stream getting nothing (M3); the frozen subset's bytes.",
+  "why": "When the hub and the plugin speak different protocols, a hub that has PROVEN it knows the token may still offer a link for updates only. That link is believed only after the role and the proof, runs no request, and lets nothing out but a heartbeat and update_requested. Each send is judged by the trust of the very link whose stream it writes to, so nothing crosses to the next connection, and before the proof only the handshake goes out. VaM shows its own screen for it: Update only when the news and the controls allow it, and a restart only for an update that is staged or applied.",
   "command": [
     "dotnet",
     "test",
@@ -184,35 +184,35 @@
       "within": "NoteLinkEnded"
     },
     {
-      "name": "Send writes to the connection's stream, not its link's (wave B round 2)",
+      "name": "Send writes to the connection's stream, not its link's",
       "file": "bepinex/VamMcpBridge.cs",
       "find": "            WriteFrame(link.Stream, frame);\n",
       "replace": "            var s = _stream;\n            if (s == null) return;\n            WriteFrame(s, frame);\n",
       "within": "SendOn"
     },
     {
-      "name": "a link that proved nothing is sent everything (M1)",
+      "name": "a link that proved nothing is sent everything",
       "file": "bepinex/VamMcpBridge.cs",
       "find": "            if (link == null || !link.Trust.Proven) return;\n",
       "replace": "            if (link == null) return;\n",
       "within": "SendOn"
     },
     {
-      "name": "the handshake goes through the send guard (wave B round 2)",
+      "name": "the handshake goes through the send guard",
       "file": "bepinex/VamMcpBridge.cs",
       "find": "            WriteFrame(stream, new Frame(\n",
       "replace": "            Send(new Frame(\n",
       "within": "SendHandshake"
     },
     {
-      "name": "the gate opens for the attached link only (M1)",
+      "name": "the gate opens for the attached link only",
       "file": "bepinex/VamMcpBridge.cs",
       "find": "            if (link == null || !link.Trust.Proven) return;\n",
       "replace": "            if (link == null || !link.Trust.Verified) return;\n",
       "within": "SendOn"
     },
     {
-      "name": "a request from an ended link stays queued (M2)",
+      "name": "a request from an ended link stays queued",
       "file": "bepinex/VamMcpBridge.cs",
       "find": "            lock (_queueLock) { while (_requests.Count > 0) _requests.Dequeue(); }\n",
       "replace": "",
@@ -373,28 +373,28 @@
       "within": "MessageFor"
     },
     {
-      "name": "a press goes to the current link, not its controls' link (final review M5)",
+      "name": "a press goes to the current link, not its controls' link",
       "file": "bepinex/UpdateNotice.cs",
       "find": "                SendOn(s.Link, Wire.Event(UpdateRequestPayload(mode, setting, on)));\n",
       "replace": "                Send(Wire.Event(UpdateRequestPayload(mode, setting, on)));\n",
       "within": "SendUpdateRequestOn"
     },
     {
-      "name": "the controls do not record the link they came on (final review M5)",
+      "name": "the controls do not record the link they came on",
       "file": "bepinex/UpdateNotice.cs",
       "find": "            HubLink link = _link;\n            UpdateStatus current = _updateStatus;\n",
       "replace": "            HubLink link = null;\n            UpdateStatus current = _updateStatus;\n",
       "within": "NoteUpdateControls"
     },
     {
-      "name": "a press outlives the link it went to (final review M5)",
+      "name": "a press outlives the link it went to",
       "file": "bepinex/UpdateNotice.cs",
       "find": "                && (beats != _pressBeat || !ReferenceEquals(_link, _pressLink)\n",
       "replace": "                && (beats != _pressBeat\n",
       "within": "ReadUpdateForGui"
     },
     {
-      "name": "a press does not remember its link (final review M5)",
+      "name": "a press does not remember its link",
       "file": "bepinex/UpdateNotice.cs",
       "find": "            _pressLink = on;\n",
       "replace": "",

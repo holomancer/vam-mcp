@@ -1,5 +1,5 @@
 {
-  "why": "Task 8 review: in the bridge every GUILayout call passes its GUILayoutOption[] (NoOptions or a cached ...Options array) last. Left out, VaM's mscorlib (no Array.Empty) builds a new empty array per call per frame, which the net10.0 C# tests cannot see; this lint is the only guard. Mutants on the rule, and on the bridge source, which the gate must refuse. Widened: GUILayoutUtility's params calls (GetRect, GetAspectRect) are held to the same rule, and an alias or static import of either class is refused. tests/test_shipped_il.py reads the shipped build's IL as the name-proof check.",
+  "why": "In the bridge every GUILayout call, and GUILayoutUtility's GetRect and GetAspectRect, passes its GUILayoutOption[] (NoOptions or a cached ...Options array) last. Without it VaM's mscorlib, which has no Array.Empty, builds a new empty array per call per frame, which the net10.0 C# tests cannot see. The mutants break the rule itself and the bridge source it must refuse; an alias or static import of either class is refused, because it would hide a call.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

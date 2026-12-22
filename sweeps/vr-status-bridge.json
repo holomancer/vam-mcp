@@ -1,5 +1,5 @@
 {
-  "why": "Perf request G, perf-review ruling 1: the heartbeat's xr block -- sampled with the window on the main thread, each read guarded alone, sent only with fresh numbers.",
+  "why": "The heartbeat's xr block is sampled on the main thread with the fps window. Each read is guarded alone, so one that throws loses only itself, and the block is sent only with fresh numbers.",
   "command": [
     "dotnet",
     "test",
@@ -26,7 +26,7 @@
       "within": "XrFloat"
     },
     {
-      "name": "the stale withhold no longer covers xr",
+      "name": "the stale withhold does not cover xr",
       "file": "bepinex/RuntimeClockOps.cs",
       "find": "                if (ago > RuntimeClockStaleWindows * RuntimeClockWindowSec) return p;\n",
       "replace": "                if (ago > RuntimeClockStaleWindows * RuntimeClockWindowSec) { if (_rcXr != null) p[\"xr\"] = _rcXr; return p; }\n",

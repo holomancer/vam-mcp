@@ -1,5 +1,5 @@
 {
-  "why": "Re-review of Task 4, the coordinator's follow-on: once an auto-update flipped current.json to another attach protocol, an AI app attaching before the restart would be cut off into a daemon it cannot speak to. The detached restart (a control command a 1.0 hub refuses, so it fails closed) waits until no AI app is attached, checked in the same step as the stop, and the newest request says whether it waits. Task 5 adds its visibility: the request, a hold only by attached AI apps (once) and the restart are logged, and vam_health says the restart is pending.",
+  "why": "After an auto-update switches to another attach protocol, an AI app attaching before the restart would be cut off into a daemon it cannot speak to. The detached restart (a control command a 1.0 hub refuses, so it fails closed) waits until no AI app is attached, checked in the same step as the stop, and the newest request decides whether it waits. The request, a hold by attached AI apps (once) and the restart are logged, and vam_health says the restart is pending.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -118,7 +118,7 @@
       "within": "restart_when_idle"
     },
     {
-      "name": "D-098: the daemon never says a restart was asked",
+      "name": "the daemon never says a restart was asked",
       "file": "src/vam_mcp/shared_hub.py",
       "find": "        return bool(restarting) and not restarting[0].done()\n",
       "replace": "        return False\n",

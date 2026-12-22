@@ -1,5 +1,5 @@
 {
-  "why": "G-013: `ui activate` with 'storable' opens ONE session/scene plugin's own panel (matched on scope AND storeId, verified by effect), and click/set on a widget with NO label are still refused -- every guard keys on the label -- but with the real cause and the set_param route instead of an unsatisfiable \"'label' is required\". 2026-11-15: the 'ACCEPTED' mutant had DRIFTED onto an unrelated block after G-021 (its find still matched once); re-anchored to the real refusal, and the block it drifted onto (G-026's unlabelled-dropdown choice guard, probed by no sweep) added as its own mutant.",
+  "why": "ui activate with a storable opens ONE session or scene plugin's own panel, matched on scope AND storeId and verified by effect. click and set on a widget with NO label are refused, because every guard reads the label, and the refusal gives the real cause and the set_param route. An unlabelled dropdown's choice still goes through the destructive and audio guards.",
   "command": [
     "dotnet",
     "test",
@@ -40,7 +40,7 @@
       "within": "UiActivate"
     },
     {
-      "name": "not_found no longer names the plugins that are there",
+      "name": "not_found does not name the plugins that are there",
       "file": "bepinex/UiOps.cs",
       "find": "                        + (names.Count == 0 ? \"none\" : string.Join(\", \", names.ToArray())));",
       "replace": "                        );",
@@ -68,7 +68,7 @@
       "within": "ValidateUiActionTarget"
     },
     {
-      "name": "an unlabelled dropdown's CHOICE is not read by the destructive/audio guards (G-026)",
+      "name": "an unlabelled dropdown's CHOICE is not read by the destructive/audio guards",
       "file": "bepinex/UiOps.cs",
       "find": "            if (string.IsNullOrEmpty(expectedLabel))\n            {\n                guardText = PopupChoiceText(widget, valueArg.Value ?? \"\");",
       "replace": "            if (string.IsNullOrEmpty(expectedLabel) && false)\n            {\n                guardText = PopupChoiceText(widget, valueArg.Value ?? \"\");",

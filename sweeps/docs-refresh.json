@@ -1,5 +1,5 @@
 {
-  "why": "Task 14d: the server instructions name exactly the tools vam_invoke refuses (CLIENT_GATED_TOOLS), and the README's tool counts (always / with VPB) match the code.",
+  "why": "The server instructions name exactly the tools vam_invoke refuses (CLIENT_GATED_TOOLS), and the tool counts in docs/DEVELOPMENT.md (always, and with VPB) match the code.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

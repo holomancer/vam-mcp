@@ -1,5 +1,5 @@
 {
-  "why": "P8-03: vam_core_link_controller is a MUTATE write aimed at the controller, reaches the link_controller wire op, and refuses a state VaM does not have before the wire.",
+  "why": "vam_core_link_controller is a MUTATE write aimed at the controller, reaches the link_controller wire op, and refuses a state VaM does not have before the wire.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

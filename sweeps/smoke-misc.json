@@ -1,5 +1,5 @@
 {
-  "why": "Pre-launch spec 8, misc family: vam_log by a unique line in VaM's log file, audio_info by a set_param pitch, command by get_state / list_atoms / the child following its parent, add_light_rig by the rendered frame; everything put back.",
+  "why": "The live checks of four tools with no family of their own. vam_log is judged by a unique line in VaM's log files, audio_info by a pitch written with set_param, command by get_state, list_atoms and a child that follows its parent, and add_light_rig by the rendered frame. Everything is put back.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

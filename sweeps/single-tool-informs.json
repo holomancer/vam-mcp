@@ -1,5 +1,5 @@
 {
-  "why": "Refusal audit phase 6a (D-053): seven single-tool refusals became informs or gates -- a 15-minute commit token, describe_atom listing storables without a filter, package text at the index cap with every cut reported, removed settings in vam_health, the exact bridgeToken rule, camera_vr's auto_reset:false in VR, and a recorded desktop launch as evidence when the VR probe gives no answer.",
+  "why": "These tools act and say what they did instead of refusing. A commit token lives 15 minutes, describe_atom without a filter lists the storables, package text is read up to the index's cap with every cut reported, the bridge-token rule is exact, camera_vr takes auto_reset:false in VR, and a recorded desktop launch counts as evidence when the VR probe gives no answer.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -24,21 +24,21 @@
   ],
   "mutations": [
     {
-      "name": "the commit token lives 2 minutes again",
+      "name": "the commit token lives 2 minutes",
       "file": "src/vam_mcp/commit_token.py",
       "find": "DEFAULT_COMMIT_TTL = 900.0  # 15 minutes",
       "replace": "DEFAULT_COMMIT_TTL = 120.0  # 15 minutes",
       "within": "DEFAULT_COMMIT_TTL"
     },
     {
-      "name": "the TTL ceiling is 5 minutes again",
+      "name": "the TTL ceiling is 5 minutes",
       "file": "src/vam_mcp/commit_token.py",
       "find": "MAX_COMMIT_TTL = 900.0  # 15 minutes",
       "replace": "MAX_COMMIT_TTL = 300.0  # 15 minutes",
       "within": "MAX_COMMIT_TTL"
     },
     {
-      "name": "describe_atom refuses without a filter again",
+      "name": "describe_atom refuses without a filter",
       "file": "src/vam_mcp/core_tools.py",
       "find": "    # A call with no filter is allowed",
       "replace": "    if not narrowing:\n        raise CoreToolError('describe_atom requires a narrowing filter')\n    # A call with no filter is allowed",
@@ -52,7 +52,7 @@
       "within": "_describe_page"
     },
     {
-      "name": "package text is cut at 1024 again",
+      "name": "package text is cut at 1024",
       "file": "src/vam_mcp/untrusted_text.py",
       "find": "    \"vam_describe_package\": _id(PACKAGES, \"title\", prose_max=PACKAGE_PROSE_MAX_LEN),",
       "replace": "    \"vam_describe_package\": _id(PACKAGES, \"title\"),",
@@ -157,7 +157,7 @@
       "within": "recorded_desktop_launch"
     },
     {
-      "name": "the unfiltered note sends morphs to a category again",
+      "name": "the unfiltered note sends morphs to a category",
       "file": "src/vam_mcp/core_tools.py",
       "find": "    \"vector3) to list params of one kind; morphs: vam_core_find_morphs.\"",
       "replace": "    \"vector3, morphs) to list params of one kind.\"",

@@ -1,5 +1,5 @@
 {
-  "why": "G-084 (D-077): vam_process mode logs reads the last run's log files with VaM closed or crashed: before the lease gate (no bridge, no lease, not even a heartbeat), a READ mode, a plain refusal with no VaM root, the files opened with delete sharing, only the last bytes read and only up to the size at open, the cut first line dropped, lines counted at CRLF, LF and a lone CR only (G-085) and the cut judged by the same rule, crash markers kept before the spam, the app.info folder names checked, and log text scanned as prose.",
+  "why": "vam_process mode logs reads the last run's log files while VaM is closed or crashed, so it needs no bridge and no lease. It reads only the end of each file, opened so that VaM can still replace it, counts lines as the file breaks them and drops a first line the cut left partial. Crash markers are kept before the spam, the folder names in app.info are checked before they are followed, and log text is scanned as prose.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

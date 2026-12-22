@@ -1,5 +1,5 @@
 {
-  "why": "Eval T09: checkpoints must be pruned and listed by TIME, not by name, or a new labelled checkpoint is deleted the moment it is written.",
+  "why": "Checkpoints must be pruned and listed by TIME, not by name, or a new labelled checkpoint can be deleted the moment it is written.",
   "command": [
     "dotnet",
     "test",
@@ -12,14 +12,14 @@
   ],
   "mutations": [
     {
-      "name": "pruning sorts by name again",
+      "name": "pruning sorts by name",
       "file": "bepinex/VamMcpBridge.cs",
       "find": "            if (files.Count <= kept) return;\n            SortOldestFirst(files);",
       "replace": "            if (files.Count <= kept) return;\n            files.Sort();",
       "within": "PruneOldest"
     },
     {
-      "name": "the listing sorts by name again",
+      "name": "the listing sorts by name",
       "file": "bepinex/VamMcpBridge.cs",
       "find": "                SortOldestFirst(files);\n                files.Reverse();",
       "replace": "                files.Sort();\n                files.Reverse();",

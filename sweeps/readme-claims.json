@@ -1,5 +1,5 @@
 {
-  "why": "P3-6 review: the README / CLI claims a stranger reads first are pinned to the code -- the configuration table, the single version value and the arm help.",
+  "why": "The claims a newcomer reads first, such as the setup steps, the environment variables and the version, are pinned to the code. The mutation gives pyproject.toml another version than __version__.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

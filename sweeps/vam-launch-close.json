@@ -1,5 +1,5 @@
 {
-  "why": "P7-09 + its code review: lease-aware launch/close (commands, not hub tools -- D-032). Refusals: no second instance, never over another session's hold OR queue, never from a proc: identity, the previous log kept BEFORE launching, the log confined to the VaM root, the scene relative under Saves/, close only what THIS session launched (pid AND creation time) and only when nobody else uses it, a kill that did not take keeps the record, failed enumeration refuses, a newer lease file refuses before spawning; launch/close bump generation.",
+  "why": "Launch and close respect the VaM lease and the user's processes. There is never a second instance, nothing happens over another session's hold OR queue, and close without force stops only the VaM this session launched or may adopt, matched on pid AND creation time. The previous log is kept BEFORE launching, the log path stays inside the VaM root and the scene under Saves/. A kill that did not take keeps the record, and a lease file newer than this version refuses before anything is spawned.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

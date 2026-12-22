@@ -1,5 +1,5 @@
 {
-  "why": "Task 12: the MVRScript rules that stand between an author's code and a VaM crash: no enum declaration (it crashed VaM's script compiler live, 2026-11-18), no auto-property, no .Keys/.Values, and the plugin-side sample is scanned.",
+  "why": "The MVRScript rules stand between a plugin author's code and a crash of VaM: no enum declaration (it crashes VaM's own script compiler), no auto-property, no .Keys or .Values. The plugin-side sample is scanned too.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

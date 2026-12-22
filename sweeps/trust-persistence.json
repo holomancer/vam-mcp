@@ -1,5 +1,5 @@
 {
-  "why": "P3-4: trust persistence and the human channel. A corrupt or unknown trust file must fail loud (never start empty); saves are atomic under an exclusive lock; the CLI is the only grant route and honours the flag acknowledgement; the hub's merge with the file keeps its revocations and flags and never overwrites a broken file.",
+  "why": "Approvals of third-party plugins live in a file that the hub and the user's CLI both write. A corrupt or unknown file must fail loudly, never start empty, and a save is atomic and under an exclusive lock. The CLI asks for the acknowledgement of a flagged plugin, and the hub's merge with the file keeps its own revocations and flags and never overwrites a broken file.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

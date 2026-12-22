@@ -1,5 +1,5 @@
 {
-  "why": "G-033 part 2: the framed thumbnail (yaw sweep, ignore/subjects/settle, never stored without the head, the GI lift restored in a finally), frame on overwrite_look's two-call path, the capture abort on cancel, and the published angle cap.",
+  "why": "A look's framed thumbnail: searched for a clear angle, never stored without the head in view, its lighting lift put back afterwards, and frame on overwrite_look's two-call path spending the token first. Also the capture that a cancelled or failed camera call must abort, depth of field refused in VR, and the published angle cap.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

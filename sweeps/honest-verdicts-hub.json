@@ -1,5 +1,5 @@
 {
-  "why": "P7-02: the sample tool must publish AND forward noiseFloor to the plugin.",
+  "why": "The sample tool must publish AND forward noiseFloor to the plugin.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

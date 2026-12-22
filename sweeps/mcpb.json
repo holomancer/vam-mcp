@@ -1,5 +1,5 @@
 {
-  "why": "P3-3 .mcpb review: a blank or placeholder VaM-folder setting must count as unset (C1), a valid one must win over detection (I1), and the bundle must install the locked versions on the CI Python, reproducibly, from committed files.",
+  "why": "In the .mcpb bundle a blank or placeholder VaM-folder setting must count as unset, and a valid one must win over detection. The bundle must install the locked versions on the Python that CI tests, reproducibly, from committed files.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -23,7 +23,7 @@
       "within": "explicit_vam_root"
     },
     {
-      "name": "a valid setting no longer wins over a second install",
+      "name": "a valid setting does not win over a second install",
       "file": "src/vam_mcp/configure.py",
       "find": "        if probe(named):\n            return Detection(named,",
       "replace": "        if False:\n            return Detection(named,",
@@ -44,7 +44,7 @@
       "within": "vam_root_from_env"
     },
     {
-      "name": "the write scope goes back to plain detection",
+      "name": "the write scope uses plain detection",
       "file": "src/vam_mcp/app.py",
       "find": "    root = resolve_vam_root(env).root\n    return WriteScope",
       "replace": "    from vam_mcp.configure import default_candidates, detect_vam_root, looks_like_vam_root\n\n    root = detect_vam_root(default_candidates(env), exists=looks_like_vam_root).root\n    return WriteScope",

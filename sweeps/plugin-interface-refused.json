@@ -1,5 +1,5 @@
 {
-  "why": "Pre-launch Task 5b: the generic core tools refuse a plugin's MCP tool interface (vamMcpManifest, vamMcpArgs, vamMcpInvoke, vamMcpResult), so an unapproved plugin's tools cannot be called around the approval and its own text cannot be read unscanned. Each mutation removes one refusal route.",
+  "why": "The generic core tools refuse a plugin's MCP tool interface (vamMcpManifest, vamMcpArgs, vamMcpInvoke, vamMcpResult), so an unapproved plugin's tools cannot be called around the approval and its own text cannot be read unscanned. Each mutation removes one refusal route.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

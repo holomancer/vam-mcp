@@ -1,5 +1,5 @@
 {
-  "why": "P7-10 + its code review: describe_atom with a keyword OR a category and no storable also searches every storable's PARAM names (incl. url/colour/chooser, which VaM's all-names list omits) and returns {storable, param} pairs; matching ignores case; geometry makes only a float-capable search partial; a search touching plugin storables says it is not exhaustive.",
+  "why": "describe_atom with a keyword OR a category and no storable also searches every storable's PARAM names (url, colour and chooser params too, which VaM's all-names list omits) and returns {storable, param} pairs. Matching ignores case, geometry makes only a search that can match floats partial, and a search that touches plugin storables says it is not exhaustive.",
   "command": [
     "dotnet",
     "test",
@@ -51,35 +51,35 @@
       "within": "DescribeAtom"
     },
     {
-      "name": "REVIEW a category alone searches nothing again",
+      "name": "a category alone searches nothing",
       "file": "bepinex/VamMcpBridge.cs",
       "find": "            bool paramSearch = atomLevel && (keyword.Length > 0 || category.Length > 0);",
       "replace": "            bool paramSearch = atomLevel && keyword.Length > 0;",
       "within": "DescribeAtom"
     },
     {
-      "name": "REVIEW geometry makes EVERY search partial (url searches carry the morph caveat)",
+      "name": "geometry makes EVERY search partial (url searches carry the morph caveat)",
       "file": "bepinex/VamMcpBridge.cs",
       "find": "            bool floatsSearched = category.Length == 0 || category == \"float\";",
       "replace": "            bool floatsSearched = true;",
       "within": "DescribeAtom"
     },
     {
-      "name": "REVIEW the keyword match is case-sensitive",
+      "name": "the keyword match is case-sensitive",
       "file": "bepinex/VamMcpBridge.cs",
       "find": "pn.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0",
       "replace": "pn.Contains(keyword)",
       "within": "DescribeAtom"
     },
     {
-      "name": "REVIEW paging lists pairs before storable ids",
+      "name": "paging lists pairs before storable ids",
       "file": "bepinex/VamMcpBridge.cs",
       "find": "                if (i < filtered.Count) { page.Add(new JSONData(filtered[i])); continue; }",
       "replace": "                if (i >= pairs.Count) { page.Add(new JSONData(filtered[i - pairs.Count])); continue; }",
       "within": "DescribeAtom"
     },
     {
-      "name": "REVIEW the main-thread cost is not reported",
+      "name": "the main-thread cost is not reported",
       "file": "bepinex/VamMcpBridge.cs",
       "find": "                content[\"searchMs\"] = FloatNode(",
       "replace": "                content[\"searchMsX\"] = FloatNode(",

@@ -1,5 +1,5 @@
 {
-  "why": "Task 13 follow-ups review (I-2): the capture smoke check clears only its own marker.",
+  "why": "The capture smoke check clears only its own markers, and every marker when a lost reply means it does not know its id.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

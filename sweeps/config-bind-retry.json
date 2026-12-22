@@ -1,5 +1,5 @@
 {
-  "why": "Task 13b live batch: a transient lock on vam.mcp.bridge.cfg threw out of Awake and killed the bridge for the session. BindRetrying retries ONLY an IOException, a bounded number of times, then still fails loudly. (The Awake call sites are not unit-reachable: Config is null in the unit tier.)",
+  "why": "A transient lock on vam.mcp.bridge.cfg must not throw out of Awake, which would kill the bridge for the session. BindRetrying retries ONLY an IOException, a bounded number of times, then fails loudly. (The Awake call sites are not unit-reachable: Config is null in the unit tier.)",
   "command": [
     "dotnet",
     "test",

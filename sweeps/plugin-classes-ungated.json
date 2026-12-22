@@ -1,5 +1,5 @@
 {
-  "why": "Pre-launch Task 4: a plugin tool that declares audio or network use is gated by the user's MCP client alone, not by an operator switch; the switches are no longer read, and the web-address refusal stays a hard rule whose messages promise no opt-in.",
+  "why": "A plugin tool that declares audio or network use is gated by the user's MCP client alone, like every other plugin tool. There is no server switch for it, and the refusal of web addresses is a hard rule whose messages promise no opt-in.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -15,7 +15,7 @@
   ],
   "mutations": [
     {
-      "name": "a plugin's declared audio/network class is kept, needing a switch again",
+      "name": "a plugin's declared audio/network class is kept, not raised to destructive like every plugin tool's",
       "file": "src/vam_mcp/models.py",
       "find": "            raise ValueError(\"third-party plugins may not declare the core-only 'unsafe' class\")\n        return PermissionClass.DESTRUCTIVE",
       "replace": "            raise ValueError(\"third-party plugins may not declare the core-only 'unsafe' class\")\n        if declared in (PermissionClass.AUDIO, PermissionClass.NETWORK_EGRESS):\n            return declared\n        return PermissionClass.DESTRUCTIVE",

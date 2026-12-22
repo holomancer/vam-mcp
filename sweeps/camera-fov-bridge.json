@@ -1,5 +1,5 @@
 {
-  "why": "G-017 (spec docs/superpowers/specs/2026-11-27-camera-fov-design.md): camera sets the desktop view's vertical fov (1..120) through VaM's own monitorCameraFOV, verified by read-back, refused out of range / on get+reset / while the world UI is up; frame and view-set fit with the fov set or the current one; auto_reset puts the user's fov back unless they changed it, never writing it for a fov-less move; a view-set capture applies it after its lane claim; zoom shares the range.",
+  "why": "camera sets the desktop view's vertical fov (1 to 120 degrees) through VaM's own monitorCameraFOV, checks it by read-back, and refuses it out of range, on get or reset, and while the world UI is up. frame and view-set fit with the fov being set or the current one, and a view-set capture applies it after it claims its lane. A reset puts the user's fov back unless they changed it, and a move without a fov never writes one; zoom shares the range.",
   "command": [
     "dotnet",
     "test",
@@ -226,7 +226,7 @@
       "within": "ViewSetSummary"
     },
     {
-      "name": "zoom keeps the old 90 cap",
+      "name": "zoom is capped at 90",
       "file": "bepinex/OffscreenOps.cs",
       "find": "if (!(fov >= MinFovDeg && fov <= MaxFovDeg)) fov = DefaultZoomFov;",
       "replace": "if (!(fov >= MinFovDeg && fov <= 90f)) fov = DefaultZoomFov;",
@@ -296,7 +296,7 @@
       "within": "CameraOpCore"
     },
     {
-      "name": "autoSearch drops the fov again",
+      "name": "an autoSearch report drops the fov",
       "file": "bepinex/CameraOps.cs",
       "find": "            ReportFov(rep, fovReq);   // after the search: it returns a fresh report\n",
       "replace": "",

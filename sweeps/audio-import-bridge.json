@@ -1,5 +1,5 @@
 {
-  "why": "Task 13 item 2: the bridge's audio_import queues only a Saves/ sound path (no '..', no ':'), through VaM's NormalizePath + QueueClip; refuses a same-named clip from another file; and replies ok only on VaM's own ready with a decoded length -- also for a clip an earlier import left, which may have failed, be loading or be removed.",
+  "why": "The bridge's audio_import queues only a Saves/ sound path (no '..', no ':') through VaM's NormalizePath and QueueClip, and refuses a same-named clip from another file. It replies ok only on VaM's own ready with a decoded length, also for a clip an earlier import left, which may have failed, be loading or be removed.",
   "command": [
     "dotnet",
     "test",

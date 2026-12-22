@@ -1,5 +1,5 @@
 {
-  "why": "Pre-release cleanup A, D1 and D3, and B (D-073): no refusal or hint an agent reads names a merged tool's MEMBER (or a wire op) it did not send, and every refusal starts with the name the agent called, at the one door that names it. The bridge's own messages name nothing. Run against the tests that read the text for names (the exact-text tests in unpublished-names.json would kill the same mutants first) and tests/test_error_labels.py.",
+  "why": "No refusal or hint an agent reads names a merged tool's MEMBER, or a wire op, that the agent did not send, because the agent cannot call it. Every refusal starts with the name the agent called, put there in one place, and the bridge's own messages name nothing. The command runs only the tests that read a text for names; the exact-text tests in unpublished-names.json would kill the same mutants first.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -113,7 +113,7 @@
       "within": "_named_outcomes"
     },
     {
-      "name": "BRIDGE: a bridge message leads with its op again",
+      "name": "BRIDGE: a bridge message leads with its op",
       "file": "bepinex/SamplingOps.cs",
       "find": "                    \"'clock' must be 'real' or 'sim' (got '\" + clock + \"').\");\n",
       "replace": "                    \"sample: 'clock' must be 'real' or 'sim' (got '\" + clock + \"').\");\n",

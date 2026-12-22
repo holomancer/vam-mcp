@@ -1,5 +1,5 @@
 {
-  "why": "Refusal audit phase 3 (D-053, #25): VaM's file dialog confirms anywhere in the install; outside Saves the file must be named as `target` (shown in the client prompt); a save stays in Saves or Custom; outside the install is refused; a package's file is a read.",
+  "why": "VaM's file dialog confirms anywhere in the install. Outside Saves the file must be named as `target` (shown in the client prompt), a save stays in Saves or Custom, and outside the install is refused. A package's file is a read.",
   "command": [
     "dotnet",
     "test",

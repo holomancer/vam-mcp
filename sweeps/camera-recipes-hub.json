@@ -1,5 +1,5 @@
 {
-  "why": "G-040, the hub: an exact move's noClearShot hint names avoid, includePhysical reaches save_look and overwrite_look, and every documented recipe path passes the capture guard.",
+  "why": "The hub's half of exact camera moves and look saves: an exact move's noClearShot hint names avoid, includePhysical reaches save_look and overwrite_look, a framed save reports its camera's adjustments, and every documented recipe path passes the capture guard.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

@@ -1,5 +1,5 @@
 {
-  "why": "Task 13 follow-up (and its review): camera place/get report the canonical position (screenshots render from it) and the HUD offset to the live view as a world distance; the hub says when it put the view back.",
+  "why": "camera place and get report the canonical position, which screenshots render from, and place reports the HUD offset to the live view as a world distance. get leaves the user's rig as it was.",
   "command": [
     "dotnet",
     "test",

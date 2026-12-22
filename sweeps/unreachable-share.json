@@ -1,5 +1,5 @@
 {
-  "why": "G-052 CI follow-up: a share that cannot be reached is refused by name (WinError 53, 67: not found; 64: bad request), never an unhandled error, and no test reaches a real server.",
+  "why": "A network share that cannot be reached is refused by name (WinError 53 or 67 as not found, 64 as a bad request), never as an unhandled error. No test reaches a real server.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -33,7 +33,7 @@
       "within": "source_is_folder"
     },
     {
-      "name": "the folder check is Path.is_dir again",
+      "name": "the folder check is Path.is_dir",
       "file": "src/vam_mcp/core_tools.py",
       "find": "            is_dir = source_is_folder(path)\n",
       "replace": "            is_dir = path.is_dir()\n",

@@ -1,5 +1,5 @@
 {
-  "why": "G-034 (spec 2026-11-28-undo-design.md, D-059), hub side: only a published set_param or MOVING set_transform is recorded, on the caller's SESSION, with the hub-only epochs stripped; a revert sends the absolute before-state with the scene/atom/morph/changed-since guards (force drops only the last) and the range to restore; it pops only on a guarded, verified read-back (value per kind, range, held, position, rotation across the wrap); a stale scene or atom drops exactly what can never succeed; list and discard need no lease; the stack is bounded per session and per hub.",
+  "why": "The hub's half of undo. Only a published set_param or a MOVING set_transform is recorded, on the caller's SESSION, and the internal epochs never reach the reply. A revert sends the absolute before-state with its guards (force drops only the changed-since one), and the entry leaves the stack only on a guarded, verified read-back. A stale scene or atom drops exactly the entries that can never succeed, list and discard need no lease, and the stack is bounded.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",

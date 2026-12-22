@@ -1,5 +1,5 @@
 {
-  "why": "P3-4: the agent-write boundary. WriteScope/ContentScope's lexical refusals, the Saves-only and install-root confinement, the hard exclusions, symlink/junction resolution, and every caller that must route a path through them (fail closed when unconfigured, image-only capture paths, preview AND commit for overwrite).",
+  "why": "The boundary for paths an agent gives: the lexical refusals of WriteScope and ContentScope, the Saves-only and install-root confinement, the hard exclusions, symlink and junction resolution, and every caller that must route a path through them. An unconfigured write scope fails closed, a capture path takes only an image, and an overwrite is checked at the preview AND at the commit.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -17,7 +17,7 @@
   ],
   "mutations": [
     {
-      "name": "UNC/device paths are no longer refused lexically (resolve() may dial the share)",
+      "name": "UNC/device paths are not refused lexically (resolve() may dial the share)",
       "file": "src/vam_mcp/paths.py",
       "find": "    if raw.startswith((\"\\\\\\\\\", \"//\")):",
       "replace": "    if False:",

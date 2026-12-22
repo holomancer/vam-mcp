@@ -1,5 +1,5 @@
 {
-  "why": "Spec 2026-11-20 (perf requests 1 and 6) and its final review: hub-side memory readings (absent, never 0; bytes; 120 s window on a deadline, off the event loop), the launch monitor/watchdog (3 consecutive per limit, unreadable neither counts nor resets, responding never trips, pid+creation re-checked before the copy and at the stop, never under a human lease, logs before the stop and outside the lease lock, a failed stop reported and retried on a backoff, a tick failure retried never fatal, an unreadable lease never read as closed, per-run state, the hub held while it runs), kept logs (label rule, newest-after-launch picks, prefixed names, the recorded path re-validated, crash links never followed and capped, copies only, monitor.json), memory as a READ, Unity heap figures absent with a reason, close/status reporting only their own run, the CLI's refusals.",
+  "why": "Memory readings and the launch monitor work from outside VaM. A figure that cannot be read is absent with a reason, never 0. The watchdog stops VaM only after three readings in a row over one limit, never because VaM hangs and never under the user's own lease, and it checks pid and creation time again right before the stop, after the logs were copied. A failed tick is retried and an unreadable lease never reads as a closed run. Kept logs are bounded copies from inside the VaM folder, and each reply reports only its own run.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -179,231 +179,231 @@
       "within": "_runtime_status"
     },
     {
-      "name": "C1: a failing tick kills the monitor",
+      "name": "a failing tick kills the monitor",
       "file": "src/vam_mcp/vam_monitor.py",
       "find": "                except Exception as exc:  # noqa: BLE001 - a monitor never dies quietly\n",
       "replace": "                except ZeroDivisionError as exc:  # noqa: BLE001\n",
       "within": "_watch"
     },
     {
-      "name": "I1: an unreadable lease reads as a closed run",
+      "name": "an unreadable lease reads as a closed run",
       "file": "src/vam_mcp/vam_monitor.py",
       "find": "        doc = lease.read_doc_strict(self.lease_file)\n        current = doc.get(\"vam\")\n",
       "replace": "        doc = lease.read_doc(self.lease_file)\n        current = doc.get(\"vam\")\n",
       "within": "_tick"
     },
     {
-      "name": "I2: a failed stop is retried at once",
+      "name": "a failed stop is retried at once",
       "file": "src/vam_mcp/vam_monitor.py",
       "find": "            if not backoff:\n",
       "replace": "            if True:\n",
       "within": "_tick"
     },
     {
-      "name": "I2: a retried stop copies the logs again",
+      "name": "a retried stop copies the logs again",
       "file": "src/vam_mcp/vam_monitor.py",
       "find": "        if \"stopFailed\" not in run.state:  # never a second copy for the same run\n",
       "replace": "        if True:\n",
       "within": "_trip"
     },
     {
-      "name": "I3: a record changed during the copy is closed anyway",
+      "name": "a record changed during the copy is closed anyway",
       "file": "src/vam_mcp/vam_process.py",
       "find": "        if snapshot is not None and (pid, vam.get(\"started\")) != snapshot:\n",
       "replace": "        if False:\n",
       "within": "_close_locked"
     },
     {
-      "name": "I4: a monitor tick runs on the event loop",
+      "name": "a monitor tick runs on the event loop",
       "file": "src/vam_mcp/vam_monitor.py",
       "find": "                    tick = asyncio.ensure_future(asyncio.to_thread(self._tick, run))\n",
       "replace": "                    tick = asyncio.ensure_future(asyncio.sleep(0, self._tick(run)))\n",
       "within": "_watch"
     },
     {
-      "name": "I4: a memory reading runs on the event loop",
+      "name": "a memory reading runs on the event loop",
       "file": "src/vam_mcp/router.py",
       "find": "                return await asyncio.to_thread(\n                    lambda: memory_reading(\n                        ops.vam_pids(), memory, started=ops.started, now=self.wall_clock\n                    )\n                )\n",
       "replace": "                return memory_reading(\n                    ops.vam_pids(), memory, started=ops.started, now=self.wall_clock\n                )\n",
       "within": "_memory_figures"
     },
     {
-      "name": "I5: close keeps no monitor.json",
+      "name": "close keeps no monitor.json",
       "file": "src/vam_mcp/vam_process.py",
       "find": "        extra = {\"monitor.json\": monitor_detail} if monitor_detail is not None else None\n",
       "replace": "        extra = None\n",
       "within": "close_vam"
     },
     {
-      "name": "I6: resumed peaks land under the summary name, not the state key",
+      "name": "resumed peaks land under the summary name, not the state key",
       "file": "src/vam_mcp/vam_monitor.py",
       "find": "                run.state[bucket][key] = value\n",
       "replace": "                run.state[\"peak\"][name] = value\n",
       "within": "_carry_progress"
     },
     {
-      "name": "M1: the old task's cleanup touches the new run",
+      "name": "the old task's cleanup touches the new run",
       "file": "src/vam_mcp/vam_monitor.py",
       "find": "                run.state[\"active\"] = False\n",
       "replace": "                (self._run or run).state[\"active\"] = False\n",
       "within": "_watch"
     },
     {
-      "name": "M2: one streak shared by every limit",
+      "name": "one streak shared by every limit",
       "file": "src/vam_mcp/vam_monitor.py",
       "find": "        for limit, (over, reason, value) in verdicts.items():\n            if human_after_trip or not over:\n                run.streaks[limit] = 0\n            else:\n                run.streaks[limit] = run.streaks.get(limit, 0) + 1\n                if run.streaks[limit] >= TRIP_STREAK and tripped is None:\n                    tripped = (reason, value)\n",
       "replace": "        overs = [(reason, value) for over, reason, value in verdicts.values() if over]\n        if human_after_trip or (verdicts and not overs):\n            run.streaks[\"any\"] = 0\n        elif overs:\n            run.streaks[\"any\"] = run.streaks.get(\"any\", 0) + 1\n            if run.streaks[\"any\"] >= TRIP_STREAK:\n                tripped = overs[0]\n",
       "within": "_tick"
     },
     {
-      "name": "M3: status shows a monitor of another run",
+      "name": "status shows a monitor of another run",
       "file": "src/vam_mcp/router.py",
       "find": "                if self.monitor is not None and self.monitor.current_run() == (\n",
       "replace": "                if self.monitor is not None and self.monitor.state() is not None and (\n",
       "within": "_process_tool"
     },
     {
-      "name": "M5: a launch's monitor says it resumed",
+      "name": "a launch's monitor says it resumed",
       "file": "src/vam_mcp/router.py",
       "find": "                out[\"monitor\"][\"active\"] = monitor.resume(fresh=True, doc=doc)\n",
       "replace": "                out[\"monitor\"][\"active\"] = monitor.resume(doc=doc)\n",
       "within": "_process_tool_async"
     },
     {
-      "name": "M6: a lazily built monitor holds nothing",
+      "name": "a lazily built monitor holds nothing",
       "file": "src/vam_mcp/router.py",
       "find": "            self.attach_monitor(self.hub_hold or (lambda: lambda: None), resume=False)\n",
       "replace": "            self.attach_monitor(lambda: lambda: None, resume=False)\n",
       "within": "_monitor"
     },
     {
-      "name": "M6: attaching again leaves the old monitor running",
+      "name": "attaching again leaves the old monitor running",
       "file": "src/vam_mcp/router.py",
       "find": "            self.monitor.cancel()\n",
       "replace": "            pass\n",
       "within": "attach_monitor"
     },
     {
-      "name": "M7: VaM launches before the monitor is known to work",
+      "name": "VaM launches before the monitor is known to work",
       "file": "src/vam_mcp/router.py",
       "find": "            self._monitor()  # refuses (precondition_failed) BEFORE VaM starts\n",
       "replace": "            pass\n",
       "within": "_process_tool_async"
     },
     {
-      "name": "M7: a monitor that fails to start fails the launch",
+      "name": "a monitor that fails to start fails the launch",
       "file": "src/vam_mcp/router.py",
       "find": "            except Exception as exc:  # noqa: BLE001 - VaM is running: say so, never an error\n",
       "replace": "            except ZeroDivisionError as exc:  # noqa: BLE001\n",
       "within": "_process_tool_async"
     },
     {
-      "name": "M8: a forced close reports the stale record's run",
+      "name": "a forced close reports the stale record's run",
       "file": "src/vam_mcp/vam_process.py",
       "find": "    closed_record: dict[str, Any] = dict(vam) if ours else {\"pid\": closed, \"launched_by\": None}\n",
       "replace": "    closed_record: dict[str, Any] = dict(vam)\n",
       "within": "_force_close"
     },
     {
-      "name": "M8: a forced close keeps another run's monitor figures",
+      "name": "a forced close keeps another run's monitor figures",
       "file": "src/vam_mcp/vam_process.py",
       "find": "        closed_record, now, closed is not None, logs, monitor_summary if ours else None\n",
       "replace": "        closed_record, now, closed is not None, logs, monitor_summary\n",
       "within": "_force_close"
     },
     {
-      "name": "M9: the recorded log path is trusted",
+      "name": "the recorded log path is trusted",
       "file": "src/vam_mcp/vam_process.py",
       "find": "    if path.suffix.lower() != \".log\" or not path.is_relative_to(root):\n        return None\n",
       "replace": "    if False:\n        return None\n",
       "within": "_log_source"
     },
     {
-      "name": "M9: two logs with one name overwrite each other",
+      "name": "two logs with one name overwrite each other",
       "file": "src/vam_mcp/vam_process.py",
       "find": "    copy_one(root / \"BepInEx\" / \"LogOutput.log\", \"LogOutput.log\", \"bepinex-LogOutput.log\")\n",
       "replace": "    copy_one(root / \"BepInEx\" / \"LogOutput.log\", \"LogOutput.log\", \"LogOutput.log\")\n    copy_one(log, \"logFile2\", log.name if log is not None else \"\")\n",
       "within": "keep_logs"
     },
     {
-      "name": "M10: the crash copy has no cap",
+      "name": "the crash copy has no cap",
       "file": "src/vam_mcp/vam_process.py",
       "find": "            if total + size > CRASH_COPY_CAP:\n",
       "replace": "            if False:\n",
       "within": "_copy_crash"
     },
     {
-      "name": "M10: the crash copy follows a file link",
+      "name": "the crash copy follows a file link",
       "file": "src/vam_mcp/vam_process.py",
       "find": "            if _is_reparse(f):\n                continue\n",
       "replace": "            if False:\n                continue\n",
       "within": "_copy_crash"
     },
     {
-      "name": "M11: a folder that cannot be made raises",
+      "name": "a folder that cannot be made raises",
       "file": "src/vam_mcp/vam_process.py",
       "find": "        folder.mkdir(parents=True)\n    except OSError as exc:\n",
       "replace": "        folder.mkdir(parents=True)\n    except ZeroDivisionError as exc:\n",
       "within": "keep_logs"
     },
     {
-      "name": "M11: a failed kill hides where the logs went",
+      "name": "a failed kill hides where the logs went",
       "file": "src/vam_mcp/vam_process.py",
       "find": "                where = f\"; its logs were kept in {logs.get('folder')}\" if logs else \"\"\n",
       "replace": "                where = \"\"\n",
       "within": "_close_locked"
     },
     {
-      "name": "M13: slow readings stretch the window",
+      "name": "slow readings stretch the window",
       "file": "src/vam_mcp/vam_memory.py",
       "find": "            await sleep(max(0.0, start + (i + 1) / hz - now()))\n",
       "replace": "            await sleep(1.0 / hz)\n",
       "within": "sample"
     },
     {
-      "name": "M14: absent Unity figures give no reason",
+      "name": "absent Unity figures give no reason",
       "file": "src/vam_mcp/router.py",
       "find": "            out.setdefault(\"reasons\", {})[\"unity\"] = why\n",
       "replace": "            pass\n",
       "within": "_memory_tool"
     },
     {
-      "name": "M15: --hz without --seconds is ignored",
+      "name": "--hz without --seconds is ignored",
       "file": "src/vam_mcp/cli.py",
       "find": "    if args.hz is not None and args.seconds is None:\n",
       "replace": "    if False:\n",
       "within": "_vam_memory"
     },
     {
-      "name": "M15: the CLI launch ignores --monitor",
+      "name": "the CLI launch ignores --monitor",
       "file": "src/vam_mcp/cli.py",
       "find": "    if args.vam_command == \"launch\" and args.monitor:\n",
       "replace": "    if False:\n",
       "within": "_run_vam"
     },
     {
-      "name": "M17: a launch keeps the last run's report",
+      "name": "a launch keeps the last run's report",
       "file": "src/vam_mcp/vam_process.py",
       "find": "        doc.pop(\"lastRun\", None)  # a new run: the last one's report is history now\n",
       "replace": "        pass\n",
       "within": "launch_vam"
     },
     {
-      "name": "M19: a close made elsewhere never gets the monitor's figures",
+      "name": "a close made elsewhere never gets the monitor's figures",
       "file": "src/vam_mcp/vam_monitor.py",
       "find": "                current.setdefault(\"monitor\", summary)\n",
       "replace": "                pass\n",
       "within": "_merge_into_foreign_close"
     },
     {
-      "name": "M20: the curve is unbounded",
+      "name": "the curve is unbounded",
       "file": "src/vam_mcp/vam_monitor.py",
       "find": "    curve: deque[dict[str, Any]] = field(default_factory=lambda: deque(maxlen=CURVE_CAP))\n",
       "replace": "    curve: deque[dict[str, Any]] = field(default_factory=lambda: deque(maxlen=None))\n",
       "within": "_Run"
     },
     {
-      "name": "M20: two VaMs' peaks are mixed",
+      "name": "two VaMs' peaks are mixed",
       "file": "src/vam_mcp/vam_memory.py",
       "find": "    if len(by_pid) == 1:\n        peak.update(next(iter(by_pid.values())))\n",
       "replace": "    for mine in by_pid.values():\n        peak.update(mine)\n",

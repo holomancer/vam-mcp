@@ -1,5 +1,5 @@
 {
-  "why": "P7-05 (live 2026-10-09): VaM's sim ran ~40% speed unfocused, so wall-clock waits were ~2.4x short and nothing said so. Each mutation restores one piece of that blindness.",
+  "why": "VaM's simulation falls behind the wall clock whenever frames are slow, most of all while VaM is unfocused, so a wall-clock wait can end long before the physics has settled. The bridge measures the simulation's speed, can wait in simulated time, and warns when it is slow.",
   "command": [
     "dotnet",
     "test",
@@ -9,7 +9,7 @@
   ],
   "mutations": [
     {
-      "name": "clock:'sim' is ignored -- windows stay wall-clock (the live P7-05 trap)",
+      "name": "clock:'sim' is ignored -- windows stay wall-clock",
       "file": "bepinex/SamplingOps.cs",
       "find": "                    float elapsed = simClock ? Time.time - s0 : realElapsed;",
       "replace": "                    float elapsed = realElapsed;",

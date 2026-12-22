@@ -1,5 +1,5 @@
 {
-  "why": "P7-10 + review, hub side: the describe page carries the match counts (omitted when undecodable, never a fake 0) and the bridge's P1-27 honesty fields (complete/note), capped; a pair's plugin-chosen param name is capped AND marked truncated; list_atoms ids are never cut; the keyword description tells agents params are searched.",
+  "why": "The describe page carries the match counts (omitted when undecodable, never a fake 0) and the bridge's `complete` and `note`, capped. A param name a plugin chose is capped AND marked truncated, list_atoms ids are never cut, and the keyword description tells agents that params are searched.",
   "command": [
     ".venv/Scripts/python.exe",
     "-m",
@@ -14,7 +14,7 @@
   ],
   "mutations": [
     {
-      "name": "the honesty note is dropped again",
+      "name": "the honesty note is dropped",
       "file": "src/vam_mcp/core_tools.py",
       "find": "        page[\"note\"] = _cap_item(note)",
       "replace": "        pass",
@@ -56,28 +56,28 @@
       "within": "_DESCRIBE_SCHEMA"
     },
     {
-      "name": "REVIEW a cut name is passed off as a real one",
+      "name": "a cut name is passed off as a real one",
       "file": "src/vam_mcp/core_tools.py",
       "find": "        out[\"truncated\"] = True",
       "replace": "        pass",
       "within": "_cap_pair"
     },
     {
-      "name": "REVIEW list_atoms ids are cut by the describe cap",
+      "name": "list_atoms ids are cut by the describe cap",
       "file": "src/vam_mcp/core_tools.py",
       "find": "            shape=lambda resp, wire: _numeric_positions(_page(resp, wire)),",
       "replace": "            shape=lambda resp, wire: _numeric_positions(_describe_page(resp, wire)),",
       "within": "PAGED_READS"
     },
     {
-      "name": "REVIEW an undecodable count reads as 0",
+      "name": "an undecodable count reads as 0",
       "file": "src/vam_mcp/core_tools.py",
       "find": "        count = _as_int(content.get(key), -1) if key in content else -1",
       "replace": "        count = _as_int(content.get(key), 0) if key in content else -1",
       "within": "_bound_describe_page"
     },
     {
-      "name": "REVIEW searchMs is dropped",
+      "name": "searchMs is dropped",
       "file": "src/vam_mcp/core_tools.py",
       "find": "        page[\"searchMs\"] = search_ms",
       "replace": "        pass",
