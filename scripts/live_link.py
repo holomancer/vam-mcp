@@ -1,10 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The authenticated live link every acceptance driver dials VaM over.
+"""The authenticated link the live scripts serve VaM over.
 
-SEPARATE FROM `live_capture.py` ON PURPOSE. That module imports `safety_model_live` for its PNG
-decoder, and `safety_model_live` is itself a driver that needs this helper -- putting the two in one
-module made a circular import that broke mypy AND pytest collection. Measurement helpers and the
-transport/auth seam are different concerns and now live in different files.
+Kept apart from `live_capture.py`: that module imports `safety_model_live` for its PNG decoder, and
+`safety_model_live` needs this helper, so one module holding both would import itself.
 """
 
 from __future__ import annotations
@@ -12,21 +10,14 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-# --- the authenticated live link (P1-33 fallout) --------------------------------------------------
-#: WHY THIS EXISTS. P1-33 made the plugin refuse to dispatch anything until the hub proves token
-#: knowledge over the plugin's nonce. `serve_vam` only performs that exchange when it is given a
-#: `verifier` (`net.py`: `if verifier is not None`) -- and EVERY driver in this repo called it
-#: without one. So the moment the gate shipped, every live driver connected, was refused, and died
-#: with `VamUnavailable: VaM not connected` after a string of "ignoring a reconnect" lines.
+# --- the authenticated live link ------------------------------------------------------------------
+#: The plugin refuses to run anything until the hub proves, over the plugin's nonce, that it knows
+#: the token, and `serve_vam` makes that exchange only when it is given a `verifier`. A script that
+#: serves without one is connected to and then dropped.
 #:
-#: That was a regression I introduced, and it is the SAME blind spot in reverse: P1-32's auth break
-#: survived 80+ tasks precisely BECAUSE the drivers bypassed the authenticated path. Wiring them
-#: through it closes the gap permanently -- from here on a driver exercises the same handshake the
-#: product does, so an auth break fails the harness instead of hiding behind it.
-#:
-#: It PROVISIONS rather than reading an existing token, mirroring `run_hub` exactly: the plugin
-#: re-reads `bridge_info.json` on every reconnect attempt (~2s), so this works whether VaM is
-#: already running or has yet to launch.
+#: The helper writes a NEW token, as `run_hub` does, instead of reading the one on disk. The plugin
+#: reads `bridge_info.json` again each time it dials (about every 2 s), so this works whether VaM
+#: is already running or starts later.
 
 
 #: Where `bridge_info.json` is written. Same root the plugin reads, or the token never matches.
@@ -47,8 +38,8 @@ async def serve_vam_authenticated(
 ) -> Any:
     """`serve_vam` with the mutual handshake wired up.
 
-    Drivers MUST use this rather than bare `serve_vam`: without a verifier no ack is sent, and the
-    plugin drops the link.
+    Use this rather than bare `serve_vam`: without a verifier no ack is sent, and the plugin drops
+    the link.
     """
     from vam_mcp.net import serve_vam
     from vam_mcp.runtime import PROTOCOL_VERSION

@@ -1,33 +1,29 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Can an agent control BrowserAssist while it is ENABLED? Graded live proof.
+"""Live check: an agent can control the BrowserAssist plugin while it is ENABLED.
 
-WHY THIS EXISTS. BrowserAssist replaces VaM's native scene-load dialog with its own UI, which is why
-`ui file` (a typed adapter for the NATIVE dialog) has nothing to drive on a profile with BA
-installed. That is environmental, not a defect -- but it left the real question unanswered: with BA
-enabled, is the agent stuck?
+BrowserAssist (BA) replaces VaM's own scene-load dialog with its own UI, so with it installed the
+`ui_file` op, which drives VaM's dialog, has nothing to drive. BA can still be controlled: it
+publishes its commands ("Open UI", "Close UI", "Open UI: Scenes", "Next Results Page", ...) through
+the Keybindings protocol, and the `bindings` op lists and runs them. That needs no open panel and
+no pixel. `invoke_action` does not see them: BA registers about one action of its own and publishes
+about 42 commands.
 
-It is not, and the answer is better than clicking. BA is an MVRScript registering 42 named
-JSONStorableActions on itself ("Open UI", "Close UI", "Open UI: Scenes", "Next Results Page",
-"Select Info Tab", ...). So it is drivable through the MODEL route -- `invoke_action` -- which is
-deterministic, needs no panel open, and needs no pixel.
+BA is a SESSION plugin, and a session plugin's host atom has an EMPTY uid, so it is addressed by
+`scope` instead of `atom`.
 
-WHAT BLOCKED THAT UNTIL NOW. BA is a SESSION-scope plugin, and a session plugin's host atom has an
-EMPTY uid, so `invoke_action` (resolving via `GetAtomByUid`) could never address it. `ui tree` would
-report `prefer.action` at exact confidence while the caller had no way to call it -- a map naming a
-road that did not connect. `invoke_action` now takes `scope` as an alternative to `atom`; that is
-what this driver proves against the real game.
+It needs BA enabled as a session plugin. With no scene open it loads VaM's stock default scene.
 
-HOW THE EFFECT IS JUDGED. Not by `ok:true`. Two independent observations:
-  1. `ui tree` counts only widgets that are `activeInHierarchy`, so BA's panel appearing/vanishing
-     moves the count -- IF BA builds with UIDynamic widgets. It may not, so this is recorded as
-     DATA and graded only when it moves.
-  2. SCREENSHOTS around every step, which are read by a human/agent afterwards. This is the
-     observation that cannot be faked by a report, and it is the one that decides the claim.
+HOW THE EFFECT IS JUDGED. Not by `ok:true` alone. Two independent observations are recorded:
+  1. `ui tree` counts only widgets that are `activeInHierarchy`, so BA's panel appearing or
+     vanishing moves the count IF BA builds it from widgets the tree can attribute to BA. It may
+     not, so the count is recorded as DATA and never graded.
+  2. SCREENSHOTS around every step (`Saves/screenshots/vam-mcp/ba_*.jpg`), to be read afterwards.
+     They decide the claim.
 
 SAFETY. Invoked actions are restricted to an allowlist of BA's own navigation (show/hide, open a
 browse tab, page the results). Nothing downloads, deletes, loads, enables or disables a package, and
-nothing whose name touches audio ("Open UI: Audio", "Select Audio Settings Tab") is called. Nothing
-on disk outside `Saves/claude_bridge` screenshots is written.
+nothing whose name touches audio ("Open UI: Audio", "Select Audio Settings Tab") is called. The only
+files written are the screenshots and `live-evidence/browserassist-control.json`.
 """
 
 from __future__ import annotations
@@ -47,9 +43,9 @@ from live_link import serve_vam_authenticated  # noqa: E402
 from vam_mcp.errors import _is_true  # noqa: E402
 from vam_mcp.transport import TransportError  # noqa: E402
 
-# BA actions this driver is permitted to fire. Navigation only -- every one of them just shows,
-# hides or pages BA's own UI. Anything touching VAR management, deletion, loading or audio is
-# absent BY CONSTRUCTION, so a typo cannot reach one.
+# The BA commands this script may fire. Navigation only: each one shows, hides or pages BA's own UI.
+# Anything touching VAR management, deletion, loading or audio is left out, so a typo cannot reach
+# one.
 SAFE_ACTIONS = (
     "Open UI",
     "Close UI",
@@ -59,8 +55,9 @@ SAFE_ACTIONS = (
     "Previous Results Page",
 )
 
-EVIDENCE = ROOT / "docs" / "evidence"
-SHOTS = Path(r"C:\Games\VaMX\Saves\claude_bridge\shots")
+EVIDENCE = ROOT / "live-evidence"
+#: Loaded when no scene is open, so the screenshots show something. It ships with VaM.
+STOCK_SCENE = "Saves/scene/MeshedVR/default.json"
 OUT: dict[str, Any] = {"ok": False, "checks": [], "data": {}, "shots": []}
 DONE = asyncio.Event()
 
@@ -87,8 +84,8 @@ def as_int(value: Any) -> int:
 
 
 async def shot(vam: Any, tag: str) -> str:
-    """A full-UI screenshot. This is the evidence a report cannot fake."""
-    rel = "Saves/claude_bridge/shots/ba_" + tag + ".jpg"
+    """A screenshot with the UI, to be looked at after the run."""
+    rel = "Saves/screenshots/vam-mcp/ba_" + tag + ".jpg"
     r = await vam.call(
         "screenshot",
         {"path": rel, "includeUi": True, "scale": 1.0, "quality": 80, "settle": 3},
@@ -109,8 +106,8 @@ async def tree(vam: Any, **kw: Any) -> dict[str, Any]:
 async def act(vam: Any, storable: str, action: str) -> Any:
     """Fire one of BA's published commands through the `bindings` op.
 
-    NOT `invoke_action`: run 1 proved these are not registered actions at all. The op is the same
-    protocol Keybindings speaks, which is where all 42 of BA's commands actually live.
+    NOT `invoke_action`: these are not registered actions. BA hands them out through the Keybindings
+    protocol, which is what `bindings` asks.
     """
     if action not in SAFE_ACTIONS:
         raise AssertionError("refusing to fire a command outside the allowlist: " + action)
@@ -134,8 +131,8 @@ async def wait_ready(vam: Any) -> None:
             return
         if r.ok and not primed and not str(c.get("scene") or "") and attempt >= 3:
             primed = True
-            say("no scene loaded -- priming GothTrad so screenshots have content")
-            await vam.call("load_scene", {"path": "Saves/scene/GothTrad.json"}, timeout=400.0)
+            say("no scene loaded -- loading the stock scene so screenshots have content")
+            await vam.call("load_scene", {"path": STOCK_SCENE}, timeout=400.0)
         await asyncio.sleep(1.0)
     raise RuntimeError("VaM never reported ready")
 
@@ -160,10 +157,8 @@ async def run(vam: Any) -> None:
     ):
         return
 
-    # The storable id is DISCOVERED from the listing, never synthesised. Run 1 of this driver
-    # guessed it from fields that do not exist on a plugin row (`storable`/`storeId`), got "", and
-    # every invoke was correctly refused -- which is exactly why `list_plugins` now reports
-    # `storables`. Reading it back here is the point of the check.
+    # The storable id is READ from the listing (`storables` on the plugin's row), never built from
+    # the plugin's other fields: a wrong id makes every call below fail.
     ids = ba.get("storables") or []
     storable = str(ids[0]) if ids else ""
     OUT["data"]["baStorable"] = storable
@@ -176,10 +171,9 @@ async def run(vam: Any) -> None:
     ):
         return
 
-    # 2. THE FINDING, re-proved live. `invoke_action` (registered actions) and `bindings`
-    #    (Keybindings-published commands) are DIFFERENT surfaces, and for BrowserAssist the second
-    #    is where nearly everything lives. Asserting the CONTRAST, not just the count: a check that
-    #    only counted bindings would pass just as happily if the two surfaces were the same thing.
+    # 2. `invoke_action` (registered actions) and `bindings` (Keybindings-published commands) are
+    #    DIFFERENT surfaces, and nearly all of BA's commands are on the second. The check compares
+    #    the two: counting only the published ones would also pass if both listed the same thing.
     registered = await vam.call(
         "invoke_action", {"scope": "session", "storable": storable}, timeout=60.0
     )
@@ -215,8 +209,8 @@ async def run(vam: Any) -> None:
     await shot(vam, "1_before")
     say(f"baseline session widgets: {base_total}")
 
-    # 4. THE ROAD. Fire one of BA's own published commands, addressed BY SCOPE -- a session
-    #    plugin's host atom has an empty uid, so scope is the only way to name it at all.
+    # 4. Fire one of BA's own published commands, addressed BY SCOPE: a session plugin's host atom
+    #    has an empty uid, so scope is the only way to name it.
     opened = await act(vam, storable, "Open UI")
     OUT["data"]["openUi"] = {
         "ok": opened.ok,
@@ -235,8 +229,7 @@ async def run(vam: Any) -> None:
     await shot(vam, "2_after_open")
     say(f"after Open UI: session widgets {base_total} -> {open_total}")
 
-    # 5. THE MAP. With BA's panel up, does `ui tree` see its widgets and name a model route for
-    #    them, rather than only offering a blind click?
+    # 5. With BA's panel up, does `ui tree` see its widgets?
     rows = open_tree.get("widgets") or []
     exact = [r for r in rows if (r.get("prefer") or {}).get("confidence") == "exact"]
     OUT["data"]["sessionTree"] = {
@@ -254,11 +247,10 @@ async def run(vam: Any) -> None:
             for r in exact[:15]
         ],
     }
-    # MEASURED, and it corrects what this check used to assert. An owner-SCOPED tree sees zero of
-    # BrowserAssist's widgets -- not because they are absent, but because BA builds its panel
-    # outside the `customUI` ancestry that owner resolution walks, so all 205 of them resolve to no
-    # owner and no owner filter can match. An UNFILTERED tree lists them fine. So the honest claim
-    # is: BA IS clickable, it is not owner-filterable, and the scoped zero must SAY SO.
+    # An owner-SCOPED tree sees none of BA's widgets: BA builds its panel outside the `customUI`
+    # ancestry that owner resolution walks, so they resolve to no owner and no owner filter can
+    # match. An UNFILTERED tree lists them. So BA is clickable but not owner-filterable, and the
+    # scoped zero must SAY SO.
     unfiltered = await tree(vam, limit=40)
     un_rows = unfiltered.get("widgets") or []
     ba_labels = [
@@ -285,9 +277,8 @@ async def run(vam: Any) -> None:
         "no resolvable owner" in str(open_tree.get("ownerFilterMeans") or ""),
         {"ownerFilterMeans": str(open_tree.get("ownerFilterMeans") or "")[:400]},
     )
-    # Graded ONLY when it moved: BA may not build its browser out of UIDynamic widgets at all, in
-    # which case an unchanged count is a fact about BA's UI toolkit and not a failure of ours. The
-    # screenshots are what decide the claim either way.
+    # Recorded, not graded: a count that does not move is a fact about how BA builds its panel, not
+    # a failure of `ui tree`. The screenshots decide.
     OUT["data"]["widgetCountMoved"] = base_total != open_total and base_total >= 0
     say(
         "widget count moved: "
@@ -295,8 +286,7 @@ async def run(vam: Any) -> None:
         + " (if False, BA's panel is not UIDynamic-built -- see the screenshots)"
     )
 
-    # 6. Deeper navigation, still model-side: open a browse tab and page it. This is the part that
-    #    matters for real use -- not just show/hide, but DRIVING the browser.
+    # 6. Drive the browser itself, still through its commands: open a browse tab and page it.
     nav = {}
     for action in ("Open UI: Scenes", "Next Results Page", "Previous Results Page"):
         r = await act(vam, storable, action)
@@ -337,13 +327,11 @@ async def run(vam: Any) -> None:
         (not both.ok) and both.category == "bad_request",
         OUT["data"]["ambiguous"],
     )
-    # Run 2 got the right MESSAGE under category `not_found` here, because the bridge wrapped every
-    # resolver failure as one. The category is the machine-readable half of a refusal, so it is
-    # asserted rather than the wording.
+    # The category is the machine-readable half of a refusal, so it is asserted, not the wording.
 
-    # 9. The audio guard, LIVE. BA publishes no audio-output command, so this asks the bridge to
-    #    refuse a name that does not exist -- the guard must fire on the NAME, before any lookup.
-    #    Nothing can become audible from a refusal, which is why this is safe to run at all.
+    # 9. The audio guard. BA publishes no audio-output command, so this names one that does not
+    #    exist: the refusal must come from the NAME, before any lookup, and nothing can become
+    #    audible either way.
     muted = await vam.call(
         "bindings",
         {"scope": "session", "storable": storable, "name": "Toggle Mute"},
@@ -392,7 +380,7 @@ async def main() -> int:
         await server.wait_closed()
 
     EVIDENCE.mkdir(parents=True, exist_ok=True)
-    out_path = EVIDENCE / "browserassist-control-2026-08-23.json"
+    out_path = EVIDENCE / "browserassist-control.json"
     with open(out_path, "w", encoding="utf-8") as handle:
         json.dump(OUT, handle, indent=2, default=str)
     for entry in OUT["checks"]:

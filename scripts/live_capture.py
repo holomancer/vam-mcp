@@ -1,12 +1,9 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Shared live-capture measurement helpers for the acceptance drivers.
+"""Helpers that measure how much two captures of an unchanged live scene differ.
 
-Each function takes the driver's output dict and log prefix explicitly, so every driver shares one
-noise-floor routine and the measurements stay comparable.
-
-The constants live here for the same reason: a floor measured with a different warm-up or a
-different sample count is not comparable with one measured here, and comparability is the entire
-point of measuring two conditions.
+Each function takes the caller's output dict and log function, so scripts can share one noise-floor
+routine. The constants live here for the same reason: floors measured with a different warm-up or
+sample count cannot be compared.
 """
 
 from __future__ import annotations
@@ -21,19 +18,17 @@ from safety_model_live import _png_grey_samples
 
 from vam_mcp.acceptance import image_difference
 
-#: Captures per condition. 4 gives 6 pairwise diffs -- a distribution, not an anecdote.
+#: Captures per condition. 4 give 6 pairwise diffs, enough to show a spread.
 SAMPLES_PER_CONDITION = 4
 
 #: Captures DISCARDED after any state change, before measurement starts.
 #:
-#: A fixed sleep after a state change is not enough: the first capture after a freeze toggle
-#: caught the Person mid-resolve (bulging eyes, unresolved face), which more than doubled that
-#: condition's floor (0.052 -> 0.113) and made freezing look like it adds noise. Discarding
-#: captures lets the scene settle.
+#: A fixed sleep after a state change is not enough: the first capture after a freeze toggle can
+#: catch the Person mid-resolve (bulging eyes, unresolved face), which raises that condition's
+#: floor and makes freezing look like it adds noise. Discarding captures lets the scene settle.
 #:
-#: This is a WARM-UP, not outlier rejection: the count is fixed in advance, applied IDENTICALLY to
-#: every condition, and the discarded captures are still reported so nothing is hidden. Dropping
-#: whichever samples looked wrong AFTER seeing them would be exactly the dishonest version.
+#: This is a warm-up, not outlier rejection: the count is fixed in advance, the same for every
+#: condition, and the discarded captures are still reported.
 WARMUP_CAPTURES = 2
 
 
@@ -98,14 +93,11 @@ async def noise_floor(
 
 #: How long to let the freeze aggregate settle after a set that disagrees with the request.
 #:
-#: NOT a magic delay, and not added until the cause was known. `freezeAnimation` is
-#: `_freezeAnimation || _isLoading || _resetSimulation || !_autoSimulation`, and a BISECT identified
-#: the trigger: `set_atom_state {on:false}` then `{on:true}` on a Person starts a simulation
-#: reset, which holds the aggregate on through the unobservable `_resetSimulation` term. Measured
-#: live, the release was WITNESSED at t=1.0s. This bound is ~5x that, and the wait is a STABILITY
-#: CONDITION --
-#: it polls until the aggregate matches the request and REPORTS how long it took, rather than
-#: sleeping a fixed amount and hoping.
+#: `freezeAnimation` is `_freezeAnimation || _isLoading || _resetSimulation || !_autoSimulation`.
+#: Turning a Person off and on (`set_atom_state {on:false}`, then `{on:true}`) starts a simulation
+#: reset, which holds the aggregate on for about 1 s through `_resetSimulation`, a term that cannot
+#: be read on its own. The bound is about 5x that. The wait polls until the aggregate matches the
+#: request and reports how long it took.
 FREEZE_SETTLE_TIMEOUT_SEC = 5.0
 FREEZE_SETTLE_POLL_SEC = 0.25
 

@@ -1,16 +1,14 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""P4-26 live proof: `list_atoms` and `describe_atom` really do ride a batch frame.
+"""Live check: `list_atoms` and `describe_atom` answer inside a batch frame.
 
-The hub-side change gives both tools a spec and moves their argument prep and page bounding into
-`PAGED_READS`, which every path consults. The unit tier proves the guards survive the move. What it
-cannot prove is the claim the task rests on -- that the BRIDGE would have run these all along
-(`list_atoms` and `describe_atom` are both batchable in its own op registry), so the exclusion was
-hub-side and mechanical.
+The unit tests cover the hub's side: the argument checks and page bounds both tools get from
+`PAGED_READS`, batched or not. Only the running bridge can show that it runs them in a batch, so
+this asks for both IN ONE FRAME, alongside `list_body_parts`: atom positions plus a body's geometry
+at ONE INSTANT, the mixed read a batch is for.
 
-So this asks the running game for both, IN ONE FRAME, alongside `list_body_parts` -- the mixed
-read the batch exists for: atom positions plus a body's geometry at ONE INSTANT.
-
-Read-only from start to finish. Nothing is created, moved, written or invoked.
+Nothing in the scene is created, moved, written or invoked. But when no scene is open, or the open
+one has no Person, it loads VaM's stock default scene in its place, and unsaved changes are lost.
+The result goes to `live-evidence/batch-paged-reads.json`.
 """
 
 from __future__ import annotations
@@ -30,7 +28,9 @@ from live_link import serve_vam_authenticated  # noqa: E402
 from vam_mcp.errors import _is_true  # noqa: E402
 from vam_mcp.transport import TransportError  # noqa: E402
 
-EVIDENCE = ROOT / "docs" / "evidence"
+EVIDENCE = ROOT / "live-evidence"
+#: Loaded when a scene with a Person is needed. It ships with VaM.
+STOCK_SCENE = "Saves/scene/MeshedVR/default.json"
 OUT: dict[str, Any] = {"ok": False, "checks": [], "data": {}}
 DONE = asyncio.Event()
 
@@ -62,21 +62,14 @@ async def wait_ready(vam: Any) -> None:
             return
         if r.ok and not primed and not str(c.get("scene") or "") and attempt >= 3:
             primed = True
-            say("no scene loaded -- priming GothTrad so there are atoms to read")
-            await vam.call("load_scene", {"path": "Saves/scene/GothTrad.json"}, timeout=400.0)
+            say("no scene loaded -- loading the stock scene so there are atoms to read")
+            await vam.call("load_scene", {"path": STOCK_SCENE}, timeout=400.0)
         await asyncio.sleep(1.0)
     raise RuntimeError("VaM never reported ready")
 
 
 async def find_person(vam: Any) -> str | None:
-    """The Person's uid, ASKED FOR BY TYPE rather than guessed from its name.
-
-    This driver's first version matched on "Person"/"Girl"/"Guy" and missed GothTrad's Person,
-    which VaM calls "Goth" -- reproducing, in the driver written to exercise `list_atoms`, the exact
-    failure `list_atoms` exists to prevent and that its own docstring records ("probes in this
-    project hardcoded 'Person' while the atom was really named 'Girl'"). Filtering by TYPE is what
-    the tool is for.
-    """
+    """The Person's uid, asked for BY TYPE: a Person can have any name."""
     resp = await vam.call("list_atoms", {"type": "Person", "offset": 0, "limit": 50}, timeout=60.0)
     for item in body(resp).get("items") or []:
         if isinstance(item, dict) and item.get("id"):
@@ -96,11 +89,10 @@ async def run(vam: Any) -> None:
     OUT["data"]["atoms"] = atom_ids
     say(f"atoms: {atom_ids}")
     if person is None:
-        # The default startup scene has no Person, and a frame without one cannot demonstrate the
-        # case this task exists for: atom positions PLUS a body's geometry at one instant. Load a
-        # known-good scene rather than quietly proving the easy half.
-        say("no Person atom -- loading GothTrad so the mixed frame is the real one")
-        await vam.call("load_scene", {"path": "Saves/scene/GothTrad.json"}, timeout=400.0)
+        # A frame without a Person cannot show the mixed read, so load a scene that has one rather
+        # than check the easy half only.
+        say("no Person atom -- loading the stock scene, which has one")
+        await vam.call("load_scene", {"path": STOCK_SCENE}, timeout=400.0)
         await wait_ready(vam)
         single = await vam.call("list_atoms", {"offset": 0, "limit": 50}, timeout=60.0)
         items = body(single).get("items") or []
@@ -111,13 +103,12 @@ async def run(vam: Any) -> None:
     if not chk("the_scene_HAS_atoms_so_this_run_can_mean_something", bool(atom_ids)):
         return
     chk(
-        "a_PERSON_is_present_so_the_mixed_frame_is_the_case_this_exists_for",
+        "a_PERSON_is_present_so_the_frame_mixes_atoms_and_body_parts",
         person is not None,
         {"atoms": atom_ids},
     )
 
-    # THE FRAME. Three DIFFERENT reads, one round trip -- and two of them are the ones that could
-    # not ride it before.
+    # THE FRAME: three DIFFERENT reads, one round trip.
     ops: list[dict[str, Any]] = [
         {"tool": "list_atoms", "arguments": {"offset": 0, "limit": 50}},
         {
@@ -212,7 +203,7 @@ async def main() -> int:
         await server.wait_closed()
 
     EVIDENCE.mkdir(parents=True, exist_ok=True)
-    out_path = EVIDENCE / "batch-paged-reads-2026-08-23.json"
+    out_path = EVIDENCE / "batch-paged-reads.json"
     with open(out_path, "w", encoding="utf-8") as handle:
         json.dump(OUT, handle, indent=2, default=str)
     for entry in OUT["checks"]:

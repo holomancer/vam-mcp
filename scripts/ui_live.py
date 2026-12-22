@@ -1,49 +1,31 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""Task 10: LIVE validation of the `ui` wire op (tree/activate/click/set/file).
+"""Live check of the `ui` op (tree, activate, click, set) and the `ui_file` op.
 
-Tasks 2-9 built the whole `ui` control surface -- widget enumeration, the model-route `prefer` hint,
-tab activation with a fire-and-forget re-assert coroutine, click with a recycled-widget safety core,
-`set`'s storable-preferred routing (including a DOCUMENTED deviation for text fields, since the real
-`UIDynamicTextField` has no `onEndEdit`-shaped member), and a typed `FileBrowser` adapter --
-entirely against a hand-written C# stub. NOTHING in that surface had ever run against the real game
-before this driver.
+The C# tests run these ops against a hand-written stand-in for VaM's UI; this script runs them
+against the real one. It drives the VaM that is already running and never launches or stops it.
 
-A LIVE-ONLY DISCOVERY THAT RESHAPED THIS DRIVER. The first run staged its fixture plugin at SESSION
-scope and could not find any of its own widgets in `ui tree` at all, even after a successful
-`ui activate scope=session`. Diagnosis (see the two throwaway `_ui_diag*.py` probes run during
-development, not committed): this VaM profile already has 18 real session-scope plugins loaded, and
-one of them (`JayJayWon.BrowserAssist`) occupies the entire visible TabSessionPlugins panel with its
-own resource-browser overlay -- so ANY newly-added session plugin's widgets stay `activeInHierarchy
-== false` (inactive, not merely scrolled off) regardless of tab selection. This is an environmental
-fact about a real, in-use VaM profile that the offline stub never modelled, and it is exactly the
-class of thing this task exists to surface. A second probe found that ATOM-scope `activate` (which,
-unlike session/scene, does an explicit `customUI.gameObject.SetActive(true)` on the target plugin's
-own panel) reliably makes a newly-added plugin's widgets reachable regardless of what else is
-loaded. So: checks 1, 2, 4, 5, 6, 7 and 8 all drive ONE atom-scope fixture instance (which
-simultaneously answers check 8, the atom-scope open question, as its own setup step). Check 3 (the
-session-tab re-assert) still exercises REAL session scope, but observes a widget that was already
-there (BrowserAssist's own panel, whose visibility genuinely depends on TabSessionPlugins staying
-selected) rather than our own fixture, since ours is exactly the kind of widget this profile's
-existing plugin ecosystem keeps invisible.
+THE FIXTURE. All the widgets it drives, except in check 3, belong to
+`tests/fixtures/vam/VamMcpUiFixture.cs`, a small plugin copied to VaM's `Custom/Scripts/` and added
+with `add_plugin`. It has NO audio-related control anywhere. That file's header says what each
+widget is for.
 
-THE FIXTURE. Every widget this driver drives (other than check 3's observation) lives on
-`tests/fixtures/vam/VamMcpUiFixture.cs`, a small MVRScript purpose-built for this task (deployed to
-VaM's `Custom/Scripts/`, loaded live via `add_plugin` -- an ordinary MVRScript plugin, NOT the
-BepInEx bridge DLL, so nothing about this touches the DLL the operator already built and deployed).
-It has NO audio-related control anywhere. See that file's header for what each widget is for.
+WHY THE FIXTURE SITS ON A PERSON. A session plugin's widgets can stay inactive whatever tab is
+selected: another session plugin (BrowserAssist, for one) can cover the whole session-plugins panel
+with its own. Activating a plugin at ATOM scope turns on that plugin's own panel
+(`customUI.gameObject.SetActive(true)`), so its widgets are reachable whatever else is loaded.
+Adding the Person and activating the fixture is check 8, and the setup for checks 1, 2 and 4 to 7.
 
-THE TEXT-FIELD QUESTION (see `grade_text_field` below). Task 7 found the real `UIDynamicTextField`
-has no `InputField`/`onEndEdit` member and built a storable-preferred route instead: `ui set` looks
-up the owner's `JSONStorableString` by the widget's CURRENT LABEL -- and for a text field, per
-Task 2's own design, the label IS the widget's current text, not a stable name. The fixture's text
-field starts with its text deliberately equal to its own registered param name ("TestText"), so the
-FIRST `ui set` can resolve the storable route at all; after that edit the label no longer matches
-the param name, and whether a SECOND `ui set` still reaches the storable is exactly what this
-driver measures, live, rather than assumes.
+CHECK 3 NEEDS BrowserAssist loaded as a session plugin. It checks that the session-plugins tab stays
+selected, so it watches a widget whose visibility depends on that tab: BrowserAssist's "Load Scene".
 
-NOTHING AUDIBLE, nothing left behind: every atom this driver creates is removed in a `finally`.
-Per the task's constraints, this driver does NOT rebuild or redeploy the BepInEx bridge DLL and does
-NOT launch/stop VaM -- it drives the instance that is already running.
+THE TEXT FIELD (`grade_text_field`). `ui set` finds the string param behind a text field by the
+widget's label, and a text field's label IS its current text. The fixture's field starts with the
+text "TestText", its param's own name, so the FIRST set finds the param. After that the label no
+longer matches, and the script records what a SECOND set does.
+
+NOTHING AUDIBLE. The Person is removed in a `finally`. A checkpoint, the copied fixture in
+`Custom/Scripts/VamMcpUiFixture/` and `live-evidence/ui-live.json` stay. With no scene open it loads
+VaM's stock default scene.
 """
 
 from __future__ import annotations
@@ -64,12 +46,12 @@ from live_link import serve_vam_authenticated  # noqa: E402
 from vam_mcp.errors import _is_true  # noqa: E402
 from vam_mcp.transport import TransportError  # noqa: E402
 
-EVIDENCE = ROOT / "docs" / "evidence"
+EVIDENCE = ROOT / "live-evidence"
 VAM_ROOT = Path(r"C:\Games\VaMX")
 FIXTURE_SRC = ROOT / "tests" / "fixtures" / "vam" / "VamMcpUiFixture.cs"
 FIXTURE_REL = "Custom/Scripts/VamMcpUiFixture/VamMcpUiFixture.cs"
 FIXTURE_DST = VAM_ROOT / "Custom" / "Scripts" / "VamMcpUiFixture" / "VamMcpUiFixture.cs"
-PERSON_ID = "P10UiFixturePerson"
+PERSON_ID = "UiFixturePerson"
 
 OUT: dict[str, Any] = {"ok": False, "checks": [], "data": {}}
 DONE = asyncio.Event()
@@ -90,9 +72,9 @@ def body(resp: Any) -> dict[str, Any]:
     return resp.content if isinstance(resp.content, dict) else {}
 
 
-#: A VaM launched with no scene argument answers `ping`
-#: with `ready:false` forever until something loads -- PRIME it rather than treat that as a hang.
-PRIME_SCENE = "Saves/scene/GothTrad.json"
+#: A VaM launched with no scene argument answers `ping` with `ready:false` until something loads, so
+#: this scene is loaded then. It ships with VaM.
+PRIME_SCENE = "Saves/scene/MeshedVR/default.json"
 
 
 async def wait_ready(vam: Any) -> None:
@@ -108,14 +90,14 @@ async def wait_ready(vam: Any) -> None:
             return
         if r.ok and not primed and not str(content.get("scene") or "") and attempt >= 3:
             primed = True
-            say(f"connected but no scene has ever loaded -- priming {PRIME_SCENE}")
+            say(f"connected but no scene has loaded -- loading {PRIME_SCENE}")
             await vam.call("load_scene", {"path": PRIME_SCENE}, timeout=300.0)
         await asyncio.sleep(1.0)
     raise RuntimeError("VaM never reported ready")
 
 
 async def ui(vam: Any, mode: str, **kw: Any) -> Any:
-    if mode == "file":  # its own op since the argument rename (2026-11-19)
+    if mode == "file":  # its own op
         return await vam.call("ui_file", {"mode": kw.pop("file_mode"), **kw}, timeout=60.0)
     args: dict[str, Any] = {"mode": mode}
     args.update(kw)
@@ -147,7 +129,7 @@ async def find_fixture_storable(vam: Any, atom_uid: str) -> str | None:
 
 
 async def activate_fixture_panel(vam: Any, atom_uid: str, storable_id: str) -> Any:
-    """The candidate sequence's own reply -- this IS check 8's answer the first time it runs."""
+    """Open the fixture's own panel. The first call's reply is what check 8 grades."""
     return await ui(vam, "activate", scope="atom", atom=atom_uid, storable=storable_id)
 
 
@@ -203,7 +185,7 @@ async def setup_atom_fixture(vam: Any) -> tuple[str | None, str | None]:
         else ("REFUSED_readback_mismatch" if honest_refusal else "UNEXPECTED")
     )
     OUT["data"]["atomScopeAnswer"] = outcome
-    say(f"*** THE ATOM-SCOPE ANSWER: {outcome} ***")
+    say(f"atom-scope activation: {outcome}")
     chk(
         "atom_scope_activation_answer_recorded_honestly_success_or_named_refusal",
         succeeded or honest_refusal,
@@ -253,13 +235,10 @@ async def grade_activate_reassert(vam: Any) -> None:
         {"content": ab, "error": str(act.error)[:200] if act.error else None},
     )
 
-    # Observe a widget that GENUINELY depends on TabSessionPlugins staying selected: a real,
-    # already-loaded session plugin's own panel ("BrowserAssist"'s "Load Scene" button), not our
-    # own fixture -- this profile's existing plugin ecosystem keeps a freshly-added session
-    # plugin's widgets inactive regardless of tab state (see module docstring), so that would not
-    # tell "re-assert held" apart from "nothing here was ever reachable at all". If the fresh
-    # main-menu open's own default-tab init clobbers our SetMainMenuTab a few frames later, THIS
-    # panel disappears too.
+    # Watch a widget that depends on TabSessionPlugins staying selected: BrowserAssist's "Load
+    # Scene" button, not a widget of the fixture (see the module docstring). Opening the main menu
+    # runs its own default-tab setup, and if that replaced our SetMainMenuTab a few frames later,
+    # this panel would disappear too.
     t0 = await ui(vam, "tree", keyword="Load Scene", limit=5)
     rows0 = body(t0).get("widgets") or []
     present0 = any(w.get("active") for w in rows0 if isinstance(w, dict))
@@ -276,8 +255,7 @@ async def grade_activate_reassert(vam: Any) -> None:
         {
             "presentImmediatelyAfterActivate": present0,
             "presentAboutOneSecondLater": present1,
-            "observedVia": "a pre-existing real session plugin's own widget, not the fixture "
-            "(see module docstring)",
+            "observedVia": "BrowserAssist's own widget, not the fixture (see module docstring)",
         },
     )
 
@@ -357,7 +335,7 @@ async def grade_stale_ref_rebuild(
     return new_storable or old_storable
 
 
-# ---- Check 6: THE TEXT-FIELD QUESTION -----------------------------------------------------------
+# ---- Check 6: setting a text field twice --------------------------------------------------------
 
 
 async def grade_text_field(vam: Any, person_uid: str, storable_id: str | None) -> None:
@@ -377,9 +355,8 @@ async def grade_text_field(vam: Any, person_uid: str, storable_id: str | None) -
         )
         return
 
-    # Step 1: the fixture seeds its text field's CURRENT TEXT to equal its own registered param
-    # name ("TestText") -- the one state in which Task 7's UiSetTextField (which resolves the
-    # storable via GetStringJSONParam(label)) can resolve the storable route at all.
+    # Step 1: the field's CURRENT TEXT equals its param's registered name ("TestText"), the one
+    # state in which UiSetTextField, which calls GetStringJSONParam(label), finds the storable.
     set1 = await ui(vam, "set", ref=field["ref"], label=field["label"], value="first-write")
     s1 = body(set1)
     read1 = (
@@ -405,10 +382,9 @@ async def grade_text_field(vam: Any, person_uid: str, storable_id: str | None) -
         },
     )
 
-    # Step 2: re-read the tree. If the widget's own display really mirrors the storable (the
-    # dynamicText binding CreateTextField wires up), a fresh caller now records label "first-write"
-    # -- which no longer equals the param's registered name "TestText". Locate it by CURRENT state,
-    # not by assuming what it will say.
+    # Step 2: read the tree again. If the widget shows the storable's value (the dynamicText binding
+    # CreateTextField makes), its label is now "first-write", no longer the param's name. Find it by
+    # what the tree says now.
     r2 = await ui(vam, "tree", keyword="write", limit=10)
     rows2 = body(r2).get("widgets") or []
     field2 = next(
@@ -445,9 +421,7 @@ async def grade_text_field(vam: Any, person_uid: str, storable_id: str | None) -
         "storableReadbackAfter": v2,
         "storableObservedTheChange": storable_observed_it,
     }
-    # The call succeeding is the pass bar -- WHETHER the storable observed the change is the actual
-    # answer to the text-field question, recorded as data either way, per the task's instruction not
-    # to weaken or pre-judge this check.
+    # Passes when the call succeeds. Whether the storable saw the change is recorded as data.
     chk(
         "text_field_SECOND_set_ROUTE_and_whether_the_owning_storable_OBSERVED_the_change_"
         "is_recorded_honestly",
@@ -457,11 +431,10 @@ async def grade_text_field(vam: Any, person_uid: str, storable_id: str | None) -
             "route": s2.get("route"),
             "storableObservedTheChange": storable_observed_it,
             "meaning": (
-                "if route=='widget' and storableObservedTheChange is False: setting a text field's "
-                "own .text does NOT notify its owning JSONStorableString live -- Task 7's storable-"
-                "preferred route for TextField only engages when the widget's CURRENT text happens "
-                "to equal the param's registered name, which stops holding after the very first "
-                "edit made through any route (widget or storable)."
+                "route 'widget' with storableObservedTheChange False: the text shown changed and "
+                "the param behind it did not. ui set finds the param by the field's current text, "
+                "which stops matching the param's name after the first edit. set_param with the "
+                "param's name always works."
             ),
         },
     )
@@ -555,7 +528,7 @@ async def run(vam: Any) -> None:
     await wait_ready(vam)
     say("VaM ready")
 
-    checkpoint = await vam.call("checkpoint", {"label": "ui_live_2026_08_21"}, timeout=60.0)
+    checkpoint = await vam.call("checkpoint", {"label": "ui_live"}, timeout=60.0)
     OUT["data"]["checkpoint"] = (
         body(checkpoint).get("checkpoint") if checkpoint.ok else str(checkpoint.error)[:200]
     )
@@ -566,7 +539,7 @@ async def run(vam: Any) -> None:
         say("--- check 3: ui activate opens the session-plugin tab + the re-assert coroutine ---")
         await grade_activate_reassert(vam)
 
-        say("--- atom-scope setup: add a Person + the fixture plugin (also answers check 8) ---")
+        say("--- check 8, and the setup for the rest: add a Person + the fixture plugin ---")
         person_uid, storable_id = await setup_atom_fixture(vam)
 
         if person_uid and storable_id:
@@ -579,7 +552,7 @@ async def run(vam: Any) -> None:
             say("--- check 5: a ref held across a panel rebuild ---")
             storable_id = await grade_stale_ref_rebuild(vam, held_ref, person_uid, storable_id)
 
-            say("--- check 6: THE TEXT-FIELD QUESTION ---")
+            say("--- check 6: setting a text field twice ---")
             await grade_text_field(vam, person_uid, storable_id)
 
             say("--- check 7: ui file goto, success and failure paths ---")
@@ -633,7 +606,7 @@ async def main() -> int:
         await server.wait_closed()
 
     EVIDENCE.mkdir(parents=True, exist_ok=True)
-    out_path = EVIDENCE / "ui-live-2026-08-21.json"
+    out_path = EVIDENCE / "ui-live.json"
     with open(out_path, "w", encoding="utf-8") as handle:
         json.dump(OUT, handle, indent=2, default=str)
     for entry in OUT["checks"]:

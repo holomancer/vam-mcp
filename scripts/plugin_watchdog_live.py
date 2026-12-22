@@ -1,17 +1,22 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""LIVE proof for P2-10 (stall attribution + quarantine) and P2-14 (call correlation).
+"""Live check of the plugin watchdog, call correlation and pending results.
 
-Both are security claims that have only ever been argued, not observed, so this drives the two
-HOSTILE fixtures against a real VaM:
+Four fixture plugins, all required, drive it against a real VaM:
 
 * ``VamMcpHangFixture`` busy-spins VaM's main thread for ~20s. **VaM really does freeze** for that
-  window -- that is the phenomenon under test, not a fault. Expected: a ``plugin_stall`` event
-  arrives DURING the freeze (proving the connection thread still reports while the main thread is
-  wedged), and the host is quarantined afterwards so a second call is refused.
+  window: that is what is being tested, not a fault. Expected: a ``plugin_stall`` event arrives
+  DURING the freeze (the connection thread still reports while the main thread is stuck), and the
+  host is quarantined afterwards so a second call is refused.
 * ``VamMcpBadCallIdFixture`` always echoes a WRONG call id. Expected: the bridge refuses the result
   rather than handing the fabricated content back as an answer.
+* ``VamMcpExampleTool`` (``examples/``) behaves well. Expected: it still answers after the stall,
+  and its correct call id is accepted.
+* ``VamMcpPendingFixture`` answers "pending" and finishes some frames later. Expected: the hub reads
+  the result again until it is done, without invoking the plugin twice.
 
-Run with VaM up, the bridge enabled, and both fixtures added to an atom via ``vamctl``.
+Run with VaM up, the bridge enabled, and the four plugins added to an atom
+(``vam_core_plugin`` mode add); the other three are in ``tests/fixtures/vam/``. The shared hub must
+be stopped first (``python -m vam_mcp hub stop``): this script serves the bridge port itself.
 Usage: python scripts/plugin_watchdog_live.py [--out PATH]
 """
 
@@ -77,8 +82,8 @@ async def _collect_stalls(vam: VamTransport) -> None:
                 {
                     "host": event.host,
                     "elapsed_ms": event.elapsed_ms,
-                    # The field that was BROKEN and that no check ever inspected: an empty
-                    # provider_id makes the hub-side withdrawal + trust purge silent no-ops.
+                    # The hub withdraws the provider's tools by this id when it cannot resolve the
+                    # host itself, so it is recorded and checked below.
                     "provider_id": event.provider_id,
                 }
             )
@@ -94,11 +99,8 @@ async def run(vam: VamTransport) -> None:
     liar = _find(rows, "VamMcpBadCallIdFixture")
     good = _find(rows, "VamMcpExampleTool")
     slow = _find(rows, "VamMcpPendingFixture")
-    # ALL FOUR are required. The later blocks used to be guarded by a bare `if x is not None`, which
-    # records no failure when a fixture is missing -- and since the verdict is
-    # all(c["passed"] for c in checks), a fixture silently dropping out would shrink the check set
-    # and STILL print a green N/N. A shrunken suite that reports success is worse than a red one
-    # (QA re-review MAJOR-3).
+    # ALL FOUR are required. The verdict is all(checks), so skipping a block whose fixture is
+    # missing would shrink the check set and still report success.
     missing = [
         name
         for name, row in (
@@ -118,7 +120,7 @@ async def run(vam: VamTransport) -> None:
         DONE.set()
         return
 
-    # --- P2-14: a WRONG echoed id must be refused, not passed off as an answer ------------------
+    # --- a WRONG echoed id must be refused, not passed off as an answer -------------------------
     route_liar = {k: liar[k] for k in ("atom", "storable", "scope")}
     res = await vam.call(
         "plugin-call",
@@ -136,7 +138,7 @@ async def run(vam: VamTransport) -> None:
         {"ok": res.ok, "error": res.error},
     )
 
-    # --- P2-10: the hang. VaM freezes here; the connection thread must still report -------------
+    # --- the hang: VaM freezes here; the connection thread must still report --------------------
     route_hang = {k: hang[k] for k in ("atom", "storable", "scope")}
     started = asyncio.get_running_loop().time()
     try:
@@ -155,15 +157,14 @@ async def run(vam: VamTransport) -> None:
     froze_for = asyncio.get_running_loop().time() - started
     chk("the_hang_actually_blocked", froze_for >= 10.0, {"blocked_seconds": round(froze_for, 1)})
 
-    # The event is the WHOLE point: it must have arrived while the main thread was wedged.
+    # The event must have arrived while the main thread was stuck.
     chk(
         "stall_reported_during_the_freeze",
         any("VamMcpHangFixture" in str(e.get("host") or "") for e in STALL_EVENTS),
         {"events": STALL_EVENTS, "call_error": hung_err},
     )
-    # The hub-side half. A stall event with an EMPTY provider_id cannot be matched to a provider, so
-    # the tool withdrawal and the trust purge both silently no-op -- which is exactly what shipped
-    # until three reviewers caught it, precisely because no check ever looked at this field.
+    # The hub falls back to this id when it cannot resolve the host itself; with neither, the
+    # plugin's tools stay published.
     stall_ids = [e.get("provider_id") for e in STALL_EVENTS]
     expected_pid = derive_provider_id(hang["atom"], hang["storable"], hang["scope"])
     chk(
@@ -211,21 +212,19 @@ async def run(vam: VamTransport) -> None:
         ok_call.ok and payload.get("content") == "STILL-ALIVE",
         {"ok": ok_call.ok, "result": payload},
     )
-    # The POSITIVE correlation path. Refusing a wrong id proves nothing on its own if a CORRECT
-    # echo is never observed being accepted -- a guard checked on one path only is unverified.
-    # D-073: the bridge accepts a result only when it echoes the call's id, so the accepted result
-    # must carry this call's id.
+    # The other side of correlation: refusing a wrong id proves little unless a CORRECT echo is
+    # accepted. The bridge accepts a result only when it echoes the call's id, so the accepted
+    # result must carry this call's id.
     chk(
         "correct_call_id_is_accepted_with_its_echo",
         ok_call.ok and payload.get("callId") == "good-1",
         {"ok": ok_call.ok, "callId": payload.get("callId")},
     )
 
-    # --- P2-11: drive the REAL CoreDispatcher._drain_pending against real VaM ------------------
-    # Deliberately NOT a hand-rolled poll loop. A driver that re-implements the polling proves the
-    # BRIDGE honours poll=true but leaves the shipped hub-side poller (the code an MCP client
-    # actually runs) tested only against a mock -- two disjoint proofs that never meet
-    # (QA re-review MAJOR-4). So this builds the production dispatcher and calls invoke().
+    # --- pending results, through the real CoreDispatcher._drain_pending ------------------------
+    # Not a poll loop of this script's own: that would show the BRIDGE honours poll=true and leave
+    # the hub-side poller, the code an MCP client runs, tested only against a mock. So this builds
+    # the production dispatcher and calls invoke().
     disc = diff_manifests(rows)
     slow_prov = next(
         (p for p in disc.providers.values() if "VamMcpPendingFixture" in p.storable), None

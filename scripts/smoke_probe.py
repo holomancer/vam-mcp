@@ -3,9 +3,9 @@
 
 A smoke check reads the TEXT of a tool result, parsed as JSON. Another MCP client can show the same
 call differently (a bare value displayed as {"result": value}, for one), so a check written from
-what a chat client displayed can read the wrong shape -- it happened once. Ground a check's fields
-with this script before writing it, and record what it prints in tests/fixtures/smoke/. Replies
-are parsed by the harness's own `parse_result`, so the two cannot drift apart.
+what a chat client displayed can read the wrong shape. Ground a check's fields with this script
+before writing it, and record what it prints in tests/fixtures/smoke/. Replies are parsed by the
+harness's own `parse_result`, so the two cannot drift apart.
 
 Usage (reads need no lease; a write takes it implicitly when it is free):
     python scripts/smoke_probe.py vam_core_get_state '{}' vam_lease '{"mode": "status"}'
@@ -73,8 +73,8 @@ def _holder(status: Any) -> Any:
 def release_at_end(err_before: bool, before: Any, after: Any) -> bool:
     """Did the probe's writes take a lease that was FREE when it started? Only then release.
 
-    G-046 (1): an opening status that is unknown (an error, not an object, or `readable: false`)
-    has no holder, which is not "free" -- the session may hold the lease -- so it never releases.
+    An opening status that is unknown (an error, not an object, or `readable: false`) has no holder,
+    which is not the same as "free": the session may hold the lease, so the probe never releases.
     The known/unknown rule is the harness's own (`lease_status_known`), shared, not copied."""
     if err_before or not _harness().lease_status_known(before):
         return False
