@@ -4,61 +4,49 @@
 
 [![CI](https://github.com/holomancer/vam-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/holomancer/vam-mcp/actions/workflows/ci.yml)
 
-> Status: **first release.** The hub speaks MCP over stdio, accepts the in-VaM plugin's
-> connection, and publishes 81 tools (85 with VPB installed); the safety spine (serial op queue,
-> write-deny list, destructive floor for plugin tools, plugin approval the user gives through
-> their MCP client) is wired end to end. A Python test suite and C# suites for the in-VaM plugin
-> gate every commit, and both install routes (the release zip and the Claude Desktop extension)
-> were tested on a fresh VaM. Windows only (VaM itself is Windows-only).
+This is the developer's guide: how VaM MCP is put together, every way to install and configure it,
+and how to build and test it. If you only want to use it, start with the [README](../README.md).
+
+The hub speaks MCP over stdio, accepts the in-VaM plugin's connection, and publishes 81 tools (85 with VPB installed).
+It runs on Windows only, as VaM does.
 
 ## What this is
 
-VaM MCP exposes VaM's *entire* live control surface to AI agents through the
-[Model Context Protocol](https://modelcontextprotocol.io). The goal is simple to state and hard to
-earn: **anything a human can do in VaM, an agent should be able to both understand and do** -
-inspect and set any parameter, manipulate atoms, drive the camera, load/save scenes, take
-screenshots, and more.
+VaM MCP exposes VaM's live control surface to AI agents through the
+[Model Context Protocol](https://modelcontextprotocol.io). The goal: **anything a human can do in
+VaM, an agent should be able to understand and do**, from setting a parameter to moving atoms,
+driving the camera, loading and saving scenes, and taking screenshots.
 
 It is designed in three layers:
 
-1. **Core control (complete + generic).** The full human control surface, exposed faithfully -
-   reflect/get/set every parameter, atoms, camera, scene, screenshots. Not a hand-picked subset.
-2. **Extended deterministic tools.** Higher-level operations that are hard to get right and
-   valuable to *everyone* (occlusion-aware camera framing, reliable on-demand content loading,
-   lighting, look save/apply), promoted into robust deterministic tools.
-3. **Third-party extensibility.** VaM plugin authors add a small amount of code to their plugin
-   to **register their own MCP tools**. Their capabilities become agent-legible without touching
-   this project's core. The running hub discovers them (it re-sweeps VaM's plugins while
-   connected, proven live 2026-11-13) and shows a plugin's tools once a person has approved that
-   plugin. The author guide is [`examples/README.md`](../examples/README.md); a one-file helper
-   library and a packaged sample plugin (proven live) are in
+1. **Core control.** The generic control surface: read and set any parameter, atoms, camera, scene,
+   screenshots.
+2. **Extended deterministic tools.** Higher-level operations that are hard to get right and useful
+   to everyone: occlusion-aware camera framing, reliable on-demand content loading, lighting,
+   saving and applying looks.
+3. **Third-party tools.** A VaM plugin author adds a small amount of code to their plugin to
+   register MCP tools of its own, without touching this project. The running hub discovers them (it
+   looks through VaM's plugins while connected) and shows a plugin's tools once a person has
+   approved that plugin. The author guide is [`examples/README.md`](../examples/README.md); a
+   one-file helper library and a packaged sample plugin are in
    [`plugins/mcp-tools-sample/`](../plugins/mcp-tools-sample/).
 
-Offline scene authoring (assembling scene JSON on disk) is intentionally **out of scope** here -
-this project is pure live MCP.
-
-## Who it's for
-
-Staged, two audiences:
-
-- **Now - agent & plugin developers.** People building agents or VaM plugins. A standard MCP
-  server install (a documented command + client config).
-- **Later - VaM end-users.** Once the core is proven, a one-click installer so a non-technical
-  user can point an MCP client (e.g. Claude Desktop) at their VaM with zero toolchain setup.
+Offline scene authoring (assembling scene JSON on disk) is out of scope: this project only drives a
+running VaM.
 
 ## Installing it
 
-**Two separate programs** on one machine, talking over loopback. They cannot be merged: your MCP
-client launches the hub as a subprocess and speaks MCP over stdin/stdout, while the plugin has to
-live inside VaM's own process to touch its objects at all. VaM runs Mono/.NET 3.5, where the MCP
-SDK and modern TLS do not exist, and network I/O on Unity's main thread freezes the game.
+VaM MCP is **two separate programs** on one machine, talking over loopback. They cannot be merged:
+your MCP client launches the hub as a subprocess and speaks MCP over stdin/stdout, while the plugin
+has to live inside VaM's own process to touch its objects at all. VaM runs Mono/.NET 3.5, where the
+MCP SDK and modern TLS do not exist, and network I/O on Unity's main thread freezes the game.
 
 | | what it is | how you install it |
 |---|---|---|
-| **The plugin** | a BepInEx DLL inside VaM -- the hands | download `VamMcpBridge.dll`, copy it into `BepInEx/plugins/` |
-| **The hub** | this Python MCP server -- the tools, the policy, the safety gate | add it in your MCP client |
+| **The plugin** | a BepInEx DLL inside VaM | download `VamMcpBridge.dll`, copy it into `BepInEx/plugins/` |
+| **The hub** | this Python MCP server: the tools and the safety rules | add it in your MCP client |
 
-So the whole install is meant to be three steps:
+The release zip (next section) carries both. By hand, the install is three steps:
 
 1. **Install BepInEx 5.4.x** (x64, Unity Mono build) into your VaM folder. The plugin is built
    against the BepInEx 5 API; BepInEx 6 is not supported. Run VaM once so it generates
@@ -66,18 +54,17 @@ So the whole install is meant to be three steps:
 2. **Copy `VamMcpBridge.dll`** into `<VaM>/BepInEx/plugins/`.
 3. **Add the MCP server** in your client.
 
-On first start the hub mints a link token and writes it into the plugin's config itself, so there is
-nothing to copy and no command to run. If it finds more than one VaM install, or none (detection
-only knows a few common folder names), it refuses rather than guessing -- set `VAM_MCP_VAM_ROOT` to
-your VaM folder. Turn the whole behaviour off with `VAM_MCP_SELF_PROVISION=false`.
+On first start the hub generates a link token and writes it into the plugin's config itself, so
+there is nothing to copy and no command to run. If it finds more than one VaM install, or none
+(detection only knows a few common folder names), it refuses rather than guessing: set
+`VAM_MCP_VAM_ROOT` to your VaM folder. Turn this off with `VAM_MCP_SELF_PROVISION=false`.
 
 ### Quick start: the release zip
 
-**Not published yet:** this is how the first release installs (D-075). Until it is out,
-`python scripts/build_bundle.py --plugin <VamMcpBridge.dll>` builds the same zip from a checkout.
-
-Each release has a zip, `vam-mcp-<version>-win64.zip`, with both halves and its own Python, so
-nothing else needs installing: no Python, no uv, no PyPI. It is laid out like your VaM folder:
+Each [release](https://github.com/holomancer/vam-mcp/releases/latest) has a zip,
+`vam-mcp-<version>-win64.zip`, with both halves and its own Python, so nothing else needs
+installing. (`python scripts/build_bundle.py --plugin <VamMcpBridge.dll>` builds the same zip from a
+checkout.) It is laid out like your VaM folder:
 
 ```
 BepInEx/plugins/VamMcpBridge.dll    the plugin
@@ -110,7 +97,7 @@ vam-mcp/README.txt, LICENSE.txt     the install steps and the licence
    one `--client-config` names), and the same line without `--dry-run` merges in that entry, with
    a pinned link token beside `VAM_MCP_VAM_ROOT`. `... boot.py connect <app> --vam-root D:\VaM`
    prints the entry or install line for another AI app. The
-   bundle has no `vam-mcp` command: wherever this README says `vam-mcp <command>`, run
+   bundle has no `vam-mcp` command: wherever this page says `vam-mcp <command>`, run
    `D:\VaM\vam-mcp\python\python.exe D:\VaM\vam-mcp\boot.py <command>`.
 4. **Start VaM, then your AI app.** The hub writes the link token into the plugin's config, and
    logs `VaM connected`.
@@ -120,45 +107,44 @@ switches `current.json` (see "Updates" below).
 
 ### The developer path (a source checkout)
 
-A user installs a [release](https://github.com/holomancer/vam-mcp/releases/latest) zip (the
-README's steps). Everything below this line is the **developer** path, running from a source
-checkout, and should not be read as instructions for a general user.
+This runs the hub from a git clone, for working on VaM MCP itself:
 
 ```bash
-# DEVELOPER PATH -- from a source checkout, not how a user should have to do it.
 python -m pip install -e .
 vam-mcp                 # or: python -m vam_mcp
 ```
 
 **Add it to your client:** `vam-mcp connect <client>` prints the exact snippet or install line
 (it writes nothing). Clients: `claude-code`, `claude-desktop`, `cursor`, `vscode`, `codex`, `gemini`;
-add `--vam-root <folder>` to pin the install, `--via uvx` once the package is published. ChatGPT and
-claude.ai web are unsupported: their connectors run from the vendor's cloud (D-047).
+add `--vam-root <folder>` to pin the install. ChatGPT and claude.ai web are unsupported: their
+connectors run in the vendor's cloud, which cannot reach a hub on your PC.
 
 ```bash
 vam-mcp connect claude-code    # prints: claude mcp add --scope user vam -- <this python> -m vam_mcp
 ```
 
 VaM MCP speaks MCP on **stdin/stdout**, so it is normally launched by your MCP client rather
-than by hand. **Any number of sessions can use it at once:** each VaM MCP attaches to ONE shared
-hub per user -- starting it in the background if none is running -- so VaM's single link is shared
-rather than fought over. The hub exits a couple of minutes after the last session leaves.
-`vam-mcp hub status` / `vam-mcp hub stop` inspect and stop it; to RESTART it, run `hub stop` and
-then use VaM MCP from any session, which starts a fresh one. Every hub appends to one log,
-`hub-<port>.log` in the state folder (`%LOCALAPPDATA%\vam-mcp` on Windows). If the VaM port is held by something
-that is NOT the shared hub (for example another VaM MCP that did not stop), the session
-still starts, and its `vam_health` tool names the port and the process holding it.
+than by hand. **Any number of sessions can use it at once:** each one attaches to one shared hub per
+user, starting it in the background if none is running, so VaM's single link is shared. The hub
+exits a couple of minutes after the last session leaves. `vam-mcp hub status` and `vam-mcp hub stop`
+inspect and stop it; to restart it, run `hub stop` and then use VaM MCP from any session, which
+starts a fresh one. Every hub appends to one log, `hub-<port>.log` in the state folder
+(`%LOCALAPPDATA%\vam-mcp`). If the VaM port is held by something that is not the shared hub (for
+example another VaM MCP that did not stop), the session still starts, and its `vam_health` tool
+names the port and the process holding it.
 
-**Sessions share the one running VaM through a LEASE**, so one cannot load a scene, move the camera
+**Sessions share the one running VaM through a lease**, so one cannot load a scene, move the camera
 or change atoms under another's batch. Any call that changes VaM takes the lease automatically when
-it is free and is refused -- retriably, with a queue position -- while another session holds it;
-reads never need it. Freezing the scene takes it like any other change (D-051); the one exempt
-call is stopping a motion run (any session may stop one). Agents use the `vam_lease` tool to
-hold it across a batch. **When you want to drive VaM by hand**, ask your agent to take the lease
-for you (`vam_lease_human`, which your client asks you about) or run `vam-mcp lease human on`, and
-`off` when done: agents then queue behind you instead of acting under your hands. It lapses on its
-own after 4 hours unless you ask for a different time (`--hours`, at most 24). `vam-mcp lease
-status` shows who holds it. The format is specified in `docs/lease/SPEC.md`.
+it is free. While another session holds it, the call is refused with a queue position and can be
+retried. Reads never need it. Freezing the scene takes it like any other change. Stopping a motion or
+a frame-time run is exempt: any session may stop one. Agents use the `vam_lease` tool to hold it
+across a batch.
+
+**When you want to drive VaM by hand**, ask your agent to take the lease for you (`vam_lease_human`,
+which your client can ask you about) or run `vam-mcp lease human on`, and `off` when done: agents then
+queue behind you instead of acting under your hands. It lapses on its own after 4 hours unless you
+ask for a different time (`--hours`, at most 24). `vam-mcp lease status` shows who holds it. The
+format is specified in [docs/lease/SPEC.md](lease/SPEC.md).
 
 **Use an absolute command.** Clients launch the server with their own PATH, and a venv or
 `pip install --user` usually leaves `vam-mcp` off it, so a bare `vam-mcp` can fail to start with
@@ -212,56 +198,55 @@ game and dials out to the hub.
 
 1. **Install BepInEx 5.4.x** (x64, Unity Mono build; BepInEx 6 is not supported) into your VaM
    folder. Run VaM once so it generates `BepInEx/config/` and `BepInEx/plugins/`.
-2. **Download `VamMcpBridge.dll`** -- the plugin ships **prebuilt**, because it references VaM's own
-   Mono assemblies, which are identical for every install of a given VaM version, so there is
-   nothing to compile. Take it from the [latest release](https://github.com/holomancer/vam-mcp/releases/latest)
-   (attested: [RELEASING.md](RELEASING.md)), or build it yourself (see the developer section).
+2. **Download `VamMcpBridge.dll`** from the
+   [latest release](https://github.com/holomancer/vam-mcp/releases/latest) and copy it into
+   `<VaM>/BepInEx/plugins/`. It is prebuilt and attested ([RELEASING.md](RELEASING.md)), and one
+   build fits every install of a given VaM version. Or
+   [build it yourself](#building-the-plugin-yourself).
 3. **Start VaM.** The hub has already written the link token into the plugin's config (see above),
    so normally there is nothing else to do. Run the configurator instead only when the hub could not
-   provision it itself -- two installs, an unusual folder, or `VAM_MCP_SELF_PROVISION=false` -- or
-   when you want a fixed token pinned in your client config:
+   write it itself (two installs, an unusual folder, or `VAM_MCP_SELF_PROVISION=false`), or when you
+   want a fixed token pinned in your client config:
 
    ```bash
    vam-mcp configure --plugin-dll path/to/VamMcpBridge.dll    # --dry-run shows the diff first
    ```
 
-   It finds your VaM install, generates one link token, and writes it to **both** places that
-   read one -- `<VaM>/BepInEx/config/vam.mcp.bridge.cfg` for the plugin and `VAM_MCP_TOKEN` in
-   your MCP client's config for the hub -- so there is nothing to copy by hand. Both files are
+   It finds your VaM install, generates one link token, and writes it to both places that read one:
+   `<VaM>/BepInEx/config/vam.mcp.bridge.cfg` for the plugin, and `VAM_MCP_TOKEN` in your MCP
+   client's config for the hub. Both files are
    **merged, not overwritten**: other MCP servers and other plugin settings are preserved. The DLL
    is copied into `BepInEx/plugins/`, and anything already there is backed up first.
 
    If more than one VaM install is found it refuses rather than guessing; pass `--vam-root`. A DLL
-   that is missing, is not a Windows assembly, or is implausibly small is refused **before** a token
-   is minted, so a mistyped path leaves the machine exactly as it was.
+   that is missing, is not a Windows assembly, or is implausibly small is refused before a token is
+   generated, so a mistyped path changes nothing.
 
-   `--plugin-dll` is optional: omit it if you copied the DLL yourself, and the command still
-   provisions the token. It says so either way rather than leaving you to discover a missing plugin
-   as `connected: false`.
+   `--plugin-dll` is optional: omit it if you copied the DLL yourself, and the command still writes
+   the token and says whether the plugin is there.
 
-   Then start VaM -- the plugin dials `127.0.0.1:8760` and the hub logs `VaM connected`.
+   Then start VaM: the plugin dials `127.0.0.1:8760` and the hub logs `VaM connected`.
 
    **When the plugin cannot reach a working setup, VaM tells you.** A VaM MCP window opens on the
    left of the screen saying what is wrong (your AI app is not running it yet, the plugin and the
    server do not match or are different versions, or no AI app is connected) and what to do, with a
-   Copy button for each command; it never opens a link or runs anything itself. Drag it by its
-   heading. Close it and a small VaM MCP badge at the top left keeps the state in a few words, with a
+   Copy button for each command. It never opens a link; the only thing it can start is an update, from
+   its Updates section ([below](#updates)). Drag it by its heading. Close it and a small VaM MCP badge at the top left keeps the state in a few words, with a
    **Details** button that brings the window back. VaM's F1 settings window (the BepInEx
    Configuration Manager) has two VaM MCP rows. **Setup screen**: its **Open setup screen** button
    shows the window in any state, even when everything works, and its toggle stops the window
    opening on its own. **Status badge**: *Always*, *With Menu* (the default: only while VaM's menu
    is showing) or *Off*. The plugin's other settings stay in `BepInEx/config/vam.mcp.bridge.cfg`,
    deliberately hidden from F1: `vam-mcp configure` writes the token and port there, and the rest are
-   for troubleshooting. VaM's message log gets the same words, which is the route that works in VR
-   for now. (The commands it shows are the release zip's own, `vam-mcp\python\python.exe
+   for troubleshooting. VaM's message log gets the same words, which is where to read them in VR: the
+   window draws on the desktop only. (The commands it shows are the release zip's own, `vam-mcp\python\python.exe
    vam-mcp\boot.py ...`, run in a terminal opened in the VaM folder.)
 
    `vam-mcp uninstall` removes what `configure` added (the client-config entry and the plugin's
    token), leaving everything else; `--dry-run` shows it first.
 
-**The link is authenticated.** A connection without the right token is refused, because loopback
-alone is not authentication -- it only means an attacker is already on the machine, which is
-exactly the case worth defending on a desktop.
+**The link is authenticated.** A connection without the right token is refused, because any program
+on the machine can reach a loopback port.
 
 ### Other commands
 
@@ -306,8 +291,8 @@ way to a program, so escape them (`'{\"atom\": \"Person\"}'`) or feed `--stream`
 script.
 
 `vam launch` records who started VaM in the lease, so `vam close` never closes a VaM someone else is
-using. For the two-call operations (load, overwrite or restore a scene, remove an atom), your MCP
-client's own tool permissions decide whether it asks you first. Each still previews before it
+using. For the two-call operations (load, overwrite or restore a scene, overwrite a saved look, remove
+an atom), your MCP client's own tool permissions decide whether it asks you first. Each still previews before it
 commits, and loading or restoring checkpoints the open scene first. The commit names the target
 again (so your client's prompt shows what will be replaced or deleted); its other options come from
 the preview, except `autoCheckpoint: false` and `merge: true`, which it must repeat because they
@@ -316,8 +301,9 @@ call, `vam_core_install_package`: a Hub package by name, a Hub resource by its i
 `.vac` scenes and `.zip` archives attached on the Hub), or a `.var`, `.vac`, `.zip` or folder you
 already have. Older folders (`Textures/`, `Import/morphs/` and the like) land in their modern
 homes, and a record of every file written goes to `Saves/vam_mcp/installs/`. If the Hub will not
-serve something (paid and not bought, or removed) it says so plainly; an install never writes over
-a different file. Set your client to ask before that tool if you want a say.
+serve something (paid and not bought, or removed) it says so. An install never writes over a
+different file unless you pass `replace: true`, and then it moves the old one to
+`Saves/vam_mcp/replaced/`. Set your client to ask before that tool if you want a say.
 
 ### Updates
 
@@ -325,16 +311,16 @@ The hub checks this repository's GitHub releases once a day (the first check a m
 starts) and remembers the answer in `<state dir>/update-check.json`. When a release is newer than
 the hub or the plugin, `vam_health` says so, with what to do, and your agent tells you once.
 A release zip install also updates itself (`auto_update`, below, on by default). Otherwise, or
-with `auto_update` turned off, it updates only when someone asks: an agent through
-the `vam_mcp_update` tool, which your AI app asks you about every time (it is gated by name, like
-installs and plugin approval, and `vam_invoke` and `vam-mcp call` refuse it), a person at a
-terminal (`vam-mcp update`, below), or a person pressing Update now in VaM (below).
+with `auto_update` turned off, it updates only when someone asks: an agent through the
+`vam_mcp_update` tool (`vam_invoke` and `vam-mcp call` refuse it, so your AI app can ask you about it
+by name, like installs and plugin approval), a person at a terminal (`vam-mcp update`, below), or a
+person pressing Update now in VaM (below).
 
 - `check` asks GitHub and changes nothing.
 - `apply` takes the version `check` reported, which must be the latest. It downloads both halves
   and checks each against the size and sha256 the release lists (a file without a sha256 is never
   downloaded) before it switches either. The hub's new version is unpacked beside the old one,
-  started once to prove it runs, then named current; the shared hub restarts into it as soon as no
+  started once to check it runs, then named current; the shared hub restarts into it as soon as no
   call is running and no session holds the VaM lease. The plugin is swapped only while VaM is
   closed, under the lease, and the old DLL is kept outside `BepInEx/plugins`; with VaM running it
   waits, staged, and the hub installs it once VaM closes. The reply says what was applied, what is
@@ -356,7 +342,7 @@ updates the plugin. VaM MCP is not on PyPI, so a pip install's hub is reinstalle
 release's source (its Source code archive, or `git pull` in a checkout). Where `vam-mcp` is not
 on PATH, run it as `python -m vam_mcp update` with the Python VaM MCP is installed in;
 `vam_health`'s `update.how` spells the command for the install it runs from, and names none for
-the extension. Before the first public release, `vam-mcp update` says "no public release yet".
+the extension.
 
 **In VaM.** The setup screen (F1, then "Open setup screen" under VaM MCP) has an Updates section
 while the plugin is linked to a 1.2 or newer hub: what is waiting, Update now, Check now, and the
@@ -411,10 +397,10 @@ No automatic check is made from a source checkout (a git clone installed with `-
 
 Every setting comes from the **environment** or the **config file**, never from a tool argument.
 What a person decides per call (approving a plugin, the human lease, moving the view in VR) is a
-tool their MCP client asks them about.
+tool with its own name, so their MCP client can ask them.
 
-**The config file** (D-049) is `config.toml` in the hub's state folder (`%LOCALAPPDATA%\vam-mcp`
-on Windows), or the file `VAM_MCP_CONFIG` names. It takes the settings below without the
+**The config file** is `config.toml` in the hub's state folder (`%LOCALAPPDATA%\vam-mcp`), or the file
+`VAM_MCP_CONFIG` names. It takes the settings below without the
 `VAM_MCP_` prefix, in lower case:
 
 ```toml
@@ -431,14 +417,14 @@ is as exposed as one in your MCP client's config: both are readable by anything 
 
 | Variable | Purpose |
 |----------|---------|
-| `VAM_MCP_CONFIG` | The config file to read instead of `<state dir>/config.toml` (D-049). Environment only. |
+| `VAM_MCP_CONFIG` | The config file to read instead of `<state dir>/config.toml`. Environment only. |
 | `VAM_MCP_PORT` | Loopback port the in-VaM plugin dials (default `8760`). A malformed value is a hard error, not a silent default. |
 | `VAM_MCP_HUB_LINGER` | Seconds the shared hub stays up after its last session detaches (default `120`), so restarting your client does not drop VaM's link. |
-| `VAM_MCP_STATE_DIR` | Where the shared hub's attach file and log live (default: `%LOCALAPPDATA%\vam-mcp`, or `~/.local/state/vam-mcp`). |
+| `VAM_MCP_STATE_DIR` | Where the shared hub's attach file, its log, plugin approvals and the config file live (default: `%LOCALAPPDATA%\vam-mcp`). Environment only. |
 | `VAM_MCP_LEASE_FILE` | Where the shared VaM lease lives (default: `<VaM>/claude_coord/vam_lease.json`, beside the install the hub resolved). With no VaM root known, nothing is gated and `vam_health` says so. |
 | `VAM_MCP_TRUST_FILE` | Where plugin approvals are persisted (default `<state dir>/trust.json`, the file `vam_trust_plugin` and `vam-mcp trust` both use). |
-| `VAM_MCP_TOKEN` | Shared secret the in-VaM plugin must present. **Unset means the hub generates one per start** and provisions it into the plugin's config -- never "no auth". A pinned one is also written to `<VaM>/claude_mcp/bridge_info.json` when `VAM_MCP_VAM_ROOT` is set. The token itself is never logged; if it cannot be provisioned, the hub's log says why and how to connect. |
-| `VAM_MCP_VAM_ROOT` | Which VaM install to use. Needed when more than one is present **or when detection misses yours** (it only knows a few common folder names) -- detection **refuses rather than guessing**, because provisioning into one install while you run the other fails silently. Without a known root, tools that write files refuse and the lease gates nothing. |
+| `VAM_MCP_TOKEN` | Shared secret the in-VaM plugin must present. **Unset means the hub generates one per start** and writes it into the plugin's config, never "no auth". A pinned one is also written to `<VaM>/claude_mcp/bridge_info.json` when `VAM_MCP_VAM_ROOT` is set. The token itself is never logged; if it cannot be provisioned, the hub's log says why and how to connect. |
+| `VAM_MCP_VAM_ROOT` | Which VaM install to use. Needed when more than one is present **or when detection misses yours** (it only knows a few common folder names). Detection **refuses rather than guessing**, because writing the token into one install while you run the other fails silently. Without a known root, tools that write files refuse and the lease gates nothing. |
 | `VAM_MCP_SELF_PROVISION` | Let the hub write the link token into `<VaM>/BepInEx/config/vam.mcp.bridge.cfg` and its per-run `<VaM>/claude_mcp/bridge_info.json` on startup, so there is no command to run (`true`/`false`, **default on**). It MERGES the config rather than overwriting it, removes its `bridge_info.json` when it stops (and a stale one that would shadow a pinned token), and **refuses if it finds more than one VaM install** rather than guessing. Two hubs on different ports sharing one install take turns: the later one's token wins. |
 | `VAM_MCP_UPDATE_CHECK` | Let the hub ask GitHub once a day whether a newer VaM MCP has been released, and say so in `vam_health` (`true`/`false`, **default on**). The first check is a minute after the hub starts, the answer is remembered in `<state dir>/update-check.json`, and nothing is installed by it. It governs only this automatic check: `vam-mcp update` always checks. No check is made from a source checkout (a git clone installed with `-e`); the Claude Desktop extension is checked like any other install. |
 | `VAM_MCP_AUTO_UPDATE` | Apply a release the daily check finds without asking (`true`/`false`, **default on**, and off whenever `VAM_MCP_UPDATE_CHECK` is). Only the release zip's install; a release applied or staged is not tried again and a failed one is retried after a day; a release of another wire protocol only while VaM is closed ("Updates" above). Read again before each pass, so a change in `config.toml` needs no restart. |
@@ -457,8 +443,8 @@ true`). The agent sees the tools' output schemas only after approval.
 
 To approve one, ask your agent. It calls `vam_trust_list` (reads only) and then
 `vam_trust_plugin` with the fingerprint the list showed. That tool is marked destructive and
-open-world, so your MCP client asks you before it runs, and `vam_invoke` refuses it, so allowing
-`vam_invoke` does not allow it. Revoking works the same way.
+open-world, and `vam_invoke` refuses it, so allowing `vam_invoke` does not allow it. Keep it on ask in
+your MCP client. Revoking works the same way.
 
 An approval is bound to the tools the plugin declares (their names, text, schemas and permission
 class), not to its version: **an update that keeps those tools stays approved, and one that changes
@@ -501,46 +487,43 @@ When VaM is not connected, the `vam_health` tool names ONE cause and the action 
 | `token_mismatch` | Hub and plugin hold DIFFERENT tokens; the plugin is refused. | Run `vam-mcp configure` to issue one token to both, then restart VaM. |
 | `waiting_for_vam` | Everything is installed; VaM is simply not running. | Start VaM. If it is running, check its log for `VaM MCP`. |
 | `refused_handshake` | VaM dialled in and the hub turned it away (a bad token or a protocol mismatch). | Follow the reason `vam_health` gives; usually re-run `vam-mcp configure` or update the plugin. |
-| `update_only` | VaM proved the token but its plugin speaks another link protocol, so the hub linked it for updates only (1.2). | Update both halves (`vam_mcp_update`, or Update in VaM's setup screen), then restart VaM. |
+| `update_only` | VaM proved the token but its plugin speaks another link protocol, so the hub linked it for updates only. | Update both halves (`vam_mcp_update`, or Update in VaM's setup screen), then restart VaM. |
 
 If a tool you expect is missing, your client is showing the list it fetched when it connected:
 `vam_list_tools` shows the live list, and `vam_invoke {name, arguments}` calls a tool by name.
 
 ## Safety
 
-This project drives a running application on your machine on an agent's behalf. The full model,
-and what it does not protect against, is in **[SECURITY.md](../SECURITY.md)**; in short:
+This project drives a running application on your machine on an agent's behalf. The full model, and
+what it does not protect against, is in [SECURITY.md](../SECURITY.md). In short:
 
-- **Your MCP client is the gate** (D-047). The clients we have checked ask before a tool runs
-  unless you allow that tool, and every tool's hints describe its worst case as we assessed it so
-  the client can group and gate it. A rule on one tool holds only if `vam_invoke` (which calls any
-  tool by name) is also on ask or deny.
-- **Four irreversible operations take two calls** (load, overwrite or restore a scene, remove an
-  atom: a preview, then a commit with its single-use token), and loading or restoring checkpoints
-  first. Other tools can lose work in one call; their hints mark them destructive.
-- **Changing your sound is one tool**, `vam_core_audio_output`, so you can deny or ask for it alone;
-  every other first-party tool refuses it (UI controls by a label heuristic; content you load can
-  still carry a volume, D-048).
-- **Path-taking tools write only under `<VaM>/Saves`** (see SECURITY.md for the exceptions), the
-  hub listens on loopback only with a link token, and one session at a time changes VaM (the
-  lease, which coordinates cooperating sessions rather than enforcing anything).
-- **Third-party plugins are untrusted.** Off by default, invisible until the user approves them
-  (`vam_trust_plugin`, which their client asks about), bound to
-  their script and the tools it declares (D-082: not its version). VaM's script sandbox blocks `System.Reflection` but
-  **not** process spawning or network access, so an opted-in plugin can do both: the opt-in is the
+- Your MCP client is the gate. Every tool's hints describe its worst case, for a client that goes by
+  hints. A rule on one tool holds only if `vam_invoke`, which calls most tools by name, is also on ask
+  or deny.
+- Five irreversible operations take two calls, a preview and then a commit with its single-use token:
+  loading, overwriting or restoring a scene, overwriting a saved look, and removing an atom. Loading
+  or restoring checkpoints first. Other tools can lose work in one call; their hints mark them
+  destructive.
+- Changing your sound is one tool, `vam_core_audio_output`, so you can deny or ask for it alone. Every
+  other first-party tool refuses it (UI controls by a label heuristic; content you load can still
+  carry a volume).
+- Tools that take a path write only under `<VaM>/Saves`, with the exceptions SECURITY.md lists. The
+  hub listens on loopback only, with a link token.
+- One session at a time changes VaM. The lease coordinates cooperating sessions; it is not a security
   boundary.
-- **A hung plugin cannot be rescued.** The hub detects and attributes a stall on VaM's main thread
-  and quarantines that provider, but the frozen frame is not recoverable.
-- **Configuration fails loudly.** A malformed setting, config file or trust file stops the hub
-  rather than starting with silently-empty rules. A `VAM_MCP_*` variable that nothing reads (a typo,
-  or a removed switch) is ignored with one warning naming it, never its value, and `vam-mcp doctor`
-  lists it; a config-file key nothing reads stops the hub.
+- Third-party plugins are untrusted: off by default, and invisible until the user approves them. An
+  approval is bound to the script and the tools it declares. VaM's script sandbox blocks
+  `System.Reflection` but not process spawning or network access.
+- A hung plugin cannot be rescued. The hub detects a stall on VaM's main thread, names the plugin and
+  quarantines it, but the frozen frame is not recoverable.
+- Configuration fails loudly. A malformed setting, config file or trust file stops the hub rather than
+  starting with silently empty rules. A `VAM_MCP_*` variable that nothing reads (a typo, or a removed
+  switch) is ignored with one warning naming it, never its value, and `vam-mcp doctor` lists it; a
+  config-file key nothing reads stops the hub.
 
-What gates what, and ready-made Claude Code permission profiles ("development", "careful"):
-**[docs/PERMISSIONS.md](PERMISSIONS.md)**.
-
-What it runs on, and which clients are tested: **[docs/SUPPORT.md](SUPPORT.md)**. Changes:
-**[CHANGELOG.md](../CHANGELOG.md)**.
+What gates what, with ready-made Claude Code permission profiles, is in
+[docs/PERMISSIONS.md](PERMISSIONS.md). What it runs on, and which clients are tested, is in
+[docs/SUPPORT.md](SUPPORT.md). Changes are in [CHANGELOG.md](../CHANGELOG.md).
 
 ## Repository map
 
@@ -552,7 +535,11 @@ What it runs on, and which clients are tested: **[docs/SUPPORT.md](SUPPORT.md)**
 | [plugins/mcp-tools-sample/](../plugins/mcp-tools-sample/) | The helper library (`VamMcpTools.cs`, MIT) and the MCP Tools Sample plugin. |
 | [CONTRIBUTING.md](../CONTRIBUTING.md) | How to contribute: sign-off, licences, the gates. |
 | [docs/RELEASING.md](RELEASING.md) | How a release is built and attested. |
-| [docs/ui-control-limits.md](ui-control-limits.md) | What the `vam_core_ui_*` tools (drive VaM's own on-screen controls) **cannot** do — the file lane being unproven live, the one-shot text-field ceiling, IMGUI being out of scope, and the two keyword heuristics behind the destructive and audio gates. |
+| [docs/ui-control-limits.md](ui-control-limits.md) | What the `vam_core_ui_*` tools read and press, what their results mean, and what they cannot do. |
+| [docs/lease/SPEC.md](lease/SPEC.md) | The lease file that lets sessions share one VaM: its format and rules. |
+| [docs/vam-posing-facts.md](vam-posing-facts.md) | How a VaM Person behaves when you pose it. |
+| [docs/recipes/dock-check.md](recipes/dock-check.md) | How to check a contact from three views. |
+| [AGENTS.md](../AGENTS.md) | The rules, gates and traps for anyone, person or agent, changing the code. |
 
 ## Development
 
@@ -566,26 +553,58 @@ pytest                                  # tests
 python scripts/mutate.py sweeps/<name>.json    # mutation sweep (see below)
 ```
 
+[AGENTS.md](../AGENTS.md#the-local-gates) lists every gate and what each needs.
+
+### Working with your own VaM
+
+Most of the work needs no VaM: the tests run the plugin against a committed stub. To try a change in
+your own VaM:
+
+- `VAM_MCP_VAM_ROOT` names the install the hub and the build script use.
+- A hub you start for a test needs its own `VAM_MCP_PORT`, `VAM_MCP_STATE_DIR` and
+  `VAM_MCP_LEASE_FILE`, and `VAM_MCP_SELF_PROVISION=false`. Without them it uses your real install's
+  state and rewrites its plugin's config. (The test suite sets this up itself.)
+
+To put a development build of the plugin into VaM:
+
+1. Build it: `python scripts/build_plugin.py dist/VamMcpBridge.dll bepinex/*.cs`.
+2. Take the lease (`vam_lease acquire`), then check VaM is closed. The DLL is locked while VaM runs,
+   and without the lease another session may start VaM before you copy.
+3. Back up `<VaM>\BepInEx\plugins\VamMcpBridge.dll`, then copy the new one over it.
+4. Restart the hub so that it runs the same code: `python -m vam_mcp hub stop`, then call any tool
+   (`vam_health` will do) from an MCP session. That session starts the hub again with its own
+   settings. A `hub serve` started by hand gets your shell's environment instead, which may lack
+   `VAM_MCP_VAM_ROOT` and the rest.
+5. Release the lease last.
+
+Keep notes about your own setup in `AGENTS.local.md`, which git ignores. Never commit captures, logs,
+recordings or scene names from your own VaM.
+
+### How a change lands
+
+One branch and one pull request per change. CI runs on every pull request to `main`. A change is
+squash-merged with an explicit message, `gh pr merge --squash --subject "<title>" --body "<why>"`,
+because GitHub's default message copies the text of every commit in the branch.
+[CONTRIBUTING.md](../CONTRIBUTING.md) has the sign-off and the steps.
+
 ### Mutation sweeps
 
 `pytest` says the tests pass. A sweep asks the harder question: **if the code were broken, would
 anything notice?** `scripts/mutate.py` applies one break at a time from a committed JSON spec, runs
-the named tests, and restores the file -- a mutation that SURVIVES marks behaviour the suite is
-describing rather than constraining.
+the named tests, and restores the file. A mutation that survives marks behaviour the tests do not
+hold in place.
 
 ```bash
 python scripts/mutate.py sweeps/bindings-op.json          # run it
 python scripts/mutate.py sweeps/bindings-op.json --list   # just show the mutations
 ```
 
-Specs live in [`sweeps/`](../sweeps/) beside the behaviour they protect. This is deliberately NOT a
-per-commit gate -- a C# sweep re-runs the test host once per mutation and takes minutes -- it is
-what you run when you add a guard and want evidence the guard is load-bearing. Two things it has
-already caught: a `finally` that could be replaced by an `except` with no test noticing, and a
-sweep whose own command excluded the file holding the test it needed (a survivor that meant
-"mis-scoped sweep", not "unprotected code" -- the tool now says so when it reports one).
+Specs live in [`sweeps/`](../sweeps/), one per behaviour they protect. A sweep is not a per-commit
+gate, because a C# sweep re-runs the test host once per mutation and takes minutes. Run one when you
+add a guard and want evidence that the tests hold it. A survivor can also mean the sweep's own command
+leaves out the file holding the test it needs; the tool says so when it reports one.
 
-A mutant that makes a test hang no longer stalls the sweep: each mutant's run is stopped after five
+A mutant that makes a test hang does not stall the sweep: each mutant's run is stopped after five
 times the clean baseline's run time (never under two minutes) and counted KILLED with a `TIMEOUT`
 label, and the summary line says how many kills were timeouts. A `TIMEOUT` kill still means a test
 waited with no deadline, so give that wait one: the test should fail the mutation, not outlast it.
@@ -599,11 +618,11 @@ tree and might belong to another session's build, so `scripts/mutate.py` runs ev
 
 ### Building the plugin yourself
 
-End users download a prebuilt `VamMcpBridge.dll` (above); developers build it against their own VaM
-install. The build REFERENCES VaM's own Mono-2.0/3.5 assemblies rather than the framework's, which is
-what makes the compiler reject any .NET-4-only API VaM could not run.
+This builds the plugin against your own VaM install. The build references VaM's own Mono-2.0/3.5
+assemblies rather than the framework's, which is what makes the compiler reject any .NET-4-only API
+VaM could not run.
 
-The build is **reproducible by default**. It uses Roslyn from a .NET SDK (`dotnet`; the newest stable
+The build is **reproducible**. It uses Roslyn from a .NET SDK (`dotnet`; the newest stable
 SDK, or the one `--sdk <version>` names) with `-deterministic+ -langversion:5`, and compiles the
 sources in a fixed order:
 
@@ -617,7 +636,7 @@ the SHA-256 of the compiler binaries, of every source in order, of every VaM/Bep
 of the output, plus the git commit. To check a release against the source, install that SDK and run
 `python scripts/build_plugin.py --verify VamMcpBridge.dll.buildinfo.json`: it rebuilds from your
 checkout, names any source that differs and any reference from another VaM version, and prints
-MATCH or DIFFERENT. The Roslyn-built DLL has been loaded and used in VaM.
+MATCH or DIFFERENT.
 
 No .NET SDK? `--framework-csc` builds with the compiler that ships with the Windows .NET Framework
 (`C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe`) instead. That DLL works the same in
@@ -630,32 +649,35 @@ everything (the plugin, `examples/`, the in-VaM test fixtures, the plugin-side s
 DLLs.
 Shells that do not expand `bepinex/*.cs` (PowerShell, cmd) are fine: the script expands it.
 
-Pass the sources as a GLOB, not a hand-kept list. This command used to name seven files
-individually and had silently fallen four behind the source tree -- following it verbatim produced a
-compile error, because the partial class's other halves were missing. Every `.cs` in `bepinex/` is
-part of the plugin, so the shell can say so and the instruction cannot rot.
+Pass the sources as a glob, not as a list of names: every `.cs` in `bepinex/` is part of the plugin,
+one partial class spread over many files, and a missing one is a compile error.
 
-The output path is **positional**; an unknown flag is now an error rather than being read as the
-destination. A correct build is about 500 KB; `vam-mcp configure` still refuses anything under 32 KB,
-because a tiny assembly loads in VaM and does nothing.
+The output path is positional; an unknown flag is an error. `vam-mcp configure` refuses a DLL under
+32 KB, because a tiny assembly loads in VaM and does nothing.
 
-CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs on **Windows**
-with **Python 3.12** for every PR to `main` (3.11 is gated locally), with no VaM needed: ruff, strict mypy, the
-plugin **source-lint** gate (the banned-API allowlist), the discoverability budget, a C#
-**compile-check** of the plugin against a committed API stub, the plugin's **C# unit tests** and
-the helper library's and sample plugin's, the
-Python tests, a `pip-audit` of the locked dependencies, and a **packaging check**
-(`python scripts/package_check.py --install`: build the wheel and sdist, refuse any file that is not
-meant to ship, install the wheel into a fresh venv and run it). The same gates also run locally before
-every merge, so a paused hosted run does not skip them. What CI cannot see -- real VaM behaviour --
-is checked live through the MCP itself.
+### Continuous integration
+
+CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs on Windows with Python 3.12 for
+every pull request to `main`, with no VaM:
+
+- ruff, strict mypy and the Python tests;
+- the source lint, which refuses APIs VaM's sandbox or this project bans, and the tool-surface budget;
+- a compile check of the plugin against a committed stub of VaM's API, the plugin's C# tests, and
+  those of the helper library and sample plugin;
+- `pip-audit` of the locked dependencies;
+- a packaging check (`python scripts/package_check.py --install`): build the wheel and sdist, refuse
+  any file that is not meant to ship, install the wheel into a fresh venv and run it.
+
+Python 3.11 is supported but not run in CI, so run the gates on it locally. The test that compares the
+plugin's build with the recorded one (`tests/test_plugin_refs.py`) needs one exact .NET SDK and is
+skipped in CI; the release workflow installs that SDK and makes the same check. What a real VaM does
+is checked live, through the MCP tools.
 
 ## License
 
 **The vam-mcp Licence 1.0** (SPDX `LicenseRef-vam-mcp-1.0`). VaM MCP is free to use, for your own
 scenes or for paid work. You can change it for yourself or inside your own organisation, and you can
-share copies as long as they're unchanged and free of charge, which is how PyPI and a Hub re-upload of the same ZIP
-work. A changed copy can't be shared with anyone else: send the change to me instead, as a pull
+share copies as long as they're unchanged and free of charge. A changed copy can't be shared with anyone else: send the change to me instead, as a pull
 request or a message, and if it's good it goes into the next release for everyone. That keeps one
 VaM MCP, so nobody has to work out which copy is the real one. If you use a changed copy and I ask
 for the change, you send it. Whatever you make with VaM MCP, your scenes and your own plugins
@@ -668,8 +690,3 @@ Each file's `SPDX-License-Identifier` header says which licence it is under. The
 copy into their own plugins, `VamMcpTools.cs`, is **MIT**, as are the template in
 [`examples/`](../examples/) and the sample plugin, so your plugin keeps your own licence. The MIT text is
 at the end of `LICENSE`.
-
-## Origins
-
-VaM MCP is a rewrite of an earlier private prototype; the two engines ported from it (camera
-composition and on-demand content loading) are marked at the top of their files.

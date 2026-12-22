@@ -1,9 +1,8 @@
-# Deterministic line endings — LF in the repo for all text, regardless of OS.
-# Keeps diffs clean across the Windows dev machine + Linux CI (and stops the
-# autonomous build loop from producing spurious CRLF/LF churn).
+# LF line endings for all text, in the repo and in every checkout, whatever git's own setting:
+# tests compare generated files with the committed ones, and diffs stay free of line-ending changes.
 * text=auto eol=lf
 
-# Binary assets — never normalize or diff as text.
+# Binary assets: never normalize or diff as text.
 *.png binary
 *.jpg binary
 *.jpeg binary

@@ -287,8 +287,8 @@
     {
       "name": "G-049: the test job runs on ubuntu, where vam-mcp refuses to start",
       "file": ".github/workflows/release.yml",
-      "find": "    # Windows, as ci.yml: vam-mcp runs on Windows only and refuses to start elsewhere (D-072).\n    runs-on: windows-latest\n",
-      "replace": "    # Windows, as ci.yml: vam-mcp runs on Windows only and refuses to start elsewhere (D-072).\n    runs-on: ubuntu-latest\n",
+      "find": "    # Windows, as ci.yml: vam-mcp runs on Windows only and refuses to start elsewhere.\n    runs-on: windows-latest\n",
+      "replace": "    # Windows, as ci.yml: vam-mcp runs on Windows only and refuses to start elsewhere.\n    runs-on: ubuntu-latest\n",
       "within": "<file>"
     },
     {

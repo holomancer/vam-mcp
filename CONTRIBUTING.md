@@ -7,12 +7,13 @@ of them; some touch both, and then the wire fixtures pin the two together.
 ## Before you start
 
 - **Working with an AI agent?** Point it at [AGENTS.md](AGENTS.md) (Claude Code reads it through
-  `CLAUDE.md`): the gates, the test rules and the traps that cost earlier sessions time.
+  `CLAUDE.md`): the gates, the test rules, how to write
+  comments and docs here, and the known traps.
 - **Security problems are not issues.** Report them privately, as [SECURITY.md](SECURITY.md) says.
 - **Bigger changes start with an issue.** A new tool, a change to what a tool does, or anything
   touching permissions or the write scope: open an issue first, so the design is agreed before the
-  code. Code comments cite design decisions as D-0xx; a change that reverses one needs to say
-  so.
+  code. A comment often gives the reason for a design; a change that reverses one says so in the
+  pull request.
 
 ## Sign your commits off
 
@@ -32,8 +33,8 @@ check yet. `git commit --amend -s` (or `git rebase --signoff`) adds it to commit
 ## Licence of your contribution
 
 VaM MCP is source-available under the vam-mcp Licence (see [LICENSE](LICENSE)), not open source:
-anyone may share unchanged copies free of charge, but changed copies go back to the author rather than out as
-separate versions. So a pull request is the way a change reaches other people.
+anyone may share unchanged copies free of charge, but changed copies go back to the author rather
+than out as separate versions. So a pull request is the way a change reaches other people.
 
 You keep the copyright on what you write. By sending a contribution (a pull request, a patch, an
 issue or a message) you license it to the author to ship and relicense, on any terms, including
@@ -41,8 +42,8 @@ later versions of the licence; term 6 of [LICENSE](LICENSE) has the exact wordin
 change to a public fork for as long as its pull request is open; that fork is for the pull
 request, not a version for other people to use.
 
-The files marked `SPDX-License-Identifier: MIT` -- the plugin-author template in `examples/`, the
-helper library and sample plugin in `plugins/mcp-tools-sample/`, and a few in-VaM test fixtures --
+The files marked `SPDX-License-Identifier: MIT` (the plugin-author template in `examples/`, the
+helper library and sample plugin in `plugins/mcp-tools-sample/`, and a few in-VaM test fixtures)
 are MIT, so plugin authors can copy them and keep their own plugin's licence. A change to one of
 those is MIT too. The header at the top of a file is what says which licence it is under, and a
 file without one is under the vam-mcp Licence like the rest. Put an `SPDX-License-Identifier`
@@ -53,13 +54,13 @@ header (`LicenseRef-vam-mcp-1.0` or `MIT`) at the top of every source file you a
 1. Fork, then branch from `main`.
 2. Write the test first and watch it fail, then make it pass. A bug fix comes with the test that
    would have caught it.
-3. Run the gates -- all of them, exactly as CI runs them; a partial run has let failures through
-   before. You need Python 3.11 or 3.12 and a .NET 10 SDK. You do NOT need VaM: the C# tests run
-   the plugin against a committed stub of VaM's API.
+3. Run all the gates, exactly as CI runs them. You need Python 3.11 or 3.12 and a .NET 10 SDK. CI
+   runs 3.12 only, so if you have 3.11, run them there too. You do not need VaM: the C# tests run the
+   plugin against a committed stub of VaM's API.
 
    ```bash
    python -m venv .venv
-   .venv/Scripts/activate            # vam-mcp runs on Windows only (D-072)
+   .venv/Scripts/activate            # vam-mcp runs on Windows only
    python -m pip install -e ".[dev]"
    ruff check .
    ruff format --check .
@@ -77,10 +78,14 @@ header (`LicenseRef-vam-mcp-1.0` or `MIT`) at the top of every source file you a
 
    With VaM installed, also run `python scripts/build_plugin.py --check`, which compiles against
    your VaM's own assemblies and needs a .NET SDK (or `--framework-csc`).
-   `python scripts/stub_freshness.py` checks the stub against VaM; without VaM and a .NET SDK it
-   reports SKIPPED.
+   `python scripts/stub_freshness.py` checks the stub against VaM; without VaM and a Cecil probe
+   script (`VAM_MCP_PROBE_API`) it reports SKIPPED.
+
+   Check the files you changed with `python scripts/hygiene_check.py --paths <files>`. It finds
+   internal reference numbers and similar notes that mean nothing to a reader of the repo.
 4. A change to a tool's surface regenerates what is generated from it (`docs/TOOLS.md`, the surface
-   snapshot, the wire fixtures); the tests say which.
+   snapshot, the wire fixtures); the tests say which. A change users notice also updates the user docs
+   ([AGENTS.md](AGENTS.md), Conventions).
 5. Open the pull request with what changed, why, and how you checked it. If you checked it live in
    VaM, say what you saw.
 

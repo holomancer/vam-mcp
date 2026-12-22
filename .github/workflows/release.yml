@@ -1,27 +1,25 @@
 name: Release build (manual)
 
-# Pre-launch spec 9: build the release artifacts WITH BUILD PROVENANCE (GitHub artifact
-# attestations), so anyone can check that a DLL, a wheel or a release zip came from this
-# repository's workflow. The release zips (update-channel plan Task 16) are built last, from the
-# attested wheel and DLL, and started once before they are attested.
+# Builds the release artifacts with build provenance (GitHub artifact attestations), so anyone can
+# check that a DLL, a wheel or a release zip came from this repository's workflow. The release zips
+# are built last, from the attested wheel and DLL, and started once before they are attested.
 #
-# MANUAL ONLY: nothing triggers this but the owner pressing "Run workflow". It uploads workflow
-# artifacts and puts nothing anywhere else (no GitHub release, no PyPI, no Hub). Read
-# docs/RELEASING.md before the first run, because running it is not private:
-# - Attestations on a PRIVATE repository need GitHub Enterprise Cloud, so on this personal-account
-#   repo the attest steps fail until the repository is public. Run it after it goes public.
+# Manual only: nothing but "Run workflow" starts it. It uploads workflow artifacts and puts nothing
+# anywhere else (no GitHub release, no package index). docs/RELEASING.md has the whole procedure. A
+# run is public:
 # - An attestation is written to the public Sigstore transparency log, permanently.
-# - On a public repo any signed-in GitHub user can download a run's artifacts until they expire
-#   (retention-days below).
-# tests/test_release_workflow.py keeps the manual-only, no-publishing and least-permission promises,
-# and that it builds only from `main` or a tag, after the tests and the release checklist pass.
+# - Any signed-in GitHub user can download a run's artifacts until they expire (retention-days
+#   below).
+# tests/test_release_workflow.py checks that it stays manual, publishes nothing and asks for the least
+# permission, and that it builds only from `main` or a tag, after the tests and the release checklist
+# pass.
 #
-# D-081: every job runs on a GitHub-hosted runner. VaM's, Unity's and BepInEx's DLLs cannot go on
-# one (the VaM EULA forbids redistributing them), so the plugin compiles against the STAND-IN
-# committed in bepinex/refs/src: generated declarations only (names, signatures, constants), no
-# VaM code. The DLL is checked against bepinex/refs/references.txt -- every reference the build
-# against VaM makes, recorded locally -- before it is attested. Anyone with VaM can check a release
-# DLL against their own install (docs/RELEASING.md, "Check a release DLL against your own VaM").
+# Every job runs on a GitHub-hosted runner. VaM's, Unity's and BepInEx's DLLs cannot go on one (the
+# VaM EULA forbids redistributing them), so the plugin compiles against the stand-in committed in
+# bepinex/refs/src: generated declarations only (names, signatures, constants), no VaM code. The DLL
+# is checked against bepinex/refs/references.txt (every reference the build against VaM makes,
+# recorded locally) before it is attested. Anyone with VaM can check a release DLL against their own
+# install (docs/RELEASING.md, "Check a release DLL against your own VaM").
 
 on:
   workflow_dispatch:
@@ -30,13 +28,13 @@ permissions:
   contents: read
 
 jobs:
-  # Every job runs only from `main` or a tag: "Run workflow" lets the owner pick any branch, and an
-  # attestation says "built by this repository's workflow", not "built from reviewed code". The two
-  # build jobs also wait for the tests and the release checklist on the same commit.
+  # Every job runs only from `main` or a tag: "Run workflow" offers every branch, and an attestation
+  # says "built by this repository's workflow", not "built from merged code". The two build jobs also
+  # wait for the tests and the release checklist on the same commit.
   test:
     name: Tests and the release checklist
     if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
-    # Windows, as ci.yml: vam-mcp runs on Windows only and refuses to start elsewhere (D-072).
+    # Windows, as ci.yml: vam-mcp runs on Windows only and refuses to start elsewhere.
     runs-on: windows-latest
     permissions:
       contents: read
@@ -126,7 +124,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      # Exactly the SDK the stand-in was proven with (bepinex/refs/stand-in.json; a test keeps the
+      # Exactly the SDK the stand-in was recorded with (bepinex/refs/stand-in.json; a test keeps the
       # two equal). The build refuses to run with any other, however new the image's SDK is.
       - uses: actions/setup-dotnet@v6
         with:
@@ -135,13 +133,13 @@ jobs:
       # script expands the glob itself (PowerShell passes it through).
       - name: Build the plugin against the stand-in (no VaM)
         run: python scripts/build_plugin.py --stand-in dist/VamMcpBridge.dll bepinex/*.cs
-      # A SELF-CONSISTENCY check: the same runner, SDK and checkout rebuild the same bytes, so the
+      # A self-consistency check: the same runner, SDK and checkout rebuild the same bytes, so the
       # build does not depend on its output folder or on anything nondeterministic. Reproducing it
-      # on ANOTHER machine, or against a real VaM, is what the uploaded record is for.
+      # on another machine, or against a real VaM, is what the uploaded record is for.
       - name: Rebuild from the record and compare
         run: python scripts/build_plugin.py --verify dist/VamMcpBridge.dll.buildinfo.json
       # The DLL makes exactly the references the build against VaM makes (the manifest was
-      # recorded from that build), and every stand-in source is the one that build proved
+      # recorded from that build), and every stand-in source is the one recorded with it
       # (stand-in.json: an edited constant changes no reference). A failure: nothing is attested.
       - name: Check the DLL's references against the recorded manifest
         run: python scripts/plugin_refs.py check dist/VamMcpBridge.dll
@@ -159,12 +157,12 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # Update-channel plan Task 16: the self-contained release zip (both halves and python.org's
-  # embeddable Python) and the auto-update package an update downloads. Built from the wheel and the DLL
-  # the two jobs above built, checked and attested -- never a rebuild -- then started from a path
-  # with a space and an e-acute (`--smoke`), and only then attested. Hosted Windows: the bundle is
-  # vam-mcp, which runs only on Windows (D-072). Like the rest, it uploads artifacts and publishes
-  # nothing: the owner attaches the files to the GitHub release (docs/RELEASING.md).
+  # The self-contained release zip (both halves and python.org's embeddable Python) and the
+  # auto-update package an update downloads. Built from the wheel and the DLL the two jobs above
+  # built, checked and attested, never rebuilt. The release zip is then started from a path with a
+  # space and an e-acute (`--smoke`), and only then are both attested. On Windows, because the bundle
+  # is vam-mcp, which runs only there. Like the rest, it uploads artifacts and publishes nothing: the
+  # maintainer attaches the files to the GitHub release (docs/RELEASING.md).
   bundle:
     name: Release zips (attested, smoke-tested)
     needs: [python, plugin]
