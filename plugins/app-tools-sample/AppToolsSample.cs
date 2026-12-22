@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-// A BepInEx plugin that offers MCP tools through vam-mcp, the way VPB will (app-scope spec 6.1).
-// Not shipped: it is the reference the docs point at and the live tracer's test plugin.
+// A BepInEx plugin that offers MCP tools through vam-mcp.
+// It is not in any release: it is the example the author guide points at, and a test plugin.
 //
 // The recipe: put a JSONStorable of your OWN class on your plugin's GameObject (BepInEx keeps it
 // active), name it with `overrideId` (every BepInEx plugin shares one GameObject, so the default

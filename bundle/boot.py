@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-vam-mcp-1.0
-"""The release bundle's entry point: `<VaM>/vam-mcp/boot.py` (update-channel spec 5).
+"""The release bundle's entry point: `<VaM>/vam-mcp/boot.py`.
 
 Every AI app starts vam-mcp as `<VaM>/vam-mcp/python/python.exe <VaM>/vam-mcp/boot.py`, and so
 does vam-mcp when it starts itself again (`vam_mcp.bundle.self_command`). That line never changes
@@ -8,7 +8,7 @@ across updates. This file picks the version and runs it:
 * the version `current.json` names, when its folder under `app/` is complete;
 * else the newest complete one, by number, not by text (0.10.0 is newer than 0.9.0). A user who
   extracts a zip by hand over a running hub, or an update that never finished, can leave a pointer
-  naming a folder that is not there; the hub must still start (Review Focus 2);
+  naming a folder that is not there; the hub must still start;
 * else it says so in one line and exits 2.
 
 A version folder is complete when it holds `vam_mcp/__init__.py` and `vam_mcp/__main__.py`. An
@@ -22,9 +22,9 @@ would leak into the daemon the version spawns, and every `VAM_MCP_*` name is a u
 
 The bundle's Python is python.org's embeddable one, its `._pth` left as shipped: no `import site`,
 so no user site-packages, no `sitecustomize`, and neither this folder nor the working folder on
-`sys.path`. Version selection in `sitecustomize` was tried in the spike and rejected, because it
-needs `import site`, which enabled the user's own site-packages, and a `.pth` planted there ran code
-inside the hub. This file never calls `site.main()`. It adds the version's folder with
+`sys.path`. Versions are not selected in `sitecustomize`, because that needs `import site`, which
+turns on the user's own site-packages, and a `.pth` planted there would run code inside the hub.
+This file never calls `site.main()`. It adds the version's folder with
 `site.addsitedir`, which reads that folder's own `.pth` files (pywin32 needs its own).
 
 Standard library only, and outside the vam_mcp package: it must start whichever version is there.
@@ -109,7 +109,7 @@ def main() -> int:
     # Never this script's own folder, which an ordinary Python puts first (the embeddable one's
     # `._pth` keeps it off). The working folder is not filtered: neither Python puts it on the
     # path for `python boot.py`, and the `._pth`'s `.` is the Python's own folder, where the
-    # extension modules live; a user running from there must keep it (review of the bundle PR).
+    # extension modules live; a user running from there must keep it.
     here = os.path.normcase(HERE)
     sys.path[:] = [p for p in sys.path if p and os.path.normcase(os.path.abspath(p)) != here]
     site.addsitedir(os.path.join(APP, version))

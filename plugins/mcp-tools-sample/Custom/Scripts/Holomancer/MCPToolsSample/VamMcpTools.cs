@@ -49,7 +49,7 @@
 //   * Do not declare an enum: VaM's script compiler crashes the whole game on one. Use int
 //     constants in a static class (as ArgType below does).
 //   * Everything runs on VaM's main thread. A handler that blocks freezes the whole game; anything
-//     slow is a Job (one Step() per frame). The hub waits about ten seconds for a call in total.
+//     slow is a Job (one Step() per frame). The hub waits about 25 seconds for a Job, 10 for the rest.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -65,11 +65,11 @@ namespace VamMcpToolkit
         public const string LibraryVersion = "2";
 
         /// <summary>How many Tick()s a Job may take before it is ended as unfinished. At 60 fps this
-        /// is four seconds; the hub stops waiting for a call after about ten.</summary>
+        /// is four seconds; the hub stops waiting for a Job tool after about 25.</summary>
         public const int DefaultMaxSteps = 240;
 
         /// <summary>An argument's type. Int constants, NOT an enum: an enum declaration makes VaM's
-        /// own script compiler crash the whole game (seen live, 2026-11-18).</summary>
+        /// own script compiler crash the whole game.</summary>
         public static class ArgType
         {
             public const int String = 0;
@@ -169,8 +169,8 @@ namespace VamMcpToolkit
 
             public ToolBuilder Description(string text) { DescriptionText = text ?? ""; return this; }
 
-            /// <summary>Declares the tool only reads. The hub still asks the user before any plugin
-            /// tool runs (every plugin tool counts as destructive there): this is for the agent.</summary>
+            /// <summary>Declares the tool only reads. This is for the agent: the hub counts every
+            /// plugin tool as destructive, whatever it declares.</summary>
             public ToolBuilder Read() { Permission = "read"; return this; }
 
             public ToolBuilder Mutate() { Permission = "mutate"; return this; }

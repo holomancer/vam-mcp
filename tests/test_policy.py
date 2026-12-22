@@ -143,10 +143,9 @@ def test_invoke_refloors_a_mis_floored_plugin_definition() -> None:
 
 
 def test_a_name_variant_is_a_plugins_own_param_not_a_security_pref() -> None:
-    # VaM's own setters for its plugin settings refuse a call from an MVRScript plugin, so a
+    # VaM's own setters for its security settings refuse a call from an MVRScript plugin, so a
     # plugin's own "setEnablePlugins" cannot change them, and a substring match would only refuse
-    # plugins' own params. (VaM's web browser and Hub setters do not refuse one: see SECURITY.md.
-    # They are not on the deny list.)
+    # plugins' own params.
     deny = TargetDenyList()
     assert deny.denies(WriteTarget("UserPreferences", "setEnablePlugins")) is None
     assert deny.denies(WriteTarget("Session", "EnablePluginsAction")) is None

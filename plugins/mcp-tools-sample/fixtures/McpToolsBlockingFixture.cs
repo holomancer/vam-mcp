@@ -2,10 +2,10 @@
 // TEST FIXTURE -- deliberately HOSTILE. NEVER packaged; never copy it as a template.
 //
 // The library version of tests/fixtures/vam/VamMcpHangFixture.cs: a plugin built with
-// VamMcpTools.cs whose one tool busy-spins VaM's main thread for HangSeconds. The live batch of
-// pre-launch Task 12 uses it to show the bridge's stall watchdog (P2-10) detects, attributes and
-// QUARANTINES a library-built plugin exactly as it does a hand-written one.
-// WHAT RUNNING IT DOES: VaM freezes solid for HangSeconds. That is the phenomenon under test.
+// VamMcpTools.cs whose one tool busy-spins VaM's main thread for HangSeconds. Run it in VaM to check
+// that the bridge's stall watchdog detects, attributes and QUARANTINES a library-built plugin exactly
+// as it does a hand-written one.
+// WHAT RUNNING IT DOES: VaM freezes solid for HangSeconds. That is the behaviour under test.
 // Keep ASCII.
 using System.Diagnostics;
 using VamMcpToolkit;

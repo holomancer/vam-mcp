@@ -10,17 +10,13 @@ Keybindings) so you only describe your tools and write their code. **MCP Tools S
 (`plugins/mcp-tools-sample/`) is a complete plugin built with it. `VamMcpExampleTool.cs` in this
 folder shows the raw ABI with no library, if you want to see what the library does for you.
 
-> **Status:** proven live. The ABI was proven on 2026-11-13.
-> The library and the sample were proven on 2026-11-18: four tools called and verified by
-> effect, reset_note run through Keybindings, approval, two atoms, a session plugin, a scene
-> change, a version bump, and the stall quarantine. The hub
-> sweeps for manifests on every VaM attach, after any plugin or scene change, and every 10 seconds
-> while connected, and a person's approval follows your script across scenes.
+The hub looks for manifests when VaM connects, after any plugin or scene change, and every 10 seconds
+while connected. A person's approval follows your script across scenes.
 
 ## Why declare tools
 
-Today an agent reaches your plugin only through raw storables and action names it has to guess.
-Declared tools give each operation a plain name, typed arguments, a description and a result. For
+Without declared tools an agent reaches your plugin only through raw storables and action names it
+has to guess. Declared tools give each operation a plain name, typed arguments, a description and a result. For
 example:
 
 - **Timeline:** "play the animation called X", "list the animations", "go to time T".
@@ -67,14 +63,16 @@ example:
    message log. (The hub refuses an agent's read of `vamMcpManifest`.) The check runs the hub's own parser, prints the published names, and warns about anything the
    hub will flag, drop or skip. Run `--strict` in CI.
 4. Load your plugin in VaM and ask your agent to approve it (`vam_trust_list`, then
-   `vam_trust_plugin`; your MCP client asks you first). Then the agent can call it. Every plugin
-   tool counts as destructive to the hub, so a careful client asks before each call.
+   `vam_trust_plugin`, which your MCP client can ask you about). Then the agent can call it. Every
+   plugin tool counts as destructive to the hub, so a client that goes by the hints asks before each
+   call.
 5. Try a tool yourself through the running hub: **`vam-mcp plugin call <provider-id> <tool>
    '{"name": "intro"}'`** prints what an agent would get. It meets the same gates an agent does, so
    an unapproved plugin's tool is "not found". Exit codes: 0 a result, 1 refused or failed, 2 bad
    arguments, 3 no hub to reach. To drive the hub's own tools from a test script around your
    plugin (add an atom, set a param, read the result back), use **`vam-mcp call <tool> '<json>'`**,
-   or `vam-mcp call --stream` for several calls on one connection; see the README.
+   or `vam-mcp call --stream` for several calls on one connection; see
+   [Other commands](../docs/DEVELOPMENT.md#other-commands).
 
 **Anything slower than a frame is a Job.** `.Job(delegate (VamMcpTools.Args a) { return new MyJob(...); })`
 answers the agent "pending" at once; your job's `Step()` runs once per `Tick()` until it returns
@@ -120,11 +118,10 @@ that steers their agent, so please don't work around it.
 The rules VaM's sandbox and compiler set, which the library follows:
 - no `System.Reflection` and no `GetType()`;
 - no `.Keys`/`.Values` enumeration of a dictionary (VaM's in-game compiler cannot);
-- **no `enum` declarations**: VaM's script compiler crashes the whole game on one (seen live while
-  building the sample, and in another plugin before it). Use int constants in a static class,
-  as `VamMcpTools.ArgType` does;
-- no auto-properties (`{ get; set; }`): banned together with enums in another plugin after the
-  same crash, never proven safe on their own. Write the property with a body;
+- **no `enum` declarations**: VaM's script compiler crashes the whole game on one. Use int constants
+  in a static class, as `VamMcpTools.ArgType` does;
+- no auto-properties (`{ get; set; }`): they are suspected of the same crash. Write the property with
+  a body;
 - C# 5 language features only.
 
 ## From a BepInEx plugin
@@ -222,8 +219,8 @@ Register exactly these four members in `Init()`. The names are the contract.
 | `vamMcpInvoke` | `JSONStorableAction` | hub fires | execute the call |
 | `vamMcpResult` | `JSONStorableString` | hub reads | `{"status":"ok"\|"error"\|"pending", "content":…, "error":…}` |
 
-Only a storable carrying the **explicit marker** is enumerated — the hub never infers tools from
-your other params.
+Only a storable carrying the explicit marker is listed; the hub never infers tools from your other
+params.
 
 What the agent gets from `vamMcpResult`:
 
@@ -266,8 +263,12 @@ that does not match is a `provider_error`, not a failed call. The hub publishes 
 
 `plugin check` warns about anything dropped or refused.
 
+**`requiresPolling` (optional).** Set it to `true` on a tool that answers `"pending"` and finishes
+later (see "Your `Invoke()` runs synchronously" below): the hub then waits about 25 seconds for a
+call instead of 10. The library sets it on every Job tool.
+
 `name` must match `[A-Za-z0-9_-]+`. The hub namespaces it for you as
-`vam_plugin_<provider-id>_<name>` — you do not choose your own provider id (see below). **Keep tool
+`vam_plugin_<provider-id>_<name>`; you do not choose your own provider id (see below). **Keep tool
 names to 47 characters or fewer**: the whole published name must fit 100 characters, because MCP
 clients drop any tool over 128 once they prepend their own `mcp__<server>__` prefix. A name that
 would overflow is skipped with a reason; `plugin check` warns before you ship.
@@ -278,24 +279,25 @@ string. Run `vam-mcp plugin check --strict` in CI to fail on warnings as well as
 A future hub that changes the ABI will keep accepting version 1 or skip it **with a reason**, never
 half-understand it.
 
-## What the hub does to you — read this before designing
+## What the hub does to your plugin
 
-These are deliberate, and they are not negotiable by anything you put in your manifest.
+Read this before you design your tools. Nothing you put in your manifest changes it.
 
-- **Your `permissionClass` cannot lower your gating.** Every third-party tool is floored to
-  `destructive`, so the user's MCP client asks before an agent calls it. Declaring `read` buys you nothing; declare
-  honestly anyway, because a mismatch is visible and costs trust.
-- **You are off by default.** The user must approve each of your SCRIPTS: by asking their agent
-  (`vam_trust_list`, then `vam_trust_plugin`, which their MCP client asks them about) or at a
-  terminal (`vam-mcp trust pending` shows each with the exact command). The grant is bound to the tools that script declares —
-  names, titles, descriptions, input and output schemas, and permission class — not to your
-  package version (D-082). Publishing an update that keeps them keeps the grant; changing any of
-  them lapses it until they re-approve, and the list tells them which tools were added, removed or
-  changed. Your code already runs in VaM whatever the grant says; what it gates is an agent calling
-  your tools, and your tools' text is what steers that agent, so a change to it asks again. Please
-  don't work around it. (Your `.var` bytes are not hashed, and a `.latest`/`minN` reference or a
-  local script is treated the same.) One grant covers every atom your script is on, and it
-  survives scene changes and version bumps. Before every call the bridge checks the slot still runs your plugin.
+- **Your `permissionClass` cannot lower your gating.** Every third-party tool is published as
+  `destructive`, so a client that goes by the hints asks before an agent calls it. Declaring `read`
+  buys you nothing; declare honestly anyway, because a mismatch is visible and costs trust.
+- **You are off by default.** The user must approve each of your scripts: by asking their agent
+  (`vam_trust_list`, then `vam_trust_plugin`, which has its own name so their MCP client can ask
+  them) or at a terminal (`vam-mcp trust pending` shows each with the exact command). The approval is
+  bound to the tools that script declares (names, titles, descriptions, input and output schemas, and
+  permission class), not to your package version. Publishing an update that keeps them keeps the
+  approval; changing any of them lapses it until they approve again, and the list tells them which
+  tools were added, removed or changed. Your code already runs in VaM whatever the approval says;
+  what it gates is an agent calling your tools, and your tools' text is what steers that agent, so a
+  change to it has to be approved. Please don't work around it. (Your `.var` bytes are not hashed,
+  and a `.latest`/`minN` reference or a local script is treated the same.) One approval covers every
+  atom your script is on, and it survives scene changes and version bumps. Before every call the
+  bridge checks the slot still runs your plugin.
 - **Your identity comes from VaM, not from you.** The hub reads your package from VaM's own record
   of where the plugin was loaded from (`Creator.Package.version:/Custom/Scripts/...`), never from
   your manifest, so a manifest cannot squat the first-party `core` namespace or another package.
@@ -321,39 +323,37 @@ These are deliberate, and they are not negotiable by anything you put in your ma
   imperative / cross-tool / safety-sounding text in your descriptions is flagged as a possible
   injection attempt. Write plain, descriptive text and you will never notice this.
 - **Your `Invoke()` runs synchronously on VaM's single Unity main thread.** If you block or spin you
-  freeze the **entire game**, and nothing can stop you — the hub's timeout only bounds how long *it*
+  freeze the **entire game**, and nothing can stop you: the hub's timeout only bounds how long *it*
   waits, it cannot interrupt code already running on VaM's thread. If your work needs multiple
-  frames, use **`"pending"`** (P2-11): return `{"status":"pending"}` and the hub re-reads
-  your `vamMcpResult` — *without* re-firing `vamMcpInvoke`, so your handler runs exactly once —
-  until you write a terminal status or the hub's budget for the call runs out (about 10 seconds in
-  all), after which the call fails as a timeout rather than reporting an unfinished call as a
-  result. The library ends a Job that has not finished after `MaxSteps` frames (240 by default),
-  so a stuck job cannot keep your plugin busy. **You MUST echo the `callId` on
-  every result: a plain answer, the pending body and the final result** — your result storable
-  holds whatever was written to it last, so without the echo the hub cannot tell your answer from
-  a stale one an earlier call left there. A result without the echo, or with another call's, is
-  refused, and none of it reaches the agent.
-  **This is the only correct way to do multi-frame work: return `pending` promptly and finish in
-  `Update()`. Never block.**
-- **If you do block, you get quarantined.** A watchdog on the bridge's connection thread (which
-  keeps running while the main thread is wedged) notices a call that has exceeded `stallMs`
-  (default 10s), reports *your* plugin to the hub by name, and refuses every further call to you
-  until VaM restarts. To be explicit about what this is and is not: it **cannot rescue the frozen
-  frame** — nothing can — it only makes sure the user knows who did it and that it cannot happen a
-  second time. Budget your work accordingly.
+  frames, return `{"status":"pending"}` promptly, finish in `Update()`, and never block. The hub
+  re-reads your `vamMcpResult`, without firing `vamMcpInvoke` again, so your handler runs exactly
+  once. It stops when you write a terminal status, or after about 25 seconds for a tool that declares
+  `requiresPolling` and 10 for one that doesn't; the call then fails as a timeout rather than
+  reporting an unfinished call as a result. The library ends a Job that has not finished after
+  `MaxSteps` frames (240 by default), so a stuck job cannot keep your plugin busy.
+- **You must echo the `callId` on every result:** a plain answer, the pending body and the final
+  result. Your result storable holds whatever was written to it last, so without the echo the hub
+  cannot tell your answer from a stale one an earlier call left there. A result without the echo, or
+  with another call's, is refused, and none of it reaches the agent. The library does this for you.
+- **If you do block, you get quarantined.** A watchdog on the bridge's connection thread, which
+  keeps running while the main thread is stuck, notices a call that has blocked for longer than
+  `stallMs` (10 seconds by default), reports your plugin to the hub by name, and refuses every
+  further call to you until the user clears the quarantine (`vam_trust_plugin` mode
+  `clear_quarantine`) or restarts VaM. It cannot rescue the frozen frame. It makes sure the user
+  knows which plugin did it, and that it doesn't happen a second time.
 - **The MVRScript sandbox is not a safety boundary.** It blocks `System.Reflection`, but `Process`
-  and `System.Net` compile and run fine. What protects the user from you is their approval, so
-  behave as though nothing else is stopping you — because nothing else is.
+  and `System.Net` compile and run fine. What protects the user from a plugin is their choice to
+  load it, and their approval before an agent calls it.
 
 ## Rules that will get your manifest rejected
 
-- missing the `vam_mcp_manifest` marker;
-- `tools` not a list, or a tool name outside `[A-Za-z0-9_-]+`;
-- exceeding the caps (64 KiB manifest, 64 tools per provider, per-string limits, schema node/depth
-  limits);
-- reserved/first-party provider ids — you can't ask for one, so this only bites if you try.
+- a missing `vam_mcp_manifest` marker, or an `abiVersion` the hub does not speak;
+- `tools` that is not a list, a tool name outside `[A-Za-z0-9_-]+` or over 64 characters, or two tool
+  names that differ only in case;
+- more than 64 KiB of manifest or 64 tools, or a schema with more than 1,000 nodes or 64 levels.
 
-A rejected manifest is **skipped with a reason**; it never breaks discovery for other plugins.
+A rejected manifest is skipped with a reason; it never breaks discovery for other plugins. A title or
+description over 1,024 characters is cut, not rejected.
 
 ## Testing it
 
